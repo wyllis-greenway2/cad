@@ -70,7 +70,7 @@ export type Scene =
   | { kind: "sketchRow" }
   | { kind: "rename" }
   | { kind: "lock" }
-  | { kind: "keys"; keys: readonly string[]; press?: KeyPress }
+  | { kind: "keys"; keys: readonly string[]; press?: KeyPress; /** the picture of turning the view: a crosshair and a pointer sweeping across it, with Space held under it (`in_2766`) */ look?: boolean }
   | { kind: "mover"; what: "one" | "several" | "turn" };
 
 export interface Lesson {
@@ -125,12 +125,12 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
   switch (id) {
     case "gameOn":
       return `${hold
-        ? "Hold the Space bar down, and keep it held. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It ends when Space is let go."
+        ? "Press and HOLD the Space bar, and keep it held down (a tap is not enough). That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It ends when Space is let go."
         : "Press the Space bar once. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It stays on until Space is pressed again."} In Settings, Keyboard, Space (game mode) can be set to ${hold ? "Toggle: Space then switches game mode on, and Space again switches it off" : "Hold: game mode is then on only while Space is held down"}. Game mode needs a keyboard: on a touch screen the view is moved with the fingers only.`;
     case "gameLook": {
       const how = env === "trackpad"
-        ? "press the arrow keys: the view turns from where the eye is. A finger sliding on the trackpad turns it too, but many laptops switch the trackpad off while a key is down."
-        : "move the mouse: the view turns from where the eye is. The arrow keys turn it too.";
+        ? "slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair. The arrow keys turn it too, and are the way if your laptop switches the trackpad off while a key is down."
+        : "move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair. The arrow keys turn it too.";
       return hold ? `Keep Space held and ${how}` : how[0]!.toUpperCase() + how.slice(1);
     }
     case "gameFly": {
@@ -144,18 +144,19 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
   }
 }
 /** the keys of a game mode step's picture, and how they are pressed */
-export function gameKeys(id: string, g: GameInput): { keys: readonly string[]; press?: KeyPress } {
+export function gameKeys(id: string, g: GameInput): { keys: readonly string[]; press?: KeyPress; look?: boolean } {
   const hold = g.spaceFly === "hold",
     others = id === "gameLook" ? ARROWS : id === "gameFly" ? FLY_ORDER.map((a) => keyOf(g.keys, a)).filter((k): k is string => k !== null) : [];
   if (id === "gameOn") return hold ? { keys: [SPACE], press: "held" } : { keys: [SPACE] };
   if (id === "gameEnd") return hold ? { keys: [SPACE], press: "released" } : { keys: [SPACE] };
+  if (id === "gameLook") return hold ? { keys: [SPACE], press: "held", look: true } : { keys: [], look: true };
   return hold ? { keys: [SPACE, ...others], press: "held" } : { keys: others, press: "turns" };
 }
 export const GAME_STEPS: readonly string[] = ["gameOn", "gameLook", "gameFly", "gameEnd"];
 /** a game mode step with its words and its two pictures as the settings have game mode */
 function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, g: GameInput): T {
   const k = gameKeys(l.id, g);
-  return { ...l, say: gameSay(l.id, env, g), demo: { track: l.demo.track, scene: { kind: "keys", ...k } }, ...(l.world ? { world: { kind: "keys", ...k } } : {}) };
+  return { ...l, say: gameSay(l.id, env, g), demo: { track: l.demo.track, scene: { kind: "keys", ...k } }, ...(l.world ? { world: { kind: "keys", keys: k.keys, ...(k.press ? { press: k.press } : {}) } } : {}) };
 }
 const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean, counts?: "look" | "fly"): Lesson =>
   gameAsSet({ id, seq: "game", name, title, say: "", done, when, ...(counts ? { counts } : {}), world: { kind: "keys" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: [] } } }, "mouse", settings.input);
@@ -194,7 +195,7 @@ export const MOUSE: readonly Lesson[] = [
   // game mode, right after the lessons on moving the view (`in_2707`). Each step is read from the page: game mode on or off, and what this flight has done (`facts.ts` `game`); the section is learned when a
   // flight in which the view was flown ends (`game.flown`), so Space tapped by accident does not pass it. Turning the view counts only while "Look around" is on show and flying only while "Fly with the keys"
   // is (`counts`), so each of the two is read before it is passed, and a flight no step asked for passes nothing: the section is shown to someone who already flies too, once.
-  gameStep("gameOn", "Game mode", "Game mode: fly through the model", ["game.on", "game.flown"], (f) => idle(f) && !f.game.on),
+  gameStep("gameOn", "Game mode", "Game mode: fly through the model", ["game.held", "game.flown"], (f) => (idle(f) || f.game.on) && !f.game.held), // (done when Space has been held for a moment, not at the first touch: a tap starts game mode and ends it at once, `in_2766`)
   gameStep("gameLook", "Look around", "Look around", ["game.look", "game.flown"], (f) => f.game.on && !f.game.looked, "look"),
   gameStep("gameFly", "Fly", "Fly with the keys", ["game.fly", "game.flown"], (f) => f.game.on && f.game.looked && !f.game.flew, "fly"),
   gameStep("gameEnd", "End game mode", "End game mode", ["game.flown"], (f) => f.game.on && f.game.looked && f.game.flew),

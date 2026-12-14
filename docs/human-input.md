@@ -11002,3 +11002,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > there seems to be a problem with with the face pulling code. When I first extrude the face I selected stays teal as I drag. After the extrusion operation, if I select the face again, then pull, it drops the teal selection after every drag stop even when the arrow is still selected and I haven't stopped the pull operation tool.
 
 (a bug report on the Push / pull of a face)
+
+## in_2766 — 2026-12-14 — directive
+
+> The game mode tutorial is not quite right, it needs to prompt to hold space, I think it needs to make this more clear somehow because it seems to prompt just to click space once. Maybe if you letup before it finishes it should flash the space bar red and say "Hold Down".Also it doesn't seem to show the user how to use a mouse or trackpad to look around in game mode.
+
+(the game mode lesson of the tutorial)

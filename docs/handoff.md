@@ -8476,3 +8476,11 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Cause (read, not seen):** `doDragEnd` (`interaction/control/handles.ts`), the branch for live operations, made the step when an arrow was let go and then emptied the click selection (`selection: []`) for every live operation, so a face being pulled lost its teal at each drag stop while its arrow stayed up.
 - **Fix:** for Push / pull and Extrude the selection is kept (`keepFace`), so the next drag works the same face; Move, Fillet, Offset and the others drop it as before.
 - **Not known:** why the selection was emptied (it came in with an earlier pass; the log does not say), nor whether the face's name still resolves after the step for every kind of face. Page check wanted: select a face, pull, let go twice, then Enter; also a pull after an extrude, and one that is refused (a cut that fails).
+
+## Handoff 2285
+
+`in_2766`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no page check.** Written in `dec_game_mode_lesson` (update).
+- **A hold, not a tap:** the Game mode step used to pass at the first touch of Space (a tap starts game mode and ends it at once). It now passes on a new fact `game.held` (Space down 700 ms, `settings.learn.holdMs`; at once for Toggle). Let go sooner while the step is on show: the tag says "Hold Down: keep the Space bar pressed." and its Space bar is red for 1.8 s (`TagView.warn`, `learn.ts`, `ui/guidedemo.ts`). The words now say "Press and HOLD the Space bar…".
+- **Looking around is shown:** the picture of that step is a crosshair with a pointer sweeping across it, Space held under it (`lookScene`); the words say mouse, or a finger on the trackpad, with the arrow keys as the other way. The world drawing of the step is still the keys.
+- **Tests brought up to date, not run:** `app/test/guidegame.test.ts` (the new fact, the step order with `held`, the words, `gameKeys` with `look`).
+- Not known: the sweep's look on the little stage (sizes are my guess); a tap shorter than a frame is not seen at all, so no flash then. Page check wanted: tap and hold Space on the first step (mouse and trackpad); Toggle; the Look around picture.

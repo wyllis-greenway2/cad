@@ -66,6 +66,6 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"]): 
     diameters: diam.length,
     locked: diam.filter((r) => r.locked).length,
     busy: !!s.drag || s.fieldFocus,
-    game: { on: game.on, looked: game.looked, flew: game.flew },
+    game: { on: game.on, held: game.held, looked: game.looked, flew: game.flew },
   };
 }

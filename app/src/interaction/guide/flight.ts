@@ -6,6 +6,7 @@ import type { Intent } from "../../shared/input.ts";
 
 export interface Flight {
   /** game mode is on */ on: boolean;
+  /** Space has been held for a moment in this flight (a tap is not a hold), or game mode is switched on: said by the page, which has the clock */ held: boolean;
   /** in this flight the view was turned from where the eye is */ looked: boolean;
   /** in this flight the view was moved by the flying keys */ flew: boolean;
   /** how far it was turned so far, as pointer travel (px), and how long it was flown (s) */ turnPx: number;
@@ -13,7 +14,7 @@ export interface Flight {
 }
 /** what of a flight is counted now: turning the view while the step that asks for it ("Look around") is on show, flying while its step ("Fly with the keys") is; with neither on show nothing is counted */
 export interface Counted { look: boolean; fly: boolean }
-export const GROUNDED: Flight = { on: false, looked: false, flew: false, turnPx: 0, flySec: 0 };
+export const GROUNDED: Flight = { on: false, held: false, looked: false, flew: false, turnPx: 0, flySec: 0 };
 
 /** Game mode begins or ends. A flight that begins starts clean; one that ends keeps what was done in it until the next begins, so the picture after it can still say what the flight was. */
 export function flightSet(f: Flight, on: boolean): Flight {

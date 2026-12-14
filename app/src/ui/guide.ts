@@ -45,6 +45,7 @@ export interface TagView {
   /** which step this is, of how many */ step: { n: number; total: number };
   /** the little stage is drawn (false: the gesture is drawn in the world) */ stage: boolean;
   /** the tag says it was done, for a moment, and goes */ thanks: boolean;
+  /** the Space bar of its picture is drawn red for a moment: Space was let go too soon (`in_2766`) */ warn?: boolean;
   /** where the person put it (null: the corner it begins in) */ at: { x: number; y: number } | null;
 }
 export interface BarView {
@@ -277,7 +278,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   return {
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
-      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say)) {
+      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say || !!shown.warn !== !!v.warn)) {
         stepEl.textContent = v.thanks || v.step.total < 2 ? "" : `Step ${v.step.n} of ${v.step.total}`;
         stepEl.style.display = v.thanks ? "none" : "block";
         if (v.thanks) title.innerHTML = `<span style="display:inline-block;color:${C.green};animation:guideGot ${L.thanksMs}ms ease-out">✓</span> Got it`;
@@ -316,7 +317,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       const w = performance.now();
       if (!shown || !shown.stage || tag.style.opacity === "0" || shown.thanks || w - lastPaint < 33) return;
       lastPaint = w;
-      stage.innerHTML = drawDemo(demoHost, shown.demo, now);
+      stage.innerHTML = drawDemo(demoHost, shown.demo, now, !!shown.warn);
     },
     /** the gesture drawn over the real model (an SVG; null: none) */
     world(svg: string | null): void {
