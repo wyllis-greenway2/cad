@@ -11132,3 +11132,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > start building the recorder module and Settings switch
 
 (the go-ahead to build the usage recorder and its Settings switch; it also approves `dec_feedback_and_friction` as a whole)
+
+## in_2786 — 2026-12-14 — directive
+
+> build the help dialog with the email bundle
+
+(the help window and the bundle that goes with the person's message)

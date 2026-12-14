@@ -29,6 +29,8 @@ export interface Field {
   note?: string;
   /** shown, not edited */
   readonly?: boolean;
+  /** a text of several lines (a message): a box that grows */
+  multiline?: boolean;
 }
 export interface Dialog { title: string; ok: string; fields: Field[] }
 

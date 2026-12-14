@@ -30,7 +30,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "projects", label: "Open (the projects kept here)", group: "File", run: "import" }, { id: "backupAll", label: "Back up all projects", group: "File", run: "backupall" },
   { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing, `dec_drawings`, `in_2737`; which keys act on a sheet is `sheetkeys.ts`, `in_2739`)
   { id: "projectNew", label: "New project", group: "File", run: "projectnew" },
-  { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" },
+  { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" }, { id: "helpwindow", label: "Help and feedback", group: "File", run: "help" },
   { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" },
   // the rows of the ⋯ list's Fabricate (after review: they had no keyboard action)
   { id: "laserCut", label: "Laser cut", group: "Fabricate", run: "laser" }, { id: "laserLayers", label: "Laser layers", group: "Fabricate", run: "laserLayers" }, { id: "laserTable", label: "Laser table", group: "Fabricate", run: "laserTable" },

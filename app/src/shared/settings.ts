@@ -11,7 +11,10 @@ export type AutoKind = keyof typeof autoConstraints;
 /** The two kinds of the guides (`in_2706`). They came after the one switch `hintConstraints` and a stored plain yes, which stood for the kinds before them: neither turns these on, so they stay off unless the person sets them. */
 export const AUTO_GUIDE_KINDS: readonly AutoKind[] = ["sameHeight", "sameAcross"];
 const autoBefore = (Object.keys(autoConstraints) as AutoKind[]).filter((k) => !AUTO_GUIDE_KINDS.includes(k));
+/** Where a help request goes (`dec_feedback_and_friction` point 5). Neither is set until the owner gives them: `endpoint` is a server that takes the bundle (a POST of JSON); `email` is the address of the person who answers, for the mail that is made when there is no endpoint. With neither, the bundle is only saved as a file. */
+const support = { endpoint: "", email: "" };
 export const settings = {
+  support,
   /**
    * The detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): ONE switch, off by default, that changes only what is drawn and never what a click, a key or a number does. On, an open sketch shows all its
    * locked dimensions with their witness lines and all its constraint marks (`frame.ts`, `annotations.ts`), its state stands beside its name on the bar and its lines are coloured by it (`theme.sketch.underDefined`),

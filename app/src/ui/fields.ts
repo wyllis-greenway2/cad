@@ -2,7 +2,7 @@
 // options panel that stands beside the model view (`optionspanel.ts`, `dec_parts_tool`), so the two cannot differ. Knows nothing of what the choices mean.
 import type { Field, FieldValue } from "../interaction/transfer.ts";
 import { panelRow, choiceSelect } from "./panelkit.ts";
-import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
+import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 export type Values = Record<string, FieldValue>;
 export const line = (text: string, css: string): HTMLElement => { const d = document.createElement("div"); d.textContent = text; d.style.cssText = css; return d; };
@@ -99,6 +99,20 @@ export function panelFieldRow(f: Field, values: Values, redraw: () => void, live
     row.hint.textContent = lines.join("\n");
     row.hint.style.cssText += ";white-space:pre-wrap;max-height:124px;overflow-y:auto;user-select:text;-webkit-user-select:text";
     return row.el;
+  }
+  if (f.multiline) { // (a message of several lines: a box of its own under the name, `dec_feedback_and_friction`)
+    const t = document.createElement("textarea");
+    t.dataset.field = f.id; t.rows = 6; t.value = String(values[f.id] ?? f.value);
+    t.style.cssText = `width:100%;box-sizing:border-box;padding:6px 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;resize:vertical`;
+    t.addEventListener("focus", () => { t.style.borderColor = C.teal; });
+    t.addEventListener("blur", () => { t.style.borderColor = C.line; });
+    t.addEventListener("input", () => { values[f.id] = t.value; });
+    const r = document.createElement("div");
+    r.style.cssText = `padding:6px 0;border-top:${lineOf(C.rule)}`;
+    const name = document.createElement("div"); name.textContent = f.label; name.style.cssText = `font-weight:${WEIGHT.strong};margin-bottom:4px`;
+    r.append(name, t);
+    if (f.note) r.appendChild(line(f.note, `font-size:${TEXT_SIZE.note};color:${C.textHint};margin-top:3px`));
+    return r;
   }
   const i = document.createElement("input");
   i.type = f.type === "number" ? "number" : "text";

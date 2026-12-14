@@ -8,6 +8,8 @@ import type { RawInput } from "./shared/input.ts";
 import type { Intent } from "./shared/input.ts";
 import { settings } from "./shared/settings.ts";
 import { createRecorder, clean } from "./shared/usage.ts";
+import { helpDialog, helpStart, helpChecked, helpBundle, helpSummary } from "./interaction/help.ts";
+import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
@@ -258,6 +260,8 @@ const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "";
 }
 /** Errors of the page and of promises: only where, and whether a script that is not ours stands in the stack (an extension). */
 const foreign = (stack: unknown): boolean => /(chrome|moz|safari-web)-extension:\/\//.test(String(stack ?? ""));
+const lastErrors: string[] = []; // (the words of the last page errors: only for a help request the person sends, never in the usage stream)
+window.addEventListener("error", (e) => { lastErrors.push(clean(e.message ?? "", 160)); if (lastErrors.length > 10) lastErrors.shift(); });
 window.addEventListener("error", (e) => usage.record({ kind: "error", where: "window", foreign: foreign(e.error?.stack) || foreign(e.filename) }));
 window.addEventListener("unhandledrejection", (e) => usage.record({ kind: "error", where: "promise", foreign: foreign((e.reason as { stack?: unknown } | null)?.stack) }));
 // said once, the first time: it is on, and where it is switched off (the words are open for the human's say, `dec_feedback_and_friction`)
@@ -357,6 +361,7 @@ function menuPick(id: string): void {
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:game") { input.toggleGame(); return; } // (game mode is the input's: it holds the pointer, `in_391`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
+  if (id === "help") { void helpFlow(); return; } // (Help and feedback: the window, then the bundle goes out, `dec_feedback_and_friction`)
   if (id === "settings" || id === "settingspage") settingsPage.open(); // (straight to the Settings page, which has Parameters and Cache as sections, `in_2779`)
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
@@ -654,6 +659,27 @@ function logIntent(i: Intent) {
   }
   intentLog.push(entry);
   if (intentLog.length > 400) intentLog.shift();
+}
+let lastGrid: Parameters<typeof view.render>[1] = null; // (the grid of the last frame: a picture of the view is drawn again with it)
+const HELP_EMAIL_KEY = "cad.helpEmail";
+/**
+ * Help and feedback (`dec_feedback_and_friction` point 5, `in_2780`): the picture of the model is taken first (the window would cover it), the window asks, and the bundle goes out by the way `sendHelp` has. The
+ * email is kept in this browser for the next time. Said to the recorder as `help` (opened, sent, left) so the path to a request is in the stream.
+ */
+async function helpFlow(): Promise<void> {
+  usage.record({ kind: "help", step: "open", attached: "" });
+  let picture: string | null = null;
+  try { view.render(state.cam, lastGrid); picture = view.canvas.toDataURL("image/jpeg", 0.7); } catch { /* (no picture: the box is ticked and nothing is sent of it) */ }
+  const hasModel = state.session.history.commands.length > 0;
+  const answers = await dialog.open((v) => helpDialog(v as never, { usageOn: usage.on, hasModel }), helpStart(webStore.get(HELP_EMAIL_KEY) ?? "") as unknown as Values);
+  if (!answers) { usage.record({ kind: "help", step: "left", attached: "" }); return; }
+  const a = helpChecked(answers);
+  if (!a.ok) { usage.record({ kind: "help", step: "left", attached: "" }); return say(a.error); }
+  webStore.set(HELP_EMAIL_KEY, a.value.email);
+  const bundle = helpBundle(a.value, { build: BUILD, at: new Date().toISOString(), env: readEnvironment(), sessionId: usage.id, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, tool: state.tool?.kind ?? "", steps: state.session.history.commands.length, errors: [...lastErrors, ...Object.values(state.session.outcome.errors).map((e) => clean(e, 160))], projectText: hasModel ? projectText() : null, picture, events: usage.recent(), counts: usage.counts() });
+  const sent = await sendHelp(bundle, JSON.stringify(bundle), helpSummary(bundle), { endpoint: settings.support.endpoint, email: settings.support.email, save: (n, t) => webFiles.save(n, t), open: (u) => { window.location.href = u; } });
+  usage.record({ kind: "help", step: "sent", attached: bundle.attached.join("+") || "nothing" });
+  say(sent.how === "sent" ? "Thank you: your request was sent" : sent.how === "mail" ? `Your request is saved as ${sent.file} in your downloads: attach it to the mail that opened` : `Your request is saved as ${sent.file} in your downloads (no address to send it to is set up yet): send that file to us`);
 }
 /** A file of everything about the state of the page, to send for a bug report (the project in it can be opened again). */
 /** The project as the text of a file: the model and its history (`saveText`) and, under `state`, what the page knew when it was saved (the view, the selection, what the kernel answered, the last things done): one file to send when something is to be looked into (`in_1083`). */
@@ -2280,7 +2306,7 @@ function frame(now: number) {
     boxView.update(f.box, page.left, page.top);
     host.style.cursor = f.cursor;
     const tBuilt = performance.now();
-    view.render(state.cam, f.grid);
+    view.render(state.cam, f.grid); lastGrid = f.grid;
     const tEnd = performance.now();
     timing.add("frame: work out (frameOf)", tMade - tFrame);
     timing.add("frame: build what is drawn", tBuilt - tMade);

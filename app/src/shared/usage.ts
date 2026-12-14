@@ -23,6 +23,8 @@ export type UsageEvent =
   | { kind: "gesture_unhandled"; gesture: string; context: string }
   /** an error: where it came from, and whether an extension's address stands in its stack (a script that is not ours) */
   | { kind: "error"; where: "window" | "promise" | "kernel"; foreign: boolean }
+  /** the help request: opened (from where is the path before it), sent, or left; what was attached is how much it carries */
+  | { kind: "help"; step: "open" | "sent" | "left"; attached: string }
   /** the person's own words of a search of commands: the one text kept, since it is the clearest "I cannot find it" */
   | { kind: "search"; query: string; found: number };
 
@@ -41,6 +43,7 @@ function cleaned(e: UsageEvent): UsageEvent {
     case "key_unbound": return { kind: "key_unbound", chord: clean(e.chord), context: clean(e.context) };
     case "gesture_unhandled": return { kind: "gesture_unhandled", gesture: clean(e.gesture), context: clean(e.context) };
     case "error": return { kind: "error", where: e.where, foreign: e.foreign };
+    case "help": return { kind: "help", step: e.step, attached: clean(e.attached) };
     case "search": return { kind: "search", query: clean(e.query, 60), found: Math.max(0, Math.round(e.found)) };
   }
 }

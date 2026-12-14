@@ -4,7 +4,7 @@ import { inContext, otherContext } from "./context.ts";
 // The rows of the ⋯ list, always all there and dimmed when one cannot be used (`in_661`): the lists, import, export, Fabricate, and the settings page (the view, the mouse and the keyboard are there, `dec_settings_page`).
 export interface AppRow { id: string; label: string; enabled: boolean; why: string | null; /** an icon other than the row's usual one (the Save row's warning) */ icon?: string; /** words at the row's end (how the work stands, on Save…) */ detail?: string; /** the icon and the words are a warning (yellow) */ warn?: boolean }
 /** The icon each row of the ⋯ lists has (`in_2759`; the app's own set, `ui/icons.ts`); rows with no entry have none. */
-const ROW_ICON: Record<string, string> = { import: "open", export: "save", fabricate: "scissors", learn: "help", settings: "settings", projectnew: "add", browse: "open", recents: "history", parameters: "constraint", settingspage: "settings", clearAnswers: "trash", laser: "scissors", laserLayers: "parts", laserTable: "rack", "hard:clearance": "hard" };
+const ROW_ICON: Record<string, string> = { import: "open", export: "save", fabricate: "scissors", learn: "help", help: "help", settings: "settings", projectnew: "add", browse: "open", recents: "history", parameters: "constraint", settingspage: "settings", clearAnswers: "trash", laser: "scissors", laserLayers: "parts", laserTable: "rack", "hard:clearance": "hard" };
 export const rowIcon = (id: string): string | undefined => ROW_ICON[id];
 /** Where each row of the ⋯ list is for (`dec_contexts`): the rest are for both. */
 const ROW_WHERE: Record<string, Where> = { fabricate: "model", learn: "model" };
@@ -15,6 +15,7 @@ export const appRows = (build = "", can: { export?: boolean; /** how the work st
   { id: "drawings", label: can.drawing ? "3D modeling" : "Drawings", enabled: true, why: null, icon: can.drawing ? "body" : "insertfile" }, // (sheets of views of the model: the front, top and right of a part with its title block; worked on with the panel and the ring, `dec_drawings`)
   { id: "fabricate", label: "Fabricate", enabled: true, why: null }, // (a list of its own: the laser, `in_1083`)
   { id: "learn", label: can.learn ? "Close tutorial" : "Open tutorial", enabled: true, why: null }, // (the guide that teaches the app: tags with a little animation, a bar at the top; `dec_learn_guide`)
+  { id: "help", label: "Help and feedback…", enabled: true, why: null }, // (a window to say what went wrong, with what the page knows attached, `dec_feedback_and_friction`)
   { id: "settings", label: "Settings", enabled: true, why: null }, // (the options of the view, the mouse and the keyboard, and the number system are on their own page, `in_661`; the list of shortcuts is the Keyboard part of that page and has no row of its own here: "lets move shortcuts under settings", `in_2704`)
   { id: "build", label: build ? `Build ${build}` : "Build", enabled: false, why: "which version of the app this page is running" },
 ], can.drawing ? "drawing" : "model");
