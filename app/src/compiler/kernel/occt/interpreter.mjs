@@ -2238,6 +2238,14 @@ function meshedCut(shape, tool) {
 /** A cut of an extruded figure: made as it is, and if a face of the result cannot be meshed, made again with the surfaces that lie on one another taken as one to within a ten thousandth of a mm. */
 function cutChecked(target, tool, fuzzy) {
   const first = cutFrom(target, tool.clone(), fuzzy);
+  if (!fuzzy && runsInto(target, tool)) { // a boolean that gave the body back as it was (or took a sliver of a millionth of the tool) though the tool's box runs into it: some placements of a tool make the boolean fail without saying so (a countersunk hole in a round wall cut nothing), so it is made again, the surfaces taken as one to within a hair, then the tool moved by two thousandths of a mm
+    let before, toolV, took;
+    try { before = measureVolume(target); toolV = Math.abs(measureVolume(tool)); took = before - measureVolume(first); } catch { took = Infinity; }
+    if (took < toolV * 1e-3) {
+      const tries = [() => cutFrom(target, tool.clone(), 1e-4), ...[[2e-3, 0, 0], [0, 2e-3, 0], [0, 0, 2e-3], [-2e-3, -2e-3, -2e-3]].map((by) => () => cutFrom(target, tool.clone().translate(by), 0))];
+      for (const t of tries) { let retry = null; try { retry = t(); } catch { /* (the next way) */ } if (retry && isValidSolid(retry) && allFacesMesh(retry) && before - measureVolume(retry) > took + toolV * 1e-3) return retry; }
+    }
+  }
   if (fuzzy || allFacesMesh(first)) return first;
   const again = cutFrom(target, tool.clone(), 1e-4);
   return isValidSolid(again) && allFacesMesh(again) ? again : first;

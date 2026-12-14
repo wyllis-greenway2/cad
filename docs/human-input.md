@@ -11076,3 +11076,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the script for the cylinder hollow cut
 
 (the go-ahead to run one targeted script for the cylinder, extrude, hollow, cut in half case; it came after the question whether a script may list the edges and what a ray at each finds)
+
+## in_2777 — 2026-12-14 — directive
+
+> Okay now when I go to cut fasteners in this object, the preview looks good, but it doesn't actually cut all the preview? It seems to only cut half of them?
+
+(with a screenshot and the model file `1bb51797-model.cad_68.json`: 12 countersunk M3 cut steps, a cylinder; the preview shows all of them)
+
+## in_2778 — 2026-12-14 — approval
+
+> yes run the script on my file
+
+(the go-ahead to run one targeted script on the model file sent with the question about fasteners that cut only half of the preview; it came after the offer to build the model once and report what each of the 12 cuts changed)
