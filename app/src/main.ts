@@ -671,10 +671,15 @@ async function helpFlow(): Promise<void> {
   let picture: string | null = null;
   try { view.render(state.cam, lastGrid); picture = view.canvas.toDataURL("image/jpeg", 0.7); } catch { /* (no picture: the box is ticked and nothing is sent of it) */ }
   const hasModel = state.session.history.commands.length > 0;
-  const answers = await dialog.open((v) => helpDialog(v as never, { usageOn: usage.on, hasModel }), helpStart(webStore.get(HELP_EMAIL_KEY) ?? "") as unknown as Values);
-  if (!answers) { usage.record({ kind: "help", step: "left", attached: "" }); return; }
-  const a = helpChecked(answers);
-  if (!a.ok) { usage.record({ kind: "help", step: "left", attached: "" }); return say(a.error); }
+  // asked again, with what was typed kept and the reason on the page, until it is complete or given up (a refusal after the window closed lost the message)
+  let start: Values = helpStart(webStore.get(HELP_EMAIL_KEY) ?? "") as unknown as Values, a: ReturnType<typeof helpChecked>;
+  for (;;) {
+    const answers = await dialog.open((v) => helpDialog(v as never, { usageOn: usage.on, hasModel }), start);
+    if (!answers) { usage.record({ kind: "help", step: "left", attached: "" }); return; }
+    a = helpChecked(answers);
+    if (a.ok) break;
+    start = answers; say(a.error);
+  }
   webStore.set(HELP_EMAIL_KEY, a.value.email);
   const bundle = helpBundle(a.value, { build: BUILD, at: new Date().toISOString(), env: readEnvironment(), sessionId: usage.id, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, tool: state.tool?.kind ?? "", steps: state.session.history.commands.length, errors: [...lastErrors, ...Object.values(state.session.outcome.errors).map((e) => clean(e, 160))], projectText: hasModel ? projectText() : null, picture, events: usage.recent(), counts: usage.counts() });
   const sent = await sendHelp(bundle, JSON.stringify(bundle), helpSummary(bundle), { endpoint: settings.support.endpoint, email: settings.support.email, save: (n, t) => webFiles.save(n, t), open: (u) => { window.location.href = u; } });

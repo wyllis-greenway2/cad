@@ -18,9 +18,9 @@ export function helpDialog(v: HelpAnswers, can: { usageOn: boolean; hasModel: bo
       { id: "about", label: "What is it about", type: "choice", value: v.about, choices: ABOUT },
       { id: "message", label: "What happened, or what do you need", type: "text", multiline: true, value: v.message, note: "In your own words. What you were trying to do helps most." },
       { id: "email", label: "Your email, so we can answer", type: "text", value: v.email, note: "This and what is ticked below are tied to you; the usage statistics stay anonymous otherwise." },
-      { id: "model", label: "", type: "check", value: can.hasModel && v.model, note: can.hasModel ? "Send the project, with its steps and what the page knew (so we can open exactly what you see)" : "No project to send yet", readonly: !can.hasModel },
-      { id: "picture", label: "", type: "check", value: v.picture, note: "Send a picture of the model as it is on the page now" },
-      { id: "events", label: "", type: "check", value: can.usageOn && v.events, note: can.usageOn ? "Send the last things done in the app (tools, keys, errors), so we can see how you got here" : "The last things done are not kept: usage statistics are off in Settings", readonly: !can.usageOn },
+      can.hasModel ? { id: "model", label: "", type: "check", value: v.model, note: "Send the project with its steps, to open what you see" } : { id: "modelNone", label: "Project", type: "text", value: "None yet, so none is sent", readonly: true },
+      { id: "picture", label: "", type: "check", value: v.picture, note: "Send a picture of the model as it is now" },
+      can.usageOn ? { id: "events", label: "", type: "check", value: v.events, note: "Send the last things done here (tools, keys, errors)" } : { id: "eventsNone", label: "Last things done", type: "text", value: "Not kept: usage statistics are off in Settings", readonly: true },
     ],
   };
 }

@@ -102,7 +102,7 @@ export function panelFieldRow(f: Field, values: Values, redraw: () => void, live
   }
   if (f.multiline) { // (a message of several lines: a box of its own under the name, `dec_feedback_and_friction`)
     const t = document.createElement("textarea");
-    t.dataset.field = f.id; t.rows = 6; t.value = String(values[f.id] ?? f.value);
+    t.dataset.field = f.id; t.rows = 4; t.value = String(values[f.id] ?? f.value);
     t.style.cssText = `width:100%;box-sizing:border-box;padding:6px 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;resize:vertical`;
     t.addEventListener("focus", () => { t.style.borderColor = C.teal; });
     t.addEventListener("blur", () => { t.style.borderColor = C.line; });

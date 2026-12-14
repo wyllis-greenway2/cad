@@ -11138,3 +11138,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > build the help dialog with the email bundle
 
 (the help window and the bundle that goes with the person's message)
+
+## in_2787 — 2026-12-14 — approval
+
+> run a targeted page check on the help dialog
+
+(the go-ahead to run one targeted page check of the help window)
