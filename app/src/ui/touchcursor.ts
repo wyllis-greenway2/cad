@@ -45,7 +45,7 @@ export function createTouchCursor(host: HTMLElement) {
         const [dx, dy] = [m.icon[0] - m.target[0], m.icon[1] - m.target[1]];
         const len = Math.hypot(dx, dy) || 1;
         const from = m.vertex ? 11 : 0; // (the line starts at the edge of the ring)
-        p.line.style.display = "";
+        p.line.style.display = len < 30 ? "none" : ""; // (a pad that stands on its arrow's tip needs no line)
         p.line.setAttribute("x1", String(m.target[0] + (dx / len) * from));
         p.line.setAttribute("y1", String(m.target[1] + (dy / len) * from));
         p.line.setAttribute("x2", String(m.icon[0] - (dx / len) * 24));

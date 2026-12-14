@@ -118,6 +118,8 @@ import type { ToolpathView } from "./interaction/toolpathview.ts";
 import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
 import { createNotices } from "./ui/notices.ts";
+import { onLongHintToggle } from "./ui/longhint.ts";
+import { setDevice, verb } from "./shared/words.ts";
 import type { Notice } from "./interaction/notice.ts";
 import { createBackup } from "./platform/backup.ts";
 import { zipOf } from "./operation/zip.ts";
@@ -318,7 +320,7 @@ const settingsPage = createSettings(document.body, () => ({ units: units.system,
   else if (c.what === "spaceFly") { settings.input.spaceFly = c.value; webStore.set(SPACE_KEY, c.value); }
   else { settings.input.keys = c.value; webStore.set(KEYS_KEY, keysToText(c.value, USUAL_KEYS)); }
   dirty = true;
-});
+}, () => COARSE && lastDevice !== "mouse"); // (a phone or tablet whose last pointer was a finger or pen hides the mouse and keyboard sections behind one control; a mouse or keyboard last keeps them, `in_2749` item 5)
 
 let menuAt: [number, number] = [0, 0]; // (where the ⋯ list was opened, for the lists under it)
 const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
@@ -516,6 +518,7 @@ const sections = createWarmer(); // (a wheel's sections are worked out in a thre
 const standLabels = createStandInLabels(document.body); // (the words on the discs that stand for gear bodies not made yet, `in_847`)
 let lastStandSecs: number | null = null;
 let lastIcon: [number, number] | null = null;
+let lastPads: [number, number][] = []; // (where the pads of the pull arrows stood on the last frame: while one is dragged they stay under the finger, `in_2749`)
 let touchRects: DOMRect[] = []; // (where the drag icons of a finger stood on the last frame: the bubbles and the suggestions keep off them, `in_292`)
 const touchHandle = createTouchCursor(document.body);
 const boxView = createBoxView(document.body);
@@ -524,6 +527,7 @@ const crosshair = createCrosshair(document.body);
 const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAction", id }));
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
+onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2749` item 3)
 const notices = createNotices(document.body, statusEl, (i) => dispatch(i)); // (every message, refusal, help and the working sign, `in_665`)
 const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "previewAt", at }), () => dispatch({ type: "previewClose" }));
 const motionBar = createMotionBar(document.body, (i) => dispatch(i));
@@ -1390,7 +1394,7 @@ function dropInsert(why = "", after = false): void {
 function withWaitingFile<N extends { kind: string }>(list: readonly N[], touch: boolean): N[] {
   if (!pendingInsert || list.some((n) => n.kind === "refusal")) return [...list];
   const said = state.session.message;
-  const waits = { kind: "status", text: `${said ? `${said}. ` : ""}${pendingInsert.name} waits for its place: ${touch ? "tap" : "click"} a face of a body, or the ground`, action: { label: "Do not insert", title: "Let the file go: nothing is inserted (Esc does the same)", intent: { type: "runAction", id: INSERT_LEAVE_ID } } };
+  const waits = { kind: "status", text: `${said ? `${said}. ` : ""}${pendingInsert.name} waits for its place: ${verb("click", touch)} a face of a body, or the ground`, action: { label: "Do not insert", title: "Let the file go: nothing is inserted (Esc does the same)", intent: { type: "runAction", id: INSERT_LEAVE_ID } } };
   return [waits as unknown as N, ...list.filter((n) => n.kind !== "status")];
 }
 /** The point a click at (x, y) is on: the face of a body under it, else where the line of sight meets the ground; null when it meets neither (looking along the ground at the sky). */
@@ -1632,7 +1636,8 @@ function dispatch(i: Intent, again = false) {
   dirty = true;
 }
 // which kind of device was used last: a laptop can have a mouse and a touch screen, so it is the event itself that says, not the machine (`in_160`)
-let lastDevice: "mouse" | "touch" | "pen" = "mouse";
+let lastDevice: "mouse" | "touch" | "pen" = COARSE ? "touch" : "mouse"; // (a phone is a finger from the first frame: its words are a finger's before it has touched anything, `in_2749` item 4)
+setDevice(lastDevice);
 /** A hole of the fastener tool's preview picked up with the pointer and moved over the surface (`in_965`); true when the pointer's event was for it and the view is not to have it. */
 function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
   if (!hardware || dialog.isOpen || state.exploded !== null) return false;
@@ -1705,7 +1710,7 @@ function holesFaceAt(x: number, y: number): Vec3 | null {
   return c && c.ref === surf && c.rank === 2 ? surfacePoint(pv, c.score) : null;
 }
 bus.on("input", (raw) => {
-  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; dirty = true; }
+  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2749` item 4)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)
@@ -2058,8 +2063,29 @@ function frame(now: number) {
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;
     const clampTo = (q: [number, number]): [number, number] => [Math.max(30, Math.min(size.w - 30, q[0])), Math.max(30, Math.min(size.h - 30, q[1]))];
-    const anchors = th ? th.points.map((p) => ({ index: p.index, anchor: project(p.at) as [number, number] })) : [];
+    const anchors = th ? th.points.map((p) => ({ index: p.index, anchor: project(p.at) as [number, number], pad: p.pad })).filter((a) => Number.isFinite(a.anchor[0]) && Number.isFinite(a.anchor[1])) : [];
+    // (`in_2749`: on a touch screen every pull arrow has a finger-sized pad at its tip from the moment it shows; two that would lie on each other are pushed apart, along the line between them, which is about the way the arrows run, so each can be pressed alone)
+    const PAD_APART = 50; // (the pad is 48 wide)
+    const padAt = new Map<number, [number, number]>();
+    const padKs = anchors.flatMap((a, k) => (a.pad ? [k] : []));
+    if (state.drag && "handle" in state.drag && lastPads.length === padKs.length) padKs.forEach((k, n) => padAt.set(k, lastPads[n]!));
+    else {
+      const placed: [number, number][] = [];
+      for (const k of padKs) {
+        let c = clampTo(anchors[k]!.anchor);
+        for (let pass = 0; pass < 3; pass++) for (const o of placed) {
+          const d = Math.hypot(c[0] - o[0], c[1] - o[1]);
+          if (d >= PAD_APART) continue;
+          const [ux, uy] = d > 0.5 ? [(c[0] - o[0]) / d, (c[1] - o[1]) / d] : [0, 1];
+          c = clampTo([o[0] + ux * PAD_APART, o[1] + uy * PAD_APART]);
+        }
+        placed.push(c);
+        padAt.set(k, c);
+      }
+    }
+    lastPads = padKs.map((k) => padAt.get(k)!);
     const icons = anchors.map((a, k) => {
+      if (a.pad) return { ...a, icon: padAt.get(k)! };
       if (th!.kind === "handle") {
         if (state.drag && "handle" in state.drag && lastIcon) return { ...a, icon: lastIcon }; // (the icon stays where the finger took it while an arrow is being dragged)
         const below = clampTo([a.anchor[0], a.anchor[1] + 76]);
@@ -2072,8 +2098,8 @@ function frame(now: number) {
       const len = Math.hypot(dx, dy) || 1;
       return { ...a, icon: clampTo([a.anchor[0] + (dx / len) * 66, a.anchor[1] + (dy / len) * 66]) };
     });
-    lastIcon = th?.kind === "handle" && icons[0] ? icons[0].icon : null;
-    recognizer.setTouchHelper(th ? { kind: th.kind, icons: icons.map((c) => ({ anchor: c.anchor, icon: c.icon, index: c.index })), closes: th.kind === "handle" && th.applies, handles: th.handles.map((p) => p.map((q) => { const r = project(q); return [r[0], r[1]] as [number, number]; })) } : null);
+    lastIcon = th?.kind === "handle" && icons[0] && !icons[0].pad ? icons[0].icon : null;
+    recognizer.setTouchHelper(th ? { kind: th.kind, icons: icons.map((c) => ({ anchor: c.anchor, icon: c.icon, index: c.index, ...(c.pad ? { pad: c.pad } : {}) })), closes: th.kind === "handle" && th.applies, handles: th.handles.map((p) => p.map((q) => { const r = project(q); return [r[0], r[1]] as [number, number]; })) } : null);
     const rects = icons.map((c) => new DOMRect(c.icon[0] + page.left - 26, c.icon[1] + page.top - 26, 52, 52));
     const touchMoved = JSON.stringify(rects) !== JSON.stringify(touchRects); // (the bubbles and suggestions are laid out again round them next frame)
     touchRects = rects;

@@ -5,6 +5,7 @@ import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, R
 import { SUPPRESS_WORDS } from "../interaction/suppress.ts";
 import { REORDER_WORDS } from "../interaction/reorder.ts";
 import { settings } from "../shared/settings.ts";
+import { forDevice } from "../shared/words.ts";
 import { C, V, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 export interface PanelData { kind: string; title: string; rows: { /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
@@ -105,7 +106,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         }
       };
       if (!listKind) drawSections();
-      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
+      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = forDevice(p.note); note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");

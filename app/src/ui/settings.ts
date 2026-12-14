@@ -7,7 +7,7 @@ import { DECIMAL_CHOICES, decimalsToText, decimalsFromText } from "../shared/num
 import { PRESETS } from "../interaction/presets.ts";
 import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familySettingsChanges, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
 import { settings } from "../shared/settings.ts";
-import { textButton, guardOpenClicks, WINDOW } from "./look.ts";
+import { textButton, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 export interface Prefs { units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
@@ -29,13 +29,14 @@ export const DECIMALS_HINT = "How many decimal places lengths and angles are sho
 
 const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }, { v: 1, t: "Follows the fingers" }]; // (the last is the default: the view moves as far as the fingers do, as in other CAD programs and maps; the slower ones are kept, `in_2691` question 29)
 
-export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void) {
+export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void, /** whether the finger is the device now (`in_2749` item 5): the default is the screen's own kind; main.ts passes the last device used, so a laptop with a touch screen that was last used with the mouse keeps every section */ touch: () => boolean = () => COARSE) {
   const page = document.createElement("div");
   page.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.page};overflow-y:auto;font:${fontOf("page")};color:${C.ink}`;
   host.appendChild(page);
   const armed = guardOpenClicks(page); // (the press that opened the page must not click on it, `in_674`)
   let capturing: { action: string; index: number } | null = null;
   let note = "";
+  let showOther = false; // (on a touch screen: the mouse and keyboard sections are shown only after the one control at the end of the page is pressed, `in_2748`, `in_2749` item 5)
   let familyTaken: string | null = null; // (the family of the app's own just taken on this page: what it could not set is said under the chooser until the page is closed)
   // the question open over the page (`in_2707`): save the keys first (`then` is what was asked for: a family, or every key put back), save them as a family, rename a saved family, delete one
   type Asking = { kind: "saveFirst"; then: string | "usualKeys" } | { kind: "save" } | { kind: "rename"; id: string } | { kind: "delete"; id: string };
@@ -100,7 +101,8 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       ...AUTO_KINDS.map((k) => choice(k.label, [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.autoConstraints[k.id] ? "on" : "off", (v) => { change({ what: "autoConstraint", kind: k.id, value: v === "on" }); draw(); }, k.hint)),
     ));
     body.append(section("Saved files", choice("Include the log of what was done", [{ v: "on", t: "Include" }, { v: "off", t: "Leave out" }], p.keepHistory ? "on" : "off", (v) => { change({ what: "keepHistory", value: v === "on" }); draw(); }, "A saved project always holds the model and its steps. With this on it also holds the last few hundred things done (clicks, typed numbers, menu choices) so a problem can be looked into from the file; it makes the file larger.")));
-    body.append(section("Mouse and trackpad",
+    const other: HTMLElement[] = []; // (the sections that make no sense for a finger: scroll wheel, trackpad, middle button, the keys and Space)
+    other.push(section("Mouse and trackpad",
       el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."), // (the hold is kept and taught, `in_2691` question 28, `sw-box-select-needs-hold`)
       choice("Scrolling", [{ v: "auto", t: "Automatic" }, { v: "pan", t: "Pans" }, { v: "zoom", t: "Zooms" }], p.scrollMode, (v) => { change({ what: "scrollMode", value: v as Prefs["scrollMode"] }); draw(); }, "Automatic: a trackpad's two-finger scroll pans and a wheel zooms. A pinch always zooms."),
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
@@ -116,7 +118,18 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     for (const g of KEY_GROUPS) { k.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`, g)); const said = KEY_GROUP_NOTES[g]; if (said) k.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 4px`, said)); /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys" }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
     keys.append(k);
-    body.append(keys);
+    other.push(keys);
+    if (!touch()) body.append(...other); // (a mouse or a keyboard: the page is as it was)
+    else {
+      // one full width, finger sized row at the end opens the rest, so nothing is out of reach
+      const count = 5 + KEY_ACTIONS.length;
+      const more = el("button", `display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;min-height:${TOUCH_MIN}px;padding:10px 18px;margin:0 0 16px;border:${lineOf(C.lineSection)};border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};font:inherit;cursor:pointer;touch-action:manipulation`);
+      more.append(el("span", "", "Keyboard and mouse settings"), el("span", `color:${C.textHint}`, `${count} ${showOther ? "▾" : "▸"}`));
+      more.setAttribute("aria-expanded", String(showOther));
+      more.addEventListener("click", () => { showOther = !showOther; draw(); });
+      body.append(more);
+      if (showOther) body.append(...other);
+    }
     const top = page.scrollTop;
     const q = question(p);
     page.replaceChildren(body, ...(q ? [q] : []));
@@ -245,7 +258,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     }
     if (e.key === "Escape") { e.preventDefault(); close(); }
   };
-  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; familyTaken = null; asking = null; askWhy = ""; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
+  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; familyTaken = null; asking = null; askWhy = ""; showOther = false; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
     open(): void { capturing = null; note = ""; asking = null; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },

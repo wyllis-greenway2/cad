@@ -31,7 +31,8 @@ test("an arrow of Move is tapped to select it; then the helper stands on it, the
   let st = oneBox();
   st = reduce(st, { type: "begin", name: "move" }, env);
   let f = frameOf(st, { w: env.w, h: env.h });
-  assert.equal(f.touchHelper?.points.length, 0, "three arrows and none chosen: no drag icon yet, but a tap on an arrow selects it and a tap elsewhere applies (`in_292`)");
+  assert.equal(f.touchHelper?.points.length, 3, "three arrows and none chosen: each has a pad at its tip from the start, a tap on an arrow selects it and a tap elsewhere applies (`in_292`, `in_2749`)");
+  assert.ok(f.touchHelper!.points.every((q) => q.pad && !q.pad.chosen), "none of the pads is the chosen one");
   assert.equal(f.touchHelper?.handles.length, 4);
   const h = f.gizmo!.handles.find((x) => x.id === "move:x")!;
   const pr = projector(st.cam, env.w, env.h);
@@ -40,8 +41,10 @@ test("an arrow of Move is tapped to select it; then the helper stands on it, the
   f = frameOf(st, { w: env.w, h: env.h });
   assert.equal(f.touchHelper?.kind, "handle", "the arrow is chosen: the helper is offered");
   assert.equal(f.touchHelper?.applies, true, "an operation is open: the check applies it");
-  const at = pr.project(f.touchHelper!.points[0]!.at);
-  assert.ok(Math.hypot(at[0] - mid[0], at[1] - mid[1]) < 1, "the helper stands on the arrow");
+  const padX = f.touchHelper!.points.find((q) => q.pad?.chosen)!;
+  const at = pr.project(padX.at);
+  const tip = pr.project(h.points[1]!);
+  assert.ok(Math.hypot(at[0] - tip[0], at[1] - tip[1]) < 1, "the pad of the chosen arrow stands on its tip (`in_2749`)");
   // the proxy drag: what the recogniser sends for a finger dragging the icon (the first move says where it began: the arrow)
   const before = Object.values(scene(st.session).parts).find((p) => p.kind === "body") as Extract<Part, { kind: "body" }>;
   const moves: [number, number][] = [[10, 0], [20, 0], [20, 0]];

@@ -905,8 +905,24 @@ export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point:
   return { ...op, dim: { base: Math.round(depth * 1e6) / 1e6, scale: 1 }, measured: got };
 }
 export const sizeShown = (op: Op): number | null => (op.dim ? op.dim.base + op.dim.scale * (valueOf(op) ?? 0) : null);
+/**
+ * Why a scale cannot be made, or null (`in_2749` item 2): zero, a negative (the kernel has no mirror in a scale: it refuses a factor under a millionth, and `opCommand` makes no step of one) and anything under `settings.op.scaleMin` (a body
+ * that small is no solid to work with) are refused in words, as the 100 metre limit is, and the operation stays open (the same place for a number typed and for one dragged: the apply).
+ */
+export function scaleRefusal(op: Op): string | null {
+  if (op.kind !== "scale") return null;
+  const v = valueOf(op);
+  const f = op.axes ? ([...op.axes] as number[]) : [];
+  if (op.axes && op.typed !== "" && v !== null) f[op.axis] = v;
+  if (!op.axes && v !== null) f.push(v);
+  const least = settings.op.scaleMin;
+  if (f.every((k) => !(k <= 0) && k >= least)) return null;
+  const bad = f.find((k) => !(k >= least)) ?? 0;
+  return bad <= 0 ? "a scale of 0 or below makes no body: type a number above 0 (1 keeps the size, 2 makes it twice as big)" : `that scale would make the body too small to be a solid: the least is ${least} (a thousandth of its size)`;
+}
 /** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
 export function nothingLeft(op: Op): string | null {
+  if (op.kind === "scale") return scaleRefusal(op);
   if (op.kind !== "pushpull" || !op.dim || op.typed === "") return null; // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
   const shown = sizeShown(op);
   if (shown === null || shown > 1e-9) return null;

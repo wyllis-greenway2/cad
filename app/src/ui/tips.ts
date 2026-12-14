@@ -1,5 +1,6 @@
 // Info bubbles for a finger (`in_300`): a phone has no hover, so the tooltip of a button (its `title`) shows when it is pressed and held; the press that showed it does not click the button.
 import { C, LAYER, RADIUS, fontOf } from "../shared/style.ts";
+import { touchWords } from "../shared/words.ts";
 const HOLD_MS = 450;
 
 /** Install once: a held press on anything that has a title (or sits in something that has) shows the title in a bubble beside it, until the finger is lifted or a moment has passed. */
@@ -23,7 +24,7 @@ export function installTouchTips(doc: Document = document): void {
     if (!el || !text) { hide(); return; }
     timer = setTimeout(() => {
       shown = true;
-      bubble.textContent = text;
+      bubble.textContent = touchWords(text); // (a finger holds: the words are a finger's, `in_2749` item 4)
       bubble.style.display = "block";
       const r = el.getBoundingClientRect();
       const w = bubble.offsetWidth;

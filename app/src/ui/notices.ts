@@ -1,9 +1,11 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { PILL, ICON_AT, choiceRow } from "./look.ts";
+import { PILL, ICON_AT, COARSE, TOUCH_MIN, choiceRow } from "./look.ts";
+import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
 import { C, LAYER, RADIUS, SPACE, fontOf, lineOf } from "../shared/style.ts";
+import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
   /** a point of the scene as a place on the page */
@@ -24,9 +26,9 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const fire = (a: NoticeAction): void => { if (a.run) a.run(); else if (a.intent) send(a.intent); };
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
-  refusal.style.cssText = PILL + ";top:64px;left:50%;transform:translateX(-50%);max-width:92vw";
-  const rText = document.createElement("span");
-  rText.style.cssText = "overflow:hidden;text-overflow:ellipsis";
+  refusal.style.cssText = PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2749` item 3)
+  const rHint = createLongHint(true);
+  const rText = rHint.el;
   const rButtons = document.createElement("span");
   refusal.append(rText, rButtons);
   refusal.addEventListener("pointerenter", () => hold?.());
@@ -37,7 +39,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   // what the app did by itself, with the button that takes it back (`in_1997`): a pill to the right of the History icon, upper left, with a small arrow at the icon, because that is where the thing went
   // (`in_2001`). It comes from the place in the scene the thing was, so the eye is led from there to the icon.
   const done = document.createElement("div");
-  done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice}`;
+  done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal`; // (the words wrap, never cut off, `in_2749` item 3)
   const dArrow = document.createElement("div");
   dArrow.style.cssText = `position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:8px solid ${C.pill}`; // (to the right of the icon, pointing at it, `in_2003`)
   const dText = document.createElement("span");
@@ -72,13 +74,14 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   let shownSign = false;
   let softSign = false;
   let lastBusy: number | null = null;
+  const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2749` item 3)
   let refusalShown = "";
   let statusShown = "";
   let helpShown = "";
 
   return {
     /** The words of the bottom line when nothing else is to say (the page's own: while it loads). */
-    say(text: string): void { status.textContent = text; },
+    say(text: string): void { status.textContent = forDevice(text); },
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
     /** Draw the notices. Returns true while one wants more frames (the working sign turns). */
@@ -86,11 +89,12 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? "", st?.also?.label ?? ""]);
+      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? "", st?.also?.label ?? "", ctx.touch || COARSE]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         const words = st?.text ?? "";
-        status.textContent = words ? words.charAt(0).toUpperCase() + words.slice(1) : ""; // (a capital first letter: `in_2671`)
+        status.textContent = "";
+        if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), ctx.touch || COARSE); status.append(statusHint.el); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
         if (st?.action) {
           const act = st.action, row = document.createElement("span");
@@ -115,11 +119,11 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         const act: NoticeAction | undefined = r.action;
         hold = act?.hold ? () => send(act.hold!) : null;
         const also: NoticeAction | undefined = r.also; // (a second button: the move made of the mated bodies together, `in_2691` question 18 b)
-        const sig = JSON.stringify([r.text, act?.label, also?.label]);
+        const sig = JSON.stringify([r.text, act?.label, also?.label, ctx.touch || COARSE]);
         if (sig !== refusalShown) {
           refusalShown = sig;
           refusal.style.display = "flex";
-          rText.textContent = r.text;
+          rHint.set(r.text, ctx.touch || COARSE);
           rText.style.display = r.text ? "" : "none"; // (a refusal with no words is the button alone, beside the constraint that flashes, `in_1199`)
           choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : []), { id: "go", text: act.label, title: act.title, on: also ? false : true }] : [], (id) => fire(id === "also" && also ? also : act!));
         }
@@ -138,7 +142,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         if (sig !== doneShown) {
           doneShown = sig;
           done.style.display = "flex";
-          dText.textContent = d.text;
+          dText.textContent = forDevice(d.text); // (the words of the device in use, `in_2749` item 4)
           choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => fire(act!));
           const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)
@@ -153,7 +157,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const at = h?.at ? ctx.onPage(h.at) : null;
       if (!h || !at) help.style.display = "none";
       else {
-        if (helpShown !== h.text) { helpShown = h.text; help.textContent = h.text; }
+        if (helpShown !== h.text) { helpShown = h.text; help.textContent = forDevice(h.text); }
         help.style.display = "block";
         help.style.transform = `translate(${Math.round(at[0] + 12)}px, ${Math.round(at[1] - 34)}px)`;
       }
@@ -171,7 +175,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       if (ctx.now - since >= wait) shownSign = true;
       const show = shownSign;
       busy.style.display = show ? "flex" : "none";
-      bText.textContent = b.text;
+      bText.textContent = forDevice(b.text);
       const offer = show && !!b.action && ctx.now - since >= CANCEL_AFTER_MS;
       cancelIntent = b.action?.intent ?? null;
       bCancel.style.display = offer ? "" : "none";

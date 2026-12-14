@@ -820,7 +820,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   }
   if (s.op?.kind === "scale" && s.op.axes && field >= 0 && field <= 2) { // a number typed for one axis of a scale along axes (`in_390`)
     const n = typedNumber(text);
-    if (n === null || !(n > 0)) return s;
+    if (n === null) return s; // (a 0 or a negative is kept as typed and refused in words when the check is pressed, `scaleRefusal`, `in_2749`: it was dropped without a word)
     const axes: [number, number, number] = [...s.op.axes] as [number, number, number];
     axes[field] = n;
     return { ...s, op: { ...s.op, axes, axis: field as 0 | 1 | 2, value: n, typed: "" } };

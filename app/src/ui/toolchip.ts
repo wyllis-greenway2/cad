@@ -3,6 +3,7 @@
 import { iconSvg } from "./icons.ts";
 import { choiceRow, scrollCue, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, TOUCH_MIN } from "./look.ts";
 import { slot, SLOT } from "./slot.ts";
+import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
 import { C, LAYER, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
@@ -15,8 +16,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   x.addEventListener("click", (e) => { e.stopPropagation(); cancel(); });
   const tick = roundButton({ icon: "check", size: 28, tone: "light" });
   tick.addEventListener("click", (e) => { e.stopPropagation(); if (tick.dataset.mode === "done") cancel(); else apply(); });
-  const words = document.createElement("span");
-  words.style.cssText = `display:none;font:${fontOf("body", "strong")};white-space:nowrap`;
+  const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2749` item 3)
+  const words = hint.el;
+  words.style.display = "none"; words.style.font = fontOf("body", "strong");
   const options = document.createElement("span");
   options.style.cssText = `display:none;gap:${SPACE.close};align-items:center`;
   scrollCue(options); // (the choices run past the screen on a small one: the row scrolls and a fade says so, `in_2748`)
@@ -71,13 +73,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     if (on) {
       const { head, body } = windowFrame(win);
       head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
-      words.style.whiteSpace = "normal"; words.style.flex = "1";
+      words.style.flex = "1";
       head.append(words, tick); body.append(options);
       options.style.flexWrap = "wrap"; options.style.padding = "4px";
       win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
       slot.leave("tool"); win.style.display = "none";
-      words.style.whiteSpace = "nowrap"; words.style.flex = ""; options.style.flexWrap = ""; options.style.padding = "";
+      words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = "";
       chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, sketchWords, leave);
     }
   };
@@ -114,8 +116,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
       madeSeen = tool ? tool.made ?? 0 : 0;
-      words.textContent = confirm?.text ?? "";
-      words.style.display = confirm?.text ? "inline" : "none";
+      hint.set(confirm?.text ?? "", COARSE || touch);
+      words.style.display = confirm?.text ? "block" : "none";
       // the options of the operation: the choices it has, the one Tab is on outlined
       // (a drawing tool has its switches here too: Construction, `dec_feature_construction_geometry`, `in_2704`)
       const mine = confirm ? opts : tool ? opts.filter((o) => o.group === TOOL_GROUP) : []; // (a tool shows its own switches only, never those of something else that is open behind it)
