@@ -10966,3 +10966,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay so can we have it default open the drawing area with the history menu closed and the sheet centered? Also can we have icons on the ... menu items? Also can we have the saved status on the save row itself? the icon I think should change from a save icon to a yellow ! with line saying autosave offline, when this happens (when the prompt to tell the user they should save their file in the full width message area) it should also flash the ... menu yellow and also put a ! there as well, after it is saved how do we make it not annoying because it would come back right after the first edit on the file? So should we just notice after x amount of edits? or on tab closure or browser closure if it still couldn't update and save? Or should it prompt every certain amount of time? Or should we just have the user save what is there, and then rely mostly on the local auto save?
 
 (the question about how often to remind is answered in Handoff 2278; the AI's choice there is provisional, not yet approved)
+
+## in_2760 — 2026-12-14 — approval
+
+> yes keep it at 25 steps
+
+(approves the reminder after 25 more steps since the last file, `FILE_EVERY`, Handoff 2278)

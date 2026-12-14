@@ -8435,3 +8435,7 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **The warning:** the strip in the bottom bar (as before) and now a yellow "!" on the ⋯ button, which flashes yellow when it first comes (`controls.menuWarn`).
 - **How often it asks (provisional, the AI's choice, not approved):** the strip and the "!" come on the first change that no file holds, and after a file is saved (the strip's Save file) not again until 25 more steps (`FILE_EVERY`, `main.ts`); the Save row keeps saying "Autosave offline" all the while; closing the tab with steps no file holds asks the browser's "leave site?" question (`beforeunload`). Not done: a timer; saving through the Save… window does not count as a file saved for this (only the strip's button does).
 - Page check wanted: the ⋯ list with icons (also from a sheet), a sheet's first view, the warning by making storage fail (a private window with storage off), and the leave question.
+
+## Handoff 2279
+
+`in_2760`. **Nothing was run but `check_docs`; no code changed.** The owner approved the reminder rule of Handoff 2278: the strip and the "!" return after 25 more steps since the last file (`FILE_EVERY`, `main.ts`), with the leave question on closing. Still the AI's open point: saving through the Save… window does not count as a file saved for this.
