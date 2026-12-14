@@ -388,8 +388,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (p.kind === "parameters") {
         const add = document.createElement("div");
         add.style.cssText = `display:flex;gap:${SPACE.tight};padding:6px 8px 4px;align-items:center`;
-        const mk = (ph: string, w: number) => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; plainField(i, "text"); i.style.cssText = `width:${w}px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`; i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
-        const nm = mk("name", 70), ex = mk("value or formula", 96);
+        const mk = (ph: string, w: number, kind: "name" | "text" = "text") => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; plainField(i, kind); /* (a parameter's name: the phone's keyboard; its value or formula: the keypad with abc, `in_2757`) */ i.style.cssText = `width:${w}px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`; i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
+        const nm = mk("name", 70, "name"), ex = mk("value or formula", 96);
         const go = () => { const n = nm.value.trim(), x = ex.value.trim(); if (n && x) { h.param(n, x); } };
         ex.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
         add.append(nm, ex, btn("+", "Add this parameter", go));

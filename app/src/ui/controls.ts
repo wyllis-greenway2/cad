@@ -133,7 +133,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       const n = keysOn ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
       const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (keysOn ? 2 * step : 0);
       button = size;
-      const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0), top = `${topPx}px`;
+      const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
       row = { left: left - (keysOn ? 2 : 1) * step, top: topPx, right: left + (keysOn ? 4 : 3) * step + button, bottom: topPx + button };
       keys.forEach((b, i) => { // (Shift on the left of Undo, Ctrl on the right of Redo)
         b.style.display = keysOn ? "flex" : "none";

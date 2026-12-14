@@ -93,7 +93,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the tag ----
   const tag = document.createElement("div");
   tag.dataset.guide = "tag";
-  tag.style.cssText = `${FIXED};z-index:${LAYER.guideTag};left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:${RADIUS.tag};background:${DARK};color:${TEXT};border:${EDGE};font:${fontOf("body", undefined, "hint")};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:${SPACE.close}`;
+  tag.style.cssText = `${FIXED};z-index:${LAYER.guideTag};left:${L.tagPad}px;bottom:calc(${L.tagPad + 40}px + var(--keypad-h, 0px));width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:${RADIUS.tag};background:${DARK};color:${TEXT};border:${EDGE};font:${fontOf("body", undefined, "hint")};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:${SPACE.close}`;
   const head = document.createElement("div"),
     title = document.createElement("div"),
     x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Close" }),

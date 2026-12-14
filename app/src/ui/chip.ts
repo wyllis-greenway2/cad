@@ -85,7 +85,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         inputs = fields.map((f, i) => {
           const input = document.createElement("input");
           input.type = "text";
-          plainField(input, f.whole ? "whole" : "number"); // (a count has no point: the whole-number pad, `in_2748`; the short pad with no suggestions, `in_2751`)
+          plainField(input, f.whole ? "whole" : "number", { sign: touch ? "none" : "flip", ...(fields.length > 1 ? { next: true } : {}) }); /* (the keypad: the bubble has its own ± on a finger, the keypad has one where it has not; Next goes to the other number, `in_2757`) */ // (a count has no point: the whole-number pad, `in_2748`; the short pad with no suggestions, `in_2751`)
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });

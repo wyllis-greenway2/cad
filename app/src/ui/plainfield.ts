@@ -9,6 +9,9 @@
  *  `text`: what is read as units, a sum or the names of parameters (`2in`, `20*2`, `width/2`): the plain letter keyboard.
  *  `name`: a name or a file name or words: the plain letter keyboard. */
 export type FieldKind = "number" | "whole" | "signed" | "text" | "name";
+// THE APP'S OWN KEYPAD (`in_2757`): on a touch screen the boxes of the kinds above `name` do not ask the phone for its keyboard at all: `ui/keypad.ts` types for them. `name` (words, file names) keeps the phone's plain keyboard.
+
+import { attachKeypad, type KeypadOptions } from "./keypad.ts";
 
 let count = 0;
 /** iOS (an iPad that says it is a Mac included): its decimal pad has no minus. */
@@ -19,7 +22,7 @@ const ios = (): boolean => typeof navigator === "object" && (/iPhone|iPad|iPod/.
  * the rest is set. A box of the other kinds is type text (no spinner; a sum, a unit and a decimal comma are read by the app, `dec_typed_numbers_are_read`). The name is neutral and unique, so no box looks like a card, an address
  * or a phone number to the browser or to a password manager.
  */
-export function plainField<T extends HTMLInputElement>(input: T, kind: FieldKind, o: { keepType?: true; enterKey?: "done" | "go" | "next" } = {}): T {
+export function plainField<T extends HTMLInputElement>(input: T, kind: FieldKind, o: { keepType?: true; enterKey?: "done" | "go" | "next"; /** `false`: the phone's keyboard even on a touch screen (a hidden box that catches the keys of a sheet, `in_2757`) */ keypad?: false } & KeypadOptions = {}): T {
   if (!o.keepType) {
     input.type = "text";
     input.inputMode = kind === "number" ? "decimal" : kind === "whole" ? "numeric" : kind === "signed" ? (ios() ? "text" : "decimal") : "text";
@@ -34,5 +37,6 @@ export function plainField<T extends HTMLInputElement>(input: T, kind: FieldKind
   input.setAttribute("data-1p-ignore", "true");
   input.setAttribute("data-bwignore", "true");
   input.setAttribute("data-form-type", "other");
+  if (o.keypad !== false && kind !== "name") attachKeypad(input, kind, { ...(o.sign ? { sign: o.sign } : {}), ...(o.next ? { next: true } : {}) }); // (on a touch screen only: the keypad stands in for the phone's keyboard, `in_2757`)
   return input;
 }

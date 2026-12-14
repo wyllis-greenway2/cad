@@ -4,7 +4,7 @@ import { PILL, ICON_AT, COARSE, TOUCH_MIN, choiceRow, roundButton, onPress } fro
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
-import { C, LAYER, PULSE_ROOM, RADIUS, SPACE, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, RADIUS, fontOf } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
@@ -16,15 +16,13 @@ export interface NoticeContext {
   now: number;
 }
 
-/** The wait before "Refining…" shows (ms): on a request not yet answered; after a slow answer; and how long the sign stays once nothing is waited for. First values, the human's to set (`dec_arrow_ghost`). */
-const CANCEL_AFTER_MS = 3000; // (how long the working sign has been up before it offers Cancel)
-const REFINE_WAIT_MS = 700, REFINE_SLOW_WAIT_MS = 250, REFINE_HOLD_MS = 500;
 /** The words that open a message saying something did not happen. */
 const ERROR_WORDS = /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |limit of|too |bad |refus|failed|unable|nowhere|the kept copy could not)/i;
-export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350, lead?: HTMLElement) {
+export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, lead?: HTMLElement) {
   /** a button's press: it runs what it holds, or sends its intent */
   const fire = (a: NoticeAction): void => { if (a.run) a.run(); else if (a.intent) send(a.intent); };
   Object.assign(status.style, { paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (the bottom line scrolls when it is tall, which cuts what is drawn outside its box: a button in it that flashes keeps its whole glow, nothing moves, `in_2751`)
+  if (lead) status.append(lead); // (the wait sign is in the line from the start, so the first load shows it before any words do, `in_2757`)
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
   refusal.style.cssText = PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2749` item 3)
@@ -56,25 +54,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const help = document.createElement("div");
   help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:${RADIUS.help};background:${C.noticeDark};color:${C.onDark};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;z-index:${LAYER.window};box-shadow:0 1px 6px ${C.shade25}`;
   host.appendChild(help);
-  // the working sign: it shows only after a short wait, so quick answers do not flash it
-  const busy = document.createElement("div");
-  busy.style.cssText = `position:fixed;left:50%;top:70px;transform:translateX(-50%);display:none;align-items:center;gap:${SPACE.row};padding:6px 14px;border-radius:${RADIUS.tag};background:${C.paper};border:${lineOf(C.lineSoft)};box-shadow:0 1px 8px ${C.shade15};font:${fontOf("body")};color:${C.ink};pointer-events:none;z-index:${LAYER.window}`;
-  const spin = document.createElement("div");
-  spin.style.cssText = `width:14px;height:14px;border-radius:${RADIUS.circle};border:${lineOf(C.line, "bold")};border-top-color:${C.teal}`;
-  const bText = document.createTextNode("Working…");
-  // Cancel: shown once the sign has been up for CANCEL_AFTER_MS, so a quick answer never offers it (`dec_work_limits_hold`)
-  const bCancel = document.createElement("button");
-  bCancel.textContent = "Cancel";
-  bCancel.style.cssText = `display:none;margin-left:4px;padding:2px 10px;border-radius:${RADIUS.chip};border:${lineOf(C.lineSoft)};background:${C.fillPage};color:${C.ink};font:${fontOf("notice")};cursor:pointer`;
-  bCancel.addEventListener("pointerdown", (e) => e.stopPropagation());
-  bCancel.addEventListener("click", (e) => { e.stopPropagation(); if (cancelIntent) send(cancelIntent); });
-  let cancelIntent: Intent | null = null;
-  busy.append(spin, bText, bCancel);
-  host.appendChild(busy);
-  let since: number | null = null;
-  let shownSign = false;
-  let softSign = false;
-  let lastBusy: number | null = null;
+  // (the old "Working…" bubble is gone, `in_2757`: every wait is the ring and its words in the bottom line, `ui/spinner.ts`; `main.ts` decides when one is on)
   const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2749` item 3)
   let refusalShown = "";
   let statusShown = "";
@@ -85,7 +65,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     say(text: string): void { status.textContent = forDevice(text); if (lead) status.prepend(lead); /* (the loading ring stands before the words, `in_2754`) */ },
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
-    /** Draw the notices. Returns true while one wants more frames (the working sign turns). */
+    /** Draw the notices. Returns true while one wants more frames (none does now: the wait sign is the spinner's, `in_2757`). */
     update(list: readonly Notice[], ctx: NoticeContext): boolean {
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
@@ -106,7 +86,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           else choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
           status.append(row);
         }
-      } else if (!st && status.textContent) { status.textContent = ""; if (lead) status.append(lead); }
+      } else if (!st && Array.from(status.childNodes).some((n) => n !== lead)) { status.textContent = ""; if (lead) status.append(lead); } // (the words of an old message go; the wait sign stays, `in_2757`)
       const strip = (status.parentElement ?? status).offsetHeight; // (the one strip at the very bottom holds the words and the tool bar, `in_2166`)
       document.documentElement.style.setProperty("--status-h", `${strip}px`); // (the X Y Z buttons stand above it: the bar is always there, empty or not, so nothing jumps, `in_2164`)
       // refusal
@@ -164,27 +144,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         help.style.display = "block";
         help.style.transform = `translate(${Math.round(at[0] + 12)}px, ${Math.round(at[1] - 34)}px)`;
       }
-      // busy: a sign for the picture of an operation being dragged ("Refining…", `soon`) does not blink with each answer (`dec_arrow_ghost`): it waits REFINE_WAIT_MS on one request that has not been answered
-      // (REFINE_SLOW_WAIT_MS when the last answer was slow), the wait starts over with every answer, and once shown it stays until nothing has been waited for for REFINE_HOLD_MS
-      const b = of("busy");
-      if (!b) {
-        if (shownSign && softSign && lastBusy !== null && ctx.now - lastBusy < REFINE_HOLD_MS) return true; // (the answers come one after another: the sign stays through the gaps between them)
-        since = null; shownSign = false; softSign = false; lastBusy = null; busy.style.display = "none"; return false;
-      }
-      since ??= ctx.now;
-      lastBusy = ctx.now;
-      softSign = !!b.soon;
-      const wait = b.soon ? (b.slow ? REFINE_SLOW_WAIT_MS : REFINE_WAIT_MS) : delayMs;
-      if (ctx.now - since >= wait) shownSign = true;
-      const show = shownSign;
-      busy.style.display = show ? "flex" : "none";
-      bText.textContent = forDevice(b.text);
-      const offer = show && !!b.action && ctx.now - since >= CANCEL_AFTER_MS;
-      cancelIntent = b.action?.intent ?? null;
-      bCancel.style.display = offer ? "" : "none";
-      busy.style.pointerEvents = offer ? "auto" : "none";
-      if (show) spin.style.transform = `rotate(${Math.round(((ctx.now - since) / 4) % 360)}deg)`;
-      return true;
+      return false;
     },
   };
 }

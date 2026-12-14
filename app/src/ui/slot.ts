@@ -5,7 +5,7 @@ import { ICON_AT, growFrom, stay } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 
 /** Where and how large the window is: the History list's own size. */
-export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "70vh" };
+export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "min(70vh, calc(100vh - 24px - var(--keypad-h, 0px)))" };
 /** The place and size of the window, as styles. */
 export const slotCss = (side: "left" | "right" = "left"): string => `position:fixed;${side}:${SLOT.left}px;top:${SLOT.top}px;width:min(${SLOT.width}px,calc(100vw - ${2 * SLOT.left}px));max-height:${SLOT.maxHeight};box-sizing:border-box;overflow-y:auto`;
 

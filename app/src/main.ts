@@ -109,6 +109,7 @@ import type { PanelData } from "./ui/panel.ts";
 import { slot, rightSlot } from "./ui/slot.ts";
 import { hiddenBodyUnder } from "./ui/bodychips.ts";
 import { createControls } from "./ui/controls.ts";
+import { createKeypad } from "./ui/keypad.ts";
 import { createGearBox } from "./ui/gearbox.ts";
 import { createHolePanel } from "./ui/holepanel.ts";
 import type { HolePanelView } from "./ui/holepanel.ts";
@@ -117,7 +118,7 @@ import type { ToolpathView } from "./interaction/toolpathview.ts";
 import { createToolChip } from "./ui/toolchip.ts";
 import { createToolCursor } from "./ui/toolcursor.ts";
 import { createNotices } from "./ui/notices.ts";
-import { createSpinner } from "./ui/spinner.ts";
+import { createSpinner, type Wait } from "./ui/spinner.ts";
 import { onLongHintToggle } from "./ui/longhint.ts";
 import { setDevice, verb } from "./shared/words.ts";
 import type { Notice } from "./interaction/notice.ts";
@@ -446,6 +447,10 @@ async function backupDue(all = false) {
   return (await projects.list()).filter((m) => m.steps > 0 && (all || (!(m.remoteRev !== undefined && !m.pending) && m.changedAt > backup.at(m.id))));
 }
 async function runBackup(all = false): Promise<number> {
+  const end = spinner.begin("Backing up the projects"); // (`in_2757`: every wait has the ring)
+  try { return await runBackupOf(all); } finally { end(); }
+}
+async function runBackupOf(all: boolean): Promise<number> {
   const due = await backupDue(all);
   if (!due.length) { if (all) say("there is nothing to back up yet"); return 0; }
   const files: { name: string; bytes: Uint8Array }[] = [], used = new Set<string>(), enc = new TextEncoder();
@@ -527,9 +532,27 @@ const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAc
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
 onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2749` item 3)
-let kernelWait: (() => void) | null = null;
-const spinner = createSpinner(); // (the loading ring, in the bottom line before the words: at first load and while the kernel is waited for, `in_2754`)
-const notices = createNotices(document.body, statusEl, (i) => dispatch(i), 350, spinner.el); // (every message, refusal, help and the working sign, `in_665`)
+const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the bottom line: every wait uses it, `in_2754`, `in_2757`)
+const notices = createNotices(document.body, statusEl, (i) => dispatch(i), spinner.el); // (every message, refusal and help, `in_665`; the wait sign stands at the front of the bottom line, `in_2757`)
+const keypad = createKeypad(document.body); keypad.onChange(() => { dirty = true; }); // (the app's own keypad on a touch screen: the bottom bar, the buttons and the windows stand above it, the bubbles keep off it, `in_2757`)
+let kernelWait: Wait | null = null, kernelSoft = false, kernelGoneAt = 0;
+/**
+ * The one decision of "the kernel is busy now" (`in_2757`): the frame says it is working a step out (`busy`, with its words and its Cancel) or the engine has jobs waiting (`pending`): one wait, the ring and the words in the bottom line, shown after
+ * a short wait and ended when neither is so (a picture of an operation being dragged keeps the sign through the gaps between answers, `dec_arrow_ghost`). Returns true while it wants more frames (the hold).
+ */
+function kernelSign(b: Notice | undefined, pending: boolean, now: number): boolean {
+  if (b || pending) {
+    kernelGoneAt = now; kernelSoft = !!b?.soon;
+    const intent = b?.action?.intent, cancel = intent ? () => dispatch(intent) : null;
+    const label = b?.text ?? "Working the model out";
+    if (kernelWait) kernelWait.update(label, cancel); else kernelWait = spinner.begin(label, { delayMs: b ? (b.soon ? (b.slow ? 250 : 700) : 350) : 250, ...(cancel ? { cancel } : {}) });
+    return false;
+  }
+  if (!kernelWait) return false;
+  if (kernelSoft && now - kernelGoneAt < 500) return true;
+  kernelWait(); kernelWait = null; kernelSoft = false;
+  return false;
+}
 const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "previewAt", at }), () => dispatch({ type: "previewClose" }));
 const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID })); // (the exploded view: one slider and the way back, `dec_feature_assembly_aids`)
@@ -576,6 +599,10 @@ function viewOfFile(text: string): typeof savedView {
   } catch { return null; }
 }
 async function openProjectText(text: string) {
+  const end = spinner.begin("Opening the project"); // (the one wait sign, `in_2757`: ended whatever way this goes)
+  try { return await openProjectTextOf(text); } finally { end(); }
+}
+async function openProjectTextOf(text: string) {
   const parts = ghostsFromProject(text);
   savedView = viewOfFile(text);
   if (parts) { openingGhosts = parts.map((g): StandIn => ({ step: g.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: g.box })); dirty = true; await nextPaint(); }
@@ -583,14 +610,13 @@ async function openProjectText(text: string) {
   // was left unsolved, and the same file opened as another model
   let snapshots: Awaited<ReturnType<NonNullable<typeof engine.replay>>> | null = null;
   if (needsKernelReplay(engine, text)) {
-    say("making the model step by step…");
-    snapshots = await spinner.wrap(engine.replay!(text)); // (the ring turns while the kernel makes it, `in_2754`)
+    snapshots = await spinner.wrap("Making the model step by step", engine.replay!(text)); // (the ring turns while the kernel makes it, `in_2754`, `in_2757`)
     if (!snapshots.ok && snapshots.file) return { ok: false as const, error: snapshots.error };
     if (!snapshots.ok) console.warn(`the kernel's thread could not make the project again (${snapshots.error}): it is opened here`);
   }
   const open = () => (snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots) : openSession(engine, text));
   let tried = sections.attempt(open);
-  while (!tried.ok) { say("working out the wheel… (Esc cancels)"); await spinner.wrap(tried.ready); if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
+  while (!tried.ok) { await spinner.wrap("Working out the wheel", tried.ready, { cancel: () => dispatch({ type: "cancelWork" }) }); if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
@@ -631,8 +657,7 @@ async function exportDialogFlow() {
     if (!a) return;
     if (a.format === "project") { const name = `${suggestedName(state.session, { ...EXPORT_DEFAULTS, format: "project" }, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); return say(`saved ${name}: the model and its drawings`); }
     if (!d) return say("there is no drawing to export");
-    say("making the file…");
-    const r = await exportDrawings(engine, dscene(), d, a.format === "pdf" || a.format === "svg" || a.format === "dxf" ? a.format : "pdf", a.what === "all", viewKept, viewStamp);
+    const r = await spinner.wrap("Making the drawing file", exportDrawings(engine, dscene(), d, a.format === "pdf" || a.format === "svg" || a.format === "dxf" ? a.format : "pdf", a.what === "all", viewKept, viewStamp));
     if (!r.ok) return say(r.error);
     webFiles.saveBytes(r.value.name, r.value.bytes, r.value.mime);
     return say(r.value.message);
@@ -653,8 +678,7 @@ async function exportDialogFlow() {
   const o = fitExport(state.session, { ...(answers as unknown as ExportOptions), ...(offered !== null && answers.name === offered ? { name: "" } : {}) }); // (the offer left as it was: no name typed, the file gets the offer for what is exported)
   if (o.format === "project") { const name = `${o.name ? o.name.replace(/\.cad$/i, "") : suggestedName(state.session, o, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); say(`saved ${name}${state.op || state.tool?.points.length ? " (what is open now, not yet made, is not in it: press Enter or Esc first)" : ""}`); return; } // (always .cad.json, the name the README and Open know, `files-11`; the copy kept for a crash is let go, `files-02`)
   webStore.set(EXPORT_KEY, JSON.stringify({ format: o.format, quality: o.quality, what: "all", perBody: o.perBody, joined: o.joined, schema: o.schema, iges: o.iges, name: "" }));
-  say(`making the ${FLAT_OR_NOT(o.format)} file…`);
-  const r = await exportWith(state.session, engine, o, projectFileName());
+  const r = await spinner.wrap(`Making the ${FLAT_OR_NOT(o.format)} file`, exportWith(state.session, engine, o, projectFileName()));
   if (!r.ok) return say(r.error);
   webFiles.saveBytes(r.name, r.bytes, r.mime);
   say(r.message);
@@ -738,7 +762,7 @@ async function drawingNew(): Promise<void> {
   let command: Command;
   if (d) command = sheetFrom(dscene(), d);
   else {
-    const made = await makeDrawing(dscene(), engine, defaultChoices(units.system === "in"), viewKept, viewStamp);
+    const made = await spinner.wrap("Making the drawing", makeDrawing(dscene(), engine, defaultChoices(units.system === "in"), viewKept, viewStamp));
     command = made.ok ? made.value : emptyDrawingCommand(dscene(), units.system === "in");
   }
   const next = run(state.session, command);
@@ -772,13 +796,12 @@ async function drawingDefault(): Promise<void> {
   const sc = dscene();
   let command: Command | null = null;
   if (!drawingsOf(sc).length) {
-    say("making the default drawing…");
-    const made = await makeDrawing(sc, engine, defaultChoices(units.system === "in"), viewKept, viewStamp);
+    const made = await spinner.wrap("Making the drawing", makeDrawing(sc, engine, defaultChoices(units.system === "in"), viewKept, viewStamp));
     command = made.ok ? made.value : emptyDrawingCommand(sc, units.system === "in");
   } else {
     const d = dnow() ?? drawingsOf(sc)[0]!;
     if (d.views.length || drawingsOf(sc).length > 1) return; // (a sheet made empty on purpose stays so)
-    const filled = await fillViews(sc, engine, d, viewKept, viewStamp);
+    const filled = await spinner.wrap("Making the views", fillViews(sc, engine, d, viewKept, viewStamp));
     if (filled.ok) command = filled.value;
   }
   if (!command || !dctx.open) return;
@@ -825,7 +848,7 @@ function drawingRingChoice(id: string): void {
 async function drawingViews(): Promise<void> {
   const d = dnow();
   if (!d) return;
-  const previews = askPreviews(engine, dscene(), d, dctx.selected, viewKept, viewStamp).then((all) => {
+  const previews = spinner.wrap("Making the views", askPreviews(engine, dscene(), d, dctx.selected, viewKept, viewStamp)).then((all) => {
     if (!all) return null;
     const out: Partial<Record<ViewDir, Preview>> = {};
     for (const dir of VIEW_DIRS) { const p = all[dir], q = p && previewPaths(p, 56, 48, 4); if (q) out[dir] = q; }
@@ -1324,14 +1347,14 @@ window.addEventListener("drop", (e) => {
   if (dropping) return say("a file is being imported: drop the next one when its dialog is done");
   dropping = true;
   void (async () => {
-    try { for (const f of files) await importDialogFlow({ name: f.name, bytes: new Uint8Array(await f.arrayBuffer()) }); } finally { dropping = false; }
+    try { for (const f of files) await importDialogFlow({ name: f.name, bytes: new Uint8Array(await spinner.wrap("Reading the file", f.arrayBuffer())) }); } finally { dropping = false; }
   })();
 });
 const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase());
 /** Import (`dec_import`, `dec_import_mesh`, `dec_import_export_menu`): choose a file, say how it is to come in (units, scale, where), and it is added as one step to undo. */
 /** ⋯ then Open… (it was Projects… before `in_2728`): the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). Above them a new project, a name for the one open and the way to delete one (`in_2689`, `print-projects-cannot-be-named`); `mode` "delete": the same list, a choice deletes it after a question. */
 async function projectsList(mode: "open" | "delete" = "open") {
-  const list = await projects.list();
+  const list = await spinner.wrap("Reading the projects", projects.list());
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const others = list.filter((m) => m.id !== projects.id).length;
   const top = mode === "delete" ? [{ id: "projects", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [
@@ -1359,20 +1382,24 @@ async function projectRename() {
 }
 /** A project chosen in the delete list is taken out of this browser's store, after a question: there is no way back but a file exported before. */
 async function projectDelete(pid: string) {
-  const kept = await projects.load(pid);
+  const kept = await spinner.wrap("Reading the project", projects.load(pid));
   if (!kept) return say("that project is not in this browser any more");
   if (pid === projects.id) return say("this is the project open now: open another one first");
   const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps} step${kept.meta.steps === 1 ? "" : "s"}`, note: "It is taken out of this browser for good. A file exported from it before is not touched." }] }), {});
   if (!ok) return;
-  await projects.remove(pid);
+  await spinner.wrap("Deleting the project", projects.remove(pid));
   autosave.forget(pid); // (the copies kept of it for a crash, this session's and the one before's, are not offered back after it was deleted on purpose)
   say(`deleted ${kept.meta.name}`);
 }
 async function projectOpen(pid: string) {
-  await projects.flush();
-  const kept = await projects.load(pid);
-  if (!kept) return say("that project is not in this browser any more");
-  const r = await openProjectText(kept.text);
+  const end = spinner.begin("Opening the project"); // (the read of the store and the opening are one wait, `in_2757`)
+  let kept: Awaited<ReturnType<typeof projects.load>>, r: Awaited<ReturnType<typeof openProjectText>> | null = null;
+  try {
+    await projects.flush();
+    kept = await projects.load(pid);
+    if (!kept) return say("that project is not in this browser any more");
+    r = await openProjectText(kept.text);
+  } finally { end(); }
   if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
 }
 /**
@@ -1412,8 +1439,7 @@ async function insertAt(at: Vec3): Promise<void> {
   const p = pendingInsert;
   if (!p) return;
   pendingInsert = null;
-  say(`reading ${p.name}…`);
-  const r = await importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at });
+  const r = await spinner.wrap(`Importing ${p.name}`, importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at }));
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
@@ -1450,7 +1476,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   if (!picked) return;
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
   if (!isProject && dctx.open) return say("a model file comes in to the 3D model: leave the drawing first (⋯ then 3D modeling); a project can be opened here"); // (a drawing takes no import, `in_2717`)
-  const name = isProject ? picked.name : await nameFor(picked.name, picked.bytes, KIND_OF); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
+  const name = isProject ? picked.name : await spinner.wrap("Reading the file", nameFor(picked.name, picked.bytes, KIND_OF)); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
   if (!isProject && !KIND_OF(name)) return say(`${picked.name} is not a file the app reads: it imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF, and projects (.json)`);
   // every file that comes in goes through the one question (`in_2664`): what the file says its units are, and what to do with what is there already: add to it, or replace it
   const there = hasModel(state.session);
@@ -1484,14 +1510,13 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
       return say("");
     }
   }
-  say(`reading ${name}…`);
   if (existing === "replace" && there) { // into a new project: the one left is written first and stays in Projects, nothing is lost (`dec_save_on_every_edit`); if the file cannot be read the project stays as it is
-    const r = await importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions);
+    const r = await spinner.wrap(`Importing ${name}`, importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions));
     if (!r.ok) { state = { ...state, session: { ...state.session, message: r.error } }; dirty = true; return; }
     adopt({ ...r.session, message: r.message }, { name: name.replace(/\.[^.]+$/, "") || "Imported file" });
     return;
   }
-  const r = await importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions);
+  const r = await spinner.wrap(`Importing ${name}`, importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions));
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
@@ -1503,8 +1528,7 @@ addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, 
 let selectWhenMade: { refs: Ref[]; cursor: number } | null = null;
 async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPlan>>): Promise<void> {
   const from = state.session;
-  say("copying the body…");
-  const r = await frozenCopy(from, engine, plan.ids, plan.shift, plan.label);
+  const r = await spinner.wrap("Copying the body", frozenCopy(from, engine, plan.ids, plan.shift, plan.label));
   if (state.session.history !== from.history && state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: paste again");
   if (!r.ok) return say(r.error);
   const sc = scene(r.session);
@@ -1519,8 +1543,7 @@ async function independentFlow(): Promise<void> {
   const from = state.session;
   const why = whyNoIndependent(from, selection(from));
   if (why) return say(why);
-  say("making the copies independent…");
-  const r = await independentOfLast(from, engine);
+  const r = await spinner.wrap("Making the copies independent", independentOfLast(from, engine));
   if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: try again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
@@ -1528,8 +1551,7 @@ async function independentFlow(): Promise<void> {
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
   const from = state.session;
-  say("copying the body…");
-  const r = await frozenRepeat(from, engine, f.ids, f.places, f.label);
+  const r = await spinner.wrap("Copying the body", frozenRepeat(from, engine, f.ids, f.places, f.label));
   if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: repeat again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
@@ -1596,8 +1618,8 @@ function dispatch(i: Intent, again = false) {
   const undoFrom = i.type === "undo" || i.type === "redo" ? scene(state.session) : null; // (what an undo or a redo changed is shown and said, `in_2670`)
   const tried = sections.attempt(() => reduce(state, i, env()));
   if (!tried.ok) { // a wheel whose sections are not worked out yet: they are worked out in a thread of their own and the same thing is done again (`in_899`)
-    say("working out the wheel… (Esc cancels)");
-    void tried.ready.then(() => { if (tried.cancelled()) { say("cancelled"); return; } dispatch({ ...i }, true); });
+    const wheel = spinner.begin("Working out the wheel", { cancel: () => dispatch({ type: "cancelWork" }) }); // (the wait sign with its Cancel, `in_2757`)
+    void tried.ready.finally(wheel).then(() => { if (tried.cancelled()) { say("cancelled"); return; } dispatch({ ...i }, true); });
     return;
   }
   state = tried.value;
@@ -1741,7 +1763,7 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   const ago = Math.round((Date.now() - kept.savedAt) / 60000); // (minutes: under one it is said as moments)
   // the copy knows which project it is of (`in_2689`, `onshape-reload-empties-tab-no-document-identity`, `print-restore-prompt-contradicts-saved`): the offer names it, says that it is in Projects too (the corner said "Saved" and it was), and a
   // restore goes back into that project and not into a second one called "Restored session"
-  const stored = kept.project ? await projects.load(kept.project.id) : null;
+  const stored = kept.project ? await spinner.wrap("Reading the kept project", projects.load(kept.project.id)) : null;
   const called = stored?.meta.name ?? kept.project?.name ?? "";
   if (!stopped?.step && stored) { autosave.forgetPrevious(); projectsHint(); return; } // (nothing in it that Open does not have)
   // asked in the bar at the bottom, with its two buttons (`in_2725`): it stays there until one is pressed
@@ -1757,8 +1779,7 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   if (r.ok) { adopt(r.value, stored ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
 }
 async function boot() {
-  const endLoad = spinner.begin(0); // (up from the first paint, `in_2754`)
-  notices.say("loading the geometry kernel…");
+  const endLoad = spinner.begin("Loading the geometry kernel", { delayMs: 0 }); // (up from the first paint, `in_2754`, `in_2757`)
   // the kernel works on its own thread so a heavy model does not freeze the page; if that cannot start, it runs here instead
   try {
     const worked = createAsyncKernel(() => {
@@ -1792,7 +1813,7 @@ async function boot() {
   } finally { endLoad(); }
   notices.say("");
   const demo = new URLSearchParams(location.search).get("demo") === "box";
-  { const other = autosave.owner(); const mine = !(other && other !== TAB_ID && (await tabOpen(other))); if (demo) demoTake = mine; else if (mine) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below; the demo's page leaves the copy where it is until the demo is changed)
+  { const other = autosave.owner(); const mine = !(other && other !== TAB_ID && (await spinner.wrap("Starting", tabOpen(other)))); if (demo) demoTake = mine; else if (mine) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below; the demo's page leaves the copy where it is until the demo is changed)
   let session = createSession(engine);
   if (inPage) session = { ...session, message: "The geometry kernel could not start in its own thread, so it runs in this page: a long operation cannot be cancelled here and the page waits for it. Reloading the page is the way out" };
   if (new URLSearchParams(location.search).get("preview") === "tool") { settings.preview.kernelOnly = false; settings.preview.carry = false; } // (the way before `in_2550`: the tool worked out in the page and the region; the address ends with ?preview=tool)
@@ -1996,7 +2017,7 @@ function frame(now: number) {
       const n = Math.min(80, Math.max(1, Math.ceil(len / 20)));
       return Array.from({ length: n + 1 }, (_, i) => { const x = a[0] + ((b[0] - a[0]) * i) / n, y = a[1] + ((b[1] - a[1]) * i) / n; return [x - 9, y - 9, x + 9, y + 9] as [number, number, number, number]; });
     });
-    const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), bottomBarRect(), controls.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
+    const inFront = [...arrowBoxes.map((r) => ({ left: r[0], top: r[1], right: r[2], bottom: r[3] })), ring.rect(), bottomBarRect(), keypad.rect(), controls.rect(), ...chips.map((c) => c.rect()), notices.helpRect(), hintIcons.rect(), ...touchRects].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []));
     // the box on the page of the body or the face of a body that is selected (`in_1946`): its buttons stand beside it, not on it
     const partBox = ((): [number, number, number, number] | null => {
       const scB = scene(state.session);
@@ -2052,12 +2073,13 @@ function frame(now: number) {
     const topBtn = COARSE ? 44 : 40; // (the History and ⋯ buttons stay over everything: a number bubble must not be put under either, `in_2748`)
     const cornerBoxes: [number, number, number, number][] = [[12, 12, 12 + topBtn, 12 + topBtn], [window.innerWidth - 12 - topBtn, 12, window.innerWidth - 12, 12 + topBtn]];
     const tipBoxes = valueBubbles.flatMap((e) => { const q = onPage(e.at); return q ? [[q[0] - tipPad, q[1] - tipPad, q[0] + tipPad, q[1] + tipPad] as [number, number, number, number]] : []; });
-    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, e.at && valueBubbles.length > 0 ? [...tipBoxes, ...cornerBoxes, ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })] : [])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
+    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, e.at && valueBubbles.length > 0 ? [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })] : [])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice();
-    { const wait = !!(engine as { pending?: boolean }).pending; if (wait && !kernelWait) kernelWait = spinner.begin(); else if (!wait && kernelWait) { kernelWait(); kernelWait = null; } } // (the ring turns in the bottom line while the kernel has work, shown after a quarter second, `in_2754`)
-    const working = notices.update(withWaitingFile([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !f.notices.some((n) => n.kind === "done") ? [...f.notices, learnNote] : f.notices)], lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    const working = kernelSign(f.notices.find((n) => n.kind === "busy"), !!(engine as { pending?: boolean }).pending, now); // (the kernel's wait is the one ring in the bottom line, `in_2757`)
+    const shownNotices = f.notices.filter((n) => n.kind !== "busy");
+    notices.update(withWaitingFile([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)], lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);
@@ -2066,7 +2088,7 @@ function frame(now: number) {
     controls.behind(stepsBehind(state.session.history)); // (the steps the list fades, not the commands, `in_2689`, `f360-rollback-mark-late-and-miscounted`)
     controls.broken(rowsBroken(state.session.history, state.session.outcome)); // (a step that is not made is marked on the icon too, so it is seen with the list closed, `in_2689`)
     controls.canStep(state.session.history.cursor > 0, state.session.history.cursor < state.session.history.commands.length || !!state.session.history.undone?.length);
-    hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at), [toolCursor.rect(), bottomBarRect(), ...bubbles.rects()].flatMap((r) => (r ? [r] : [])));
+    hintIcons.update(f.hint?.kinds ?? [], onPage(f.hint?.at), [toolCursor.rect(), bottomBarRect(), keypad.rect(), ...bubbles.rects()].flatMap((r) => (r ? [r] : [])));
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;
     const clampTo = (q: [number, number]): [number, number] => [Math.max(30, Math.min(size.w - 30, q[0])), Math.max(30, Math.min(size.h - 30, q[1]))];
