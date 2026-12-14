@@ -10921,3 +10921,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also another problem, when a button flashes, like when the edit sketch button pulses blue, its blue pulse gets clipped top and bottom , maybe we should have the blue pulsing border not get clipped?
 
 (two reports after the phone fixes. Asked: a plain phone keyboard with only numbers and letters, short, without credit card suggestions, emoji or the clipboard; and the blue pulse of a flashing button, such as Edit sketch, not clipped at the top and bottom. A web page cannot change the phone's own keyboard, only ask for a kind of it by the field's attributes or draw a keypad of its own; the AI's reading and what was built are in the handoff.)
+
+## in_2752 — 2026-12-14 — directive
+
+> Also the tools dont seem to operate exactly the same on mobile and computer. For example normally it keeps the tool in hand untill you discard with another click in free space or a right click. The mobile doesn't seem to act like that exactly? Maybe I am wrong. For example the scissor tool on desktop just lets you keep clicking and deleting things, but on mobile it puts away the tool after every time you click and clip something.
+
+(a report and a question: the tool in hand should stay in hand on a phone as on a computer, until it is put away; the scissor tool is the example. The AI first reads the code to see whether it is so and why; findings are in the handoff.)
