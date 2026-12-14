@@ -723,7 +723,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : snapGuides.length ? { segments: [], guides: snapGuides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : alignGhost ? { segments: [], circle: null, cursor: null, ghost: alignGhost } : null), s.fieldFocus || (shownOp?.kind === "pushpull" && shownOp.typed !== "") /* (the amber line is the clue to what the number measures, so it also shows when the number is typed straight after selecting the face, with no click into the box, `in_2692`, question 8 of the walkthrough) */ ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
-    mesh: toolNow ? toolNow.mesh : drawnNow,
+    mesh: toolNow ? toolNow.mesh : shown && s.op?.kind === "hollow" && outcome.kernel?.stale && previewNow?.ghost?.look === "body" ? null : drawnNow, // (the hollow ghost stands in for the body while the answer is awaited: the last answer drawn under it too made the see-through faces twice as dark, and light again when the answer came, `in_2767`)
     ...(s.op && shown && outcome.kernel ? { answer: outcome.kernel } : {}),
     pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix: apart ? apart.matrix : bodyMatrix,

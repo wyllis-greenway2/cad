@@ -57,6 +57,7 @@ import { pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
 import type { ExportFormat } from "./interaction/exportfile.ts";
+import { exportFile } from "./interaction/exportfile.ts";
 import { aboutOf } from "./operation/file.ts";
 import { webFiles, webStore } from "./platform/web-files.ts";
 import { createAutosave, withoutStep, holdTab, tabOpen } from "./platform/autosave.ts";
@@ -1606,8 +1607,16 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   let answers: unknown = {};
   if (isProject) { // a project cannot be merged into another: with something there it is asked whether to open it (the project now open is kept in Projects), with nothing there it just opens
     if (there) {
-      const ok = await dialog.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as a project of its own (the project now open is kept in Projects)" }] }] }), { existing: "replace" } as unknown as Values);
+      const ok = await dialog.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as a project of its own (the project now open is kept in Recents)" }, { value: "add", label: "Add its model to this one (its bodies come in as they are; its steps do not)" }] }] }), { existing: "replace" } as unknown as Values);
       if (!ok) return;
+      if ((ok as { existing?: string }).existing === "add") { // (`in_2767`: a part from another project into this model: its final bodies are made as an exact solid file and come in through the import question, where they go and in what units)
+        if (dctx.open) return say("a model comes in to the 3D model: leave the drawing first (⋯ then 3D modeling)");
+        const other = await openProjectText(new TextDecoder().decode(picked.bytes));
+        if (!other.ok) return say(other.error);
+        const made = await exportFile(other.value, engine, "step", undefined, "part.step");
+        if (!made.ok) return say(`${picked.name}: ${made.error}`);
+        return importDialogFlow({ name: `${picked.name.replace(/(\.cad)?\.json$/i, "") || "project"}.step`, bytes: made.bytes }, where);
+      }
     }
   } else {
     const got = await dialog.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values);

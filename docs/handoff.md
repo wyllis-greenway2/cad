@@ -8484,3 +8484,11 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Looking around is shown:** the picture of that step is a crosshair with a pointer sweeping across it, Space held under it (`lookScene`); the words say mouse, or a finger on the trackpad, with the arrow keys as the other way. The world drawing of the step is still the keys.
 - **Tests brought up to date, not run:** `app/test/guidegame.test.ts` (the new fact, the step order with `held`, the words, `gameKeys` with `look`).
 - Not known: the sweep's look on the little stage (sizes are my guess); a tap shorter than a frame is not seen at all, so no flash then. Page check wanted: tap and hold Space on the first step (mouse and trackpad); Toggle; the Look around picture.
+
+## Handoff 2286
+
+`in_2767`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; none of the three is tried in a page.**
+- **Hollow preview flashing dark (read, not seen):** while the kernel's answer was awaited the hollow ghost (see-through faces and edges) was drawn over the last answer, which is itself see-through, so the faces came twice as dark and went light when the answer arrived, at each drag step. `frame.ts` now leaves the last answer out of the picture while a hollow's ghost stands in for it (`mesh: null` then).
+- **History rows:** a row with no suppress icon (sketches, bodies) puts its bin in the place next to the pencil (`ui/panel.ts`), so there is no empty place between them. Step rows keep the bin in the last place.
+- **Add a project's part to the open model:** Open project now asks "Open it as a project of its own" or "Add its model to this one". Add exports the other project's bodies as STEP and brings them in through the existing import question. **Its steps and history are not carried** (the bodies come in as exact solids), and it is refused while a drawing is open.
+- Not known: whether the hollow body is wrongly missing for a frame when the ghost drops out; placement and units of the added bodies (as for any STEP import). Page check wanted: drag a hollow arrow; a sketch row's icons; add a project to another.

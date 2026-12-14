@@ -11008,3 +11008,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > The game mode tutorial is not quite right, it needs to prompt to hold space, I think it needs to make this more clear somehow because it seems to prompt just to click space once. Maybe if you letup before it finishes it should flash the space bar red and say "Hold Down".Also it doesn't seem to show the user how to use a mouse or trackpad to look around in game mode.
 
 (the game mode lesson of the tutorial)
+
+## in_2767 — 2026-12-14 — directive
+
+> When you hollow a body, the hollow preview flashes twice as dark over and over as you drag as if it is doubling up on the preview faces?
+> In the sketches rows in history there is a big gap between the pencil icon and the trash icon, it is not spaced the same as the eye and the pencil.
+> Can you load in a part to an existing file? maybe on open it should ask if you want to add it to existing model or open new.
+
+(the hollow preview, the history rows' icon spacing, adding a project's part to the open model)
