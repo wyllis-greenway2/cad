@@ -658,7 +658,9 @@ function stepWatch(): void {
   const was = stepsSeen; stepsSeen = cmds;
   if (!was) return; // (the first look, or another project)
   if (undoSince) { undoSince = false; return; }
-  if (cmds.length > was.length) usage.record({ kind: "step", change: "made", type: cmds[cmds.length - 1]?.type ?? "step", count: cmds.length - was.length });
+  const type = cmds[cmds.length - 1]?.type ?? "step";
+  // (the history only grows: taking a step out or deleting a part is itself a command, `prin_history_additive`, so it is told as removed by its kind)
+  if (cmds.length > was.length) usage.record({ kind: "step", change: /^(removeStep|deletePart|deleteParts|deleteDrawing)$/.test(type) ? "removed" : "made", type, count: cmds.length - was.length });
   else if (cmds.length < was.length) usage.record({ kind: "step", change: "removed", type: was[cmds.length]?.type ?? "step", count: was.length - cmds.length });
 }
 const IDLE_MS = 30_000;

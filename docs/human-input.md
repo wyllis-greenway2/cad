@@ -11204,3 +11204,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Missing events
 
 (the choice of the next collection gap: the events not yet seen, idle with a tool open and a step taken away soon after it was made)
+
+## in_2798 — 2026-12-14 — approval
+
+> Run page check
+
+(the go-ahead to run one targeted page check of the idle and step events)
