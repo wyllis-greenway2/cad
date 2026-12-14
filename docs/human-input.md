@@ -11070,3 +11070,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > If you make a cylinder then extrude, then hollow, then cut in half, the the top or inner round edge is not selectable. This happened once but I am not able to reproduce it?
 
 (two bugs the human cannot reproduce: a notice by the History icon after a chamfer, and a round edge not selectable after a hollow and a cut)
+
+## in_2776 — 2026-12-14 — approval
+
+> yes run the script for the cylinder hollow cut
+
+(the go-ahead to run one targeted script for the cylinder, extrude, hollow, cut in half case; it came after the question whether a script may list the edges and what a ray at each finds)
