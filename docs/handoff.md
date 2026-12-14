@@ -8587,3 +8587,9 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 `in_2780` to `in_2783`, on `claude/exciting-ptolemy-work`. **Docs only; no code, nothing was run but `check_docs` (clean).**
 - Recorded the human's four messages on a feedback and friction system and on accounts, and wrote `dec_feedback_and_friction` (event stream, environment profile, input at intent level with unbound keys, friction rules, help bundle, funnel; provisional), `dec_accounts_and_entitlement` (server-side entitlement, email and password plus magic links, no Apple or Google, 7-day offline grace, a second trial meets friction and an offer, phone check only when suspicious; provisional, the human's answers `in_2783`) and `q_shared_accounts_and_teams` (open; the AI reads it as not needed for the base plan).
 - **Open for the human:** the stream on or off by default, and retention (`dec_feedback_and_friction`); teams (`q_shared_accounts_and_teams`); the billing provider. Nothing is built; the order proposed: the recorder with a local debug view, the help dialog and email, the friction detectors, the trial and lapse funnel.
+
+## Handoff 2299
+
+`in_2784`, on `claude/exciting-ptolemy-work`. Docs only; `check_docs` clean, nothing else run.
+- `dec_feedback_and_friction`: on by default, anonymous unless sent with a help request, switch in Settings, 90 days then counts, terms must say it (added to `q_legal_review_before_launch`). `dec_accounts_and_entitlement`: provider is Stripe.
+- **Flagged for the human:** Stripe is not a merchant of record, so the company owes sales tax and VAT (the reason the launch plan chose Paddle first, `in_1830`); `docs/business/launch_plan.md` still says Paddle first and is not changed. Open: the first-run notice's wording; whether signed-in funnel events count as anonymous.

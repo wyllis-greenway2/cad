@@ -3,7 +3,7 @@ id: dec_feedback_and_friction
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2780, in_2781
+human_input: in_2780, in_2781, in_2784
 date: 2026-12-14
 depends_on:
   - dec_accounts_and_entitlement: the funnel events (signup, first save, trial end, convert, lapse) and the trial-reuse flags come from the same stream
@@ -25,7 +25,13 @@ Directed by the human (`in_2780`, `in_2781`); the layers below are the AI's prop
 
 Privacy is not a large worry for a CAD-only tool (`in_2781`); this entry stays within the promises of `prin_work_never_hostage` and the terms still need `q_legal_review_before_launch`.
 
-Open: whether the stream is on unless switched off in Settings or off unless switched on (the AI's recommendation: on, with a first-run notice and an off switch; waiting for the human), and how long raw events are kept (the AI's guess: 90 days, then counts only).
+Decided by the human (`in_2784`):
+- **On by default**, with a switch in **Settings**; a first-run notice says it is on.
+- **Anonymous.** Events carry a random session id and no account, email or name. They are tied to a person **only when sent with a help request**, which is the person asking to be known; the bundle then names the account.
+- **Retention** as the AI recommended: raw events 90 days, then counts only; a help request's bundle is kept as long as the support case.
+- **The terms and the privacy page must state all of this** (what is collected, anonymous by default, the help-request exception, retention, the switch, not used to train AI): added to the list of `q_legal_review_before_launch`.
+
+Open: the first-run notice's wording; whether the funnel events of a signed-in person (trial end, convert, lapse) count as anonymous (the AI's reading: they are the account's own business records, kept apart from the usage stream and not joined to it except in counts).
 
 ## Rationale
 

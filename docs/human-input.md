@@ -11120,3 +11120,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > 1 yes friction and gentle offer, 2, no apple or google, only a regular email password and magic links. 3 yes, not normally needed, only for when we are suspicious. 4 sure, 5 I am not sure what do you think? would this be needed for many cad users?
 
 (answers to the AI's five questions on accounts: 1 trial farming meets friction and a gentle offer, no hard block; 2 sign-in by email with password and magic links only, no Apple or Google; 3 phone verification only when suspicious; 4 the offline grace of 7 days; 5 shared accounts and teams left open, the human asked for the AI's view)
+
+## in_2784 — 2026-12-14 — approval
+
+> collection on by default, I think it should be anonymous unless paired with a specific help requeset because that is the user asking to be known and their problems for help. I think the setting should be under settings. I think our terms and conditions will need to specify this stuff. I will take your recommendations on retention. Billing provider is stripe.
+
+(answers on the feedback system: collection on by default; anonymous unless it is sent with a help request, which is the person asking to be known; the switch is in Settings; the terms must say it; retention as the AI recommended, 90 days of raw events then counts only; the billing provider is Stripe)
