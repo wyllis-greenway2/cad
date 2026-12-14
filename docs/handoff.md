@@ -8656,3 +8656,9 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Contract for the future server** (also in `q_server_design` point 8): POST `application/json`, `{ version: 1, app: "CAD", build, batches: [{ session, startedAt, events }] }`, 2xx means taken.
 - **Not known / page check wanted:** that events are still there after a reload (the first line of the Settings list counts them, so reload and read it); that off empties it; storage cost of 3000 events (about 300 KB in one localStorage value, written at most every 2 s). If localStorage proves too small, the outbox moves to IndexedDB behind the same `load`/`save`.
 - Tests that may need writing (for the human to ask): the outbox's cap, age, `take`/`ack`, and a segment per visit; the uploader's take-then-ack on 2xx and keep on failure.
+
+## Handoff 2309
+
+`in_2796`, on `claude/exciting-ptolemy-work`. One targeted page check of the outbox was run, as authorised (a Playwright script outside the repository, against the dev server, stopped again); no source changed; besides it only `check_docs`.
+- **Seen working:** events are written to `cad.usageOutbox` after the 2 s delay (visit 1: 6 events); a reload keeps them and adds a second segment for the new visit (the Settings list reads "9 events kept in this browser for sending (nothing is sent yet: no address is set)"); an event made just before leaving the page is written on hide (the second visit's segment went from 2 to 3 events after a quick navigation); Off empties it at once (`segments: []`), a key pressed while Off adds nothing, and a reload while Off leaves it empty; no page errors.
+- **Not tried:** the uploader (no address can be set from the page; it needs a unit test with a stub post or a dev address), the cap of 3000 events and the 90-day age, storage cost near the cap (882 bytes for 6 events, so about 440 KB at 3000), a full or disabled storage.

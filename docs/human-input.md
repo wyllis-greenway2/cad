@@ -11192,3 +11192,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > build the kept outbox first
 
 (the go-ahead to build the kept outbox of usage events, first of the front-end and collection gaps)
+
+## in_2796 — 2026-12-14 — approval
+
+> run the page check on the outbox
+
+(the go-ahead to run one targeted page check of the kept outbox)
