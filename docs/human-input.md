@@ -11022,3 +11022,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > When I first launch the app, there is this little white pill thing in the middle of the screen? what is this and can we get rid of it showing on first app launch? Also why the heck do we have a scale option in the ... menu? We need to make the movement much less sensitive for the arrow keys in game mode. The drawing menu still doesn't have a scale factor in it, The scale options in the circle menu should only be fit to sheet and type in scale number. The scale tool should allow you to drag the drawing to scale and update the number in a bubble, or directly type in the number bubble.
 
 (the empty card on first launch, the ⋯ list's Scale row, the arrow keys in game mode, the sheet ring's Scale and its tool)
+
+## in_2769 — 2026-12-14 — directive
+
+> Also we don't need the title block settings in the menu at all, the user can already adjust that by hand, it should default to the corner on first load. Also why does it look like you invented a new blue color for selected views in drawings? we already have our selected teal color. The little fingers in the trackpad animation in the tutorial are kind of odd, can we remove the fingers, keep the blue dots, and make the trackpad thing look more like a track pad by adding the a little horizontal line across the bottom and a virtical line in that to make it look like the two buttons some trackpads have at their bottom?
+
+(the title block section of the drawings window, the frame colour of a selected view, the tutorial's trackpad picture)

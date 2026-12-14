@@ -1067,10 +1067,6 @@ const drawingBox = createDrawingBox(document.body, {
     const d = dnow();
     if (id === "new") { void drawingNew(); return; }
     if (d && id.startsWith("deleteview:")) drawingAct({ kind: "deleteView", view: id.slice(11) });
-    if (d && id.startsWith("grid:")) {
-      const a: GridAction | null = { "grid:anchor": { kind: "anchor" } as GridAction, "grid:reset": { kind: "reset" } as GridAction }[id] ?? null;
-      if (a) drawingGrid(a);
-    }
   },
   pick: (id) => { dctx.selected = id; drawingRender(); },
   remove: (id) => drawingDelete(id),

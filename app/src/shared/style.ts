@@ -316,7 +316,7 @@ export const SHEET = {
   teal: "#1ab8b3", // a dimension or a note selected, what the pointer is over
   lost: "#b33", // a dimension whose thing is not in the view any more
   guide: "#777", // the dots of the corners on offer
-  select: "#2b6fd6", // the frame of the view selected
+  select: "#1ab8b3", // the frame of the view selected: the app's own teal (`in_2769`)
   waiting: "#a33", // the words that say the views are not made
   fieldHover: "rgba(26,184,179,.14)", // a box of the title block under the pointer
   shadow: "rgba(0,0,0,.25)", // the shadow of the sheet on the page

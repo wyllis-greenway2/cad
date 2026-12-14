@@ -8501,3 +8501,11 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Game mode arrows:** a turn speed of their own, `arrowTurnGameRadPerSec` 0.35 (was the shared 1 rad/s); outside game mode they turn as before.
 - **The sheet ring's Scale** has two bubbles: Fit all the views to the sheet, and the **Scale tool** (also a key, `sheetScaleTool`, unset). With it in hand a view is taken and dragged: its size follows the pointer's distance from the view's middle, and the number in the bubble under it follows (rounded to three figures); let go, the scale is set as one step. The bubble can be typed over ("1:2", "2:1", a number) and Enter sets it. A right click, Esc or the cross puts the tool away. The fixed ratios (1:20 … 10:1) are gone from the ring.
 - Not known: how the drag feels (a ratio of distances, so it is quick near the middle); the bubble's place when the view is large or near the window's edge; whether the first-visit card was the pill. Page check wanted: first launch (clear the site's data), the Scale tool on a view, typing in the bubble, game mode arrows.
+
+## Handoff 2288
+
+`in_2769`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; not tried in a page.**
+- **Title block section** is out of the Drawings window (the two buttons, Block to the corner and Standard block, and their handler); the block is worked on where it stands. A block with no position of its own already stands in the corner (`gridBox`), so that is the first-load state; a new sheet carries the position of the sheet it is made from (said so it can be changed if wanted).
+- **Selected view's frame** was `SHEET.select` #2b6fd6, a blue of its own; it is now the teal (#1ab8b3, as the selected dimension).
+- **Tutorial trackpad picture** (`ui/guideworld.ts`): the fingers are gone, the blue spots stay; the pad has a line across its lower part and a short one down from it, the two buttons.
+- Page check wanted: a selected view's frame; the trackpad steps of the tutorial.

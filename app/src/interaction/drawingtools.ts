@@ -23,13 +23,6 @@ export type PanelRow =
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
 
-/** The panel's rows for the title block (`dec_title_block_grid`): the block is worked on where it stands on the sheet (`in_2744`); the panel only has what has no place there. */
-function titleBlockRows(d: Drawing): PanelRow[] {
-  return [{ kind: "buttons", buttons: [
-    { id: "grid:anchor", label: "Block to the corner", enabled: !!gridOf(d).at, why: "the block is in the corner" },
-    { id: "grid:reset", label: "Standard block", enabled: true },
-  ] }];
-}
 const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => +n.toFixed(1)).join(" × ")} mm)`;
 
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
@@ -49,7 +42,6 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         { kind: "text", id: "inkLine", label: "Line weight (pt)", value: String(linePoints(d)) },
         { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
       ] },
-      { title: "Title block", rows: titleBlockRows(d) },
     ],
   };
 }
@@ -117,7 +109,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     ] : []),
     ...(dim ? [{ id: "drawing:delete", label: "Delete this dimension", icon: "trash", enabled: true, why: null }] : []),
     { id: "drawing:pages", label: "Pages: the drawings, and a new page", icon: "insertfile", enabled: true, why: null },
-    { id: "drawing:sheet", label: "Sheet: its text, lines, paper, projection and title block", icon: "paint", enabled: true, why: null },
+    { id: "drawing:sheet", label: "Sheet: its text, lines, paper and projection", icon: "paint", enabled: true, why: null },
   ];
 }
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
