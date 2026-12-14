@@ -46,9 +46,9 @@ import { VIEW_DIRS } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
 import { CELL_KINDS, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
 import type { BlockGrid } from "./operation/titlegrid.ts";
-import { borderBox, gridOf } from "./operation/drawing.ts";
+import { borderBox, gridOf, scaleText } from "./operation/drawing.ts";
 import { ok } from "./shared/result.ts";
-import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths } from "./interaction/drawingtools.ts";
+import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths, parseScale } from "./interaction/drawingtools.ts";
 import { sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "./interaction/sheetkeys.ts";
 import { otherContext } from "./interaction/context.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
@@ -345,6 +345,7 @@ function menuPick(id: string): void {
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
   else if (id === "backupall") void exportDialogFlow("backup"); // (the Back up all projects key: the Save window, at its format for it, `in_2748`)
+  else if (id === "drawscale") void drawingScaleAsk();
   else if (id === "drawings") { if (dctx.open) drawingLeave(); else void drawingEnter(); } // (the row is Drawings in the model and 3D modeling in a drawing: a context each, `dec_drawings`)
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
@@ -770,6 +771,7 @@ async function drawingNew(): Promise<void> {
   dirty = true;
   if (command.type === "addDrawing") { dctx.id = command.drawing.id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.panel = true; }
   drawingRefresh();
+  if (command.type === "addDrawing") setTimeout(() => drawingBox.rename(command.drawing.id), 0); // (the new page's name is in a box, ready to type: the window is open on it, `in_2762`)
 }
 async function drawingEnter(id?: string | null): Promise<void> {
   if (!dctx.open) {
@@ -845,6 +847,17 @@ function drawingDropTool(): void {
 }
 /** What the operation bar shows for a sheet: the icon of the tool in hand (Measure at rest, with no cross). */
 const drawingToolFrame = () => (dctx.tool === "note" ? { kind: "note", label: "Note", made: 0, drawing: !!dctx.note, done: false } : { kind: "tape", label: "Measure", made: 0, drawing: !!dctx.draft, done: false, rest: true });
+/** The scale of the selected view, typed in a box (`in_2762`): "1:2", "2:1" or a number. */
+async function drawingScaleAsk(): Promise<void> {
+  const d = dnow(), why = sheetToolWhy("drawing:scale:ask", d, dctx.selected);
+  if (why || !d) { say(why ?? "there is no drawing here"); return; }
+  const v = d.views.find((x) => x.id === dctx.selected)!;
+  const got = await dialog.open(() => ({ title: "Scale of the view", ok: "Set", fields: [{ id: "scale", label: "Scale", type: "text" as const, value: scaleText(v.scale), note: "1:2 for half size, 2:1 for double, or one number: 0.5 is 1:2, 2 is 2:1" }] }), {});
+  if (!got) return;
+  const s = parseScale(String(got.scale ?? ""));
+  if (s === null) { say(`${String(got.scale ?? "").trim() || "nothing"} is not a scale: type 1:2, 2:1 or a number above 0`); return; }
+  drawingAct({ kind: "scale", view: v.id, scale: s });
+}
 /** One bubble of the drawing's ring. */
 function drawingRingChoice(id: string): void {
   const d = dnow();
@@ -854,6 +867,7 @@ function drawingRingChoice(id: string): void {
   else if (c.kind === "tool") { dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
   else if (c.what === "pages") { dctx.panel = true; drawingRender(); } // (the History window of a sheet, at its root: the pages, `in_2748`)
   else if (c.what === "sheet") { if (!d) { say("there is no sheet yet: New drawing makes one"); return; } dctx.panel = true; drawingRender(); } // (the same window, at the open sheet's own settings)
+  else if (c.what === "scaleask") void drawingScaleAsk();
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
   else if (c.what === "views") void drawingViews();
   else if (c.what === "update") drawingUpdate();

@@ -150,6 +150,8 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   };
 
   return {
+    /** The name of this drawing's row becomes a box with its words selected, as a double click on it does (`in_2762`). */
+    rename(id: string): void { const row = el.querySelector(`[data-sheet="${CSS.escape(id)}"]`); row?.firstElementChild?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); },
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
     /** `desc`: what to show (null hides the panel). */
     update(desc: PanelDesc | null): void {

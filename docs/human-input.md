@@ -10978,3 +10978,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > I remember that the app used to always zoom in at the cursor, but it seems like it doesn't anymore? am I wrong about memory that or is there a regression there? And either way can we have it always zoom it at the cursor?
 
 (the 3D view's wheel zoom)
+
+## in_2762 — 2026-12-14 — directive
+
+> Why does the border on the sheets always have more space on the left side? I think when you click the new page icon it should actually go to the page menu (I also call history menu) and actually open the new page. Also when it makes a new one can it default to have the name of the new sheet in focus and editable? The circles still show their curved wall seam in the drawing. Can we have the scale tool from the circle menu and the regular menu that just accepts a number input for scale? Also do we have it so that anything that can be done in the menu can also be done in the circle menu?
+
+(a screenshot of a sheet came with it; answers in Handoff 2281)

@@ -109,6 +109,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     { id: "drawing:views", label: view ? "Add views from this one" : "Add views", icon: "viewAdd", enabled: true, why: null },
     ...(view ? [
       { id: "drawing:scale", label: "Scale", icon: "scale", enabled: true, why: null, children: [
+        { id: "drawing:scale:ask", label: "Scale…: type a number", icon: "scale", enabled: true, why: null },
         { id: "drawing:scale:fit", label: "Fit all the views to the sheet", icon: "scale", enabled: true, why: null },
         ...RING_SCALES.map((s) => ({ id: `drawing:scale:${s}`, label: `Scale ${scaleText(s)}`, icon: `t:${scaleText(s)}`, enabled: true, why: null })),
       ] },
@@ -123,11 +124,12 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" | "pages" | "sheet" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" | "pages" | "sheet" | "scaleask" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
 export function ringChoice(id: string, d: Drawing | null, selected: string | null, dim: string | null = null): RingChoice | null {
   const [, kind, arg] = id.split(":");
   if (kind === "views") return { kind: "ui", what: "views" };
+  if (kind === "scale" && arg === "ask") return { kind: "ui", what: "scaleask" }; // (a number typed: the view's own scale, `in_2762`)
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg === "next") { const v = d?.views.find((x) => x.id === selected); return v ? { kind: "action", action: { kind: "scale", view: v.id, scale: nextRingScale(v.scale) } } : null; } // (a key's: no bubble of the ring, `in_2739`)
   if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
@@ -239,4 +241,12 @@ export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { s
   const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag });
   const lit = o.tool ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], true, o.note ? null : o.hover) : [];
   return dimensionOverlay(items, lit, H);
+}
+
+/** A scale as it is typed (`in_2762`): "1:2" (a half), "2:1" (twice), or one number, the factor the view is drawn at (2 is 2:1, 0.5 is 1:2). Null when it is none of those or not above zero. */
+export function parseScale(text: string): number | null {
+  const t = text.trim().replace(/\s+/g, "");
+  const m = /^([0-9]*\.?[0-9]+):([0-9]*\.?[0-9]+)$/.exec(t);
+  const v = m ? Number(m[1]) / Number(m[2]) : /^[0-9]*\.?[0-9]+$/.test(t) ? Number(t) : NaN;
+  return Number.isFinite(v) && v > 0 && v < 1000 ? v : null;
 }

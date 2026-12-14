@@ -104,6 +104,8 @@ export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { id: "fabricate", why: "a row that only opens the Fabricate list: each row of that list has its action" },
   { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
   { id: "build", why: "it says which version is running and does nothing" },
+  { id: "drawscale", why: "it asks for the scale of the selected view in a box (`in_2762`); the keys already step the scale (Scale: next), a typed one is for the box" },
+  { id: "drawing:scale:ask", why: "the same box as the ⋯ row Scale… (`in_2762`)" },
   { id: "drawing:sheet", why: "it only opens the Drawings window at the open sheet's settings (text, lines, paper, projection, title block): values chosen there (`in_2748`, the AI's choice)" },
   { id: "drawing:pages", why: "it only opens the Drawings window at its list of pages: a key for the window, or for the next or the previous page, is for the owner to ask (`in_2748`, the AI's choice)" },
   { id: "recents", why: "it only opens the list of the projects kept here, to choose one by name: Open… has the key" },

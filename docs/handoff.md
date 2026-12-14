@@ -8446,3 +8446,12 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Not a regression, a rule that was always there:** `doZoom` (`interaction/control/viewing.ts`) anchored the zoom at a *surface* under the pointer; over empty space, or over the floor (left out on purpose, `in_200`), it zoomed about the view's centre (`in_415`), and `controller.test.ts` pinned that. A model that fills less of the window, or a pointer off the body, felt like the zoom left the cursor.
 - **Now always at the cursor:** with no surface under it, the anchor is the point of the pointer's line at the depth of the model (the pivot, else the target's distance), so that point stays under the pointer going in and out. A surface still wins. `zoomToCursor` (`shared/settings.ts`) says so.
 - **Test brought up to date, not run:** `app/test/controller.test.ts` (the empty-floor case now checks that point stays at the pointer). Page check wanted: wheel and pinch over empty space, over the floor, near the model and far from it, in and back out.
+
+## Handoff 2281
+
+`in_2762`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no test, no page check.**
+- **Border:** the wider left margin is the binding margin of the usual sheet standard (20 mm left, 10 mm on the other three, `MARGIN`, `operation/drawing.ts`). Not changed; asked whether to keep it, make it equal, or make it a setting.
+- **A new page opens its name for typing** (`drawingNew`, `drawingBox.rename`): the window is open on the new page with its name in a box, words selected; Enter or leaving keeps it. The corner icon opens the window as before; what "go to the page menu and open the new page" meant beyond that is asked.
+- **Scale…** in the ring (first bubble under Scale) and in the ⋯ list (a row of the drawing's context, `drawscale`): a box takes "1:2", "2:1" or one number (2 is 2:1, 0.5 is 1:2) for the selected view (`parseScale`, `drawingtools.ts`; `drawingScaleAsk`, `main.ts`). It needs a view selected, as the other scale bubbles do. `KEY_LEFT_OUT` names both ids with a reason.
+- **Not done, not understood:** the circles' seam. The screenshot shows no seam line I can tell from a real edge; the views come from the kernel's hidden-line pass (`compiler/kernel/occt/drawingview.mjs`), which joins a seam's pieces already. Asked which line or point it is.
+- **Ring against ⋯:** not everything in the ⋯ list is in the ring (file and app rows: Open, Save, Settings, Tutorial, Parameters, Rename, Recents). Said so; not changed.
