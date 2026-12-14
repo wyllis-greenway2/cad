@@ -8,7 +8,7 @@ import { ok, err } from "../shared/result.ts";
 import type { Scene, Step } from "./scene.ts";
 import { nextId, bumpCounter } from "./scene.ts";
 import type { Part } from "./part.ts";
-import { gearOutline } from "./gear.ts";
+import { gearOutline, ringTipHeight } from "./gear.ts";
 import type { GearSpec } from "./gear.ts";
 import { meshWith } from "./mesh.ts";
 import { addGear, setGear, deleteGear, ownedSteps, gearOfPart } from "./gearscene.ts";
@@ -47,8 +47,13 @@ const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 /**
  * The contact ratio of each mesh of a set (`in_870`): the length of the path of contact over the base pitch, across the gear (the section across it for a helical set), plus the overlap of the width of a helical one: for the sun and a planet
  * (two outside gears) (sqrt(ra1^2 - rb1^2) + sqrt(ra2^2 - rb2^2) - a sin(alpha)) / (pi m cos(alpha)); for a planet and the ring (inside it) (sqrt(ra_p^2 - rb_p^2) - sqrt(ra_r^2 - rb_r^2) + a sin(alpha)) / (pi m cos(alpha)), the ring's tip circle
- * the inner one; plus b sin(beta) / (pi m_n) when helical. Standard gears (no shift). Checked against the textbook pairs (20 and 20 teeth: 1.56).
+ * the inner one (the shortened one where the set's ring has it, `ringTipOf`); plus b sin(beta) / (pi m_n) when helical. Standard gears (no shift). Checked against the textbook pairs (20 and 20 teeth: 1.56).
  */
+/** The height of the ring's tips when a small planet makes them shorter than the standard tooth (`in_2745`, `ringTipHeight`: in modules of the section across the gears), or undefined when the standard tooth clears the planet. */
+export function ringTipOf(s: Pick<PlanetarySpec, "sun" | "planet" | "pressure" | "helix">): number | undefined {
+  const k = Math.cos(((s.helix ?? 0) * Math.PI) / 180);
+  return ringTipHeight(s.sun + 2 * s.planet, s.planet, Math.atan(Math.tan(((s.pressure ?? 20) * Math.PI) / 180) / k));
+}
 export function contactRatios(s: PlanetarySpec): { sunPlanet: number; planetRing: number } {
   const [beta, alpha0] = [((s.helix ?? 0) * Math.PI) / 180, ((s.pressure ?? 20) * Math.PI) / 180];
   const m = s.module / Math.cos(beta), alpha = Math.atan(Math.tan(alpha0) / Math.cos(beta)), ring = s.sun + 2 * s.planet;
@@ -58,7 +63,9 @@ export function contactRatios(s: PlanetarySpec): { sunPlanet: number; planetRing
   const pb = Math.PI * m * Math.cos(alpha);
   const overlap = beta ? (s.width * Math.sin(Math.abs(beta))) / (Math.PI * s.module) : 0;
   const sunPlanet = (leg(ra(s.sun), s.sun) + leg(ra(s.planet), s.planet) - (rp(s.sun) + rp(s.planet)) * Math.sin(alpha)) / pb + overlap;
-  const planetRing = (leg(ra(s.planet), s.planet) - leg(rp(ring) - s.module, ring) + (rp(ring) - rp(s.planet)) * Math.sin(alpha)) / pb + overlap;
+  const short = ringTipOf(s); // (a ring whose tips are shortened for a small planet, `in_2745`: the contact ends at the tip the ring has, not at the standard one, which counted contact below the planet's base circle)
+  const ringTip = short === undefined ? rp(ring) - s.module : Math.max(rp(ring) - s.module, rp(ring) - short * m);
+  const planetRing = (leg(ra(s.planet), s.planet) - leg(ringTip, ring) + (rp(ring) - rp(s.planet)) * Math.sin(alpha)) / pb + overlap;
   return { sunPlanet, planetRing };
 }
 /** What is wrong with a set, and what is only worth a warning: whole numbers, the planets spaced evenly (sun + ring over planets whole), not touching each other, a width, undercut. */
@@ -148,7 +155,8 @@ export function layoutOf(spec: PlanetarySpec, plane: { u: Vec3; v: Vec3 }, at: V
   const d = [at[0] - p0.at[0], at[1] - p0.at[1], at[2] - p0.at[2]] as const; // (from the first planet to the centre, in the plane: the direction the ring's middle lies from it)
   const around = meshWith({ id: "p", plane: "" as Ref, at: p0.at, spec: p0.spec, turn: p0.turn }, u, v, { teeth: spec.sun + 2 * spec.planet, ring: true }, Math.atan2(d[0] * v[0] + d[1] * v[1] + d[2] * v[2], d[0] * u[0] + d[1] * u[1] + d[2] * u[2]));
   if (!around.ok) return err(around.error);
-  const ring = { spec: { ...around.value.spec, ...(spec.rim !== undefined ? { rim: spec.rim } : {}), ...(spec.chamfer ? { chamfer: spec.chamfer } : {}), ...(spec.edge ? { edge: spec.edge } : {}) }, at, turn: around.value.turn };
+  const tipHeight = ringTipOf(spec); // (a small planet: the ring's tips end where they would cut into its foot, `in_2745`)
+  const ring = { spec: { ...around.value.spec, ...(tipHeight !== undefined ? { tipHeight } : {}), ...(spec.rim !== undefined ? { rim: spec.rim } : {}), ...(spec.chamfer ? { chamfer: spec.chamfer } : {}), ...(spec.edge ? { edge: spec.edge } : {}) }, at, turn: around.value.turn };
   const out: Layout = { sun: { spec: sunSpec, at, turn }, planets, ring };
   if ((spec.carrier ?? 0) > 0) {
     const ringPitchR = (mt(spec) * (spec.sun + 2 * spec.planet)) / 2;
