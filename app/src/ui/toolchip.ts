@@ -1,7 +1,7 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, TOUCH_MIN } from "./look.ts";
+import { choiceRow, scrollCue, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, TOUCH_MIN } from "./look.ts";
 import { slot, SLOT } from "./slot.ts";
 import type { Option } from "../interaction/options.ts";
 import { C, LAYER, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
@@ -19,6 +19,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   words.style.cssText = `display:none;font:${fontOf("body", "strong")};white-space:nowrap`;
   const options = document.createElement("span");
   options.style.cssText = `display:none;gap:${SPACE.close};align-items:center`;
+  scrollCue(options); // (the choices run past the screen on a small one: the row scrolls and a fade says so, `in_2748`)
   // undo and redo, for a finger: they are in the bar, which is at the bottom, where a thumb reaches (`in_664`)
   const round = (name: string, title: string, fire: () => void): HTMLElement => { const b = roundButton({ icon: name, size: 36, tone: "light", title }); onPress(b, fire); return b; };
   // Exit sketch (`in_1375`): while the view is cut along the plane being sketched on, this leaves it (the cut goes with the tool)
@@ -91,7 +92,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string; done?: true } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
       const on = confirm ?? tool;
       leave.style.display = sketching ? "inline-block" : "none";
       sketchWords.style.display = sketching ? "inline" : "none";
@@ -105,9 +106,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false); return false; }
       icon.style.display = "inline-flex";
       const done = !confirm && !!tool?.done; // (the interaction layer says: a figure is made and nothing is half drawn, so the tool can be put away with the check)
-      tick.style.display = confirm || done ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
-      tick.dataset.mode = confirm ? "apply" : "done";
-      x.style.display = confirm || !done ? "inline-flex" : "none"; // (an operation: apply or cancel; a tool: the check once there is something done, else the cross)
+      const drawing = !confirm && !!tool?.drawing; // (a figure is half drawn: the spline's points, a line's chain, a polygon's centre: the check finishes it like Enter and the cross gives it up like Esc, so a finger never needs a key, `in_2748`)
+      tick.style.display = confirm || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
+      tick.dataset.mode = confirm || drawing ? "apply" : "done";
+      x.style.display = confirm?.done ? "none" : confirm || !done || drawing ? "inline-flex" : "none"; // (an operation: apply or cancel; a tool: the check once there is something done, the cross while a figure is half drawn or nothing is made yet)
       if (!confirm && tool && (tool.made ?? 0) > madeSeen) flash();
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
@@ -124,15 +126,22 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         options.style.display = list.length ? "inline-flex" : "none";
         choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); }, true);
       }
-      const key = `${confirm ? "c" : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${touch ? "touch" : ""}`;
+      const key = `${confirm ? (confirm.done ? "d" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;
       if (confirm && !touch) flash();
       shown = key;
       icon.innerHTML = iconSvg(on.kind);
-      if (confirm) {
+      if (confirm?.done) {
+        chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the check or Enter`;
+        tick.title = "Done: what is selected stays";
+      } else if (confirm) {
         chip.title = `${confirm.label}: Enter or a right click${touch ? " (or a tap away from it)" : ""} applies, Esc cancels${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
         tick.title = COARSE ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`)
         x.title = COARSE ? "Cancel" : "Cancel (Esc)";
+      } else if (drawing) {
+        chip.title = COARSE ? `${on.label}: the check finishes the figure, the cross gives it up` : `${on.label}: Enter or the check finishes the figure, Esc or the cross gives it up`;
+        tick.title = COARSE ? "Finish this figure" : "Finish this figure (Enter)";
+        x.title = COARSE ? "Cancel this figure" : "Cancel this figure (Esc)";
       } else if (done) {
         chip.title = COARSE ? `${on.label}: stays on until the check` : `${on.label}: stays on until the check or a right click`;
         tick.title = COARSE ? "Done: put the tool away" : "Done: put the tool away (or right click)"; // (a finger has no right click, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)

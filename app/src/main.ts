@@ -101,6 +101,7 @@ import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
 import { createAhead } from "./contact-ahead.ts";
 import { createChip } from "./ui/chip.ts";
+import { COARSE } from "./ui/look.ts";
 import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
@@ -326,7 +327,6 @@ function menuPick(id: string): void {
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
-  if (id === "view:game") { input.toggleGame(); return; } // (game mode is the input's: it holds the pointer, `in_391`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
   if (id === "settings") { menu.again([], settingsRows({ clearAnswers: !!resultStore })); } // (a list of its own: Parameters and the settings page, `in_2122`)
   else if (id === "settingspage") settingsPage.open();
@@ -357,7 +357,6 @@ const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runA
 function ringPick(id: string): void {
   ring.hide();
   if (id.startsWith("drawing:")) { drawingRingChoice(id); return; } // (the right click on a sheet: its own tools, `dec_drawings`)
-  if (id === "view:game") { input.toggleGame(); return; }
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
   if (id === "groups") { dispatch({ type: "panel", name: "groups" }); return; } // (in the View ring, `in_2122`)
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
@@ -1930,7 +1929,7 @@ function frame(now: number) {
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
-    addChip.update(f.adding);
+    addChip.update(null); // (Add mode ends with the check of the bottom bar now, `in_2748`; the pill stays only as a hidden piece)
     resetView.update(!dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode
@@ -2039,7 +2038,10 @@ function frame(now: number) {
     const corner = f.modeSwitch ? f.modeSwitch.pts.map((p) => onPage(p)!).reduce<[number, number]>((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1])], [Infinity, Infinity]) : null;
     gearBox.update(f.entry?.panel ? f.entry : null);
     const valueBubbles = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).filter((e) => !e.panel);
-    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null)); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
+    // (`in_2748`: a value bubble keeps off the tip of every arrow of the operation, off the finger's drag icons and off the bubbles of the operation already put down, so a finger can take the arrow, and they never stand on each other)
+    const tipPad = COARSE ? 30 : 10;
+    const tipBoxes = valueBubbles.flatMap((e) => { const q = onPage(e.at); return q ? [[q[0] - tipPad, q[1] - tipPad, q[0] + tipPad, q[1] + tipPad] as [number, number, number, number]] : []; });
+    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, e.at && valueBubbles.length > 0 ? [...tipBoxes, ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })] : [])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice();

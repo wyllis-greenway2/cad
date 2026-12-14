@@ -457,6 +457,10 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.key === "Enter" && i.shift) { const act = activateOption(s); if (act) return { ...reduce(s, act, env), optionAt: s.optionAt }; }
       // Enter closes the rules of a Select similar (what is selected stays): the bar's check
       if (i.key === "Enter" && !i.shift && similarOf(s) && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking) return { ...s, similar: null };
+      // Enter ends Add mode (what is selected stays): the bar's check, so a finger needs no "Done" pill (`in_2748`)
+      if (i.key === "Enter" && !i.shift && s.adding && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.awaiting && !similarOf(s)) return { ...s, adding: false, session: { ...s.session, message: "adding is off" } };
+      // Enter on a mode that has nothing to apply (the tape measure, Align's rows, a wait for a selection) leaves it, as the bar's check does: a finger needs no key (`in_2748`)
+      if (i.key === "Enter" && !i.shift && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.moverSphere && s.alignGap === undefined && ((s.awaiting && !s.awaiting.manual && !s.awaiting.adds) || (!s.awaiting && (s.alignBodies || s.tape || s.dragSelect)))) return doEscape(s);
       // the arrows turn the view when nothing is being made or typed (inside an operation they step its numbers, `in_2672`): not in steps by this press, but smoothly while they are held, by the `turn` the recogniser sends at each tick (`doTurn`; `in_2697`, `in_2698`)
       if (/^Arrow(Left|Right|Up|Down)$/.test(i.key) && arrowsTurnView(s)) return s;
       return doTyped(s, i.key === "ArrowLeft" || i.key === "ArrowRight" ? "Tab" : i.key);

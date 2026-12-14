@@ -144,3 +144,25 @@ export function windowFrame(el: HTMLElement): { head: HTMLDivElement; body: HTML
   el.replaceChildren(head, body);
   return { head, body };
 }
+
+/**
+ * A row that runs past the screen's edge scrolls sideways and shows that it does (`in_2748`): a soft fade at an edge with more behind it, only while the row can be scrolled that way, gone when it cannot. One helper for every such
+ * row (the operation bar's choices). The fade is a mask on the row itself, so it adds nothing that could take a press; a finger drags the row sideways (`touch-action:pan-x`) and its press is not the view's. Returns a function that
+ * looks again (the row is looked at again on its own when it scrolls, changes size or has its children replaced).
+ */
+export function scrollCue(row: HTMLElement, fade = 18): () => void {
+  Object.assign(row.style, { overflowX: "auto", overflowY: "hidden", maxWidth: "100%", minWidth: "0", touchAction: "pan-x", scrollbarWidth: "none", whiteSpace: "nowrap" }); // (nowrap: the choices keep their whole words, and the row is what scrolls)
+  const look = (): void => {
+    const room = row.scrollWidth - row.clientWidth;
+    const before = room > 1 && row.scrollLeft > 1, after = room > 1 && row.scrollLeft < room - 1;
+    const mask = !before && !after ? "none" : `linear-gradient(to right,${before ? "transparent" : "#000"} 0,#000 ${fade}px,#000 calc(100% - ${fade}px),${after ? "transparent" : "#000"} 100%)`;
+    row.style.maskImage = mask;
+    row.style.setProperty("-webkit-mask-image", mask);
+  };
+  row.addEventListener("scroll", look, { passive: true });
+  row.addEventListener("pointerdown", (e) => e.stopPropagation()); // (a press on the row, between its choices, is not the view's: no orbit starts under a finger that scrolls it)
+  if (typeof ResizeObserver === "function") new ResizeObserver(look).observe(row);
+  if (typeof MutationObserver === "function") new MutationObserver(look).observe(row, { childList: true, subtree: true, characterData: true });
+  window.addEventListener("resize", look);
+  return look;
+}

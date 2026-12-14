@@ -85,11 +85,13 @@ return {
 /** The window of the left (the History list's place), and the window of the right (the ⋯ list's place: Export stands there, `in_2252`): each its own stack, its icon the corner's cross. */
 export const slot = makeSlot("left");
 export const rightSlot = makeSlot("right");
+/** On a screen so narrow that the window reaches under the icon at the other corner (a phone: 296 px wide of 320), the title keeps clear of that icon too, so it is not read under the ⋯ button (`in_2748`, the Export title read "...rt"). */
+const farPad = (): number => { if (typeof innerWidth !== "number") return 4; const w = Math.min(SLOT.width, innerWidth - 2 * SLOT.left), over = SLOT.left + w - (innerWidth - ICON_AT.side - ICON_AT.size); return over > 0 ? Math.round(over) + 6 : 4; };
 /** The header row of a window: the title where the History list has its buttons, clear of the icon in the corner. */
 export function slotHeader(text: string, side: "left" | "right" = "left"): HTMLDivElement {
   const t = document.createElement("div");
   t.textContent = text;
   t.dataset.slotTitle = "1";
-  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `4px 4px 0 ${ICON_AT.size + 2}px` : `4px ${ICON_AT.size + 2}px 0 4px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
+  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `4px ${farPad()}px 0 ${ICON_AT.size + 2}px` : `4px ${ICON_AT.size + 2}px 0 ${farPad()}px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
   return t;
 }

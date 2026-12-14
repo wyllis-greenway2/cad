@@ -362,6 +362,7 @@ export const LAYER = {
   ringScrim: "1009", // the page behind the ring of tools
   ring: "1010", // the ring of tools
   guidePulse: "1011", // what the guide points with
+  tip: "1012", // the name a held finger reads on a button: above the ring and the blur behind it (`in_2748`), or the blur washes it out
   page: "1100", // the Settings page
   pageQuestion: "1101", // a question asked over the Settings page (save the keys as a family first?)
 } as const;

@@ -5,7 +5,7 @@ const HOLD_MS = 450;
 /** Install once: a held press on anything that has a title (or sits in something that has) shows the title in a bubble beside it, until the finger is lifted or a moment has passed. */
 export function installTouchTips(doc: Document = document): void {
   const bubble = doc.createElement("div");
-  bubble.style.cssText = `position:fixed;z-index:${LAYER.pointer};display:none;max-width:240px;padding:7px 11px;border-radius:${RADIUS.card};background:${C.pillTip};color:${C.onDark};font:${fontOf("body", undefined, "hint")};pointer-events:none;box-shadow:0 2px 10px ${C.shade30}`;
+  bubble.style.cssText = `position:fixed;z-index:${LAYER.tip};display:none;max-width:240px;padding:7px 11px;border-radius:${RADIUS.card};background:${C.pillTip};color:${C.onDark};font:${fontOf("body", undefined, "hint")};pointer-events:none;box-shadow:0 2px 10px ${C.shade30}`;
   doc.body.appendChild(bubble);
   let timer: ReturnType<typeof setTimeout> | null = null;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;

@@ -838,6 +838,12 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   if (auto && (auto.kind === "pushpull" || auto.kind === "extrude" || auto.kind === "edge")) return { ...s, op: { ...auto, auto: false, typed: text } }; // typing in the bubble of an arrow that showed up by itself
   if (s.op) return { ...s, op: { ...s.op, typed: text } };
   const t = s.tool;
+  // the polygon's number of edges, tapped open and typed in its bubble (it is asked for as soon as the tool is armed, before any click, so it is taken here with no plane or point yet, `in_2748`): a whole number, 3 to 64
+  if (t && t.kind === "polygon" && field === 1) {
+    const digits = text.trim();
+    if (!/^\d{0,2}$/.test(digits) || Number(digits || 0) > 64) return { ...s, session: { ...s.session, message: "the edges are a whole number from 3 to 64" } };
+    return { ...s, tool: { ...t, typed: [t.typed[0], digits], field: 1 }, ...(digits.length === 2 && Number(digits) < 3 ? { session: { ...s.session, message: "a polygon has at least 3 edges: 3 is used" } } : {}) };
+  }
   if (!t || !t.plane || !t.points.length) return s;
   if (t.kind === "gear") {
     const capped = capGearNumber(s, t, field, text, true);

@@ -189,6 +189,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:${RADIUS.box};background:${C.paper};border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:${fontOf("small")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip}`;
   track.append(rail, fillEl, handle);
   bar.append(closeBtn, playBtn, track, envBtn);
+  // (`in_2748`: on a narrow screen the bar clipped at the right, the four parts being 128 + 156 + 110 px and more before the slider had any: the two buttons that carry a word keep only their icon, the slider takes what is left, the close button may give way. The question's card is as wide as the screen allows and stands in the room under the History and ⋯ buttons, which the bar lowers)
+  const narrow = document.createElement("style");
+  narrow.textContent = `@media (max-width:600px){[data-guide=bar]{padding:0 8px!important;gap:6px!important}[data-guide=pause] span,[data-guide=env] span{display:none}[data-guide=pause],[data-guide=env]{width:auto!important;min-width:0!important;padding:5px 10px!important}[data-guide=close]{flex:0 1 auto!important;min-width:0;overflow:hidden;text-overflow:ellipsis;padding:5px 8px!important}[data-guide=track]{min-width:36px!important}}` +
+    `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}`;
+  document.head.appendChild(narrow);
   stop(bar);
   host.append(bar, tip);
   envBtn.addEventListener("click", () => on.changeEnv());
