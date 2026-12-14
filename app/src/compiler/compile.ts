@@ -9,6 +9,7 @@ import { solveScene } from "./solve.ts";
 import type { SolveOutcome } from "./solve.ts";
 import { buildGraph } from "./graph.ts";
 import { cuttingSheets } from "../operation/cutface.ts";
+import { withWalls } from "../operation/throughcut.ts";
 import type { Sheet } from "../operation/cutface.ts";
 import type { Part } from "../operation/part.ts";
 import type { GearShape } from "../operation/gearshape.ts";
@@ -39,7 +40,7 @@ export interface CompileOutcome {
   skipped?: Record<string, string>;
   /** Step id -> what an extrusion or revolve that did not say whether it cuts, joins or stands apart came to (a cut, a piece joined on, a piece of its own): the session makes the step say it (`in_436`) */
   modes?: Record<string, "cut" | "add" | "new">;
-  /** Step id -> a cut that asked whether it comes out of the far side of what it cuts: the kernel's answer, the ways it does (bit 1 the way its depth points, bit 2 the other way; `dec_feature_through_cut`, `operation/throughcut.ts`) */
+  /** Step id -> a cut that asked whether it comes out of the far side of what it cuts: the kernel's answer, the ways it does (bit 1 the way its depth points, bit 2 the other way, and above them what each such way came out of, `withWalls`; `dec_feature_through_cut`, `operation/throughcut.ts`) */
   through?: Record<string, number>;
   /** relations to an edge of the body that is gone and that no edge looks like now (`in_309`): they hold nothing until the body is as it was */
   lost?: string[];
@@ -112,7 +113,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   const through: Record<string, number> = {};
   const reach: Record<string, [number | null, number | null]> = {};
   for (const op of result.ops) {
-    if (op.through !== undefined || op.reach) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made && op.through !== undefined) through[made.id] = op.through; if (made && op.reach) reach[made.id] = op.reach; }
+    if (op.through !== undefined || op.reach) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made && op.through !== undefined) through[made.id] = withWalls(op.through, op.walls); if (made && op.reach) reach[made.id] = op.reach; }
     if (op.cutInto) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) cuts[made.id] = op.cutInto; }
     if (op.used) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) modes[made.id] = op.used; }
     if (op.skipped) { const made = solved.scene.steps.find((s) => `x_${s.id}` === op.id); if (made) skipped[made.id] = op.skipped; }

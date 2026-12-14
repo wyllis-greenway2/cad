@@ -1035,9 +1035,9 @@ const OPS = {
       const fig = (f) => ({ profile: f.profile, holes: f.holes, d: f.distance === undefined ? dist : resolve(f.distance, ctx.params) });
       const sides = { fwd: [{ profile: op.profile, holes: op.holes, d: dist }, ...(op.also ?? []).filter((f) => !f.back).map(fig)], back: (op.also ?? []).filter((f) => f.back).map(fig) };
       const planeOf = (f) => { try { const q = ctx.get(f.profile, "sketch").plane; const [o, z] = [q.origin, q.zDir]; return typeof q === "string" || !o || !z ? null : { o: [o.x, o.y, o.z], n: [z.x, z.y, z.z] }; } catch { return null; } };
-      return throughCut(target, tool, op.through, sides, (f, d, plain) => prism(f.profile, f.holes, d, plain ? 0 : back), planeOf, op.fuzzy ?? 0, back > 0);
+      return throughCut(target, tool, op.through, sides, (f, d, plain) => prism(f.profile, f.holes, d, plain ? 0 : back), planeOf, op.fuzzy ?? 0, back > 0, op.walls ?? null);
     };
-    const saidThrough = (t) => (t ? { through: t.through, ...(t.reach ? { reach: t.reach } : {}), ...(t.note ? { note: t.note } : {}) } : {});
+    const saidThrough = (t) => (t ? { through: t.through, ...(t.walls ? { walls: t.walls } : {}), ...(t.reach ? { reach: t.reach } : {}), ...(t.note ? { note: t.note } : {}) } : {});
     if (op.mode === "cutOrAdd") {
       // a figure pulled backwards: a pocket when it meets the body (drawn on a face and pushed in); drawn out in the open it is a new piece, not a cut that does nothing
       if (runsInto(target, solid)) { // (it runs into a body: the cut is tried on the bodies it meets, and the others are left as they are)
@@ -1226,7 +1226,10 @@ const OPS = {
       if (-dist >= deepest - 1e-6 || op.through === 1) { through = true; dist = -(Math.max(-dist, deepest) + Math.max(1, 0.05 * deepest)); }
       if (op.through) said = through ? 1 : 0;
     }
-    const out = (v) => (said === undefined ? v : { ...v, through: said });
+    // what the push came out of (`in_2741`, as a cut's, `throughWay`): kept in the step with the mark, so that a push made through both walls of a hollow body keeps both when the body grows
+    const was = op.through === 1 && op.walls?.fwd?.n >= 1 ? op.walls.fwd : null;
+    let walls = was, unsure = null;
+    const out = (v) => (said === undefined ? v : { ...v, through: said, ...(said && walls ? { walls: { fwd: walls } } : {}), ...(unsure && !v.note ? { note: THROUGH_UNSURE[unsure] } : {}) });
     // a push kept through that is deeper now than it was made: of what the longer prism would take, only the portions of the body the push at its own depth reaches are taken, so a portion further along that it
     // never cut is left (the same rule as a cut's, `throughWay`). The shorter prism is made of a copy of the face, first.
     // A portion further along that the push's own depth pokes into (it lies after one the push passes wholly) is cut to that depth and no further: the shorter prism is put back beside the longer one.
@@ -1234,10 +1237,13 @@ const OPS = {
     if (op.through === 1 && -stored < -dist - 1e-6) {
       try {
         const short = basicFaceExtrusion(best.clone(), new Vector(n.map((v) => v * stored))); const longer = basicFaceExtrusion(best.clone(), new Vector(n.map((v) => v * dist)));
-        const w = throughWay(t, short, longer, n.map((v) => -v));
+        const w = throughWay(t, short, longer, n.map((v) => -v), was);
         beyond = [...w.beyond, ...w.partial];
         if (w.partial.length) dimple = short;
-      } catch { beyond = []; dimple = null; }
+        else unsure = w.unsure;
+      } catch { beyond = []; dimple = null; unsure = null; }
+    } else if (op.through === 2 && through) {
+      try { const longer = basicFaceExtrusion(best.clone(), new Vector(n.map((v) => v * dist))); walls = throughWay(t, longer, longer, n.map((v) => -v)).walls; } catch { walls = null; }
     }
     const whole = stage("the prism of the face", () => basicFaceExtrusion(best, new Vector(n.map((v) => v * dist))));
     let prism = whole;
@@ -2294,9 +2300,15 @@ function wayBetween(a, b) {
  * is cut to the cut's own depth and no further. With no `u` every portion it ends inside while it passes another wholly is taken as such.
  * The cut is `through` that way when making it longer takes nothing more from any portion it enters: it has come out of the far side of all it cuts. `inLong` is the volume of the `reached` portions,
  * `inPartial` what the short tool takes of the `partial` ones.
+ * What it came out of (`in_2741`): the portions stand one after another along `u` (`layersAlong`: the two walls of a tube are two). `walls` is what this way comes out of as it is judged now: `n`, how many
+ * of them the short tool enters, and `far`, nothing of the body lies after them. A way that was judged before and is kept is given what it came out of then (`kept`), and that says which portions are its
+ * own, in place of the depth: the first `kept.n` of them along the way, however thick each is now and wherever the depth ends (a hole made through both walls of a tube keeps both when the tube grows and
+ * the depth ends in the hollow), and any portion the depth passes wholly, as a cut that is not kept would take it. `unsure` says when what the body is now cannot be told from what was judged: "further",
+ * the cut left the far side of the body then and there is a portion after its own now, which is left; "closed", it ended in a gap before another portion then and there is no gap after its own portions now,
+ * so it goes through all that is there. With no `kept` (a mark from before this) or no `u`, the portions are sorted by the depth as above.
  */
-function throughWay(target, short, long, u = null) {
-  const none = { through: false, reached: [], partial: [], beyond: [], inLong: 0, inPartial: 0 };
+function throughWay(target, short, long, u = null, kept = null) {
+  const none = { through: false, reached: [], partial: [], beyond: [], inLong: 0, inPartial: 0, walls: null, unsure: null };
   let lumps;
   try {
     const part = partMet(target, long);
@@ -2313,6 +2325,21 @@ function throughWay(target, short, long, u = null) {
     if (v > 1e-7) { const vol = measureVolume(l); entered.push({ l, v, vol, whole: vol - v <= 1e-6 * Math.max(1, vol) }); inShort += v; inAll += vol; } else beyond.push(l);
   }
   const through = entered.length > 0 && inAll - inShort <= 1e-6 * Math.max(1, inAll);
+  let layer = null;
+  if (u) { try { layer = layersAlong([...entered.map((e) => e.l), ...beyond], u); } catch { layer = null; } }
+  const walls = layer && entered.length ? (() => { const n = 1 + Math.max(...entered.map((_, i) => layer[i])); return { n, far: layer.every((k) => k < n) }; })() : null;
+  if (layer && kept && kept.n >= 1) {
+    const out = { through, reached: [], partial: [], beyond: [], inLong: 0, inPartial: 0, walls, unsure: null };
+    if (!entered.length) return { ...out, beyond }; // (a kept cut whose depth reaches nothing of the body cuts nothing, as before)
+    let more = false; // (a portion that is the cut's own by what was judged, which the depth does not pass: what a cut of that depth alone would not take)
+    entered.forEach((e, i) => {
+      if (layer[i] < kept.n || e.whole) { out.reached.push(e.l); out.inLong += e.vol; if (!e.whole) more = true; } else { out.partial.push(e.l); out.inPartial += e.v; }
+    });
+    beyond.forEach((l, i) => { if (layer[entered.length + i] < kept.n) { out.reached.push(l); out.inLong += measureVolume(l); more = true; } else out.beyond.push(l); });
+    if (kept.far && out.beyond.length) out.unsure = "further";
+    else if (!kept.far && more && !out.beyond.length && !out.partial.length) out.unsure = "closed";
+    return out;
+  }
   const passed = entered.filter((e) => e.whole);
   const ends = u ? passed.map((e) => extentAlong(e.l, u)[1]) : [];
   const reached = [], partial = [];
@@ -2321,8 +2348,29 @@ function throughWay(target, short, long, u = null) {
     const poked = !e.whole && passed.length > 0 && (!u || (() => { const lo = extentAlong(e.l, u)[0]; return ends.some((hi) => hi <= lo + 1e-6); })());
     if (poked) { partial.push(e.l); inPartial += e.v; } else { reached.push(e.l); inLong += e.vol; }
   }
-  return { through, reached, partial, beyond, inLong, inPartial };
+  return { through, reached, partial, beyond, inLong, inPartial, walls, unsure: null };
 }
+/**
+ * Which portion along the way `u` each of the shapes is, counted from 0: shapes that stand beside one another along it (what they span along `u` overlaps) are one portion, and a portion begins where all
+ * before it have ended. The far wall of a tube is 1, the near one 0.
+ */
+function layersAlong(shapes, u) {
+  const span = shapes.map((s) => extentAlong(s, u));
+  const order = span.map((_, i) => i).sort((a, b) => span[a][0] - span[b][0]);
+  const out = new Array(shapes.length).fill(0);
+  let k = -1, hi = -Infinity;
+  for (const i of order) {
+    if (span[i][0] >= hi - 1e-6) k++;
+    hi = Math.max(hi, span[i][1]);
+    out[i] = k;
+  }
+  return out;
+}
+/** What is said of a kept cut whose body cannot be told from the one it was judged on (`throughWay`, `unsure`). */
+const THROUGH_UNSURE = {
+  further: "this cut went through all of the body when it was made; there is another part of the body further along it now, which it does not cut (make the cut deeper, or make a second cut, to go through that part too)",
+  closed: "this cut was made through part of the body and ended in a gap before the next part; there is no gap there now, so it goes through all of the body along it (type its depth again to end it inside the body)",
+};
 /**
  * The tool of one way of a cut that is kept through, and how far from its plane it goes (`reach`, null when the figures' planes do not say). With nothing of the body further along, it is the long tool as it is.
  * With a portion further along that is not the cut's own (the far wall of a tube, of a channel: `w.beyond`, and `w.partial`), it stops in the gap before that portion when there is one along the way the cut
@@ -2371,10 +2419,13 @@ function throughTool(w, figs, long, make, planeOf) {
  * A kept way that reaches nothing of the body now cuts nothing and stays kept. Each way is judged on its own.
  * Returns `through`: the ways that are through (bit 1 `fwd`, bit 2 `back`), `shape` and `tool` when a way was made longer (null: the cut is made as it always was, by the caller), `reach`: how far each such way
  * goes from the plane, and a `note` when the longer cut could not be made and the cut stands at its own depth.
+ * `kept` is, for a way that is kept, what it came out of when it was judged (`throughWay`); `walls` says it back, with what a way judged now comes out of, for the step to keep (`in_2741`).
  */
-function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane = true) {
+function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane = true, kept = null) {
   let bits = (want.fwd === 1 ? 1 : 0) | (want.back === 1 ? 2 : 0);
-  let longer = false, poked = false;
+  let longer = false, poked = false, unsure = null;
+  const walls = {};
+  const said = () => (walls.fwd || walls.back ? { walls: { ...walls } } : {});
   try {
     const [tb, sb] = [bounds(target), bounds(tool)];
     const span = Math.hypot(...[0, 1, 2].map((i) => Math.max(tb.max[i], sb.max[i]) - Math.min(tb.min[i], sb.min[i]))) + 1; // (further than anything of the body is from anything of the tool)
@@ -2393,9 +2444,12 @@ function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane
       const long = solidOf(figs, far, true);
       let u = null;
       try { const sg = Math.sign(figs[0].d); u = figs.length === 1 ? wayBetween(short, long) : wayBetween(make(figs[0], sg, true), make(figs[0], 2 * sg, true)); } catch { u = null; }
-      const w = throughWay(target, short, long, u);
-      if (flag === 2 && w.through) bits |= bit;
+      const was = flag === 1 && kept?.[key]?.n >= 1 ? kept[key] : null;
+      const w = throughWay(target, short, long, u, was);
+      if (flag === 2 && w.through) { bits |= bit; if (w.walls) walls[key] = w.walls; }
+      if (was) walls[key] = was;
       if (!(bits & bit) || !w.reached.length) { ways.push({ tool: cutShort() }); return; }
+      if (w.unsure) unsure = unsure ?? w.unsure;
       longer = true;
       const made = throughTool(w, figs, () => (behindPlane ? solidOf(figs, far, false) : long.clone()), (f, d) => make(f, d, false), planeOf);
       reach[k] = made.reach;
@@ -2406,7 +2460,7 @@ function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane
       }
       ways.push({ tool: made.tool, took: w.inLong + w.inPartial });
     });
-    if (!longer) return { through: bits, shape: null, tool: null };
+    if (!longer) return { through: bits, ...said(), shape: null, tool: null };
     const whole = ways.length === 1 ? ways[0].tool : ways[0].tool.fuse(ways[1].tool);
     const shape = cutChecked(target, whole, fuzzy);
     if (!isValidSolid(shape)) throw new Error("the longer cut is not a valid solid");
@@ -2414,9 +2468,9 @@ function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane
     const took = measureVolume(target) - measureVolume(shape), each = ways.map((x) => x.took ?? 0);
     const tol = 1e-4 * Math.max(1, ...each) + 1e-6;
     if (took < Math.max(...each) - tol || (ways.every((x) => x.took !== undefined) && took > each.reduce((a, b) => a + b, 0) + tol)) throw new Error("the longer cut took something else than the portions it reaches");
-    return { through: bits, shape, tool: whole, reach, ...(poked ? { note: "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)" } : {}) };
+    return { through: bits, ...said(), shape, tool: whole, reach, ...(poked ? { note: "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)" } : unsure ? { note: THROUGH_UNSURE[unsure] } : {}) };
   } catch {
-    return { through: bits, shape: null, tool: null, ...(longer ? { note: "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through" } : {}) };
+    return { through: bits, ...said(), shape: null, tool: null, ...(longer ? { note: "this cut is kept through the body, but the longer cut could not be made here, so it is made at its own depth: check that it still goes through" } : {}) };
   }
 }
 /** A figure pulled out in the open or into the body: cut when it takes material from the bodies it meets, else added (a body of its own when it meets none). `cut` says which. */
@@ -3501,7 +3555,7 @@ function run(op, ctx, results) {
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
       // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`. `gone` is the name of the body that went, so that its marker is not handed on: with it, the one body left took the name of
       // the body cut away, and of several the first whose box held its old middle did; and the step says that a body went)
-      if (value.kind === "empty" && here.rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return { kind: "solid", shape: makeCompound(here.rest.map((l) => l.clone())), ...(gone ? { gone } : {}), ...(value.through !== undefined ? { through: value.through } : {}), note: "this cut one body away whole; the other bodies stay" }; }
+      if (value.kind === "empty" && here.rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return { kind: "solid", shape: makeCompound(here.rest.map((l) => l.clone())), ...(gone ? { gone } : {}), ...(value.through !== undefined ? { through: value.through } : {}), ...(value.walls ? { walls: value.walls } : {}), note: "this cut one body away whole; the other bodies stay" }; }
       return value.kind === "solid" ? { ...value, shape: makeCompound([...here.rest.map((l) => l.clone()), ...lumpsOf(value.shape)]) } : value;
     }
   }

@@ -13,7 +13,8 @@ import type { SketchSide } from "../operation/exactside.ts";
 import type { KernelGraph, KernelOp } from "./kernel/adapter.ts";
 import { decodeEdge, decodeFace, cornerName } from "./body.ts";
 import { loopOf } from "../operation/loops.ts";
-import { throughAsk } from "../operation/throughcut.ts";
+import { throughAsk, throughWalls } from "../operation/throughcut.ts";
+import type { WallsByWay } from "../operation/throughcut.ts";
 import { matchSections } from "./loftmatch.ts";
 import { walkPath, pathStart, squareXDir } from "../operation/path.ts";
 import { bodyPlaces } from "../operation/pathmaps.ts";
@@ -156,10 +157,10 @@ type MadeFigure = { profile: string; holes: string[] };
  * The extrusion the kernel is asked for: the figures, each to its depth, the other way too when it goes both ways, with what it is told about staying through (`dec_feature_through_cut`). One place for it,
  * because a repeat of a feature asks for the same extrusion again at each place (`dec_feature_feature_repeat`).
  */
-function extrudeOp(id: string, made: MadeFigure[], depths: number[], both: boolean, thr: { fwd?: 1 | 2; back?: 1 | 2 } | null, target: string | null, mode: string, extra: Record<string, unknown> = {}): KernelOp {
+function extrudeOp(id: string, made: MadeFigure[], depths: number[], both: boolean, thr: { fwd?: 1 | 2; back?: 1 | 2 } | null, target: string | null, mode: string, extra: Record<string, unknown> = {}, walls: WallsByWay | null = null): KernelOp {
   const [first, ...more] = made;
   const distance = depths[0]!;
-  return { id, type: "extrude", profile: first!.profile, ...(first!.holes.length ? { holes: first!.holes } : {}), ...(more.length || both ? { also: [...more.map((m, i) => (depths[i + 1] !== distance ? { ...m, distance: depths[i + 1] } : m)), ...(both ? made.map((m, i) => ({ ...m, distance: -depths[i]!, ...(thr ? { back: true } : {}) })) : [])] } : {}), ...(thr ? { through: thr } : {}), distance, ...extra, ...(target ? { target } : {}), mode };
+  return { id, type: "extrude", profile: first!.profile, ...(first!.holes.length ? { holes: first!.holes } : {}), ...(more.length || both ? { also: [...more.map((m, i) => (depths[i + 1] !== distance ? { ...m, distance: depths[i + 1] } : m)), ...(both ? made.map((m, i) => ({ ...m, distance: -depths[i]!, ...(thr ? { back: true } : {}) })) : [])] } : {}), ...(thr ? { through: thr } : {}), ...(thr && walls ? { walls } : {}), distance, ...extra, ...(target ? { target } : {}), mode };
 }
 /**
  * The sketch of a feature placed again by a repeat (`dec_feature_feature_repeat`): the same drawing on the feature's plane carried to the copy's place. A mirror's plane faces the other way (`flip`), which
@@ -337,7 +338,7 @@ export function buildGraph(scene: Scene): GraphResult {
         // Only a step that has the mark says anything here: every other extrusion is sent as it always was.
         const thr = throughAsk(st);
         const mode = !prev ? "add" : st.params.mode === "add" || st.params.mode === "cut" || st.params.mode === "new" ? String(st.params.mode) : "cutOrAdd";
-        ops.push(extrudeOp(xid, made, depths, both, thr, prev, mode, { ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(st.params.preview ? { preview: true } : {}) })); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
+        ops.push(extrudeOp(xid, made, depths, both, thr, prev, mode, { ...(st.params.slantx !== undefined || st.params.slanty !== undefined ? { slant: [Number(st.params.slantx ?? 0), Number(st.params.slanty ?? 0)] } : {}), ...(st.params.preview ? { preview: true } : {}) }, throughWalls(st))); // (onto a body: a new piece while it only touches the body or stands apart, a cut as soon as it goes into it: `in_193`; the step says which when it was made, so that a body that grows later does not turn a piece into a cut: `in_295`)
         { const mine = new Set(made.flatMap((m) => [m.profile, ...m.holes])); extruded.set(st.id, { sketches: ops.filter((o) => o.type === "sketch" && mine.has(o.id)), made, depths, both, mode }); }
         prev = xid;
         break;
@@ -510,7 +511,7 @@ export function buildGraph(scene: Scene): GraphResult {
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }
@@ -519,7 +520,7 @@ export function buildGraph(scene: Scene): GraphResult {
         if (!face || face.kind !== "plane" || !ref || !face.mesh || face.mesh.length < 9) { errors[st.id] = "the face is gone"; break; }
         const m = face.mesh;
         const point: Vec3 = [(m[0]! + m[3]! + m[6]!) / 3, (m[1]! + m[4]! + m[7]!) / 3, (m[2]! + m[5]! + m[8]!) / 3]; // a point on the face itself: the kernel finds it by plane and by this point
-        ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: ref.n, d: ref.d, point }, distance: Number(p.depth ?? 0), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}) });
+        ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: ref.n, d: ref.d, point }, distance: Number(p.depth ?? 0), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}) });
         prev = xid;
         break;
       }
@@ -586,7 +587,7 @@ export function buildGraph(scene: Scene): GraphResult {
             src.sketches.forEach((sk, n) => { const id = `s_${st.id}_r${k + 1}_${n}`; names.set(sk.id, id); ops.push(placedSketch(sk, id, place)); });
             const made = src.made.map((m) => ({ profile: names.get(m.profile)!, holes: m.holes.map((h) => names.get(h)!) }));
             const id = k === places.length - 1 ? xid : `${xid}_r${k + 1}`;
-            ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode));
+            ops.push(extrudeOp(id, made, place.flip ? src.depths.map((d) => -d) : src.depths, src.both, thr, prev, src.mode, {}, thr ? throughWalls(source) : null));
             prev = id;
           });
           break;

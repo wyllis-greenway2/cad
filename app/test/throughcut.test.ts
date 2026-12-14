@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { emptyScene } from "../src/operation/scene.ts";
 import type { Scene, Step } from "../src/operation/scene.ts";
 import type { Command } from "../src/operation/commands.ts";
-import { THROUGH, throughBits, canStayThrough, keptThrough, throughAsk, askThrough, setsThrough, answerThrough, answeredScene, askingSteps, addsStep } from "../src/operation/throughcut.ts";
+import { THROUGH, throughBits, canStayThrough, keptThrough, throughAsk, throughWalls, withWalls, askThrough, setsThrough, answerThrough, answeredScene, askingSteps, addsStep } from "../src/operation/throughcut.ts";
 import { newHistory, exec, amend, undo, redo } from "../src/operation/history.ts";
 import { stepLabel } from "../src/interaction/panels.ts";
 import { throughWords } from "../src/interaction/bar.ts";
@@ -132,4 +132,30 @@ test("[in_2704] the History row of a cut kept through reads \"Cut through\" in t
   assert.equal(throughWords({ fwd: false, back: false }, true), "");
   assert.match(throughWords({ fwd: true, back: false }, false), /stays through when the body changes/);
   assert.match(throughWords({ fwd: true, back: false }, true), /^\. One way/);
+});
+
+test("[in_2741] the mark says what each kept way came out of; a mark from before says nothing of it; a new depth forgets it, a turn to both ways keeps the first way's", () => {
+  const two = withWalls(THROUGH.fwd, { fwd: { n: 2, far: true } });
+  assert.equal(throughBits(cut({ through: two })), THROUGH.fwd, "the bits are the bits they were");
+  assert.deepEqual(keptThrough(cut({ through: two })), { fwd: true, back: false });
+  assert.deepEqual(throughAsk(cut({ through: two })), { fwd: 1 });
+  assert.deepEqual(throughWalls(cut({ through: two })), { fwd: { n: 2, far: true } }, "two walls, and it left the far side of the body");
+  assert.deepEqual(throughWalls(cut({ through: withWalls(THROUGH.fwd, { fwd: { n: 1, far: false } }) })), { fwd: { n: 1, far: false } }, "one wall, with more of the body beyond");
+  assert.equal(throughWalls(cut({ through: THROUGH.fwd })), null, "a mark from before `in_2741`: nothing is said, and the kernel works it out from the depth as it did");
+  assert.equal(withWalls(THROUGH.fwd, undefined), THROUGH.fwd, "an answer with no word of the walls is the mark as it was");
+  assert.equal(withWalls(0, { fwd: { n: 2, far: true } }), 0, "a way that is not through says nothing of walls");
+  assert.deepEqual(throughWalls(cut({ both: 1, through: withWalls(THROUGH.fwd | THROUGH.back, { fwd: { n: 2, far: true }, back: { n: 1, far: false } }) })), { fwd: { n: 2, far: true }, back: { n: 1, far: false } }, "each way its own");
+  // the answer is written into the command with what it came out of
+  const asked = askThrough(sceneWith(), add(cut()));
+  assert.deepEqual(throughWalls(stepOf(answerThrough(asked, "s_1", two))), { fwd: { n: 2, far: true } });
+  // a changed depth asks again and keeps nothing of the old answer
+  const sc = sceneWith(cut({ through: two }));
+  assert.equal(paramsOf(askThrough(sc, { type: "setStepParams", id: "s_1", params: { depth: 12 } })).through, THROUGH.askFwd);
+  // turned to both ways: the first way keeps its mark whole, the new way is asked; the answer for both keeps the first way's walls
+  const turned = paramsOf(askThrough(sc, { type: "setStepParams", id: "s_1", params: { both: 1 } })).through as number;
+  assert.equal(turned, two | THROUGH.askBack);
+  assert.deepEqual(throughWalls(cut({ both: 1, through: turned })), { fwd: { n: 2, far: true } }, "the kernel is told what the kept way came out of while the other is judged");
+  // the same numbers given again keep the mark whole
+  const same = { type: "setStepParams", id: "s_1", params: { depth: 10 } } as Command;
+  assert.equal(askThrough(sc, same), same);
 });

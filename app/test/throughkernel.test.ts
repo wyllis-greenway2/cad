@@ -10,14 +10,17 @@ import { createSession, openSession, run, scene, saveText, undoUser, redoUser } 
 import type { Session } from "../src/interaction/session.ts";
 import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import { cutGhosts } from "../src/interaction/cutghost.ts";
-import { keptThrough } from "../src/operation/throughcut.ts";
+import { keptThrough, throughBits, throughWalls, withWalls } from "../src/operation/throughcut.ts";
 
 await kernel.init();
 const volume = (s: Session): number => Object.values(scene(s).parts).reduce((t, p) => t + (p.kind === "body" ? (p.volume ?? 0) : 0), 0);
 const AREA = Math.PI * 9; // (the holes are circles of radius 3)
 const near = (got: number, want: number, what: string): void => assert.ok(Math.abs(got - want) < 0.01 * Math.max(1, Math.abs(want)), `${what}: ${got}, expected about ${want}`);
 const stepOf = (s: Session, id: string) => scene(s).steps.find((x) => x.id === id)!;
-const through = (s: Session, id = "s_cut"): number | string | undefined => stepOf(s, id).params.through;
+/** The step's mark: the ways it is kept through (bit 1 the way its depth points, bit 2 the other way), or undefined when the step has no mark. What each way came out of is beside it in the same number: `walls`. */
+const through = (s: Session, id = "s_cut"): number | undefined => (stepOf(s, id).params.through === undefined ? undefined : throughBits(stepOf(s, id)));
+/** What the way the cut's depth points came out of when it was judged (`in_2741`): how many portions of the body along the cut, and whether nothing of the body lay beyond them. */
+const walls = (s: Session, id = "s_cut") => throughWalls(stepOf(s, id))?.fwd;
 
 /** A plate 40 x 40 on the plane z = 0, `thick` high (toward +z), and a hole of radius 3 drawn on that plane in its middle, cut `depth` toward +z. */
 function plate(thick: number, depth: number, extra: Record<string, number | string> = {}): { base: Session; cut: Session } {
@@ -207,5 +210,112 @@ test("[in_2704] a face pushed in as far as the far side is marked through and st
   assert.equal(step.params.through, undefined, "the file from before has no mark");
   const pushed = run(o.value, { type: "setStepParams", id: step.id, params: { depth: -200 } });
   assert.deepEqual(pushed.outcome.errors, {});
-  assert.equal(stepOf(pushed, step.id).params.through, 1, "a push deeper than the body is deep goes through: the step says so");
+  assert.equal(through(pushed, step.id), 1, "a push deeper than the body is deep goes through: the step says so");
+});
+
+/**
+ * A tube: a block 60 x 40 on the plane z = 0, `high` toward +z, with a hollow (y 4 to 36, z `from` to `to`) cut through it along its length, so a bottom wall and a top wall joined by two side walls; and a hole
+ * of radius 3 drawn on z = 0 in the middle of the bottom wall, cut `depth` toward +z. `walls` is the tube before the hole.
+ */
+function tube(high: number, from: number, to: number, depth: number): { walls: Session; cut: Session } {
+  let s = createSession(kernel);
+  const r = drawRectangle(scene(s), worldRef("XY"), [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  s = run(s, { type: "addStep", step: { id: "s_block", type: "extrude", parts: r.lines, params: { depth: high } } });
+  const hollow = drawRectangle(scene(s), worldRef("YZ"), [0, 4, from], [0, 36, to], [0, 1, 0], [0, 0, 1]);
+  s = run(s, hollow.command);
+  s = run(s, { type: "addStep", step: { id: "s_hollow", type: "extrude", parts: hollow.lines, params: { depth: 65, both: 1, mode: "cut" } } });
+  assert.ok(!s.message, s.message ?? "");
+  const c = drawCircle(scene(s), worldRef("XY"), [30, 20, 0], 3);
+  s = run(s, c.command);
+  const cut = run(s, { type: "addStep", step: { id: "s_cut", type: "extrude", parts: [c.circle as never], params: { depth, mode: "cut" } } });
+  assert.ok(!cut.message, cut.message ?? "");
+  return { walls: s, cut };
+}
+/** The tube's block made `high` after the hole was cut (the top wall grows). */
+const raise = (s: Session, high: number): Session => { const n = run(s, { type: "setStepParams", id: "s_block", params: { depth: high } }, { watchAll: true }); assert.ok(!n.message, n.message ?? ""); return n; };
+/** The same file with this mark on its cut, as if the cut had been judged on another body than the one the file now makes. */
+function marked(s: Session, mark: number): Session {
+  const file = JSON.parse(saveText(s)) as { commands: { type: string; step?: { id: string; params: Record<string, unknown> } }[] };
+  const made = file.commands.find((c) => c.type === "addStep" && c.step?.id === "s_cut");
+  assert.ok(made?.step, "the cut's command is in the file");
+  made!.step!.params.through = mark;
+  const opened = openSession(kernel, JSON.stringify(file));
+  assert.ok(opened.ok, "the file opens");
+  if (!opened.ok) throw new Error("the file does not open");
+  assert.deepEqual(opened.value.outcome.errors, {});
+  return opened.value;
+}
+
+test("[in_2741] a hole cut through both walls of a tube keeps both walls when the tube is made taller, and says nothing", () => {
+  const { walls: before, cut } = tube(20, 4, 16, 20); // (bottom wall z 0 to 4, hollow to 16, top wall to 20; the hole is 20 deep: out of the far side of the tube)
+  near(volume(before) - volume(cut), AREA * 8, "both walls, 4 mm each");
+  assert.equal(through(cut), 1);
+  assert.deepEqual(walls(cut), { n: 2, far: true }, "the step says what the cut came out of: two walls, and nothing of the body beyond them");
+  const tall = raise(cut, 30); // (the top wall is z 16 to 30 now: the hole's 20 mm end inside it)
+  assert.deepEqual(tall.outcome.errors, {});
+  near(volume(raise(before, 30)) - volume(tall), AREA * 18, "the bottom wall's 4 mm and all 14 mm of the top wall: still through both");
+  assert.equal(tall.outcome.notes?.s_cut, undefined, "nothing to say: the cut is as it was meant");
+  assert.deepEqual(walls(tall), { n: 2, far: true }, "the mark is as it was");
+  const opened = openSession(kernel, saveText(tall));
+  assert.ok(opened.ok);
+  if (!opened.ok) return;
+  assert.deepEqual(walls(opened.value), { n: 2, far: true }, "the file says it");
+  near(volume(opened.value), volume(tall), "and replays to the same body");
+});
+
+test("[in_2741] the wall the hole begins in grown so that the depth ends in the hollow: a hole that came out of both walls is cut through both, one made through that wall only stays in that wall", () => {
+  // bottom wall z 0 to 14, hollow to 26, top wall to 30; the hole is 20 deep and ends in the hollow at z 20. Made by hand on this tube it goes through the bottom wall only, and says so in its mark.
+  const { walls: before, cut } = tube(30, 14, 26, 20);
+  near(volume(before) - volume(cut), AREA * 14, "the bottom wall's 14 mm, nothing of the top wall");
+  assert.equal(through(cut), 1, "it came out of the wall it cuts");
+  assert.deepEqual(walls(cut), { n: 1, far: false }, "one wall, with more of the body beyond it");
+  // the same file with the mark of a hole that came out of both walls (as it is when the hole was cut 20 deep in the tube 20 high, bottom wall 4, and the tube then grew under it)
+  const both = marked(cut, withWalls(1, { fwd: { n: 2, far: true } }));
+  near(volume(before) - volume(both), AREA * 18, "the 14 mm wall and the 4 mm wall beyond the hollow: through both, though the depth ends in the hollow");
+  assert.equal(both.outcome.notes?.s_cut, undefined, "nothing to say");
+  // a file from before `in_2741` has the mark with no word of the walls: it reads as it did (the wall the depth ends in or passes, and nothing beyond the hollow)
+  const old = marked(cut, 1);
+  assert.equal(walls(old), undefined, "the old mark says nothing of the walls");
+  near(volume(before) - volume(old), AREA * 14, "the 14 mm wall only, as that file gave before");
+});
+
+test("[in_2741] a hole made through one wall of a tube stays in that wall when the tube is made taller", () => {
+  const { walls: before, cut } = tube(20, 4, 16, 10); // (through the bottom wall, ending in the hollow)
+  near(volume(before) - volume(cut), AREA * 4, "the bottom wall");
+  assert.deepEqual(walls(cut), { n: 1, far: false });
+  const tall = raise(cut, 30);
+  near(volume(raise(before, 30)) - volume(tall), AREA * 4, "still the bottom wall only");
+  assert.equal(tall.outcome.notes?.s_cut, undefined);
+});
+
+test("[in_2741] where the body cannot be told from the one the cut was judged on, the step says so", () => {
+  // a hole that left the far side of the body when it was made (one portion, nothing beyond) on a body that has a wall further along now: the wall is not cut (`in_2703`: it does not go on into another
+  // portion of the body), and the step says that there is one
+  const { walls: before, cut } = tube(30, 14, 26, 20);
+  const further = marked(cut, withWalls(1, { fwd: { n: 1, far: true } }));
+  near(volume(before) - volume(further), AREA * 14, "the wall it was made through; the wall beyond the hollow is left");
+  assert.match(further.outcome.notes?.s_cut ?? "", /further along/, "the step says there is a part of the body further along that it does not cut");
+  // a hole that ended in a gap before another wall when it was made, on a body with no gap now: it goes through what is there, and the step says so
+  const solid = plate(25, 12).cut;
+  assert.equal(through(solid), undefined, "made by hand in the 25 mm plate, 12 deep, it is a pocket");
+  const closed = marked(solid, withWalls(1, { fwd: { n: 1, far: false } }));
+  near(40 * 40 * 25 - volume(closed), AREA * 25, "through the plate");
+  assert.match(closed.outcome.notes?.s_cut ?? "", /no gap/, "and the step says that the gap it ended in is not there");
+});
+
+test("[in_2741] a face pushed through both walls of a tube keeps both walls when the tube is made taller", () => {
+  const { cut: pocket } = tube(20, 4, 16, 1); // (a pocket 1 mm into the bottom wall: its floor is the face that is pushed)
+  assert.equal(through(pocket), undefined, "the pocket is not through");
+  const planes = Object.values(scene(pocket).parts).filter((p) => p.kind === "plane" && p.origin === "body");
+  const floor = planes.find((p) => /0,0,-1,-1$/.test(p.ref));
+  assert.ok(floor, `the floor of the pocket (z = 1, facing down) among: ${planes.map((p) => p.ref).join(" | ")}`);
+  const pushed = run(pocket, { type: "addStep", step: { id: "s_push", type: "pushPull", parts: [floor!.ref], params: { depth: -25, nx: 0, ny: 0, nz: -1, fd: -1, px: 30, py: 20, pz: 1 } } }); // (the face as the step keeps it when it is made in the page: its plane and a point on it)
+  assert.deepEqual(pushed.outcome.errors, {}, pushed.message ?? "");
+  near(volume(pocket) - volume(pushed), AREA * 7, "the rest of the bottom wall (3 mm) and the top wall (4 mm)");
+  assert.equal(through(pushed, "s_push"), 1);
+  assert.deepEqual(walls(pushed, "s_push"), { n: 2, far: true });
+  const tall = raise(pushed, 30);
+  assert.deepEqual(tall.outcome.errors, {});
+  near(volume(raise(pocket, 30)) - volume(tall), AREA * 17, "3 mm of the bottom wall and all 14 mm of the top wall");
 });
