@@ -176,7 +176,6 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "select:edges", label: "All edges", icon: "seledges", select: "edges" },
   { id: "select:vertices", label: "All vertices", icon: "selvertices", select: "vertices" },
   { id: "select:bodies", label: "All bodies", icon: "selbodies", select: "bodies" },
-  { id: "select:add", label: "Add mode", icon: "seladd", select: "add" },
   { id: "select:drag", label: "Drag select", icon: "pointer", select: "drag" }, // (for a finger: the next drag draws a rectangle instead of turning the view, `in_1281`)
   { id: "select:group", label: "Group", icon: "group", select: "group" },
   { id: "select:ungroup", label: "Ungroup", icon: "ungroup", select: "ungroup" },
@@ -207,7 +206,7 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
-  { id: "select", label: "Select", icon: "pointer", items: ["select:add", "select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
+  { id: "select", label: "Select", icon: "pointer", items: ["select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
 /** While a repeat is open only drawing, Move and Rotate (and constraints) are offered (the rest could change what is being repeated or the pivot's parts). */
 const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:eccentric", "tool:snail", "tool:ratchet", "tool:linear", "tool:geneva", "tool:geneva:assembled", "tool:geneva:model", "tool:disc:cycloidal", "tool:disc:harmonic", "tool:disc:parabolic", "tool:gear", "tool:worm", "tool:wormwheel", "tool:ring", "tool:rack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "tool:clock", "tool:clockring", "tool:clockrack", "tool:trim", "op:move", "op:rotate", "op:copy", "op:mirror", "op:linear", "op:circular"]);
@@ -239,8 +238,7 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
   return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${a.adds && /^select/i.test(it.why ?? a.why) ? ADDS_HINT : leaveHint(it.why ?? a.why)}` } };
 }
-function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; adding?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
-  const adding = !!view.adding;
+function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const sc = sceneOf(session);
   const sel = selectionOf(session);
   const leaf = new Map<string, MenuItem>(LEAVES.map((r) => {
@@ -290,7 +288,6 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       const every = bodies.length > 0 && bodies.every((x) => isFixed(sc, x));
       return [r.id, { ...base, label: every ? "Free body" : "Fixed body", enabled: bodies.length > 0, why: bodies.length ? null : "select a body" }];
     }
-    if (r.select === "add") return [r.id, { ...base, label: adding ? "Stop adding" : "Add mode", enabled: true, why: null }];
     if (r.select === "drag") return [r.id, { ...base, label: view.dragSelect ? "Stop drag select" : "Drag select", enabled: true, why: null }];
     if (r.select === "bodies") { const any = Object.values(sc.parts).some((q) => q.kind === "body"); return [r.id, { ...base, enabled: any, why: any ? null : "no bodies yet" }]; }
     if (r.select === "paste") return [r.id, { ...base, enabled: !!view.clip, why: view.clip ? null : "nothing is copied: select something and press Ctrl+C" }];
@@ -321,9 +318,9 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
   const clicked = over ? planeOf(lookup(sc), over) : null; // (the surface the right click was on: a face, a sketch's plane, a world plane; a sketch tool chosen from the ring turns to it when the selection does not say which plane)
   const target = lookTarget(sc, sel, over);
   const items: MenuItem[] = [
-    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
     category("constraints", "Constraints", "constraint", groups), // (a hard body is a constraint on every body that meets it, `in_490`; the constraints are one flat list, `in_969`)
-    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && (i !== "select:add" && i !== "select:drag") || view.touch || adding || (i === "select:drag" && view.dragSelect)).map(build))),
+    ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
     // the View ring (`in_2122`): every way of looking is here and none is in the ⋯ list (cross section, look straight at, wireframe, hide, all constraints, show cuts, tape measure, game mode, groups)
     category("view", "View", "eye", [
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
@@ -1078,7 +1075,7 @@ export function doMenu(s: AppState, i: Extract<Intent, { type: "menu" }>, env: E
   const behind = !top || (topPart?.kind === "plane" && topPart.origin === "world");
   const under = !i.button && behind ? cutSurfaceRef(s) ?? top : top;
   const hit = !i.button && top && sceneOf(s.session).parts[top]?.origin !== "drawn" ? curveHit(sceneOf(s.session), top, projector(s.cam, env.w, env.h).ray(i.x, i.y)) : null; // (a right click on a curve: the ring's sketch goes on the plane square to it there, `in_2400`)
-  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, adding: s.adding, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
+  const menu = menuFor(s.session, i.x, i.y, !!s.repeat, under ?? undefined, { wireframe: s.wireframe, tape: s.tape, section: !!sectionNow(s), clip: !!s.clipboard?.length, dragSelect: s.dragSelect, touch: i.touch, constraints: s.showAllConstraints, cuts: s.showCuts, worldHidden: s.worldHidden, isolated: isolatedNow(s).length > 0, exploded: s.exploded !== null });
   return { ...s, menu: menu && hit ? { ...menu, curve: hit } : menu };
 }
 

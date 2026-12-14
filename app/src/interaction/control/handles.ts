@@ -230,7 +230,7 @@ export const chosenId = (s: AppState): string | undefined => (s.op?.kind === "ro
 export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {
   if (s.box) return { ...s, box: { ...s.box, x: i.x, y: i.y } }; // the rectangle of a drag select (`in_235`)
   // drag select was chosen in the menu (a finger): this drag draws the rectangle, from where it began, instead of turning the view, and drag select is over (`in_1281`)
-  if (s.dragSelect && !s.drag && !s.tool && !s.op && !s.repeat && !i.view) return { ...s, dragSelect: false, menu: null, session: { ...s.session, message: null }, box: { x0: i.x - i.dx, y0: i.y - i.dy, x: i.x, y: i.y, shift: !!s.adding } };
+  if (s.dragSelect && !s.drag && !s.tool && !s.op && !s.repeat && !i.view) return { ...s, dragSelect: false, menu: null, session: { ...s.session, message: null }, box: { x0: i.x - i.dx, y0: i.y - i.dy, x: i.x, y: i.y, shift: s.keys.shift, ...(s.keys.ctrl && !s.keys.shift ? { remove: true } : {}) /* (a latched Ctrl takes out what the rectangle covers, as Ctrl does with the mouse, `in_2755`) */ } };
   // one press, one drag (`in_1932`): what a press took hold of is decided by its first move. A drag that was ended while the button is still down (a step taken back, anything else) is not begun again on
   // whatever is under the pointer now: a line being dragged turned into a drag of the circle it passed over, and then of the view. The rest of the press does nothing; the next press begins anew.
   if (!s.drag && i.cont) return s;

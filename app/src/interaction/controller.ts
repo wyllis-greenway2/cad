@@ -116,7 +116,7 @@ function leftSketchView(cam: AppState["cam"], on: AppState["sketchOn"]): AppStat
   return { ...cam, straight: false, mix: undefined, azimuth: to.azimuth, elevation: to.elevation };
 }
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
-  if (s.adding && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (adding: a tap is a Shift click, `in_539`)
+  if ((s.keys.shift || s.keys.ctrl) && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (a latched Shift or Ctrl key on a phone: a tap is a Shift click, as Ctrl click is with the mouse, `in_2755`)
   // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.
   // What is inside an operation's family and what is outside is one table (`opfamily.ts`, `in_2007`).
   const outside = !!s.op && endsOperation(i);
@@ -325,6 +325,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // a refusal's offer ("Delete constraint to proceed") and the constraint it flashes go with the next click in the view, and when the sketch is left: they stayed for their whole time through a click on empty space, where one
   // more click would delete a dimension the person had moved on from (`in_2689`, `sw-stale-delete-constraint-offer`). Untouched, the offer stays its time as before (`in_366`); its own button is no click in the view.
   if ((i.type === "click" || i.type === "exitSketch") && next.flash && next.flash === s.flash && (next.flash.victims.length || next.flash.soften?.length)) next = { ...next, flash: null };
+  if ((next.keys.shift || next.keys.ctrl) && (next.op || next.tool || next.repeat || next.cut)) next = { ...next, keys: { shift: false, ctrl: false } }; // (an operation or a tool opened: a latched key would turn a tap on its arrow into a Shift click, `in_2755`)
   const c = next.session.conflict;
   const al = next.session.already; // (a constraint that already held: it flashes green, `in_1103`)
   if (al && al !== s.session.already) return { ...next, flash: { culprits: [], victims: [], green: al, at: env.now } };
@@ -381,6 +382,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "hoverEnd": return { ...s, session: hoverOn(s.session, undefined), hoverPoint: null };
     case "click": return doClick(s, i, env);
     case "menu": return doMenu(s, i, env);
+    case "latch": { const on = i.on ?? !s.keys[i.key]; return { ...s, keys: { shift: i.key === "shift" ? on : false, ctrl: i.key === "ctrl" ? on : false } }; } // (the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches one, a second tap lets it go, they are not on together, `in_2755`)
     case "hold": return doHold(s, i, env);
     case "orbit": return doDragMove(s, i, env);
     case "dragEnd": return doDragEnd(s, env);
@@ -457,8 +459,6 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.key === "Enter" && i.shift) { const act = activateOption(s); if (act) return { ...reduce(s, act, env), optionAt: s.optionAt }; }
       // Enter closes the rules of a Select similar (what is selected stays): the bar's check
       if (i.key === "Enter" && !i.shift && similarOf(s) && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking) return { ...s, similar: null };
-      // Enter ends Add mode (what is selected stays): the bar's check, so a finger needs no "Done" pill (`in_2748`)
-      if (i.key === "Enter" && !i.shift && s.adding && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.awaiting && !similarOf(s)) return { ...s, adding: false, session: { ...s.session, message: null } }; // (the bar's words and check are the only sign, `in_2754`)
       // Enter on a mode that has nothing to apply (the tape measure, Align's rows, a wait for a selection) leaves it, as the bar's check does: a finger needs no key (`in_2748`)
       if (i.key === "Enter" && !i.shift && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.moverSphere && s.alignGap === undefined && ((s.awaiting && !s.awaiting.manual && !s.awaiting.adds) || (!s.awaiting && (s.alignBodies || s.tape || s.dragSelect)))) return doEscape(s);
       // the arrows turn the view when nothing is being made or typed (inside an operation they step its numbers, `in_2672`): not in steps by this press, but smoothly while they are held, by the `turn` the recogniser sends at each tick (`doTurn`; `in_2697`, `in_2698`)

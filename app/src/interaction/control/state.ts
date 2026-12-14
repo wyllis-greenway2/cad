@@ -50,8 +50,8 @@ export interface AppState {
   bodyConstraints: Ref[];
   /** the body that was double clicked: its constraints icon is in the bar while it stays selected (`in_1166`) */
   consFor: Ref | null;
-  /** every tap adds to the selection or takes out what it hits, as Shift does: the way to select several with a finger (`in_539`) */
-  adding: boolean;
+  /** the on-screen keys of a phone that stand in for the keyboard (`in_2755`): a latched Shift makes every tap add to the selection or take out what it hits, and a rectangle add; a latched Ctrl makes a rectangle take out; they are on until tapped off, and dropped when an operation or tool opens */
+  keys: { shift: boolean; ctrl: boolean };
   /** a manufacturing route's toolpath shown over the drawing (`in_570`): the toolpath and how far along it the head is (0 to 1); a scrubber moves it, Esc or the cross ends it */
   preview: { toolpath: Toolpath; at: number } | null;
   /** a joint played or scrubbed (`dec_mechanism_motion`): the body is drawn moved by an amount that changes with time; nothing is written until the pose is kept */
@@ -206,7 +206,7 @@ export interface AppState {
 }
 export interface Env { w: number; h: number; now: number }
 
-export const createState = (session: Session): AppState => ({ exploded: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, adding: false, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
+export const createState = (session: Session): AppState => ({ exploded: null, isolated: [], fieldFocus: false, through: null, bodySnap: [], snapsDue: null, aligned: [], alignBodies: false, sketchHid: null, rowFlash: null, peekSketch: null, stepSel: null, stepBack: false, deleteAsk: null, hoverMark: null, grab: null, recent: null, snapped: [], offersAll: false, sketchBack: null, bubbleShift: {}, sketchOn: null, awaiting: null, building: null, motion: null, stepEdit: null, similar: null, optionAt: null, opBase: null, session, cam: homeCamera(), anim: null, spread: null, hoverPoint: null, menu: null, box: null, showAllConstraints: false, showCuts: false, bodyConstraints: [], consFor: null, keys: { shift: false, ctrl: false }, preview: null, handleSel: null, tape: false, wireframe: false, moverSphere: false, orbPinned: false, orbRef: null, moverWas: null, moverPose: null, orbMovedAt: null, clipboard: null, worldHidden: false, picking: null, lastSeen: null, lockAxes: [], cut: null, dragHint: null, panel: null, repeat: null, freezeRepeat: null, resume: null, tool: null, op: null, focus: null, showSketch: null, drag: null, world: "XY", orthoDebt: 0, mixT0: null, mixBase: 0.03, paneHover: null, gizmoHover: null, flash: null });
 
 /**
  * The plane a figure is being drawn on while the view is straight at it (`in_194`): the tool's plane, else (a tool armed, nothing placed yet) the one plane selected that faces the camera.

@@ -252,7 +252,7 @@ test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard act
   assert.ok(commands.length > 60, "the ring and the lists were read");
   for (const id of commands) assert.ok(runs.has(id) || id in KEY_OWN || out.has(id), `${id} has a keyboard action, or is named as left out`);
   // what is named as left out is there to be left out, and has no action after all
-  const fingerOnly = ["select:add", "select:drag"]; // (in the ring only on a touch screen, which the ring read here is not)
+  const fingerOnly = ["select:drag"]; // (in the ring only on a touch screen, which the ring read here is not)
   for (const id of out) { assert.ok(seen.includes(id) || fingerOnly.includes(id), `${id} is an item of the ring or a row of the lists`); assert.ok(!runs.has(id) && !(id in KEY_OWN), `${id} is left out and has no action`); }
   for (const id of under) assert.ok(seen.includes(id), `${id} is a ring of the ring`);
   // the ones the review named

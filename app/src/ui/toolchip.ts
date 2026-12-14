@@ -7,13 +7,13 @@ import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
 import { C, LAYER, PULSE_ROOM, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
-export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}) {
+export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}) {
   const chip = document.createElement("div");
   chip.style.cssText = `display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = "display:inline-flex;width:20px;height:20px";
   const x = roundButton({ icon: "cross", size: 28, tone: "light" });
-  x.addEventListener("click", (e) => { e.stopPropagation(); cancel(); });
+  x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2755`)
   const tick = roundButton({ icon: "check", size: 28, tone: "light" });
   tick.addEventListener("click", (e) => { e.stopPropagation(); if (tick.dataset.mode === "done") cancel(); else apply(); });
   const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2749` item 3)
@@ -29,7 +29,6 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   leave.type = "button";
   leave.textContent = "Exit sketch";
   leave.title = "Exit sketch: the view is whole again";
-  leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
   leave.style.cssText = `display:none;border:0;border-radius:${COARSE ? halfOf(TOUCH_MIN) : RADIUS.wordButton};padding:5px 12px;${COARSE ? "min-height:44px;" : ""}font:${fontOf("body", "strong")};background:${C.fillPale};color:${C.ink};border:${lineOf(C.line)};cursor:pointer;white-space:nowrap`; // (44 px with a finger, `in_2689`, `laptop-touch-small-targets-remain`)
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
@@ -94,9 +93,15 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string; done?: true } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null): boolean {
       const on = confirm ?? tool;
-      leave.style.display = sketching ? "inline-block" : "none";
+      // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2755`); with a tool on, the tool's entry is there and the word button leaves the sketch
+      const bare = sketching && !on;
+      leave.style.display = sketching && !bare ? "inline-block" : "none";
+      if (sketching && !bare) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart;
+      if (bare) x.dataset.guidePart = "exitSketch"; else delete x.dataset.guidePart; // (the guide points at whichever leaves the sketch, `dec_learn_guide`)
+      x.dataset.mode = bare ? "exitSketch" : "";
+      x.dataset.action = confirm?.leaveAction ?? "";
       sketchWords.style.display = sketching ? "inline" : "none";
       if (sketching) sketchWords.textContent = sketchName ?? "";
       cutB.style.display = sketching ? "flex" : "none";
@@ -105,13 +110,19 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       chip.style.display = on || sketching ? "flex" : "none";
-      if (!on) { madeSeen = 0; shown = ""; optionsShown = ""; icon.style.display = "none"; tick.style.display = x.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false); return false; }
+      if (!on) {
+        madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
+        icon.style.display = x.style.display = bare ? "inline-flex" : "none";
+        if (bare && shown !== "bare") { icon.innerHTML = iconSvg("sketch"); x.title = "Exit sketch: the view is whole again"; }
+        shown = bare ? "bare" : "";
+        return false;
+      }
       icon.style.display = "inline-flex";
       const done = !confirm && !!tool?.done; // (the interaction layer says: a figure is made and nothing is half drawn, so the tool can be put away with the check)
       const drawing = !confirm && !!tool?.drawing; // (a figure is half drawn: the spline's points, a line's chain, a polygon's centre: the check finishes it like Enter and the cross gives it up like Esc, so a finger never needs a key, `in_2748`)
-      tick.style.display = confirm || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
+      tick.style.display = (confirm && !confirm.cancelOnly) || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
       tick.dataset.mode = confirm || drawing ? "apply" : "done";
-      x.style.display = confirm?.done ? "none" : confirm || !done || drawing ? "inline-flex" : "none"; // (an operation: apply or cancel; a tool: the check once there is something done, the cross while a figure is half drawn or nothing is made yet)
+      x.style.display = confirm || !done || drawing ? "inline-flex" : "none"; // (a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`) // (an operation: apply or cancel; a tool: the check once there is something done, the cross while a figure is half drawn or nothing is made yet)
       if (!confirm && tool && (tool.made ?? 0) > madeSeen) flash();
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
@@ -128,12 +139,15 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         options.style.display = list.length ? "inline-flex" : "none";
         choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); }, true);
       }
-      const key = `${confirm ? (confirm.done ? "d" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
+      const key = `${confirm ? (confirm.done ? "d" : confirm.cancelOnly ? "o" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;
       if (confirm && !touch) flash();
       shown = key;
       icon.innerHTML = iconSvg(on.kind);
-      if (confirm?.done) {
+      if (confirm?.cancelOnly) {
+        chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
+        x.title = confirm.leaveAction ? (confirm.kind === "insertfile" ? "Do not insert: nothing is inserted" : "Exit isolate: show the other bodies again") : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";
+      } else if (confirm?.done) {
         chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the check or Enter`;
         tick.title = "Done: what is selected stays";
       } else if (confirm) {

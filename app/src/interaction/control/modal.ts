@@ -886,7 +886,6 @@ export function doEscape(s: AppState): AppState {
     const kid = s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null;
     return { ...s, sketchOn: null, session: { ...s.session, message: `${kid ? sketchLabel(kid, sceneOf(s.session)) : "The sketch"} closed (Esc)` } };
   }
-  if (s.adding) return { ...s, adding: false, session: { ...s.session, message: null } }; // (adding to the selection is left, what is selected stays; the next Esc clears it, `in_540`)
   return withSession(s, clearSelection(s.session));
 }
 
@@ -1031,7 +1030,6 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "select:surface") return doSameSurface(closed);
   if (id === "select:group") return doGroup(closed);
   if (id === "select:drag") return { ...closed, dragSelect: !s.dragSelect, session: { ...closed.session, message: null } }; // (a finger's drag select, `in_1281`; the bar's words say what to do, once, `in_2754`)
-  if (id === "select:add") return { ...closed, adding: !s.adding, session: { ...closed.session, message: null } }; // (the way to select several with a finger, `in_539`; the bar says "Tap to add or remove" and has the check, so the bottom line does not say it again, `in_2754`)
   if (id === "select:bodies") return doSelectBodies(closed);
   if (id === "undo") return doUndo(closed); // (undo, redo and delete are the Actions of the ring, `in_538`)
   if (id === "redo") return doRedo(closed);

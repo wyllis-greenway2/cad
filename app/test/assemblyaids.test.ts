@@ -114,8 +114,9 @@ test("Isolate hides every other shown body in one step and Exit isolate shows ex
   assert.match(st.session.message ?? "", /^isolated: 1 other body is hidden/, "said when it is done");
   const line = lineOf({ ...st, session: select(st.session, []) }); // (with nothing selected the line has nothing else to say)
   assert.match(line?.text ?? "", /^Isolated: 1 other body is hidden/);
-  assert.equal(line?.action?.label, "Exit isolate");
-  assert.deepEqual(line?.action?.intent, { type: "runAction", id: ISOLATE_ID });
+  assert.equal(line?.action, undefined, "the way back is the bar's cross now, not a button of the line (`in_2755`)");
+  const bar = frameOf({ ...st, session: select(st.session, []) }, env).confirm;
+  assert.deepEqual([bar?.kind, bar?.cancelOnly, bar?.leaveAction], ["isolate", true, ISOLATE_ID], "the bar has the cross of Isolate and no check");
   st = reduce({ ...st, session: select(st.session, []) }, { type: "runAction", id: ISOLATE_ID }, env);
   assert.deepEqual(scene(st.session).hiddenBodies ?? [], [c!], "the body hidden before is still hidden");
   assert.deepEqual(isolatedNow(st), []);

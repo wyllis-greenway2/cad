@@ -92,7 +92,6 @@ import { createRing } from "./ui/ring.ts";
 import { createLearn } from "./learn.ts";
 import { practiceSession } from "./interaction/guide/fixtures.ts";
 import { ringItemsNow } from "./interaction/control/pointer.ts";
-import { createAddChip } from "./ui/addchip.ts";
 import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
@@ -534,15 +533,15 @@ const notices = createNotices(document.body, statusEl, (i) => dispatch(i), 350, 
 const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "previewAt", at }), () => dispatch({ type: "previewClose" }));
 const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID })); // (the exploded view: one slider and the way back, `dec_feature_assembly_aids`)
-const addChip = createAddChip(document.body, () => dispatch({ type: "runAction", id: "select:add" }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
 const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
-const toolChip = createToolChip(document.getElementById("bottombar")!, () => dispatch({ type: "escape" }), () => dispatch({ type: "typed", key: "Enter", shift: false }), (o) => dispatch(o.intent), () => dispatch({ type: "undo" }), () => dispatch({ type: "redo" }), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }));
+const toolChip = createToolChip(document.getElementById("bottombar")!, () => dispatch({ type: "escape" }), () => dispatch({ type: "typed", key: "Enter", shift: false }), (o) => dispatch(o.intent), () => dispatch({ type: "undo" }), () => dispatch({ type: "redo" }), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane }),
   step: (which) => dispatch({ type: which }), // (Undo and Redo, either side of X Y Z, `in_2122`)
+  key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift and Ctrl keys beside them, `in_2755`)
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
@@ -1381,7 +1380,7 @@ async function projectOpen(pid: string) {
  */
 let pendingInsert: { name: string; bytes: Uint8Array; answers: ImportOptions } | null = null;
 let insertTap: Extract<RawInput, { id: number }> | null = null;
-/** The button of the waiting file's line: the file is let go (what Esc does, for a screen with no keys). */
+/** The cross of the waiting file's entry in the bar: the file is let go (what Esc does, for a screen with no keys, `in_2755`). */
 const INSERT_LEAVE_ID = "assembly:insert:leave";
 /** Something is open that takes the clicks in the view or is being made: a file does not wait for its click through it. */
 const busyNow = (s: AppState): boolean => !!(s.op || s.tool || s.repeat || s.sketchOn || s.motion || s.picking || s.awaiting || s.cut || s.preview || s.stepEdit);
@@ -1392,11 +1391,11 @@ function dropInsert(why = "", after = false): void {
   pendingInsert = null; insertTap = null;
   say(`${before ? `${before} (` : ""}${was} was not inserted${why ? `: ${why}` : ""}${before ? ")" : ""}`);
 }
-/** While a file waits for its click the bottom line says so, with the way to let it go: the sign that the next click in the view is the file's (as the Fastener tool's panel is the sign of that tool). */
+/** While a file waits for its click the bottom line says so (and the bar has its cross to let it go, `in_2755`): the sign that the next click in the view is the file's (as the Fastener tool's panel is the sign of that tool). */
 function withWaitingFile<N extends { kind: string }>(list: readonly N[], touch: boolean): N[] {
   if (!pendingInsert || list.some((n) => n.kind === "refusal")) return [...list];
   const said = state.session.message;
-  const waits = { kind: "status", text: `${said ? `${said}. ` : ""}${pendingInsert.name} waits for its place: ${verb("click", touch)} a face of a body, or the ground`, action: { label: "Do not insert", title: "Let the file go: nothing is inserted (Esc does the same)", intent: { type: "runAction", id: INSERT_LEAVE_ID } } };
+  const waits = { kind: "status", text: `${said ? `${said}. ` : ""}${pendingInsert.name} waits for its place: ${verb("click", touch)} a face of a body, or the ground` };
   return [waits as unknown as N, ...list.filter((n) => n.kind !== "status")];
 }
 /** The point a click at (x, y) is on: the face of a body under it, else where the line of sight meets the ground; null when it meets neither (looking along the ground at the sky). */
@@ -1540,7 +1539,7 @@ function dispatch(i: Intent, again = false) {
   if (!again) { logIntent(i); learn.tap(i); }
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
   if (i.type === "runAction" && i.key) { runFromKey(i.id); return; } // (a key that is a command of the ring or of the ⋯ list: run as that item is, `in_2705`)
-  if (i.type === "runAction" && i.id === INSERT_LEAVE_ID) { dropInsert(); return; } // (the button of the waiting file's line)
+  if (i.type === "runAction" && i.id === INSERT_LEAVE_ID) { dropInsert(); return; } // (the cross of the waiting file's entry)
   if (i.type === "runAction" && (i.id === TEXT_ID || i.id === TEXT_EDIT_ID)) { // (the ring's Text and the pencil of a selected text: the page asks for the words, `dec_feature_text`)
     if (state.exploded !== null) return say(EXPLODED_SAYS);
     dropInsert("another tool was opened");
@@ -1712,7 +1711,7 @@ function holesFaceAt(x: number, y: number): Vec3 | null {
   return c && c.ref === surf && c.rank === 2 ? surfacePoint(pv, c.score) : null;
 }
 bus.on("input", (raw) => {
-  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2749` item 4)
+  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); dirty = true; if (raw.device === "mouse" && (state.keys.shift || state.keys.ctrl)) dispatch({ type: "latch", key: "shift", on: false }); /* (the keys are hidden for a mouse: a latch that cannot be seen is let go, `in_2755`) */ } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2749` item 4)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)
@@ -1929,15 +1928,15 @@ function frame(now: number) {
     view.setUnclipped(f.unclipped);
     view.setWorldHidden(f.worldHidden);
     { const pg = host.getBoundingClientRect(); const pr = projector(state.cam, size.w, size.h); hardMarks.update(f.hardMarks, (q) => { const c = pr.project(q); return c && c[0] > -10 && c[1] > -10 && c[0] < size.w + 10 && c[1] < size.h + 10 ? [c[0] + pg.left, c[1] + pg.top] : null; }); }
+    worldOrb.latched(f.keys.shift || f.keys.ctrl); // (a latched key on a phone lets a tap on the origin through to be added, as a held Shift does, `in_2755`)
     worldOrb.passive(!!state.tool || !!state.op || !!state.picking || !!state.awaiting || !!state.sketchOn); // (in an open sketch the origin is a point to click; outside one a plain left click on the dot hides the axes whatever is selected, `in_463`, `in_2698` 30a, and only a Shift or Ctrl click goes through to add the origin to the selection, `worldorb.ts`; `in_2689`, `onshape-dimension-two-things-typed-value-ignored`)
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(!dctx.open && c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
-    toolChip.update(f.tool, f.confirm, lastDevice === "touch", f.options, f.undoRedo, f.sketching, f.sketchCut, f.sketchName && f.sketchState ? `${f.sketchName} · ${f.sketchState}` /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`) */ : f.sketchName); toolChip.publish();
+    toolChip.update(f.tool, pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", f.options, f.undoRedo, f.sketching, f.sketchCut, f.sketchName && f.sketchState ? `${f.sketchName} · ${f.sketchState}` /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`) */ : f.sketchName); toolChip.publish();
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
-    addChip.update(null); // (Add mode ends with the check of the bottom bar now, `in_2748`; the pill stays only as a hidden piece)
     resetView.update(!dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up
     // properly, so no half-made view is left); a view that becomes straight or goes on its way to it while in game mode ends the game mode
@@ -2124,6 +2123,7 @@ function frame(now: number) {
     if (waiting && staleSince === null) staleSince = tFrame;
     else if (!waiting && staleSince !== null) { timing.add("edit: waiting for the kernel until its answer is drawn", tEnd - staleSince); staleSince = null; }
     if (state.building && !waiting) { dispatch({ type: "buildNext" }); dirty = true; } // (a model made a part at a time: the part that was made is drawn, now the next, `dec_gear_models`)
+    controls.keysShown(lastDevice === "touch" && !dctx.open); controls.keysHeld(f.keys.shift, f.keys.ctrl); // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2755`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
     dirty = panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
