@@ -10907,3 +10907,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with the pull pads and the other recommendations
 
 (answer to the AI's open questions in `in_2748`. **The AI had not yet written its recommendations out in chat when this came**; it listed them in its reply to this message, so what this approves is that list, which the human may still correct: (1) pull pads: on a touch screen every pull arrow (extrude, push pull, fillet and chamfer, move, scale) gets a finger-sized pad at its tip; (2) scaling: a scale of zero or less, or one too small to be a solid, is refused with a notice, and the ball at the pivot no longer divides by a near-zero start; (3) long instructions: a hint line shows its first sentence and a small control opens the rest, and a long line wraps instead of being cut; (4) wording: one place decides the words by input device, so a phone says check and x, tap and hold where a computer says Enter, Esc, click and right click; (5) Settings: the Keyboard and mouse sections are hidden when the device is a touch screen, behind one control that shows them.)
+
+## in_2750 — 2026-12-14 — directive
+
+> okay a few problems, why is the XYZ letters in the icons at the bottom of the screen no longer centered? why would those have changed at all?
+
+(a report and a question after the page check of the phone fixes. The AI's answer: nothing in the phone fixes touches those buttons (`ui/controls.ts` is unchanged against the branch they started from); the letters have stood about 5 px high on a touch screen since the 44 px buttons of 2026-12-11 (`5e80deec9`), because the letter was placed by `line-height: 32px` alone and the box is 44 px there; the Undo and Redo buttons beside them centre with flex. Mended by centring the three letters the same way. Not seen in a page.)

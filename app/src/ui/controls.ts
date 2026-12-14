@@ -43,7 +43,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.textContent = name;
     b.title = `Look along ${name} (press again for the back)`;
     b.dataset.guidePart = `look${name}`;
-    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};background:${C.paper};border:${lineOf(C.line)};color:${C.ink};font:${fontOf("body", "heavy", 32)};text-align:center;cursor:pointer;box-shadow:${SHADOW.control}`;
+    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};background:${C.paper};border:${lineOf(C.line)};color:${C.ink};font:${fontOf("body", "heavy", 32)};text-align:center;align-items:center;justify-content:center;cursor:pointer;box-shadow:${SHADOW.control}`; // (centred both ways like Undo and Redo beside them: the line height alone put the letter 5 px high in the 44 px box of a finger, `in_2750`)
     b.addEventListener("click", (e) => { e.stopPropagation(); h.look(name); });
     host.appendChild(b);
     return b;
@@ -114,7 +114,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0), top = `${topPx}px`;
       row = { left: left - step, top: topPx, right: left + 3 * step + button, bottom: topPx + button };
       buttons.forEach((b, i) => {
-        b.style.display = shown ? "block" : "none";
+        b.style.display = shown ? "flex" : "none";
         b.style.left = `${left + i * step}px`;
         b.style.top = top;
       });
