@@ -171,9 +171,9 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const act = e.button === 0 ? (e.target as Element).closest("[data-act]")?.getAttribute("data-act") : null;
     if (act) { e.preventDefault(); h.act(act); return; }
     const split = e.button === 0 ? (e.target as Element).closest("[data-split], [data-move]") : null;
-    if (split && p) { root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: split.getAttribute("data-split") ?? "move", from: p, pending: null }; return; }
+    if (split && p) { editor?.finish(true); root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: split.getAttribute("data-split") ?? "move", from: p, pending: null }; return; }
     const field = e.button === 0 ? (e.target as Element).closest("[data-field], [data-blockdrag]") : null;
-    if (field && p) { e.preventDefault(); root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: "move", from: p, pending: field.getAttribute("data-field") }; return; } // (a press on a cell of the title block: let go where it was, it is typed in; moved, the whole block goes with it)
+    if (field && p) { e.preventDefault(); editor?.finish(true); root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: "move", from: p, pending: field.getAttribute("data-field") }; return; } // (a press on a cell of the title block: let go where it was, it is typed in; moved, the whole block goes with it)
     const hit = (e.target as Element).closest("[data-view]");
     root.setPointerCapture(e.pointerId);
     if (hit && e.button === 0) {

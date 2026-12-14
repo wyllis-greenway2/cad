@@ -129,10 +129,10 @@ export function dragGrid(g: BlockGrid, border: Box, handle: string, dx: number, 
     left.w = w; right.w = pair - w;
   } else if (kind === "row") {
     const r = n.rows[Number(a)]; if (!r) return g;
-    r.h = Math.min(MAX_ROW_MM, Math.max(MIN_ROW_MM, r.h + dy));
+    r.h = Math.min(MAX_ROW_MM, border.y + border.h - (b.y + b.h) + r.h, Math.max(MIN_ROW_MM, r.h + dy)); // (not past the border's top: what is shown while dragging is what is kept)
     if (g.at) n.at = [g.at[0], g.at[1]];
   } else if (kind === "left") {
-    const right = b.x + b.w, w = Math.min(border.w, Math.max(MIN_BLOCK_MM, b.w - dx));
+    const right = b.x + b.w, w = Math.max(MIN_BLOCK_MM, Math.min(border.w, right - border.x, b.w - dx)); // (not past the border's left edge)
     n.w = w; if (g.at) n.at = [right - w, g.at[1]];
   } else if (kind === "move") {
     const x = Math.min(border.x + border.w - b.w, Math.max(border.x, b.x + dx)), y = Math.min(border.y + border.h - b.h, Math.max(border.y, b.y + dy));

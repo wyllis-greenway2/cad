@@ -8404,3 +8404,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **A press on any cell types in it** (`sheetsvg.ts`): the computed cells (scale, sheet, units, projection) were the ones that only dragged the block; they now open the box with the shown value, and what is typed turns the cell into a typed one (`cellValueCommand`, `drawings.ts`; the kind button brings the computed value back, and clears the typed one). A drag from any cell still moves the block (1.5 mm).
 - **The cell's tools sit on its lines:** bin on the left line, plus on the right and bottom lines, kind on the top line; drawn above the edges so the stretching strips do not cover them, shown while the cell (or the tool) is under the pointer (CSS `:has`). The size conditions (`wide`/`tall`) are gone.
 - Page check wanted: hover and press on each kind of cell; the tools at the edges stay pressable and do not flicker; stretching an edge still works away from the buttons.
+
+## Handoff 2274
+
+`in_2755`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`.**
+- **An open input box is kept (finished) when a press starts dragging the block or an edge** (`drawingstage.ts`): the press prevented the default, so the box never lost focus and stayed where it was while the block moved.
+- **Stretching stays inside the border while dragging** (`dragGrid`, `titlegrid.ts`): the left edge cannot go past the border's left line (it used to, when the block had been moved right), and a row cannot grow past the border's top; what is shown is what is kept, so there is no snap on release. This is my reading of "snaps back"; I did not reproduce it.
+- Page check wanted: drag the left edge and a row's top edge far, with the block moved and not moved; press and drag with a box open.

@@ -10936,3 +10936,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > It seems like if a field already has a value in it, then you no longer get a caret on hover and you can no longer focus into it to enter a value, it only has a drag icon, I think that clicking should always go to input, but if you happen to click hold down and drag then it drags. Also the icons should be on the lines of the cell
 
 (the title block on a sheet)
+
+## in_2755 — 2026-12-14 — directive
+
+> The active input value stays behind when you drag the grid. You can stretch the width of the grid past the edges of the sheet, but it snaps back when you drag it.
+
+(the title block on a sheet)
