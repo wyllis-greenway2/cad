@@ -10889,3 +10889,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (authorises the testing session of the brief: full tests, then its page cases)
 
+## in_2747 — 2026-12-14 — directive
+
+> yes, go ahead with the re-check page cases
+
+(authorises the page cases of parts 1a to 1c of the testing brief, after the AI proposed them in preference to the whole list of step 7)
+
