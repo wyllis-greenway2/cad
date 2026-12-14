@@ -10996,3 +10996,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > See here is the seam in the drawing right here
 
 (a screenshot of an isometric view of a cylinder with a vertical line along its wall; answers the question after `in_2762`)
+
+## in_2765 — 2026-12-14 — directive
+
+> there seems to be a problem with with the face pulling code. When I first extrude the face I selected stays teal as I drag. After the extrusion operation, if I select the face again, then pull, it drops the teal selection after every drag stop even when the arrow is still selected and I haven't stopped the pull operation tool.
+
+(a bug report on the Push / pull of a face)

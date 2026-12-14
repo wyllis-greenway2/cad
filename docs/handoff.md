@@ -8469,3 +8469,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **The seam of a round wall (the vertical line on a cylinder in the isometric view) came out as a sharp edge** of the kernel's hidden-line pass: the edge a cylinder is closed along has the same face on both sides, and with no regularity recorded the pass counts it as sharp. `viewOf` (`compiler/kernel/occt/drawingview.mjs`) now calls `BRepLib.EncodeRegularity(shape, 1e-5)` before the pass, so such an edge is smooth and is left out, as the edge of a fillet already was. The call is in a `try`: if it is not in the kernel build the seam stays as before.
 - **Unverified:** whether the pass then leaves the seam out for a plain extruded cylinder, and that no real edge (a near-tangent one, within 1e-5 rad) is lost. Page check wanted: a cylinder in the isometric, front and top views, a filleted body, and a box with a round hole.
 - Roadmap: if the seam is still drawn, the fall-back is to find the seam edges (`BRep_Tool.IsClosed` on each face's edges) and drop the pieces that lie on their projection.
+
+## Handoff 2284
+
+`in_2765`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; the fix is not tried.**
+- **Cause (read, not seen):** `doDragEnd` (`interaction/control/handles.ts`), the branch for live operations, made the step when an arrow was let go and then emptied the click selection (`selection: []`) for every live operation, so a face being pulled lost its teal at each drag stop while its arrow stayed up.
+- **Fix:** for Push / pull and Extrude the selection is kept (`keepFace`), so the next drag works the same face; Move, Fillet, Offset and the others drop it as before.
+- **Not known:** why the selection was emptied (it came in with an earlier pass; the log does not say), nor whether the face's name still resolves after the step for every kind of face. Page check wanted: select a face, pull, let go twice, then Enter; also a pull after an extrude, and one that is refused (a cut that fails).

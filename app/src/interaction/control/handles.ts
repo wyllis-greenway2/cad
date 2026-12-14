@@ -850,7 +850,8 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
     if (!made) return { ...cleared, session: old ? s.session : sess, op: { ...s.op, made: false } };
     const next = made.session;
     if (next.message && next.history === sess.history) return { ...cleared, session: old ? { ...s.session, message: next.message } : next, op: { ...s.op, made: false } };
-    return { ...cleared, session: { ...next, hover: undefined, click: { ...next.click, selection: [] } }, op: { ...s.op, made: true }, spread: null, hoverPoint: null };
+    const keepFace = s.op.kind === "pushpull" || s.op.kind === "extrude"; // (a face being pulled stays selected, teal, while its arrow is up: the next drag works the same face, `in_2765`; the other live operations drop the selection as before)
+    return { ...cleared, session: { ...next, hover: undefined, ...(keepFace ? {} : { click: { ...next.click, selection: [] } }) }, op: { ...s.op, made: true }, spread: null, hoverPoint: null };
   }
   const once = runOp(s.session, s.op);
   if (!once) return s.op.auto ? { ...cleared, op: null } : cleared;
