@@ -3,7 +3,7 @@ id: q_server_design
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_2789, in_2790
+human_input: in_2789, in_2790, in_2794
 date: 2026-12-14
 depends_on:
 alternative_to:
@@ -32,5 +32,7 @@ The human's direction (`in_2789`): the server is designed and built **all togeth
 - **Order of building**, and which part is first when the human decides; the AI's reading is accounts with entitlement and projects first (nothing else is worth selling without them), then help intake and usage ingest (small, and they feed the support view), then billing.
 - **Self-hosting for development:** a local stub of each call (a folder for bundles) so the page can be tried without a host; it is not a second design.
 - **The terms** must describe what the server holds and for how long (`q_legal_review_before_launch`).
+
+**Scope (`in_2794`):** the app's front end and the collection come first; the server, the admin dashboard and how the data is read are for later, when the human has a server.
 
 Open until the human decides to begin the server's design.

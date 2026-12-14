@@ -11180,3 +11180,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > run a targeted page check on the recorder and friction rules
 
 (the go-ahead to run one targeted page check of the recorder, the Settings switch and the friction rules)
+
+## in_2794 — 2026-12-14 — directive
+
+> okay I mostly just want to make the front end and collection stuff right now, later when I have a server I will work on the server stuff and the admin dashboard and how to interpret the data we collect
+
+(scope: the front end and the collection in the app now; the server, the admin dashboard and the reading of the data later, when there is a server)
