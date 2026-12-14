@@ -10913,3 +10913,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay a few problems, why is the XYZ letters in the icons at the bottom of the screen no longer centered? why would those have changed at all?
 
 (a report and a question after the page check of the phone fixes. The AI's answer: nothing in the phone fixes touches those buttons (`ui/controls.ts` is unchanged against the branch they started from); the letters have stood about 5 px high on a touch screen since the 44 px buttons of 2026-12-11 (`5e80deec9`), because the letter was placed by `line-height: 32px` alone and the box is 44 px there; the Undo and Redo buttons beside them centre with flex. Mended by centring the three letters the same way. Not seen in a page.)
+
+## in_2751 — 2026-12-14 — directive
+
+> Okay another thing, the phone keyboard is way too big and takes up a bunch of space it doesn't need. it shows credit card auto fill suggestipns, it shows smiley faces, clipboard etc. Can we just have a simple keyboard that only has numbers and letters? and is smaller shorter keyboard because it has less stuff? 
+> 
+> Also another problem, when a button flashes, like when the edit sketch button pulses blue, its blue pulse gets clipped top and bottom , maybe we should have the blue pulsing border not get clipped?
+
+(two reports after the phone fixes. Asked: a plain phone keyboard with only numbers and letters, short, without credit card suggestions, emoji or the clipboard; and the blue pulse of a flashing button, such as Edit sketch, not clipped at the top and bottom. A web page cannot change the phone's own keyboard, only ask for a kind of it by the field's attributes or draw a keypad of its own; the AI's reading and what was built are in the handoff.)
