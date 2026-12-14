@@ -8364,3 +8364,7 @@ Testing session of 2026-12-14 (`docs/testing_brief_2026-12-13.md`). The checkout
 
 Second pass of the testing session (the owner said "yes, go ahead with the re-check page cases"; recorded in `docs/human-input.md`). Six of the re-check page cases of parts 1a to 1c were driven and passed (undo order after earlier changes, save / open / undo, a reopened move changed and undone, Esc on a reopened move, two bodies in the same place then Move of the named one, an old sketch edited without the bodies fading); the list of what was driven and what was not is in the roadmap bullet at the top of "Now". **Not driven:** the through-cut tube, both ways, the repeat's count, the same-face pulls and rounds, the planetary cases. Nothing mended, no code changed. Server stopped.
 
+## Handoff 2267
+
+Third pass of the testing session (`in_2748`, the owner: "test the tube through-cut and the same-face pulls next"). Driven in a page, passed: a one-wall hole in a tube kept when the tube is made taller; a round and a pull on two plates in the same place each change one body only, and stay on it when the move before them is changed (-89, -30, back) or suppressed. **Not driven:** the both-walls case (could not reach the "both ways" icon from a script), the drag of a step before the move, the other face cases of part 1b and the planetary cases. No code changed; the server is stopped.
+

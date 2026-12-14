@@ -10895,3 +10895,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (authorises the page cases of parts 1a to 1c of the testing brief, after the AI proposed them in preference to the whole list of step 7)
 
+## in_2748 — 2026-12-14 — directive
+
+> test the tube through-cut and the same-face pulls next
+
+(authorises those page cases of the testing brief)
+
