@@ -19,6 +19,7 @@ import { editCommand } from "../src/interaction/faceedit.ts";
 import { nextId } from "../src/operation/scene.ts";
 import type { Part } from "../src/operation/part.ts";
 import { normalOfPlane } from "../src/operation/part.ts";
+import { keptThrough } from "../src/operation/throughcut.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -256,4 +257,88 @@ test("[in_2743] the face of a body of its own that lies in the plane where an ea
   const theirs = ups.find((f) => f.stable === `x_${other}:start`)!;
   assert.notEqual((faceEdit(sc, theirs.ref) as { step?: string } | null)?.step, made, "the other body's upper face is not the end of the block");
   assert.equal(stepOfPart(sc, theirs.ref)?.step, other);
+});
+
+// After the reading of `e9c38672` (`in_2743`): three faces that were told as their step's end before that commit and were not after it.
+const sideways = (name: "XZ" | "YZ"): { plane: ReturnType<typeof worldRef>; way: number } => {
+  const plane = worldRef(name), n = normalOfPlane(scene(createSession(kernel)).parts[plane] as Extract<Part, { kind: "plane" }>) as unknown as number[];
+  return { plane, way: n[name === "XZ" ? 1 : 0]! }; // (+1 or -1: the way a positive depth goes along y, or along x)
+};
+const extruded = (s0: Session, plane: ReturnType<typeof worldRef>, a: number[], b: number[], u: number[], v: number[], params: Record<string, number | string>): { s: Session; id: string; lines: string[] } => {
+  const r = drawSquaredRectangle(scene(s0), plane, a as never, b as never, u as never, v as never);
+  const drawn = run(s0, r.command);
+  const id = nextId(scene(drawn), "s");
+  return { s: run(drawn, { type: "addStep", step: { id, type: "extrude", parts: r.lines, params } }), id, lines: r.lines as string[] };
+};
+
+test("[in_2743] a cut that is kept through has a floor where a part of the body further along now stands in its way: that floor is the end of the cut, and a push of it changes the cut's depth", () => {
+  // a block 40 high with a window cut sideways through it (a top wall from z = 30 and a bottom wall up to z = 10), and a hole 15 deep from the top: it comes out of the top wall and is kept through
+  const xz = sideways("XZ");
+  const block = extruded(createSession(kernel), XY, [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0], { depth: 40 });
+  const win = extruded(block.s, xz.plane, [-5, 0, 10], [65, 0, 30], [1, 0, 0], [0, 0, 1], { depth: 40 * xz.way, mode: "cut" });
+  let s = win.s;
+  const on = planeForDrawing(scene(s), partsOf(s).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === `x_${block.id}:end`)!.ref);
+  if (on.command) s = run(s, on.command);
+  const c = drawCircle(scene(s), on.plane, [30, 20, 40], 5);
+  s = run(s, c.command);
+  const hole = nextId(scene(s), "s");
+  s = run(s, { type: "addStep", step: { id: hole, type: "extrude", parts: [c.circle], params: { depth: -15, mode: "cut" } } });
+  assert.deepEqual(s.outcome.errors, {});
+  const kept = (): boolean => keptThrough(scene(s).steps.find((x) => x.id === hole)!).fwd;
+  assert.ok(kept(), "the hole came out of the top wall: it is kept through");
+  assert.ok(flatFaces(s).every((f) => (faceEdit(scene(s), f.ref) as { step?: string } | null)?.step !== hole), "it has no floor yet");
+  // the window's lower side is moved up to z = 28: the bottom wall now stands 3 mm into the hole's depth, and the kernel cuts it only that far
+  const low = [...new Set(win.lines.flatMap((l) => { const q = scene(s).parts[l] as Extract<Part, { kind: "line" }>; return [q.a, q.b]; }))].filter((r) => Math.abs((scene(s).parts[r] as Extract<Part, { kind: "corner" }>).at[2]! - 10) < 1e-6);
+  assert.equal(low.length, 2);
+  s = run(s, { type: "batch", commands: low.map((ref) => { const at = (scene(s).parts[ref] as Extract<Part, { kind: "corner" }>).at; return { type: "movePart" as const, ref, to: [at[0]!, at[1]!, 28] as never }; }) });
+  assert.deepEqual(s.outcome.errors, {});
+  assert.ok(kept(), "the hole is still kept through the top wall");
+  const sc = scene(s);
+  const floor = flatFaces(s).find((f) => normalOfFace(f)[2]! > 0.5 && Math.abs(f.at[2]! - 25) < 1e-6);
+  assert.ok(floor, "the hole ends in the bottom wall, at its own depth");
+  assert.deepEqual(faceEdit(sc, floor.ref), { kind: "depth", step: hole, depth: -15, along: 1 }, `${floor.stable}: the floor is the end of the cut`);
+  assert.deepEqual(stepOfPart(sc, floor.ref), { step: hole, by: "part" });
+  assert.deepEqual(editCommand(sc, faceEdit(sc, floor.ref)!, -2), { type: "setStepParams", id: hole, params: { depth: -17 } }, "pushed in 2 mm, the cut is 17 deep");
+  // and the faces that only lie in a plane the hole could end in are still not its end: the top of the bottom wall beside it, the under side of the top wall
+  for (const f of flatFaces(s).filter((x) => x !== floor)) assert.notEqual((faceEdit(sc, f.ref) as { step?: string } | null)?.step, hole, `${f.stable}`);
+});
+
+test("[in_2743] a name is not proof of who made a face: the top of a block that took the name of a part subtracted from it is still the end of the block", () => {
+  // a tool made first, sideways, with a flat top at z = 10; then a block of its own round it, 10 high
+  const xz = sideways("XZ");
+  const tool = extruded(createSession(kernel), xz.plane, [20, 0, 0], [40, 0, 10], [1, 0, 0], [0, 0, 1], { depth: 20 * xz.way });
+  const block = extruded(tool.s, XY, [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0], { depth: 10, mode: "new" });
+  let s = block.s;
+  assert.deepEqual(s.outcome.errors, {});
+  const tops = (): Extract<Part, { kind: "plane" }>[] => flatFaces(s).filter((f) => normalOfFace(f)[2]! > 0.5 && Math.abs(f.at[2]! - 10) < 1e-6);
+  { // two bodies: the tool's top lies in the plane the block ends in and looks the same way; it is on the tool's own body under the tool's name, and the block made a body of its own, so it is not the block's end
+    const sc = scene(s);
+    assert.equal(tops().length, 2);
+    const mine = tops().find((f) => f.stable === `x_${block.id}:end`)!, theirs = tops().find((f) => f.stable?.startsWith(`x_${tool.id}:side:`))!;
+    assert.deepEqual(faceEdit(sc, mine.ref), { kind: "depth", step: block.id, depth: 10, along: 1 });
+    assert.notEqual((faceEdit(sc, theirs.ref) as { step?: string } | null)?.step, block.id, "the tool's top is not the end of the block");
+  }
+  const bodies = partsOf(s).filter((p) => p.kind === "body") as (Part & { id?: string })[];
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "combine", parts: [bodies.find((b) => b.id === `x_${block.id}`)!.ref, bodies.find((b) => b.id === `x_${tool.id}`)!.ref], params: { mode: "subtract" } } });
+  assert.deepEqual(s.outcome.errors, {});
+  assert.equal(partsOf(s).filter((p) => p.kind === "body").length, 1);
+  const top = tops();
+  assert.equal(top.length, 1);
+  // (the kernel gives the name of the tool's top, whose face is gone, to the nearest face left on its plane: the block's top. If it ever keeps the block's own name here, the face is the block's end all the same)
+  assert.deepEqual(faceEdit(scene(s), top[0]!.ref), { kind: "depth", step: block.id, depth: 10, along: 1 }, `${top[0]!.stable}: the top of the block changes the block's depth, whatever name it bears`);
+  assert.deepEqual(editCommand(scene(s), faceEdit(scene(s), top[0]!.ref)!, 2), { type: "setStepParams", id: block.id, params: { depth: 12 } });
+});
+
+test("[in_2743] the end of a boss pulled flush with an older wall is one face with it under the older name, and is still the end of the boss: a pull changes the boss's depth, not the block's sketch", () => {
+  const yz = sideways("YZ");
+  const block = extruded(createSession(kernel), XY, [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0], { depth: 10 });
+  // a boss standing on the block's top, made along x from the plane x = 0 to x = 60: its end is flush with the block's wall there
+  const boss = extruded(block.s, yz.plane, [0, 10, 10], [0, 30, 20], [0, 1, 0], [0, 0, 1], { depth: 60 * yz.way, mode: "add" });
+  const s = boss.s, sc = scene(s);
+  assert.deepEqual(s.outcome.errors, {});
+  assert.equal(partsOf(s).filter((p) => p.kind === "body").length, 1);
+  const walls = flatFaces(s).filter((f) => normalOfFace(f)[0]! > 0.5 && Math.abs(f.at[0]! - 60) < 1e-6);
+  assert.equal(walls.length, 1, "the wall and the boss's end are one face");
+  assert.deepEqual(faceEdit(sc, walls[0]!.ref), { kind: "depth", step: boss.id, depth: 60 * yz.way, along: yz.way as 1 | -1 }, `${walls[0]!.stable}`);
+  assert.deepEqual(editCommand(sc, faceEdit(sc, walls[0]!.ref)!, 2), { type: "setStepParams", id: boss.id, params: { depth: 62 * yz.way } }, "pulled out 2 mm, the boss is 2 longer");
 });
