@@ -1,9 +1,9 @@
 ---
 id: dec_feedback_and_friction
 kind: decision
-status: provisional
+status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2780, in_2781, in_2784
+human_input: in_2780, in_2781, in_2784, in_2785
 date: 2026-12-14
 depends_on:
   - dec_accounts_and_entitlement: the funnel events (signup, first save, trial end, convert, lapse) and the trial-reuse flags come from the same stream
@@ -12,7 +12,9 @@ alternative_to:
 ---
 # A feedback and friction system: one event stream, an environment profile, help with its path
 
-Directed by the human (`in_2780`, `in_2781`); the layers below are the AI's proposal, provisional until the human approves them as a whole.
+Directed by the human (`in_2780`, `in_2781`); the layers below are the AI's proposal, approved as a whole by the go-ahead to build (`in_2785`).
+
+**Built so far (`in_2785`):** the recorder (`app/src/shared/usage.ts`: the closed list of event kinds, the cleaning of every field, the last 200 events in memory, counts for runs of moves), the environment reader (`platform/environment.ts`), the Settings switch and the "show what would be sent" list (`ui/settings.ts`), and the first hooks in `main.ts` (intents with how they came, `key_unbound`, errors, the session's environment, the first-run notice). **Not built:** sending anything (no server endpoint yet), the help dialog, `gesture_unhandled` and `search` events, the friction rules, the funnel.
 
 1. **One event stream.** Meaningful events, not pixels: tool opened or cancelled, step made, undone or deleted, error shown, menu opened, search typed, help opened, page or window opened. Each carries a time, an anonymous session id, the app version and the pointer type. One recorder module builds every event, so what is collected is read in one place; the UI calls it, it holds no logic (`inv_no_logic_in_ui`).
 2. **An environment profile**, once a session and on every event, error and help request: OS and browser versions, cores and memory, screen, pixel ratio, touch, language and **keyboard layout**, the **graphics renderer and its limits**, availability of workers, shared memory and offscreen drawing, the pointer types seen (a trackpad is guessed from the shape of the wheel events). Extensions are not listable; they show by their effects (a stack from an extension's address, a blocked request to our own server, injected nodes). Errors and friction are shown broken down by these.

@@ -11126,3 +11126,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > collection on by default, I think it should be anonymous unless paired with a specific help requeset because that is the user asking to be known and their problems for help. I think the setting should be under settings. I think our terms and conditions will need to specify this stuff. I will take your recommendations on retention. Billing provider is stripe.
 
 (answers on the feedback system: collection on by default; anonymous unless it is sent with a help request, which is the person asking to be known; the switch is in Settings; the terms must say it; retention as the AI recommended, 90 days of raw events then counts only; the billing provider is Stripe)
+
+## in_2785 — 2026-12-14 — directive
+
+> start building the recorder module and Settings switch
+
+(the go-ahead to build the usage recorder and its Settings switch; it also approves `dec_feedback_and_friction` as a whole)

@@ -7,6 +7,8 @@ import { createBus } from "./shared/events.ts";
 import type { RawInput } from "./shared/input.ts";
 import type { Intent } from "./shared/input.ts";
 import { settings } from "./shared/settings.ts";
+import { createRecorder, clean } from "./shared/usage.ts";
+import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
 import { mateStatus } from "./operation/mates.ts";
@@ -73,7 +75,7 @@ import { appRows, rowIcon, fabricateRows, openRows, settingsRows, isScrollMode }
 import { keyAction } from "./interaction/keymap.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
-import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS, KEY_ACTIONS } from "./interaction/preferences.ts";
+import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS, KEY_ACTIONS, chordOf } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
 import { familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
 import { units, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
@@ -246,6 +248,20 @@ if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
 const SPACE_KEY = "cad.spaceFly"; // (game mode while Space is held, or switched by it: hold unless the person chose toggle, `dec_game_mode_hold_space`)
 if (webStore.get(SPACE_KEY) === "toggle") settings.input.spaceFly = "toggle";
 
+/** The usage recorder (`dec_feedback_and_friction`, `in_2784`): on unless the person switched it off in Settings, anonymous, and nothing leaves the page yet (the last events are kept for a help request and for Settings' list). */
+const USAGE_KEY = "cad.usage", USAGE_NOTICE_KEY = "cad.usageNoticed";
+const usage = createRecorder({ on: webStore.get(USAGE_KEY) !== "0" });
+const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "";
+{ // (the machine, once a visit: the keyboard layout is told late, so the event waits a moment for it)
+  const env = readEnvironment();
+  void Promise.race([readLayout(), new Promise<string>((r) => setTimeout(() => r(""), 1500))]).then((layout) => usage.record({ kind: "session", build: BUILD, env: { ...env, layout } }));
+}
+/** Errors of the page and of promises: only where, and whether a script that is not ours stands in the stack (an extension). */
+const foreign = (stack: unknown): boolean => /(chrome|moz|safari-web)-extension:\/\//.test(String(stack ?? ""));
+window.addEventListener("error", (e) => usage.record({ kind: "error", where: "window", foreign: foreign(e.error?.stack) || foreign(e.filename) }));
+window.addEventListener("unhandledrejection", (e) => usage.record({ kind: "error", where: "promise", foreign: foreign((e.reason as { stack?: unknown } | null)?.stack) }));
+// said once, the first time: it is on, and where it is switched off (the words are open for the human's say, `dec_feedback_and_friction`)
+if (usage.on && webStore.get(USAGE_NOTICE_KEY) !== "1") { webStore.set(USAGE_NOTICE_KEY, "1"); setTimeout(() => say("Usage statistics are on: which tools and keys are used and what computer this runs on, with no names, models or typed text. Switch them off in Settings"), 4000); }
 const HISTORY_KEY = "cad.keepHistory";
 let keepHistory = webStore.get(HISTORY_KEY) !== "0"; // (the log of what was done goes into a saved file unless the settings say not, `in_2204`)
 const KEYS_KEY = "cad.keys";
@@ -307,7 +323,7 @@ const applyPreset = (id: PresetId): void => {
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => usage.lines() }), (c: Change) => {
   if (c.what === "parameters") { if (state.panel !== "parameters") dispatch({ type: "panel", name: "parameters" }); }
   else if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
   else if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
@@ -316,6 +332,7 @@ const settingsPage = createSettings(document.body, () => ({ canClearCache: !!res
   else if (c.what === "detailed") setDetailed(c.value);
   else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
   else if (c.what === "autoConstraint") { settings.sketch.autoConstraints[c.kind] = c.value; webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints)); }
+  else if (c.what === "usage") { usage.setOn(c.value); webStore.set(USAGE_KEY, c.value ? "1" : "0"); }
   else if (c.what === "keepHistory") { keepHistory = c.value; webStore.set(HISTORY_KEY, c.value ? "1" : "0"); }
   else if (c.what === "scrollMode") { recognizer.setScrollMode(c.value); webStore.set(SCROLL_KEY, c.value); }
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
@@ -617,7 +634,16 @@ function adopt(session: Session, as: { name: string; id?: string } = { name: "Op
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
 const RUN_MOVES = ["hover", "pan", "zoom", "orbit", "look", "turn", "walk", "swivel"]; // (a standard view is not one of a run: each press is kept)
+let viaNow: "key" | "pointer" | "touch" | "pen" | "menu" = "pointer"; // (how the intent being dispatched came: set by the input handler for a key or a pointer, "menu" for the rest)
+/** Said to the usage recorder: a run of moves only counted; text typed never (`dec_feedback_and_friction` point 7). */
+function usageIntent(i: Intent): void {
+  if (!usage.on || i.type === "typed") return;
+  if (RUN_MOVES.includes(i.type)) { usage.count(i.type); return; }
+  const more = i.type === "runAction" ? i.id : i.type === "begin" ? i.name : i.type === "standardView" ? i.view : "";
+  usage.record({ kind: "intent", name: more ? `${i.type}:${more}` : i.type, via: viaNow });
+}
 function logIntent(i: Intent) {
+  usageIntent(i);
   if (i.type === "hover") pointer = { x: i.x, y: i.y };
   const entry = logEntry(i, state, performance.now());
   // a run of moves is kept as the last of each kind: the file stays small, and a held arrow or a flight (a `turn`, a `walk`, a `swivel` and a `hover` at every tick) does not push out what was done before it
@@ -1859,6 +1885,7 @@ function holesFaceAt(x: number, y: number): Vec3 | null {
   const c = candidatesAt(scene(state.session), pv, pickOpts(state))[0];
   return c && c.ref === surf && c.rank === 2 ? surfacePoint(pv, c.score) : null;
 }
+let gameOn = false;
 bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; dirty = true; }
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
@@ -1866,7 +1893,16 @@ bus.on("input", (raw) => {
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)
   const escRing = raw.kind === "key" && raw.key === "Escape" && raw.down && ring.open;
   if (raw.kind === "game") dirty = true; // (game mode begun or ended: the frame that puts a straight view away, or back, is drawn now and not at the next movement)
-  for (const i of recognizer.feed(raw)) dispatch(i);
+  const made = recognizer.feed(raw);
+  viaNow = raw.kind === "key" ? "key" : "device" in raw ? (raw.device === "mouse" ? "pointer" : raw.device) : "pointer";
+  for (const i of made) dispatch(i);
+  viaNow = "menu"; // (what is dispatched from a menu, a button or the page's own code until the next input)
+  if (raw.kind === "game") gameOn = raw.on;
+  // a key that nothing took (`key_unbound`): the list of what people expect from other programs and do not find here. A held key's repeats, a modifier alone and the keys the view and typing keep are not it
+  if (raw.kind === "key" && raw.down && !made.length && !gameOn && !ring.open && !dctx.open && !/^(Shift|Control|Alt|Meta|AltGraph|CapsLock|Escape|Enter|Tab| |Dead|Unidentified)$|^Arrow/.test(raw.key)) {
+    const c = chordOf(raw.key, raw.mods, raw.code);
+    usage.record({ kind: "key_unbound", chord: c.ok ? c.spec : clean(raw.key), context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "none") });
+  }
   // Esc ends the ring too: in game mode the key leaves the game and sends no intent of its own, so the ring would stay up (`in_542`)
   if (escRing && ring.open) { ring.hide(); dispatch({ type: "escape" }); }
 });
