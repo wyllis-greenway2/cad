@@ -10870,3 +10870,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay so lets fix the 3 of the four that you need to fix before we hand over to sonnet, how do we fix them?
 
 (after the AI listed four findings of the testing that were found and not fixed, and said only Add part was a fit for the cheaper model: the wrong step named for a face lying in the plane where a cut ends, steps that name a face on two bodies with the same face in the same place, and the planetary-gear test that reports an overlap of 0.106 mm3 against its limit of 0.1)
+
+## in_2744 — 2026-12-14 — directive
+
+> clicking edit a sketch seems to hide the body? its not supposed to do that, its supposed to do nothing but active sketches are supposed to show through and be selectable through bodies. Also you can always cut to plane if you want to clear bodies obscuring the view. Did we change this? I remember this used to work?
+
+(a report while the fixes of `in_2743` were being made)

@@ -732,7 +732,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
     ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
     bodySplit: apart ? apart.split : bodySplit,
-    hiddenBodies: hiddenItemsOf(sc, outcome, s.sketchOn?.edit && sc.parts[s.sketchOn.ref]?.origin === "world"), // (an old sketch on a world plane is opened again: the bodies that came after it are faint, as the model stood when it was made, `in_2673`)
+    hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2744`; for a day the bodies were drawn faint, `in_2677`)
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
     cutGhosts: shownGhosts(s, sc, sel),
     clash: s.motion?.contact?.jam && s.motion.contact.clash?.length ? s.motion.contact.clash : null, // (the two bodies of a jam, whole, shaded red, `in_1191`) // (the places where bodies are in each other when a motion has stopped: in the red of the thin places)
@@ -1544,8 +1544,8 @@ function sketchStateOf(s: AppState, sc: Scene, outcome: CompileOutcome): { statu
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */
-function hiddenItemsOf(sc: Scene, outcome: CompileOutcome, all = false): { ref: string; tris: [number, number][] }[] | null {
-  const hidden = all ? [...(sc.hiddenBodies ?? []), ...Object.values(sc.parts).flatMap((p) => (p.kind === "body" && !sc.hiddenBodies?.includes(p.ref) ? [p.ref] : []))] : sc.hiddenBodies;
+function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris: [number, number][] }[] | null {
+  const hidden = sc.hiddenBodies;
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
   const out: { ref: string; tris: [number, number][] }[] = [];

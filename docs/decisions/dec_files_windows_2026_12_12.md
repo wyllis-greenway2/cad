@@ -3,7 +3,7 @@ id: dec_files_windows_2026_12_12
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2673, in_2677, in_2698
+human_input: in_2673, in_2677, in_2698, in_2744
 date: 2026-12-12
 depends_on:
   - dec_camera_firstrun_2026_12_12: the same walkthrough, the next eight items put to the human
@@ -23,3 +23,5 @@ Three page checks (`in_2677`): the white strip under a tall left panel is not th
 ## Rationale
 
 Each is the human's answer to a proposal; the folding bars replace a rule of "the newest covers the others", so a window under another can be reached.
+
+Taken back (`in_2744`): the bodies drawn faint while an old world-plane sketch is open. The owner: opening a sketch is to do nothing to the bodies; an open sketch shows through them and is picked through them, and the cut along the plane clears a body that is in the way. `hiddenItemsOf` in `frame.ts` draws faint only the bodies whose eye is off, as before `in_2677`.
