@@ -23,6 +23,8 @@ export type UsageEvent =
   | { kind: "gesture_unhandled"; gesture: string; context: string }
   /** an error: where it came from, and whether an extension's address stands in its stack (a script that is not ours) */
   | { kind: "error"; where: "window" | "promise" | "kernel"; foreign: boolean }
+  /** a pattern of trouble found by a rule on the events just before (`shared/friction.ts`): which one, and the tool open */
+  | { kind: "friction"; signal: string; context: string }
   /** the help request: opened (from where is the path before it), sent, or left; what was attached is how much it carries */
   | { kind: "help"; step: "open" | "sent" | "left"; attached: string }
   /** the person's own words of a search of commands: the one text kept, since it is the clearest "I cannot find it" */
@@ -43,6 +45,7 @@ function cleaned(e: UsageEvent): UsageEvent {
     case "key_unbound": return { kind: "key_unbound", chord: clean(e.chord), context: clean(e.context) };
     case "gesture_unhandled": return { kind: "gesture_unhandled", gesture: clean(e.gesture), context: clean(e.context) };
     case "error": return { kind: "error", where: e.where, foreign: e.foreign };
+    case "friction": return { kind: "friction", signal: clean(e.signal), context: clean(e.context) };
     case "help": return { kind: "help", step: e.step, attached: clean(e.attached) };
     case "search": return { kind: "search", query: clean(e.query, 60), found: Math.max(0, Math.round(e.found)) };
   }
@@ -55,6 +58,8 @@ export interface Recorder {
   /** Switch collection on or off. Off drops what is held. */
   setOn(on: boolean): void;
   record(e: UsageEvent): void;
+  /** told of each event as it is held (what finds patterns in them); returns the way to stop */
+  listen(fn: (events: Stamped[]) => void): () => void;
   /** a run of moves (hover, pan, orbit...) is only counted, never an event each */
   count(name: string): void;
   recent(n?: number): Stamped[];
@@ -70,6 +75,7 @@ export function createRecorder(opts: { on?: boolean; now?: () => number; random?
   let on = opts.on ?? true, n = 0;
   let held: Stamped[] = [];
   const counts: Record<string, number> = {};
+  const listeners = new Set<(events: Stamped[]) => void>();
   const id = Array.from({ length: 12 }, () => "0123456789abcdefghijklmnopqrstuvwxyz"[Math.floor(random() * 36)]).join("");
   const text = (e: Stamped): string => {
     const { n: _n, t, kind, ...rest } = e as Stamped & Record<string, unknown>;
@@ -80,7 +86,8 @@ export function createRecorder(opts: { on?: boolean; now?: () => number; random?
     id,
     get on() { return on; },
     setOn(v) { on = v; if (!v) { held = []; for (const k of Object.keys(counts)) delete counts[k]; } },
-    record(e) { if (!on) return; held.push({ ...cleaned(e), n: n++, t: now() - t0 } as Stamped); if (held.length > KEEP) held.shift(); },
+    record(e) { if (!on) return; held.push({ ...cleaned(e), n: n++, t: now() - t0 } as Stamped); if (held.length > KEEP) held.shift(); for (const f of [...listeners]) f(held); },
+    listen(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; },
     count(name) { if (on) counts[clean(name)] = (counts[clean(name)] ?? 0) + 1; },
     recent(k = KEEP) { return held.slice(-k); },
     counts() { return { ...counts }; },

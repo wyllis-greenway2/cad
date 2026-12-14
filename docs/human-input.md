@@ -11168,3 +11168,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > add the gesture_unhandled and search events
 
 (the go-ahead to wire the two remaining event kinds of `dec_feedback_and_friction` point 3)
+
+## in_2792 — 2026-12-14 — directive
+
+> build the friction rules on the event stream
+
+(the go-ahead to build the automatic friction rules of `dec_feedback_and_friction` point 4)

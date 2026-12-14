@@ -8,6 +8,7 @@ import type { RawInput } from "./shared/input.ts";
 import type { Intent } from "./shared/input.ts";
 import { settings } from "./shared/settings.ts";
 import { createRecorder, clean } from "./shared/usage.ts";
+import { watchFriction } from "./shared/friction.ts";
 import { helpDialog, helpStart, helpChecked, helpBundle, helpSummary } from "./interaction/help.ts";
 import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
@@ -258,6 +259,7 @@ const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "";
   const env = readEnvironment();
   void Promise.race([readLayout(), new Promise<string>((r) => setTimeout(() => r(""), 1500))]).then((layout) => usage.record({ kind: "session", build: BUILD, env: { ...env, layout } }));
 }
+watchFriction(usage, () => { try { return state.tool?.kind ?? (state.sketchOn ? "sketch" : "model"); } catch { return "none"; } /* (an event before the page has its state) */ }); // (patterns of trouble in the events become `friction` events, `dec_feedback_and_friction` point 4)
 /** Errors of the page and of promises: only where, and whether a script that is not ours stands in the stack (an extension). */
 const foreign = (stack: unknown): boolean => /(chrome|moz|safari-web)-extension:\/\//.test(String(stack ?? ""));
 const lastErrors: string[] = []; // (the words of the last page errors: only for a help request the person sends, never in the usage stream)
