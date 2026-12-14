@@ -8544,3 +8544,11 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Tutorial bar** (`ui/guide.ts`): a container query on the bar itself: under 720 px of bar, Close, Pause and the way-of-working button show their icons only (Close has a cross now).
 - **Bottom bar** (`ui/toolchip.ts`): the tool's row no longer wraps into stacked rows; it is one row that scrolls sideways when it has no room, centred while it has.
 - Not known: all of the above on a real phone; how the sheet's two-finger pan feels beside the page's own touch handling; whether the bottom bar's status words still stack tall (they are capped at 28vh).
+
+## Handoff 2293
+
+`in_2774`, on `claude/exciting-ptolemy-work`. One targeted script was run, as authorised (a throwaway probe under `app/test/`, deleted again): it opened the model the human sent, selected each body face and printed the operation and handles. Besides that only `npm run typecheck` (clean) and `check_docs`.
+- **Found:** the wall of the cylinder (a round wall, `rounded: CYLINDRE`, axis tilted by the two rotations, its radius changed by the push `s_020`) has no step to find (`faceEdit` null) and `faceCapabilities` says it can be pulled ("turned"), but `autoOp` (`interaction/operations.ts`) only brought up the arrow for a round face whose edit was a fillet or a radius, so with no edit there was no operation and no arrow. The ring's Push / pull on it worked, which is why the "R" bubble looked half there.
+- **Fix:** `autoOp` also takes a round wall with a round and a radius and no edit (not a sphere). After it the probe showed the operation (`pushpull`, auto) and the `pull` handle for that wall.
+- **Not tried in a page:** that the arrow stands where it should on the tilted wall, and that pulling it moves the wall as the ring's Push / pull does. Page check wanted: select the side of that model, pull; also a straight cylinder made by a push (which may have had the same gap).
+- **The sketch-open question:** not reproduced and not changed; from the code, an open sketch only gives drawn lines and corners a 0.75 px preference, and surfaces are ordered by origin. Waiting for a concrete case.

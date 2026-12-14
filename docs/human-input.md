@@ -11057,3 +11057,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also the full width bottom bar can get a bit out of control with its buttons icons and messages stacking a lot. Maybe we should think about how to make these systems more mobile or responsive tolorant in general? I prefer to code so that it doesn't need to really know if it is mobile or not, it just behaves properly and intelligently when it runs out of space.
 
 (the drawing's loading picture, pinch on the sheet, the two lists on a narrow page, the tutorial bar, the bottom bar, and making the page tolerant of little room)
+
+## in_2774 — 2026-12-14 — approval
+
+> yes run the script on my file
+
+(the go-ahead to run one targeted script on the model file sent with the question about the missing pull arrow; it came after "Why does selecting the side of this model not offer a pull arrow? Also if a sketch is open when you are trying to work with a body it seems to prevent you from clicking on the body surfaces, is this true?")
