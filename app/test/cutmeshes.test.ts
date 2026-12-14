@@ -63,7 +63,7 @@ test("corners held on a body's rim by a relation lie on its real circle and reac
     const rim = Object.values(scene(s).parts).find((p) => p.kind === "line" && p.origin === "body" && p.circle && Math.abs(p.circle.center[2] - 25) < 1e-6)!;
     const r = R - 3e-5; // (a corner put about where the pointer was: the relation brings it onto the circle)
     const pts: [number, number, number][] = [0, 1.9, 3.9].map((t) => [r * Math.cos(a0 + t), r * Math.sin(a0 + t), 25]);
-    const ch = drawChain(scene(s), plane, [...pts, pts[0]!], true);
+    const ch = drawChain(scene(s), plane, pts, true); // (`closed` adds the last side back to the first corner itself, so the three corners are the figure; a fourth, repeated corner is a corner of its own that these relations do not hold, and the relation that moves the first by 3e-5 leaves a sliver side between the two, which the solver also refuses to put on the rim)
     s = run(s, ch.command);
     for (const corner of ch.corners.slice(0, 3)) s = run(s, { type: "addRelation", relation: { id: nextId(scene(s), "r"), kind: "onCircle", parts: [corner, rim.ref] } } as never);
     s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: ch.lines, params: { depth: -8, mode: "cut" } } } as never);
