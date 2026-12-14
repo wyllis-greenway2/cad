@@ -1,6 +1,6 @@
 # Testing brief: the rest of the testing session (2026-12-13, `in_2740`)
 
-For the model that runs the rest. You have no memory of today; this page is all you get from it. Read `CLAUDE.md` first (it is not repeated here), then the last entry of `docs/handoff.md`, then the top of `docs/roadmap.md` (the bullets that name `in_2740` are today's pins). The app is `app/`. Branch: `claude/exciting-ptolemy-rdfums`.
+For the model that runs the rest. You have no memory of today; this page is all you get from it. Read `CLAUDE.md` first (it is not repeated here), then the last entry of `docs/handoff.md`, then the top of `docs/roadmap.md` (the bullets that name `in_2740` are today's pins; three of them were mended the day after under `in_2741`, see part 1a). The app is `app/`. Branch: `claude/exciting-ptolemy-rdfums`.
 
 ## 0. Before you run anything: the owner must ask, in their own words
 
@@ -32,8 +32,8 @@ This brief is not an authorisation. Nothing in it lets you run a test. Only the 
 | Reload without clearing storage (no restore question; the project is under "..." > Open) | passed |
 | Which step a face is said to be made by (a face in the plane where a cut ends) | **failed, pinned** |
 | Through cut: block made taller; pocket stays blind; both ways | passed |
-| Through cut through both walls of a tube, tube made taller | **failed, pinned** (owner's choice) |
-| Undo order after earlier steps' numbers were changed by their pencils | **failed, pinned** |
+| Through cut through both walls of a tube, tube made taller | failed, **mended on 2026-12-14** (`in_2741`, part 1a): run again |
+| Undo order after earlier steps' numbers were changed by their pencils | failed, **mended on 2026-12-14** (`in_2741`, part 1a): run again |
 | Repeat of a feature: line, whole body, round; count edited; follows the source | passed |
 | Boolean: Subtract and Intersect bubbles, Add, undo | passed |
 | Pencil on a Subtract or Intersect row | failed, **fixed** (`4cc9b668`) |
@@ -43,11 +43,54 @@ This brief is not an authorisation. Nothing in it lets you run a test. Only the 
 | Project: Reference follows the body; Real does not; ellipse on a tilted plane | passed |
 | Fastener tool: one by a click, typed distances, round face | passed |
 | Clearance hole over a tapped hole left a plug body | failed, **fixed** (`92e9edd1`, the kernel's cut) |
-| Two bodies in exactly the same place are taken for one another | **failed, pinned** |
+| Two bodies in exactly the same place are taken for one another | failed, **mended on 2026-12-14** (`in_2741`, part 1a): run again |
 | Isolate, Exploded view, Screw in | passed |
 | Add part | **could not be driven** (nothing in the page opens it; for the owner) |
 | Drawing follows a suppressed step; sheet with exploded or isolated model; E and D on a sheet | passed |
 | "Update drawing" bar hidden under the bottom line | failed, **fixed** (`1fb548dd`) |
+
+## 1a. Changed after part 1 was written (2026-12-14, `in_2741`): these three are no longer open, and part of part 1 is to be run again
+
+The owner asked for the three pinned items in risky code to be fixed (`in_2741`: "fix the three pinned items in risky code, I am not worried about add part or plain reload right now"). All three are mended, each read by a second reader and mended again (commits `dfb6628b`, `db72e0ae`; `3b4b6b82`, `f6b8bc02`; `bcf9cb3e`, `4da79f9b`). **Do not report them as open.** Add part and the plain reload are left as they were. Only the test files of each area were run afterwards, one at a time; the whole `npm test` was not. This part authorises nothing (part 0 holds).
+
+**Shared code that was changed, so "already tested, do not repeat" no longer holds for what stands on it:**
+
+| What was mended | Shared code touched | What stands on it |
+|---|---|---|
+| Ctrl+Z after changes at earlier steps takes back the thing last done; a move, turn or scale opened again is undone to its old number wherever it stands | The history: `app/src/operation/history.ts` (`History.order` in place of `lastAt`; `History.replaced` by command, `taken`, `putBack`; `undoOff`, `redoOn`, `insertExec`, `takeBack`, `exec`, `amend`), `app/src/operation/file.ts` (an optional `order` in the file, version still 1), `app/src/interaction/session.ts` (`refreshed`, `putBackLast`), `app/src/interaction/control/modal.ts` (`cancelOp`) | Every undo and redo, the rollback bar, reopening a step, Esc on a reopened step, save and open, the late answers of the worker kernel |
+| Two bodies in the same place keep their names | Body identity: `app/src/compiler/kernel/occt/bodies.mjs` (`trackBodies`, `lumpOf`, `lumpsByName`, `moveMarkers`, `cameFrom`), told by `cutFrom` and `combine` in `interpreter.mjs` | Every step that names a body (Move, turn, scale, repeat, Subtract, Intersect, Add, mates), and the naming of bodies after every step |
+| A hole through both walls of a tube keeps both when the tube grows | The kernel's cut: `app/src/compiler/kernel/occt/interpreter.mjs` (`throughWay`, `columnsOf`, `layersAlong`, `throughCut`, `THROUGH_UNSURE`, the push of a face), `evaluate.mjs`, `app/src/compiler/kernel/adapter.ts`, `app/src/compiler/compile.ts`, `app/src/compiler/graph.ts` (feature repeat), `app/src/operation/throughcut.ts` (`withWalls`, `throughWalls`; the number `through` now holds more than its four bits) | Every extrude cut, the push of a face, feature repeats of a cut, the question "through?" and its answer |
+
+The same kernel file was also changed on 2026-12-14 by another session for `in_2742` (`cutOrAdd`, commit `519a4285`): a figure pulled through two overlapping bodies. It has no test run yet (roadmap, first bullet).
+
+**Unit test files to run again because of it** (each alone, `node --test test/<name>.test.ts`, when the owner asks; all passed when last run on 2026-12-14 unless listed below):
+- History: `undoorder` (new, 9 tests), `historylean`, `historynav`, `reorder`, `suppress`, `file`, `reopen`, `replayfast`, `replaykernel`, `session`, `kernel-async`, `controller`, `matesoddslag`, `gearmate`, `untaggedmode`.
+- Body identity: `bodies` (18 tests, 12 new), `kernel`, `perbody`, `independent`, `booleans`, `booleankeep`, `booleanall`, `partialboolean`, `combinedelete`, `combinemove`, `assemblyaids`, `fasteners`, `pattern`, `repeat`, `mirror`, `scaling`, `separatebodies`, `bodyname`, `hiddenbodies`, `movenames`, `projection`, `stepout`, `planetary`.
+- The kernel's cut: `throughkernel` (18), `throughcut` (9), `featurerepeat` (18), `cutboth`, `extrudecut`, `extrudemode`, `sketchcut`, `sketchthrough`, `prismkept`.
+
+**Failing when last run, pinned in `docs/roadmap.md`, not news** (do not mend without the owner's word):
+- `planetary` test 18 fails **since** the body mend ("planet 3 and ring overlap 0.106 mm3" against 0.1): the step that names the ring now takes the ring, not the sun in the same middle. Whether the gears rub or the limit is too tight is the owner's to say.
+- The same with and without the mends, not looked into: `gizmo` (9 of 106), `tools` (tests 13, 25, 48), `pathholes` 19, `hollowchamfer` 1, `facenames` 7, `pistonhonda` (11, 12, 16, 17, 19, 23), `models` (3, 5, 11), `modeltool` (11, 12, 13), `apartfuse` 2.
+
+**Page cases to do again** (part 3 says how; one at a time, each only when authorised):
+
+| Case | Must be seen | Seen on 2026-12-14? |
+|---|---|---|
+| Block, boss, cut under the boss; cut switched to both ways, boss's depth by its pencil, block's depth by its pencil; Ctrl+Z three times, Ctrl+Y three times | each Ctrl+Z takes back the thing last done ("Undid: a change to Extrude ..."), each Ctrl+Y puts it back at its own step | yes, right |
+| Boss repeated round a point, boss's depth by pencil, the repeat opened again and its count changed; three Ctrl+Z, three Ctrl+Y | count back first, then the depth, then the repeat | yes, right |
+| A move that is not the last step (the next step a second move), opened by its pencil, 5 to 9; Ctrl+Z, Ctrl+Y | Ctrl+Z gives 5 and keeps the later step; Ctrl+Y gives 9 | yes, right (worker kernel) |
+| The same move opened and changed, then Esc; a new step; Ctrl+Z twice | the first takes the new step, the second does not take the move out of the middle | no (unit test only) |
+| A model with changes made at earlier steps saved to a file and opened in a clean browser; Ctrl+Z | undoes in the order things were done | no (unit test only) |
+| All of part 1's History rows: suppress and unsuppress with undo and redo across, drag a row, save and open and undo after, undo to empty and redo to the end | as on 2026-12-13 | no |
+| A plate slid exactly into another, then Move 8 along Z of the second | the named plate rises; the other keeps its name and its tapped hole | yes, right (read from the kernel's facts per body; the Bodies panel's text was not read) |
+| Two bodies in the same place, a pin through both, Subtract the pin from both at once; then Move one by name | the named one moves | no (unit test only) |
+| Boolean rows of part 1 (Subtract and Intersect bubbles, cutter kept and gone, Add, undo), the Fastener tool, the clearance hole over a tapped hole, Isolate, Exploded view, Screw in | as on 2026-12-13 | no |
+| Tube with a hole through both walls and a hole in the top wall only; the block's depth 20 to 30 by its pencil | both walls of the first hole stay cut, the second stays in the top wall, nothing said; undo and redo | yes, right (by volume, 46446.73; the picture was not looked at) |
+| The through cut rows of part 1 (block made taller, pocket stays blind, both ways), repeat of a feature (line, whole body, round; count edited), text cut into a face | as on 2026-12-13 | no |
+| One cut of two circles on a tube, one pulled through both walls, one ending in the hollow; then the tube made taller | the shallow hole never reaches the far wall; the deep one ends at its depth in the grown wall with the word "only to its own depth" | no (unit test only) |
+| A hole through two flanges of three; the middle flange taken away | the third flange stays whole; a note on the step | no (unit test only) |
+
+**Known and left, not to be reported as new** (roadmap, the bullets that name `in_2741`; the owner's choices are in `dec_feature_through_cut` choice 10 and the last section of `dec_independent_bodies`): with the History bar at an earlier step Ctrl+Z still moves the bar; undo of a repeat's count says "Undid: 1 plane"; in a file opened again, Ctrl+Z of a step that had been opened again takes the whole step; with the kernel answering late, a change at an earlier step that breaks a standing mate is said and not put back; a file saved before 2026-12-14 keeps the tube fault for a cut already marked through until its depth is changed by hand; a cut that ended in a gap, and a cut whose figures differ, are made by their depth as before; a figure pulled with no word of cut or join into two bodies in the same place names the first of equals; a step that names a face on two bodies with the same face in the same place takes the first of equals; a file whose two bodies of the same middle had changed names now has a later step act on the body it names.
 
 ## 2. What is left, in this order
 
@@ -56,7 +99,7 @@ Run one thing at a time. Write each result into the table of part 6 as you go.
 1. `python3 tools/check_docs.py` (from the repo root). Fix what it reports before going on.
 2. `cd app && npm run typecheck`. Must be clean.
 3. `cd app && npm test > /tmp/unit.txt 2>&1` **once** (about 330 files, a few minutes; use a 10 minute timeout). Do not rerun the whole set to "see it again"; rerun single files (`node --test test/<name>.test.ts`).
-4. List the failing files: `grep -n "^not ok\|^# fail\|^# pass" /tmp/unit.txt` and, for names, `grep -n "✖\|not ok" /tmp/unit.txt`. For each failing file, run it alone and read the first failing assert. Then apply part 4. **A failure in a file of part 1 item 1 is news** (something broke since this afternoon): do not mend it, report it first.
+4. List the failing files: `grep -n "^not ok\|^# fail\|^# pass" /tmp/unit.txt` and, for names, `grep -n "✖\|not ok" /tmp/unit.txt`. For each failing file, run it alone and read the first failing assert. Then apply part 4. **A failure in a file of part 1 item 1 is news** (something broke since this afternoon): do not mend it, report it first. The failures listed in part 1a are pinned, not news.
 5. `npm run layers`, `npm run manufacturing`, `npm run unused` (from `app/`). The 6 layer problems and about 35 unused exports are pinned already; report only what is new compared with the roadmap pin of `in_2731`.
 6. Commit and push anything mended so far.
 7. **Page checks, one case at a time** (part 3 says how). For each: do it, say what was seen, save one screenshot. "Must be seen" is the pass mark. Settings is "..." (1368,32) > Settings > Settings page.
