@@ -248,3 +248,9 @@ Seven tests fail the same way **before** the round limit of `in_2513`/`in_2520` 
 - **Trackpad, touch and pen tips are not written**: `ENVS` marks them `built: false`; `ui/guidedemo.ts` draws the mouse only.
 - The face and rim pulses read the body as a round column (`learn.ts` `column`): other bodies get a tag with no pulse.
 - `next/`'s first version (and its `dev/learn-check.ts`) is a frozen reference; no check of the guide exists for `app/`.
+
+## Open bug: the browser's file chooser freezes while the app runs (`in_2757`, Handoff 2276)
+- **Report:** with the app open in a browser tab, any other tab that opens the browser's file chooser seems to freeze, and so does the app's own Browse files. **Not reproduced and not fixed**: the cloud container has no window to open a chooser in, and nothing was run.
+- **Read, and nothing wrong found:** the app's chooser is a plain `input type=file` click (`platform/web-files.ts`), no File System Access API, no lock, no shared worker. The frame loop is driven by `dirty`, so an idle app is not a hot loop.
+- **Candidates, unverified:** (1) the autosave copies in `localStorage` (`createAutosave`, `main.ts`), which is synchronous and shared by every tab of the origin, if a large project is written often; (2) the project store in IndexedDB (`platform/store.ts`) written on every edit, and `setInterval(checkBackup, 30000)`; (3) the kernel's workers or the GPU process kept busy; (4) the desktop's own chooser (xdg portal) rather than the page.
+- **To pin it down (needs the person):** which browser and OS; whether it happens with an empty project and an idle one; whether it ends when the app tab is closed or throttled; whether it is the same in a private window. A targeted look: open the browser's task manager while it hangs and see which process is busy.

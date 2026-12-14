@@ -10948,3 +10948,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can we go back to flat layered menu, so instead of new sheets being on a root layer on the history menu, it is instead all on one layer like we originally had it?
 
 (the Drawings window on a sheet: one layer again)
+
+## in_2757 — 2026-12-14 — directive
+
+> There seems to be a pretty big bug here, if the app is running in the browser, then any other tab that tries to access the file uploader by the browser it seems to freeze, including if the app itself tries to browse files
+
+(a report; not reproduced, see the roadmap)

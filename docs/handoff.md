@@ -8417,3 +8417,7 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 `in_2756`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` and `check_docs`.**
 - **The Drawings window is one layer again** (undoes `in_2727`'s two layers): all the drawings with the dashed slot for a new one, the open drawing's views under it, then Sheet and Title block settings below. `drawingPanel` has no `level`; `dctx.level`, the back arrow on the corner icon (`listBack`) and the step-back in `close` are gone; the corner icon closes the window. The ring's Pages and Sheet bubbles both open this one window (Sheet no longer lands on a second layer). The `mode` of the sheets row stays in the type, always "list".
 - Page check wanted: open a sheet, the window with everything on one layer, a new drawing from the dashed slot, the corner icon closes.
+
+## Handoff 2276
+
+`in_2757`. **Nothing was run but `check_docs`; no code changed.** The report (the browser's file chooser freezes while the app runs, in other tabs too) could not be reproduced here; the app's chooser code was read and has nothing that holds the browser. Pinned in `docs/roadmap.md` with candidates and what to ask the person.
