@@ -11144,3 +11144,21 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > run a targeted page check on the help dialog
 
 (the go-ahead to run one targeted page check of the help window)
+
+## in_2788 — 2026-12-14 — question
+
+> We don't a server yet, would it make sense build the server endpoint for help requests? Is that a local endpoint or on the server?
+
+(a question: whether to build the help request endpoint now, and where it lives)
+
+## in_2789 — 2026-12-14 — directive
+
+> shouldn't we design and build the whole server system all together later?
+
+(the human leans to designing and building the whole server together, later, and not a help endpoint on its own now; the AI agreed)
+
+## in_2790 — 2026-12-14 — approval
+
+> yes write the q_server_design question
+
+(the go-ahead to record the open question of the server's design)
