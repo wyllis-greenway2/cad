@@ -2,7 +2,7 @@
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
 import { choiceRow, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN } from "./look.ts";
-import { slot, SLOT } from "./slot.ts";
+import { slot, SLOT, collapseToggle } from "./slot.ts";
 import type { Option } from "../interaction/options.ts";
 import { C, LAYER, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
@@ -96,6 +96,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   win.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;width:${SLOT.width}px;max-width:calc(100vw - ${SLOT.left + SLOT.clear}px);max-height:${SLOT.maxHeight};box-sizing:border-box;display:none;flex-direction:column;z-index:${LAYER.window};` + WINDOW + ";user-select:none;-webkit-user-select:none";
   host.appendChild(win);
   let inWin = false;
+  const fold = collapseToggle("left"); // (the window folds to its words and the check without ending the operation, `in_2779`)
   const toWindow = (on: boolean): void => {
     if (on === inWin) return;
     inWin = on;
@@ -103,7 +104,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       const { head, body } = windowFrame(win);
       head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
       words.style.whiteSpace = "normal"; words.style.flex = "1";
-      head.append(tick, words); body.append(options);
+      head.append(tick, words, fold); body.append(options);
       options.style.flexWrap = "wrap"; options.style.padding = "4px";
       win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {

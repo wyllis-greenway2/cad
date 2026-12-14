@@ -11088,3 +11088,11 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the script on my file
 
 (the go-ahead to run one targeted script on the model file sent with the question about fasteners that cut only half of the preview; it came after the offer to build the model once and report what each of the 12 cuts changed)
+
+## in_2779 — 2026-12-14 — directive
+
+> I think we need the make the menus collapsable with out actually closing them, so that you can go back to seeing the full screen without cancelling an operation. For example the gear menu needs to be collapsable without actually clicking cancel or apply or the x mark etc. So you can close and open the dialog to see how the edits look. I think this should be generic and resusable, we dont want special casese we code this all over the place. Opening the menu should be collapsable and show the open collapse arrow on the opposite side of the x and show the level name between the x and the collapse arrow when collapsed. 
+> 
+> Also the settings area under the ... menu is all messed up, clicking on settings should just go straight to the settings page where it has parameters as a section, clear cache as a section, and rename the project shouldn't be there at all, that is already in the history menu.
+
+(two changes: every window of the left or right slot folds to its header without closing; the ⋯ Settings row opens the settings page, which has Parameters and Cache as sections, with no project rename)

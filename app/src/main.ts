@@ -307,8 +307,10 @@ const applyPreset = (id: PresetId): void => {
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory }), (c: Change) => {
-  if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
+const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory }), (c: Change) => {
+  if (c.what === "parameters") { if (state.panel !== "parameters") dispatch({ type: "panel", name: "parameters" }); }
+  else if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
+  else if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
   else if (c.what === "decimals") { decimals.places = c.value; webStore.set(DECIMALS_KEY, decimalsToText(c.value)); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
   else if (c.what === "detailed") setDetailed(c.value);
@@ -338,8 +340,7 @@ function menuPick(id: string): void {
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:game") { input.toggleGame(); return; } // (game mode is the input's: it holds the pointer, `in_391`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
-  if (id === "settings") void settingsList(); // (a list of its own: Parameters, the settings page, the cache, and the name and the deleting of projects, `in_2122`, `in_2751`)
-  else if (id === "settingspage") settingsPage.open();
+  if (id === "settings" || id === "settingspage") settingsPage.open(); // (straight to the Settings page, which has Parameters and Cache as sections, `in_2779`)
   else if (id === "constraints") dispatch({ type: "runAction", id: "constraints" });
   else if (id === "export") void exportDialogFlow();
   else if (id === "import" || id === "projects") menu.again([], openRows()); // (Open: New project, Browse files and Recents, `in_2751`)
@@ -348,7 +349,6 @@ function menuPick(id: string): void {
   else if (id === "backupall") void exportDialogFlow("backup"); // (the Back up all projects key: the Save window, at its format for it, `in_2748`)
   else if (id === "drawings") { if (dctx.open) drawingLeave(); else void drawingEnter(); } // (the row is Drawings in the model and 3D modeling in a drawing: a context each, `dec_drawings`)
   else if (id === "projectnew") projectNew();
-  else if (id === "projectrename") void projectRename();
   else if (id.startsWith("projectdel:")) void projectDelete(id.slice(11)).then(() => projectsList());
   else if (id.startsWith("project:")) void projectOpen(id.slice(8));
   else if (id === "fabricate") { menu.again([], fabricateList()); } // (a list of its own, in the same place: Fabricate, `in_1083`)
@@ -380,7 +380,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "projectrename", "parameters", "settingspage", "learn", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
+const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -1469,10 +1469,6 @@ window.addEventListener("drop", (e) => {
 const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase());
 /** Import (`dec_import`, `dec_import_mesh`, `dec_import_export_menu`): choose a file, say how it is to come in (units, scale, where), and it is added as one step to undo. */
 /** ⋯ then Open… (it was Projects… before `in_2728`): the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). Above them a new project, a name for the one open and the way to delete one (`in_2689`, `print-projects-cannot-be-named`); `mode` "delete": the same list, a choice deletes it after a question. */
-/** The list under Settings: the project's name and the deleting of another need to know what is kept. */
-async function settingsList() {
-  menu.again([], settingsRows({ clearAnswers: !!resultStore, name: projects.name }));
-}
 async function projectsList() {
   const list = await projects.list();
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
@@ -1484,12 +1480,6 @@ function projectNew() {
   adopt(createSession(engine), { name: projects.freshName() });
   fitUntil = 0; // (nothing to frame: the first thing drawn does not pull the camera to itself)
   say("a new project: the one before is kept, ⋯ then Open opens it again");
-}
-/** The project open now gets a name of the person's own: the list, the tab and the file name an export proposes carry it. */
-async function projectRename() {
-  const got = await dialog.open(() => ({ title: "Rename project", ok: "Rename", fields: [{ id: "name", label: "Name", type: "text" as const, value: projects.unnamed ? "" : projects.name, note: "shown in ⋯ then Open and on the tab, and proposed as the file name of an export" }] }), {});
-  if (!got) return;
-  projectRenameTo(String(got.name ?? ""));
 }
 /** The name is kept (from the dialog, or the History list's corner, `in_2752`). */
 function projectRenameTo(typed: string) {

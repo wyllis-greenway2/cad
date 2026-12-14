@@ -4,7 +4,7 @@ import { inContext, otherContext } from "./context.ts";
 // The rows of the ⋯ list, always all there and dimmed when one cannot be used (`in_661`): the lists, import, export, Fabricate, and the settings page (the view, the mouse and the keyboard are there, `dec_settings_page`).
 export interface AppRow { id: string; label: string; enabled: boolean; why: string | null; /** an icon other than the row's usual one (the Save row's warning) */ icon?: string; /** words at the row's end (how the work stands, on Save…) */ detail?: string; /** the icon and the words are a warning (yellow) */ warn?: boolean }
 /** The icon each row of the ⋯ lists has (`in_2759`; the app's own set, `ui/icons.ts`); rows with no entry have none. */
-const ROW_ICON: Record<string, string> = { import: "open", export: "save", fabricate: "scissors", learn: "help", settings: "settings", projectnew: "add", browse: "open", recents: "history", parameters: "constraint", settingspage: "settings", projectrename: "pencil", clearAnswers: "trash", laser: "scissors", laserLayers: "parts", laserTable: "rack", "hard:clearance": "hard" };
+const ROW_ICON: Record<string, string> = { import: "open", export: "save", fabricate: "scissors", learn: "help", settings: "settings", projectnew: "add", browse: "open", recents: "history", parameters: "constraint", settingspage: "settings", clearAnswers: "trash", laser: "scissors", laserLayers: "parts", laserTable: "rack", "hard:clearance": "hard" };
 export const rowIcon = (id: string): string | undefined => ROW_ICON[id];
 /** Where each row of the ⋯ list is for (`dec_contexts`): the rest are for both. */
 const ROW_WHERE: Record<string, Where> = { fabricate: "model", learn: "model" };
@@ -26,17 +26,16 @@ export const fabricateRows = (can: { laser?: boolean; laserLayers?: boolean; las
   { id: "hard:clearance", label: `Clearance ${lengthSetText(clearance)}`, enabled: true, why: null }, // (the gap of the whole model for parts that fit one another, stepped through a few small values on each press: Fabricate, `in_1097`)
 ];
 /**
- * The list under Settings in the ⋯ list (`in_2122`): the named numbers of the model and the settings page, the cache, and the project's name (`in_2751`). Deleting is the trash can on a row of Recents (`in_2752`). `name` is the open project's.
+ * The commands of the Settings page (`in_2779`: the Settings row opens the page at once, and Parameters and Cache are sections of it; there is no list under Settings now, and the project's name is the History list's). They have no row of
+ * the ⋯ list: they are here so each has a keyboard action.
  */
-export const settingsRows = (can: { /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean; name?: string } = {}): AppRow[] => [
+export const settingsRows = (can: { /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean } = {}): AppRow[] => [
   { id: "parameters", label: "Parameters", enabled: true, why: null },
   { id: "settingspage", label: "Settings page", enabled: true, why: null },
   { id: "clearAnswers", label: "Clear cache", enabled: !!can.clearAnswers, why: "no kept answers in this page" }, // (moved here from the ⋯ list, `in_2147`)
-  { id: "projectrename", label: `Rename this project${can.name ? ` (${can.name})` : ""}…`, enabled: true, why: null },
 ];
 /**
- * The list under Open… (`in_2751`): a new project, a file of the file system, and Recents, the projects kept here (a list of its own, where a choice opens that project). Nothing here deletes or renames:
- * those are in the list under Settings.
+ * The list under Open… (`in_2751`): a new project, a file of the file system, and Recents, the projects kept here (a list of its own, where a choice opens that project). Nothing here deletes or renames (deleting is the trash can on a row of Recents, renaming is in the History list).
  */
 export const openRows = (): AppRow[] => [
   { id: "projectnew", label: "New project", enabled: true, why: null },

@@ -63,6 +63,7 @@ return {
     if (was === stack.length - 1 && was >= 0) { stack[was]!.close = close; return; }
     if (was >= 0) stack.splice(was, 1);
     stack.push({ id, el, close });
+    el.dataset.slotWindow = id;
     stay(el);
     apply();
     growFrom(el, side); // (out of its icon, as the History list comes, `in_2000`)
@@ -72,7 +73,7 @@ return {
     const at = stack.findIndex((t) => t.id === id);
     if (at < 0) return;
     const [t] = stack.splice(at, 1);
-    if (t) t.el.style.visibility = "";
+    if (t) { t.el.style.visibility = ""; delete t.el.dataset.collapsed; } // (a window that is shut is whole when it is opened again)
     apply();
   },
   /** The window on top, or none. */
@@ -85,11 +86,46 @@ return {
 /** The window of the left (the History list's place), and the window of the right (the ⋯ list's place: Export stands there, `in_2252`): each its own stack, its icon the corner's cross. */
 export const slot = makeSlot("left");
 export const rightSlot = makeSlot("right");
-/** The header row of a window: the title where the History list has its buttons, clear of the icon in the corner. */
+const CHEVRON = `<svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="transition:transform .15s"><path d="M3.5 10.5L8 6l4.5 4.5"/></svg>`;
+let styled = false;
+const ensureStyle = (): void => {
+  if (styled || typeof document === "undefined") return;
+  styled = true;
+  const st = document.createElement("style");
+  // (a window that stands in a clear full-page veil, as a dialog does: the veil lets the page through while the window is folded)
+  // a folded window shows only what holds its fold button (its header row): the rest is hidden, not taken away, so what is typed and chosen in it is still there when it is opened again (`in_2779`)
+  st.textContent = `[data-slot-window][data-collapsed]{overflow:hidden!important;padding-bottom:4px!important;max-height:none!important}[data-slot-window][data-collapsed]>:not(:has([data-collapse-btn])){display:none!important}[data-slot-window][data-collapsed] [data-collapse-btn] svg{transform:rotate(180deg)}[data-slot-window]{pointer-events:auto}[data-veil]:has(>[data-slot-window][data-collapsed]){pointer-events:none}[data-collapse-btn]:hover{background:${C.rowHover}}`;
+  document.head.appendChild(st);
+};
+/** Fold a window to its header, or open it again, without closing it: what it is doing (an operation, a tool, what is typed) goes on, and the model can be seen whole (`in_2779`). */
+export function toggleCollapsed(win: HTMLElement): void {
+  if (win.dataset.collapsed) delete win.dataset.collapsed; else win.dataset.collapsed = "1";
+}
+/**
+ * The button that folds a window to its header and opens it again, for the header row of any window of the slot (`slotHeader` has it; a window with a header of its own puts this in it). It stands at the end of the row away from the corner's
+ * cross, and points up while the window is open and down while it is folded (the header's words, between the cross and the arrow, are the window's name).
+ */
+export function collapseToggle(side: "left" | "right" = "left"): HTMLButtonElement {
+  ensureStyle();
+  const b = document.createElement("button");
+  b.type = "button";
+  b.dataset.collapseBtn = "1";
+  b.title = "Fold this window away, without closing it";
+  b.setAttribute("aria-label", "Fold or open this window");
+  b.innerHTML = CHEVRON;
+  b.style.cssText = `flex:none;order:${side === "left" ? 9 : -1};display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0 ${side === "left" ? "2px 0 6px" : "6px 0 2px"};border:0;border-radius:${RADIUS.small};background:transparent;color:${C.textDim};cursor:pointer`;
+  b.addEventListener("pointerdown", (e) => e.stopPropagation());
+  b.addEventListener("click", (e) => { e.stopPropagation(); const w = b.closest<HTMLElement>("[data-slot-window]"); if (w) { toggleCollapsed(w); b.title = w.dataset.collapsed ? "Open this window again" : "Fold this window away, without closing it"; } });
+  return b;
+}
+/** The header row of a window: the title where the History list has its buttons, clear of the icon in the corner, and the fold button at the other end. */
 export function slotHeader(text: string, side: "left" | "right" = "left"): HTMLDivElement {
   const t = document.createElement("div");
-  t.textContent = text;
   t.dataset.slotTitle = "1";
   t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `4px 4px 0 ${ICON_AT.size + 2}px` : `4px ${ICON_AT.size + 2}px 0 4px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
+  const name = document.createElement("span");
+  name.textContent = text;
+  name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
+  t.append(name, collapseToggle(side));
   return t;
 }

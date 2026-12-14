@@ -21,7 +21,6 @@ export const ON_SHEET: Record<string, string> = {
   backupAll: "every project kept here saved as one file",
   drawings: "3D modeling: the way back to the model",
   projectNew: "a new project, as the row of the list under Open…",
-  projectRename: "a name for the project open, as the row of the list under Open…",
   settings: "the Settings page (the Keyboard list is a part of it)",
   clearCache: "the kept answers of the kernel are forgotten, as the row of the list under Settings",
   ring: "the sheet's ring, where the pointer is",

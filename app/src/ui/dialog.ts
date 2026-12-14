@@ -12,6 +12,7 @@ const valuesOf = (d: Dialog): Values => Object.fromEntries(d.fields.map((f) => [
 export function createDialog(host: HTMLElement, side: "left" | "right" = "left") {
   const veil = document.createElement("div");
   veil.style.cssText = `position:fixed;inset:0;display:none;background:transparent;z-index:${LAYER.dialog};font:${fontOf("page")}`; // (not dimmed: the panel stands on the left and the model stays in view, `in_933`)
+  veil.dataset.veil = "1";
   const card = panelShell(veil, "dialog", () => close(null), veil, side); // (the same panel as the gear box and the fastener tool, `in_933`)
   card.style.zIndex = LAYER.dialogCard;
   const armed = guardOpenClicks(veil); // (the press that opened the dialog must not click on it, `in_599`)
