@@ -10907,3 +10907,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (the AI had proposed: triage the kernel / mate unit failures by reading, and fix the first-visit card if the cause was small; the first-visit card and the Shift+digit views were investigated, the triage of the kernel and mate failures was not yet started)
 
+## in_2750 — 2026-12-14 — directive
+
+> yes, drop old file support,  and trace the rest, what is the face sketch problem?
+
+(answers the AI's question whether files saved before the current format may stop opening: yes, old files are no longer kept working; and asks to trace the remaining unit failures and to explain `facesketch`)
+

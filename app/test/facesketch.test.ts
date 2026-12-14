@@ -64,7 +64,7 @@ test("what is drawn on a face is carried by a move of that face's body, and by n
   assert.deepEqual(carrySketches(scene(s), [], [0, 7, 0], [0, 0, 0], 1, b.id), [], "the other body takes nothing");
 });
 
-test("a constraint from a sketch on a face to something that stays does not hold the body: the move is made, the constraint is let go and shown broken (`in_1969`)", () => {
+test("a constraint from a sketch on a face to something that stays holds the body like any constraint: the move is refused, the constraint is named, and deleting it lets the move go (`in_2207`, `in_2212`; it lapsed instead in `in_1969`)", () => {
   const two = blocks(true);
   const a = bodies(two).find((p) => p.bbox!.min[0] < 1)!;
   let { s, lines } = onTop(two, a);
@@ -74,24 +74,23 @@ test("a constraint from a sketch on a face to something that stays does not hold
   s = run(s, { type: "addRelation", relation: { id: "r_fix", kind: "fixed", parts: [stays] } } as never);
   s = run(s, { type: "addRelation", relation: { id: "r_tie", kind: "sameHeight", parts: [tied, stays] } } as never);
   assert.equal(s.message ?? null, null);
-  const before = at(s, tied);
   const mv = startOp(scene(s), [a.ref], "move");
   if (!mv.ok) return assert.fail("no move");
-  const out = runOp(s, { ...mv.op, axis: 1, value: 7 })!;
-  assert.ok(out, "the move is made");
-  assert.match(out.session.message ?? "", /no longer holds and is shown broken/);
-  assert.notEqual(out.session.history, s.history, "a step, not a refusal");
+  const op = { ...mv.op, axis: 1 as const, value: 7 };
+  const out = runOp(s, op)!;
+  assert.ok(out, "the move is answered");
+  assert.match(out.session.message ?? "", /the body cannot move: .*r_tie.* ties the sketch on its face to something that stays; delete it to go on/);
+  assert.equal(out.session.history, s.history, "a refusal, not a step");
+  assert.deepEqual(out.session.conflict?.victims, ["r_tie"], "the constraint is named");
   const box = bodies(out.session).find((p) => p.bbox!.min[0] < 1)!.bbox!;
-  assert.ok(Math.abs(box.min[1] - 7) < 1e-6 && Math.abs(box.max[1] - 17) < 1e-6, "the body went whole");
-  const now = at(out.session, tied);
-  assert.ok(Math.abs(now[0] - before[0]) < 1e-6 && Math.abs(now[1] - before[1] - 7) < 1e-6 && Math.abs(now[2] - before[2]) < 1e-6, "the sketch went with its face, not pulled back");
-  const rel = scene(out.session).relations.find((r) => r.id === "r_tie")!;
-  assert.ok(rel, "the constraint is kept");
-  assert.equal(rel.lapsed, true);
-  assert.equal(rel.locked, false, "and nothing enforces it");
-  const bubble = annotationsFor(scene(out.session), [tied], null, true).find((x) => x.relationId === "r_tie");
-  assert.equal(bubble?.broken, true, "its bubble is shown broken");
-  assert.ok(scene(out.session).relations.find((r) => r.id === "r_fix")!.lapsed !== true, "a constraint that is not between the sketch and what stays is left alone");
+  assert.ok(Math.abs(box.min[1]) < 1e-6, "the body did not move");
+  // deleting the constraint lets the move go, and the other constraint is left alone
+  const freed = run(s, { type: "removeRelation", id: "r_tie" });
+  const again = runOp(freed, op)!;
+  assert.equal(again.session.message ?? null, null, "after the delete the move is made");
+  const box2 = bodies(again.session).find((p) => p.bbox!.min[0] < 1)!.bbox!;
+  assert.ok(Math.abs(box2.min[1] - 7) < 1e-6 && Math.abs(box2.max[1] - 17) < 1e-6, "the body went whole");
+  assert.ok(scene(again.session).relations.find((r) => r.id === "r_fix"), "the fixed constraint stays");
 });
 
 // ---------- stage 6 ----------
