@@ -10943,3 +10943,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Diagnose tools
 
 (answers "Diagnose the three `tools` failures next?": `tools` 13, 25, 48.)
+
+## in_2756 — 2026-12-14 — directive
+
+> can you fix all of these problems where you dont think it needs my call, I will take your recommendation, on things you think need my call we can handle after
+
+(answers the list of 12 open items: authorises fixing those the AI judges need no owner decision, tests and code alike, including the areas the brief reserved; the ones that need a decision (`regionround` 10, `sectionorb`, `zz_stab`, and any fix that would change designed behaviour) are left for later.)
