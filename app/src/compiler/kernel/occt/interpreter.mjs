@@ -3582,6 +3582,22 @@ const faceFit = (ref) => (solid) => {
   return best;
 };
 
+/**
+ * For a step that says which body it is on (`op.ofBody`, `in_2743`) and names no flat face to pull: whether a solid has what the step names (for `lumpAt`'s `same`: 0 when it has, null when not), or null when
+ * that cannot be asked here (a round wall, a hollow with no face open: the bodies are then told by how near the middles of their boxes are). The lines of a round or a chamfer: every one of them, exactly where
+ * the step has it (`edgeMatches`; by its lasting name where the model keeps names). A hollow: its first face.
+ */
+function sameOfStep(op, ctx) {
+  try {
+    if (op.type === "edgeMod") {
+      const refs = namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref ?? []));
+      return refs.length ? (solid) => { const edges = edgesOf(solid); return refs.every((r) => edges.some((e) => edgeMatches(e, r))) ? 0 : null; } : null;
+    }
+    if (op.type === "shell") { const ref = op.refs?.[0] ?? op.keep?.[0]; return ref?.point && (ref.n || ref.axis !== undefined) ? faceFit(ref) : null; }
+  } catch { /* (the step says why itself, as before) */ }
+  return null;
+}
+
 /** A step that asks whether its cut comes out of the far side, as the same step is written when it does not ask (`dec_feature_through_cut`): the ways that are kept stay, the ways to be judged go, and with them the marks of the figures of the other way when nothing is left to tell. The order of what it says is kept, so it reads the same. */
 function unasked(op) {
   const kept = typeof op.through === "object" ? { ...(op.through.fwd === 1 ? { fwd: 1 } : {}), ...(op.through.back === 1 ? { back: 1 } : {}) } : null;
@@ -3595,15 +3611,29 @@ function run(op, ctx, results) {
     // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor
     // of a hole in the cube standing on it, without a word, `in_2689`, `print-pushpull-hits-other-body`)
     const face = faceOfStep(op, ctx);
-    const here = face ? lumpAt(from.shape, probes[0], faceFit(face)) : lumpAt(from.shape, probes[0]);
+    // (the body the step says its face is on, `op.ofBody`, `in_2743`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
+    // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
+    const own = op.ofBody ? lumpOf(from.shape, from.markers, op.ofBody)?.index ?? -1 : -1;
+    const same = own >= 0 && !face ? sameOfStep(op, ctx) : null;
+    const here = lumpAt(from.shape, probes[0], face ? faceFit(face) : undefined, own, same);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
-    if (here && (face || probes.every((p) => lumpAt(from.shape, p)?.lump.hashCode === here.lump.hashCode))) {
+    if (here && (face || probes.every((p) => lumpAt(from.shape, p, undefined, own, same)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
+      const rest = here.rest.map((l) => l.clone());
+      // (the step says its body and that body is the one worked on, `in_2743`: the other bodies are said to be the very solids they are, `pins`, as a boolean says of a body it keeps, `in_2705`. Their points do
+      // not always say: of two bodies in the same place both points are in both, and where a pull made the body so much lower that its old middle is outside it, that point is in the other body, which
+      // took its name. A step that does not say its body, every one saved before, names the bodies by their points as it did, that fault included.)
+      const lumps = lumpsOf(from.shape);
+      const pins = own >= 0 && here.index === own ? from.markers.flatMap((m) => {
+        if (!Number.isInteger(m.lump) || m.lump === own || !lumps[m.lump] || solidKey(lumps[m.lump]) !== m.key) return [];
+        return [{ id: m.id, key: solidKey(rest[m.lump - (m.lump > own ? 1 : 0)]) }];
+      }) : [];
+      const said = pins.length ? { pins } : {};
       // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`. `gone` is the name of the body that went, so that its marker is not handed on: with it, the one body left took the name of
       // the body cut away, and of several the first whose box held its old middle did; and the step says that a body went)
-      if (value.kind === "empty" && here.rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return { kind: "solid", shape: makeCompound(here.rest.map((l) => l.clone())), ...(gone ? { gone } : {}), ...(value.through !== undefined ? { through: value.through } : {}), ...(value.walls ? { walls: value.walls } : {}), note: "this cut one body away whole; the other bodies stay" }; }
-      return value.kind === "solid" ? { ...value, shape: makeCompound([...here.rest.map((l) => l.clone()), ...lumpsOf(value.shape)]) } : value;
+      if (value.kind === "empty" && rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return { kind: "solid", shape: makeCompound(rest), ...(gone ? { gone } : {}), ...said, ...(value.through !== undefined ? { through: value.through } : {}), ...(value.walls ? { walls: value.walls } : {}), note: "this cut one body away whole; the other bodies stay" }; }
+      return value.kind === "solid" ? { ...value, ...said, shape: makeCompound([...rest, ...lumpsOf(value.shape)]) } : value;
     }
   }
   return OPS[op.type](op, ctx);

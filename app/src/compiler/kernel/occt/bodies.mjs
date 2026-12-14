@@ -156,18 +156,32 @@ function tracked(prev, shape, opId, pins) {
  * `fits` (for a step that names a face): when the boxes of several bodies hold the point, the body is told by the face, not by the nearest box middle. `fits(solid)` says how well a solid has what the step names (a
  * number, the smaller the better; null: it has not). A point on the top of a low plate under a cube standing on it is in both boxes and nearer the cube's middle, and the pull of the plate's top was done to the
  * cube (`in_2689`, `print-pushpull-hits-other-body`; `in_270`: a face pull changes its own body alone). None fits, or the point is in one box only: as before.
+ *
+ * `own` (`in_2743`; the place in `lumpsOf(shape)` of the body the step says its face is on, -1 when it says none): two bodies in the same place have the same face in the same place, and of such equals the first
+ * in the list was taken, whichever body the face was picked on. The step's own body is taken in place of the solid found as above when its box holds the point and it answers no worse (to within `BOX_SLACK`):
+ * by the fit where the face was asked and found; else by `same` where the step can say whether a solid has what it names (`same(solid)`: a number as `fits`, null when it has not; the lines of a round, the first
+ * face of a hollow), a solid that has it being no worse than one that has not; else by how near the middle of its box is. It never takes the step's body over a solid that answers better: a face nearer the point, a nearer box
+ * where nothing else can be asked. A step that says no body is exactly as before.
  */
-export function lumpAt(shape, at, fits) {
+export function lumpAt(shape, at, fits, own = -1, same = null) {
   const lumps = lumpsOf(shape);
   if (lumps.length < 2) return null;
   const boxes = lumps.map(box);
   let i = boxHolding(boxes, at);
+  let fitted = false;
   if (i >= 0 && fits && boxes.filter((b) => inside(b, at)).length > 1) {
     let best = null;
     boxes.forEach((b, k) => { if (!inside(b, at)) return; const v = fits(lumps[k]); if (v !== null && (best === null || v < best.v)) best = { k, v }; });
-    if (best) i = best.k;
+    if (best) { i = best.k; fitted = true; }
   }
-  return i < 0 ? null : { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) }; // (`index`: its place in `lumpsOf(shape)`, as a marker's `lump` has it)
+  if (i < 0) return null;
+  if (own >= 0 && own !== i && lumps[own] && inside(boxes[own], at)) {
+    const ask = fitted ? fits : same;
+    const score = (k) => (ask ? ask(lumps[k]) : gap(centre(boxes[k]), at));
+    const [mine, found] = [score(own), score(i)];
+    if (mine !== null && (found === null || mine <= found + BOX_SLACK)) i = own;
+  }
+  return { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) }; // (`index`: its place in `lumpsOf(shape)`, as a marker's `lump` has it)
 }
 /**
  * The place in `lumps` of the solid a marker was given when the bodies of this shape were told apart (`trackBodies`: `lump`, and `key`, the very solid), or -1 when the marker does not say or this is not that shape

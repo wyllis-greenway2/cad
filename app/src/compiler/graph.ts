@@ -439,9 +439,9 @@ export function buildGraph(scene: Scene): GraphResult {
         const p = st.params;
         const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz] = f.split(",").map(Number); return { n: [nx, ny, nz], d: fd, point: [px, py, pz] }; });
         const mode = String(p.mode ?? "open");
-        if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}) });
+        if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}), ...ofBody(st) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
-        else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }) });
+        else ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), ...(mode === "keep" ? { keep: refs } : { refs }), ...ofBody(st) });
         hollowT = Number(p.thickness ?? 0);
         // A hollow marked `early` is made before the rounds and chamfers just before it, which are made again on the hollowed body, each with a twin on the edge it becomes inside, so the wall keeps its thickness the way a
         // shell's does (`dec_hollow_remakes_rounds`). The way it is done for a pull (`early`, above): the hollow goes in front of the run of `edgeMod` ops that ends the list and takes what the first of them was made on.
@@ -499,19 +499,19 @@ export function buildGraph(scene: Scene): GraphResult {
         };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
-          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)] });
+          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
           early();
           break;
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: Number(p.depth ?? 0) });
+          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
           early();
           break;
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }
@@ -547,7 +547,7 @@ export function buildGraph(scene: Scene): GraphResult {
         const continues: boolean = !two && !!chain && last?.type === "edgeMod" && last.id === prev && chain.mode === mode && end === undefined && !(last as { end?: number }).end;
         const here = { ref: refs, value };
         chain = continues ? { ...chain!, mods: [...chain!.mods, here] } : { base: prev, mode, mods: [here] };
-        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!] } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}) });
+        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!] } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}), ...ofBody(st) });
         prev = xid;
         break;
       }
@@ -707,6 +707,12 @@ export function buildGraph(scene: Scene): GraphResult {
   flush();
   return { graph: { params: {}, ops, names: true }, errors };
 }
+
+/**
+ * The body a step says its face (its round wall, its lines, its hollow) is on, for the kernel (`ofBody`; the step's `fbody`, written when the step is made, `in_2743`): of two bodies in the same place, which have
+ * the same face in the same place, the kernel takes the one named. A step that does not say (every file saved before) is as it was.
+ */
+const ofBody = (st: { params: Record<string, string | number> }): { ofBody?: string } => (st.params.fbody ? { ofBody: String(st.params.fbody) } : {});
 
 /** The sizes along the edge of a fillet or chamfer that changes along it (`in_406`, `in_410`): [place from 0 at the start to 1 at the other end, size] at the start, at a quarter, the middle and three quarters when they are given, and at the end. */
 function stationsOf(value: number, end: number, p: Record<string, string | number>): [number, number][] {

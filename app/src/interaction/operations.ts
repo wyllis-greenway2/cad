@@ -928,6 +928,15 @@ export function typeOp(op: Op, key: string): Op {
 /** The step that does it (one command, one undo). Null while there is no number yet. */
 /** The face a push / pull works on, as numbers kept in the step: the body is changed by later steps (another push, a turn) so its named faces move, but this step always meant the face as it was. */
 /** The lasting name of a flat face of the body, kept in a push or pull so it finds the face again after an earlier step is changed or another is put before it (`dec_stable_reference_mechanism`). */
+/**
+ * The body the picked parts (a face, lines, the faces of a hollow, or the body itself) are all of, for the step to say (`fbody`, `in_2743`): of two bodies in the same place, which have the same face in the same
+ * place, the kernel then takes the one that was picked (`compiler/graph.ts`: `ofBody`). None with one body, or when the parts are of several bodies or of none: the step is then as it always was.
+ */
+const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<string, string> => {
+  const ids = new Set(refs.map((r) => (r ? bodyIdOf(scene, objectOf(scene, r)) : undefined)));
+  const id = ids.size === 1 ? [...ids][0] : undefined;
+  return id ? { fbody: id } : {};
+};
 const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved ? { fname: p.stable } : {}; };
 /** The edit of a step's depth, or none when a step made after it has built on it (`builtOn`): then the pull is a step of its own at the end. Any other edit is given back as it is. */
 function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
@@ -1179,7 +1188,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
     const early = tail.some((x) => x.type === "edgeMod");
-    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op), ...(early ? { early: 1 } : {}) } } } : null; // (a wall inward is positive, outward negative)
+    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op), ...(early ? { early: 1 } : {}), ...bodyOfParts(scene, op.parts) } } } : null; // (a wall inward is positive, outward negative)
   }
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
@@ -1211,12 +1220,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   }
   if (op.kind === "pushpull" && op.faces && op.faces.length > 1) {
     if (v === 0) return null;
-    return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), extend: 1 } } })) };
+    return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), ...bodyOfParts(scene, [op.parts[k]]), extend: 1 } } })) };
   }
   if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode);
   if (op.kind === "pushpull") {
     if (v === 0) return null;
-    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), extend: 1 };
+    const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts), extend: 1 };
     // A round or a chamfer belongs to its edge and follows it (`dec_rounds_belong_to_edges`, stage 1, `in_2041`, `in_2049`): a face pulled when the steps just before are rounds and chamfers is made before them
     // (`early`, read by `compiler/graph.ts`), and they are made again on the body as pulled, each finding its edge by its lasting name. The face must be one the body before the rounds has by name (a flat face
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.
@@ -1242,14 +1251,14 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const face = chosenFace(scene, op);
     if (!face) return null;
     const second = typedLength(op.endTyped ?? "");
-    return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts) } } };
+    return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts), ...bodyOfParts(scene, op.parts) } } };
   }
   if (op.kind === "edge" && Math.abs(v) >= MIN_ROUND_MM) {
     // the step before it is the same round on the same edges (a drag that was let go twice, `model_88`: two fillets of 0.0013741922999084353): the edge is already rounded, a second one is not made
     const prev = scene.steps[scene.steps.length - 1];
     if (prev?.type === "edgeMod" && !op.roundStep && JSON.stringify(prev.parts) === JSON.stringify(op.parts) && prev.params.mode === (v > 0 ? "fillet" : "chamfer") && Number(prev.params.value) === Math.abs(v) && prev.params.end === undefined && !op.twoDist && (Number(prev.params.even ?? 1) !== 0) === (op.evenWall !== false)) return null;
   }
-  if (op.kind === "edge") return Math.abs(v) < MIN_ROUND_MM ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.evenWall === false ? { even: 0 } : {}) /* (the "Even wall" switch off: no twin inside a hollow, `graph.ts`) */, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts) } } };
+  if (op.kind === "edge") return Math.abs(v) < MIN_ROUND_MM ? null : { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.evenWall === false ? { even: 0 } : {}) /* (the "Even wall" switch off: no twin inside a hollow, `graph.ts`) */, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}), ...stableEdges(scene, op.parts), ...bodyOfParts(scene, op.parts) } } };
   if (op.kind === "scale" && op.target === "shape" && !op.axes) return v <= 0 ? null : scaleShapeCommand(scene, op, v);
   if (op.kind === "scale" && op.axes) {
     // factors along the axes alone (`dec_scale_axes`): the recipe is stretched, about the middle of the body
