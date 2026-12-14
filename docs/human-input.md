@@ -10864,3 +10864,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > What is going on here? If I extrude this face through the body, it previews a cut through intially before drag end which is correct, then after strike through and drag stop it deletes the entire body and turns into a positive extrusion only, then on operation apply it deletes the entire operation negative or positive and simply leave behind the original model
 
 (with three screenshots and the file `model.cad_65.json`: a cylinder joined to a block with a rounded edge, a small circle drawn on the block's end face and pulled back through the body by its arrow. First picture: the circle selected with its arrow. Second: after the drag stops, the body is gone and a long rod stands where the cut should be, the number reads -81.2. Third: after apply, the model as it was, with no hole)
+
+## in_2743 — 2026-12-14 — directive
+
+> okay so lets fix the 3 of the four that you need to fix before we hand over to sonnet, how do we fix them?
+
+(after the AI listed four findings of the testing that were found and not fixed, and said only Add part was a fit for the cheaper model: the wrong step named for a face lying in the plane where a cut ends, steps that name a face on two bodies with the same face in the same place, and the planetary-gear test that reports an overlap of 0.106 mm3 against its limit of 0.1)
