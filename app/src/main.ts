@@ -68,7 +68,7 @@ import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, 
 import { frameOf } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
-import { appRows, fabricateRows, openRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
+import { appRows, rowIcon, fabricateRows, openRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
 import { keyAction } from "./interaction/keymap.ts";
 import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
@@ -358,7 +358,7 @@ function menuPick(id: string): void {
   else if (id === "groups" || id === "parameters") dispatch({ type: "panel", name: id });
   else dispatch({ type: "runAction", id });
 }
-const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }));
+const menu = createMenu(document.body, menuPick, (why) => dispatch({ type: "runAction", id: `say:${why}` }), rowIcon);
 
 /** The ring's items as rows of the ⋯ list: each category's items under it, one group each. */
 
@@ -479,12 +479,26 @@ async function runBackup(all = false): Promise<number> {
   return files.length;
 }
 /** Looked at when edits or the connection change: say what is needed, and with the person's leave do it. */
+let saveDue = false, fileSavedSteps: number | null = null, fileSavedAt = 0;
+const FILE_EVERY = 25;
+/** What the Save row says about how the work stands (`in_2759`): saved, or that this browser cannot keep it (the icon is a yellow "!"). */
+function saveRow(): { text: string; warn: boolean } | undefined {
+  const k = projects.status().kind;
+  if (k === "unsaved" && state.session.history.commands.length) { const t = fileSavedAt ? new Date(fileSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; return { text: t ? `Autosave offline · file saved ${t}` : "Autosave offline", warn: true }; }
+  const w = saveWords(projects.status());
+  return w ? { text: k === "saved" ? "Saved" : w.split(":")[0]!, warn: false } : undefined;
+}
 async function checkBackup(): Promise<void> {
   const offline = (typeof navigator !== "undefined" && navigator.onLine === false) || projects.status().kind === "waiting";
   const due = offline ? await backupDue() : [];
   const was = backupNote;
-  if (projects.status().kind === "unsaved" && state.session.history.commands.length) { // (the browser would not keep the work: a file now, whatever the connection, `in_2730`)
-    backupNote = { kind: "status", text: "This browser could not keep your work (its storage is full, off or private). Save a file now so it is not lost", action: { label: "Save file", title: "Download this project as a file", run: () => { webFiles.save(`${projectFileName() || "project"}.cad.json`, projectText()); say("saved as a file"); } } };
+  const steps = state.session.history.commands.length, offlineSave = projects.status().kind === "unsaved" && steps > 0;
+  // the strip and the yellow mark come when no file holds the work: the first time, then again only after FILE_EVERY more steps since the last file (`in_2759`, the AI's choice: a prompt after every first edit would be a nag); the Save row says so all the while
+  const dueNow = offlineSave && (fileSavedSteps === null || steps - fileSavedSteps >= FILE_EVERY);
+  saveDue = dueNow;
+  if (offlineSave && !dueNow) { backupNote = null; if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true; return; }
+  if (offlineSave) { // (the browser would not keep the work: a file now, whatever the connection, `in_2730`)
+    backupNote = { kind: "status", text: "This browser could not keep your work (its storage is full, off or private). Save a file now so it is not lost", action: { label: "Save file", title: "Download this project as a file", run: () => { webFiles.save(`${projectFileName() || "project"}.cad.json`, projectText()); fileSavedSteps = state.session.history.commands.length; fileSavedAt = Date.now(); say("saved as a file; the next reminder comes after more changes"); void checkBackup(); } } };
     if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
     return;
   }
@@ -515,11 +529,10 @@ projects.onChange(() => { void checkBackup(); void storageCheck(); });
 addEventListener("online", () => void checkBackup());
 addEventListener("offline", () => void checkBackup());
 setInterval(() => void checkBackup(), 30000);
-const saveSign = document.createElement("div"); saveSign.className = "savesign"; // (one small word of where the work stands: saved, saving, waiting for the connection)
-saveSign.style.cssText = `position:absolute;right:16px;top:6px;font:${fontOf("small")};color:${C.textStamp};opacity:.75;pointer-events:none;white-space:nowrap;user-select:none;-webkit-user-select:none`; // (in the full width bar at the bottom, where the words are, at its right end, `in_2664`)
-document.getElementById("bottombar")!.appendChild(saveSign);
+// closing the tab with changes that neither this browser nor a file holds: the browser asks first (`in_2759`)
+addEventListener("beforeunload", (e) => { const n = state.session.history.commands.length; if (projects.status().kind === "unsaved" && n > 0 && (fileSavedSteps === null || n > fileSavedSteps)) { e.preventDefault(); e.returnValue = ""; } });
 const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
-projects.onChange(() => { saveSign.textContent = saveWords(projects.status()); const t = projects.unnamed ? "CAD" : `${projects.name} · CAD`; if (document.title !== t) document.title = t; }); // (the tab says which project it holds once it has a name of its own, `in_2689`, `print-projects-cannot-be-named`)
+projects.onChange(() => { const t = projects.unnamed ? "CAD" : `${projects.name} · CAD`; if (document.title !== t) document.title = t; }); // (the tab says which project it holds once it has a name of its own, `in_2689`, `print-projects-cannot-be-named`)
 /** The project's name as a file's (`f360-export-names`): none while it is only "Project" and a time, or the word a restore or an open gave it. */
 const projectFileName = (): string => (projects.unnamed || projects.name === "Restored session" || projects.name === "Opened project" ? "" : projects.name);
 const sections = createWarmer(); // (a wheel's sections are worked out in a thread of their own, `in_899`)
@@ -684,6 +697,7 @@ const dnote = (t: string | null) => { dctx.error = t; };
 /** Put the picture and the panel as they are now. */
 function drawingRender(): void {
   if (!dctx.open) return;
+  drawingStage.panel(dctx.panel);
   const all = drawingsOf(dscene());
   if (!all.some((x) => x.id === dctx.id)) dctx.id = all[0]?.id ?? null;
   const d = dnow();
@@ -767,12 +781,13 @@ async function drawingEnter(id?: string | null): Promise<void> {
     if (state.panel) dispatch({ type: "panel", name: state.panel }); // (the model's History list closed: the drawing has its own window)
     ring.hide();
     dctx.open = true;
-    dctx.panel = true;
+    dctx.panel = false; // (a sheet opens with the window put away and the sheet centred; the corner icon or the ring brings the window, `in_2759`)
     dctx.selected = null; dctx.dim = null; dctx.tool = "dimension"; dctx.draft = null; dctx.hover = null; dnote(null); // (a click on a line dimensions it: the tool is on from the start, `in_2718`)
     learn.suspend(true); // (the lessons are about the model: not about a sheet)
   }
   if (id) dctx.id = id;
   drawingRefresh();
+  { const d0 = dnow(); if (d0) drawingStage.fit(sheetSize(d0)); } // (entered: the whole sheet, centred in the whole window)
   await drawingDefault();
 }
 /**
@@ -1743,7 +1758,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open })); }
+    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow() })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)
@@ -2178,6 +2193,7 @@ function frame(now: number) {
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     controls.menuOpen(menu.open || !!rightSlot.top);
+    controls.menuWarn(saveDue);
     controls.listLook(dctx.open ? "insertfile" : "history", dctx.open ? "Pages: the drawings, a new page, and the open sheet's settings" : "History: the steps, the bodies and the sketches"); // (on a sheet the corner icon is a page with a plus: the window is about pages, `in_2748`)
     controls.listOpen(slot.top ? "history" : null);
     controls.facing(f.facing);

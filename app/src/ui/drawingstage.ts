@@ -71,10 +71,11 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
    * The guard rails: the view cannot zoom out past the whole sheet, nor in past `MAX_ZOOM` times that, and cannot be moved off the sheet: zoomed out, the sheet stays whole in the window (it may be moved about under
    * the panel but not out of the window); zoomed in, the window stays on the sheet and its margin, and may go as far under the panel as the panel covers. There is no empty room to move to: the sheet is all there is.
    */
+  let panelOn = false; // (the window of the drawings stands on the left: the sheet is fitted and kept in the room it leaves; closed, the whole window is the sheet's)
   const clamp = (): void => {
     if (!box || !sheetW || !fitS) return;
     const vw = Math.max(1, root.clientWidth), vh = Math.max(1, root.clientHeight);
-    const left = vw > 760 ? 350 : 0;
+    const left = vw > 760 && panelOn ? 350 : 0;
     const s = Math.min(Math.max(vw / box.w, fitS * MIN_ZOOM), fitS * MAX_ZOOM);
     const [w, h] = [vw / s, vh / s];
     const m = Math.max(sheetW, sheetH) * 0.15; // (the room to move past the sheet's edge, `in_2744`)
@@ -88,7 +89,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   /** The whole sheet in the window, in the part the panel on the left leaves free. */
   const fit = (w: number, hh: number): void => {
     const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
-    const left = vw > 760 ? 350 : 0; // (the panel stands there: the slot's width and its margin)
+    const left = vw > 760 && panelOn ? 350 : 0; // (the panel stands there: the slot's width and its margin)
     const pad = Math.max(w, hh) * 0.03;
     const s = Math.min((vw - left) / (w + 2 * pad), vh / (hh + 2 * pad)); // (screen pixels to a millimetre of the sheet)
     [sheetW, fitS] = [w, s];
@@ -299,6 +300,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
+    /** The window of the drawings is shown or put away: the room the sheet is fitted in changes (the sheet is fitted again when it is put away or brought back and the view has not been moved). */
+    panel(on: boolean): void { panelOn = on; },
     hide(): void { capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll(":scope > svg").forEach((n) => n.remove()); svg = null; drag = null; },
   };
 }

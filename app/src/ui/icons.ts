@@ -167,6 +167,12 @@ Object.assign(ICONS, {
   fingerdrag: svg('<path d="M6.4 8.6V3.3a1.1 1.1 0 012.2 0v4.1"/><path d="M8.6 7.4V6.6a1.1 1.1 0 012.2 0v1.2"/><path d="M10.8 7.8a1.1 1.1 0 012.2 0v2.4a4 4 0 01-4 4H8a3.2 3.2 0 01-2.6-1.3L3.2 9.9a1.1 1.1 0 011.8-1.2l1.4 1.5"/><path d="M1.6 3.3l1.3-1.2M1.6 3.3l1.3 1.2M1.6 3.3h3.2M14.4 3.3l-1.3-1.2M14.4 3.3l-1.3 1.2M14.4 3.3h-3.2"/>'),
   check: svg('<path d="M3 8.5l3.2 3.2L13 4.5"/>'),
   // paint (`in_2748`): a paint roller, for a sheet's look (its text, lines, paper and title block)
+  // the ⋯ list's own rows (`in_2759`)
+  save: svg('<path d="M3 2.5h8.2l2.3 2.3V13a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z"/><path d="M5 2.5v3.3h5V2.5"/><path d="M5 13.5V9.5h6v4"/>'),
+  open: svg('<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>'),
+  settings: svg('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="10.5" cy="4.5" r="1.4" fill="currentColor"/><circle cx="5.5" cy="8" r="1.4" fill="currentColor"/><circle cx="9" cy="11.5" r="1.4" fill="currentColor"/>'),
+  help: svg('<circle cx="8" cy="8" r="6"/><path d="M6.2 6.4a1.9 1.9 0 1 1 2.8 1.6c-.7.4-1 .8-1 1.5"/><circle cx="8" cy="11.7" r=".7" fill="currentColor"/>'),
+  warn: svg('<path d="M8 2.5v7.2"/><circle cx="8" cy="12.7" r="1.1" fill="currentColor"/>'),
   paint: svg('<rect x="2.5" y="2.2" width="9.5" height="3.8" rx="1"/><path d="M12 4.1h1.7v3.5H8.6v2"/><rect x="7.2" y="9.6" width="2.8" height="4.4" rx=".8"/>'),
   forward: svg('<path d="M3 8h9.5M8.5 3.8L12.7 8l-4.2 4.2"/>'),
   back: svg('<path d="M13 8H3.5M7.5 3.8L3.3 8l4.2 4.2"/>'),

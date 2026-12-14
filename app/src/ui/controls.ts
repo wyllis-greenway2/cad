@@ -85,6 +85,16 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.paper }, { boxShadow: `0 0 0 6px ${V.tealGlow35}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); }, // (twice, slowly, `in_2003`)
     /** The ⋯ button flashes the way the History icon does: the notice beside it is about it (learning paused, restart there). */
     flashMenu() { (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.paper }, { boxShadow: `0 0 0 6px ${V.tealGlow35}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); },
+    /** A yellow "!" on the ⋯ button while the work is not being kept and a file is due (`in_2759`); when it first comes the button flashes yellow. */
+    menuWarn(on: boolean) {
+      let m = menu.querySelector<HTMLElement>("[data-warn]");
+      if (!on) { m?.remove(); return; }
+      if (m) return;
+      m = document.createElement("span"); m.dataset.warn = "1"; m.innerHTML = iconSvg("warn");
+      m.style.cssText = `position:absolute;right:-5px;top:-5px;width:18px;height:18px;box-sizing:border-box;border-radius:${halfOf(18)};background:${C.amber};color:${C.ink};display:flex;align-items:center;justify-content:center;pointer-events:none`;
+      menu.appendChild(m);
+      (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${C.amber}00`, background: C.paper }, { boxShadow: `0 0 0 6px ${C.amber}aa`, background: C.amberFill }, { boxShadow: `0 0 0 12px ${C.amber}00`, background: C.paper }], { duration: 1300, iterations: 3, easing: "ease-in-out" });
+    },
     menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; turn(menu, on, "more", "Settings and options"); } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {

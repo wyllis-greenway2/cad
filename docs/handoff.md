@@ -8425,3 +8425,13 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 ## Handoff 2277
 
 `in_2758`. **Nothing was run but `check_docs`; no code changed.** Zorin/Ubuntu; the freeze ends when the app tab closes and comes back after a while. The autosave, backup check and frame loop were read again for anything periodic or growing and nothing was found; the roadmap pin says what to look at on the person's machine.
+
+## Handoff 2278
+
+`in_2759`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no page check.**
+- **A sheet opens with the window put away and the sheet centred in the whole window** (`drawingEnter`, `drawingStage.panel`): the stage fits the sheet in the room the window leaves, and the window is closed by default now; the corner icon and the ring's Pages/Sheet bubbles bring it.
+- **Icons on the ⋯ rows** (`Row.icon`, `ui/menu.ts`; the table is `ROW_ICON`/`rowIcon`, `appmenu.ts`): a list with any icon gets the space on every row. New icons in `ui/icons.ts`, for rows that had none in the set: `save`, `open`, `settings`, `help`, `warn`. Rows with no entry (Back, Build, the project list) have none.
+- **Saved status is on the Save… row** (`appRows` `can.save`, `saveRow()` in `main.ts`): "Saved" and so on at its end; when this browser cannot keep the work the icon is a yellow "!" and the words say "Autosave offline" (with the time of the last file saved). The small word in the bottom bar is gone.
+- **The warning:** the strip in the bottom bar (as before) and now a yellow "!" on the ⋯ button, which flashes yellow when it first comes (`controls.menuWarn`).
+- **How often it asks (provisional, the AI's choice, not approved):** the strip and the "!" come on the first change that no file holds, and after a file is saved (the strip's Save file) not again until 25 more steps (`FILE_EVERY`, `main.ts`); the Save row keeps saying "Autosave offline" all the while; closing the tab with steps no file holds asks the browser's "leave site?" question (`beforeunload`). Not done: a timer; saving through the Save… window does not count as a file saved for this (only the strip's button does).
+- Page check wanted: the ⋯ list with icons (also from a sheet), a sheet's first view, the warning by making storage fail (a private window with storage off), and the leave question.
