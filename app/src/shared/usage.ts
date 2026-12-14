@@ -23,6 +23,10 @@ export type UsageEvent =
   | { kind: "gesture_unhandled"; gesture: string; context: string }
   /** an error: where it came from, and whether an extension's address stands in its stack (a script that is not ours) */
   | { kind: "error"; where: "window" | "promise" | "kernel"; foreign: boolean }
+  /** a step of the model made or taken away (not an undo or a redo): its kind (the command's name) and how many; a step taken away soon after it was made says the result was not what was meant */
+  | { kind: "step"; change: "made" | "removed"; type: string; count: number }
+  /** a tool or an operation has been open with no input for `secs` seconds (told once for the stillness) */
+  | { kind: "idle"; context: string; secs: number }
   /** a pattern of trouble found by a rule on the events just before (`shared/friction.ts`): which one, and the tool open */
   | { kind: "friction"; signal: string; context: string }
   /** the help request: opened (from where is the path before it), sent, or left; what was attached is how much it carries */
@@ -45,6 +49,8 @@ function cleaned(e: UsageEvent): UsageEvent {
     case "key_unbound": return { kind: "key_unbound", chord: clean(e.chord), context: clean(e.context) };
     case "gesture_unhandled": return { kind: "gesture_unhandled", gesture: clean(e.gesture), context: clean(e.context) };
     case "error": return { kind: "error", where: e.where, foreign: e.foreign };
+    case "step": return { kind: "step", change: e.change, type: clean(e.type), count: Math.max(1, Math.round(e.count)) };
+    case "idle": return { kind: "idle", context: clean(e.context), secs: Math.max(0, Math.round(e.secs)) };
     case "friction": return { kind: "friction", signal: clean(e.signal), context: clean(e.context) };
     case "help": return { kind: "help", step: e.step, attached: clean(e.attached) };
     case "search": return { kind: "search", query: clean(e.query, 60), found: Math.max(0, Math.round(e.found)) };

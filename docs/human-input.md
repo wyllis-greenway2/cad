@@ -11198,3 +11198,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > run the page check on the outbox
 
 (the go-ahead to run one targeted page check of the kept outbox)
+
+## in_2797 — 2026-12-14 — directive
+
+> Missing events
+
+(the choice of the next collection gap: the events not yet seen, idle with a tool open and a step taken away soon after it was made)

@@ -644,12 +644,33 @@ async function openProjectText(text: string) {
   while (!tried.ok) { say("working out the wheel… (Esc cancels)"); await tried.ready; if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
   return tried.value;
 }
+let stepsSeen: readonly { type?: string }[] | null = null, undoSince = false; // (`stepWatch`, below)
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = savedView; savedView = null; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { stepsSeen = null; /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = savedView; savedView = null; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
 const RUN_MOVES = ["hover", "pan", "zoom", "orbit", "look", "turn", "walk", "swivel"]; // (a standard view is not one of a run: each press is kept)
+// the steps made or taken away, and a tool left open and still (`dec_feedback_and_friction` point 4): a step is told by the history changing, outside an undo or a redo (`undoSince`); stillness by no key, press or wheel for `IDLE_MS` with a tool or an operation open
+function stepWatch(): void {
+  const cmds = state.session.history.commands as readonly { type?: string }[];
+  if (cmds === stepsSeen) return;
+  const was = stepsSeen; stepsSeen = cmds;
+  if (!was) return; // (the first look, or another project)
+  if (undoSince) { undoSince = false; return; }
+  if (cmds.length > was.length) usage.record({ kind: "step", change: "made", type: cmds[cmds.length - 1]?.type ?? "step", count: cmds.length - was.length });
+  else if (cmds.length < was.length) usage.record({ kind: "step", change: "removed", type: was[cmds.length]?.type ?? "step", count: was.length - cmds.length });
+}
+const IDLE_MS = 30_000;
+let lastInputAt = performance.now(), idleTold = false;
+for (const t of ["keydown", "pointerdown", "wheel", "touchstart"]) window.addEventListener(t, () => { lastInputAt = performance.now(); idleTold = false; }, { capture: true, passive: true });
+setInterval(() => {
+  if (idleTold || !usage.on || document.visibilityState !== "visible" || performance.now() - lastInputAt < IDLE_MS) return;
+  const open = state?.tool?.kind ?? (state?.op ? "operation" : null); // (a dialog or the fastener panel is a person typing: not still)
+  if (!open || dialog.isOpen || hardware) return;
+  idleTold = true;
+  usage.record({ kind: "idle", context: open, secs: Math.round((performance.now() - lastInputAt) / 1000) });
+}, 5000);
 let viaNow: "key" | "pointer" | "touch" | "pen" | "menu" = "pointer"; // (how the intent being dispatched came: set by the input handler for a key or a pointer, "menu" for the rest)
 /** Said to the usage recorder: a run of moves only counted; text typed never (`dec_feedback_and_friction` point 7). */
 function usageIntent(i: Intent): void {
@@ -1756,6 +1777,7 @@ function dispatch(i: Intent, again = false) {
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
   if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)
   if (!again) { logIntent(i); learn.tap(i); }
+  if (i.type === "undo" || i.type === "redo") undoSince = true; // (the history that changes next is this, not a step made or taken away)
   if (i.type === "learnRestart") { learn.restart(); dirty = true; return; } // (the notice by the ⋯ button, `dec_learn_guide`)
   if (i.type === "runAction" && i.key) { runFromKey(i.id); return; } // (a key that is a command of the ring or of the ⋯ list: run as that item is, `in_2705`)
   if (i.type === "runAction" && i.id === INSERT_LEAVE_ID) { dropInsert(); return; } // (the button of the waiting file's line)
@@ -2104,6 +2126,7 @@ function frame(now: number) {
     if (mo.contact) { ahead.ensure(sc, oc, state.motion); const reach = ahead.extent(sc, oc, state.motion); if (reach !== null && mo.amount > reach) mo = { ...mo, amount: reach, from: reach, startedAt: null }; }
     state = { ...state, motion: solveContact(sc, mo, oc) }; dirty = true;
   } else if (!state.motion?.playing) ahead.stop(); // (paused or closed: the thread has nothing to work ahead for, and stops using the processor)
+  stepWatch();
   const spreading = state.spread && now - state.spread.startMs < settings.orb.fillMs + 50;
   if (dirty || spreading || state.flash) {
     const size = view.size();

@@ -3,13 +3,14 @@
 // for `COOLDOWN_MS`). The thresholds are first guesses to be tuned on real use; each is a number in `RULES` and nothing else.
 import type { Recorder, Stamped } from "./usage.ts";
 
-export type FrictionName = "repeated_unbound_key" | "repeated_unhandled_gesture" | "repeated_error" | "undo_redo_loop" | "undo_right_after" | "tools_tried_and_dropped" | "menu_hunting" | "rapid_clicks" | "help_after_trouble";
+export type FrictionName = "repeated_unbound_key" | "repeated_unhandled_gesture" | "repeated_error" | "undo_redo_loop" | "undo_right_after" | "tools_tried_and_dropped" | "menu_hunting" | "rapid_clicks" | "idle_with_tool" | "step_removed_soon" | "help_after_trouble";
 
 /** Each rule's window and count, ms. */
 export const RULES = {
   unboundKey: { ms: 30_000, n: 3 }, unhandledGesture: { ms: 15_000, n: 3 }, error: { ms: 60_000, n: 3 },
   undoRedo: { ms: 20_000, n: 4 }, undoRightAfter: { ms: 120_000, n: 3, gapMs: 3_000 }, toolDropped: { ms: 40_000, n: 3, gapMs: 5_000 },
   menuHunting: { ms: 30_000, n: 4 }, rapidClicks: { ms: 2_000, n: 5 }, helpAfter: { ms: 60_000 },
+  /** a step taken away within `gapMs` of one made, `n` times in `ms` */ stepRemoved: { ms: 120_000, n: 2, gapMs: 10_000 },
 } as const;
 export const COOLDOWN_MS = 30_000;
 export interface Signal { name: FrictionName; detail: string }
@@ -60,6 +61,12 @@ export function signalsAtEnd(ev: Stamped[]): Signal[] {
       const n = intents(since(ev, R.rapidClicks.ms)).filter((e) => e.name === "click").length;
       if (n >= R.rapidClicks.n) out.push({ name: "rapid_clicks", detail: `${n} in ${R.rapidClicks.ms / 1000} s` });
     }
+  }
+  if (last.kind === "idle") out.push({ name: "idle_with_tool", detail: `${last.context} ${last.secs} s` }); // (the stillness is told once, at its threshold: one is a sign)
+  if (last.kind === "step" && last.change === "removed") { // a step made and taken away at once, again: the result was not what was meant
+    const steps = since(ev, R.stepRemoved.ms).filter((e): e is Stamped & { kind: "step" } => e.kind === "step");
+    const n = steps.filter((e, i) => e.change === "removed" && i > 0 && steps[i - 1]!.change === "made" && e.t - steps[i - 1]!.t <= R.stepRemoved.gapMs).length;
+    if (n >= R.stepRemoved.n) out.push({ name: "step_removed_soon", detail: `${n} times` });
   }
   if (last.kind === "help" && last.step === "open") { // the path to a request: trouble just before it
     const before = since(ev, R.helpAfter.ms).filter((e) => e.kind === "friction" || e.kind === "error" || e.kind === "key_unbound" || e.kind === "gesture_unhandled");
