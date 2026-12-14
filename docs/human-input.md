@@ -11186,3 +11186,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay I mostly just want to make the front end and collection stuff right now, later when I have a server I will work on the server stuff and the admin dashboard and how to interpret the data we collect
 
 (scope: the front end and the collection in the app now; the server, the admin dashboard and the reading of the data later, when there is a server)
+
+## in_2795 — 2026-12-14 — directive
+
+> build the kept outbox first
+
+(the go-ahead to build the kept outbox of usage events, first of the front-end and collection gaps)

@@ -12,7 +12,7 @@ export type AutoKind = keyof typeof autoConstraints;
 export const AUTO_GUIDE_KINDS: readonly AutoKind[] = ["sameHeight", "sameAcross"];
 const autoBefore = (Object.keys(autoConstraints) as AutoKind[]).filter((k) => !AUTO_GUIDE_KINDS.includes(k));
 /** Where a help request goes (`dec_feedback_and_friction` point 5). Neither is set until the owner gives them: `endpoint` is a server that takes the bundle (a POST of JSON); `email` is the address of the person who answers, for the mail that is made when there is no endpoint. With neither, the bundle is only saved as a file. */
-const support = { endpoint: "", email: "" };
+const support = { endpoint: "", email: "", /** where the kept usage events are posted (`platform/usage-send.ts`); empty: they are only kept in the browser */ usageEndpoint: "" };
 export const settings = {
   support,
   /**

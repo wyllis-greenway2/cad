@@ -59,7 +59,9 @@ export interface Recorder {
   setOn(on: boolean): void;
   record(e: UsageEvent): void;
   /** told of each event as it is held (what finds patterns in them); returns the way to stop */
-  listen(fn: (events: Stamped[]) => void): () => void;
+  listen(fn: (events: Stamped[], added: Stamped) => void): () => void;
+  /** the clock time the visit began, ms: the events' own times are counted from it */
+  readonly startedAt: number;
   /** a run of moves (hover, pan, orbit...) is only counted, never an event each */
   count(name: string): void;
   recent(n?: number): Stamped[];
@@ -75,7 +77,7 @@ export function createRecorder(opts: { on?: boolean; now?: () => number; random?
   let on = opts.on ?? true, n = 0;
   let held: Stamped[] = [];
   const counts: Record<string, number> = {};
-  const listeners = new Set<(events: Stamped[]) => void>();
+  const listeners = new Set<(events: Stamped[], added: Stamped) => void>();
   const id = Array.from({ length: 12 }, () => "0123456789abcdefghijklmnopqrstuvwxyz"[Math.floor(random() * 36)]).join("");
   const text = (e: Stamped): string => {
     const { n: _n, t, kind, ...rest } = e as Stamped & Record<string, unknown>;
@@ -83,10 +85,10 @@ export function createRecorder(opts: { on?: boolean; now?: () => number; random?
     return `${(t / 1000).toFixed(1)}s ${kind}${body ? " " + body : ""}`;
   };
   return {
-    id,
+    id, startedAt: t0,
     get on() { return on; },
     setOn(v) { on = v; if (!v) { held = []; for (const k of Object.keys(counts)) delete counts[k]; } },
-    record(e) { if (!on) return; held.push({ ...cleaned(e), n: n++, t: now() - t0 } as Stamped); if (held.length > KEEP) held.shift(); for (const f of [...listeners]) f(held); },
+    record(e) { if (!on) return; const added = { ...cleaned(e), n: n++, t: now() - t0 } as Stamped; held.push(added); if (held.length > KEEP) held.shift(); for (const f of [...listeners]) f(held, added); },
     listen(fn) { listeners.add(fn); return () => { listeners.delete(fn); }; },
     count(name) { if (on) counts[clean(name)] = (counts[clean(name)] ?? 0) + 1; },
     recent(k = KEEP) { return held.slice(-k); },

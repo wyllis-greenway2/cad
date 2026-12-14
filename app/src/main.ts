@@ -9,6 +9,8 @@ import type { Intent } from "./shared/input.ts";
 import { settings } from "./shared/settings.ts";
 import { createRecorder, clean } from "./shared/usage.ts";
 import { watchFriction } from "./shared/friction.ts";
+import { createOutbox } from "./shared/outbox.ts";
+import { startUploads } from "./platform/usage-send.ts";
 import { helpDialog, helpStart, helpChecked, helpBundle, helpSummary } from "./interaction/help.ts";
 import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
@@ -259,9 +261,16 @@ const BUILD = typeof __BUILD__ === "string" ? __BUILD__ : "";
   const env = readEnvironment();
   void Promise.race([readLayout(), new Promise<string>((r) => setTimeout(() => r(""), 1500))]).then((layout) => usage.record({ kind: "session", build: BUILD, env: { ...env, layout } }));
 }
-watchFriction(usage, () => { try { return state.tool?.kind ?? (state.sketchOn ? "sketch" : "model"); } catch { return "none"; } /* (an event before the page has its state) */ }); // (patterns of trouble in the events become `friction` events, `dec_feedback_and_friction` point 4)
 /** Errors of the page and of promises: only where, and whether a script that is not ours stands in the stack (an extension). */
 const foreign = (stack: unknown): boolean => /(chrome|moz|safari-web)-extension:\/\//.test(String(stack ?? ""));
+/** The kept outbox (`in_2794`): every event is also kept in this browser until a server takes it, so a reload loses none; switched off, it is emptied with the rest. Nothing is sent while `settings.support.usageEndpoint` is empty. */
+const outbox = createOutbox({ load: () => webStore.get("cad.usageOutbox") ?? null, save: (t) => webStore.set("cad.usageOutbox", t) });
+if (!usage.on) outbox.clear();
+usage.listen((_ev, added) => outbox.add(usage.id, usage.startedAt, added));
+window.addEventListener("pagehide", () => outbox.flush());
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") outbox.flush(); });
+startUploads({ outbox, endpoint: () => settings.support.usageEndpoint, on: () => usage.on, build: BUILD });
+watchFriction(usage, () => { try { return state.tool?.kind ?? (state.sketchOn ? "sketch" : "model"); } catch { return "none"; } /* (an event before the page has its state) */ }); // (patterns of trouble in the events become `friction` events, `dec_feedback_and_friction` point 4)
 const lastErrors: string[] = []; // (the words of the last page errors: only for a help request the person sends, never in the usage stream)
 window.addEventListener("error", (e) => { lastErrors.push(clean(e.message ?? "", 160)); if (lastErrors.length > 10) lastErrors.shift(); });
 window.addEventListener("error", (e) => usage.record({ kind: "error", where: "window", foreign: foreign(e.error?.stack) || foreign(e.filename) }));
@@ -329,7 +338,7 @@ const applyPreset = (id: PresetId): void => {
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => usage.lines() }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "parameters") { if (state.panel !== "parameters") dispatch({ type: "panel", name: "parameters" }); }
   else if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
   else if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
@@ -338,7 +347,7 @@ const settingsPage = createSettings(document.body, () => ({ canClearCache: !!res
   else if (c.what === "detailed") setDetailed(c.value);
   else if (c.what === "snapSketch") { settings.sketch.snapOn = c.value; webStore.set(SNAP_KEY, c.value ? "1" : "0"); }
   else if (c.what === "autoConstraint") { settings.sketch.autoConstraints[c.kind] = c.value; webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints)); }
-  else if (c.what === "usage") { usage.setOn(c.value); webStore.set(USAGE_KEY, c.value ? "1" : "0"); }
+  else if (c.what === "usage") { usage.setOn(c.value); if (!c.value) outbox.clear(); webStore.set(USAGE_KEY, c.value ? "1" : "0"); }
   else if (c.what === "keepHistory") { keepHistory = c.value; webStore.set(HISTORY_KEY, c.value ? "1" : "0"); }
   else if (c.what === "scrollMode") { recognizer.setScrollMode(c.value); webStore.set(SCROLL_KEY, c.value); }
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
