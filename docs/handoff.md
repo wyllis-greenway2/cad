@@ -8392,3 +8392,8 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Trackpad on a sheet:** the sheet's wheel handler now asks `createScroll` (the model's own classifier, `interaction/input/scroll.ts`), so two-finger scroll pans, a notch or a pinch zooms, and Settings → Scrolling applies. Safari's pinch gesture events are not handled on a sheet.
 - Test: `app/test/preferences.test.ts` follows `settingsRows`; not run.
 - Page check wanted: trash on Recents rows, the name edit in History, two-finger pan and pinch on a sheet.
+
+## Handoff 2272
+
+`in_2753`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`.**
+- **Option on a sheet:** the wheel now passes Option to the scroll classifier (two fingers with Option pan every way), and Option held with no button down makes the sheet follow the pointer or one finger, as the model's view does (`drawingstage.ts` `pointermove`). Page check wanted: both, on a trackpad.

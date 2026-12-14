@@ -188,7 +188,16 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
     }
   });
+  let glide: [number, number] | null = null;
   root.addEventListener("pointermove", (e) => {
+    // Alt (Option) held, no button down: the sheet follows the finger or the mouse in every direction, as the model's view does (`in_2648`)
+    const was = glide; glide = [e.clientX, e.clientY];
+    if (!drag && e.altKey && e.buttons === 0 && was && box && svg) {
+      const m = svg.getScreenCTM();
+      if (m) box = { ...box, x: box.x - (e.clientX - was[0]) / m.a, y: box.y - (e.clientY - was[1]) / m.d };
+      apply();
+      return;
+    }
     if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
     if (drag.kind === "grid") { const q = at(e); if (!q) return; if (drag.pending !== null) { if (Math.hypot(q[0] - drag.from[0], q[1] - drag.from[1]) < 1.5) return; drag.pending = null; } h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
     if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
