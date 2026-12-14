@@ -38,6 +38,7 @@ import { createDialog } from "./ui/dialog.ts";
 import { createViewPicker } from "./ui/viewpicker.ts";
 import type { Preview } from "./ui/viewpicker.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
+import { createScroll } from "./interaction/input/scroll.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
 import { askPreviews, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
@@ -180,6 +181,7 @@ installTouchTips(); // (a held press shows the title of a button, for a finger h
 const bus = createBus<{ input: RawInput }>();
 const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state), typing: () => !!state && typingNumber(state) });
 const panel = createPanel(document.body, {
+  renameFile: (name) => projectRenameTo(name),
   row: (id, act, add) => dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }),
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
@@ -346,8 +348,7 @@ function menuPick(id: string): void {
   else if (id === "drawings") { if (dctx.open) drawingLeave(); else void drawingEnter(); } // (the row is Drawings in the model and 3D modeling in a drawing: a context each, `dec_drawings`)
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
-  else if (id === "projectdelete") void projectsList("delete");
-  else if (id.startsWith("projectdel:")) void projectDelete(id.slice(11));
+  else if (id.startsWith("projectdel:")) void projectDelete(id.slice(11)).then(() => projectsList());
   else if (id.startsWith("project:")) void projectOpen(id.slice(8));
   else if (id === "fabricate") { menu.again([], fabricateList()); } // (a list of its own, in the same place: Fabricate, `in_1083`)
   else if (id === "laser") void laserDialogFlow();
@@ -395,7 +396,7 @@ function runFromKey(id0: string): void {
   }
   if (MENU_KEYS.has(id0)) {
     // (a row its list shows dimmed now is not run: what it needs is said, as the row says it when it is pressed there. A row its list does not show now (Laser table with no table kept) says so itself)
-    const row = [...appRows("", { drawing: dctx.open }), ...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore, others: 1 })].find((r) => r.id === id0); // (Back up all projects is not asked here: whether a project is kept is read when it runs, and it says so when there is none)
+    const row = [...appRows("", { drawing: dctx.open }), ...fabricateList(), ...settingsRows({ clearAnswers: !!resultStore })].find((r) => r.id === id0); // (Back up all projects is not asked here: whether a project is kept is read when it runs, and it says so when there is none)
     if (row && !row.enabled) return say(`${row.label.replace(/…$/, "")}: ${row.why ?? "it cannot be used now"}`);
     menuPick(id0);
     if (id0 === "clearAnswers") say("the cache is cleared"); // (the row of the list is in sight when it is pressed; a key has nothing to show that it acted)
@@ -873,7 +874,9 @@ function drawingDelete(id: string): void {
   drawingRefresh();
 }
 const fieldNote = createFieldNote(document.getElementById("bottombar")!);
+const sheetScroll = createScroll(settings.input); // (the sheet reads the wheel as the model's view does: two fingers pan, a notch or a pinch zooms)
 const drawingStage = createDrawingStage(document.body, {
+  scroll: (e) => { sheetScroll.setMode(recognizer.scrollMode); const i = sheetScroll.wheel(e)[0]; return i?.type === "pan" ? { pan: [i.dx, i.dy] } : i?.type === "zoom" ? { zoom: i.factor } : {}; },
   select: (id) => { dctx.selected = id; if (id) dctx.dim = null; drawingRender(); },
   update: () => drawingUpdate(),
   slide: (id, by) => drawingAct({ kind: "slide", view: id, by }),
@@ -1445,14 +1448,13 @@ const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase(
 /** ⋯ then Open… (it was Projects… before `in_2728`): the projects kept in this browser, newest first; a choice opens it (the one being worked on is written first). Above them a new project, a name for the one open and the way to delete one (`in_2689`, `print-projects-cannot-be-named`); `mode` "delete": the same list, a choice deletes it after a question. */
 /** The list under Settings: the project's name and the deleting of another need to know what is kept. */
 async function settingsList() {
-  const others = (await projects.list()).filter((m) => m.id !== projects.id).length;
-  menu.again([], settingsRows({ clearAnswers: !!resultStore, name: projects.name, others }));
+  menu.again([], settingsRows({ clearAnswers: !!resultStore, name: projects.name }));
 }
-async function projectsList(mode: "open" | "delete" = "open") {
+async function projectsList() {
   const list = await projects.list();
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
-  const top = mode === "delete" ? [{ id: "settings", label: "‹ Back (a project chosen here is deleted, after a question)", enabled: true, why: null }] : [{ id: "import", label: "‹ Back", enabled: true, why: null }]; // (Recents is a list of its own under Open; the delete list is under Settings, `in_2751`)
-  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `${mode === "delete" ? "projectdel" : "project"}:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now" })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
+  const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
+  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
 }
 /** A new, empty project: the one left is written first and stays in the list (`dec_save_on_every_edit`). */
 function projectNew() {
@@ -1464,7 +1466,11 @@ function projectNew() {
 async function projectRename() {
   const got = await dialog.open(() => ({ title: "Rename project", ok: "Rename", fields: [{ id: "name", label: "Name", type: "text" as const, value: projects.unnamed ? "" : projects.name, note: "shown in ⋯ then Open and on the tab, and proposed as the file name of an export" }] }), {});
   if (!got) return;
-  const name = String(got.name ?? "").trim();
+  projectRenameTo(String(got.name ?? ""));
+}
+/** The name is kept (from the dialog, or the History list's corner, `in_2752`). */
+function projectRenameTo(typed: string) {
+  const name = typed.trim();
   if (!name) return say("the project keeps its name: no name was typed");
   projects.rename(name);
   const h = state.session.history;
@@ -2160,7 +2166,7 @@ function frame(now: number) {
       const two = selection(state.session).filter((r) => sc.parts[r]?.kind === "body");
       if (state.panel === "measure" && two.length === 2 && !state.session.outcome.kernel?.stale && clearanceBetween(sc, two[0]!, two[1]!)?.kind === "overlap") requestOverlap(engine, sc, two[0]!, two[1]!, () => { dirty = true; });
     }
-    panel.update(dctx.open ? null : f.panel); // (a drawing has its own window, the one with its list of drawings: the model's History is not shown, `in_2720`)
+    panel.update(dctx.open || !f.panel ? null : (f.panel.kind === "history" || f.panel.kind === "bodies" || f.panel.kind === "sketches") ? { ...f.panel, file: projects.name } : f.panel); // (a drawing has its own window, the one with its list of drawings: the model's History is not shown, `in_2720`)
     const onPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return [q[0] + page.left, q[1] + page.top]; };
     // the icon stands at the upper left of the handles, out of the way of the arrows and rings (`in_215`)
     const corner = f.modeSwitch ? f.modeSwitch.pts.map((p) => onPage(p)!).reduce<[number, number]>((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1])], [Infinity, Infinity]) : null;

@@ -23,15 +23,13 @@ export const fabricateRows = (can: { laser?: boolean; laserLayers?: boolean; las
   { id: "hard:clearance", label: `Clearance ${lengthSetText(clearance)}`, enabled: true, why: null }, // (the gap of the whole model for parts that fit one another, stepped through a few small values on each press: Fabricate, `in_1097`)
 ];
 /**
- * The list under Settings in the ⋯ list (`in_2122`): the named numbers of the model and the settings page, the cache, and the two things that are done to a project and are not opening one (`in_2751`): its name, and the
- * deleting of another. `name` is the open project's; `others`: how many other projects are kept here.
+ * The list under Settings in the ⋯ list (`in_2122`): the named numbers of the model and the settings page, the cache, and the project's name (`in_2751`). Deleting is the trash can on a row of Recents (`in_2752`). `name` is the open project's.
  */
-export const settingsRows = (can: { /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean; name?: string; others?: number } = {}): AppRow[] => [
+export const settingsRows = (can: { /** the kernel's answers are kept between sessions (`dec_description_cache`): a row to forget them */ clearAnswers?: boolean; name?: string } = {}): AppRow[] => [
   { id: "parameters", label: "Parameters", enabled: true, why: null },
   { id: "settingspage", label: "Settings page", enabled: true, why: null },
   { id: "clearAnswers", label: "Clear cache", enabled: !!can.clearAnswers, why: "no kept answers in this page" }, // (moved here from the ⋯ list, `in_2147`)
   { id: "projectrename", label: `Rename this project${can.name ? ` (${can.name})` : ""}…`, enabled: true, why: null },
-  { id: "projectdelete", label: "Delete a project…", enabled: (can.others ?? 0) > 0, why: "there is no other project kept: the one open now is not deleted from here" },
 ];
 /**
  * The list under Open… (`in_2751`): a new project, a file of the file system, and Recents, the projects kept here (a list of its own, where a choice opens that project). Nothing here deletes or renames:

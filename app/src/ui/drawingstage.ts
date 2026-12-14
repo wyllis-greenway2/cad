@@ -6,6 +6,8 @@ import { textButton } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 
 export interface DrawingStageHandlers {
+  /** a wheel or trackpad scroll, classified the way the model's view does it (`interaction/input/scroll.ts`): a pan (screen pixels the content moves by) or a zoom (the factor the view shrinks by, below 1 closer) */
+  scroll(e: Extract<import("../shared/input.ts").RawInput, { kind: "wheel" }>): { pan?: [number, number]; zoom?: number };
   /** a view was pressed (null: the paper) */
   select(view: string | null): void;
   /** a view that stands by itself was dragged by this much (sheet millimetres, y up), and let go */
@@ -237,9 +239,14 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     e.stopPropagation();
     const m = svg?.getScreenCTM();
     if (!box || !svg || !m) return;
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    const k = Math.exp(e.deltaY * 0.0015);
-    box = { x: p.x - (p.x - box.x) * k, y: p.y - (p.y - box.y) * k, w: box.w * k, h: box.h * k };
+    const r = h.scroll({ kind: "wheel", x: e.clientX, y: e.clientY, dx: e.deltaX, dy: e.deltaY, unit: e.deltaMode === 1 ? 1 : e.deltaMode === 2 ? 2 : 0, wheelDeltaY: (e as unknown as { wheelDeltaY?: number }).wheelDeltaY ?? null, mods: { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, t: performance.now() });
+    if (r.pan) { // (a trackpad's two fingers: the sheet follows them)
+      box = { ...box, x: box.x - r.pan[0] / m.a, y: box.y - r.pan[1] / m.d };
+    } else {
+      const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+      const k = r.zoom ?? 1;
+      box = { x: p.x - (p.x - box.x) * k, y: p.y - (p.y - box.y) * k, w: box.w * k, h: box.h * k };
+    }
     apply();
   }, { passive: false });
 

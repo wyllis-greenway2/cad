@@ -10918,3 +10918,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > open should just say New project, Browse files, Recents, recents if clicked shows all the files you have been working on, there should be no delete option here.
 
 (⋯ then Open lists only those three rows; Recents opens the list of kept projects)
+
+## in_2752 — 2026-12-14 — directive
+
+> No, no, when you go to the recents list lets just have our classic trash icon on the rows. Lets change the history in the 3d world a bit. Lets put the file name to the right of the x and clicking on it makes it editable, below that will go the history, sketches, bodies buttons etc. Also pan on trackpad does not work in the drawing world.
+
+(corrects `in_2751`: Recents rows carry the trash can, no delete row in Settings; the 3D History list gets the project's name beside the corner cross, editable by a click, the three buttons under it; a sheet reads the trackpad)

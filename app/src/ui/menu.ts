@@ -1,7 +1,8 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
 import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 import { C, LAYER } from "../shared/style.ts";
-export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string }
+import { iconSvg } from "./icons.ts";
+export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string }
 
 export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}) {
   const el = document.createElement("div");
@@ -30,6 +31,16 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
           b.addEventListener("pointerleave", () => (b.style.background = ""));
           b.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.id); });
         } else if (r.why) b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(r.why!); }); // (a dimmed row says why when it is pressed: no long tooltips, `in_541`)
+        if (r.trash) { // (a trash can at the end of the row: the app's own icon, `in_2752`)
+          b.style.display = "flex"; b.style.alignItems = "center"; b.style.justifyContent = "space-between"; b.style.gap = "10px";
+          const t = document.createElement("div");
+          t.innerHTML = iconSvg("trash"); t.title = "Delete";
+          t.style.cssText = `display:flex;width:24px;height:24px;flex:none;cursor:pointer;color:${C.textMuted};border-radius:4px`;
+          t.addEventListener("pointerenter", () => (t.style.background = ROW_LIT));
+          t.addEventListener("pointerleave", () => (t.style.background = ""));
+          t.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.trash!); });
+          b.appendChild(t);
+        }
         body.appendChild(b);
         els.push(b);
       }

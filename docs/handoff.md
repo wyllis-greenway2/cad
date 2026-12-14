@@ -8383,3 +8383,12 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **AI's choice, for the owner:** "Rename this project…" and "Delete a project…" moved into the Settings list (`settingsRows`), since they left Open; delete is dimmed when no other project exists. `projectRows` is gone. The delete mode of the list stays reachable only from Settings.
 - **Test brought up to date, not run:** `app/test/preferences.test.ts` (Open rows, Settings rows); `KEY_LEFT_OUT` has `recents`.
 - Page check wanted: Open, Recents, Back, and Settings → Delete a project.
+
+## Handoff 2271
+
+`in_2752`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; no test, no page check.**
+- **Recents has the trash can on each row** (`Row.trash`, `ui/menu.ts`; the row's own press still opens it; the open project has none). Deleting asks the same question, then the list is drawn again. "Delete a project…" is gone from Settings (Rename stays there); `settingsRows` lost `others`.
+- **History window in 3D:** the project's name stands to the right of the corner cross (`PanelData.file`, `ui/panel.ts`); a click makes it a box (Enter or leaving keeps it, Esc gives up), the name goes through `projectRenameTo` (`main.ts`, shared with the Rename dialog). The History / Sketches / Bodies buttons are under it. Only the three lists, not the ⋯ sublists.
+- **Trackpad on a sheet:** the sheet's wheel handler now asks `createScroll` (the model's own classifier, `interaction/input/scroll.ts`), so two-finger scroll pans, a notch or a pinch zooms, and Settings → Scrolling applies. Safari's pinch gesture events are not handled on a sheet.
+- Test: `app/test/preferences.test.ts` follows `settingsRows`; not run.
+- Page check wanted: trash on Recents rows, the name edit in History, two-finger pan and pinch on a sheet.
