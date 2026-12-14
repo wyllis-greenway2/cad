@@ -11216,3 +11216,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > build the touch gestures
 
 (the go-ahead to watch the touch and pointer gestures that do nothing, the last collection gap)
+
+## in_2800 — 2026-12-14 — approval
+
+> Run page check
+
+(the go-ahead to run one targeted page check, with emulated touch, of the gesture watching)
