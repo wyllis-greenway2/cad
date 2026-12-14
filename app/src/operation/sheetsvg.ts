@@ -63,7 +63,7 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
   for (const c of blockCells(d, opts.sheetNo ?? [1, 1])) {
     const top = H - c.y - c.h;
     out.push(`<rect x="${n(c.x)}" y="${n(top)}" width="${n(c.w)}" height="${n(c.h)}" fill="none" stroke="${INK}" stroke-width="${LINE.thin}"/>`);
-    out.push(`<text x="${n(c.x + 1)}" y="${n(top + 2.6)}" font-size="${n(c.labelSize)}" fill="${SHEET.label}">${esc(c.label)}</text>`);
+    out.push(`<text x="${n(c.x + 1)}" y="${n(top + 3)}" font-size="${n(c.labelSize)}" fill="${SHEET.label}">${esc(c.label)}</text>`);
     out.push(`<text x="${n(c.x + 2)}" y="${n(top + c.h - 2.4)}" font-size="${n(c.size)}" fill="${INK}">${esc(c.text)}</text>`);
     
   }

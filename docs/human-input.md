@@ -10984,3 +10984,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Why does the border on the sheets always have more space on the left side? I think when you click the new page icon it should actually go to the page menu (I also call history menu) and actually open the new page. Also when it makes a new one can it default to have the name of the new sheet in focus and editable? The circles still show their curved wall seam in the drawing. Can we have the scale tool from the circle menu and the regular menu that just accepts a number input for scale? Also do we have it so that anything that can be done in the menu can also be done in the circle menu?
 
 (a screenshot of a sheet came with it; answers in Handoff 2281)
+
+## in_2763 — 2026-12-14 — directive
+
+> keep the border margin as is I was just asking. Okay so Can we make the data labels size slightly larger? Can we make the default font size and arrows slightly larger?
+
+(the border margin stays; sheet text sizes)

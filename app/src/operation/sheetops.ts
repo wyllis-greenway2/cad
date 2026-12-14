@@ -33,7 +33,7 @@ export function blockCells(d: Drawing, sheetNo: [number, number]): BlockCellBox[
     const c = p.cell, typed = !c.kind || c.kind === "text";
     const text = typed ? (c.id === "title" && !c.value ? d.name : c.value) : c.kind === "scale" ? blockScale(d) : c.kind === "sheet" ? `${sheetNo[0]} / ${sheetNo[1]}` : c.kind === "units" ? (d.size.startsWith("ANSI") ? "inch" : "mm") : d.angle === "third" ? "Third angle" : "First angle";
     const big = p.h >= 14, base = big ? 6 : Math.min(4, Math.max(2.4, p.h - 6)), fit = (s: string, size: number, room: number): number => Math.max(1.2, Math.min(size, room / Math.max(1, s.length * 0.55)));
-    return { cell: c.id, ...(typed ? { id: c.id } : {}), raw: typed ? c.value : text, label: c.name, text, x: p.x, y: p.y, w: p.w, h: p.h, ...(big ? { big: true as const } : {}), labelSize: fit(c.name, 2, p.w - 1.5), size: fit(text, base, p.w - 3) };
+    return { cell: c.id, ...(typed ? { id: c.id } : {}), raw: typed ? c.value : text, label: c.name, text, x: p.x, y: p.y, w: p.w, h: p.h, ...(big ? { big: true as const } : {}), labelSize: fit(c.name, 2.6, p.w - 1.5), size: fit(text, base, p.w - 3) };
   });
 }
 
@@ -73,7 +73,7 @@ export function opsOfSheet(d: Drawing, pieces: Readonly<Record<string, ViewPiece
   rect(bb.x, bb.y, bb.w, bb.h, { w: LINE.border, layer: "border" });
   for (const c of blockCells(d, sheetNo)) {
     rect(c.x, c.y, c.w, c.h, { w: LINE.thin, layer: "border" });
-    ops.push({ k: "text", at: [c.x + 1, c.y + c.h - 2.6], text: c.label, size: c.labelSize, anchor: "start", color: SHEET.label, layer: "text" });
+    ops.push({ k: "text", at: [c.x + 1, c.y + c.h - 3], text: c.label, size: c.labelSize, anchor: "start", color: SHEET.label, layer: "text" });
     if (c.text) ops.push({ k: "text", at: [c.x + 2, c.y + 2.4], text: c.text, size: c.size, anchor: "start", layer: "text" });
   }
   for (const p of layout(d, pieces)) {

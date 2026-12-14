@@ -8455,3 +8455,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Scale…** in the ring (first bubble under Scale) and in the ⋯ list (a row of the drawing's context, `drawscale`): a box takes "1:2", "2:1" or one number (2 is 2:1, 0.5 is 1:2) for the selected view (`parseScale`, `drawingtools.ts`; `drawingScaleAsk`, `main.ts`). It needs a view selected, as the other scale bubbles do. `KEY_LEFT_OUT` names both ids with a reason.
 - **Not done, not understood:** the circles' seam. The screenshot shows no seam line I can tell from a real edge; the views come from the kernel's hidden-line pass (`compiler/kernel/occt/drawingview.mjs`), which joins a seam's pieces already. Asked which line or point it is.
 - **Ring against ⋯:** not everything in the ⋯ list is in the ring (file and app rows: Open, Save, Settings, Tutorial, Parameters, Rename, Recents). Said so; not changed.
+
+## Handoff 2282
+
+`in_2763`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`.** The border margin is kept as it is.
+- **Default text 12.6 pt → 14.4 pt** (`INK_TEXT_DEFAULT` 1.4 → 1.6, `operation/drawing.ts`); a drawing whose text size was set by hand keeps it. **Arrows** are a fifth longer and wider again than before (3 → 3.6 long, 0.9 → 1.1 half-wide, times the text multiple), so they also grow with the text.
+- **The title block's field names** are drawn at up to 2.6 mm (were 2), still shrunk to fit the cell, their baseline a little lower.
+- AI's numbers: say if it should be larger or smaller. Page check wanted: a sheet's title block, a dimension and a note.
