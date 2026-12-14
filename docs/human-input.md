@@ -10876,3 +10876,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > clicking edit a sketch seems to hide the body? its not supposed to do that, its supposed to do nothing but active sketches are supposed to show through and be selectable through bodies. Also you can always cut to plane if you want to clear bodies obscuring the view. Did we change this? I remember this used to work?
 
 (a report while the fixes of `in_2743` were being made)
+
+## in_2745 — 2026-12-14 — approval
+
+> yes, shorten the ring tips
+
+(approves the AI's proposal for the planetary set whose planet is small against the ring: the ring's tooth tips are shortened to the interference limit of the planet it meshes with, so that they no longer cut into the foot of the planet's teeth; the test's limit of 0.1 mm3 stays)
