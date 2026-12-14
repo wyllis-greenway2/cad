@@ -10901,3 +10901,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (authorises those page cases of the testing brief)
 
+## in_2749 — 2026-12-14 — directive
+
+> yes, go ahead with those two
+
+(the AI had proposed: triage the kernel / mate unit failures by reading, and fix the first-visit card if the cause was small; the first-visit card and the Shift+digit views were investigated, the triage of the kernel and mate failures was not yet started)
+

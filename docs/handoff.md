@@ -8368,3 +8368,7 @@ Second pass of the testing session (the owner said "yes, go ahead with the re-ch
 
 Third pass of the testing session (`in_2748`, the owner: "test the tube through-cut and the same-face pulls next"). Driven in a page, passed: a one-wall hole in a tube kept when the tube is made taller; a round and a pull on two plates in the same place each change one body only, and stay on it when the move before them is changed (-89, -30, back) or suppressed. **Not driven:** the both-walls case (could not reach the "both ways" icon from a script), the drag of a step before the move, the other face cases of part 1b and the planetary cases. No code changed; the server is stopped.
 
+## Handoff 2268
+
+`in_2749`: the two page findings of the testing session were looked into and **both were the scripts' fault, not the app's** (the roadmap pin is corrected): the first-visit card needs `?learn=on` on a scripted page (`learn.ts`), and Shift+1 to Shift+7 work on a real key press (Playwright's `press('Shift+1')` sends "1", not "!"). No code changed. The 26 unit failures not in the pins (kernel, mates, gears and the out-of-date tests) are still to be triaged; no triage was done in this entry.
+
