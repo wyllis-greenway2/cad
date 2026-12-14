@@ -2247,9 +2247,22 @@ function meshedCut(shape, tool) {
 /** A cut of an extruded figure: made as it is, and if a face of the result cannot be meshed, made again with the surfaces that lie on one another taken as one to within a ten thousandth of a mm. */
 function cutChecked(target, tool, fuzzy) {
   const first = cutFrom(target, tool.clone(), fuzzy);
-  if (fuzzy || allFacesMesh(first)) return first;
+  // A cut that took nothing from a body the tool is inside of is as wrong as one that cannot be meshed: a tool whose faces lie a few millionths of a mm off the body's (the corners of a figure on a rim, rounded this time and exact the time before, so what is made depends on what was made before) can make the boolean answer with the body untouched, valid and meshing, and nothing says so (`in_2752`, `cutmeshes`). It is made again with the surfaces that lie on one another taken as one, and that answer is kept when it took something.
+  if (fuzzy) return first;
+  if (allFacesMesh(first) && !tookNothing(target, tool, first)) return first;
   const again = cutFrom(target, tool.clone(), 1e-4);
-  return isValidSolid(again) && allFacesMesh(again) ? again : first;
+  if (!isValidSolid(again) || !allFacesMesh(again)) return first;
+  return allFacesMesh(first) && tookNothing(target, tool, again) ? first : again;
+}
+/** The cut left the body as it was though its tool overlaps it: the volume is the body's, and the tool is not out of its box. */
+function tookNothing(target, tool, left) {
+  try {
+    const before = measureVolume(target);
+    if (!(measureVolume(left) >= before - 1e-9 * Math.max(1, before))) return false;
+    const [a, b] = [bounds(target), bounds(tool)];
+    for (let i = 0; i < 3; i++) if (b.min[i] > a.max[i] - 1e-6 || b.max[i] < a.min[i] + 1e-6) return false;
+    return true;
+  } catch { return false; }
 }
 function cutFrom(target, tool, fuzzy = 0) {
   // `fuzzy`: the tool has a surface that lies on the body's (the piece of a face cut out along the rim of the body, `in_1368`): the surfaces are taken as one to within this, or the boolean leaves faces it cannot mesh

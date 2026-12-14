@@ -10919,3 +10919,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (authorises the AI to change the solver (`app/src/compiler/solver/solver.mjs`) for the tangent that is flagged redundant at exact tangency, `arcsnap` 2 and 5, which the brief otherwise leaves to the owner)
 
+## in_2752 — 2026-12-14 — directive
+
+> fix the kernel order dependence
+
+(authorises the AI to change the kernel (`app/src/compiler/kernel/occt`) for the result of a cut that depends on what the kernel made before it, `cutmeshes` test 4, which the brief otherwise leaves to the owner)
+
