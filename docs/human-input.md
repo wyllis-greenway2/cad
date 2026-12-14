@@ -10973,3 +10973,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay should we fix the problem?
 
 (the owner's reply to the AI's report of the page checks and its question whether to re-check the two fixes; read as: fix what the checks found and was not mended, the three seen problems: the dimension bubble over the bar's "Under-defined" line with the keypad up, the sketch name box on its own row instead of inline at the left of the bar's buttons (`in_2756`), and the "Coincident with circle" offer staying near the circle after the tap; and see the fixes work)
+
+## in_2760 — 2026-12-14 — approval
+
+> keep inline, okay are we done?
+
+(the owner's answer to the AI's question about the sketch name box: keep it inline at the left of the tool chip's buttons as built, with no row of its own; and a question whether the work is done)
