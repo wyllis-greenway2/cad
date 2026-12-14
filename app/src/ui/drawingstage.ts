@@ -3,6 +3,7 @@
 // sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
 import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, lineOf } from "../shared/style.ts";
 import { textButton } from "./look.ts";
+import { plainField } from "./plainfield.ts";
 
 export interface DrawingStageHandlers {
   /** a view was pressed (null: the paper) */
@@ -96,7 +97,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (cap) { const i = cap.input; cap = null; i.remove(); }
     if (!on) return was;
     const input = document.createElement("input");
-    input.type = "text"; input.value = on.initial;
+    input.type = "text"; input.value = on.initial; plainField(input, "text");
     input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
     input.addEventListener("input", () => cap?.onText(input.value));
     input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") cap?.onEsc(); });
@@ -112,7 +113,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false): void => {
     editor?.finish(false);
     const input = document.createElement("input");
-    input.type = "text"; input.value = initial; input.placeholder = hint;
+    input.type = "text"; input.value = initial; input.placeholder = hint; plainField(input, "text");
     input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px ${SHEET.face};z-index:${LAYER.drawings};outline:none`;
     let finished = false;
     const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); done(keep && v !== initial ? v : null); };

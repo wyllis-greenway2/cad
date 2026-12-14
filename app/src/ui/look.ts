@@ -1,7 +1,7 @@
 // One look for the small controls that sit over the view (`in_300`): a dark pill, and choices in it that are teal when on and pale when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
-import { C, SHADOW, V, styleProperties, LAYER, RADIUS, SPACE, fontOf, lineOf, halfOf } from "../shared/style.ts";
+import { C, SHADOW, V, styleProperties, LAYER, RADIUS, SPACE, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
 import type { Palette } from "../shared/style.ts";
 /**
  * The page is given the colours of a table (`shared/style.ts`, the one place for them, `dec_feature_dark_theme`, `in_2704`): each becomes a custom property on the page (`--c-paper`, ...), which is what every `C.name` in a style
@@ -151,7 +151,7 @@ export function windowFrame(el: HTMLElement): { head: HTMLDivElement; body: HTML
  * looks again (the row is looked at again on its own when it scrolls, changes size or has its children replaced).
  */
 export function scrollCue(row: HTMLElement, fade = 18): () => void {
-  Object.assign(row.style, { overflowX: "auto", overflowY: "hidden", maxWidth: "100%", minWidth: "0", touchAction: "pan-x", scrollbarWidth: "none", whiteSpace: "nowrap" }); // (nowrap: the choices keep their whole words, and the row is what scrolls)
+  Object.assign(row.style, { overflowX: "auto", overflowY: "hidden", maxWidth: "100%", minWidth: "0", touchAction: "pan-x", scrollbarWidth: "none", whiteSpace: "nowrap", paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (nowrap: the choices keep their whole words, and the row is what scrolls; the room above and below is where a flash's glow shows instead of being cut by the scroll, `in_2751`)
   const look = (): void => {
     const room = row.scrollWidth - row.clientWidth;
     const before = room > 1 && row.scrollLeft > 1, after = room > 1 && row.scrollLeft < room - 1;

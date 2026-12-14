@@ -3,6 +3,7 @@
 import { PILL } from "./look.ts";
 import type { Frame } from "../interaction/frame.ts";
 import { C, RADIUS, SPACE, TEXT_SIZE, lineOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 
 export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt"; amount: number } | { type: "motionPlay" } | { type: "motionKind"; kind: "turn" | "slide" } | { type: "motionKeep" } | { type: "motionFix"; act: "open" | "apply" | "skip" | "close" } | { type: "motionReverse" } | { type: "motionSpeed"; k: number } | { type: "motionShowClash" } | { type: "motionRest"; ref: string; rest: number | null } | { type: "motionLink"; id: string; ratio?: number; kind?: "turn" | "slide"; remove?: true } | { type: "motionClose" }) => void) {
   const bar = document.createElement("div");
@@ -99,7 +100,7 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
         for (const l of v.links) {
           const box = document.createElement("span"); box.style.cssText = `display:flex;gap:${SPACE.tight};align-items:center`;
           const times = document.createElement("span"); times.textContent = "×"; times.title = "The linked joint moves this much for each degree or mm of this one";
-          const num = document.createElement("input"); num.type = "number"; num.step = "any"; num.value = String(Math.round(l.ratio * 1e6) / 1e6); num.style.cssText = `width:70px;background:transparent;color:inherit;border:${lineOf(C.barInputLine)};border-radius:${RADIUS.numberBox};padding:1px 4px`;
+          const num = document.createElement("input"); num.type = "number"; num.step = "any"; plainField(num, "signed", { keepType: true }); num.value = String(Math.round(l.ratio * 1e6) / 1e6); num.style.cssText = `width:70px;background:transparent;color:inherit;border:${lineOf(C.barInputLine)};border-radius:${RADIUS.numberBox};padding:1px 4px`;
           num.addEventListener("change", () => { const x = Number(num.value); if (Number.isFinite(x) && x !== 0) send({ type: "motionLink", id: l.id, ratio: x }); });
           for (const ev of ["keydown", "keyup", "keypress"]) num.addEventListener(ev, (e) => e.stopPropagation()); // (typing a number is not a command)
           const k = btn(l.kind === "turn" ? "turns" : "slides", "What the linked joint does: turn or slide"); k.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionLink", id: l.id, kind: l.kind === "turn" ? "slide" : "turn" }); });

@@ -4,6 +4,7 @@ import { textButton, WINDOW, windowScroll } from "./look.ts";
 import { slot, rightSlot, slotCss, slotHeader } from "./slot.ts";
 import { C, LAYER, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
+import { plainField } from "./plainfield.ts";
 
 const BORDER = C.line;
 /**
@@ -46,9 +47,7 @@ export function sectionTitle(text: string): HTMLDivElement {
 /** The number box of a row. */
 export function numberInput(o: { placeholder?: string; onInput(text: string): void; onEnter(): void; onEscape(): void }): HTMLInputElement {
   const input = document.createElement("input");
-  input.type = "text";
-  input.inputMode = "decimal";
-  input.autocomplete = "off";
+  plainField(input, "signed"); // (no ± button here: the pad that has a minus, `in_2751`)
   input.placeholder = o.placeholder ?? "";
   input.style.cssText = `width:84px;box-sizing:border-box;padding:6px 8px;border:${lineOf(BORDER)};border-radius:${RADIUS.box};font:${fontOf("page", "strong")};text-align:right;outline:none;user-select:text;-webkit-user-select:text`;
   input.addEventListener("focus", () => { input.select(); input.style.borderColor = C.teal; });

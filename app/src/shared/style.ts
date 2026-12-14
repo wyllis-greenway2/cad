@@ -336,6 +336,9 @@ export const SPACE = {
   setting: "14px", // a setting and its choices
 } as const;
 
+/** The room a flashing button's glow needs round it, in px: the largest ring of any flash (the History icon's, the ⋯ button's and the way-of-working button's fade out at 12 px). A row or a strip that clips (a scroll, a max height) gives its children this much padding and takes it back in an equal negative margin, so the glow is whole and nothing moves (`in_2751`). */
+export const PULSE_ROOM = 12;
+
 /** What stands over what (`z-index`), from the bottom up. The first three are inside one thing (a bubble among bubbles, a heading over its page); the rest are layers of the page. */
 export const LAYER = {
   stickyHead: "1", // the heading that stays at the top of the Settings page

@@ -4,7 +4,7 @@ import { PILL, ICON_AT, COARSE, TOUCH_MIN, choiceRow } from "./look.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
-import { C, LAYER, RADIUS, SPACE, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, RADIUS, SPACE, fontOf, lineOf } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
@@ -24,6 +24,7 @@ const ERROR_WORDS = /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|
 export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, delayMs = 350) {
   /** a button's press: it runs what it holds, or sends its intent */
   const fire = (a: NoticeAction): void => { if (a.run) a.run(); else if (a.intent) send(a.intent); };
+  Object.assign(status.style, { paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (the bottom line scrolls when it is tall, which cuts what is drawn outside its box: a button in it that flashes keeps its whole glow, nothing moves, `in_2751`)
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
   refusal.style.cssText = PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2749` item 3)

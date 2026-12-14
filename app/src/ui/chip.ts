@@ -3,6 +3,7 @@ import { bubbleCss, COARSE } from "./look.ts";
 import { standClear } from "../interaction/bubbleplace.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
 import { C, LAYER, SPACE, WEIGHT, fontOf, halfOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
@@ -84,8 +85,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         inputs = fields.map((f, i) => {
           const input = document.createElement("input");
           input.type = "text";
-          input.inputMode = f.whole ? "numeric" : "decimal"; // (a count has no point: the whole-number pad, `in_2748`)
-          input.autocomplete = "off";
+          plainField(input, f.whole ? "whole" : "number"); // (a count has no point: the whole-number pad, `in_2748`; the short pad with no suggestions, `in_2751`)
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });

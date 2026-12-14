@@ -9,6 +9,7 @@ import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familySett
 import { settings } from "../shared/settings.ts";
 import { textButton, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 
 export interface Prefs { units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
@@ -215,7 +216,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     if (a.kind !== "delete") {
       const label = el("label", `display:flex;align-items:center;gap:${SPACE.row};margin:0 0 6px`);
       const box = document.createElement("input");
-      box.type = "text"; box.value = askName; box.maxLength = settings.input.familyNameMax; box.autocomplete = "off";
+      box.type = "text"; box.value = askName; box.maxLength = settings.input.familyNameMax; plainField(box, "name"); // (a plain keyboard, `in_2751`)
       box.style.cssText = `flex:1;min-width:0;padding:9px 10px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px;box-sizing:border-box`;
       box.addEventListener("input", () => { askName = box.value; });
       label.append(el("span", "", "Name"), box);

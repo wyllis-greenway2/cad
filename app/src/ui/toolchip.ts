@@ -5,7 +5,7 @@ import { choiceRow, scrollCue, roundButton, onPress, windowFrame, WINDOW, ICON_A
 import { slot, SLOT } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
-import { C, LAYER, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}) {
   const chip = document.createElement("div");
@@ -75,11 +75,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
       words.style.flex = "1";
       head.append(words, tick); body.append(options);
-      options.style.flexWrap = "wrap"; options.style.padding = "4px";
+      options.style.flexWrap = "wrap"; options.style.padding = "4px"; options.style.marginBlock = "0"; // (in the window the row does not scroll: its glow room and the margin that took it back go together, `in_2751`)
       win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
       slot.leave("tool"); win.style.display = "none";
-      words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = "";
+      words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = ""; options.style.paddingBlock = `${PULSE_ROOM}px`; options.style.marginBlock = `-${PULSE_ROOM}px`; // (back to the strip: the glow room of `scrollCue` again)
       chip.append(icon, words, options, tick, x, cutB, offsetB, normalB, sketchWords, leave);
     }
   };
