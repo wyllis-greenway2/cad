@@ -199,3 +199,49 @@ test("in the app: with one body the step says no body, as before (`in_2743`)", (
   const done = run(s, opCommand(scene(s), { ...st.op, value: 2 })!);
   assert.equal(lastStep(done).params.fbody, undefined);
 });
+
+// After review (`in_2743`). The one part the app has for two faces (or two lines) in the same place says one body, and the lasting name it carried was the name of the first such face the kernel lists, which
+// may be the other body's: the step then named a face of one body and said the other, and as soon as the two no longer stood in the same place (the move changed) the name won and the step changed body.
+for (const which of ["a", "b"] as const) for (const kind of ["pushpull", "edge"] as const) {
+  test(`in the app (${which} slid into the other): a ${kind} made on two blocks in the same place stays on its body when the move is changed so that they no longer stand in the same place (\`in_2743\`, after review)`, () => {
+    const made = together(which);
+    const part = kind === "edge" ? rim(made.s) : top(made.s);
+    const id = idOf(made.s, (part as { of?: string }).of), rest = id === made.a ? made.b : made.a;
+    const st = startOp(scene(made.s), [part.ref], kind);
+    assert.ok(st.ok);
+    const done = run(made.s, opCommand(scene(made.s), { ...st.op, value: 2 })!);
+    assert.equal(done.message, null);
+    const mv = scene(done).steps.find((x) => x.type === "move")!;
+    for (const by of [1, -3, 60]) { // (a little, so that the boxes still overlap, and right away from one another)
+      const off = run(done, { type: "setStepParams", id: mv.id, params: { value: Number(mv.params.value) + by } });
+      assert.equal(off.message, null, `the move changed by ${by}`);
+      assert.ok(Math.abs(volumeOf(off, rest) - 1000) < 1e-6 && Math.abs(volumeOf(off, id) - volumeOf(done, id)) < 1e-6, `the move changed by ${by}: the ${kind} is still on ${id}, and ${rest} is as it was`);
+    }
+    // (the move left out: the two stand apart as they were drawn; and the step put before the move)
+    const out = run(done, { type: "suppressStep", id: mv.id, on: true });
+    assert.ok(Math.abs(volumeOf(out, rest) - 1000) < 1e-6 && Math.abs(volumeOf(out, id) - volumeOf(done, id)) < 1e-6, `the move left out: the ${kind} is still on ${id}`);
+  });
+}
+
+// Two bodies that touch have the line where they meet in common, exactly, and no face: a round of it is not the same round on the one as on the other (the faces it lies between are not the same), so the body
+// the step says does not take it from the body found as before.
+test("a plate with a block standing on it: a round of a line where they meet is made on the body it was made on before, whatever body the step says (`in_2743`, after review)", () => {
+  const g = { params: {}, ops: [rect("a", 20, 20, 40, 40), add("a", null, 4), rect("b", 20, 20, 40, 40), { id: "x_b", type: "extrude", profile: "s_b", distance: 30, mode: "new", target: "x_a" },
+    { id: "m1", type: "transform", target: "x_b", mode: "move", axis: 2, value: 4, body: "x_b" }] } as unknown as KernelGraph;
+  const base = kernel.evaluate(g);
+  assert.deepEqual(base.bodies!.map((b) => [b.id, Math.round(b.volume), Math.round(b.min[2]!)]).sort(), [["x_a", 6400, 0], ["x_b", 48000, 4]]);
+  const seam = (on: string | null) => ({ id: "p", type: "edgeMod", target: "m1", mode: "fillet", value: 1, ref: [{ a: [0, 0, 4], b: [40, 0, 4], mid: [20, 0, 4] }], ...said(on) });
+  const before = then(g, seam(null));
+  assert.equal(before.ops.find((o) => o.id === "p")!.error ?? null, null);
+  for (const on of ["x_a", "x_b"]) {
+    const r = then(g, seam(on));
+    assert.equal(r.ops.find((o) => o.id === "p")!.error ?? null, null);
+    assert.deepEqual(r.bodies!.map((b) => [b.id, Math.round(b.volume * 1e3)]).sort(), before.bodies!.map((b) => [b.id, Math.round(b.volume * 1e3)]).sort(), `the step naming ${on}: as a step that says no body`);
+  }
+  // (and side by side: the upright line two blocks that touch have in common)
+  const side = { params: {}, ops: [...apart(), { id: "m1", type: "transform", target: "x_b", mode: "move", axis: 0, value: -20, body: "x_b" }] } as unknown as KernelGraph;
+  const up = (on: string | null) => ({ id: "p", type: "edgeMod", target: "m1", mode: "fillet", value: 1, ref: [{ a: [10, 0, 0], b: [10, 0, 10], mid: [10, 0, 5] }], ...said(on) });
+  const was = then(side, up(null));
+  assert.equal(was.ops.find((o) => o.id === "p")!.error ?? null, null);
+  for (const on of ["x_a", "x_b"]) assert.deepEqual(changed(then(side, up(on))), changed(was), `side by side, the step naming ${on}: as a step that says no body`);
+});

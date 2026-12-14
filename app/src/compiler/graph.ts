@@ -511,7 +511,7 @@ export function buildGraph(scene: Scene): GraphResult {
         }
         if (p.nx !== undefined && p.px !== undefined) {
           // the face as it was when the step was made (later steps move the body's named faces, this one still means its own)
-          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
+          ops.push({ id: xid, type: p.extend ? "faceExtend" : "faceExtrude", target: prev, ref: { n: [Number(p.nx), Number(p.ny), Number(p.nz)], d: Number(p.fd), point: [Number(p.px), Number(p.py), Number(p.pz)], ...(p.fname ? { name: String(p.fname), ...othersOf(p.fothers) } : {}) }, distance: Number(p.depth ?? 0), ...(p.region && p.extend ? { region: true } : {}), ...(throughAsk(st)?.fwd ? { through: throughAsk(st)!.fwd } : {}), ...(throughWalls(st)?.fwd ? { walls: { fwd: throughWalls(st)!.fwd } } : {}), ...ofBody(st) }); // (a face pushed through the body stays through, `dec_feature_through_cut`: 1 kept, 2 to be judged)
           early();
           break;
         }
@@ -529,7 +529,8 @@ export function buildGraph(scene: Scene): GraphResult {
         const ranks = String(st.params.ranks ?? "").split(",");
         const sigs = String(st.params.sigs ?? "").split("|");
         const enames = String(st.params.enames ?? "").split(";"); // (the lasting names of the edges, `dec_stable_reference_mechanism`)
-        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i] } : {}) } : e; });
+        const eothers = String(st.params.eothers ?? "").split(";"); // (and of the other edges that lay in exactly the same place, `othersOf`)
+        const refs = st.parts.map((r, i) => { const e = decodeEdge(r); return e ? { ...e, ...(ranks[i] && ranks[i] !== "-" ? { rank: ranks[i] } : {}), ...(sigs[i] ? { sig: sigs[i] } : {}), ...(enames[i] ? { name: enames[i], ...othersOf(eothers[i]) } : {}) } : e; });
         if (refs.some((r) => !r)) { errors[st.id] = "select lines of the body"; break; }
         const mode = String(st.params.mode ?? "fillet");
         const value = Number(st.params.value ?? 0);
@@ -713,6 +714,11 @@ export function buildGraph(scene: Scene): GraphResult {
  * the same face in the same place, the kernel takes the one named. A step that does not say (every file saved before) is as it was.
  */
 const ofBody = (st: { params: Record<string, string | number> }): { ofBody?: string } => (st.params.fbody ? { ofBody: String(st.params.fbody) } : {});
+/**
+ * The lasting names of the other faces (edges) that lay in exactly the same place as the one a step names, when it was made on two bodies in the same place (the step's `fothers`, `eothers`: names joined by a
+ * space; `in_2743`, after review), for the kernel: of all the names it takes the one that is on the step's own body (`ofBody`). A step that has none (every file saved before) is as it was.
+ */
+const othersOf = (text: string | number | undefined): { others?: string[] } => { const names = String(text ?? "").split(" ").filter(Boolean); return names.length ? { others: names } : {}; };
 
 /** The sizes along the edge of a fillet or chamfer that changes along it (`in_406`, `in_410`): [place from 0 at the start to 1 at the other end, size] at the start, at a quarter, the middle and three quarters when they are given, and at the end. */
 function stationsOf(value: number, end: number, p: Record<string, string | number>): [number, number][] {

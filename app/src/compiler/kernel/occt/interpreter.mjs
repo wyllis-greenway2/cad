@@ -46,7 +46,7 @@ import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { clearNameCaches, nameFaces, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey } from "./bodies.mjs";
+import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -503,6 +503,8 @@ const edgeMatches = (e, ref) => {
   return (d(a, ref.a) < 1e-3 && d(b, ref.b) < 1e-3) || (d(a, ref.b) < 1e-3 && d(b, ref.a) < 1e-3);
 };
 
+/** A unit normal as it is written in the signature of an edge (to the thousandth). */
+const normalKey = (n) => n.map((v) => (Math.round(v * 1e3) / 1e3 || 0).toString()).join(":");
 /** The signature of each edge of a body (`rims.ts` `edgeSignatures`): the outward normals of the two flat faces it lies between, sorted. */
 function signaturesOf(shape) {
   const by = new Map();
@@ -510,7 +512,7 @@ function signaturesOf(shape) {
     if (f.geomType !== "PLANE") continue;
     const n = f.normalAt();
     const l = Math.hypot(n.x, n.y, n.z) || 1;
-    const key = [n.x / l, n.y / l, n.z / l].map((v) => (Math.round(v * 1e3) / 1e3 || 0).toString()).join(":");
+    const key = normalKey([n.x / l, n.y / l, n.z / l]);
     for (const e of f.edges) by.set(e.hashCode, [...(by.get(e.hashCode) ?? []), key]);
   }
   return new Map([...by].map(([h, ns]) => [h, ns.length === 2 ? ns.sort().join("/") : ""]));
@@ -3582,6 +3584,8 @@ const faceFit = (ref) => (solid) => {
   return best;
 };
 
+/** The lines a round or a chamfer names, as they are in the whole model now (by their lasting names where the model keeps names, `namedEdgeRefs`). */
+const linesOfStep = (op, ctx) => namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref ?? []));
 /**
  * For a step that says which body it is on (`op.ofBody`, `in_2743`) and names no flat face to pull: whether a solid has what the step names (for `lumpAt`'s `same`: 0 when it has, null when not), or null when
  * that cannot be asked here (a round wall, a hollow with no face open: the bodies are then told by how near the middles of their boxes are). The lines of a round or a chamfer: every one of them, exactly where
@@ -3590,11 +3594,65 @@ const faceFit = (ref) => (solid) => {
 function sameOfStep(op, ctx) {
   try {
     if (op.type === "edgeMod") {
-      const refs = namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref ?? []));
+      const refs = linesOfStep(op, ctx);
       return refs.length ? (solid) => { const edges = edgesOf(solid); return refs.every((r) => edges.some((e) => edgeMatches(e, r))) ? 0 : null; } : null;
     }
     if (op.type === "shell") { const ref = op.refs?.[0] ?? op.keep?.[0]; return ref?.point && (ref.n || ref.axis !== undefined) ? faceFit(ref) : null; }
   } catch { /* (the step says why itself, as before) */ }
+  return null;
+}
+/** Which way the faces of `solid` that the line `ref` lies between face at the line's middle (outward, sorted, written as in an edge's signature); empty when the solid has no such line. */
+function sidesOfLine(solid, ref) {
+  const edge = edgesOf(solid).find((e) => edgeMatches(e, ref));
+  if (!edge) return "";
+  return facesOf(solid).filter((f) => f.edges.some((e) => e.hashCode === edge.hashCode && e.wrapped.IsSame(edge.wrapped))).map((f) => {
+    const n = f.geomType === "PLANE" ? f.normalAt() : f.normalAt(ref.mid);
+    const l = Math.hypot(n.x, n.y, n.z) || 1;
+    return normalKey([n.x / l, n.y / l, n.z / l]);
+  }).sort().join("/");
+}
+/**
+ * For `lumpAt`'s `alike` (`in_2743`, after review): whether a round or a chamfer would be the same step on two solids that both have its lines. Each line lies between faces that face the same ways on both: so
+ * it is of two bodies in the same place there (two equal blocks, or one of them pulled taller: the lines at the bottom), and not of two bodies that only touch (a block standing on a plate has the plate's top
+ * edge exactly, between its own bottom and side: another round). Null for any other step, and when it cannot be asked.
+ */
+function alikeOfStep(op, ctx) {
+  if (op.type !== "edgeMod") return null;
+  try { const refs = linesOfStep(op, ctx); return (a, b) => refs.every((r) => sidesOfLine(a, r) === sidesOfLine(b, r)); } catch { return null; }
+}
+/**
+ * A step that says which body it is on (`op.ofBody`) and names a face or lines by lasting names, with the names it was given of the other faces (lines) that lay in exactly the same place when it was made
+ * (`others`; `in_2743`, after review): the step as it reads with, of those names, the one whose face (every line) the step's body has now, exactly. The app has one part for two faces in the same place and one
+ * name for it, which may be the other body's; while the two bodies stand in the same place either name finds the same place and the first is kept, and once they do not (an earlier move changed, left out, or
+ * the step put before it) the name of the step's own body is the one that is on it. A step with no such names, or whose body has none of them, is as it was written.
+ */
+function namedOnBody(op, ctx, results) {
+  const from = op.ofBody && LOCAL[op.type] && op.target ? results.get(op.target)?.value : null;
+  if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
+  try {
+    const solid = lumpOf(from.shape, from.markers, op.ofBody)?.lump;
+    if (!solid) return op;
+    if (FACE_LOCAL[op.type] && op.ref?.name && op.ref.others?.length) {
+      const has = (name) => { const ref = refOfName(from.faceNames, name); const v = ref ? faceFit(ref)(solid) : null; return v !== null && v <= BOX_SLACK; };
+      const name = [op.ref.name, ...op.ref.others].find(has);
+      return name && name !== op.ref.name ? { ...op, ref: { ...op.ref, name } } : op;
+    }
+    if (op.type === "edgeMod" && from.edgeNames && [].concat(op.ref ?? []).some((r) => r?.name && r.others?.length)) {
+      const edges = edgesOf(solid);
+      const has = (r, name) => { try { const now = namedEdgeRefs(from.edgeNames, [{ ...r, name }]); return now.length > 0 && now.every((q) => edges.some((e) => edgeMatches(e, q))); } catch { return false; } };
+      let changed = false;
+      const ref = [].concat(op.ref).map((r) => { const name = r?.name && r.others?.length ? [r.name, ...r.others].find((x) => has(r, x)) : null; if (!name || name === r.name) return r; changed = true; return { ...r, name }; });
+      return changed ? { ...op, ref } : op;
+    }
+  } catch { /* (the step says why itself, as before) */ }
+  return op;
+}
+/** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; a step that says its body, `in_2743`, after review); null when it names none that way or they cannot be read. */
+function placesNow(op, ctx) {
+  try {
+    if (FACE_LOCAL[op.type]) return op.ref?.name ? [faceOfStep(op, ctx)?.point].filter(Boolean) : null;
+    if (op.type === "edgeMod") return [].concat(op.ref ?? []).some((r) => r?.name) ? linesOfStep(op, ctx).map((r) => r.mid) : null;
+  } catch { /* (as it is written) */ }
   return null;
 }
 
@@ -3605,19 +3663,24 @@ function unasked(op) {
   return { ...op, through, ...(!through && op.also ? { also: op.also.map((f) => { if (!f.back) return f; const { back: _b, ...rest } = f; return rest; }) } : {}) };
 }
 function run(op, ctx, results) {
-  const probes = (LOCAL[op.type]?.(op) ?? []).filter(Boolean);
   const from = op.target ? results.get(op.target)?.value : null;
-  if (probes.length && from?.kind === "solid" && (from.markers?.length ?? 0) > 1) {
+  const many = !!LOCAL[op.type] && from?.kind === "solid" && (from.markers?.length ?? 0) > 1;
+  // (the body the step says its face is on, `op.ofBody`, `in_2743`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
+  // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
+  const own = many && op.ofBody ? lumpOf(from.shape, from.markers, op.ofBody)?.index ?? -1 : -1;
+  // (after review: such a step looks for its body where its face or its lines are now, by their lasting names, not where they were when it was made. With the place it was made at, a step whose body an
+  // earlier move had since taken elsewhere was made on whatever body stood at the old place, or failed for want of the line there. A step that says no body looks where it did, as before.)
+  const now = own >= 0 ? placesNow(op, ctx) : null;
+  const probes = (now?.length ? now : LOCAL[op.type]?.(op) ?? []).filter(Boolean);
+  if (probes.length && many) {
     // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor
     // of a hole in the cube standing on it, without a word, `in_2689`, `print-pushpull-hits-other-body`)
     const face = faceOfStep(op, ctx);
-    // (the body the step says its face is on, `op.ofBody`, `in_2743`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
-    // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
-    const own = op.ofBody ? lumpOf(from.shape, from.markers, op.ofBody)?.index ?? -1 : -1;
     const same = own >= 0 && !face ? sameOfStep(op, ctx) : null;
-    const here = lumpAt(from.shape, probes[0], face ? faceFit(face) : undefined, own, same);
+    const alike = same ? alikeOfStep(op, ctx) : null;
+    const here = lumpAt(from.shape, probes[0], face ? faceFit(face) : undefined, own, same, alike);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
-    if (here && (face || probes.every((p) => lumpAt(from.shape, p, undefined, own, same)?.lump.hashCode === here.lump.hashCode))) {
+    if (here && (face || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
       const rest = here.rest.map((l) => l.clone());
@@ -3693,7 +3756,8 @@ export function compile(graph, quick = false) {
       if (!OPS[op.type]) throw new Error(`unknown op type ${op.type}`);
       beginStages();
       ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
-      const value = run(op, ctx, results);
+      const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2743`)
+      const value = run(said, ctx, results);
       const stagesOf = endStages();
       if (value.kind === "solid") {
         // which bodies the result has, by the markers of the body it was made from (moved with it if this was a move)
@@ -3707,7 +3771,7 @@ export function compile(graph, quick = false) {
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
         value.markers = trackBodies(prev, value.shape, op.id, value.pins);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(op, from?.edgeNames) : null, value.pulled); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : null, value.pulled); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();

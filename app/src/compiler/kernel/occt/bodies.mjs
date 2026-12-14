@@ -33,7 +33,7 @@ export function quickBox(s) {
 }
 const centre = (b) => [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2);
 // how far outside a box a point may lie and still be held by it, and how much nearer one box's middle must be than another's to be told from it
-const BOX_SLACK = 1e-3;
+export const BOX_SLACK = 1e-3;
 const inside = (b, p, t = BOX_SLACK) => [0, 1, 2].every((i) => p[i] >= b.min[i] - t && p[i] <= b.max[i] + t);
 
 // What an operation says of the solids it made, for `trackBodies` to read when it is done (`in_2741`): the key of a solid made out of one body alone, and the key of the solid that body was. A cut of several bodies makes
@@ -162,8 +162,12 @@ function tracked(prev, shape, opId, pins) {
  * by the fit where the face was asked and found; else by `same` where the step can say whether a solid has what it names (`same(solid)`: a number as `fits`, null when it has not; the lines of a round, the first
  * face of a hollow), a solid that has it being no worse than one that has not; else by how near the middle of its box is. It never takes the step's body over a solid that answers better: a face nearer the point, a nearer box
  * where nothing else can be asked. A step that says no body is exactly as before.
+ *
+ * `alike` (with `same`, after review): two solids that both have what the step names may not have it in the same way. Two bodies that touch have the line where they meet in common and no face, and a round of
+ * it on the one is not the round on the other; `alike(a, b)` says whether what the step would be made on is the same on both (the faces the lines lie between). Where it is not, the solid found as before is
+ * kept, so the step's body is taken over another that has the lines only from bodies in the same place there.
  */
-export function lumpAt(shape, at, fits, own = -1, same = null) {
+export function lumpAt(shape, at, fits, own = -1, same = null, alike = null) {
   const lumps = lumpsOf(shape);
   if (lumps.length < 2) return null;
   const boxes = lumps.map(box);
@@ -179,7 +183,7 @@ export function lumpAt(shape, at, fits, own = -1, same = null) {
     const ask = fitted ? fits : same;
     const score = (k) => (ask ? ask(lumps[k]) : gap(centre(boxes[k]), at));
     const [mine, found] = [score(own), score(i)];
-    if (mine !== null && (found === null || mine <= found + BOX_SLACK)) i = own;
+    if (mine !== null && (found === null || (mine <= found + BOX_SLACK && (ask !== same || !alike || alike(lumps[own], lumps[i]))))) i = own;
   }
   return { lump: lumps[i], index: i, rest: lumps.filter((_, k) => k !== i) }; // (`index`: its place in `lumpsOf(shape)`, as a marker's `lump` has it)
 }

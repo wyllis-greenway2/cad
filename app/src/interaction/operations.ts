@@ -937,7 +937,11 @@ const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<s
   const id = ids.size === 1 ? [...ids][0] : undefined;
   return id ? { fbody: id } : {};
 };
-const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved ? { fname: p.stable } : {}; };
+/**
+ * With it (`fothers`, `in_2743`, after review; the names joined by a space): the lasting names of the other faces in exactly the same place, which the one part stands for too (two bodies in the same place). The
+ * name kept as `fname` may be the other body's; the kernel takes, of all of them, the one that is on the body the step says (`fbody`) once the two no longer stand in the same place.
+ */
+const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}) } : {}; };
 /** The edit of a step's depth, or none when a step made after it has built on it (`builtOn`): then the pull is a step of its own at the end. Any other edit is given back as it is. */
 function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   if (!edit || (edit.kind !== "depth" && edit.kind !== "stepDepth")) return edit;
@@ -958,7 +962,12 @@ function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
   return undefined;
 }
 /** The lasting names of the edges of a fillet or chamfer, joined by `;` and in the order of its parts (empty where an edge has none): kept in the step so it finds its edges after an earlier step is changed. */
-const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => { const names = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p.stable : ""; }); return names.some(Boolean) ? { enames: names.join(";") } : {}; };
+/** With them (`eothers`, as `fothers` of a pull: for each part, in the same order and joined by `;`, the names of the other edges in exactly the same place, those joined by a space). */
+const stableEdges = (scene: Scene, refs: readonly Ref[]): Record<string, string> => {
+  const lines = refs.map((r) => { const p = scene.parts[r]; return p?.kind === "line" && p.stable ? p : undefined; });
+  const others = lines.map((p) => (p?.stableOthers ?? []).join(" "));
+  return lines.some(Boolean) ? { enames: lines.map((p) => p?.stable ?? "").join(";"), ...(others.some(Boolean) ? { eothers: others.join(";") } : {}) } : {};
+};
 /** The whole round wall (a post or a hole along a world axis) of a face of the body, or none (a piece of a wall, a fillet, a turned wall about a tilted axis): what the Mover can carry by its own surface. */
 /** How the body of a part of a body stands: `moved`, it has been moved or turned since it was made (its sketch is where it was drawn, not where the body is); `mated`, a standing mate holds it. Null for what is no part of a body. */
 function standingOf(scene: Scene, ref: Ref): { moved: boolean; mated: boolean } | null {
