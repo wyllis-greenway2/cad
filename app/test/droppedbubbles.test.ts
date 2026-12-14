@@ -22,7 +22,9 @@ test("deleting a side that has an equal-length constraint to another: no message
   const at = (id: string) => (scene(s).parts[id as never] as unknown as { at: Vec3 }).at;
   const bottom = lines.find((l) => at(l.a)[1] === 0 && at(l.b)[1] === 0)!;
   const top = lines.find((l) => at(l.a)[1] === 20 && at(l.b)[1] === 20)!;
-  const equal = actionsFor(scene(s), [bottom.ref as never, top.ref as never]).find((x) => x.id === "equalLength");
+  // (a rectangle's opposite sides are already equal, so that relation would not be kept: `in_2590`; the bottom and a vertical side are not implied)
+  const side = lines.find((l) => at(l.a)[0] === 0 && at(l.b)[0] === 0)!;
+  const equal = actionsFor(scene(s), [bottom.ref as never, side.ref as never]).find((x) => x.id === "equalLength");
   s = run(s, equal!.run());
   assert.equal(s.message, null);
   const length = scene(s).relations.find((x) => x.kind === "equalLength")!;
@@ -35,7 +37,7 @@ test("deleting a side that has an equal-length constraint to another: no message
   const f = frameOf(st, env, 0);
   assert.ok(f.flash, "it flashes");
   assert.ok(f.flash!.popped?.includes(length.id), "the constraint's bubble pops");
-  assert.ok(f.flash!.parts.some((p) => p === top.ref || p === (bottom.a as never) || p === (top.a as never)), "the parts that stayed are red");
+  assert.ok(f.flash!.parts.some((p) => p === top.ref || p === side.ref || p === (bottom.a as never) || p === (top.a as never)), "the parts that stayed are red");
   assert.ok(f.annotations.some((a) => a.id === length.id), "its bubble is drawn once more, as it was, to pop");
   assert.equal(f.refusal, null, "it is not a refusal: no button");
   const later = frameOf(st, env, 100000);

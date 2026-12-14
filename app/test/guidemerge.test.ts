@@ -31,7 +31,7 @@ test("[in_2149] a point near the perpendicular bisector of a line is held on it,
   const pl = scene(s).parts[worldRef("XY")] as never;
   const pj = projector(homeCamera(), 800, 600);
   const [x, y] = pj.project([10.05, 12, 0]); // a hair off the line x = 10
-  const at = snapOnPlane(scene(s), { ...pj, x, y } as never, pl)!;
+  const at = snapOnPlane(scene(s), pj.view(x, y), pl)!;
   assert.ok(Math.abs(at[0] - 10) < 1e-6, "held on the bisector x = 10");
   assert.ok(guidesOf(scene(s), pl, at).length >= 1, "its guide");
 });

@@ -182,7 +182,10 @@ test("what the import asks depends on the kind of file: units only where they ar
   assert.equal(KIND_OF("a.STP"), "step");
   assert.equal(KIND_OF("a.txt"), null);
   const ids = (n: string) => importDialog(n, IMPORT_DEFAULTS).fields.map((f) => f.id);
-  assert.deepEqual(ids("a.step"), ["file", "scale", "place"], "a STEP says its units itself");
+  // a STEP and an IGES carry their units but another choice scales them, so units is asked, "As the file says" first (in_2664)
+  assert.deepEqual(ids("a.step"), ["file", "units", "scale", "place"], "a STEP asks its units too, defaulting to what the file says");
+  assert.equal(importDialog("a.step", IMPORT_DEFAULTS).fields.find((f) => f.id === "units")!.choices![0]!.value, "file");
+  assert.deepEqual(ids("a.igs"), ["file", "units", "scale", "place"]);
   assert.deepEqual(ids("a.stl"), ["file", "units", "scale", "place", "repair", "reduce"]);
   assert.deepEqual(ids("a.3mf"), ["file", "units", "scale", "place", "repair", "reduce"]);
   assert.deepEqual(ids("a.svg"), ["file", "units", "scale", "place", "plane"]);

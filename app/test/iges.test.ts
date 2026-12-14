@@ -94,5 +94,8 @@ test("IGES is known by name and by contents, and the dialogs offer it", async ()
   assert.ok(e.fields.some((f) => f.id === "units"), "IGES has a unit");
   assert.ok(!e.fields.some((f) => f.id === "quality"));
   assert.ok(!exportDialog(twoBodies(), { format: "stl" }).fields.some((f) => f.id === "iges"));
-  assert.ok(!importDialog("a.igs", {}).fields.some((f) => f.id === "units"), "an IGES says its own unit");
+  // an IGES carries its unit, but the import asks units too, "As the file says" first (in_2664)
+  const iu = importDialog("a.igs", {}).fields.find((f) => f.id === "units");
+  assert.ok(iu, "the import of an IGES asks its units");
+  assert.equal(iu!.choices![0]!.value, "file", "the first choice is what the file says");
 });

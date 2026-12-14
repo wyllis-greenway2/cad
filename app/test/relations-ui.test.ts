@@ -59,7 +59,8 @@ test("a dimension cannot start from a selection that has no number", () => {
   const { st: st0, a } = pair();
   let st = select(st0, [a.corners[0]!]);
   st = reduce(st, { type: "begin", name: "dimension" }, env);
-  assert.match(st.session.message ?? "", /two parts that can be measured/);
+  // (in_464: the operation waits for the click and the reason is in the bubble, not in the message line)
+  assert.match(st.picking?.why ?? "", /two parts that can be measured/);
   assert.equal(st.op, null);
 });
 
@@ -164,36 +165,48 @@ test("one line shows its constraints, two show only what joins them, more show n
   let s = createSession(kernel);
   const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [30, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
-  s = run(s, { type: "addRelation", relation: { id: nextId(scene(s), "r"), kind: "parallel", parts: [r.lines[0]!, r.lines[2]!] } });
+  // (in_2590: a rectangle's opposite sides are already parallel and a constraint the others make true is not kept, so the pair is the bottom and a free line)
+  const free = drawChain(scene(s), XY, [[50, 50, 0], [60, 55, 0]]);
+  s = run(s, free.command);
+  s = run(s, { type: "addRelation", relation: { id: nextId(scene(s), "r"), kind: "parallel", parts: [r.lines[0]!, free.lines[0]!] } });
+  assert.ok(scene(s).relations.some((x) => x.kind === "parallel"), "the parallel is kept");
   const at = (sel: string[]) => annotationsFor(scene(s), sel as never, null).filter((x) => x.id !== "measure" && !x.id.startsWith("measure:"));
   assert.equal(at([r.lines[1]!]).length, 1, "one line: its own");
   assert.equal(at([r.lines[0]!, r.lines[1]!]).length, 0, "two lines nothing joins");
-  const joined = at([r.lines[0]!, r.lines[2]!]);
+  const joined = at([r.lines[0]!, free.lines[0]!]);
   assert.deepEqual(joined.map((x) => x.kind), ["parallel"], "two lines: what joins them");
-  assert.equal(at([r.lines[0]!, r.lines[1]!, r.lines[2]!]).length, 0, "three lines: none");
+  assert.equal(at([r.lines[0]!, r.lines[1]!, free.lines[0]!]).length, 0, "three lines: none");
 });
 
 import { frameOf } from "../src/interaction/frame.ts";
 import { advance } from "../src/interaction/controller.ts";
+import { actionsFor } from "../src/interaction/actions.ts";
 
 test("a change that would break other constraints is refused: nothing moves, the constraints it would break flash red and fade, the one that tried shakes", () => {
   let s = createSession(kernel);
-  const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [30, 20, 0], [1, 0, 0], [0, 1, 0]); // four sides held horizontal and vertical
+  // (in_2590: a rectangle's angle is already made true by its sides and would not be kept, so the sketch is a chain whose ends are fixed and whose corner is held at 90: the corner can only lie where a length of 10 puts it)
+  const r = drawChain(scene(s), XY, [[0, 0, 0], [10, 0, 0], [10, 10, 0]]);
   s = run(s, r.command);
+  const act = (q: typeof s, refs: Ref[], id: string) => actionsFor(scene(q), refs).find((x) => x.id === id)!;
+  s = run(s, act(s, [r.corners[0]!], "fixed").run());
+  s = run(s, act(s, [r.corners[2]!], "fixed").run());
   let st = select(createState(s), [r.lines[0]!, r.lines[1]!]);
   st = reduce(st, { type: "runAction", id: "angle" }, env);
   const angle = scene(st.session).relations.find((x) => x.kind === "angle")!;
-  assert.equal(Math.round(angle.value!), 90, "a square's corner is 90 and that holds");
+  assert.equal(Math.round(angle.value!), 90, "the corner is 90 and that holds");
+  st = { ...st, session: run(st.session, act(st.session, [r.lines[0]!], "length").run(10)) };
+  const length = scene(st.session).relations.find((x) => x.kind === "length")!;
+  assert.equal(st.session.message, null);
   const before = JSON.stringify(Object.values(scene(st.session).parts).filter((p) => p.kind === "corner").map((p) => (p as { at: Vec3 }).at));
-  // try to make it 60: the sides are held horizontal and vertical, so it cannot be
-  const refused = reduce({ ...st, session: { ...st.session } }, { type: "relation", act: "set", id: angle.id, value: 60 }, { ...env, now: 1000 });
-  assert.equal(scene(refused.session).relations.find((x) => x.id === angle.id)!.value, angle.value, "the number is not changed");
+  // try to make the side 20: its ends are fixed 14.1 apart and the corner is 90, so it cannot be
+  const refused = reduce({ ...st, session: { ...st.session } }, { type: "relation", act: "set", id: length.id, value: 20 }, { ...env, now: 1000 });
+  assert.equal(scene(refused.session).relations.find((x) => x.id === length.id)!.value, length.value, "the number is not changed");
   assert.equal(JSON.stringify(Object.values(scene(refused.session).parts).filter((p) => p.kind === "corner").map((p) => (p as { at: Vec3 }).at)), before, "and nothing moved");
   assert.match(refused.session.message ?? "", /cannot be done without breaking/);
   const c = refused.session.conflict!;
-  assert.deepEqual(c.culprits, [angle.id]);
-  assert.ok(c.victims.length >= 2, "the horizontal and vertical sides it would have broken");
-  assert.ok(c.victims.every((id) => scene(refused.session).relations.some((x) => x.id === id && ["horizontal", "vertical"].includes(x.kind))));
+  assert.deepEqual(c.culprits, [length.id]);
+  // (in_2590, constraints-02: only the fewest that must go are named: the angle alone is enough to make 20 possible)
+  assert.deepEqual(c.victims, [angle.id], "the angle it would have broken");
   assert.deepEqual(refused.flash && { at: refused.flash.at }, { at: 1000 });
   // while it flashes the frame carries it: red parts fading, the broken constraints shown even though their lines are not selected, the one that tried shaking
   const early = frameOf(refused, { w: 800, h: 600 }, 1100);
@@ -205,7 +218,7 @@ test("a change that would break other constraints is refused: nothing moves, the
   assert.equal(frameOf(refused, { w: 800, h: 600 }, 1000 + settings.flash.ms + 500).flash, null, "and gone");
   assert.equal(advance(refused, 1000 + settings.flash.ms + 500).flash, null);
   // a change that can be done is not refused
-  const fine = reduce(st, { type: "relation", act: "set", id: angle.id, value: 90 }, env);
+  const fine = reduce(st, { type: "relation", act: "set", id: length.id, value: 12 }, env);
   assert.equal(fine.session.conflict, null);
   assert.equal(fine.flash, null);
 });

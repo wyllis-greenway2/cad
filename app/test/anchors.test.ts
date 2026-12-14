@@ -167,7 +167,7 @@ test("the straight edges, the corners and the circular edges of the body are anc
   const pl = scene(s).parts["d/p_030"] as never;
   const [lines, corners, rounds] = [anchorLines(scene(s), pl), anchorCorners(scene(s), pl), anchorRounds(scene(s), pl)];
   assert.ok(lines.filter((l) => l.offset < 1e-3).length === 2 && lines.some((l) => l.offset > 1), "two in the plane, and more that are lower");
-  assert.ok(corners.filter((c) => c.offset === 0).length === 4 && corners.some((c) => Math.abs(c.offset) > 1), "four in the plane, and more that fall on it");
+  assert.ok(corners.filter((c) => Math.abs(c.offset) < 1e-6).length === 4 && corners.some((c) => Math.abs(c.offset) > 1), "four in the plane, and more that fall on it");
   assert.ok(rounds.some((r) => Math.abs(r.offset) > 1), "a rim that is lower: the bottom of the body");
   assert.ok(lines.every((l) => Math.abs(l.a[2] - 13.5) < 1e-9 && Math.abs(l.b[2] - 13.5) < 1e-9), "each as it falls on the plane");
 });

@@ -39,17 +39,23 @@ test("a sketch constraint asked for again is not added a second time: it says it
   assert.equal(twice.conflict, null, "it is not a refusal");
 });
 
-test("a different number is not 'already': a diameter asked for again with the same value is, with another value it is a change", () => {
+test("a diameter typed again edits the dimension that is there (in_2586): the same value changes nothing and says nothing, another value is a change, never 'already'", () => {
   const { s, a } = twoCircles();
   const diameter = (q: Session) => actionsFor(scene(q), [a]).find((x) => x.id === "diameter")!;
   const once = run(s, diameter(s).run(16));
   assert.ok(!once.message, once.message ?? "");
   assert.equal(scene(once).relations.length, 1);
   const same = run(once, diameter(once).run(16));
-  assert.ok(same.already?.length, "the same diameter again: already applied");
-  assert.equal(scene(same).relations.length, 1);
+  // (in_2586: a typed number on a part that already has a dimension edits that dimension, it is not a second constraint)
+  assert.ok(!same.already, "the same diameter again edits the dimension: not 'already'");
+  assert.ok(!same.message, same.message ?? "");
+  assert.equal(same.conflict, null, "it is not a refusal");
+  assert.equal(scene(same).relations.length, 1, "still one dimension");
+  assert.equal((scene(same).relations[0] as unknown as { value: number }).value, 16, "its value is the one typed");
   const other = run(once, diameter(once).run(18));
   assert.ok(!other.already, "another diameter is a change, not 'already'");
+  assert.equal(scene(other).relations.length, 1, "still one dimension");
+  assert.equal((scene(other).relations[0] as unknown as { value: number }).value, 18, "its value is the new one");
 });
 
 test("the app: the constraint's bubble and its parts flash green (the frame says which), and no refusal button is offered", () => {

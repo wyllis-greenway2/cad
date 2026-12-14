@@ -8372,3 +8372,7 @@ Third pass of the testing session (`in_2748`, the owner: "test the tube through-
 
 `in_2749`: the two page findings of the testing session were looked into and **both were the scripts' fault, not the app's** (the roadmap pin is corrected): the first-visit card needs `?learn=on` on a scripted page (`learn.ts`), and Shift+1 to Shift+7 work on a real key press (Playwright's `press('Shift+1')` sends "1", not "!"). No code changed. The 26 unit failures not in the pins (kernel, mates, gears and the out-of-date tests) are still to be triaged; no triage was done in this entry.
 
+## Handoff 2269
+
+`in_2750`: old saved files are no longer kept working (owner). The 26 unpinned unit failures were traced (read-only agents) and 17 test files brought up to date with the deciding input named in each (`facesketch`, `speedrules`, `toolpreview`, `kernel-conformance`, `exportmore`, `iges`, `transfer`, `droppedbubbles`, `alreadyapplied`, `typedconflict`, `relations-ui`, `awaiting`, `mate`, `mateconflict`, `matswap`, `guidemerge`, `bubbleplace`, `centredots`, `anchors` 9): each run alone and passing, `typecheck` clean; **no source file was changed.** Not done and pinned at the top of "Now": `cutmeshes` (a real fault in the rim relation's mesh), `arcsnap` (a tangent dropped as implied), `anchors` 16 and 21, `fixmotion` 12, `pistonmaker` and `revolve` (to be split, memory), `regions` 2, `sectionorb`, `mateslow` and `hidejoins` (old fixtures to regenerate), `zz_stab` (delete with the owner's word). The whole `npm test` was not run again.
+

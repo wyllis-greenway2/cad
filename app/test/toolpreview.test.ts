@@ -39,14 +39,15 @@ test("[in_2444] a wall that leans goes on leaning in the tool", () => {
   assert.ok(Math.abs(lo - -1) < 1e-6); // (the far end of the wall at x = 0 stands at x = -0.5 * 2)
 });
 
-test("[in_2444] a post that grows adds a ring, a hole that grows takes one; both closed and facing out", () => {
+test("[in_2444] a post that grows adds a ring, a hole that closes in adds one and a hole that grows takes one; both closed and facing out", () => {
   const post = { axis: 2 as const, centre: [0, 0, 0] as [number, number, number], radius: 5, lo: 0, hi: 10, convex: true };
   const grow = tubeTool(post, 2, 0.03)!;
   assert.equal(grow.kind, "add");
   assert.ok(Math.abs(volume(grow.positions) - Math.PI * (49 - 25) * 10) / (Math.PI * 24 * 10) < 0.01);
   assert.equal(tubeTool(post, -2, 0.03)!.kind, "cut");
-  assert.equal(tubeTool({ ...post, convex: false }, 2, 0.03)!.kind, "cut");
-  assert.equal(tubeTool({ ...post, convex: false }, -2, 0.03)!.kind, "add");
+  // on a hole a positive pull closes it in (adds), a negative one grows it (cuts) (dec_surfaces_by_geometry item 2, dec_hard_bodies, in_481)
+  assert.equal(tubeTool({ ...post, convex: false }, 2, 0.03)!.kind, "add");
+  assert.equal(tubeTool({ ...post, convex: false }, -2, 0.03)!.kind, "cut");
   for (const axis of [0, 1, 2] as const) assert.ok(volume(tubeTool({ ...post, axis }, 2, 0.03)!.positions) > 0);
 });
 

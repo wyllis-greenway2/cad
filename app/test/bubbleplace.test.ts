@@ -8,9 +8,9 @@ const none: Obstacles = { lines: [], dots: [] };
 const one = (x: number, y: number, obs: Obstacles, memory: Memory, w = 60) => placeBubbles([{ id: "a", x, y, w }], obs, memory)[0]!;
 const offsetOf = (x: number, y: number, p: { left: number; top: number }, w = 60) => [Math.round(p.left - (x - w / 2)), Math.round(p.top + 13 - y)];
 
-test("a bubble stands straight above its spot when nothing is in the way (`in_1915`: the rebuild's first place, 30 px up)", () => {
+test("a bubble stands straight above its spot when nothing is in the way (`in_1915`: the rebuild's first place, 62 px up, `in_2664`)", () => {
   const p = one(100, 100, none, new Map());
-  assert.deepEqual(offsetOf(100, 100, p), [0, -30]);
+  assert.deepEqual(offsetOf(100, 100, p), [0, -62]);
 });
 
 test("it keeps the place it has while that is clear, even if a better one is free, and moves only when something comes to be in the way", () => {
@@ -80,7 +80,7 @@ test("with no clear place within reach under what comes first, a bubble is faded
 test("a bubble that gave way goes back to its own place once nothing has been in the way for a while, not at the first clear frame (`in_264`)", () => {
   const memory: Memory = new Map();
   const home = offsetOf(100, 100, one(100, 100, none, memory), 60);
-  const ring: [number, number, number, number] = [95, 60, 215, 90];
+  const ring: [number, number, number, number] = [95, 20, 215, 55];
   const away = offsetOf(100, 100, one(100, 100, { ...none, rects: [ring] }, memory), 60);
   assert.notDeepEqual(away, home, "it gave way");
   const frames: number[][] = [];
