@@ -11063,3 +11063,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the script on my file
 
 (the go-ahead to run one targeted script on the model file sent with the question about the missing pull arrow; it came after "Why does selecting the side of this model not offer a pull arrow? Also if a sketch is open when you are trying to work with a body it seems to prevent you from clicking on the body surfaces, is this true?")
+
+## in_2775 — 2026-12-14 — directive
+
+> I have some other bugs that are hard to reproduce, can you look into these? There seems to be something that looks similar to the sketch auto hidden tag that goes up next to the history menu sometimes when I finish a chamfer? Its hard to re-produce this reliably. 
+> If you make a cylinder then extrude, then hollow, then cut in half, the the top or inner round edge is not selectable. This happened once but I am not able to reproduce it?
+
+(two bugs the human cannot reproduce: a notice by the History icon after a chamfer, and a round edge not selectable after a hollow and a cut)

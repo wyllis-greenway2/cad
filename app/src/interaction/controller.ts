@@ -263,7 +263,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   if (next.sketchHid) {
     const h = next.sketchHid;
-    if (!next.session.history.scene.steps.some((x) => x.id === h.step) || next.showSketch === h.step || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the step was taken back, or the sketch is shown again)
+    const stepsNow = next.session.history.scene.steps, at = stepsNow.findIndex((x) => x.id === h.step);
+    if (at === -1 || at < stepsNow.length - 1) next = { ...next, sketchHid: null }; // (the step was taken back, or another step was made after it: a chamfer made before the notice was said must not bring it up after, as if it were the chamfer's, `in_2775`)
+    else if (next.showSketch === h.step || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the sketch is shown again)
     else if (next.panel !== s.panel && (next.panel === "history" || next.panel === "sketches")) next = { ...next, sketchHid: null }; // (the list was opened: it has been found, `in_2003`)
     else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
   }
