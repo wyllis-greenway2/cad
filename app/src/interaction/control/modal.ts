@@ -874,7 +874,7 @@ export function doEscape(s: AppState): AppState {
   if (s.box) return { ...s, box: null };
   if (s.repeat && !s.op) return doRepeatCancel(s); // (the repeat that is open is given up, as the pill's cross used to)
   if (s.op) return cancelOp(s);
-  if (s.tool) return { ...s, tool: null, op: null, drag: null, gizmoHover: null };
+  if (s.tool) return { ...s, tool: null, op: null, drag: null, gizmoHover: null, session: s.tool.kind === "trim" && s.session.message ? { ...s.session, message: null } : s.session }; // (the scissors' hint goes with the tool, `in_2758`)
   if (s.preview && !s.tool && !s.op) return { ...s, preview: null }; // (the toolpath preview is put away, `in_570`)
   if (s.panel === "history") { // (Esc closes the History list, `in_2670`)
     // the numbers of a step were open in the list, at a step the pencil went back to: Esc gives the edit up and the model goes back to the end, as it does for a step opened as an operation (`in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`: a round whose edge is gone has only its numbers, and Esc left the model rolled back with the list closed)
