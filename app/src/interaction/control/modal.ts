@@ -1622,7 +1622,8 @@ function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
   if (bodies.length) return bodies;
   // a step that made no body of its own (a cut): the faces it made, as far as they say so (the floor of a pocket is the end of its step, a flat wall stands on a side of its figure), so its row lights a shape too (`in_2031`)
   const ends = new Set<Ref>(st.parts.flatMap((r) => { const l = sc.parts[r]; return l?.kind === "line" ? [l.a, l.b] : []; }));
-  const made = Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "body" && (() => { const e = faceEdit(sc, p.ref) as { kind: string; step?: string; corners?: Ref[] } | null; return !!e && (e.step === id || (e.kind === "side" && !!e.corners?.length && e.corners.every((c) => ends.has(c)))); })()).map((p) => p.ref);
+  // (and the round wall of an extrusion, by the name the kernel gave it, `<step>:side:<the circle or arc>`: a pull tells it by its circle and not by a step, so the row of a hole that went through lit no wall, `in_2743`)
+  const made = Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "body" && ((st.type === "extrude" && (!!p.curved || !!p.rounded) && !!p.stable?.startsWith(`x_${id}:side:`)) || (() => { const e = faceEdit(sc, p.ref) as { kind: string; step?: string; corners?: Ref[] } | null; return !!e && (e.step === id || (e.kind === "side" && !!e.corners?.length && e.corners.every((c) => ends.has(c)))); })())).map((p) => p.ref);
   if (made.length) return made;
   const on = [...bodiesOfSelection(sc, st.parts)];
   return on.length ? on : st.parts.filter((r) => r in sc.parts);
