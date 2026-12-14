@@ -38,10 +38,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   pulse.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.fillPale}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
   document.head.appendChild(pulse);
   leave.style.animation = "sketchBreath 2.6s ease-in-out infinite";
+  // (on a finger the name takes the width the buttons leave, inline at their left, at least 72 px: at 320 px the bare bar is 188 px of icon, cross and three 36 px buttons with gaps, so the name has about 100 px; with Exit sketch and a tool's check there is no room and the box wraps to a row of its own, `in_2816`, `in_2819`)
   // the open sketch's name stands first in the bar and is a box that can be typed in, for a new sketch as for an opened one; Enter or leaving it keeps the name, Esc gives the change up (`in_2816`)
   const sketchWords = plainField(document.createElement("input"), "name");
   sketchWords.maxLength = 60; sketchWords.title = "Sketch name: click to rename"; sketchWords.setAttribute("aria-label", "Sketch name");
-  sketchWords.style.cssText = `display:none;box-sizing:border-box;order:-1;flex:${COARSE ? "1 1 100%" : "0 1 200px"};min-width:0;${COARSE ? "min-height:44px;font-size:16px;" : ""}padding:2px 6px;border:1px solid transparent;border-radius:${RADIUS.small};background:transparent;font:${COARSE ? "inherit" : fontOf("body", "strong")};${COARSE ? "font-weight:600;font-size:16px;" : ""}color:${C.tealInk};text-overflow:ellipsis`;
+  sketchWords.style.cssText = `display:none;box-sizing:border-box;order:-1;flex:${COARSE ? "1 1 0" : "0 1 200px"};min-width:${COARSE ? "72px" : "0"};${COARSE ? "min-height:44px;font-size:16px;" : ""}padding:2px 6px;border:1px solid transparent;border-radius:${RADIUS.small};background:transparent;font:${COARSE ? "inherit" : fontOf("body", "strong")};${COARSE ? "font-weight:600;font-size:16px;" : ""}color:${C.tealInk};text-overflow:ellipsis`;
   const sketchState = document.createElement("span");
   sketchState.style.cssText = `display:none;order:-1;white-space:nowrap;font:${fontOf("body")};color:${C.textMuted}`; // (the state of the sketch, beside its name but not part of what is typed, `dec_detailed_display`)
   let nameBegan = "";

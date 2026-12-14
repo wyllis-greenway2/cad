@@ -19,9 +19,9 @@ const KEY = 44; // (a finger needs 44 px)
 const GAP = 6;
 const coarse = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 /** The keypad stands in for the phone's keyboard: a touch screen whose last pointer was a finger or a pen. A mouse last (a laptop with a touch screen, a tablet with a mouse): the real keyboard, as before. */
-export function useKeypad(): boolean { return coarse() && device() !== "mouse"; }
+function useKeypad(): boolean { return coarse() && device() !== "mouse"; }
 /** The kinds of `plainField` that the keypad types for. */
-export const isKeypadKind = (kind: FieldKind): boolean => kind !== "name";
+const isKeypadKind = (kind: FieldKind): boolean => kind !== "name";
 
 interface Entry { kind: FieldKind; opts: KeypadOptions; type: string; mode: string; /** the phone's keyboard was asked for with `abc`, until the box is left */ device: boolean }
 const entries = new WeakMap<HTMLInputElement, Entry>();

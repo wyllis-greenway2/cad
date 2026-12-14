@@ -11332,8 +11332,32 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (the answer to the AI's offer of an in-app keypad, as a request: build the app's own keyboard instead of the device's, and say whether it is likely to be buggy on Apple and Android; and for loading, one "Working" indicator reused for every wait, not several symbols, so the person is never left wondering what is going on)
 
-## in_2818 — 2026-12-14 — directive
+## in_2821 — 2026-12-14 — directive
 
 > can you merge in claude/exciting-ptolemy-phone-fixes work?
 
 (a request to merge the branch `claude/exciting-ptolemy-phone-fixes` into `claude/exciting-ptolemy-work`)
+
+## in_2818 — 2026-12-14 — directive
+
+> run a testing session on the phone changes
+
+(a testing session, narrowed to the phone changes of this branch: not the whole `npm test`, `npm run test:browser`, `checks` or `checks:all`)
+
+## in_2819 — 2026-12-14 — approval
+
+> okay should we fix the problem?
+
+(the owner's reply to the AI's report of the page checks and its question whether to re-check the two fixes; read as: fix what the checks found and was not mended, the three seen problems: the dimension bubble over the bar's "Under-defined" line with the keypad up, the sketch name box on its own row instead of inline at the left of the bar's buttons (`in_2816`), and the "Coincident with circle" offer staying near the circle after the tap; and see the fixes work)
+
+## in_2820 — 2026-12-14 — approval
+
+> keep inline, okay are we done?
+
+(the owner's answer to the AI's question about the sketch name box: keep it inline at the left of the tool chip's buttons as built, with no row of its own; and a question whether the work is done)
+
+## in_2822 — 2026-12-14 — directive
+
+> can you merge in claude/exciting-ptolemy-phone-fixes
+
+(a second request to merge the branch `claude/exciting-ptolemy-phone-fixes`, now with its testing-session commits)
