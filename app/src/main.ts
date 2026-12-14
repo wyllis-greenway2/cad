@@ -147,8 +147,7 @@ const chipHandlers = {
   swap: (to: "fillet" | "chamfer") => dispatch({ type: "sizeKind", kind: to }), // (the button on a fillet or chamfer's bubble, `in_2131`)
   enter: () => {
     dispatch({ type: "typed", key: "Enter", shift: false });
-    // a finger applies a typed size and puts the tool away with it, as a tap that applies does (`in_290`)
-    if (lastDevice === "touch" && state.tool && !state.tool.points.length) dispatch({ type: "escape" });
+    // (a typed size keeps the tool in hand on a finger too, as with a mouse: the bar's check or x puts it away; `in_2752`, taking back `in_290`)
   },
   cancel: () => dispatch({ type: "escape" }),
 };

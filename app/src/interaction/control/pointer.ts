@@ -518,8 +518,8 @@ function hintFor(sc: Scene, t: Tool, pl: Plane, pv: ReturnType<ReturnType<typeof
 }
 
 /** The line or circle of the drawing under the pointer and what trimming it there would take off, if anything crosses it. */
-function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>): { ref: Ref; span: Vec3[]; command: Command } | undefined {
-  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol: settings.pick.linePx }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn");
+function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>, lineTol: number = settings.pick.linePx): { ref: Ref; span: Vec3[]; command: Command } | undefined {
+  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn");
   const part = cand ? sc.parts[cand.ref] : undefined;
   const pl = part?.plane ? sc.parts[part.plane] : undefined;
   if (!cand || !pl || pl.kind !== "plane") return undefined;
@@ -530,14 +530,13 @@ function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"
 
 /**
  * A tap while a sketch tool is on, for a finger (`in_286`, `in_288`): it has no hover, so a figure starts as soon as it is tapped (the first point is set right there) and the next point is already held, a little way off,
- * to be moved with its drag icon (its hints are the hover's) while the first has an icon of its own; a tap anywhere then sets the point held where it is. When that finished the figure it is made and the tool is put away (an arc goes on to its bow first), so a tap that applies also ends the tool (`in_289`). The trim tool has one step: a tap is a click.
+ * to be moved with its drag icon (its hints are the hover's) while the first has an icon of its own; a tap anywhere then sets the point held where it is. When that finished the figure it is made and the tool stays in hand for the next (an arc goes on to its bow first; `in_2752`). The trim tool has one step: a tap is a click.
  */
 export function doTapAim(s: AppState, i: Extract<Intent, { type: "tapAim" }>, env: Env): AppState {
   if (!s.tool) return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env);
   if (s.tool.kind === "trim") {
-    // the scissors cut where a tap is over a part that can be cut off; a tap in free space is a right click: the tool is put away (`in_292`)
-    const over = trimUnder(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y));
-    return over ? doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env) : { ...s, tool: null, resume: null, menu: null };
+    // a tap is a click, as with a mouse: it cuts where a part can be cut off, and in free space it only says so; the scissors stay in hand until the bar's check or x or a long press (`in_2752`, taking back `in_292`)
+    return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false, finger: true }, env);
   }
   if (!s.tool.held || !s.tool.cursor) return holdNext(doClick({ ...s, tool: { ...s.tool, held: undefined } }, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env), env); // (the first point is set where the tap is)
   const at = projector(s.cam, env.w, env.h).project(s.tool.cursor); // (the point held is set where it is)
@@ -547,7 +546,7 @@ export function doTapAim(s: AppState, i: Extract<Intent, { type: "tapAim" }>, en
 /** After a point is set: the next is held a little way off where the tap can be seen and reached (up and to the right of the last point, so a rectangle or a circle shows at once; an arc's bow, to one side of its chord), unless the figure is made. */
 function holdNext(s: AppState, env: Env): AppState {
   const t = s.tool;
-  if (!t || !t.points.length) return t ? { ...s, tool: null, resume: null } : s; // (the figure is made: it is applied and the tool is put away with it, as a right click would, `in_289`)
+  if (!t || !t.points.length) return s; // (the figure is made, or the first tap did not start one: the tool stays in hand, armed again for the next figure, as with a mouse; `in_2752`, taking back `in_289`)
   const pr = projector(s.cam, env.w, env.h);
   const last = pr.project(t.points[t.points.length - 1]!);
   let target: [number, number] = [last[0] + 90, last[1] - 70];
@@ -592,7 +591,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const pv = projector(base.cam, env.w, env.h).view(i.x, i.y);
   if (t.kind === "trim") {
     // the scissors: the part under the click, between the places where other curves cross it, is cut off; the tool stays on
-    const plan = trimUnder(sc, pv);
+    const plan = trimUnder(sc, pv, i.finger ? settings.pick.fingerLinePx : settings.pick.linePx); // (a fingertip is wider than a pointer, `in_2752`)
     if (!plan) return { ...base, session: { ...sess, message: "click a line or circle where another crosses it" } };
     const next = run(sess, plan.command);
     return { ...base, session: next.message ? next : { ...next, message: null, click: { ...next.click, selection: [] } }, tool: { ...t, trimming: undefined } };

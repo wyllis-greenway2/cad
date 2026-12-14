@@ -10927,3 +10927,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also the tools dont seem to operate exactly the same on mobile and computer. For example normally it keeps the tool in hand untill you discard with another click in free space or a right click. The mobile doesn't seem to act like that exactly? Maybe I am wrong. For example the scissor tool on desktop just lets you keep clicking and deleting things, but on mobile it puts away the tool after every time you click and clip something.
 
 (a report and a question: the tool in hand should stay in hand on a phone as on a computer, until it is put away; the scissor tool is the example. The AI first reads the code to see whether it is so and why; findings are in the handoff.)
+
+## in_2753 — 2026-12-14 — approval
+
+> Keep tools in hand (Recommended)
+
+(the owner's answer to the AI's question whether tools stay in hand on a phone as on a computer, replacing the rules of `in_289`, `in_290` and `in_292`; the option as the AI worded it: scissors and all figure tools stay after each use, a missed tap only shows a message, typed size + Enter keeps the tool, the bar's check or x and a long press put it away, scissors get a finger-sized hit area)

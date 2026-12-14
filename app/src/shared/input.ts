@@ -30,7 +30,7 @@ export type Intent =
   | { type: "cut"; act: "join" }
   /** A finger drags a point of the figure being drawn that is already placed (`in_288`): the point `index` (0 the first) goes where the finger's icon is, with the hints a hover would give it. */
   | { type: "movePoint"; index: number; x: number; y: number }
-  | { type: "click"; x: number; y: number; count: number; shift: boolean }
+  | { type: "click"; x: number; y: number; count: number; shift: boolean; /** a finger tap (a fingertip is wider than a pointer, `in_2752`) */ finger?: true }
   | { type: "menu"; x: number; y: number; /** from the menu button: act on the selection, ignore what is under the point */ button?: boolean; /** opened by a finger (a long press): it gets the options only a finger needs, like adding to the selection (`in_663`) */ touch?: boolean }
   /** a drag that orbits (or drags a handle): the movement since the last event and where the pointer is now; the drag began at (x - total dx, y - total dy) */
   | { type: "orbit"; dx: number; dy: number; x: number; y: number; /** made with the right button: it only turns the view, it never drags a handle or a corner (`in_146`) */ view?: boolean; /** not the first move of this press (a mouse): what the press took hold of was decided by the first, and is not decided again (`in_1932`) */ cont?: boolean }
