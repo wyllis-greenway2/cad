@@ -133,7 +133,8 @@ export const sheetsWithField = (drawings: readonly Drawing[], name: string): num
 /** A cell of the title block typed on the sheet: the command that sets it (on every sheet when the cell is the project's), or null when there is nothing to set. */
 export function cellValueCommand(d: Drawing, id: string, text: string): Command | null {
   const f = findCell(gridOf(d), id);
-  if (!f || f.cell.kind) return null;
+  if (!f) return null;
+  if (f.cell.kind) { const grid = setCell(gridOf(d), id, { kind: "text", value: text }); return grid ? { type: "setDrawing", drawing: { ...d, grid } } : null; } // (a computed cell typed in becomes a typed one; its kind button brings the computed value back, `in_2754`)
   if (f.cell.shared) return { type: "shareBlock", fields: { [fieldKey(f.cell.name)]: text } }; // (a linked field: every cell of that name on every sheet, `in_2746`)
   const grid = setCell(gridOf(d), id, { value: text });
   return grid ? { type: "setDrawing", drawing: { ...d, grid, block: id in d.block ? { ...d.block, [id]: text } : d.block } } : null;

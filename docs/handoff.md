@@ -8397,3 +8397,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 
 `in_2753`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`.**
 - **Option on a sheet:** the wheel now passes Option to the scroll classifier (two fingers with Option pan every way), and Option held with no button down makes the sheet follow the pointer or one finger, as the model's view does (`drawingstage.ts` `pointermove`). Page check wanted: both, on a trackpad.
+
+## Handoff 2273
+
+`in_2754`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`.**
+- **A press on any cell types in it** (`sheetsvg.ts`): the computed cells (scale, sheet, units, projection) were the ones that only dragged the block; they now open the box with the shown value, and what is typed turns the cell into a typed one (`cellValueCommand`, `drawings.ts`; the kind button brings the computed value back, and clears the typed one). A drag from any cell still moves the block (1.5 mm).
+- **The cell's tools sit on its lines:** bin on the left line, plus on the right and bottom lines, kind on the top line; drawn above the edges so the stretching strips do not cover them, shown while the cell (or the tool) is under the pointer (CSS `:has`). The size conditions (`wide`/`tall`) are gone.
+- Page check wanted: hover and press on each kind of cell; the tools at the edges stay pressable and do not flicker; stretching an edge still works away from the buttons.

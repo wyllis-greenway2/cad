@@ -10930,3 +10930,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > it still doesn't pan with trackpad holding down option
 
 (`in_2752`: the sheet did not pass the Option key to the scroll classifier, nor follow a gliding finger)
+
+## in_2754 — 2026-12-14 — directive
+
+> It seems like if a field already has a value in it, then you no longer get a caret on hover and you can no longer focus into it to enter a value, it only has a drag icon, I think that clicking should always go to input, but if you happen to click hold down and drag then it drags. Also the icons should be on the lines of the cell
+
+(the title block on a sheet)

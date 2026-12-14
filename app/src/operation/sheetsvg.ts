@@ -74,25 +74,33 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     const glyph = (key: string, cx: number, cy: number, size: number, color: string, turn = 0): string => `<g style="color:${color}"${turn ? ` transform="rotate(${turn} ${n(cx)} ${n(H - cy)})"` : ""}>${icon(key).replace(/ width="\d+" height="\d+"/, "").replace("<svg ", `<svg x="${n(cx - size / 2)}" y="${n(H - cy - size / 2)}" width="${size}" height="${size}" `)}</g>`;
     /** a round button of the interface's look (paper, a hair line, the ink icon) that does `act` when pressed */
     const button = (attrs: string, tip: string, key: string, cx: number, cy: number, turn = 0): string => `<g class="tb-btn" ${attrs} style="cursor:pointer"><title>${esc(tip)}</title><circle cx="${n(cx)}" cy="${n(H - cy)}" r="${B / 2}" fill="${PAPER}" stroke="${SHEET.label}" stroke-width="0.25"/>${glyph(key, cx, cy, B * 0.7, INK, turn)}</g>`;
-    out.push(`<style>.tb-tools,.tb-grip{opacity:0;pointer-events:none}.tb-cell:hover>rect:first-child{fill:${SHEET.fieldHover}}.tb-cell:hover .tb-tools,.tb:hover .tb-grip{opacity:1;pointer-events:all}.tb-btn:hover circle{fill:#d6f3f2}.tb-link{pointer-events:none;opacity:.85;transform-box:fill-box;transform-origin:center}.tb-link.flash{animation:tbflash 1.5s ease-out}@keyframes tbflash{0%{color:#ff9f0a;opacity:1;transform:scale(2.4)}60%{color:#ff9f0a;transform:scale(1.5)}100%{opacity:.85;transform:scale(1)}}</style>`);
+    out.push(`<style>.tb-tools,.tb-grip{opacity:0;pointer-events:none}.tb-cell:hover>rect:first-child{fill:${SHEET.fieldHover}}.tb:hover .tb-grip{opacity:1;pointer-events:all}.tb-btn:hover circle{fill:#d6f3f2}.tb-link{pointer-events:none;opacity:.85;transform-box:fill-box;transform-origin:center}.tb-link.flash{animation:tbflash 1.5s ease-out}@keyframes tbflash{0%{color:#ff9f0a;opacity:1;transform:scale(2.4)}60%{color:#ff9f0a;transform:scale(1.5)}100%{opacity:.85;transform:scale(1)}}</style>`);
     out.push(`<g class="tb">`);
+    const toolsOf: string[] = [], rules: string[] = [];
+    let k = 0;
     g.rows.forEach((r, ri) => r.cells.forEach((q) => {
-      const c = cells.find((x) => x.cell === q.id)!, top = c.y + c.h, typed = !q.kind, wide = c.w >= 14, tall = c.h >= 10, key = fieldKey(q.name);
-      out.push(`<g class="tb-cell">`);
-      out.push(typed ? hit(`data-field="cell:${esc(q.id)}" data-raw="${esc(q.value)}" data-hint="${esc(q.name)}"`, c.x, c.y, c.w, c.h, "text") : hit(`data-blockdrag="1"`, c.x, c.y, c.w, c.h, "move"));
+      const c = cells.find((x) => x.cell === q.id)!, top = c.y + c.h, typed = !q.kind, key = fieldKey(q.name), me = k++;
+      out.push(`<g class="tb-cell tc${me}">`);
+      // a press on a cell types in it (a computed one too: what is typed replaces it); a drag from it moves the block (`in_2754`)
+      out.push(hit(`data-field="cell:${esc(q.id)}" data-raw="${esc(typed ? q.value : c.text)}" data-hint="${esc(q.name)}"`, c.x, c.y, c.w, c.h, "text"));
       out.push(hit(`data-field="name:${esc(q.id)}" data-raw="${esc(q.name)}" data-hint="Name"${typed ? ` data-linked="${q.shared ? 1 : 0}"` : ""}`, c.x, top - 3.4, c.w, 3.4, "text"));
       if (typed && q.shared) out.push(`<g class="tb-link${opts.flash === key ? " flash" : ""}" style="color:${SHEET.teal}">${glyph("link", c.x + c.w - 2.4, top - 1.9, 2.8, SHEET.teal)}</g>`);
-      const kindTip = `What this cell shows: ${CELL_KINDS.find((k) => k.kind === (q.kind ?? "text"))!.label} (press for the next)`;
-      out.push(`<g class="tb-tools">`);
-      if (wide) out.push(button(`data-act="trash:${esc(q.id)}"`, "Delete this cell", "trash", c.x + 3.4, c.y + c.h / 2));
-      if (wide) out.push(button(`data-act="addcell:${esc(q.id)}"`, "Add a cell to the right", "cross", c.x + c.w - 3.4, c.y + c.h / 2, 45));
-      out.push(button(`data-act="addrow:${ri}:below"`, "Add a row below", "cross", c.x + c.w / 2, c.y + 3.4, 45));
-      if (tall) out.push(button(`data-act="kind:${esc(q.id)}"`, kindTip, KIND_ICON[q.kind ?? "text"], c.x + c.w / 2, top - 3.4));
-      out.push(`</g></g>`);
+      const kindTip = `What this cell shows: ${CELL_KINDS.find((k2) => k2.kind === (q.kind ?? "text"))!.label} (press for the next)`;
+      // the tools sit ON the lines of the cell: the bin on its left line, the plus on its right and bottom lines, the kind on its top line; they are drawn over the edges, shown while the cell (or a tool) is under the pointer
+      toolsOf.push(`<g class="tb-tools tt${me}">${[
+        button(`data-act="trash:${esc(q.id)}"`, "Delete this cell", "trash", c.x, c.y + c.h / 2),
+        button(`data-act="addcell:${esc(q.id)}"`, "Add a cell to the right", "cross", c.x + c.w, c.y + c.h / 2, 45),
+        button(`data-act="addrow:${ri}:below"`, "Add a row below", "cross", c.x + c.w / 2, c.y, 45),
+        button(`data-act="kind:${esc(q.id)}"`, kindTip, KIND_ICON[q.kind ?? "text"], c.x + c.w / 2, top),
+      ].join("")}</g>`);
+      rules.push(`.tb:has(.tc${me}:hover) .tt${me},.tt${me}:hover{opacity:1;pointer-events:all}`);
+      out.push(`</g>`);
     }));
     // the edges: dragged to stretch
     g.rows.forEach((r, ri) => { r.cells.forEach((q, ci) => { if (ci < r.cells.length - 1) { const c = cells.find((x) => x.cell === q.id)!; out.push(`<g class="tb-edge">${hit(`data-split="col:${ri}:${ci}"`, c.x + c.w - t / 2, c.y, t, c.h, "col-resize")}</g>`); } }); const c = cells.find((x) => x.cell === r.cells[0]!.id)!; out.push(`<g class="tb-edge">${hit(`data-split="row:${ri}"`, bb.x, c.y + c.h - t / 2, bb.w, t, "row-resize")}</g>`); });
     out.push(hit(`data-split="left"`, bb.x - t / 2, bb.y, t, bb.h, "col-resize"));
+    out.push(...toolsOf);
+    out.push(`<style>${rules.join("")}</style>`);
     out.push(`<g class="tb-grip">${button(`data-move="1"`, "Drag the whole title block", "move", bb.x + B / 2 + 0.4, bb.y + bb.h + B / 2 + 0.6).replace("cursor:pointer", "cursor:move")}</g>`);
     out.push(`</g>`);
   }
