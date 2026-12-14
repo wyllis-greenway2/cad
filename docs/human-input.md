@@ -10972,3 +10972,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes keep it at 25 steps
 
 (approves the reminder after 25 more steps since the last file, `FILE_EVERY`, Handoff 2278)
+
+## in_2761 — 2026-12-14 — directive
+
+> I remember that the app used to always zoom in at the cursor, but it seems like it doesn't anymore? am I wrong about memory that or is there a regression there? And either way can we have it always zoom it at the cursor?
+
+(the 3D view's wheel zoom)

@@ -149,17 +149,18 @@ test("zoom toward the cursor keeps the point under it fixed, and zooming out the
   for (let i = 0; i < 6; i++) z = reduce(z, { type: "zoom", factor: 1 / 0.85, x, y }, env);
   nearV(z.cam.target, st.cam.target, 1e-6);
   near(z.cam.distance, st.cam.distance, 1e-6);
-  // and the floor is not a surface to zoom toward: a pointer over empty floor zooms about the middle of the view
-  // (the eye moves along the view toward the model, by a step of the way to it, `in_415`: it stays on the line of sight and is nearer the middle of the box)
+  // and the floor is not a surface to zoom toward: over empty floor the view still zooms at the pointer (`in_2761`): the point of the pointer's line at the model's depth stays under it
   const empty = reduce(st, { type: "zoom", factor: 0.5, x: 30, y: 30 }, env);
   const e0: Vec3 = position(st.cam);
-  const e1: Vec3 = position(empty.cam);
+  const fw = basis(st.cam).forward;
   const mid: Vec3 = pivotOf(st.session) ?? [0, 0, 0];
-  const toMid = (e: Vec3) => Math.hypot(e[0] - mid[0], e[1] - mid[1], e[2] - mid[2]);
-  assert.ok(toMid(e1) < toMid(e0) * 0.75, "the eye came nearer the model");
-  nearV(basis(empty.cam).forward, basis(st.cam).forward);
-  const along: Vec3 = [e1[0] - e0[0], e1[1] - e0[1], e1[2] - e0[2]];
-  near(Math.abs(dot(along, basis(st.cam).forward)), Math.hypot(along[0], along[1], along[2]), 1e-6);
+  const ray = projector(st.cam, env.w, env.h).ray(30, 30);
+  const depth = dot([mid[0] - e0[0], mid[1] - e0[1], mid[2] - e0[2]], fw);
+  const t = (depth - dot([ray.o[0] - e0[0], ray.o[1] - e0[1], ray.o[2] - e0[2]], fw)) / dot(ray.d, fw);
+  const q: Vec3 = [ray.o[0] + ray.d[0] * t, ray.o[1] + ray.d[1] * t, ray.o[2] + ray.d[2] * t];
+  nearV(px(empty, q), [30, 30], 1e-4);
+  assert.ok(empty.cam.distance < st.cam.distance, "the view came nearer");
+  nearV(basis(empty.cam).forward, fw);
 });
 
 test("X, Y, Z select that axis's plane and look along it, front then back then front", () => {

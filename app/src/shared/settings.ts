@@ -64,7 +64,7 @@ export const settings = {
     middleButton: "pan" as "pan" | "orbit", // what a drag with the middle button does (a choice in Settings, `in_2691` question 26, `sw-view-habits-do-nothing-or-something-else`): "orbit" is the way of SolidWorks, where Ctrl with it pans (Fusion's and Onshape's middle drag pans; checked 2026-12-13, `dec_first_setup_presets`)
     wheelReversed: false, // a wheel notch forward zooms in; reversed, it zooms out, as in SolidWorks (a choice in Settings, `in_2691` question 26). A pinch is not turned round.
     scrollMode: "auto" as "auto" | "pan" | "zoom", // what a scroll does: auto = a trackpad's two-finger scroll pans and a wheel zooms (a pinch always zooms) (`in_079`)
-    zoomToCursor: true, // zoom IN toward the point under the cursor; zoom OUT is about the view centre (no runaway)
+    zoomToCursor: true, // zoom at the point under the cursor, in and out; with no surface there, the point of the pointer's line at the depth of the model (`in_2761`)
     maxZoomFactorPerSecond: 5, // one gesture can never zoom faster than this
     pinchZoomPerWheel: 0.01, // a trackpad pinch (a wheel event with ctrl held) is more sensitive than a wheel notch
     scrollNotchMs: 160, // a scroll gesture keeps its kind while its events keep arriving within this

@@ -8439,3 +8439,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 ## Handoff 2279
 
 `in_2760`. **Nothing was run but `check_docs`; no code changed.** The owner approved the reminder rule of Handoff 2278: the strip and the "!" return after 25 more steps since the last file (`FILE_EVERY`, `main.ts`), with the leave question on closing. Still the AI's open point: saving through the Save… window does not count as a file saved for this.
+
+## Handoff 2280
+
+`in_2761`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; the test below was changed, not run.**
+- **Not a regression, a rule that was always there:** `doZoom` (`interaction/control/viewing.ts`) anchored the zoom at a *surface* under the pointer; over empty space, or over the floor (left out on purpose, `in_200`), it zoomed about the view's centre (`in_415`), and `controller.test.ts` pinned that. A model that fills less of the window, or a pointer off the body, felt like the zoom left the cursor.
+- **Now always at the cursor:** with no surface under it, the anchor is the point of the pointer's line at the depth of the model (the pivot, else the target's distance), so that point stays under the pointer going in and out. A surface still wins. `zoomToCursor` (`shared/settings.ts`) says so.
+- **Test brought up to date, not run:** `app/test/controller.test.ts` (the empty-floor case now checks that point stays at the pointer). Page check wanted: wheel and pinch over empty space, over the floor, near the model and far from it, in and back out.
