@@ -876,7 +876,7 @@ function drawingDelete(id: string): void {
 const fieldNote = createFieldNote(document.getElementById("bottombar")!);
 const sheetScroll = createScroll(settings.input); // (the sheet reads the wheel as the model's view does: two fingers pan, a notch or a pinch zooms)
 const drawingStage = createDrawingStage(document.body, {
-  scroll: (e) => { sheetScroll.setMode(recognizer.scrollMode); const i = sheetScroll.wheel(e)[0]; return i?.type === "pan" ? { pan: [i.dx, i.dy] } : i?.type === "zoom" ? { zoom: i.factor } : {}; },
+  scroll: (e) => { sheetScroll.setMode(recognizer.scrollMode); const i = sheetScroll.wheel(e, e.mods.alt)[0]; return i?.type === "pan" ? { pan: [i.dx, i.dy] } : i?.type === "zoom" ? { zoom: i.factor } : {}; },
   select: (id) => { dctx.selected = id; if (id) dctx.dim = null; drawingRender(); },
   update: () => drawingUpdate(),
   slide: (id, by) => drawingAct({ kind: "slide", view: id, by }),
