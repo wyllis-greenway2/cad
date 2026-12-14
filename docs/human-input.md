@@ -11174,3 +11174,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > build the friction rules on the event stream
 
 (the go-ahead to build the automatic friction rules of `dec_feedback_and_friction` point 4)
+
+## in_2793 — 2026-12-14 — approval
+
+> run a targeted page check on the recorder and friction rules
+
+(the go-ahead to run one targeted page check of the recorder, the Settings switch and the friction rules)

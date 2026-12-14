@@ -52,7 +52,9 @@ export function signalsAtEnd(ev: Stamped[]): Signal[] {
     }
     if (last.name === "menu" || last.name === "escape") { // a menu or the ring opened again and again and nothing done from it
       const its = intents(since(ev, R.menuHunting.ms));
-      if (its.filter((e) => e.name === "menu").length >= R.menuHunting.n && its.every((e) => LOOKING.has(e.name))) out.push({ name: "menu_hunting", detail: `${its.filter((e) => e.name === "menu").length} menus` });
+      let from = its.length; while (from > 0 && LOOKING.has(its[from - 1]!.name)) from--; // (the run of looking at the end: what was done before it does not count)
+      const menus = its.slice(from).filter((e) => e.name === "menu").length;
+      if (menus >= R.menuHunting.n) out.push({ name: "menu_hunting", detail: `${menus} menus` });
     }
     if (last.name === "click") {
       const n = intents(since(ev, R.rapidClicks.ms)).filter((e) => e.name === "click").length;

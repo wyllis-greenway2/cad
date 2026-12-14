@@ -1741,6 +1741,7 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
  * the model is dropped here, whatever sent it.
  */
 const SHEET_PASSES = new Set<string>(["undo", "redo", "escape", "panel", "menu", "menuTurn", "save", "open", "runAction", "learnRestart", "learnHold", "cancelWork"]);
+const sameRefs = (a: readonly unknown[], b: readonly unknown[]): boolean => JSON.stringify(a) === JSON.stringify(b); // (a click makes a new session object each time, with the spot it was at: what counts is the history and the selection by value)
 function dispatch(i: Intent, again = false) {
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
@@ -1811,7 +1812,7 @@ function dispatch(i: Intent, again = false) {
   }
   state = tried.value;
   // a double or triple click that changed nothing (no selection, tool, operation, menu, sketch or view): what people do in other programs and find nothing here (`gesture_unhandled`, `dec_feedback_and_friction` point 3)
-  if (i.type === "click" && i.count >= 2 && usage.on && before.session === state.session && before.session.click.selection === state.session.click.selection && before.tool === state.tool && before.op === state.op && before.menu === state.menu && before.sketchOn === state.sketchOn && before.cam === state.cam) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
+  if (i.type === "click" && i.count >= 2 && usage.on && before.session.history === state.session.history && sameRefs(before.session.click.selection, state.session.click.selection) && before.tool === state.tool && before.op === state.op && before.menu === state.menu && before.sketchOn === state.sketchOn && before.cam === state.cam) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   if (pendingInsert && busyNow(state)) dropInsert("another tool was begun", true); // (a file that waited for its click does not wait through a tool or an operation: the next click is that one's)
   if (state.makeIndependent) { state = { ...state, makeIndependent: false }; void independentFlow(); } // (Make independent, chosen by the click it waited for, `in_2689`, `multi-make-independent-flow`)
   if (state.freezeRepeat) { const f = state.freezeRepeat; state = { ...state, freezeRepeat: null }; void freezeRepeatFlow(f); } // (copies that stand alone are made from the body's shape, which the kernel gives, `in_2685`)
