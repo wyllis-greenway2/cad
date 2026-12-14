@@ -346,7 +346,6 @@ function menuPick(id: string): void {
   else if (id === "recents") void projectsList(); // (the projects kept here, to open one)
   else if (id === "browse") void importDialogFlow();
   else if (id === "backupall") void exportDialogFlow("backup"); // (the Back up all projects key: the Save window, at its format for it, `in_2748`)
-  else if (id === "drawscale") void drawingScaleAsk();
   else if (id === "drawings") { if (dctx.open) drawingLeave(); else void drawingEnter(); } // (the row is Drawings in the model and 3D modeling in a drawing: a context each, `dec_drawings`)
   else if (id === "projectnew") projectNew();
   else if (id === "projectrename") void projectRename();
@@ -709,6 +708,8 @@ function drawingRender(): void {
   const shown = d && dctx.gridDraft ? { ...d, grid: dctx.gridDraft } : d; // (an edge of the title block being dragged shows as it will be)
   const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note }) : "";
   drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay, icon: iconSvg, ...(dctx.flash ? { flash: dctx.flash } : {}) }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
+  drawingStage.scaleTool(dctx.tool === "scale");
+  { const sv = dctx.tool === "scale" ? d?.views.find((x) => x.id === dctx.selected) : null; drawingStage.scaleBubble(sv ? { view: sv.id, text: scaleText(sv.scale) } : null); } // (the Scale tool's number, over the view it works on, `in_2768`)
   drawingStage.stale(dctx.stale);
   drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error }) : null);
   controls.listOpen(slot.top ? "history" : null);
@@ -847,17 +848,13 @@ function drawingDropTool(): void {
   drawingRender();
 }
 /** What the operation bar shows for a sheet: the icon of the tool in hand (Measure at rest, with no cross). */
-const drawingToolFrame = () => (dctx.tool === "note" ? { kind: "note", label: "Note", made: 0, drawing: !!dctx.note, done: false } : { kind: "tape", label: "Measure", made: 0, drawing: !!dctx.draft, done: false, rest: true });
-/** The scale of the selected view, typed in a box (`in_2762`): "1:2", "2:1" or a number. */
-async function drawingScaleAsk(): Promise<void> {
-  const d = dnow(), why = sheetToolWhy("drawing:scale:ask", d, dctx.selected);
-  if (why || !d) { say(why ?? "there is no drawing here"); return; }
-  const v = d.views.find((x) => x.id === dctx.selected)!;
-  const got = await dialog.open(() => ({ title: "Scale of the view", ok: "Set", fields: [{ id: "scale", label: "Scale", type: "text" as const, value: scaleText(v.scale), note: "1:2 for half size, 2:1 for double, or one number: 0.5 is 1:2, 2 is 2:1" }] }), {});
-  if (!got) return;
-  const s = parseScale(String(got.scale ?? ""));
-  if (s === null) { say(`${String(got.scale ?? "").trim() || "nothing"} is not a scale: type 1:2, 2:1 or a number above 0`); return; }
-  drawingAct({ kind: "scale", view: v.id, scale: s });
+const drawingToolFrame = () => (dctx.tool === "scale" ? { kind: "scale", label: "Scale", made: 0, drawing: false, done: false } : dctx.tool === "note" ? { kind: "note", label: "Note", made: 0, drawing: !!dctx.note, done: false } : { kind: "tape", label: "Measure", made: 0, drawing: !!dctx.draft, done: false, rest: true });
+/** The Scale tool (`in_2768`): the view's scale for a drag of this factor (the distance of the pointer from the view's middle, over what it was when taken), rounded to three figures; or typed in the bubble ("1:2", "2:1", a number). */
+const scaleOfDrag = (id: string, factor: number): number => { const v = dnow()?.views.find((x) => x.id === id); return v ? Number((v.scale * Math.min(20, Math.max(0.05, factor))).toPrecision(3)) : 1; };
+function drawingScaleTyped(id: string, text: string): void {
+  const s = parseScale(text);
+  if (s === null) { say(`${text.trim() || "nothing"} is not a scale: type 1:2, 2:1 or a number above 0`); drawingRender(); return; }
+  drawingAct({ kind: "scale", view: id, scale: s });
 }
 /** One bubble of the drawing's ring. */
 function drawingRingChoice(id: string): void {
@@ -865,10 +862,9 @@ function drawingRingChoice(id: string): void {
   const c = ringChoice(id, d, dctx.selected, dctx.dim);
   if (!c) return;
   if (c.kind === "action") drawingAct(c.action);
-  else if (c.kind === "tool") { dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
+  else if (c.kind === "tool") { dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : c.tool === "scale" ? "scale" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : dctx.tool === "scale" ? "scale: drag a view bigger or smaller, or type the number in its bubble (a right click puts it away)" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
   else if (c.what === "pages") { dctx.panel = true; drawingRender(); } // (the History window of a sheet, at its root: the pages, `in_2748`)
   else if (c.what === "sheet") { if (!d) { say("there is no sheet yet: New drawing makes one"); return; } dctx.panel = true; drawingRender(); } // (the same window, at the open sheet's own settings)
-  else if (c.what === "scaleask") void drawingScaleAsk();
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
   else if (c.what === "views") void drawingViews();
   else if (c.what === "update") drawingUpdate();
@@ -912,7 +908,7 @@ const drawingStage = createDrawingStage(document.body, {
   menu: (x, y, id) => drawingRingOpen(x, y, id),
   tool: (p, shift, dim) => {
     const d = dnow();
-    if (!d || !dctx.tool) return false;
+    if (!d || !dctx.tool || dctx.tool === "scale") return false; // (the Scale tool works on the views, in the stage)
     if (dim && !dctx.draft && !dctx.note) return false; // (a dimension or a note that is already on the sheet is taken hold of, not measured again)
     if (dctx.tool === "note") { // (a note: click what it points at, then click where the words go and type them, `in_2721`)
       if (!dctx.note) { // (the first click picks what is noted; the words can be typed at once, before the note is set down, `in_2723`)
@@ -941,7 +937,7 @@ const drawingStage = createDrawingStage(document.body, {
   },
   hover: (p, shift) => {
     const d = dnow();
-    if (!d || !dctx.tool || !p) return;
+    if (!d || !dctx.tool || dctx.tool === "scale" || !p) return;
     dctx.cursor = p; dctx.shift = shift;
     if (dctx.tool === "note") { // (what a click would note is lit; with the first click made, the note follows the pointer)
       if (dctx.note) { drawingRender(); return; }
@@ -983,6 +979,8 @@ const drawingStage = createDrawingStage(document.body, {
   field: (id, text) => drawingFieldChange(id, text),
   rename: (view, name) => drawingAct({ kind: "nameView", view, name }),
   press: () => { if (ring.open) ring.hide(); },
+  scaling: (id, factor, done) => { const k = scaleOfDrag(id, factor); if (done) drawingAct({ kind: "scale", view: id, scale: k }); return scaleText(k); },
+  scaleTyped: (id, text) => drawingScaleTyped(id, text),
 });
 /** A change of the title block's structure, kept as a step; the cell picked afterwards is the one the change names. */
 function drawingGrid(a: GridAction): void {

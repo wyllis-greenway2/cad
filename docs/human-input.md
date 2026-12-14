@@ -11016,3 +11016,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Can you load in a part to an existing file? maybe on open it should ask if you want to add it to existing model or open new.
 
 (the hollow preview, the history rows' icon spacing, adding a project's part to the open model)
+
+## in_2768 — 2026-12-14 — directive
+
+> When I first launch the app, there is this little white pill thing in the middle of the screen? what is this and can we get rid of it showing on first app launch? Also why the heck do we have a scale option in the ... menu? We need to make the movement much less sensitive for the arrow keys in game mode. The drawing menu still doesn't have a scale factor in it, The scale options in the circle menu should only be fit to sheet and type in scale number. The scale tool should allow you to drag the drawing to scale and update the number in a bubble, or directly type in the number bubble.
+
+(the empty card on first launch, the ⋯ list's Scale row, the arrow keys in game mode, the sheet ring's Scale and its tool)

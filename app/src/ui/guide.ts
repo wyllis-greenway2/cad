@@ -370,7 +370,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     ask(show: boolean, guess: Env, current: Env | null, preset = false): void {
       if (leaving) return; // (the answer is flying to the button: let it)
       card.style.display = show ? "flex" : "none";
-      if (!show || card.dataset.shown === "1") return;
+      if (!show || (card.dataset.shown === "1" && card.childElementCount > 0)) return; // (a card with nothing in it is made again, not shown empty)
       card.dataset.shown = "1";
       const later = document.createElement("div");
       later.textContent = "Not now";

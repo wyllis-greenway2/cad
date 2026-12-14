@@ -29,6 +29,7 @@ export const ON_SHEET: Record<string, string> = {
   sheetNote: "Note, the sheet's note tool, on or off",
   sheetViews: "the Add views window",
   sheetScaleFit: "all the views fitted to the sheet",
+  sheetScaleTool: "the Scale tool, in hand or put away",
   sheetScaleNext: "the view selected gets the next scale of the ring",
   sheetHidden: "the hidden lines of the views shown or hidden",
   sheetNew: "another drawing, as New drawing of the Drawings window",

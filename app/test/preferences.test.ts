@@ -263,7 +263,6 @@ test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard act
   // the tools of the sheet's ring have their own rows and none is left out (`in_2739`); each ratio of its Scale ring is the one action that steps through them
   for (const id of ["drawing:note", "drawing:views", "drawing:scale:fit", "drawing:hidden", "drawing:new"]) assert.ok(runs.has(id), `${id} has a keyboard action`);
   assert.ok(![...out, ...under].some((id) => id.startsWith("drawing:")), "nothing of the sheet's ring is left out");
-  assert.equal(KEY_OWN["drawing:scale:0.5"], "sheetScaleNext");
   assert.ok(!("import" in KEY_OWN), "the row Open… is the list of projects, which the key of Browse files does not open");
 });
 

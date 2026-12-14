@@ -1,7 +1,7 @@
 // THE SHEET OF A DRAWING (`dec_drawings`, `in_2711`): the picture of the sheet on the page, with nothing of its own round it: the set-up is the panel on the left and the tools are the ring of the right click, as everywhere
 // in the app. It shows the picture the interaction layer makes and reports what the pointer does as plain events: a press on a view (or on the paper), a drag of a view, the right click, the pointer moving over the
 // sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
-import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, lineOf } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
 import { textButton } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 
@@ -41,6 +41,10 @@ export interface DrawingStageHandlers {
   rename(view: string, name: string): void;
   /** any press: the ring that is open is put away */
   press(): void;
+  /** the Scale tool: a view is dragged to this many times its size from when it was taken (`done`: let go); the words of the scale that gives are returned for the bubble */
+  scaling(view: string, factor: number, done: boolean): string;
+  /** the Scale tool's bubble was typed over and Enter pressed */
+  scaleTyped(view: string, text: string): void;
 }
 
 export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
@@ -62,6 +66,24 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
   let fitKey = "";
   let toolOn = false;
+  let scaleOn = false; // (the Scale tool is in hand: a drag on a view scales it, and its number is in a bubble, `in_2768`)
+  const bubble = document.createElement("input"); // (the scale of the selected view: shown while the tool is in hand, typed over and Enter sets it)
+  bubble.type = "text";
+  bubble.style.cssText = `position:fixed;display:none;width:84px;height:28px;box-sizing:border-box;text-align:center;padding:0 8px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${fontOf("body", "strong")};z-index:${LAYER.window}`;
+  let bubbleView = "";
+  bubble.addEventListener("pointerdown", (k) => k.stopPropagation());
+  bubble.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") { bubble.blur(); h.scaleTyped(bubbleView, bubble.value); } else if (k.key === "Escape") bubble.blur(); });
+  bubble.addEventListener("focus", () => bubble.select());
+  root.appendChild(bubble);
+  /** the bubble stands under the view it is for */
+  const placeBubble = (): void => {
+    const el = bubbleView ? svg?.querySelector(`[data-view="${CSS.escape(bubbleView)}"]`) : null;
+    if (!el) { bubble.style.display = "none"; return; }
+    const r = el.getBoundingClientRect();
+    bubble.style.left = `${Math.round(r.left + r.width / 2 - 42)}px`;
+    bubble.style.top = `${Math.round(Math.min(innerHeight - 40, r.bottom + 10))}px`;
+    bubble.style.display = "block";
+  };
   let rootOf: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } } = (id) => ({ id, family: [] });
   let grabbed: string | null = null; // (a double click on a view: the next drag takes the whole set it belongs to, `in_2724`)
 
@@ -156,7 +178,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     }
     openEditor(box, el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); }, false, extras);
   };
-  let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "scale"; id: string; ids: string[]; centre: [number, number]; screen: [number, number]; d0: number; factor: number } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   let pickedDim: string | null = null; // (the mark that was selected by the last press: pressed again without a drag, a note is typed into, `in_2743`)
   let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
   root.addEventListener("pointerdown", (e) => {
@@ -177,6 +199,18 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (field && p) { e.preventDefault(); editor?.finish(true); root.setPointerCapture(e.pointerId); drag = { kind: "grid", handle: "move", from: p, pending: field.getAttribute("data-field") }; return; } // (a press on a cell of the title block: let go where it was, it is typed in; moved, the whole block goes with it)
     const hit = (e.target as Element).closest("[data-view]");
     root.setPointerCapture(e.pointerId);
+    if (hit && e.button === 0 && scaleOn) { // (the Scale tool: the view is taken, and the pointer's distance from its middle is its size)
+      const id = hit.getAttribute("data-view")!, m = svg?.getScreenCTM();
+      h.select(id);
+      const els = Array.from(svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"]`) ?? []);
+      if (m && els.length) {
+        const r = els[0]!.getBoundingClientRect(), screen: [number, number] = [r.left + r.width / 2, r.top + r.height / 2];
+        const c = new DOMPoint(screen[0], screen[1]).matrixTransform(m.inverse());
+        const d0 = Math.hypot(e.clientX - screen[0], e.clientY - screen[1]);
+        if (d0 > 4) drag = { kind: "scale", id, ids: [id], centre: [c.x, c.y], screen, d0, factor: 1 };
+      }
+      return;
+    }
     if (hit && e.button === 0) {
       const id = hit.getAttribute("data-view")!;
       const r = rootOf(id);
@@ -202,6 +236,13 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
     if (drag.kind === "grid") { const q = at(e); if (!q) return; if (drag.pending !== null) { if (Math.hypot(q[0] - drag.from[0], q[1] - drag.from[1]) < 1.5) return; drag.pending = null; } h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
     if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
+    if (drag.kind === "scale") {
+      drag.factor = Math.min(20, Math.max(0.05, Math.hypot(e.clientX - drag.screen[0], e.clientY - drag.screen[1]) / drag.d0));
+      const [cx, cy] = drag.centre, f = drag.factor;
+      for (const id of drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.setAttribute("transform", `translate(${cx} ${cy}) scale(${f}) translate(${-cx} ${-cy})`));
+      bubble.value = h.scaling(drag.id, f, false);
+      return;
+    }
     if (drag.kind === "pan") {
       const r = root.getBoundingClientRect(), k = Math.max(drag.box.w / r.width, drag.box.h / r.height);
       box = { ...drag.box, x: drag.box.x - (e.clientX - drag.x) * k, y: drag.box.y - (e.clientY - drag.y) * k };
@@ -222,13 +263,14 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     drag = null;
     if (was?.kind === "grid" && was.pending !== null) { const el = root.querySelector(`[data-field="${CSS.escape(was.pending)}"]`); if (el) edit(el); return; }
     if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
+    if (was?.kind === "scale") { if (Math.abs(was.factor - 1) > 1e-3) h.scaling(was.id, was.factor, true); else for (const id of was.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); return; }
     if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); else if (!was.moved && was.again) h.editMark(was.id); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     if (was.slide) { h.slide(was.id, was.by); return; }
     const p = at(e);
     if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
   });
-  root.addEventListener("pointercancel", () => { if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
+  root.addEventListener("pointercancel", () => { if (drag?.kind === "scale") for (const id of drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
   root.addEventListener("dblclick", (e) => {
     const under = downEl ?? (e.target as Element);
     const cap = under.closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
@@ -296,12 +338,20 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       const q = new DOMPoint(at[0], sheetH - at[1]).matrixTransform(m);
       openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd, [], show);
     },
+    /** The Scale tool's bubble (null: the tool is not in hand, or no view is picked): the number of the view's scale, typed over to set it. Not while it is being typed in. */
+    scaleBubble(v: { view: string; text: string } | null): void {
+      bubbleView = v?.view ?? "";
+      if (document.activeElement !== bubble) bubble.value = v?.text ?? "";
+      placeBubble();
+    },
+    /** The Scale tool is in hand (a drag on a view scales it) or not. */
+    scaleTool(on: boolean): void { scaleOn = on; if (!on) { bubbleView = ""; bubble.style.display = "none"; } },
     /** The bar across the bottom: shown while the views are out of date with the model. */
     stale(on: boolean): void { bar.style.display = on ? "block" : "none"; },
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
     /** The window of the drawings is shown or put away: the room the sheet is fitted in changes (the sheet is fitted again when it is put away or brought back and the view has not been moved). */
     panel(on: boolean): void { panelOn = on; },
-    hide(): void { capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll(":scope > svg").forEach((n) => n.remove()); svg = null; drag = null; },
+    hide(): void { scaleOn = false; bubble.style.display = "none"; capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll(":scope > svg").forEach((n) => n.remove()); svg = null; drag = null; },
   };
 }

@@ -6,7 +6,6 @@ import { AUTO_GUIDE_KINDS } from "../shared/settings.ts";
 import type { Preset } from "./presets.ts";
 import type { StandardView } from "../shared/input.ts";
 import { isFlyAction, digitOf } from "./keymap.ts";
-import { RING_SCALES } from "./drawingtools.ts";
 
 export type Keys = Record<string, string[]>;
 /**
@@ -68,7 +67,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   // Measure and Delete are the Sketch group's Dimension and the Edit group's Delete, which act on a sheet too (`KEY_OWN`). The ring's eight ratios are one action that steps through them (the AI's choice:
   // a row for each would be eight rows nobody sets), as Clearance steps through its values; it is no item of the ring itself (`drawingtools.ts`, `ringChoice`).
   { id: "sheetNote", label: "Note", group: "Drawing", run: "drawing:note" }, { id: "sheetViews", label: "Add views", group: "Drawing", run: "drawing:views" },
-  { id: "sheetScaleFit", label: "Scale: fit all the views to the sheet", group: "Drawing", run: "drawing:scale:fit" }, { id: "sheetScaleNext", label: "Scale of the view: next value", group: "Drawing", run: "drawing:scale:next" },
+  { id: "sheetScaleFit", label: "Scale: fit all the views to the sheet", group: "Drawing", run: "drawing:scale:fit" }, { id: "sheetScaleTool", label: "Scale tool: drag a view, or type its number", group: "Drawing", run: "drawing:scale:tool" }, { id: "sheetScaleNext", label: "Scale of the view: next value", group: "Drawing", run: "drawing:scale:next" },
   { id: "sheetHidden", label: "Show or hide the hidden lines", group: "Drawing", run: "drawing:hidden" }, { id: "sheetNew", label: "New drawing", group: "Drawing", run: "drawing:new" },
   // the seven standard views (`in_2705`): Ctrl and Shift with 1 to 7 at first, in this order
   { id: "viewFront", label: "Front view", group: "Standard views", view: "front" }, { id: "viewBack", label: "Back view", group: "Standard views", view: "back" }, { id: "viewLeft", label: "Left view", group: "Standard views", view: "left" }, { id: "viewRight", label: "Right view", group: "Standard views", view: "right" },
@@ -89,7 +88,6 @@ export const KEY_OWN: Record<string, string> = {
   // the ring of a drawing's sheet (`dec_drawings`): Measure is the Dimension key and Delete is Delete, by the keys set here (`main.ts`, `drawingKeys`); Undo, Redo and Cancel act there too
   "drawing:dimension": "dimension", "drawing:delete": "delete",
   // each ratio of the sheet's Scale ring is reached by the one action that steps through them (`in_2739`, the AI's choice)
-  ...Object.fromEntries(RING_SCALES.map((s) => [`drawing:scale:${s}`, "sheetScaleNext"])),
 };
 /**
  * What of the ring and of the ⋯ list has NO keyboard action, each with its reason (the AI's choices, for the owner). Everything else there has one: a row with `run`, or one of `KEY_OWN`. The ring of a
@@ -104,8 +102,6 @@ export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { id: "fabricate", why: "a row that only opens the Fabricate list: each row of that list has its action" },
   { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
   { id: "build", why: "it says which version is running and does nothing" },
-  { id: "drawscale", why: "it asks for the scale of the selected view in a box (`in_2762`); the keys already step the scale (Scale: next), a typed one is for the box" },
-  { id: "drawing:scale:ask", why: "the same box as the ⋯ row Scale… (`in_2762`)" },
   { id: "drawing:sheet", why: "it only opens the Drawings window at the open sheet's settings (text, lines, paper, projection, title block): values chosen there (`in_2748`, the AI's choice)" },
   { id: "drawing:pages", why: "it only opens the Drawings window at its list of pages: a key for the window, or for the next or the previous page, is for the owner to ask (`in_2748`, the AI's choice)" },
   { id: "recents", why: "it only opens the list of the projects kept here, to choose one by name: Open… has the key" },

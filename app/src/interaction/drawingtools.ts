@@ -91,7 +91,7 @@ export function sheetToolWhy(id: string, d: Drawing | null, selected: string | n
   if (!d) return "there is no drawing here: New drawing makes one";
   if (kind === "note" || kind === "views") return null;
   if (!d.views.length) return "there is no view on this sheet yet: Add views makes them";
-  if (kind === "scale" && arg !== "fit" && !d.views.some((v) => v.id === selected)) return "select a view first: the scale is a view's own";
+  if (kind === "scale" && arg !== "fit" && arg !== "tool" && !d.views.some((v) => v.id === selected)) return "select a view first: the scale is a view's own";
   return null;
 }
 
@@ -109,9 +109,8 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     { id: "drawing:views", label: view ? "Add views from this one" : "Add views", icon: "viewAdd", enabled: true, why: null },
     ...(view ? [
       { id: "drawing:scale", label: "Scale", icon: "scale", enabled: true, why: null, children: [
-        { id: "drawing:scale:ask", label: "Scale…: type a number", icon: "scale", enabled: true, why: null },
         { id: "drawing:scale:fit", label: "Fit all the views to the sheet", icon: "scale", enabled: true, why: null },
-        ...RING_SCALES.map((s) => ({ id: `drawing:scale:${s}`, label: `Scale ${scaleText(s)}`, icon: `t:${scaleText(s)}`, enabled: true, why: null })),
+        { id: "drawing:scale:tool", label: tool === "scale" ? "Scale (in hand: a right click puts it away)" : "Scale: drag the view, or type the number", icon: "scale", enabled: true, why: null },
       ] },
       { id: "drawing:hidden", label: hiddenOn ? "Hide the hidden lines" : "Show the hidden lines", icon: hiddenOn ? "hiddenHide" : "hiddenShow", enabled: true, why: null },
       { id: "drawing:delete", label: "Delete this view", icon: "trash", enabled: true, why: null },
@@ -124,15 +123,15 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" | "pages" | "sheet" | "scaleask" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" | "pages" | "sheet" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
 export function ringChoice(id: string, d: Drawing | null, selected: string | null, dim: string | null = null): RingChoice | null {
   const [, kind, arg] = id.split(":");
   if (kind === "views") return { kind: "ui", what: "views" };
-  if (kind === "scale" && arg === "ask") return { kind: "ui", what: "scaleask" }; // (a number typed: the view's own scale, `in_2762`)
+  if (kind === "scale" && arg === "tool") return { kind: "tool", tool: "scale" }; // (the Scale tool: a view is dragged bigger or smaller, and the number in its bubble is typed over, `in_2768`)
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg === "next") { const v = d?.views.find((x) => x.id === selected); return v ? { kind: "action", action: { kind: "scale", view: v.id, scale: nextRingScale(v.scale) } } : null; } // (a key's: no bubble of the ring, `in_2739`)
-  if (kind === "scale" && arg && selected) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
+  if (kind === "scale" && arg && selected && Number.isFinite(Number(arg))) return { kind: "action", action: { kind: "scale", view: selected, scale: Number(arg) } };
   if (kind === "dimension") return { kind: "tool", tool: "dimension" };
   if (kind === "note") return { kind: "tool", tool: "note" };
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
@@ -173,7 +172,7 @@ export const VIEW_SETS: readonly { id: string; label: string; dirs: ViewDir[] }[
 export const viewParentWords = (d: Drawing, selected: string | null): string => { const p = d.views.find((v) => v.id === selected) ?? d.views.find((v) => !v.from && v.dir !== "iso"); return p ? `Lined up with the ${dirLabel(p.dir).toLowerCase()} view (or one that can show it)` : "The first one chosen is the one the others are lined up with"; };
 
 // ---- dimensioning (`in_2717`) ----
-export type MeasureTool = "dimension" | "note";
+export type MeasureTool = "dimension" | "note" | "scale";
 /** A note being set: the place of a view it points at (the view's frame); it follows the pointer, faded, until the click that sets it down. */
 export interface NoteDraft { view: string; tip: [number, number]; /** the thing picked (shown in teal while the words are typed) */ pick?: Picked; /** the words typed so far, before the note is set down */ text?: string }
 /** The place a click at this point of the sheet notes: the nearest point of the line, curve or corner under it, or the point itself when it is on a view. */
@@ -239,7 +238,7 @@ export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { s
   const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
   const noteDraft = o.note && o.cursor ? { view: o.note.view, tip: o.note.tip, at: o.cursor, text: o.note.text ?? "" } : null;
   const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag });
-  const lit = o.tool ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], true, o.note ? null : o.hover) : [];
+  const lit = o.tool && o.tool !== "scale" ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], true, o.note ? null : o.hover) : [];
   return dimensionOverlay(items, lit, H);
 }
 
