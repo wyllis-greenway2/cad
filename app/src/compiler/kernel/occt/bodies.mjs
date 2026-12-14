@@ -1,7 +1,7 @@
 // Independent bodies (`dec_independent_bodies`, `in_270`): the final shape is a compound of solids; each solid that stands alone is a body, and a body keeps its name through the history. A body is found again after
 // each operation by a marker, a point inside it (the middle of its box, kept up to date): the solid that holds a body's marker is that body, a solid with no marker is a new body (named by the operation that made it), and a
-// marker with no solid of its own any more (two bodies joined, one cut away) is gone. A marker also says which solid it was given (`lump`, `key`): a body is that solid, and the point is how it is found again only
-// once an operation has changed it, so that two bodies in the same place are not taken for one another (`in_2741`). Pure geometry on plain numbers and replicad shapes; nothing here leaves the kernel folder.
+// marker with no solid of its own any more (two bodies joined, one cut away) is gone. A marker also says which solid it was given (`lump`, `key`): a step that names a body takes that solid, and where two solids are
+// equally near a marker (two bodies in the same place) the body is told by its solid, not by the order of the list (`in_2741`). Pure geometry on plain numbers and replicad shapes; nothing here leaves the kernel folder.
 import { getOC } from "replicad";
 import { facesOf } from "./topo.mjs";
 
@@ -35,6 +35,15 @@ const centre = (b) => [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2);
 // how far outside a box a point may lie and still be held by it, and how much nearer one box's middle must be than another's to be told from it
 const BOX_SLACK = 1e-3;
 const inside = (b, p, t = BOX_SLACK) => [0, 1, 2].every((i) => p[i] >= b.min[i] - t && p[i] <= b.max[i] + t);
+
+// What an operation says of the solids it made, for `trackBodies` to read when it is done (`in_2741`): the key of a solid made out of one body alone, and the key of the solid that body was. A cut of several bodies makes
+// each anew and lays them out in an order of its own (the untouched ones first, or the order they were chosen in), so of two bodies in the same place only the operation knows which is which. Emptied by `trackBodies`.
+const heirs = new Map();
+/** `made` (a solid, or a shape of several) is what an operation left of the one body `source`, a solid of the shape it worked on. */
+export function cameFrom(made, source) {
+  const of = solidKey(source);
+  for (const s of made.solids ?? [made]) { const k = solidKey(s); if (k !== of) heirs.set(k, of); }
+}
 
 const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** The index of the box that holds the point, skipping the ones in `claimed`; of several (a body inside the box of another: parts a cut made), the one whose middle is nearest it, as `trackBodies` takes it (`in_298`: the first that held it was the larger body, which moved in place of the smaller). */
@@ -76,11 +85,14 @@ export function moveMarkers(markers, tf) {
  * index of its solid in `lumpsOf(shape)`, and `key`, what that very solid is known by (`solidKey`).
  *
  * Bodies that stand in the same place (`in_2741`; one slid exactly into another, one inside another with the same middle): their boxes hold each other's markers, and the point alone gave each name to the first solid
- * in the list, so the names changed hands and the next step that named one moved the other. So a body the operation left as it was is known first, by its solid: the very solid (`key`) that had the name before
- * has it still. Only the bodies the operation changed are then found by their markers, and of two solids equally near a marker the one that stands where the body stood in the list before is taken (an operation on
- * all the bodies together keeps their order). Where no two bodies share a place every name falls as it did before.
+ * in the list, so the names changed hands and the next step that named one moved the other. So where several solids are equally near a marker (to within `BOX_SLACK`), and only there, the body is told by its solid
+ * (`sameNear`): the very solid that had the name; else a solid the operation says it made of that body (`cameFrom`); never a solid that is another body's by either word; and for bodies moved all together, which have
+ * no solid to be known by, the place in the list, which such a move keeps. Where one solid is nearer than the rest the name goes to it, as it always did: a file whose bodies share no middle is named as before.
  */
 export function trackBodies(prev, shape, opId, pins = []) {
+  try { return tracked(prev, shape, opId, pins); } finally { heirs.clear(); } // (what the operation said is of this shape only)
+}
+function tracked(prev, shape, opId, pins) {
   const lumps = lumpsOf(shape);
   if (!lumps.length) return [];
   if (lumps.length === 1 && !pins.length) { const b = quickBox(lumps[0]); return [{ id: prev[0]?.id ?? opId, at: centre(b), box: b, lump: 0, key: keyWith(lumps[0], b) }]; } // (the marker only has to lie in the body's box: a quick box serves, the exact one of a body of freeform faces is far the dearer)
@@ -96,20 +108,28 @@ export function trackBodies(prev, shape, opId, pins = []) {
     const k = lumps.findIndex((l, i) => !claimed.has(i) && solidKey(l) === p.key);
     if (pi >= 0 && k >= 0) { claimed.add(k); taken[pi] = k; }
   }
-  // a body the operation left as it was: the very solid that had its name (a marker moved, turned or reshaped has no key any more, `moveMarkers`)
-  prev.forEach((m, pi) => {
-    if (taken[pi] >= 0 || !m.key) return;
-    const k = keys.findIndex((key, i) => !claimed.has(i) && key === m.key);
-    if (k >= 0) { claimed.add(k); taken[pi] = k; }
-  });
+  // of solids equally near a marker, the one that is this body's; -1 when every one of them is another body's
+  const sameNear = (tied, m, pi) => {
+    const own = m.key ? tied.find((k) => keys[k] === m.key) : undefined; // (the very solid that had the name: the operation left it as it was)
+    if (own !== undefined) return own;
+    const made = m.key ? tied.filter((k) => heirs.get(keys[k]) === m.key) : []; // (what the operation made of this body)
+    // (a solid that is, or was made of, a body still to be found is that body's: a body moved onto another is not the one that stood there)
+    const others = (k) => prev.some((o, oi) => oi !== pi && taken[oi] < 0 && o.key && (o.key === keys[k] || heirs.get(keys[k]) === o.key));
+    const free = made.length ? made : tied.filter((k) => !others(k));
+    // (a marker with no key was moved, turned or scaled, `moveMarkers`: bodies moved all together keep their order, and the solid in this body's place is this body)
+    if (!m.key && free.includes(m.lump)) return m.lump;
+    return free.reduce((i, k) => (i < 0 || dist(centre(boxes[k]), m.at) < dist(centre(boxes[i]), m.at) ? k : i), -1);
+  };
   prev.forEach((m, pi) => {
     if (taken[pi] >= 0) return;
     // the solid whose box holds the marker; of several (bodies that overlap), the one whose middle is nearest it
     let i = -1;
     boxes.forEach((b, k) => { if (!claimed.has(k) && inside(b, m.at) && (i < 0 || dist(centre(b), m.at) < dist(centre(boxes[i]), m.at))) i = k; });
-    // (of solids equally near, the one in the body's old place in the list)
-    const was = m.lump;
-    if (i >= 0 && was !== i && Number.isInteger(was) && was < boxes.length && !claimed.has(was) && inside(boxes[was], m.at) && dist(centre(boxes[was]), m.at) <= dist(centre(boxes[i]), m.at) + BOX_SLACK) i = was;
+    if (i >= 0) {
+      const d = dist(centre(boxes[i]), m.at);
+      const tied = boxes.map((_, k) => k).filter((k) => !claimed.has(k) && inside(boxes[k], m.at) && dist(centre(boxes[k]), m.at) <= d + BOX_SLACK);
+      if (tied.length > 1) i = sameNear(tied, m, pi);
+    }
     if (i >= 0) { claimed.add(i); taken[pi] = i; }
   });
   // a body that got smaller (or moved) so that its marker, the middle of its old box, is now outside it: the free solid that shares the most of the box it had is that body, and keeps its name (`in_982`: a push or pull of a lid

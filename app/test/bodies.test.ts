@@ -136,3 +136,44 @@ test("bodies that share no place are named as they were: the solid a name had is
   assert.deepEqual(named(r, "x_a").min.map((v) => Math.round(v)), [3, 50, 0]);
   assert.deepEqual(named(r, "x_b").min.map((v) => Math.round(v)), [33, 0, 4]);
 });
+
+// After review (`in_2741`): the place in the list does not say which of two bodies in the same place a changed solid is. A cut puts the bodies it did not meet first, and a subtraction from several bodies lays the
+// results out in the order they were chosen in; the operation says which solid it made of which body, and the names follow that.
+// (the pin and the hole stand at the bodies' middle, x 50 where the large cube was moved over the small and x 10 where the small was moved into the large, 20 high from z = 0: the large cube is z -5..15 when it
+// was the one moved, 0..20 when not; the small one is 10 high inside either way)
+const midX = (which: "a" | "b") => (which === "a" ? 50 : 10);
+const inLarge = (which: "a" | "b") => (which === "a" ? 15 : 20);
+const pin = (which: "a" | "b", target: string) => [rect("c", midX(which), 10, 4, 4), { id: "x_c", type: "extrude", profile: "s_c", distance: 20, mode: "new", target }];
+for (const which of ["a", "b"] as const) for (const order of [["x_a", "x_b"], ["x_b", "x_a"]]) {
+  test(`a pin subtracted from two bodies with the same middle at once (${which} moved, ${order.join(" then ")} chosen): each keeps its name, and a move that names one moves that one (\`in_2741\`)`, () => {
+    const ops = [...pin(which, "m2"), { id: "c", type: "combine", target: "x_c", mode: "subtract", bodies: [...order, "x_c"], targets: 2 }];
+    const r = then(slid(which), ...ops);
+    assert.equal(r.ops.find((o) => o.id === "c")!.error ?? null, null);
+    assert.deepEqual(r.bodies!.map((b) => b.id).sort(), ["x_a", "x_b"]);
+    assert.ok(near(named(r, "x_a").volume, 8000 - 16 * inLarge(which)), "the large body, less the pin, under its own name");
+    assert.ok(near(named(r, "x_b").volume, 1000 - 16 * 10), "the small body, less the pin, under its own name");
+    const up = then(slid(which), ...ops, { id: "m3", type: "transform", target: "c", mode: "move", axis: 0, value: 100, body: "x_a" });
+    assert.ok(near(named(up, "x_a").volume, 8000 - 16 * inLarge(which)) && named(up, "x_a").min[0]! > 90 && named(up, "x_b").max[0]! < 90, "the large one, named, is the one that went");
+  });
+}
+
+for (const which of ["a", "b"] as const) {
+  test(`a hole cut through two bodies with the same middle, a third body standing apart (${which} moved): each keeps its name, and a move that names one moves that one (\`in_2741\`)`, () => {
+    const ops = [rect("x", 200, 10, 10, 10), { id: "x_x", type: "extrude", profile: "s_x", distance: 10, mode: "new", target: "m2" }, rect("h", midX(which), 10, 4, 4), { id: "x_h", type: "extrude", profile: "s_h", distance: 20, mode: "cut", target: "x_x" }];
+    const r = then(slid(which), ...ops);
+    assert.equal(r.ops.find((o) => o.id === "x_h")!.error ?? null, null);
+    assert.deepEqual(r.bodies!.map((b) => b.id).sort(), ["x_a", "x_b", "x_x"]);
+    assert.ok(near(named(r, "x_a").volume, 8000 - 16 * inLarge(which)) && near(named(r, "x_b").volume, 1000 - 16 * 10) && near(named(r, "x_x").volume, 1000), "each name is on its own body, with its hole");
+    const up = then(slid(which), ...ops, { id: "m3", type: "transform", target: "x_h", mode: "move", axis: 2, value: 50, body: "x_a" });
+    assert.ok(near(named(up, "x_a").volume, 8000 - 16 * inLarge(which)) && named(up, "x_a").min[2]! > 40 && named(up, "x_b").max[2]! < 40, "the large one, named, is the one that rose");
+  });
+}
+
+test("where one solid is nearer a body's point than the rest the name goes to it, as in files saved before: a block cut short by a cutter that is kept (`keep: 1`) gives its name to the cutter (`in_2741`)", () => {
+  // (the block is x 0..100, the cutter 45..110 across all of it: the block's old middle, x 50, is outside what is left of it, 0..45, and inside the cutter. The naming is not a good one, and `kept` by name mends it
+  // for steps made now, `in_2705`; but later steps of such a file name the bodies as they were named then, so it stays)
+  const g = { params: {}, ops: [rect("a", 50, 5, 100, 10), add("a", null), rect("b", 77.5, 5, 65, 10), { id: "x_b", type: "extrude", profile: "s_b", distance: 10, mode: "new", target: "x_a" },
+    { id: "c", type: "combine", target: "x_b", mode: "subtract", bodies: ["x_a", "x_b"], keep: 1 }] } as unknown as KernelGraph;
+  const r = kernel.evaluate(g);
+  assert.deepEqual(r.bodies!.map((b) => [b.id, Math.round(b.volume)]).sort(), [["c", 4500], ["x_a", 6500]]);
+});

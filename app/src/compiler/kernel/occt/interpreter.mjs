@@ -46,7 +46,7 @@ import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { clearNameCaches, nameFaces, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
-import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, box as boxOf, quickBox, solidKey } from "./bodies.mjs";
+import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
 function placedSolids(solids, op) {
@@ -1863,6 +1863,7 @@ const OPS = {
       }
       const lumps = done.flatMap((d) => lumpsOf(d));
       if (!lumps.length) throw new Error("nothing would be left of the body");
+      [...targets, first].forEach((b, i) => cameFrom(done[i], b)); // (several bodies cut at once stand in the order they were chosen in, not the order they had: each is told by the body it was made of, `in_2741`)
       return { kind: "solid", shape: makeCompound([...found.rest, ...lumps, ...kept, ...chosen.map((x) => x.shape)]), ...told };
     }
     for (const o of others) made = op.mode === "intersect" ? made.intersect(o) : made.fuse(o, op.glue && op.mode === "add" ? { optimisation: "commonFace" } : {});
@@ -2250,7 +2251,8 @@ function cutFrom(target, tool, fuzzy = 0) {
   // several bodies met: each is cut by a boolean of its own, never all of them as one compound. Bodies that lie against one another (two plates, one on the other) share a face, and a compound of them is not an
   // argument the kernel's boolean takes soundly: with a narrower hole on the same axis in the plate below, the cut of the plate above left its plug standing as a third body (`in_2740`). A body is the same
   // whatever stands beside it, so each cut is also kept by its own body alone (`dec_per_body_checks`).
-  const each = (lumps) => makeCompound(lumps.flatMap((l) => { const left = keptBoolean(kind, [l], tool, () => l.cut(tool.clone(), opts)); return left.solids ?? [left]; }));
+  // (what is left of each is said to be that body's, `cameFrom`: the bodies not met are put first, so the place in the list does not say, `in_2741`)
+  const each = (lumps) => makeCompound(lumps.flatMap((l) => { const left = keptBoolean(kind, [l], tool, () => l.cut(tool.clone(), opts)); cameFrom(left, l); return left.solids ?? [left]; }));
   if (!t) return target.solids.length > 1 ? each(target.solids) : keptBoolean(kind, target.solids, tool, () => target.cut(tool, opts));
   return t.hit.length ? putBack(t.rest, t.hit.length === 1 ? keptBoolean(kind, t.hit, tool, () => t.hit[0].cut(tool, opts)) : each(t.hit)) : target;
 }
