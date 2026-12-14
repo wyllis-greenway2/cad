@@ -207,7 +207,7 @@ export function gridPlaneOf(s: AppState): Plane | null {
   // a sketch is open (a tool armed or not): its plane has the grid, from any side, so turning the view shows where the sketch is, not the world plane (`in_2165`)
   if (s.sketchOn) { const open = get(s.sketchOn.ref) as Plane | undefined; if (open && open.kind === "plane") return open; }
   // sketching on a face: its plane has the grid, as a world plane has its own, so it shows where the sketch will go, out past the face too; the world plane's grid is let go (`in_385`)
-  if (s.tool && s.tool.kind !== "trim") {
+  if (s.tool && s.tool.kind !== "trim" && s.tool.kind !== "construction") {
     const own = s.tool.plane ?? selectedSurface(sceneOf(s.session), selectionOf(s.session));
     const pl = own ? (get(own) as Plane | undefined) : undefined;
     if (pl && pl.kind === "plane" && pl.origin !== "world") return pl;

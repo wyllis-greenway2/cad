@@ -8517,3 +8517,12 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **One size:** `BAR_BTN` in `ui/look.ts` (34 px, 44 for a finger) is the size of the tool icon's box, the check and cross, the round tool buttons (were 28 and 36), X Y Z, Undo and Redo (`ui/controls.ts` takes it), and the height of the word buttons (Exit sketch, the options), which are wider (min 112 and 72 px).
 - **The selected name:** `Frame.selectedName` (a sketch, or one body, selected, with nothing open) is shown at the lower left of the bar (`toolChip.name`); pressing it makes a box, Enter or leaving keeps it (the `rename` input of the History list), Esc leaves it.
 - Not known: how the name sits against the centred row on a narrow page (it can run under the icon group); the look of the options at the new height; the tool's icon at 22 px. Page check wanted: an extrude, a fillet, a sketch with Exit sketch, a selected body and sketch renamed from the bar.
+
+## Handoff 2290
+
+`in_2771`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; not tried in a page.** The message broke off after "and we shouldn't."; I took the rest from what follows it.
+- **Construction tool** (`tool:construction`, a tool kind of its own, `interaction/tools.ts`), next to Trim in the Sketch ring; a click on a line, arc or circle of a sketch switches it (`constructionCommand`, the same as the key), the tool stays on, a right click puts it away. A key action `toolConstruction` (none set).
+- **Gone:** the Construction switch on a sketch tool's bar (`options.ts`) and the bubble beside selected lines (`bar.ts`). The key `construction` (selection, or the tool in hand) works as before, so a tool can still be set to draw construction by key.
+- **Dashed highlight** (`ui/view/highlight.ts`): a construction line or circle that is pointed at or selected is lit with a dashed teal line of the drawn dash (`pen.dashed`, now with a depth-test argument), not a solid one. The dash phase starts where the line's own starts, so it matches a line; on a circle it may be out of step with the drawn dashes.
+- **Tests brought up to date, not run:** `test/construction.test.ts` (the bar switch and the bubble), the ring lists in `test/tools.test.ts` and `test/iso606.test.ts`.
+- Not known: the dash match on circles and arcs; whether a hover on a construction line over a body shows through it. Page check wanted: the Construction tool on a line, a rectangle's side and a circle; a selected dashed line.

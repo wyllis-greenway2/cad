@@ -11034,3 +11034,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay lets change some things in the 3d modeler view. So generally I think we want all operations to have their checkmark and x icons in the full width bar area next to the tool icon that is on. All these things should always be next to each other and grouped and to the left of any other stuff. Also we need to standardize these icon sizes more, can we have the zyx icons, the check and x icons, and the other icons used in the full width bar area all be the same size? also buttons should in the full width bar should all be that same height but a greater width. Also can we have it so that sketches and bodies when selected have their name in the lower left of the full width bar inline with where buttons and things go, the name should be clickable to edit the name.
 
 (the full width bar of the 3D view: order, one size of control, the selected name)
+
+## in_2771 — 2026-12-14 — directive
+
+> Let make a few more changes, we shouldn't have a giant construction button when using sketching operations, and we shouldn't. Instead lets just make a construction tool next to the scissors in the menu and anything that is clicked on with it toggles to construction lines or back to normal lines. We dont want it as yet another offered bubble cluttering up the screen when you select a line. When a construction line is dashed,  the highlight and selection should only teal the dashes, right now it shows a full teal line through the dashes.
+
+(the Construction tool, no switch on the bar, no bubble, dashed highlight)

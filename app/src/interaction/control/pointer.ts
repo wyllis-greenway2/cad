@@ -67,6 +67,7 @@ import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
 import { faceMiddle } from "../../operation/mates.ts";
 import { patternValues } from "../pattern.ts";
+import { constructionCommand } from "../construction.ts";
 import { hasGizmo, hitHandle, moveOffset } from "../gizmo.ts";
 
 /** The operations a right click offers (`in_133`), in categories (`in_143`): sketching, constraints, shape, moving and repeating, and delete. The ones that cannot start from the selection are there too, dimmed, with the reason. */
@@ -88,6 +89,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "tool:disc:harmonic", label: "Harmonic", icon: "cam", tool: "cam" },
   { id: "tool:disc:parabolic", label: "Parabolic", icon: "cam", tool: "cam" },
   { id: "tool:trim", label: "Trim", icon: "scissors", tool: "trim" },
+  { id: "tool:construction", label: "Construction: click a line, arc or circle to make it construction, or ordinary again", icon: "construction", tool: "construction" }, // (next to the scissors: a click on a curve switches it, `in_2771`)
   { id: "tool:gear", label: "Spur gear", icon: "gear", tool: "gear" },
   { id: "tool:bevel", label: "Bevel", icon: "bevelgear", tool: "gear" },
   { id: "tool:crown", label: "Crown gear", icon: "crowngear", tool: "gear" },
@@ -202,7 +204,7 @@ const DRIVES: Group = { id: "drives", label: "Drives", icon: "gearbox", items: [
 /** wheels with their hubs and spokes, and the bores and shafts that go with them (`in_2120`) */
 const WHEELS: Group = { id: "wheels", label: "Wheels, shafts", icon: "wheel", items: ["model:wheel", "model:wheelcut", "model:keyhole", "model:keyshaft"] };
 const CATEGORIES: { id: string; label: string; icon: string; items: (string | Group)[] }[] = [
-  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
+  { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
   { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID] },
@@ -506,7 +508,7 @@ function clickWithText(base: AppState, t: Tool, text: NonNullable<Tool["text"]>,
 
 /** The constraint the pointer is close to for the tool being drawn with: the end of a line, an end of an arc, or the bow of an arc (a height typed in is not moved by one). */
 function hintFor(sc: Scene, t: Tool, pl: Plane, pv: ReturnType<ReturnType<typeof projector>["view"]>, raw: Vec3): { at: Vec3; hints: Hint[] } | null {
-  if (t.kind === "trim") return null;
+  if (t.kind === "trim" || t.kind === "construction") return null;
   if (!t.points.length) return pointHint(sc, pl, pv, raw); // (a first point of any figure: on a line or a circle, `in_294`: a circle's centre and a rectangle's corner are points like a line's end)
   if (t.kind === "line") return lineHint(sc, pl, t.points[0]!, pv, raw);
   if (t.kind === "spline") return pointHint(sc, pl, pv, raw); // (each point of a spline can be on a corner or a line already drawn)
@@ -535,6 +537,7 @@ function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"
  */
 export function doTapAim(s: AppState, i: Extract<Intent, { type: "tapAim" }>, env: Env): AppState {
   if (!s.tool) return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env);
+  if (s.tool.kind === "construction") return doClick(s, { type: "click", x: i.x, y: i.y, count: 1, shift: false }, env); // (a tap on a curve switches it)
   if (s.tool.kind === "trim") {
     // the scissors cut where a tap is over a part that can be cut off; a tap in free space is a right click: the tool is put away (`in_292`)
     const over = trimUnder(sceneOf(s.session), projector(s.cam, env.w, env.h).view(i.x, i.y));
@@ -591,6 +594,15 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const sess = base.session;
   const sc = sceneOf(sess);
   const pv = projector(base.cam, env.w, env.h).view(i.x, i.y);
+  if (t.kind === "construction") { // (the Construction tool: a curve of a sketch under the click is switched, construction or ordinary; the tool stays on, `in_2771`)
+    for (const r of refs) {
+      const c = constructionCommand(sc, [r]);
+      if (!c) continue;
+      const next = run(sess, c.command);
+      return { ...base, session: next.message ? next : { ...next, message: c.on ? "now a construction line: it is dashed and makes no solid" : "now an ordinary line", click: { ...next.click, selection: [] } } };
+    }
+    return { ...base, session: { ...sess, message: "click a line, an arc or a circle of a sketch" } };
+  }
   if (t.kind === "trim") {
     // the scissors: the part under the click, between the places where other curves cross it, is cut off; the tool stays on
     const plan = trimUnder(sc, pv);

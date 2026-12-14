@@ -65,8 +65,8 @@ export function createPen() {
       return new Line2(geo, mat);
     },
     /** A dashed thick line (a guide, not a figure): dashes of `dash` world units with gaps of the same (`in_381`). */
-    dashed(pts: number[], color: number | THREE.Color, widthPx: number, dash: number): Line2 {
-      const line = this.line(pts, color, widthPx, false);
+    dashed(pts: number[], color: number | THREE.Color, widthPx: number, dash: number, depthTest = false): Line2 {
+      const line = this.line(pts, color, widthPx, depthTest);
       const mat = line.material as LineMaterial;
       mat.dashed = true; mat.dashSize = dash; mat.gapSize = dash * 0.7; mat.needsUpdate = true;
       line.computeLineDistances();

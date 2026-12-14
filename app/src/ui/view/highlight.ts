@@ -1,6 +1,7 @@
 // The highlight (`in_073` to `in_075`): a thin ring on the surface under the pointer, the teal that spreads over a clicked surface from where it was clicked, teal lines and
 // balls for picked lines and corners, amber for what a relation ties the selection to.
 import { sketchIdOf } from "../../operation/ownership.ts";
+import { isConstruction } from "../../operation/part.ts";
 import * as THREE from "three";
 import type { Scene, Ref, Vec3, Plane } from "../../interaction/api.ts";
 import { outlineOf, lookup, settings, normalOfPlane, consumed, faceEdges, edgeCentre, sketchOfEdge, splineWorld } from "../../interaction/api.ts";
@@ -236,6 +237,15 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     const col = kind === "amber" || kind === "mates" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? TEMP : tealHex;
     const alpha = kind === "red" ? h.red?.alpha ?? 1 : kind === "green" ? h.green?.alpha ?? 1 : kind === "temp" ? 0.5 + 0.4 * Math.sin(nowMs / 280) : kind === "mates" ? 0.4 : 1; // (the copies breathe: they are not there yet)
     const wide = kind === "red" || kind === "green" || kind === "temp" ? 3.4 : w;
+    // a construction line is dashed, and so is what lights it: only the dashes turn teal, the gaps stay clear (the dash as the drawn one has it, `in_2771`)
+    if (isConstruction(p) && (o.shape === "segment" || o.shape === "polyline" || o.shape === "circle")) {
+      const pts = o.shape === "segment" ? [...o.a, ...o.b] : o.shape === "polyline" ? o.pts.flatMap((q) => [...q]) : ringOf(o.center, o.radius, o.normal);
+      const dash = unit * 0.012 * settings.theme.sketch.constructionDash, line = pen.raise(pen.dashed(pts, col, wide, dash, true));
+      if (alpha < 1) { const m = line.material as THREE.Material; m.transparent = true; m.opacity = alpha; }
+      line.renderOrder = 5;
+      overlay.add(line);
+      return;
+    }
     const b = batchFor(kind, col, wide, true, alpha);
     if (o.shape === "point") batchFor(kind, col, 0, true, alpha).balls.push({ at: o.at, radius: unit * settings.pick.vertexScale * (kind === "select" ? settings.pick.vertexSelectScale : 1) });
     else if (o.shape === "polyline") b.segs.push(...pairsOf(o.pts));
