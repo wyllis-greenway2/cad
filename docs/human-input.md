@@ -10913,3 +10913,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (answers the AI's question whether files saved before the current format may stop opening: yes, old files are no longer kept working; and asks to trace the remaining unit failures and to explain `facesketch`)
 
+## in_2751 — 2026-12-14 — directive
+
+> fix the solver tangent bug first
+
+(authorises the AI to change the solver (`app/src/compiler/solver/solver.mjs`) for the tangent that is flagged redundant at exact tangency, `arcsnap` 2 and 5, which the brief otherwise leaves to the owner)
+

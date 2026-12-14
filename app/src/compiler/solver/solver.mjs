@@ -405,6 +405,35 @@ function analyse(cons, x, index, nvars) {
     }
     if (!added) redundant.push(c.id);
   }
+  // A tangent written as a distance that equals a sum of radii has a gradient that is dependent on the "on the circle" row exactly where it is satisfied (the unit vectors in its derivative are equal when the centres and the point are in line), so at exact tangency, which a snap makes, it reads as redundant though it is not: the other constraints do not make it true. For the tangents only, the rows are looked at again a little off that place, where they are generic: a tangent is redundant only if it still adds nothing there (`in_2751`, `arcsnap`).
+  const tangents = redundant.filter((id) => cons.find((c) => c.id === id)?.type?.startsWith("tangent"));
+  if (tangents.length) {
+    const xp = Array.from(x, (v, i) => v + 1e-3 * Math.sin(1.7 * i + 1));
+    const others = cons.filter((c) => !(c.w !== undefined && c.w < 1) && !redundant.includes(c.id));
+    const spare = [];
+    for (const row of others.flatMap((c) => jacobian([c], xp, index))) spare.push(row);
+    const independent = (row) => {
+      row = row.slice();
+      const basis2 = [];
+      for (const b of spare) {
+        const r = b.slice();
+        for (const [pivot, bb] of basis2) { const k = r[pivot] / bb[pivot]; if (k !== 0) for (let q = 0; q < r.length; q++) r[q] -= k * bb[q]; }
+        let pivot = 0;
+        for (let q = 1; q < r.length; q++) if (Math.abs(r[q]) > Math.abs(r[pivot])) pivot = q;
+        if (Math.abs(r[pivot]) > scale) basis2.push([pivot, r]);
+      }
+      for (const [pivot, bb] of basis2) { const k = row[pivot] / bb[pivot]; if (k !== 0) for (let q = 0; q < row.length; q++) row[q] -= k * bb[q]; }
+      let pivot = 0;
+      for (let q = 1; q < row.length; q++) if (Math.abs(row[q]) > Math.abs(row[pivot])) pivot = q;
+      return Math.abs(row[pivot]) > scale;
+    };
+    let reinstated = 0;
+    for (const id of tangents) {
+      const c = cons.find((k) => k.id === id);
+      if (jacobian([c], xp, index).some(independent)) { redundant.splice(redundant.indexOf(id), 1); reinstated++; }
+    }
+    return { rank: basis.length + reinstated, dof: nvars - basis.length - reinstated, redundant };
+  }
   return { rank: basis.length, dof: nvars - basis.length, redundant };
 }
 
