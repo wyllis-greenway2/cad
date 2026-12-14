@@ -11096,3 +11096,27 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also the settings area under the ... menu is all messed up, clicking on settings should just go straight to the settings page where it has parameters as a section, clear cache as a section, and rename the project shouldn't be there at all, that is already in the history menu.
 
 (two changes: every window of the left or right slot folds to its header without closing; the ⋯ Settings row opens the settings page, which has Parameters and Cache as sections, with no project rename)
+
+## in_2780 — 2026-12-14 — directive
+
+> Okay can we build a feedback system? So I want to understand what the friction points are in the system. I want it to be pretty broad, and also connected with a help system so we can see the user path that lead to them asking for help. But even if they dont ask for help I still want to see statistics to understand friction and pain points in our system. How can we do this? should we collect a little more than what we already do with file history? maybe we should capture device data and input record so we can basically replay their interaction and see where they have trouble? And in order to not need humans to manually go through this data to find friction, are there any friction signals we could detect? like a pattern that shows somebody looking for something they cant find, or repeating something that isn't working for them etc? And especially when it comes to subscription plan renewal and inital conversion from free trial to paid plan, can we capture where and why people drop out of conversion? Can we integrate this into a help system so that when they ask for help it sends us an email and the email already has all the data we would need to help diagnose their problem along with their message? this might even need to include screen shots of the state of their model etc. What do you think?
+
+(a feedback, friction and help system; a question to design, not yet a build order)
+
+## in_2781 — 2026-12-14 — directive
+
+> Well I don't actually think privacy here is a very big problem because it is a cad tool, not a messaging tool or drive or anything where sensitive information would be input. My original privacy concerns were for pairing this cad tool with different office programs but right now it is only a cad program. So how could we capture if different environments are causing problems? operating systems, browser, extensions, devices, input devices etc? And shouldn't we capture at least some input commands? like how would we know if users are trying key bindings for operations they expect from other cad programs but dont work on ours? etc ?
+
+(privacy is not a large worry for the usage data of a CAD-only tool; wants environment data and input commands, including keys that are not bound)
+
+## in_2782 — 2026-12-14 — directive
+
+> Well there is probably a lot of overlap with the billing system and plan and subscription system, so maybe now would be the time to talk about that. How can we have an account system so that they can only access the program after they have a paid plan after the free trial and they can't just trick the system into thinking they are someone new with a new email signup etc?
+
+(accounts, entitlement and trial-reset resistance)
+
+## in_2783 — 2026-12-14 — approval
+
+> 1 yes friction and gentle offer, 2, no apple or google, only a regular email password and magic links. 3 yes, not normally needed, only for when we are suspicious. 4 sure, 5 I am not sure what do you think? would this be needed for many cad users?
+
+(answers to the AI's five questions on accounts: 1 trial farming meets friction and a gentle offer, no hard block; 2 sign-in by email with password and magic links only, no Apple or Google; 3 phone verification only when suspicious; 4 the offline grace of 7 days; 5 shared accounts and teams left open, the human asked for the AI's view)
