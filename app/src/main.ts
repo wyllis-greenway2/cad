@@ -11,6 +11,7 @@ import { createRecorder, clean } from "./shared/usage.ts";
 import { watchFriction } from "./shared/friction.ts";
 import { createOutbox } from "./shared/outbox.ts";
 import { startUploads } from "./platform/usage-send.ts";
+import { createGestureWatch } from "./interaction/gesturewatch.ts";
 import { helpDialog, helpStart, helpChecked, helpBundle, helpSummary } from "./interaction/help.ts";
 import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
@@ -1773,6 +1774,8 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
  * the model is dropped here, whatever sent it.
  */
 const SHEET_PASSES = new Set<string>(["undo", "redo", "escape", "panel", "menu", "menuTurn", "save", "open", "runAction", "learnRestart", "learnHold", "cancelWork"]);
+/** Nothing the person can see or has made changed: the history, the selection (by value), the tool, the operation, the menu, the open sketch and the view are the same. */
+const stateUnchanged = (a: typeof state, b: typeof state): boolean => a.session.history === b.session.history && sameRefs(a.session.click.selection, b.session.click.selection) && a.tool === b.tool && a.op === b.op && a.menu === b.menu && a.sketchOn === b.sketchOn && a.cam === b.cam;
 const sameRefs = (a: readonly unknown[], b: readonly unknown[]): boolean => JSON.stringify(a) === JSON.stringify(b); // (a click makes a new session object each time, with the spot it was at: what counts is the history and the selection by value)
 function dispatch(i: Intent, again = false) {
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
@@ -1845,7 +1848,7 @@ function dispatch(i: Intent, again = false) {
   }
   state = tried.value;
   // a double or triple click that changed nothing (no selection, tool, operation, menu, sketch or view): what people do in other programs and find nothing here (`gesture_unhandled`, `dec_feedback_and_friction` point 3)
-  if (i.type === "click" && i.count >= 2 && usage.on && before.session.history === state.session.history && sameRefs(before.session.click.selection, state.session.click.selection) && before.tool === state.tool && before.op === state.op && before.menu === state.menu && before.sketchOn === state.sketchOn && before.cam === state.cam) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
+  if (i.type === "click" && i.count >= 2 && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   if (pendingInsert && busyNow(state)) dropInsert("another tool was begun", true); // (a file that waited for its click does not wait through a tool or an operation: the next click is that one's)
   if (state.makeIndependent) { state = { ...state, makeIndependent: false }; void independentFlow(); } // (Make independent, chosen by the click it waited for, `in_2689`, `multi-make-independent-flow`)
   if (state.freezeRepeat) { const f = state.freezeRepeat; state = { ...state, freezeRepeat: null }; void freezeRepeatFlow(f); } // (copies that stand alone are made from the body's shape, which the kernel gives, `in_2685`)
@@ -1873,6 +1876,7 @@ function dispatch(i: Intent, again = false) {
         ring.show(pg.left + pg.width / 2, pg.top + pg.height / 2, state.menu.items, true);
       } // game mode: the ring stands at the middle and the view is fixed (`in_467`)
       else if (state.menu) ring.show(i.x, i.y, state.menu.items); else ring.hide();
+      if (!state.menu && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.touch ? "longpress" : "rightclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") }); // (a long press or a right click that opened nothing and changed nothing)
 
     } // (no menu: a right click that applied the mover's orient mode, `in_439`)
   } else {
@@ -1956,6 +1960,7 @@ function holesFaceAt(x: number, y: number): Vec3 | null {
   return c && c.ref === surf && c.rank === 2 ? surfacePoint(pv, c.score) : null;
 }
 let gameOn = false;
+const gestureWatch = createGestureWatch(); // (a tap of two or three fingers, a double click of the middle button, that did nothing, `dec_feedback_and_friction` point 3)
 bus.on("input", (raw) => {
   if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; dirty = true; }
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
@@ -1964,6 +1969,8 @@ bus.on("input", (raw) => {
   const escRing = raw.kind === "key" && raw.key === "Escape" && raw.down && ring.open;
   if (raw.kind === "game") dirty = true; // (game mode begun or ended: the frame that puts a straight view away, or back, is drawn now and not at the next movement)
   const made = recognizer.feed(raw);
+  const gesture = gestureWatch.feed(raw, made.filter((i) => i.type !== "hover" && i.type !== "hoverEnd").length);
+  if (gesture) usage.record({ kind: "gesture_unhandled", gesture, context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   viaNow = raw.kind === "key" ? "key" : "device" in raw ? (raw.device === "mouse" ? "pointer" : raw.device) : "pointer";
   for (const i of made) dispatch(i);
   viaNow = "menu"; // (what is dispatched from a menu, a button or the page's own code until the next input)

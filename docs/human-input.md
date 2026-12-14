@@ -11210,3 +11210,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Run page check
 
 (the go-ahead to run one targeted page check of the idle and step events)
+
+## in_2799 — 2026-12-14 — directive
+
+> build the touch gestures
+
+(the go-ahead to watch the touch and pointer gestures that do nothing, the last collection gap)
