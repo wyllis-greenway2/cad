@@ -1,6 +1,6 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { PILL, ICON_AT, COARSE, TOUCH_MIN, choiceRow } from "./look.ts";
+import { PILL, ICON_AT, COARSE, TOUCH_MIN, choiceRow, roundButton, onPress } from "./look.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
@@ -90,7 +90,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? "", st?.also?.label ?? "", ctx.touch || COARSE]);
+      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? "", st?.action?.icon ?? "", st?.also?.label ?? "", ctx.touch || COARSE]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         const words = st?.text ?? "";
@@ -102,7 +102,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const act = st.action, row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
           const also = st.also; // (a second button after the first: a cross section plane's "Sketch on this plane" beside its cut switch, `in_2704`)
-          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
+          if (act.icon) { const b = roundButton({ icon: act.icon, title: act.title }); onPress(b, () => fire(act)); row.append(b); row.style.marginLeft = words ? "14px" : "0"; } // (an icon alone, no words: a cross section plane's way to a sketch on it, `in_2756`)
+          else choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
           status.append(row);
         }
       } else if (!st && status.textContent) { status.textContent = ""; if (lead) status.append(lead); }

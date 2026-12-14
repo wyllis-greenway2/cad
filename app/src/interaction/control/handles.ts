@@ -47,13 +47,14 @@ import { pointOf, splineWorld, splineStored, normalOfPlane } from "../../operati
 import { doOrbit } from "./viewing.ts";
 import { finishBox } from "./box.ts";
 import type { AppState, Env } from "./state.ts";
-import { pickOpts } from "./state.ts";
+import { pickOpts, foreignPart, foreignSelection } from "./state.ts";
 
 /** The operation whose handles are up: the one you started (menu or key), else the one the selection brings up by itself (a figure's pull arrow, a face's push / pull, an edge's double arrow, the body's move arrows). */
 export function activeOp(s: AppState): Op | null {
   if (s.op) return hasGizmo(s.op.kind) ? s.op : null;
   if (s.awaiting?.project) return null; // (the faces and edges clicked for Project are what is projected: they bring up no arrows of their own while it waits, `dec_feature_project_edges`)
   if (s.repeat) return liveRepeat(sceneOf(s.session), s.repeat); // a repeat being set up shows its handles until another operation is started
+  if (foreignSelection(s)) return null; // (another sketch's figure while a sketch is open brings up no arrow: it can only be offered Edit, `in_2756`)
   { // a round's or chamfer's face selected: the fillet / chamfer operation it was made by, in the state it was left in (`in_2139`)
     const sel = selectionOf(s.session), sc = sceneOf(s.session), p = sel.length === 1 ? sc.parts[sel[0]!] : undefined;
     if (p && p.kind === "plane" && p.origin === "body" && (p.rounded || (p.mesh && !p.curved))) { // (a flat chamfer face too: it is not marked rounded, the step is found by its size)
@@ -513,7 +514,7 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
     const sc = sceneOf(s.session);
     const pr = projector(s.cam, env.w, env.h);
     const pv = pr.view(i.x - i.dx, i.y - i.dy);
-    const c = s.op ? undefined : candidatesAt(sc, pv, { ...pickOpts(s), lineTol: 0, discFirst: false }).find((k) => k.kind === "corner" && sc.parts[k.ref]?.origin === "drawn" && sc.parts[k.ref]?.plane); // (a press that begins a drag takes the middle point of a small circle from the usual distance, as before: `discFirst` is for the click that selects, `in_2689`)
+    const c = s.op ? undefined : candidatesAt(sc, pv, { ...pickOpts(s), lineTol: 0, discFirst: false }).find((k) => k.kind === "corner" && sc.parts[k.ref]?.origin === "drawn" && sc.parts[k.ref]?.plane && !foreignPart(s, sc, k.ref) /* (not another sketch's corner while a sketch is open, `in_2756`) */); // (a press that begins a drag takes the middle point of a small circle from the usual distance, as before: `discFirst` is for the click that selects, `in_2689`)
     // a body that is selected whole is dragged free by pressing on it (`in_291`)
     if (!c) {
       const first = candidatesAt(sc, pv, pickOpts(s)).find((k) => sc.parts[k.ref]?.origin === "body" || sc.parts[k.ref]?.kind === "body");
@@ -529,11 +530,11 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
       }
     }
     if (c) return { ...s, drag: { corner: c.ref, base: s.session }, hoverPoint: null };
-    const knot = !s.op ? knotAt(sc, selectionOf(s.session), (q) => pr.project(q), i.x - i.dx, i.y - i.dy) : null; // (a point of the selected spline: it is moved, the curve follows, `dec_spline_and_cams`)
+    const knot = !s.op ? knotAt(sc, foreignSelection(s) ? [] : selectionOf(s.session), (q) => pr.project(q), i.x - i.dx, i.y - i.dy) : null; // (a point of the selected spline: it is moved, the curve follows, `dec_spline_and_cams`)
     if (knot) return { ...s, drag: { knot, base: s.session }, hoverPoint: null };
     if (s.op) return doOrbit({ ...s, drag: { camera: true } }, i);
     // a straight line of the drawing is dragged whole, the edge of a circle changes its size (`in_290`)
-    const hit = candidatesAt(sc, pv, { ...pickOpts(s), discFirst: false }).find((k) => { const p = sc.parts[k.ref]; return p?.origin === "drawn" && !!p.plane && ((p.kind === "line" && !p.derived) || p.kind === "circle"); });
+    const hit = candidatesAt(sc, pv, { ...pickOpts(s), discFirst: false }).find((k) => { const p = sc.parts[k.ref]; return p?.origin === "drawn" && !!p.plane && !foreignPart(s, sc, k.ref) /* (`in_2756`) */ && ((p.kind === "line" && !p.derived) || p.kind === "circle"); });
     const part = hit ? sc.parts[hit.ref] : undefined;
     const pl = part && "plane" in part && part.plane ? sc.parts[part.plane] : undefined;
     if (hit && part?.kind === "circle") return { ...s, drag: { rim: hit.ref, base: s.session }, hoverPoint: null };

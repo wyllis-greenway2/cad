@@ -18,12 +18,13 @@ import type { AppState } from "./state.ts";
 import { animateTo, planeView } from "./state.ts";
 import type { Plane } from "../../operation/part.ts";
 import { surfaceAxes, valueOf, axisVec } from "../operations.ts";
+import { selectedBodies } from "./bodies.ts";
 
 const AXES: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
 /** The box that holds every body of the scene, or null with no body. */
-function modelBox(sc: Scene): { lo: Vec3; hi: Vec3 } | null {
-  const bodies = partIndex(sc).bodies.filter((p) => p.bbox);
+function modelBox(sc: Scene, only?: readonly Ref[]): { lo: Vec3; hi: Vec3 } | null {
+  const bodies = partIndex(sc).bodies.filter((p) => p.bbox && (!only || only.includes(p.ref))); // (`only`: the bodies chosen, the box of those alone, `in_2756`)
   if (!bodies.length) return null;
   const mins = bodies.map((b) => (b as { bbox: { min: Vec3 } }).bbox.min);
   const maxs = bodies.map((b) => (b as { bbox: { max: Vec3 } }).bbox.max);
@@ -167,7 +168,8 @@ const select = (s: AppState, refs: Ref[]): AppState => ({ ...s, session: { ...s.
 /** A new sheet (`in_459`): a plane through the middle of the part across the axis the camera looks along, or lying on the flat surface selected; cutting (a cross section) or not. */
 export function doPlaneNew(s: AppState, cutting: boolean): AppState {
   const sc = sceneOf(s.session);
-  const b = modelBox(sc);
+  const chosen = selectedBodies(sc, selectionOf(s.session)); // (a body chosen: the plane stands at the middle of that body, not of all of them, `in_2756`)
+  const b = (chosen.length ? modelBox(sc, chosen) : null) ?? modelBox(sc);
   if (!b) return { ...s, menu: null, session: { ...s.session, message: "make a body first: there is nothing to slice" } };
   let centre = scale(add(b.lo, b.hi), 0.5) as Vec3;
   const f = basis(s.cam).forward;

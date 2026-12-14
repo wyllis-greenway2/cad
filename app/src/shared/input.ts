@@ -134,6 +134,8 @@ export type Intent =
   | { type: "stepLink"; id: string; key: string; expr: string }
   | { type: "paramSet"; name: string; expr: string }
   | { type: "rename"; id: string; name: string }
+  /** the name typed in the bar for a sketch that has no figure yet, so no id: kept until the first figure gives it one, then it is its name (`in_2756`) */
+  | { type: "sketchNamePending"; name: string }
   | { type: "paramRemove"; name: string }
   /** the text of a field of the value box changed (a tool's field, or the operation's one number) */
   | { type: "entry"; field: number; text: string }

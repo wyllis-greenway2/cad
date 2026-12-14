@@ -26,6 +26,8 @@ import type { Drag } from "../gizmo.ts";
 import type { SimilarRule } from "../similar.ts";
 import { mixOf, shortest, homeCamera, lookStraight, lookAlternating, offsetOf, sideOf } from "../camera.ts";
 import { lookup } from "../../operation/scene.ts";
+import type { Scene } from "../../operation/scene.ts";
+import { sketchIdOf } from "../../operation/ownership.ts";
 import { planeOf } from "../objects.ts";
 import { scene as sceneOf, selection as selectionOf } from "../session.ts";
 import { sketchOfEdge } from "../../operation/edgesource.ts";
@@ -80,7 +82,7 @@ export interface AppState {
   moverWas: { pivot: Vec3 | null; frame?: [Vec3, Vec3, Vec3]; frameKept?: [Vec3, Vec3, Vec3] } | null;
   /** sketching on a plane (`in_1375`): the view is cut along it, the half it looks out to cut away, until Exit sketch is pressed; it is taken when the view goes normal to a plane or a sketch, or a sketch tool begins on one */
   /** the view is kept square to the plane being sketched on: the button in the bar (`in_1385`); turning the view by hand is held off while it is on, a plane that takes the sketch is turned to at once */
-  sketchOn: { ref: Ref; centre: Vec3; n: Vec3; /** where the history stood when sketch mode began: undo goes back no further than this while the sketch is open (`in_2670`) */ from?: number; /** the faces of the body when the sketch mode began: the cut is of these; a face made since (an extrusion into the cut-away space) is not cut (`in_1385`) */ known?: Ref[]; /** the cut is switched off with the bar's cut icon: sketch mode goes on without it */ off?: true; /** a sketch opened again to be drawn in (`in_1978`): the sketch that is open, and the step it is shown through when a step has hidden it (put away again when the sketch is left) */ edit?: { id: string; shown: string | null }; /** the view held when the sketch was entered: Exit sketch goes back to it (`in_2691` question 27, `change-view-thrown-to-home-angle-after-every-sketch`) */ view?: { azimuth: number; elevation: number; straight: boolean }; /** the straight view the sketch was left from when a body was begun in it and the view turned to 3D: Esc on that body puts the sketch back, and this view with it (`in_2689`, `f360-view-stays-top-after-extrude`) */ flat?: { azimuth: number; elevation: number } } | null;
+  sketchOn: { ref: Ref; centre: Vec3; n: Vec3; /** where the history stood when sketch mode began: undo goes back no further than this while the sketch is open (`in_2670`) */ from?: number; /** the faces of the body when the sketch mode began: the cut is of these; a face made since (an extrusion into the cut-away space) is not cut (`in_1385`) */ known?: Ref[]; /** the cut is switched off with the bar's cut icon: sketch mode goes on without it */ off?: true; /** the name typed in the bar before the first figure: the sketch has no id yet, so the name waits and is given to it when the first figure makes one (`in_2756`) */ pending?: string; /** a sketch opened again to be drawn in (`in_1978`): the sketch that is open, and the step it is shown through when a step has hidden it (put away again when the sketch is left) */ edit?: { id: string; shown: string | null }; /** the view held when the sketch was entered: Exit sketch goes back to it (`in_2691` question 27, `change-view-thrown-to-home-angle-after-every-sketch`) */ view?: { azimuth: number; elevation: number; straight: boolean }; /** the straight view the sketch was left from when a body was begun in it and the view turned to 3D: Esc on that body puts the sketch back, and this view with it (`in_2689`, `f360-view-stays-top-after-extrude`) */ flat?: { azimuth: number; elevation: number } } | null;
   /** the body (or "sketch") that was last in view: "Reset camera" goes back to it (`in_303`) */
   lastSeen: string | null;
   /** the move arrows chosen with Shift (`in_299`): a body dragged free then moves only along those axes (one: along a line; two: across a plane); none: free in every direction */
@@ -220,6 +222,18 @@ export function sketchPlaneOf(s: AppState): Plane | null {
   return planes.length === 1 && sideOf(s.cam, normalOfPlane(planes[0]!)) !== 0 ? planes[0]! : null;
 }
 
+/** A drawn part that belongs to another sketch than the one open (`in_2756`); false when no sketch is open. A new sketch with nothing drawn yet has no id: every sketch is then another. */
+export function foreignPart(s: AppState, sc: Scene, ref: Ref): boolean {
+  if (!s.sketchOn) return false;
+  const k = sketchIdOf(sc, ref);
+  return !!k && k !== (s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null);
+}
+/** While a sketch is open, what is selected is wholly of other sketches (`in_2756`): it is only offered "Edit [name]"; no bubbles, arrows, drags or deletes. One own part among them (a reference being made) keeps everything as it is. */
+export function foreignSelection(s: AppState, sel: readonly Ref[] = selectionOf(s.session)): boolean {
+  if (!s.sketchOn || !sel.length) return false;
+  const sc = sceneOf(s.session);
+  return sel.every((r) => sc.parts[r]?.origin === "drawn" && foreignPart(s, sc, r));
+}
 /**
  * The plane whose far side is the sketch (`in_2146`): while a sketch is open, the plane it is on, from any view and with or without a tool (what lies between the camera and the plane takes no click, so what is drawn there can be pointed
  * at through a body); else the plane of the tool in a straight view, as `sketchPlaneOf` has it.

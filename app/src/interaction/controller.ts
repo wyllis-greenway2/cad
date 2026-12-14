@@ -14,7 +14,7 @@ import { endsOperation } from "./opfamily.ts";
 import { isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
-import { animateTo, planeView } from "./control/state.ts";
+import { animateTo, planeView, foreignSelection } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
 import { bringIntoView, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
@@ -246,6 +246,11 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.sketchOn?.edit && next.session.sketchNow?.id !== next.sketchOn.edit.id) { const pl = planeOfSketch(sceneOf(next.session), next.sketchOn.edit.id); if (pl) next = { ...next, session: { ...next.session, sketchNow: { id: next.sketchOn.edit.id, plane: pl } } }; }
   else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } };
     else if (!k && !s.sketchOn && !next.sketchOn && next.session.sketchNow) next = { ...next, session: { ...next.session, sketchNow: null } }; } // (begun with nothing of a sketch selected and no sketch open: what is drawn is a new sketch, `in_2022`)
+  // the name typed for a new sketch is given to it when its first figure makes the id (a rename outside the part history, `in_2756`); an id that was already there, or a sketch opened again, drops it
+  if (next.sketchOn?.pending !== undefined) {
+    const kid = next.session.sketchNow?.id;
+    if (kid) next = { ...next, session: !s.session.sketchNow?.id && !next.sketchOn.edit ? run(next.session, { type: "rename", id: kid, name: next.sketchOn.pending }) : next.session, sketchOn: { ...next.sketchOn, pending: undefined } };
+  }
   // a step made from a sketch puts the sketch away, and that is said every time, with a way to see it again (`in_1997`, `in_1998`): the sketch's lines, as they stood, fade out, and a notice with
   // Show stays for a few seconds after the operation is closed. Not for a step that came back (redo, a step gone to), nor while the sketch stays shown through another step.
   if (next.session.history.scene.steps !== s.session.history.scene.steps && i.type !== "undo" && i.type !== "stepGo") { // (a redo of the step says it again, as its undo took it back, `in_2003`)
@@ -442,7 +447,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (s.op?.kind === "mirror") { const op = repeatWhat(sc, s.op, i.feature); return op === s.op ? s : { ...s, op: { ...op, auto: false }, session: { ...s.session, message: featureSaid(sc, op) } }; }
       return s;
     }
-    case "delete": return doDelete(s);
+    case "delete": return foreignSelection(s) ? s : doDelete(s); // (another sketch's figure while a sketch is open is not edited, `in_2756`)
     case "undo": return doUndo(s);
     case "redo": return doRedo(s);
     case "escape": return doEscape(s);
@@ -493,6 +498,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepSet": return doStepSet(s, i.id, i.key, i.value);
     case "stepLink": return doStepLink(s, i.id, i.key, i.expr);
     case "paramSet": return doParamSet(s, i.name, i.expr);
+    case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2756`)
     case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`)
     case "paramRemove": return doParamRemove(s, i.name);
     case "relation": return doRelation(s, i);

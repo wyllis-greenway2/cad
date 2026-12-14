@@ -114,8 +114,9 @@ test("[in_2704] with a cross section plane chosen, Sketch on this plane opens a 
     if (!cutting) st = act(st, "section:cut");
     assert.equal(!!plane(st.session, sec).cut, cutting);
     const bar = frameOf(st, { w: 800, h: 600 }).notices.find((x) => x.kind === "status");
-    assert.equal(bar?.action?.label, cutting ? "Stop cutting" : "Cut the view", "the plane's own switch for its cutting");
-    assert.equal(bar?.also?.label, "Sketch on this plane");
+    assert.equal(bar?.action?.icon, "sketch", "the plane's one button in the bar is the sketch icon, no cut switch (`in_2756`)");
+    assert.equal(bar?.text, "");
+    assert.equal(bar?.also, undefined);
     st = act(st, "section:sketch");
     const sel = st.session.click.selection;
     assert.equal(sel.length, 1);
