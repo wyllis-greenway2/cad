@@ -11,7 +11,7 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { panelOf, sketchLabel, regionSketches, stepLabel } from "./panels.ts";
+import { panelOf, sketchLabel, bodyLabel, regionSketches, stepLabel } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
@@ -280,6 +280,8 @@ export interface Frame {
   sketching: boolean;
   /** while sketching: the name of the sketch that is open (what is drawn now belongs to it), shown next to Exit sketch (`in_2397`); a plane with nothing drawn yet is a new sketch */
   sketchName: string | null;
+  /** the one sketch or body that is selected, named at the left of the bar and typed over to rename it (`in_2770`); null: none, or something is open */
+  selectedName: { id: string; name: string } | null;
   /** the detailed display only (`dec_detailed_display`, `in_2694`): what the open sketch is (under-defined with its degrees of freedom, fully defined, over-constrained), said beside its name on the bar the whole time it is open; null in the simple display, which says it on the bottom line while nothing else is said */
   sketchState: string | null;
   /** the detailed display only: the colour the open sketch's lines are drawn in, by its state (`theme.sketch.underDefined`, `fullyDefined`); null: the ink every line has */
@@ -773,6 +775,11 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     cut: ((cut) => (cut ? { parts: cutParts(sceneOf(s.session), cut), join: cut.join } : null))(s.cut ?? subtractAsking(s)), // (Subtract's cutters have the same bubbles while they are chosen, `in_2705`) // (the bodies as they are, not as the preview of the cut shows them)
     confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs") } : s.moverSphere && moverOp(s) && !s.tool ? (moverOp(s)!.kind === "scale" ? { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText } /* (a scale has no mover and its orb is never turned: the bar says what is being picked, in the scale's own words, `in_2705` point 8) */ : { kind: "orient", label: "Orient the mover", text: "Orient the mover" }) : s.cut ? (s.cut.whole ? { kind: s.cut.whole.mode, label: BOOLEAN_LABEL[s.cut.whole.mode] } /* (Subtract or Intersect asking which bodies to keep: its own icon and name, not the Parts tool's, review of `in_2705`) */ : { kind: "subtract", label: "Cut" }) : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: `${similarOf(s)!.count} similar ${similarOf(s)!.noun}${similarOf(s)!.count === 1 ? "" : "s"}` } : null,
     sketching: !!s.sketchOn,
+    selectedName: s.sketchOn || s.op || s.tool || !sel.length ? null : ((): { id: string; name: string } | null => {
+      if (sel.every((r) => sc.parts[r]?.origin === "drawn")) { const k = sketchOfSelection(sc, sel); return k ? { id: k.id, name: sketchLabel(k.id, sc) } : null; }
+      const ids = new Set(sel.map((r) => { const p = sc.parts[r]; return p?.kind === "body" && typeof p.id === "string" ? p.id : ""; }));
+      return ids.size === 1 && !ids.has("") ? { id: [...ids][0]!, name: bodyLabel(sc, sel[0]!) } : null;
+    })(),
     sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : "New sketch"))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
     sketchState: detailedState ? (detailedState.status === "conflict" ? "Over-constrained" : detailedState.dof === 0 ? "Fully defined" : dofWords(detailedState.dof!)) : null,
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,

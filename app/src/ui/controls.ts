@@ -1,7 +1,7 @@
 import { iconSvg } from "./icons.ts";
-import { COARSE, TOUCH_MIN } from "./look.ts";
+import { COARSE, TOUCH_MIN, BAR_BTN } from "./look.ts";
 import { C, SHADOW, V, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
-const B40 = COARSE ? TOUCH_MIN : 40, B34 = COARSE ? TOUCH_MIN : 34; // (a finger needs 44 px, `touch-hit-targets-too-small`)
+const B40 = COARSE ? TOUCH_MIN : 40, B34 = BAR_BTN; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
 export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void }

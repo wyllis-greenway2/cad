@@ -8509,3 +8509,11 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **Selected view's frame** was `SHEET.select` #2b6fd6, a blue of its own; it is now the teal (#1ab8b3, as the selected dimension).
 - **Tutorial trackpad picture** (`ui/guideworld.ts`): the fingers are gone, the blue spots stay; the pad has a line across its lower part and a short one down from it, the two buttons.
 - Page check wanted: a selected view's frame; the trackpad steps of the tutorial.
+
+## Handoff 2289
+
+`in_2770`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; not tried in a page.**
+- **Order in the bar** (`ui/toolchip.ts`): the tool's icon, then its check and cross, then everything else (words, options, Cross section, Offset plane, Normal to, the sketch's name, Exit sketch). In the window form (many options) the check stands first, then the words.
+- **One size:** `BAR_BTN` in `ui/look.ts` (34 px, 44 for a finger) is the size of the tool icon's box, the check and cross, the round tool buttons (were 28 and 36), X Y Z, Undo and Redo (`ui/controls.ts` takes it), and the height of the word buttons (Exit sketch, the options), which are wider (min 112 and 72 px).
+- **The selected name:** `Frame.selectedName` (a sketch, or one body, selected, with nothing open) is shown at the lower left of the bar (`toolChip.name`); pressing it makes a box, Enter or leaving keeps it (the `rename` input of the History list), Esc leaves it.
+- Not known: how the name sits against the centred row on a narrow page (it can run under the icon group); the look of the options at the new height; the tool's icon at 22 px. Page check wanted: an extrude, a fillet, a sketch with Exit sketch, a selected body and sketch renamed from the bar.

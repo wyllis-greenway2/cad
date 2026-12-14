@@ -28,6 +28,8 @@ export const SUPPRESSED_LOOK = { decoration: "line-through", opacity: ".5" } as 
  */
 export const ROW_DRAG = { opacity: ".4", line: 3, noteGap: 5, notePad: "3px 7px" } as const;
 export const TOUCH_MIN = 44;
+/** The one size of a control in the full width bar: the tool's icon, its check and cross, X Y Z, Undo and Redo, and the height of every word button there; a finger gets 44 (`in_2770`). */
+export const BAR_BTN = COARSE ? TOUCH_MIN : 34;
 /** The dark pill that holds a label and its choices. */
 export const PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.pill};color:${C.onDark};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
 /** One choice in a pill: teal when on, pale when off. */
