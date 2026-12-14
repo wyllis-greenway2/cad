@@ -8411,3 +8411,9 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 - **An open input box is kept (finished) when a press starts dragging the block or an edge** (`drawingstage.ts`): the press prevented the default, so the box never lost focus and stayed where it was while the block moved.
 - **Stretching stays inside the border while dragging** (`dragGrid`, `titlegrid.ts`): the left edge cannot go past the border's left line (it used to, when the block had been moved right), and a row cannot grow past the border's top; what is shown is what is kept, so there is no snap on release. This is my reading of "snaps back"; I did not reproduce it.
 - Page check wanted: drag the left edge and a row's top edge far, with the block moved and not moved; press and drag with a box open.
+
+## Handoff 2275
+
+`in_2756`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` and `check_docs`.**
+- **The Drawings window is one layer again** (undoes `in_2727`'s two layers): all the drawings with the dashed slot for a new one, the open drawing's views under it, then Sheet and Title block settings below. `drawingPanel` has no `level`; `dctx.level`, the back arrow on the corner icon (`listBack`) and the step-back in `close` are gone; the corner icon closes the window. The ring's Pages and Sheet bubbles both open this one window (Sheet no longer lands on a second layer). The `mode` of the sheets row stays in the type, always "list".
+- Page check wanted: open a sheet, the window with everything on one layer, a new drawing from the dashed slot, the corner icon closes.

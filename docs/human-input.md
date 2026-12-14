@@ -10942,3 +10942,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > The active input value stays behind when you drag the grid. You can stretch the width of the grid past the edges of the sheet, but it snaps back when you drag it.
 
 (the title block on a sheet)
+
+## in_2756 — 2026-12-14 — directive
+
+> can we go back to flat layered menu, so instead of new sheets being on a root layer on the history menu, it is instead all on one layer like we originally had it?
+
+(the Drawings window on a sheet: one layer again)
