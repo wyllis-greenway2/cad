@@ -10882,3 +10882,10 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes, shorten the ring tips
 
 (approves the AI's proposal for the planetary set whose planet is small against the ring: the ring's tooth tips are shortened to the interference limit of the planet it meshes with, so that they no longer cut into the foot of the planet's teeth; the test's limit of 0.1 mm3 stays)
+
+## in_2746 — 2026-12-14 — directive
+
+> All the work to test is on branch claude/exciting-ptolemy-rdfums. Before anything else, make sure your tree contains its latest commit (96766ab1 "Handoff: ring tips and the sketch that no longer fades bodies"); if it does not, fetch that branch and merge it into the branch you were assigned. Then read CLAUDE.md, the last entry of docs/handoff.md, and docs/roadmap.md. Then run a testing session from docs/testing_brief_2026-12-13.md: full tests, starting with app/test/cutoverlap.test.ts, then the page cases the brief lists. Fix only small local things. Anything failing in undo/redo, body naming, kernel cuts, History reorder or gear geometry: pin it in docs/roadmap.md and report it, do not fix it. Failures already pinned in the roadmap are known; do not chase them. Do not touch next/.
+
+(authorises the testing session of the brief: full tests, then its page cases)
+
