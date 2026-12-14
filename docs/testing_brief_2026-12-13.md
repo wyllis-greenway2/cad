@@ -69,7 +69,7 @@ The same kernel file was also changed on 2026-12-14 by another session for `in_2
 - The kernel's cut: `throughkernel` (18), `throughcut` (9), `featurerepeat` (18), `cutboth`, `extrudecut`, `extrudemode`, `sketchcut`, `sketchthrough`, `prismkept`.
 
 **Failing when last run, pinned in `docs/roadmap.md`, not news** (do not mend without the owner's word):
-- `planetary` test 18 fails **since** the body mend ("planet 3 and ring overlap 0.106 mm3" against 0.1): the step that names the ring now takes the ring, not the sun in the same middle. Whether the gears rub or the limit is too tight is the owner's to say.
+- `planetary` test 18 failed **since** the body mend ("planet 3 and ring overlap 0.106 mm3" against 0.1). No longer open: it was a real rub and is mended (`in_2745`, part 1c); the test passed when last run, its limit untouched.
 - The same with and without the mends, not looked into: `gizmo` (9 of 106), `tools` (tests 13, 25, 48), `pathholes` 19, `hollowchamfer` 1, `facenames` 7, `pistonhonda` (11, 12, 16, 17, 19, 23), `models` (3, 5, 11), `modeltool` (11, 12, 13), `apartfuse` 2.
 
 **Page cases to do again** (part 3 says how; one at a time, each only when authorised):
@@ -109,7 +109,7 @@ The owner asked for the remaining findings to be fixed before the handover (`in_
 
 **Failing when last run, pinned in `docs/roadmap.md`, not news** (do not mend without the owner's word):
 - The same with and without these mends, not looked into: `audit` 18, `modelpanel` 2, `cutface` 4, `menupick` 1, `menutips` 1, 3, 9, `neighbours` 7, `chamfer2` 2, `regionround` 9, 10, `hollowrolled` 1 to 5, and part 1a's list (`gizmo` 9 of 106, `tools` 13, 25, 48, `pathholes` 19, `hollowchamfer` 1, `facenames` 7, and the rest).
-- `planetary` test 18: **now known to be a real rub, and the limit of 0.1 is right** (roadmap, the bullet that names the test): the ring's tooth tips reach 0.79 mm too far and cut into the foot of the 12-tooth planet below its base circle. A fix is proposed there (shorter ring tips for a small planet) and waits for the owner; nothing was changed. Do not raise the limit. The kernel misses the same overlap on planet 2, so a pass of that planet is not proof.
+- `planetary` test 18 is no longer in this list: the rub was real, the limit of 0.1 is right, and the ring's tips were shortened for it (`in_2745`, part 1c). Nothing is left to look into; do not raise the limit. The kernel missed the same overlap on planet 2, so a pass of the kernel's overlap alone is weak proof; the tip-against-limit test in `planetary.test.ts` is the exact one.
 
 **Page cases to do again** (part 3 says how; one at a time, each only when authorised):
 
@@ -128,6 +128,32 @@ The owner asked for the remaining findings to be fixed before the handover (`in_
 | The owner's model of `in_2742`: a block pulled into a cylinder, a circle on the block's end pulled back through both | both bodies cut, no rod left | no (read by a script from the owner's file, not a test, not a page) |
 
 **Known and left, not to be reported as new** (roadmap, the bullets that name `in_2743`; `dec_face_edit_by_step`; the last section of `dec_independent_bodies`): the side of an extruded figure and the end of a push / pull are still found by the plane alone, whichever body the face is on; a face of an older body in the plane where a later added boss ends, facing the same way, is told as the boss's end; a floor of a kept-through cut that a later step split is not told as its floor; an older file's extrusion that does not say add or cut is judged by the plane; two faces wholly in the same place are one part in the page, of the later body; while two bodies stand in the same place a *later* step made on a face the first step changed can go to the other body when the earlier move is changed (the owner's choice: may face names follow their bodies in the kernel); a hollow stays at the place it was made when an earlier move changes; `fuseInto` and `partMet` still hand a compound of overlapping bodies to the kernel.
+
+## 1c. Changed after part 1b (2026-12-14, `in_2744` and `in_2745`): the sketch that no longer fades bodies, and the ring's tips
+
+This part authorises nothing (part 0 holds). Only the test files named below were run, one at a time; the whole `npm test` was not, and no page was opened.
+
+- **`in_2744` (commit `ea271ca9`):** opening an old sketch on a world plane again no longer draws the bodies faint; opening a sketch does nothing to the bodies, the open sketch shows through them and is picked through them. `app/src/interaction/frame.ts` (`hiddenItemsOf`: faint only the bodies whose eye is off, as before `in_2677`). `frame.ts` builds every frame. **No test was run for it and it was not seen in a page.**
+- **`in_2745` (commits `871a1ef6`, `0cbad90a`):** the ring of a planetary set ends its tooth tips at the interference limit of the planet (and a hair, `RING_TIP_HAIR`); the ring of a helical set has at most one normal module of tip; the planet-and-ring contact ratio counts to that tip. `app/src/operation/gear.ts` (`GearSpec.tipHeight`, `ringTipHeight`, the edge chamfer's limit), `app/src/operation/planetary.ts` (`ringTipOf`, `layoutOf`, `contactRatios`, the advice in `problemsOf`). A lone ring and a saved file are as they were; a saved set gets the new ring the next time it is set (Edit, Move, Rotate).
+
+**Unit test files to run again because of it** (each alone, `node --test test/<name>.test.ts`, when the owner asks):
+- The ring: `planetary` (28 tests, about 3 minutes; alone, it is heavy on the kernel's memory), `planetaryedge` (new, 1 test, 33 s, a file of its own for the same reason), `gear`, `gearedge`, `gearchamfer`, `gearfeature`, `gearbox`, `gearmotion`, `helical`, `mesh`, `standin`, `planetaryui`, `reorder`. All passed when last run but `gear` 16, which is pinned.
+- **Not run after the change:** `tools` (the teeth `fromRatio` offers for a ratio are ranked by warnings, and more sets warn now; a pinned choice there may be out of date, which would be the test's fault, not the code's).
+- The sketch: `hiddenbodies`, `assemblyaids`, `sketchthrough`, `reopen` (none was run after `in_2744`).
+
+**Failing when last run, pinned, not news:** `gear` 16 (the same with and without the change), `pistonhonda` 11, 12, 16, 17, 19, 23, `models` 3, 5, 11, `modeltool` 11, 12, 13.
+
+**Page cases** (part 3 says how; each only when authorised; none seen):
+
+| Case | Must be seen |
+|---|---|
+| A sketch on a world plane, a body pulled from it, a second body; Edit the sketch | the bodies are drawn as before, not faint; the sketch's lines show through them and can be picked through them |
+| The same with one body's eye off | only that body is faint |
+| A planetary set, sun 16, planet 12, module 2 | made with five bodies and no warning it did not have; the ring's teeth are visibly shorter (tip circle 38.8 mm, was 38) |
+| The same with an edge chamfer of 1.3 mm; then Move and Rotate the set | made, moved and turned with no refusal |
+| A set saved before 2026-12-14 with a small planet, opened, then moved | opens as saved; after the move the ring has the shorter tips |
+
+**Known and left, not to be reported as new** (roadmap, the bullet that names `planetary` test 18; `dec_planetary_gears`): spur sets with a planet of up to 7 teeth at 14.5 degrees, 6 at 20, 5 at 25, 4 at 30 are now refused for a contact ratio under 1 (kept or only warned: waiting for the owner); a ring put round a small gear by the plain Mesh tool rubs as before, and a lone helical ring meshed so has too long a tip above about 37 degrees of helix; the sun's tips against a small planet; an edge chamfer above about 0.6 of a module gives a ring's inset outline crossing flanks and nothing refuses it.
 
 ## 2. What is left, in this order
 
