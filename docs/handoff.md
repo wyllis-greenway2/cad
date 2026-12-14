@@ -8421,3 +8421,7 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 ## Handoff 2276
 
 `in_2757`. **Nothing was run but `check_docs`; no code changed.** The report (the browser's file chooser freezes while the app runs, in other tabs too) could not be reproduced here; the app's chooser code was read and has nothing that holds the browser. Pinned in `docs/roadmap.md` with candidates and what to ask the person.
+
+## Handoff 2277
+
+`in_2758`. **Nothing was run but `check_docs`; no code changed.** Zorin/Ubuntu; the freeze ends when the app tab closes and comes back after a while. The autosave, backup check and frame loop were read again for anything periodic or growing and nothing was found; the roadmap pin says what to look at on the person's machine.

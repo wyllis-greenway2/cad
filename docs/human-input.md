@@ -10954,3 +10954,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > There seems to be a pretty big bug here, if the app is running in the browser, then any other tab that tries to access the file uploader by the browser it seems to freeze, including if the app itself tries to browse files
 
 (a report; not reproduced, see the roadmap)
+
+## in_2758 — 2026-12-14 — directive
+
+> I am on zorin OS, which is ubuntu, yes the problems all go away once the cad app tab is closed, I open the app again and it doesn't do it, it seems kind of random, or maybe time based.
+
+(answers the AI's questions after `in_2757`)
