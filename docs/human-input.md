@@ -11162,3 +11162,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes write the q_server_design question
 
 (the go-ahead to record the open question of the server's design)
+
+## in_2791 — 2026-12-14 — directive
+
+> add the gesture_unhandled and search events
+
+(the go-ahead to wire the two remaining event kinds of `dec_feedback_and_friction` point 3)

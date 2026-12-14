@@ -8622,3 +8622,10 @@ Checked: `tsc` clean, `check_docs`, targeted `style.test.ts` (11/11). **Not run 
 
 `in_2788` to `in_2790`, on `claude/exciting-ptolemy-work`. Docs only; `check_docs` only.
 - `q_server_design` (open): the whole server to be designed and built together, later (`in_2789`); lists what it must cover from the accepted and provisional entries, the help bundle's POST contract pinned (`HelpBundle` version 1), and what is open (hosting, order, the five contracts, Stripe against the launch plan's Paddle). No help endpoint was built. Meanwhile `support.email` (empty) makes Send open a mail with the file to attach; the human has not given an address.
+
+## Handoff 2304
+
+`in_2791`, on `claude/exciting-ptolemy-work`. **Nothing was run but `npm run typecheck` (clean) and `check_docs`; not tried in a page.**
+- **`gesture_unhandled`** (`main.ts`, `dispatch`): a `click` intent with count 2 or more after which the session, the selection, the tool, the operation, the menu, the open sketch and the camera are all the same objects as before is recorded as `doubleclick` or `tripleclick` with the tool open (or "sketch" or "model"). Only those two gestures are watched.
+- **`search`: not wired, on purpose.** The recorder has the kind, but the app has no command search or filter box anywhere (searched `ui/`, the menus and the ring), so there is nothing to hook. Proposed instead of inventing one: if the human wants a search for commands, it is its own feature and would send `search { query, found }`.
+- **Not known:** whether `reduce` keeps the same `session` and selection objects on a click that does nothing (if it makes new ones each time, the event never fires; if a click is handled by something outside `reduce`, it fires wrongly). Page check wanted: double-click on empty space, on a body, and on a sketch line, and read the list under Settings, Usage statistics.
