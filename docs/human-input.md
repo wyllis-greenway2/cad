@@ -10858,3 +10858,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > fix the three pinned items in risky code, I am not worried about add part or plain reload right now
 
 (after the AI reported the page checks of `in_2740` and said three of the pinned findings sit in risky code: a through hole across a hollow that loses its far wall when the body grows, undo after pencil edits of earlier steps, and two bodies in exactly the same place being taken for one another. Add part having no way in and a plain reload opening an empty page are left as they are for now)
+
+## in_2742 — 2026-12-14 — directive
+
+> What is going on here? If I extrude this face through the body, it previews a cut through intially before drag end which is correct, then after strike through and drag stop it deletes the entire body and turns into a positive extrusion only, then on operation apply it deletes the entire operation negative or positive and simply leave behind the original model
+
+(with three screenshots and the file `model.cad_65.json`: a cylinder joined to a block with a rounded edge, a small circle drawn on the block's end face and pulled back through the body by its arrow. First picture: the circle selected with its arrow. Second: after the drag stops, the body is gone and a long rod stands where the cut should be, the number reads -81.2. Third: after apply, the model as it was, with no hole)

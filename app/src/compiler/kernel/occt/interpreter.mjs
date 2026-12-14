@@ -2424,7 +2424,21 @@ function cutOrAdd(target, tool) {
   const t = touching(target, tool);
   const lumps = t ? t.hit : target.solids;
   if (lumps.length && !apartFrom(t ? partMet(target, tool) : target, tool)) { // (a tool apart from the bodies cuts nothing: no trial)
-    const trial = keptBoolean("cutOrAdd", lumps, tool, () => {
+    // several bodies met: the cut is tried on each by a boolean of its own, never on all of them as one compound (as `cutFrom`, `in_2740`). Bodies that lie in one another (a block pulled into a cylinder) are not an
+    // argument the kernel's boolean takes soundly as a compound: the trial found no cut, the figure was then joined to that compound, and both bodies were gone with a rod left in their place (`in_2742`).
+    // It is a cut when it takes material from any of them; each body cut is said to be that body's (`cameFrom`), and one the tool takes nothing from stands as it is.
+    const trial = lumps.length > 1 ? keptBoolean("cutOrAddEach", lumps, tool, () => {
+      let cut = false;
+      const done = makeCompound(lumps.flatMap((l) => {
+        const before = measureVolume(l);
+        try {
+          const left = l.clone().cut(tool.clone());
+          if (Math.abs(measureVolume(left) - before) > 1e-6 * Math.max(1, before)) { cut = true; cameFrom(left, l); return left.solids ?? [left]; }
+        } catch { /* this body stands as it is */ }
+        return [l];
+      }));
+      return cut ? { cut: true, done } : { cut: false };
+    }) : keptBoolean("cutOrAdd", lumps, tool, () => {
       const part = t ? (t.hit.length === 1 ? t.hit[0] : makeCompound(t.hit)) : target;
       const before = measureVolume(part);
       try {
