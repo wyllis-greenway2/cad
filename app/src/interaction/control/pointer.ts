@@ -703,7 +703,8 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
       }
       // a circle whose edge was taken through a corner has the corner on it (`in_1913`), and one taken to where it touches another circle is tangent to it (`in_296`)
       const made = t.kind === "circle" && fin.select[0] ? Object.values(now.parts).find((q) => q.kind === "circle" && diskFaceRef(q.ref) === fin.select[0]) : undefined;
-      for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) took.push({ kind: h.kind, parts: h.kind === "onCircle" ? [h.ref, made.ref] : [made.ref, h.ref] });
+      // (`in_2756`: the circle drawn is the first part, the outside part the reference it must not move)
+      for (const h of (hint?.hints ?? [])) if (made && h.ref && (h.kind === "onCircle" || h.kind === "tangent")) took.push({ kind: h.kind, parts: [made.ref, h.ref] });
       snapped.push(...took.filter((r) => !itself(r)).map((r) => ({ kind: SNAP_OF[r.kind], parts: r.parts })));
       if (made && t.kind === "circle" && t.concentric && !auto.concentric) snapped.push({ kind: SNAP_OF.concentric, parts: [made.ref, t.concentric] }); // (the centre was taken to another circle's centre: that snap offers the concentric constraint, as `snapmap.ts` pairs them; it was never recorded, so nothing was offered. Switched on, `commitFigure` has made it)
       const own = took.filter(itself);

@@ -3672,6 +3672,22 @@ function run(op, ctx, results) {
   // earlier move had since taken elsewhere was made on whatever body stood at the old place, or failed for want of the line there. A step that says no body looks where it did, as before.)
   const now = own >= 0 ? placesNow(op, ctx) : null;
   const probes = (now?.length ? now : LOCAL[op.type]?.(op) ?? []).filter(Boolean);
+  // (a hollow that says its body, `in_2756`: of several bodies it is made on that one. A point on the body's box, or in no box, once took it to the whole compound and hollowed every body; a body that is not there, or no
+  // longer found, is now an error that says so. A hollow that says no body, every one saved before, is found by its point as it was.)
+  if (many && op.type === "shell" && op.ofBody) {
+    if (own < 0) throw new Error("the body this hollow was made on is not there any more: choose the body again");
+    const lumps = lumpsOf(from.shape);
+    const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: lumps[own].clone(), markers: [] } : ctx.get(id, kind)) };
+    const value = OPS.shell(op, only);
+    const rest = lumps.filter((_, k) => k !== own).map((l) => l.clone());
+    const pins = from.markers.flatMap((m) => {
+      if (!Number.isInteger(m.lump) || m.lump === own || !lumps[m.lump] || solidKey(lumps[m.lump]) !== m.key) return [];
+      return [{ id: m.id, key: solidKey(rest[m.lump - (m.lump > own ? 1 : 0)]) }];
+    });
+    const said = pins.length ? { pins } : {};
+    if (value.kind === "empty" && rest.length) { const gone = from.markers.find((m) => m.lump === own)?.id; return { kind: "solid", shape: makeCompound(rest), ...(gone ? { gone } : {}), ...said, note: "this cut one body away whole; the other bodies stay" }; }
+    return value.kind === "solid" ? { ...value, ...said, shape: makeCompound([...rest, ...lumpsOf(value.shape)]) } : value;
+  }
   if (probes.length && many) {
     // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor
     // of a hole in the cube standing on it, without a word, `in_2689`, `print-pushpull-hits-other-body`)

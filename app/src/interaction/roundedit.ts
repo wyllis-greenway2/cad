@@ -186,6 +186,7 @@ export function reopenHollow(session: Session, id: string, cam: Camera): Op | nu
   if (!bodies.length || !Number.isFinite(thickness) || thickness === 0 || (mode !== "closed" && !faces)) return null;
   // (the step records no body: with several, it is the one that has the first face named, else, for a closed one, the only body that is changed by the step)
   let body = bodies.length === 1 ? bodies[0]! : null;
+  if (!body && st.params.fbody) body = bodies.find((q) => q.kind === "body" && q.id === String(st.params.fbody)) ?? null; // (a hollow that says its body, `in_2756`)
   // (the body whose box holds the point the step names: the first face named, or the point a closed one was made at)
   const holding = (at: Vec3): typeof bodies => bodies.filter((q) => q.kind === "body" && !!q.bbox && [0, 1, 2].every((i) => at[i]! >= q.bbox!.min[i]! - 1e-3 && at[i]! <= q.bbox!.max[i]! + 1e-3));
   if (!body) {

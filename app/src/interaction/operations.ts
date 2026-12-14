@@ -1208,12 +1208,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v, ...(pl.origin === "drawn" ? { from: pl.ref } : {}) } as Part };
   }
   const id = nextId(scene, "s");
-  if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } : null; // (opened again: the wall, the mode and the open faces of the step)
+  if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...hollowBody(scene, op.parts) } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") {
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
     const early = tail.some((x) => x.type === "edgeMod");
-    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op), ...(early ? { early: 1 } : {}), ...bodyOfParts(scene, op.parts) } } } : null; // (a wall inward is positive, outward negative)
+    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
   }
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
@@ -1424,7 +1424,19 @@ export const motionOpen = (op: Op): boolean => !!op.stepOpen && !!op.wasCmd && o
 export const takesOld = (op: Op): boolean => (motionOpen(op) || (op.kind === "loft" && !!op.stepOpen && !!op.wasCmd)) && !op.made; // (a loft opened again with distances typed between its sketches is made whole again, not changed in place)
 /** A command with the step of `kind` in it given the id of the step it replaces, so the steps after it still find it. */
 /** A closed hollow names no face: the point of the body it was made at (the middle of its top) says which body of several it is. */
-const hollowPoint = (op: Op): Record<string, number> => (op.hollowMode === "closed" && op.origin ? { px: op.origin[0], py: op.origin[1], pz: op.origin[2] } : {});
+const hollowPoint = (op: Op, scene?: Scene): Record<string, number> => {
+  if (!(op.hollowMode === "closed" && op.origin)) return {};
+  // (the point is inside the body, the middle of its box, not the middle of its top, which stands on the box's own face, one slack from leaving it, `in_2756`; `origin` stays where the arrow is)
+  const b = scene && op.parts[0] ? scene.parts[op.parts[0]] : undefined;
+  const box = b?.kind === "body" ? b.bbox : undefined;
+  return { px: op.origin[0], py: op.origin[1], pz: box ? (box.min[2] + box.max[2]) / 2 : op.origin[2] };
+};
+/** The name of the body a hollow is made on (`fbody`, `in_2756`), even when it is the only one (the whole body's part, `BODY_OBJECT`, has a name too): the kernel then hollows that body and no other, and says so when it is not found. */
+const hollowBody = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<string, string> => {
+  const names = new Set(refs.map((r) => { const b = r ? scene.parts[objectOf(scene, r)] : undefined; return b?.kind === "body" ? b.id : undefined; }));
+  const id = names.size === 1 ? [...names][0] : undefined;
+  return id ? { fbody: id } : {};
+};
 
 export function withStepId(c: Command, kind: string, id: string): Command {
   if (c.type === "addStep") return c.step.type === kind ? { ...c, step: { ...c.step, id } } : c;

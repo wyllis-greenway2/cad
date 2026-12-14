@@ -42,7 +42,7 @@ import { pivotOfBody } from "../operation/pivot.ts";
 import { jointOf as jointOfMate } from "./mate.ts";
 import { axisAcross } from "./revolve.ts";
 import { cutGhosts } from "./cutghost.ts";
-import { wallBase, wallGhost, bodyOfFaces, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
+import { wallBase, wallGhost, bodyOfFaces, bodyOfPoint, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
 import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import { canHelix, finish as finishTool, mergeGuides } from "./tools.ts";
@@ -249,7 +249,7 @@ export interface Frame {
   /** every cross section plane in the part, faint when it is not selected (`in_396`) */
   sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
-  sections: { at: Vec3; n: Vec3; corners: Vec3[] }[];
+  sections: { at: Vec3; n: Vec3; corners: Vec3[]; /** the bodies it does not cut (`in_2756`): their triangles, as ranges of the mesh's index list; absent: it cuts every body */ skip?: [number, number][] }[];
   /** the constraints that could be put on the selected parts, as buttons by them (`in_195`) */
   suggest: Suggestions | null;
   /** a little icon by the move arrows of a body (or a drawn figure) that switches to turning it, and by its rings one that switches back (`in_206`) */
@@ -773,11 +773,11 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchState: detailedState ? (detailedState.status === "conflict" ? "Over-constrained" : detailedState.dof === 0 ? "Fully defined" : dofWords(detailedState.dof!)) : null,
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
-    unclipped: unclippedOf(s),
+    unclipped: withUncut(unclippedOf(s), outcome, cutsNow(s)),
     tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", gear: "Gear", model: "Model", text: "Text" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0 } : null,
     cutWire: !!s.op || !!s.repeat,
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */, // (a hollow no longer fades every body to wireframe while its wall is pulled: the one material is shared by all bodies, so the others flashed; the body stays solid as the stable surface and the ghost is the moving one, `in_2756`)
-    sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent) })),
+    sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent), ...((skip) => (skip ? { skip } : {}))(uncutRanges(outcome, c.bodies)) })),
     sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? squareOf(live.centre, live.u, live.v, pl.extent!) /* (its stored square, shifted and turned live: the one a click finds and the sketch on it lies square to; made afresh from the normal it jumped when the plane was selected, after review of `in_2704`) */ : squareOf(add(pl.at, scale(add(pl.u, pl.v), pl.extent! / 2)) as Vec3, pl.u, pl.v, pl.extent!); })() }; }), ...mirrorGuide(s)],
     fadeBody: fadeBodyOf(s, outcome.kernel?.mesh ?? null),
     worldHidden: s.worldHidden,
@@ -1399,12 +1399,13 @@ function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]
   if (!wallMemo || wallMemo.kernel !== k || wallMemo.key !== key) {
     const bodyPart = sceneOf(sess).parts[op.parts[0]!];
     const index = mode === "closed" ? (bodyPart?.kind === "body" && bodyPart.id && k.bodies ? k.bodies.findIndex((b) => b.id === bodyPart.id) : (k.bodies?.length ?? 1) < 2 ? 0 : -1) : bodyOfFaces(k, open);
-    wallMemo = { kernel: k, key, base: index === -1 ? null : wallBase(k, index, mode, open) };
+    const found = index === -1 || index === null ? (op.origin ? bodyOfPoint(k, op.origin) : null) : index; // (the body the step is on is not told by its name or its faces: the one whose box holds the point the arrow stands at, `in_2756`)
+    wallMemo = { kernel: k, key, base: found === null ? null : wallBase(k, found, mode, open) };
   }
   return wallMemo.base && op.value ? wallGhost(wallMemo.base, op.value) : null;
 }
 
-/** The hollow ghost to draw (`dec_arrow_ghost`): only while the kernel's answer is awaited (`answer` null) and while ghosts of this kind score well; when the answer is there the ghost for the same size is made once and compared with it (`ghostShare`), whether or not it was drawn. */
+/** The hollow ghost to draw (`dec_arrow_ghost`): while ghosts of this kind score well, with the kernel's answer awaited or there (`in_2756`: it was dropped when the answer came, and the stable surface with it); when the answer is there the ghost for the same size is made once and compared with it (`ghostShare`). */
 const scoredFor = new WeakMap<object, number>();
 function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } | null {
   const ghost = hollowGhost(s, op);
@@ -1414,7 +1415,7 @@ function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): {
     const share = ghostShare(ghost.tris, answer);
     if (share !== null) recordGhost("hollow", share >= GHOST_GOOD_SHARE);
   }
-  return null;
+  return ghost && ghostAllowed("hollow") ? ghost : null; // (kept while the arrow is dragged, answer or none: the kernel's body is solid, and the wall inside it, with the surface that stays, is what is seen through it, `in_2756`)
 }
 
 /** Guides along one line are one dashed line (`in_2146`). */
@@ -1443,6 +1444,50 @@ function motionNote(m: NonNullable<AppState["motion"]>): string | null {
   return c?.jam ? "Collision occurred" : null; // (the words are short, the detail is in the tooltip and a click goes to it, `in_1191`; only a stop is said here; a heavy push or a pin in a hole is not: the Fix constraints offer is the sign, and its walk has the detail, `in_1131`)
 }
 
+/** The triangles of the body named `id`, as ranges of the mesh's index list (with one body, the whole mesh), or null when the mesh has no such body. */
+function rangesOfBody(outcome: CompileOutcome, id: string): [number, number][] | null {
+  const k = outcome.kernel;
+  if (!k?.mesh) return null;
+  const list = k.bodies ?? [];
+  if (list.length < 2) return list[0]?.id === id ? [[0, k.mesh.triangles.length]] : null;
+  const i = list.findIndex((b) => b.id === id);
+  if (i < 0) return null;
+  const out: [number, number][] = [];
+  for (const f of k.faces ?? []) {
+    if (f.body !== i) continue;
+    for (const r of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) out.push([r.start, r.count]);
+  }
+  return out;
+}
+/**
+ * The triangles of the bodies a sheet does not cut (`in_2756`: it names the bodies it cuts, `Plane.bodies`), as ranges of the mesh's index list; null when it cuts them all (no list, or no body of the mesh is outside it).
+ */
+function uncutRanges(outcome: CompileOutcome, bodies: readonly string[] | undefined): [number, number][] | null {
+  if (!bodies?.length) return null;
+  const out = (outcome.kernel?.bodies ?? []).flatMap((b) => (bodies.includes(b.id) ? [] : rangesOfBody(outcome, b.id) ?? []));
+  return out.length ? out : null;
+}
+let uncutMemo: { mesh: unknown; key: string; kept: Float32Array | null; out: Float32Array | null } | null = null;
+/**
+ * The faces drawn whole (`in_1385`) and, with them, the bodies that every sheet cutting the view leaves uncut (`in_2756`): a body no sheet names is drawn again by a mesh of its own that no cut clips. A body that some sheets cut
+ * and others do not is clipped by all of them in the picture (the cut of one sheet alone is not drawn per body). Kept while its parts are the same ones, as the view takes a new array for a new picture.
+ */
+function withUncut(kept: Float32Array | null, outcome: CompileOutcome, cuts: readonly { bodies?: string[] }[]): Float32Array | null {
+  const k = outcome.kernel;
+  if (!cuts.length || !k?.mesh || cuts.some((c) => !c.bodies?.length)) return kept;
+  const key = JSON.stringify(cuts.map((c) => c.bodies));
+  if (uncutMemo && uncutMemo.mesh === k.mesh && uncutMemo.key === key && uncutMemo.kept === kept) return uncutMemo.out;
+  const named = new Set(cuts.flatMap((c) => c.bodies!));
+  const v = k.mesh.vertices, ix = k.mesh.triangles;
+  const flat: number[] = kept ? Array.from(kept) : [];
+  for (const b of k.bodies ?? []) {
+    if (named.has(b.id)) continue;
+    for (const [start, count] of rangesOfBody(outcome, b.id) ?? []) for (let t = start; t < start + count; t++) flat.push(v[ix[t]! * 3]!, v[ix[t]! * 3 + 1]!, v[ix[t]! * 3 + 2]!);
+  }
+  const out = flat.length ? Float32Array.from(flat) : null;
+  uncutMemo = { mesh: k.mesh, key, kept, out };
+  return out;
+}
 let unclippedMemo: { sc: Scene; on: unknown; out: Float32Array | null } | null = null;
 /** The triangles of the faces that stand in the model now and did not when sketch mode began: drawn whole while the cut is on (`in_1385`); kept for the scene and the mode they were worked out for. */
 function unclippedOf(s: AppState): Float32Array | null {

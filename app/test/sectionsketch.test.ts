@@ -213,3 +213,18 @@ test("[in_2704] an arrow of the orb laying the plane across it takes the sketch 
   assert.equal(corners.length, 4);
   for (const c of corners) assert.ok(Math.abs(dot(sub(c, mid), n1)) < 1e-9, "the sketch is in the plane as it now lies");
 });
+
+// A cross section that names the bodies it cuts (`Plane.bodies`, `in_2756`): the sheet carries the names, a body that is not named is not cut by it, and a sheet with no list (a file made before) cuts every body.
+// (written by reading, to be run in a testing session)
+import { cuttingSheets, sheetCuts } from "../src/operation/cutface.ts";
+test("a cross section plane that names bodies cuts only those; one with no list cuts all (`in_2756`)", () => {
+  const s = box();
+  const sc = scene(s.session);
+  const some = { ref: "p/x" as Ref, kind: "plane", origin: "drawn", plane: null, movable: true, section: true, cut: true, extent: 10, at: [0, 0, 0] as Vec3, u: [1, 0, 0] as Vec3, v: [0, 1, 0] as Vec3 } as Plane;
+  const named = cuttingSheets({ ...sc, parts: { ...sc.parts, [some.ref]: { ...some, bodies: ["x_a"] } } });
+  assert.deepEqual(named.map((h) => h.bodies), [["x_a"]]);
+  assert.ok(sheetCuts(named[0]!, "x_a") && !sheetCuts(named[0]!, "x_b"), "the named body is cut, another is not");
+  const old = cuttingSheets({ ...sc, parts: { ...sc.parts, [some.ref]: some } });
+  assert.equal(old[0]!.bodies, undefined);
+  assert.ok(sheetCuts(old[0]!, "x_b"), "a plane with no list cuts every body");
+});

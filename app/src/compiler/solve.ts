@@ -67,6 +67,10 @@ interface Model {
   radiusId(ref: Ref): string | null;
   /** the centre of a circle (a corner id): of a drawn circle, or of a circular edge of a body, which is a fixed virtual corner (an anchor, `in_308`) */
   roundCentre(ref: Ref): string | null;
+  /** (`in_2756`) the sketch of the figure being edited: the first part of the relation being made. A corner or a circle of ANOTHER sketch is read as a fixed virtual copy in it, never moved or resized by it. Unset: no sketch is told apart (as before). */
+  ctx: { sketch: string | undefined };
+  /** the drawn parts of other sketches that were read as fixed copies (`in_2756`): if the solve moves one of them, what was made from it is solved again */
+  frozen: Set<Ref>;
 }
 
 function newModel(get: Lookup, plane: Plane, only?: (ref: Ref) => boolean): Model {
@@ -75,9 +79,18 @@ function newModel(get: Lookup, plane: Plane, only?: (ref: Ref) => boolean): Mode
   const scalars: Record<string, number> = {};
   const cons: SolverConstraint[] = [];
   const variable = new Set<Ref>();
+  const ctx: { sketch: string | undefined } = { sketch: undefined };
+  const frozen = new Set<Ref>();
+  // (`in_2756`: a relation made from one sketch to a figure of another sketch of the plane is a reference to it: that figure stands still, whether the sketch is drawn or dragged, so the two are never linked through the solver)
+  const foreign = (ref: Ref): boolean => { const k = (get(ref) as { sketch?: string } | undefined)?.sketch; return ctx.sketch !== undefined && k !== undefined && k !== ctx.sketch; };
   const cornerId = (ref: Ref): string | null => {
     const p = get(ref);
     if (!p || p.kind !== "corner") return null;
+    if (p.movable && p.plane === plane.ref && foreign(ref)) {
+      const id = `~x:${ref}`;
+      if (!(id in points)) { points[id] = frame.to2d(p.at); frozen.add(ref); cons.push({ id: `~v:${id}`, type: "fixed", p: id, at: points[id]! }); }
+      return id;
+    }
     if (!(ref in points)) {
       points[ref] = frame.to2d(p.at);
       // a corner of this plane can move; any other (a body corner, a world part, a part on another plane) is a fixed virtual copy at its projection
@@ -112,6 +125,11 @@ function newModel(get: Lookup, plane: Plane, only?: (ref: Ref) => boolean): Mode
   };
   const radiusId = (ref: Ref): string | null => {
     const c = get(ref);
+    if (c?.kind === "circle" && foreign(ref)) { // (`in_2756`: its size is read here, as a body's circle is)
+      const id = `~xr:${ref}`;
+      if (!(id in scalars)) { scalars[id] = c.radius; frozen.add(ref); cons.push({ id: `~anchor:${id}`, type: "radius", r: id, value: c.radius }); }
+      return id;
+    }
     if (c?.kind === "circle") {
       cornerId(c.center);
       // (a circle of a reference projection is the body's: its size is read, never set, as its centre is, `dec_feature_project_edges`)
@@ -124,7 +142,7 @@ function newModel(get: Lookup, plane: Plane, only?: (ref: Ref) => boolean): Mode
     if (!(ref in scalars)) { scalars[ref] = a.radius; cons.push({ id: `~anchor:r:${ref}`, type: "radius", r: ref, value: a.radius }); }
     return ref;
   };
-  return { frame, get, points, scalars, cons, variable, cornerId, lineIds, radiusId, roundCentre };
+  return { frame, get, points, scalars, cons, variable, cornerId, lineIds, radiusId, roundCentre, ctx, frozen };
 }
 
 /** The solver constraint a relation means, or null if it cannot be made (a part is missing, a number is not set). */
@@ -282,6 +300,7 @@ function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlyS
   const owner: Record<string, string> = {}; // (which relation each hold on a built part is for: a conflict among holds names that relation, never nothing)
   for (const rel of rels) {
     if (rel.locked === false) continue; // an unlocked number is a measurement only (`dec_relations_standard`: measure, then lock)
+    m.ctx.sketch = (get(rel.parts[0]!) as { sketch?: string } | undefined)?.sketch; // (`in_2756`: the figure being edited is the first part; none with no sketch id: everything free as it was)
     const c = constraintFor(m, rel);
     // a point dragged where the constraints do not let it go (a circle's centre between two tangent lines) goes to the nearest place they do: its pin is firm, not absolute (`drag_soft`, `settledWith`)
     if (c) m.cons.push({ id: rel.id, ...c, ...(rel.id.startsWith("drag_soft") && c.type === "fixed" ? { w: SOFT_PIN } : {}) } as SolverConstraint);
@@ -306,6 +325,7 @@ function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlyS
       for (const p of pts) if (p && m.variable.has(p as Ref)) m.cons.push({ id: `~soft${soft++}`, type: "fixed", p, at: m.points[p]!, w: REFERENCE_WEIGHT });
     }
   }
+  m.ctx.sketch = undefined;
   if (only) {
     // one sketch counted by itself: every corner and circle of it is in the count, also those no relation names; a circle of another sketch that a relation of this one names keeps its size
     for (const r of only.parts) { const p = get(r); if (p?.kind === "corner") m.cornerId(r); else if (p?.kind === "circle") m.radiusId(r); }
@@ -313,7 +333,7 @@ function solvePlane(get: Lookup, plane: Plane, rels: Relation[], used: ReadonlyS
   }
   // a circle keeps its size unless a relation says otherwise (a weak hold: any relation that sets or ties a radius wins)
   for (const [id, radius] of Object.entries(m.scalars)) m.cons.push({ id: `~size:${id}`, type: "radius", r: id, value: radius, w: 0.3 });
-  return { f: m.frame, result: solve({ points: m.points, scalars: m.scalars }, m.cons), variable: m.variable, owner };
+  return { f: m.frame, result: solve({ points: m.points, scalars: m.scalars }, m.cons), variable: m.variable, owner, frozen: m.frozen };
 }
 
 /**
@@ -418,7 +438,9 @@ export function sketchFreedom(scene: Scene, sketch: string): { status: "ok" | "c
   let out: { status: "ok" | "conflict"; dof: number | null } | null = null;
   if (plane?.kind === "plane") {
     const is = (r: Ref): boolean => { const p = scene.parts[r]; return !!p && p.origin === "drawn" && p.sketch === sketch; };
-    const rels = scene.relations.filter((rel) => rel.parts.some(is) && planeOfParts(get, rel.parts)?.ref === plane.ref);
+    const firstSketch = (rel: Relation): string | undefined => (scene.parts[rel.parts[0]!] as { sketch?: string } | undefined)?.sketch;
+    // (`in_2756`: a relation made from another sketch is that sketch's, not a constraint of this one)
+    const rels = scene.relations.filter((rel) => rel.parts.some(is) && planeOfParts(get, rel.parts)?.ref === plane.ref && (firstSketch(rel) === undefined || firstSketch(rel) === sketch));
     const { result } = solvePlane(get, plane, rels, new Set(), NO_RELEASE, { is, parts: mine.filter((p) => p.kind !== "line").map((p) => p.ref) });
     out = { status: result.status, dof: result.status === "ok" ? result.dof : null };
   }
@@ -428,7 +450,7 @@ export function sketchFreedom(scene: Scene, sketch: string): { status: "ok" | "c
 
 /** Solve every relation in the scene, plane by plane. A conflict leaves that plane unchanged and names the relations involved. */
 /** `release`: relations that do not hold the parts a step was built from where they are (their body edge was reshaped: the parts follow it). */
-export function solveScene(scene: Scene, released: ReadonlySet<string> = NO_RELEASE): SolveOutcome {
+export function solveScene(scene: Scene, released: ReadonlySet<string> = NO_RELEASE, pass = 0): SolveOutcome {
   const get = lookup(scene);
   const byPlane = new Map<Ref, Relation[]>();
   const unplaced: string[] = [];
@@ -443,9 +465,10 @@ export function solveScene(scene: Scene, released: ReadonlySet<string> = NO_RELE
   const refs = [...bodyReferences(scene, used), ...projectionReferences(scene, used)];
   const release: ReadonlySet<string> = refs.length ? new Set([...released, ...refs]) : released;
   let cur = scene;
+  let followed = false; // (`in_2756`: a figure that was read as a fixed reference moved in this pass: what was made from it follows in the next)
   for (const [planeRef, rels] of byPlane) {
     const plane = get(planeRef) as Plane;
-    const { f, result, variable, owner } = solvePlane(get, plane, rels, used, release);
+    const { f, result, variable, owner, frozen } = solvePlane(get, plane, rels, used, release);
     // (what held the sketch is named by the relations that made it: a hold on a built part, or a constraint to an edge of a body, which the solver knows as `~anchor:` + the edge)
     const named = (i: string): string[] => {
       if (!i.startsWith("~")) return [i];
@@ -487,6 +510,7 @@ export function solveScene(scene: Scene, released: ReadonlySet<string> = NO_RELE
       if (r.ok) {
         cur = r.value;
         moves.push(cmd);
+        if (frozen.has(ref)) followed = true;
       }
     }
     // a circle's radius follows an equalRadius relation
@@ -494,6 +518,10 @@ export function solveScene(scene: Scene, released: ReadonlySet<string> = NO_RELE
       const c = cur.parts[id];
       if (c && c.kind === "circle" && Math.abs(c.radius - radius) > 1e-9) cur = { ...cur, parts: { ...cur.parts, [id]: { ...c, radius } } };
     }
+  }
+  if (followed && pass < 3) {
+    const next = solveScene(cur, released, pass + 1);
+    return { scene: next.scene, moves: [...moves, ...next.moves], planes: next.planes, unplaced };
   }
   return { scene: cur, moves, planes: reports, unplaced };
 }

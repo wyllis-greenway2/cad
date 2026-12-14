@@ -31,6 +31,9 @@ function modelBox(sc: Scene, only?: readonly Ref[]): { lo: Vec3; hi: Vec3 } | nu
   return { lo: [0, 1, 2].map((i) => Math.min(...mins.map((m) => m[i]!))) as unknown as Vec3, hi: [0, 1, 2].map((i) => Math.max(...maxs.map((m) => m[i]!))) as unknown as Vec3 };
 }
 
+/** The names (`Body.id`) of the bodies `refs`, the ones a cross section is to cut (`in_2756`). */
+const bodyNames = (sc: Scene, refs: readonly Ref[]): string[] => refs.flatMap((r) => { const p = sc.parts[r]; return p?.kind === "body" && p.id ? [p.id] : []; });
+
 /** The axis (0, 1, 2) the plane is across, when its normal is along one; else null (it has been turned). */
 function sectionAxis(n: Vec3): 0 | 1 | 2 | null {
   const k = [0, 1, 2].find((i) => Math.abs(Math.abs(n[i]!) - 1) < 1e-6);
@@ -59,7 +62,7 @@ const turnedNormal = (s: AppState, ref: Ref, n: Vec3): Vec3 => {
  * A cross section plane as it is now: its middle, the normal, the side of its square and the two directions across the square (`u`, `v`: the stored ones, shifted and turned live with a drag of its handles, exactly
  * as the step will store them). The square is drawn, picked and sketched on from these, never made afresh from the normal alone (after review of `in_2704`).
  */
-export interface SectionLive { ref: Ref; centre: Vec3; n: Vec3; extent: number; u: Vec3; v: Vec3 }
+export interface SectionLive { ref: Ref; centre: Vec3; n: Vec3; extent: number; u: Vec3; v: Vec3; /** the bodies it cuts, by name (`Plane.bodies`, `in_2756`); absent: every body */ bodies?: string[] }
 export function sectionNow(s: AppState): SectionLive | null {
   const sc = sceneOf(s.session);
   const ref = selectionOf(s.session).find((r) => { const p = sc.parts[r]; return p?.kind === "plane" && !!p.section; });
@@ -78,7 +81,7 @@ export function cutsNow(s: AppState): SectionLive[] {
     if (!p.cut || p.extent === undefined) return [];
     const by = shiftOf(s, p.ref), c = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
     const n = turnedNormal(s, p.ref, normalize(cross(p.u, p.v)));
-    return [{ ref: p.ref, centre: by ? (add(c, by) as Vec3) : c, n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent, u: turnedNormal(s, p.ref, p.u), v: turnedNormal(s, p.ref, p.v) }];
+    return [{ ref: p.ref, centre: by ? (add(c, by) as Vec3) : c, n: p.flip ? (scale(n, -1) as Vec3) : n, extent: p.extent, u: turnedNormal(s, p.ref, p.u), v: turnedNormal(s, p.ref, p.v), ...(p.bodies?.length ? { bodies: [...p.bodies] } : {}) }];
   })];
 }
 
@@ -169,6 +172,7 @@ const select = (s: AppState, refs: Ref[]): AppState => ({ ...s, session: { ...s.
 export function doPlaneNew(s: AppState, cutting: boolean): AppState {
   const sc = sceneOf(s.session);
   const chosen = selectedBodies(sc, selectionOf(s.session)); // (a body chosen: the plane stands at the middle of that body, not of all of them, `in_2756`)
+  const names = bodyNames(sc, chosen);
   const b = (chosen.length ? modelBox(sc, chosen) : null) ?? modelBox(sc);
   if (!b) return { ...s, menu: null, session: { ...s.session, message: "make a body first: there is nothing to slice" } };
   let centre = scale(add(b.lo, b.hi), 0.5) as Vec3;
@@ -188,7 +192,7 @@ export function doPlaneNew(s: AppState, cutting: boolean): AppState {
   const extent = Math.max(...[0, 1, 2].map((i) => b.hi[i]! - b.lo[i]!)) * 1.5 || 30;
   const ref = drawnRef(nextId(sc, "p"));
   const g = planeFrom(centre, normal, extent);
-  const session = run(s.session, { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: true, section: true, cut: cutting, extent, ...g } });
+  const session = run(s.session, { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: true, section: true, cut: cutting, extent, ...(names.length && modelBox(sc, chosen) ? { bodies: names } : {}), ...g } }); // (it cuts the bodies that were chosen and no other, `in_2756`; none chosen: every body, as before)
   // (no message: the bottom bar's words for the plane chosen, with "Stop cutting" / "Cut the view", show at once. A message here took the bar's place and covered the very button it pointed to, `in_2689`,
   // `onshape-section-no-off-switch`, `f360-section-no-way-off`)
   return select({ ...s, menu: null, session: { ...session, message: null } }, [ref]);

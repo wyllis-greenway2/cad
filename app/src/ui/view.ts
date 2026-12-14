@@ -25,7 +25,7 @@ import type { ToolFrame } from "../interaction/toolpreview.ts";
 import { HEX } from "../shared/style.ts";
 
 export type { Highlight };
-type Preview = { segments: [Vec3, Vec3][]; construction?: true; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" } };
+type Preview = { segments: [Vec3, Vec3][]; construction?: true; guides?: [Vec3, Vec3][]; dots?: Vec3[]; dotNormal?: Vec3; dotCyl?: { center: Vec3; dir: Vec3; radius: number }; circle: { center: Vec3; radius: number; normal: Vec3 } | null; cursor: Vec3 | null; red?: true; orange?: true; marks?: [Vec3, Vec3][]; ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2756`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> } };
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
@@ -251,7 +251,7 @@ export function createView(host: HTMLElement) {
   renderer.localClippingEnabled = true;
   let clips: THREE.Plane[] = []; // (every sheet that is cutting, `in_459`): the body is clipped by these, each a hair on the cut-away side so a face that lies exactly in the plane stays whole and the hatch is drawn over it, not flickering with it (`in_466`)
   let tight: THREE.Plane[] = []; // (the same, a hair the other way: the stencil count leaves out a face that lies in the plane)
-  let secs: { at: Vec3; n: Vec3; corners: Vec3[] }[] = [];
+  let secs: { at: Vec3; n: Vec3; corners: Vec3[]; skip?: [number, number][] }[] = [];
   const sectionGroup = new THREE.Group(); // (the stencil passes, the solid cut face with its hatching, and the faint plane, `in_394`)
   scene3.add(sectionGroup);
   /** The cross section (`in_392`, `in_394`): the part of the body and its lines on the normal's side of the plane is not drawn; both faces of what is cut are shown; where the plane cuts a solid the cut face is drawn
@@ -266,6 +266,13 @@ export function createView(host: HTMLElement) {
   /** The cut's planes for one thing drawn: a ball (a vertex's dot) is cut a radius further out, so one whose middle is on the plane, as every vertex of the sketch being drawn is, is whole and not half (on a face of a body the
    * other half is inside the body: nothing was left to see, `in_1945`); a ball well into the cut-away space is still not drawn. */
   const clipsOf = (o: THREE.Object3D): THREE.Plane[] => { const r = o.userData.ball as number | undefined; return r ? clips.map((q) => new THREE.Plane(q.normal.clone(), q.constant + r * 1.05)) : clips; };
+  /** The vertices of the triangles in `ranges` (ranges of the mesh's index list, as the hidden bodies have them): a body's own, since the bodies of one mesh share none (`in_2756`). Null for none. */
+  const leftOut = (ranges: [number, number][] | undefined): Set<number> | null => {
+    if (!ranges?.length || !lastMesh) return null;
+    const out = new Set<number>();
+    for (const [start, count] of ranges) for (let t = start; t < start + count; t++) out.add(lastMesh.triangles[t]!);
+    return out;
+  };
   function applyClip() {
     raiseLines();
     syncHidden();
@@ -303,11 +310,23 @@ export function createView(host: HTMLElement) {
     const stencil = (side: THREE.Side, op: THREE.StencilOp) => new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, depthTest: false, clippingPlanes: planes, stencilWrite: true, stencilFunc: THREE.AlwaysStencilFunc, stencilFail: op, stencilZFail: op, stencilZPass: op });
     const back = stencil(THREE.BackSide, THREE.IncrementWrapStencilOp);
     const front = stencil(THREE.FrontSide, THREE.DecrementWrapStencilOp);
+    const left = leftOut(secNow.skip); // (the bodies this sheet does not cut, `in_2756`: their vertices; they count for nothing in its stencil and have no cut face from it)
+    const counted = (g: THREE.BufferGeometry): THREE.BufferGeometry => {
+      const index = g.getIndex();
+      if (!left || !index) return g;
+      const keep: number[] = [];
+      for (let t = 0; t + 2 < index.count; t += 3) if (!left.has(index.getX(t))) keep.push(index.getX(t), index.getX(t + 1), index.getX(t + 2));
+      const h = g.clone();
+      h.setIndex(keep);
+      h.clearGroups();
+      return h;
+    };
     for (const root of [body, moverGroup]) root?.traverse((o) => { // (the bodies that move on their own, a motion or a drag, are cut like the rest: they have their own meshes under `moverGroup`, `in_1130`)
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
+      const counting = counted(mesh.geometry);
       for (const [mat, order] of [[back, 1 + idx * 0.2], [front, 1 + idx * 0.2]] as const) { // (each sheet's stencil pass and cut face come one after the other, the stencil put back to nothing by the cut face)
-        const twin = new THREE.Mesh(mesh.geometry, mat);
+        const twin = new THREE.Mesh(counting, mat);
         twin.matrixAutoUpdate = false;
         mesh.updateWorldMatrix(true, false);
         twin.matrix.copy(mesh.matrixWorld);
@@ -367,7 +386,7 @@ export function createView(host: HTMLElement) {
       for (let t = 0; t + 2 < count; t += 3) {
         const ids = [0, 1, 2].map((k) => (index ? index.getX(t + k) : t + k));
         ids.forEach((id, k) => w[k]!.fromBufferAttribute(pos, id).applyMatrix4(mesh.matrixWorld));
-        if (w.every((p) => Math.abs(side(p)) < 2e-3)) keep.push(...ids);
+        if (w.every((p) => Math.abs(side(p)) < 2e-3) && !left?.has(ids[0]!)) keep.push(...ids);
       }
       if (!keep.length) return;
       const g = mesh.geometry.clone();
@@ -412,7 +431,7 @@ export function createView(host: HTMLElement) {
     }
   };
   const bodySize = () => { if (!lastMesh) return 40; const v = lastMesh.vertices; const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; for (let i = 0; i + 2 < v.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, v[i + k]!); hi[k] = Math.max(hi[k]!, v[i + k]!); } return Math.max(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!); };
-  const setSection = (list: { at: Vec3; n: Vec3; corners: Vec3[] }[]) => {
+  const setSection = (list: { at: Vec3; n: Vec3; corners: Vec3[]; skip?: [number, number][] }[]) => {
     const key = JSON.stringify(list);
     if (key === sectionKey) return;
     sectionKey = key;
@@ -506,6 +525,15 @@ export function createView(host: HTMLElement) {
           const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), seeThroughLine());
           edges.renderOrder = 2; edges.frustumCulled = false;
           preview.add(faces, edges);
+          if (p.ghost.stable) { // (the surface that stays, drawn with the moving one: both are seen, `in_2756`)
+            const sg = new THREE.BufferGeometry();
+            sg.setAttribute("position", new THREE.Float32BufferAttribute(p.ghost.stable as ArrayLike<number> as number[], 3));
+            const still = new THREE.Mesh(sg, seeThroughMaterial());
+            still.renderOrder = 2; still.frustumCulled = false;
+            const rim = new THREE.LineSegments(new THREE.EdgesGeometry(sg, 25), seeThroughLine());
+            rim.renderOrder = 2; rim.frustumCulled = false;
+            preview.add(still, rim);
+          }
         } else {
         preview.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: TEAL, transparent: true, opacity: settings.ghost.faceOpacity, side: THREE.DoubleSide, depthTest: false, depthWrite: false })));
         for (const [a, b] of p.ghost.rim) preview.add(pen.line([...a, ...b], TEAL, settings.ghost.rimPx, false));

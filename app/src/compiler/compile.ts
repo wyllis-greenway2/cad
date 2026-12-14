@@ -98,7 +98,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   const sheets0 = cuttingSheets(solved.scene);
   const asked = projectionRequests(solved.scene); // (what the reference projections of the sketches see of the body is asked with the model, so they follow it, `dec_feature_project_edges`)
   const graph1: KernelGraph = asked.length ? { ...graph0, projections: asked } : graph0;
-  const graph: KernelGraph = sheets0.length ? { ...graph1, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number] })) } : graph1; // (the kernel cuts the body at the sheets itself, for faces that lie on the true surface, `in_2240`) // (a step may name a piece of a cut figure, which exists only once the faces are derived from the solved drawing)
+  const graph: KernelGraph = sheets0.length ? { ...graph1, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number], ...(h.bodies ? { bodies: h.bodies } : {}) })) } : graph1; // (the kernel cuts the body at the sheets itself, for faces that lie on the true surface, `in_2240`) // (a step may name a piece of a cut figure, which exists only once the faces are derived from the solved drawing)
   const T2 = performance.now();
   // (a model with nothing for the kernel asks it nothing; what the kernel drew last is put away by the page when such a model is what is drawn, `in_951`, not here: the picture of a size being dragged takes the step back to work
   // out each size, and that emptied what was drawn between the kernel's answers, so the body went and came back all through the drag, `in_1942`)

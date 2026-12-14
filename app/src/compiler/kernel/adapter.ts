@@ -5,7 +5,7 @@ export type Vec = [number, number, number];
 import type { Scene } from "../../operation/scene.ts";
 import type { ViewPieces, ViewRequest } from "../../operation/drawing.ts";
 export interface KernelOp { id: string; type: string; [key: string]: unknown }
-export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
+export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec; /** the bodies it cuts (their names); absent: every body (`in_2756`) */ bodies?: string[] }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
 export type { ProjectionRequest, ProjectedCurve, ProjectionAnswer } from "../../operation/projection.ts";
 import type { ProjectionRequest, ProjectionAnswer } from "../../operation/projection.ts";
 
@@ -36,7 +36,7 @@ export interface KernelResult {
   /** with `graph.sheets`: the exact cut faces, for each body (its place in `bodies`) and each sheet, as `operation/cutface.ts` gives them; an entry that is missing is cut from the mesh instead */
   sections?: ({ n: Vec; d: number; loops: Vec[][]; edges: { a: Vec; b: Vec; arc?: { center: Vec; normal: Vec; radius: number; mid: Vec }; half?: true; curve?: number }[]; curves?: { twin?: number; a: Vec; b: Vec; mid: Vec; path: Vec[]; curve: import("../../operation/part.ts").ExactCurve }[]; mesh: number[] }[] | undefined)[][] | undefined[];
   /** the sheets the sections were made for: they are used only if these are the sheets asked about */
-  sectionSheets?: { at: Vec; n: Vec }[];
+  sectionSheets?: { at: Vec; n: Vec; bodies?: string[] }[];
   totalMs: number;
   /** where the time went (ms): working the operations out, meshing the body, classifying its faces, its edges (`in_216`) */
   perf?: { ops: number; box?: number; mesh: number; faces: number; edges: number };
