@@ -11367,3 +11367,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay when you first make a sketch, the sketch name should be floated left just like when you edit a sketch, it smells like duplicate code, it should be the same. The button icons should be centered
 
 (on the bar of an open sketch: the name at the left like a selected sketch's, from one piece of code, and the buttons centred; the AI then ran one page check, authorised by the answer "Yes, one screenshot check")
+
+## in_2824 — 2026-12-15 — approval
+
+> Leave it
+
+(the answer to the AI's question whether a long sketch name should get more room on a phone: no, the name stays cut to about 56 px there)
