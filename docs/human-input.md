@@ -11657,3 +11657,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with the bottom bar and world demo
 
 (answers the AI's recommendation: on a phone the tag is a full-width bottom bar with words only, and the gesture is shown in the world; no corner thumbnail.)
+
+## in_2873 — 2026-12-15 — correction
+
+> okay the message about bodies being linked or unlinked was supposed to use the full width bottom bar message area, not replace the hidden sketch tag.
+
+(the linked / unlinked words of `dec_sketch_body_link` go in the bottom line, not the tag under the History icon; done in the Handoff 2355.)
