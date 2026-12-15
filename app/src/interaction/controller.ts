@@ -269,6 +269,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
       next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, said: null, centre } };
     }
   }
+  if (next.linkNote && (i.type === "undo" || i.type === "redo" || i.type === "stepGo")) next = { ...next, linkNote: null }; // (what the note says may be what was just undone)
   if (next.linkNote && !next.session.history.scene.steps.some((x) => x.id === next.linkNote!.step)) next = { ...next, linkNote: null }; // (the step is gone: undone or deleted)
   if (next.sketchHid) {
     const h = next.sketchHid;
