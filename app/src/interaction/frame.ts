@@ -12,7 +12,7 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { panelOf, sketchLabel, bodyLabel, regionSketches, stepLabel } from "./panels.ts";
+import { panelOf, sketchLabel, bodyLabel, regionSketches, stepLabel, clipName } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
@@ -541,7 +541,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
     const sc0 = sceneOf(s.session);
     const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
     const last = here.at(-1);
-    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit ${sketchLabel(last, sc0)}`, title: "Draw in the sketch already on this plane, not in a new one", intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
+    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in the sketch already on this plane, not in a new one (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
   }
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
@@ -565,7 +565,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
     // (with a finger there is no field to type in until the arrow is tapped, and no keys without one: the words say how to get it, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)
     const type = touch ? ", or tap the arrow to type a number," : " or type a number";
     const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow${type} to make a solid of ${sel.length === 1 ? "it" : "them"}, or ${verb("click", touch)} inside the one you want first` : `. Pull its arrow${type} to make a solid`;
-    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: s.sketchOn ? `Edit ${sketchLabel(chosen.id, sc)}` : "Edit sketch", title: s.sketchOn ? "Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open)" : "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: `Edit "${clipName(sketchLabel(chosen.id, sc))}"`, title: `${s.sketchOn ? "Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open)" : "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it"} (${sketchLabel(chosen.id, sc)})`, intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // one face or edge of a body is selected and the History list is not open (`dec_feature_face_to_step`, `in_2703`): the bottom line names the step that made it and offers to edit that step. An offer: nothing
   // is opened until the button is pressed. With the list open the step's row is marked there and has its own pencil, so the line is left empty.
@@ -722,7 +722,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
-    ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
+    ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
     bodySplit: apart ? apart.split : bodySplit,
     hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2804`; for a day the bodies were drawn faint, `in_2677`)
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
@@ -1693,4 +1693,11 @@ function gearChipOf(sc: Scene, sel: readonly Ref[]): Frame["gearChip"] {
     { id: "gear:meshrack", label: "Mesh rack", icon: "meshrack", enabled: !worm && !bevel && !belt, why: worm ? "a rack does not mesh with a worm or its wheel" : bevel ? "a bevel gear meshes with a bevel gear" : belt ? "a belt or a chain goes round pulleys or sprockets: Mesh gear makes the other one" : null },
     { id: "gear:meshring", label: "Mesh ring", icon: "meshring", enabled: !worm && !bevel && !belt, why: worm ? "a ring does not mesh with a worm or its wheel" : bevel ? "a bevel gear meshes with a bevel gear" : belt ? "a belt or a chain goes round pulleys or sprockets: Mesh gear makes the other one" : null },
   ] };
+}
+
+/** The one sketch the selection is part of (a line, circle, arc or its face), or null: the other sketches fade while it is picked (`in_2854`). */
+function pickedSketch(sc: Scene, sel: readonly Ref[]): string | null {
+  const ids = new Set<string>();
+  for (const r of sel) { const k = sketchIdOf(sc, r); if (k) ids.add(k); }
+  return ids.size === 1 ? [...ids][0]! : null;
 }
