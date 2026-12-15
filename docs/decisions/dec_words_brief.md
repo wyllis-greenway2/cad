@@ -1,0 +1,34 @@
+---
+id: dec_words_brief
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_2880
+date: 2026-12-15
+depends_on:
+  - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one
+alternative_to:
+---
+# The app's explaining text is short, or not there
+
+**Asked for (`in_2880`):** the app has text explaining things all over (menus, tooltips, messages, the tutorial), most of it unnecessary because the context already says it, or too long. Audit all of it, cut it or make it succinct, and put rules in place, such as limits per section, so it stays so.
+
+**Measured 2026-12-15** (a rough read of `app/src`, strings with words in them, kernel and maths left out; by reading only):
+
+| Kind | Where | Count | Median words | 90th percentile | Over 20 words |
+|---|---|---|---|---|---|
+| Tutorial sentence (`say`) | `interaction/guide/lessons.ts` | 93 | 19 | 31 | 37 |
+| Tooltip (`title`) | many | 122 | 5 | 23 | 17 |
+| Message, note, hint, reason | many | 424 | 11 | 26 | 78 |
+
+About 800 sentences of 50 or more characters in all. The longest are in `panels.ts` (63 words), `exportfile.ts` and `lessons.ts` (46).
+
+**Proposed, not decided (the AI's, for the owner to change or refuse):**
+1. **Rule of the cut first:** a sentence stays only if the person could not tell it from the screen: what a thing is called, what it will do that its picture does not say, or why something was refused. A sentence that repeats its own button, its own icon or the step just taken goes.
+2. **Limits per kind** (words, checked as a rule, not by taste): tooltip 8; tool or menu row's line 12; status or notice 15 (a refusal may add its way through); tutorial sentence 20, one sentence; settings hint 25. A longer one needs a reason written next to it.
+3. **Order of the work:** one kind at a time, the owner shown a short before and after for each (a table, not a diff), nothing rewritten unseen; the standard terms of `dec_standard_terms` kept.
+4. **The rule kept by a check:** a read of the files (no run of the app), in the way of `tools/check_spec.py`, that lists strings over their kind's limit. Not built: it is code outside the record and waits for the owner's word.
+
+## Rationale
+
+Words the person does not need cost reading time on every screen, and a phone has no room for them (`in_2845`). Limits are checkable where taste is not.

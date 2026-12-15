@@ -11703,3 +11703,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay the game mode is a better tutorial now except it needs to say "Let go" of the space bar at the end to make it more obvious.On the step, lets make the tutorial better actually but not doing the sketch step where it is, instead lets go right into body modifications after extrude.
 
 (three requests: a Hide button in the bottom line; the X Y Z buttons always turn the view; game mode's last step says "let go" of Space, and the course goes from the extrusion straight into the body's modifications. Handoff 2359.)
+
+## in_2880 — 2026-12-15 — directive
+
+> I the app has zillions of meesages for everything, tool explanations in menus, tool tips, messages, tutorial messages, basically all over the place there is text explaining things. The problem is that this text is almost always entirely unnecessary because things are obvious from context, or more often it is just too verbose. So I want to audit it all and make it more succinct or get rid of it. Also perhaps we should build rule sets to keep things good moving forward like limits per specific sections etc.
+
+(asks for an audit of all the app's explaining text, to cut it or make it succinct, and for rules, such as limits per section, to keep it so.)
