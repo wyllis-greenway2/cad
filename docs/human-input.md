@@ -11563,3 +11563,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also can we do some things to make it more obvious which sketches are the same sketch and which are not? I think if you click any portion of a sketch, then its sketch lines should stay dark and the lines of other sketches should fade. Also I think the edit sketch button should say edit "name", but the name would need to be trimmed on very long names so the button doesn't get too wide. Also do you think it would be wise and or make sense to allow users to join sketches? And what would the rule be? Would they need to be on the same plane exactly or not? And how would it work? you select the two sketches and a plus bubble offers to join them? Also there seem to be some odd behavior, if I move this circle of this one sketch, then hit ctrl Z, a red box flashes ? see video.
 
 (attached model.cad_72.json and a screencast; asks for sketch-identity cues, a named Edit sketch button, an opinion on joining sketches, and a bug where Ctrl+Z after moving a circle flashes a red box.)
+
+## in_2855 — 2026-12-15 — directive
+
+> Okay lets not do the join sketch feature for now. Also there seems to be something odd with this rendering. Look when I select this circle, and extrude, it highlights the other non selected circle teal several times during the extrude drag. Also when I undo, it draws flashing red boxes around both? I thought the red delete flash was supposed to be only for the outline of the actual part being removed? and why is it always a box? why not just have the actual part being deleted flash red and delete as a fade?
+
+(attached model.cad_73.json and a screencast; drops the join-sketches idea for now; reports the other circle's body tinted teal during an extrude drag, and asks for the undo flash to be the removed part itself fading red instead of boxes.)
