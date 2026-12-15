@@ -30,7 +30,7 @@ import type { Hint } from "../hints.ts";
 import { SNAP_OF, madeItself } from "../snapmap.ts";
 import { snapCommand } from "../suggest.ts";
 import { curveHit } from "../curveplane.ts";
-import { snapOnPlane, guidesOf, concentricGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh } from "../tools.ts";
+import { snapOnPlane, guidesOf, concentricGuides, mergeGuides, finish, planeForDrawing, armTool, pointOnPlane, canHelix, meshSuggestion, snapToMesh } from "../tools.ts";
 import { splineEdit } from "../splineedit.ts";
 import { startPlain } from "../motion.ts";
 import { gearOfBody } from "../../operation/gearcouple.ts";
@@ -473,7 +473,7 @@ export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env:
       const about = anc?.ref ?? (at && pl ? circleCentredAt(sc, pl, at) : null);
       const h = !about && at && pl ? pointHint(sc, pl, pv, at) : null; // (a circle's centre on another circle's edge or on a line, `in_294`)
       const hs: Hint[] = about ? [{ kind: "concentric", ref: about }] : h?.hints ?? [];
-      next = { ...next, tool: { ...s.tool, guides: pl ? [...lined, ...concentricGuides(sc, pl, hs)] : lined, hints: hs, cursor: anc ? anc.at : about ? at : h?.hints.length ? h.at : s.tool.held ? at : null } }; // (the dashed guides across the circle it would be concentric with, `in_921`)
+      next = { ...next, tool: { ...s.tool, guides: pl ? mergeGuides([...(anc && pl ? guidesOf(sc, pl, anc.at) : lined), ...concentricGuides(sc, pl, hs)]) : lined, /* (the cursor is shown at the round's centre, so the guides are the ones of that place, not of another snap near the pointer) */ hints: hs, cursor: anc ? anc.at : about ? at : h?.hints.length ? h.at : s.tool.held ? at : null } }; // (the dashed guides across the circle it would be concentric with, `in_921`)
     }
   }
   return doGizmoHover(next, i.x, i.y, env);

@@ -308,7 +308,7 @@ export function visibleFrom(scene: Scene, pv: PointerView, point: Vec3, plane?: 
   if (known !== undefined) return known;
   const tPlane = plane ? (() => { const den = dot(plane.n, ray.d); return Math.abs(den) < 1e-9 ? null : dot(plane.n, sub(plane.at, ray.o)) / den; })() : null;
   const tp = dot(sub(point, ray.o), ray.d);
-  const hi = tp - 1e-3 - 1.5e-3 * tp, lo = tPlane !== null ? tPlane - 1e-3 : -Infinity; // (a face nearer than the plane being sketched on hides nothing)
+  const hi = tp - 1e-3 - (pv.straight ? 0.05 : 1.5e-3 * tp), lo = tPlane !== null ? tPlane - 1e-3 : -Infinity; // (a face nearer than the plane being sketched on hides nothing; parallel rays start ORTHO_EYE_MM away, so the slack for the mesh's hair is not taken of that depth: it would hide nothing within 15 mm of the point)
   let seen = !(tree && anyOnRay(tree, ray.o, ray.d, lo, hi));
   if (seen && loose.length) {
     const get = lookup(scene);

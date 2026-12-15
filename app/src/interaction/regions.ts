@@ -40,6 +40,6 @@ export function regionFor(key: string, make: () => KernelGraph | null, now = Dat
     changed();
   };
   let why = "no answer";
-  ask(graph).then((r) => { if (!r.ok) why = r.error; else if (r.triangles.length < 12) why = "an empty region"; done(r.ok && r.triangles.length >= 12 && r.vertices.length >= 12 ? { status: "ready", mesh: { vertices: r.vertices, triangles: r.triangles } } : { status: "failed", at: Date.now() }); }, (e) => { why = String(e); done({ status: "failed", at: Date.now() }); });
+  ask(graph).then((r) => { if (!r.ok) why = r.error; else if (r.triangles.length < 12) why = "an empty region"; done(r.ok && r.triangles.length >= 12 && r.vertices.length >= 12 ? { status: "ready", mesh: { vertices: r.vertices, triangles: r.triangles } } : { status: "failed", at: now }); }, (e) => { why = String(e); done({ status: "failed", at: now }); });
   return pending;
 }

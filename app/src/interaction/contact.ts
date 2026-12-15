@@ -289,7 +289,7 @@ export function solveContact(scene: Scene, m: Motion, outcome?: CompileOutcome, 
             const keepVals = vals.slice(), keepWays = ways.slice(), keepPushes = pushes.slice();
             const mine = w - first, mineBefore = vals[mine]!;
             vals[pi] = before; // (the other body back where it was, to see what the carried one would do instead)
-            if (yieldBody(scene, outcome, movers, a, vals, ways, kinds, pushes, mine, w, hit, mated, ignore, solid, statics, clearance) && cost(mine, vals[mine]! - mineBefore) < 0.7 * cost(pi, armMove)) { next.add(w); continue; }
+            if (yieldBody(scene, outcome, movers, a, vals, ways, kinds, pushes, mine, w, hit, mated, ignore, solid, statics, clearance) && cost(mine, vals[mine]! - mineBefore) < 0.85 * cost(pi, armMove)) { next.add(w); continue; }
             for (let q = 0; q < vals.length; q++) { vals[q] = keepVals[q]!; ways[q] = keepWays[q]!; pushes[q] = keepPushes[q]!; }
           }
         }

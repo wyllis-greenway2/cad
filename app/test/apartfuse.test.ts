@@ -20,7 +20,7 @@ const block = (s: Session, x0: number, x1: number, y0: number, y1: number, depth
   return runOp(s2, { ...(startOp(scene(s2), [loopFaceRef(r.lines) as never], "extrude") as { op: Op }).op, value: depth })!.session;
 };
 const first = (): Session => block(createSession(kernel), 0, 10, 0, 10, 5);
-const picture = (s: Session) => { const k = s.outcome.kernel!; return (k.bodies ?? []).map((b) => [Math.round(b.volume * 1e3), b.min.map((v) => Math.round(v * 1e3)), b.max.map((v) => Math.round(v * 1e3))]).sort(); };
+const picture = (s: Session) => { const k = s.outcome.kernel!; return (k.bodies ?? []).map((b) => [Math.round(b.volume * 1e3), b.min.map((v) => Math.round(v * 1e3) + 0), b.max.map((v) => Math.round(v * 1e3) + 0)]).sort(); };
 const settle = (s: Session) => { assert.ok(s.outcome.kernel && !s.outcome.kernel.stale); return s; };
 const opOf = (s: Session, ref: string): Op => (startOp(scene(s), [ref as never], "extrude") as { op: Op }).op;
 const ARM = "d/loop@arc@e_023.s0@e_019.p0@e_021.p0+e_019.s0+e_021.s0+e_049.s0";

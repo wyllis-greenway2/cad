@@ -343,7 +343,7 @@ test("offsetting a flat face of the body that has a hole moves every loop of it:
   const ring = parts(s).find((p) => p.kind === "face" && p.holes?.length)!;
   const st = startOp(scene(s), [ring.ref], "extrude") as { ok: true; op: Parameters<typeof typeOp>[0] };
   s = run(s, opCommand(scene(s), { ...st.op, value: 10 })!);
-  const top = parts(s).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && !p.rounded && p.at[2] === 10)!;
+  const top = parts(s).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && !p.rounded && Math.abs(p.at[2] - 10) < 1e-6)!; // (the face centre is n*d in floating point: 9.999999999999998, not 10)
   const src = offsetSource(scene(s), [top]);
   assert.equal(src?.kind, "outlines", "both loops of the face");
   assert.equal((src as { loops: unknown[] }).loops.length, 2);
