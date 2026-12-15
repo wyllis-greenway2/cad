@@ -11681,3 +11681,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > go ahead with touch and pen detection
 
 (answers "Should I go ahead?" for the notice above: touch and pen only; trackpad and mouse are left as they were.)
+
+## in_2877 — 2026-12-15 — directive
+
+> Okay now it shows the linked and un linked messages all the time, I think it should only show immediately after a new body is made and then when the body is selected
+
+(the words of `dec_sketch_body_link` in the bottom bar: right after a body is made, linked or let go, and while the body an extrusion made is the one thing selected; Handoff 2357.)

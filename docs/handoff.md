@@ -8970,3 +8970,7 @@ The linked / unlinked words after an extrude, a Link or an Unlink (`dec_sketch_b
 ## Handoff 2356
 
 `in_2874`-`in_2876`: a finger or a pen seen while another way is chosen now gives a small "Switch to ...?" notice under the bar's way-of-working button (`learn.ts` `noticed`/`offer`, `ui/notices.ts` `side: "env"`, `interaction/notice.ts`) instead of re-opening the card; trackpad and mouse unchanged. Recorded in `dec_learn_guide`. The detection itself was already there (I first said it was not). Not seen in a page. `npm run typecheck` fails here only on the missing `node` types (environment). No test or page check run.
+
+## Handoff 2357
+
+The linked / unlinked words in the bottom bar (`in_2877`) show only right after a body is made, linked or let go (`linkNote`, which another pick of something else takes away), and while the body an extrusion made is the one thing selected (said from the step: linked, or by default not linked, with the button for the other). Not shown otherwise, nor while an operation is open (`frame.ts`, `controller.ts`). Typecheck clean, `tools`, `gizmo`, `sketchlink` pass; not seen in a page.

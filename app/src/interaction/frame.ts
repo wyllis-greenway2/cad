@@ -59,6 +59,8 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
+import { LINK_WORDS } from "./linkstate.ts";
+import { isLinked } from "../operation/scene.ts";
 import { prismBase, prismTool, tubeTool, revolveTool, regionTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { sweepOf, revolveOf } from "./lean.ts";
 import { regionFor } from "./regions.ts";
@@ -589,7 +591,14 @@ function continueNote(s: AppState, touch = false): Notice | null {
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
-  const linkWords: Notice | null = s.linkNote && !s.op ? { kind: "status", text: s.linkNote.text, action: { label: s.linkNote.to === "link" ? "Link" : "Unlink", title: s.linkNote.to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow", id: s.linkNote.step, act: "link" } } } : null;
+  const linkAction = (to: "link" | "unlink", step: string) => ({ label: to === "link" ? "Link" : "Unlink", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
+  // said right after a body is made, linked or let go (`linkNote`), and while the body that an extrusion made is the one thing selected; not otherwise
+  const sc0 = sceneOf(s.session), picked = selectionOf(s.session);
+  const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;
+  const ofStep = one?.kind === "body" && typeof one.id === "string" && one.id.startsWith("x_") ? sc0.steps.find((x) => x.id === one.id!.slice(2) && x.type === "extrude") : undefined;
+  const linkWords: Notice | null = s.op ? null
+    : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
+    : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) } : null;
   return { ...f, notices: noticesOf(f, linkWords ?? continueNote(s, touch)) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {
