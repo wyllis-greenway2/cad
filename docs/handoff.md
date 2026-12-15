@@ -8930,3 +8930,7 @@ Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/cham
 ## Handoff 2346
 
 `in_2864`: the four fixes of the triage: the colours and sizes typed outside `shared/style.ts` are named in it (`style` 1 to 3, no look changed), and `transfer`, `world`, `menutips` 3 brought up to date by the merged branch's decisions. `menutips` 1, 6, 9 and `dolly` 1 stay open for the owner. No whole `npm test` run again.
+
+## Handoff 2347
+
+`in_2866`: `dolly` 1 mended in `doZoom` (`control/viewing.ts`): over empty space the target is put at the model's depth, the eye staying, before the cursor zoom; the camera's distance no longer sits at 0.3 mm while the eye flies toward the model. `dolly`, `camera`, `controller`, `feel`, `zoomfar` pass. Not seen in a page. The word-based `menutips` 1, 6, 9 stay pinned, the owner is not worried about them.
