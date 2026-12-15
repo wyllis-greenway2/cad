@@ -8934,3 +8934,7 @@ Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/cham
 ## Handoff 2347
 
 `in_2866`: `dolly` 1 mended in `doZoom` (`control/viewing.ts`): over empty space the target is put at the model's depth, the eye staying, before the cursor zoom; the camera's distance no longer sits at 0.3 mm while the eye flies toward the model. `dolly`, `camera`, `controller`, `feel`, `zoomfar` pass. Not seen in a page. The word-based `menutips` 1, 6, 9 stay pinned, the owner is not worried about them.
+
+## Handoff 2348
+
+Targeted sketch/body tests (`in_2862`, `dec_sketch_body_link`). Found: the figures of a record (gear, cam, bore, repeat, text: parts `d/…` but not `d/e_…`) now keep their extrude linked, so the body follows the record's numbers (`gear`, `gearroot`, `bore`, `cams`, `cycloidal`, `iso606`, `sprocket` pass again); a stretch re-takes the figures of an unlinked step (`stretch.ts`, `linkstate.ts`; `tools` passes). Brought up to date on purpose (`in_1384`): `audit` 1 makes its step linked, `gizmo` round-wall tests (`in_2036`) make their fixture steps unlinked. `arcwalls`, `audit`, `gizmo`, `tools` and the gear files pass. Not seen in a page. Still unbuilt: lasting names for round-wall pulls, relative pivots for rotate/scale, "change both or only this one" for a circle shared by two linked bodies.

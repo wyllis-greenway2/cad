@@ -13,18 +13,16 @@ export const LINK_WORDS = {
   unlinked: "Un-linked. Sketch and body fully independent, edits do not inform each other",
 } as const;
 
-const newUnfrozen = (c: Command, out: string[] = []): string[] => {
-  if (c.type === "addStep" && c.step.type === "extrude" && Number(c.step.params.linked) === 0 && !c.step.params.frozen) out.push(c.step.id);
-  else if (c.type === "batch") for (const x of c.commands) newUnfrozen(x, out);
-  return out;
-};
+/** Whether a command can leave an unlinked extrusion without the figures it is made of: one that adds it, or a stretch of the body (its sketch is stretched and the kept figures no longer fit). */
+const mayNeedFigures = (c: Command): boolean => (c.type === "addStep" && c.step.type === "extrude" && Number(c.step.params.linked) === 0 && !c.step.params.frozen) || c.type === "stretch" || (c.type === "batch" && c.commands.some(mayNeedFigures));
 
-/** A command that adds extrusions that start unlinked, with the figures each one is made of kept in the same command, so they are one step in the history. Anything else is returned as it came. */
+/** A command that adds extrusions that start unlinked, or leaves one without its figures (a stretch), with the figures each one is made of kept in the same command, so they are one step in the history. Anything else is returned as it came. */
 export function freezeNew(scene: Scene, c: Command): Command {
-  const ids = newUnfrozen(c);
-  if (!ids.length) return c;
+  if (!mayNeedFigures(c)) return c;
   const next = apply(scene, c);
   if (!next.ok) return c;
+  const ids = next.value.steps.filter((st) => st.type === "extrude" && Number(st.params.linked) === 0 && !st.params.frozen).map((st) => st.id);
+  if (!ids.length) return c;
   const kept = frozenFigures(next.value, ids);
   const sets: Command[] = ids.filter((id) => kept[id]).map((id) => ({ type: "setStepParams", id, params: { frozen: kept[id]! } }));
   return sets.length ? { type: "batch", commands: [c, ...sets] } : c;

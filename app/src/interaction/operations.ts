@@ -969,6 +969,9 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   return builtOn ? undefined : edit;
 }
 /** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */
+/** a figure made by a record (a gear, cam, bore, repeat, text: its parts are `d/…`, but not `d/e_…`, the copies of a body's edges) keeps its body following the record's numbers, so such a step stays linked; others start unlinked (`dec_sketch_body_link`) */
+const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_)/.test(r))) ? {} : { linked: 0 });
+
 function linkedWall(scene: Scene, face: Ref): Op["edit"] {
   const e = faceEdit(scene, face);
   return e?.kind === "radius" && !e.arc ? e : undefined;
@@ -1252,10 +1255,10 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const drawnFirst = (c: Command): Command => (copy ? { type: "batch", commands: [...copy.commands, c] } : c);
     const { holes: _h, also: _a, cut: _c, rim: _r, ...rest00 } = op.figs ?? {};
     const rest0 = copy && copy.used.length ? { ...rest00, used: joinRefs(copy.used) } : rest00;
-    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth: v, linked: 0, ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
+    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth: v, ...link0(figs), ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
     const rest = copy ? rest0 : (({ holes: _h2, also: _a2, ...r }) => r)(op.figs ?? {});
     const first = Number(id.slice(id.lastIndexOf("_") + 1));
-    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth: v, linked: 0, ...figureParams([f]), ...rest } } }));
+    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth: v, ...link0([f]), ...figureParams([f]), ...rest } } }));
     return { type: "batch", commands: [...(copy ? copy.commands : []), ...steps] };
   }
   if (op.kind === "pushpull" && op.faces && op.faces.length > 1) {
