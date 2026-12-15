@@ -8424,3 +8424,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2281
 
 `in_2761`: `regionround` 10 looked at: test out of date by `in_1340` (a concave round follows the outline of its faces), brought up to date; no src change. Open: `sectionorb`, the overlapping-spiral guard.
+
+## Handoff 2282
+
+`in_2763`, `in_2764`: `sectionorb` settled. Shift-click on the cut plane's arrows holds the drag to the axes again (`pointer.ts`: the plane's own arrow click no longer takes a Shift click); the blue orb's drag moves only the orb, the test says so. Only open item left: the overlapping-spiral guard. No page check or whole `npm test` run.

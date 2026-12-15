@@ -1,4 +1,4 @@
-// The cross section's orb works as every orb does (`in_1181`, `dec_unified_orb`): Shift on its arrows holds a drag to axes, the blue orb moves the plane (held, sticking to places) instead of turning the view, and a click on it lets a corner, an edge or a face put the plane there.
+// The cross section's orb works as every orb does (`in_1181`, `dec_unified_orb`): Shift on its arrows holds a drag to axes, the blue orb is dragged on its own as a body's is (`in_2179`, `in_2764`: the plane moves by its arrows or a click on a corner, edge or face), and a click on it lets a corner, an edge or a face put the plane there.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
@@ -51,21 +51,20 @@ test("Shift on the plane's arrows holds its drag to those axes, in the words eve
   assert.deepEqual(st.lockAxes, [0]);
 });
 
-test("the blue orb moves the plane (the view stays), and held to the XY plane it keeps its height", () => {
+test("the blue orb is dragged on its own, as a body's is: the view stays, the plane stays where it is, and the held axes stay held", () => {
   const st0 = free();
   const before = sectionNow(st0)!.centre;
   const camBefore = JSON.stringify(st0.cam);
   const o = orbAt(st0);
   const loose = drag(st0, o, add(o, [6, 4, 3]));
   assert.equal(JSON.stringify(loose.cam), camBefore, "the view did not turn");
-  const moved = sectionNow(loose)!.centre;
-  assert.ok(Math.hypot(moved[0] - before[0], moved[1] - before[1], moved[2] - before[2]) > 1, `moved ${moved} from ${before}`);
+  assert.deepEqual(sectionNow(loose)!.centre, before, "the plane did not move: only the orb did (`in_2179`, `in_2764`)");
   let held = click(st0, tip(st0, "move:x"), true);
   held = click(held, tip(held, "move:y"), true);
   assert.deepEqual(held.lockAxes, [0, 1]);
-  const after = sectionNow(drag(held, orbAt(held), add(orbAt(held), [6, 4, 3])))!.centre;
-  assert.ok(Math.abs(after[2] - before[2]) < 1e-6, `held to XY: z stays (${after[2]} from ${before[2]})`);
-  assert.ok(Math.hypot(after[0] - before[0], after[1] - before[1]) > 1, "and it moved in the plane");
+  const after = drag(held, orbAt(held), add(orbAt(held), [6, 4, 3]));
+  assert.deepEqual(sectionNow(after)!.centre, before, "held to XY the plane still stays");
+  assert.deepEqual(after.lockAxes, [0, 1], "and the axes stay held");
 });
 
 test("a click on the blue orb selects it; then a corner clicked puts the plane there (the orb stays selected for another place), and a second click on it lets it go", () => {

@@ -10985,3 +10985,16 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Keep current fill
 
 (answers "Keep the current fill, or have it stop at r = 10?": the owner keeps the concave fill that follows the outline of the walls (`in_1340`, `dec_chamfer_region_reach`); the `regionround` 10 test stays as brought up to date.)
+
+## in_2763 — 2026-12-15 — directive
+
+> sectionorb first
+
+(answers "Run the full testing session now, or take sectionorb first?": the owner wants `sectionorb` (orb drag) looked at before a full testing session.)
+
+## in_2764 — 2026-12-15 — directive
+
+> Shift holds axes (Recommended)
+> Orb moves only itself (Recommended)
+
+(answers "sectionorb 1: ... What should Shift do?" ("Shift holds axes (Recommended)": a plain click on the cut plane's arrow lays the plane across it, Shift-click holds the drag to the chosen axes, as on every orb, `dec_unified_orb`) and "sectionorb 2: ... What should the drag do?" ("Orb moves only itself (Recommended)": the plane's blue orb drag moves only the orb, as a body's does; `in_2179`).)
