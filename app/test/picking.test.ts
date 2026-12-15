@@ -157,3 +157,20 @@ test("a world plane that is on is there to point at everywhere, from either side
   assert.deepEqual(found("XY"), [worldRef("XY")]);
   assert.deepEqual(found("XZ"), [], "the ray from above meets the XZ plane only at a line, and it is off: nothing is found");
 });
+
+test("a straight view's eye is far away: an edge of the body 5 mm behind its top face is not offered, the edge on that face is (`in_312`; the slack for the mesh's hair is not taken of the eye's 10000 mm, as in `visibleFrom`)", () => {
+  const r = drawRectangle(newHistory().scene, XY, [-20, -10, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);
+  let h = must(exec(newHistory(), r.command));
+  h = must(exec(h, { type: "addStep", step: { id: nextId(h.scene, "s"), type: "extrude", parts: r.lines, params: { depth: 5 } } }));
+  const sc = compile(h.scene, kernel).scene;
+  // a straight (parallel) view from above and from the right: the rays run along (-0.3, 0, -1), the eye 10000 mm up
+  const len = Math.hypot(0.3, 1), d: Vec3 = [-0.3 / len, 0, -1 / len];
+  const rayAt = (px: number, py: number) => ({ o: [px + 0.3 * 10000, -py, 10000] as Vec3, d });
+  const view = (px: number, py: number): PointerView => ({ x: px, y: py, project: (p: Vec3) => [p[0] - 0.3 * p[2], -p[1]], ray: rayAt(px, py), rayAt, straight: true });
+  const edgeAt = (x: number, z: number) => Object.values(sc.parts).find((p) => p.kind === "line" && p.origin === "body" && [p.a, p.b].every((q) => { const c = sc.parts[q]; return c?.kind === "corner" && Math.abs(c.at[0] - x) < 1e-6 && Math.abs(c.at[2] - z) < 1e-6; }) && Math.abs((sc.parts[p.a] as unknown as { at: number[] }).at[1]! - (sc.parts[p.b] as unknown as { at: number[] }).at[1]!) > 1)!;
+  const low = edgeAt(-20, 0), high = edgeAt(-20, 5);
+  assert.ok(low && high, "the left edges of the bottom and of the top face");
+  const rays = (ref: Ref, z: number) => candidatesAt(sc, view(-20 - 0.3 * z, 0)).some((c) => c.ref === ref);
+  assert.equal(rays(high.ref, 5), true, "the edge on the top face is seen");
+  assert.equal(rays(low.ref, 0), false, "the edge under the face, 5 mm behind it along the ray, is hidden");
+});

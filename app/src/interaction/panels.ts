@@ -48,7 +48,9 @@ const moveNumber = (st: Step): string => {
   if (!st.parts.length || !st.parts.every((r) => r.startsWith("b/"))) return ""; // (a body's move is along the world's axes; a drawn part's is along its plane's own)
   const v = p.vx !== undefined || p.vy !== undefined || p.vz !== undefined ? [Number(p.vx ?? 0), Number(p.vy ?? 0), Number(p.vz ?? 0)] : [0, 1, 2].map((k) => (k === Number(p.axis ?? 0) ? Number(p.value ?? 0) : 0));
   const on = [0, 1, 2].filter((k) => Number.isFinite(v[k]!) && Math.abs(v[k]!) > 1e-9);
-  return on.length === 1 ? `${numberOf(v[on[0]!], "mm")} ${"XYZ"[on[0]!]}` : "";
+  if (on.length !== 1) return "";
+  const k = on[0]!, num = numberOf(v[k], "mm"); // (numberOf reads the size only: a move the other way along the axis keeps its minus, "Move -90 mm X", as numbers are written everywhere, `roundedText`; it read "Move 90 mm X" for both)
+  return `${v[k]! < 0 && num ? ` -${num.slice(1)}` : num} ${"XYZ"[k]}`;
 };
 export function stepLabel(st: Step): string {
   const p = st.params;

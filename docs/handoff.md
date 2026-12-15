@@ -8946,3 +8946,7 @@ Targeted sketch/body tests (`in_2862`, `dec_sketch_body_link`). Found: the figur
 ## Handoff 2350
 
 Lasting names for round-wall pulls (`dec_stable_reference_mechanism`, "Round walls by name"): a pull or a sideways move of a whole round wall about a world axis keeps the wall's name (`fname`), and the kernel finds the wall by it (`namedCyl`), so a pull stays on its wall after the linked circle is moved or resized; names of round faces carry `lo`, `hi`; a wall of two halves is named too. A name the body lacks falls back to the numbers. New test in `facenames.test.ts` fails without the lookup. Targeted files pass (`facenames`, `gizmo`, `audit`, `arcwalls`, `tools`, gear, bore, cams, the round-wall files); `pistonhonda` 6 failures are the pinned ones. Not seen in a page.
+
+## Handoff 2351
+
+`in_2869`: the known fixes. Mended: the edge-visibility slack in `picking.ts` (a straight view), the sign of a move in the History (`panels.ts`), and the stale `modelpanel` 2 (`in_2689`). Not done: the undo message (not reproduced, needs what the owner saw) and the `graph.ts` order dependence (cause found; two candidate fixes, both change meshes or the kernel boundary, so the owner decides). K98 belongs to `next/`. No whole suite run.
