@@ -144,9 +144,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       const on = confirm ?? tool;
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
-      leave.style.display = sketching && !bare ? "inline-block" : "none";
-      if (sketching && !bare) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart;
-      if (bare) x.dataset.guidePart = "exitSketch"; else delete x.dataset.guidePart; // (the guide points at whichever leaves the sketch, `dec_learn_guide`)
+      // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
+      leave.style.display = sketching ? "inline-block" : "none";
+      if (sketching) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart; // (the guide points at it, `dec_learn_guide`)
+      delete x.dataset.guidePart;
       x.dataset.mode = bare ? "exitSketch" : "";
       x.dataset.action = confirm?.leaveAction ?? "";
       openSketch = sketching ? { id: "", name: sketchName ?? "", sketch: true, ...(sketchStateText ? { state: sketchStateText } : {}) } : null;
@@ -159,8 +160,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       chip.style.display = on || sketching ? "flex" : "none";
       if (!on) {
         madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
-        icon.style.display = x.style.display = bare ? "inline-flex" : "none";
-        if (bare && shown !== "bare") { icon.innerHTML = iconSvg("sketch"); x.title = "Exit sketch: the view is whole again"; }
+        icon.style.display = bare ? "inline-flex" : "none"; x.style.display = "none"; // (an open sketch with no tool: its symbol and the Exit sketch button, which is the cross's work, `in_2815`, `in_2852`)
+        if (bare && shown !== "bare") icon.innerHTML = iconSvg("sketch");
         shown = bare ? "bare" : "";
         return false;
       }

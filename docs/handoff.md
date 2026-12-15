@@ -8898,3 +8898,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2338
 
 `in_2851`: the help window is "Get real human support", with Ask for help / Your messages chips; every request is kept as a case in the browser (`interaction/cases.ts`) and shown with its replies; replies are fetched from `<endpoint>/replies` when a server is set (the contract is the AI's proposal, no server exists: see `dec_feedback_and_friction`). Validation: message of at least 10 letters, email always needed and checked, errors in red under the field (`Field.error`, `fields.ts`); Enter in a multi-line box is a new line, Ctrl+Enter answers (`dialog.ts`). Icons: `chat` for Help, `gradcap` for the tutorial. `npm run typecheck` clean; no test written or run; not seen in a page. **Touches** `ui/fields.ts` and `ui/dialog.ts`, which every dialog uses: a testing session or a look at the Export dialog is the next thing to ask for.
+
+## Handoff 2339
+
+`in_2852`: the word button Exit sketch (breathing blue) is shown the whole time a sketch is open (`ui/toolchip.ts` `update`): with no tool in hand the bar showed only the sketch symbol and a bare cross (`in_2815`), which is how Edit sketch from the history and a dropped tool looked like "no Exit sketch". The cross is not shown in that state now (the button does its work); the guide points at the button. `npm run typecheck` clean; not seen in a page; no test run.
