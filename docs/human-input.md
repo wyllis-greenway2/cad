@@ -11658,7 +11658,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (answers the AI's recommendation: on a phone the tag is a full-width bottom bar with words only, and the gesture is shown in the world; no corner thumbnail.)
 
-## in_2873 — 2026-12-15 — correction
+## in_2873 — 2026-12-15 — directive
 
 > okay the message about bodies being linked or unlinked was supposed to use the full width bottom bar message area, not replace the hidden sketch tag.
 
