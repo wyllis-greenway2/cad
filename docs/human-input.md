@@ -10979,3 +10979,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > regionround 10 first
 
 (answers "Start a full testing session now, or look at regionround 10 first?": the owner wants `regionround` test 10 (concave fill) looked at before a full testing session.)
+
+## in_2762 — 2026-12-15 — directive
+
+> Keep current fill
+
+(answers "Keep the current fill, or have it stop at r = 10?": the owner keeps the concave fill that follows the outline of the walls (`in_1340`, `dec_chamfer_region_reach`); the `regionround` 10 test stays as brought up to date.)
