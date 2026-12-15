@@ -8974,3 +8974,7 @@ The linked / unlinked words after an extrude, a Link or an Unlink (`dec_sketch_b
 ## Handoff 2357
 
 The linked / unlinked words in the bottom bar (`in_2877`) show only right after a body is made, linked or let go (`linkNote`, which another pick of something else takes away), and while the body an extrusion made is the one thing selected (said from the step: linked, or by default not linked, with the button for the other). Not shown otherwise, nor while an operation is open (`frame.ts`, `controller.ts`). Typecheck clean, `tools`, `gizmo`, `sketchlink` pass; not seen in a page.
+
+## Handoff 2358
+
+`in_2878`: the guide bar's tip ("Next: ...") shows on hover over the line, in the dark tip look of the arrow help (`ui/guide.ts`); dragging still shows it under the dragger. Not seen in a page. Typecheck fails here only on the missing `node` types (environment). No test or page check run.

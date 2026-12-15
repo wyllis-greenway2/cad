@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847, in_2871, in_2872, in_2874, in_2875, in_2876
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847, in_2871, in_2872, in_2874, in_2875, in_2876, in_2878
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -81,3 +81,6 @@ The box with the gesture took too much of a phone's screen. On a screen up to 60
 
 ### A finger or a pen seen is offered, not asked (`in_2874`, `in_2875`, `in_2876`)
 The guide already found out how the person works by `pointerType` and the wheel (`noticed` in `learn.ts`) and, on a different one, put the whole question card up again once per kind. For a **finger and a pen** this is now a small notice instead: the app's own `done` notice (`ui/notices.ts`, `side: "env"`) under the bar's way-of-working button, an arrow up at it, "Switch to touch screen?" and a **Switch** button, held while the pointer is on it, gone after the usual time (`hiddenStayMs`). It comes after three real presses of that kind, once the hands are still, only while the tutorial is on and a way of working is already chosen; the kind counts as offered when the notice is shown (kept in `cad.learn.asked`), and a way picked by hand is never offered. The flow is not changed unless Switch is pressed. A trackpad and a mouse are left as they were (the card, as before): their signals are weak (a trackpad's press is a mouse's to the browser). Built by reading and the compile only; not seen in a page.
+
+### The dragger's tip shows on hover (`in_2878`)
+The words at the bar's line ("Next: <lesson>", "Start over", "All learned") show while the pointer passes over the line, under the pointer, and still while the dragger is dragged (under it); not for a finger, which has no hover. The look is the app's short dark tip, the one of the help on an arrow (`C.noticeDark`). A native `title` could not name the lesson under a moving pointer, so it is the page's own tip in that look. Built by reading and the compile only.

@@ -205,7 +205,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   rail.style.cssText = `position:absolute;left:0;right:0;top:9px;height:6px;border-radius:${halfOf(6)};background:${C.track}`;
   fillEl.style.cssText = `position:absolute;left:0;top:9px;height:6px;border-radius:${halfOf(6)};background:${L.blue}`;
   handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:${RADIUS.box};background:${C.paper};border:${lineOf(L.blue)};box-shadow:${SHADOWS.knob};box-sizing:border-box`;
-  tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:${RADIUS.box};background:${C.paper};border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:${fontOf("small")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip}`;
+  tip.style.cssText = `${FIXED};padding:4px 10px;border-radius:${RADIUS.help};background:${C.noticeDark};color:${C.onDark};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip};box-shadow:0 1px 6px ${C.shade25}`; // (the app's own short dark tip, as the help on an arrow, `in_2878`)
   track.append(rail, fillEl, handle);
   bar.append(closeBtn, playBtn, track, envBtn);
   // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
@@ -243,12 +243,14 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     const r = track.getBoundingClientRect();
     return Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (barView?.total ?? 0));
   };
-  const showTip = (k: number) => {
-    const r = handle.getBoundingClientRect();
+  /** the tip under the dragger while it is dragged, and under the pointer while it only passes over the line (`x`) */
+  const showTip = (k: number, x?: number) => {
+    const r = handle.getBoundingClientRect(),
+      cx = x ?? r.left + r.width / 2;
     tip.textContent = words(k);
     tip.style.display = "block";
-    tip.style.left = `${Math.max(4, r.left + r.width / 2 - tip.offsetWidth / 2)}px`;
-    tip.style.top = `${r.bottom + 8}px`;
+    tip.style.left = `${Math.max(4, Math.min(innerWidth - tip.offsetWidth - 4, cx - tip.offsetWidth / 2))}px`;
+    tip.style.top = `${track.getBoundingClientRect().bottom + 6}px`;
   };
   track.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
@@ -259,7 +261,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     on.preview(dragging);
   });
   track.addEventListener("pointermove", (e) => {
-    if (dragging === null) return;
+    if (dragging === null) { if (e.pointerType !== "touch") showTip(markAt(e), e.clientX); return; } // (on hover, not on a press: what the line holds there, `in_2878`)
     dragging = markAt(e);
     place(dragging);
     showTip(dragging);
@@ -273,6 +275,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     on.preview(null);
     on.mark(k);
   };
+  track.addEventListener("pointerleave", () => { if (dragging === null) tip.style.display = "none"; });
   track.addEventListener("pointerup", finish);
   track.addEventListener("pointercancel", finish);
 

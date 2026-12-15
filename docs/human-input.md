@@ -11687,3 +11687,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay now it shows the linked and un linked messages all the time, I think it should only show immediately after a new body is made and then when the body is selected
 
 (the words of `dec_sketch_body_link` in the bottom bar: right after a body is made, linked or let go, and while the body an extrusion made is the one thing selected; Handoff 2357.)
+
+## in_2878 — 2026-12-15 — directive
+
+> Can we make the tutorial position on the dragger position bar show on hover not on click and just use our normal tool tip styling.
+
+(the tip that names the lesson at the guide bar's dragger is to show when the pointer is over the line, not only while it is pressed, in the app's ordinary tooltip look.)
