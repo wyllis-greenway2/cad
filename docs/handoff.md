@@ -8404,3 +8404,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2276
 
 `in_2755`: `tools` 13, 25 and 48 diagnosed (all tests out of date by named decisions) and the test file brought up to date; no src change. See the roadmap.
+
+## Handoff 2277
+
+`in_2756`: the open items that needed no owner call were fixed (see the roadmap bullet: code for `anchors` 16 and 21, `fixmotion` 12, `regions` 2, the kernel's shared kept prism; tests brought up to date for `gizmo`, `revolve`, `audit`, `apartfuse`, `hidejoins`; `pistonmaker` split into 28 files). A regression run of 157 kernel-touching files, each alone, passes except `regionround` 10. Left for the owner: `regionround` 10, `mateslow` 1, `revolve` 24, `gizmo` 61's meaning of 0, `sectionorb`, `zz_stab`. No whole `npm test`, no browser, no page check run: the changes touch the kernel's shared prism cache, `picking.ts`, `contact.ts` and `tools.ts`, so a testing session is advised.

@@ -810,13 +810,13 @@ export function previewOf(scene: Scene, t: Tool): Preview | null {
   if (t.kind === "trim") return t.trimming ? { segments: t.trimming.span.slice(1).map((p, i): [Vec3, Vec3] => [t.trimming!.span[i]!, p]), circle: null, cursor: null } : null; // the part that would be cut off
   const pl = t.plane ? (scene.parts[t.plane] as Plane | undefined) : undefined;
   if (!pl || pl.kind !== "plane" || !t.points.length) {
-    const guides = pl && pl.kind === "plane" ? mergeGuides([...guidesOf(scene, pl, t.cursor), ...concentricGuides(scene, pl, t.hints)]) : t.guides ?? []; /* (the cross of a round centre the cursor is on is made by both: one guide, not two) */ // (nothing placed yet: only what the pointer lines up with, and the circle it is concentric with)
+    const guides = pl && pl.kind === "plane" ? withoutRepeats(guidesOf(scene, pl, t.cursor), concentricGuides(scene, pl, t.hints)) : t.guides ?? []; /* (the cross of a round centre the cursor is on is made by both: one guide, not two) */ // (nothing placed yet: only what the pointer lines up with, and the circle it is concentric with)
     return guides.length ? { segments: [], guides, circle: null, cursor: t.cursor } : null;
   }
   const p0 = previewShape(scene, t, pl);
   const marks = p0 && t.kind === "gear" ? gearMarks(scene, t, pl) : [];
   const p = p0 && marks.length ? { ...p0, marks } : p0;
-  return p ? { ...p, ...(t.construction ? { construction: true as const } : {}), guides: mergeGuides([...(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor)), ...concentricGuides(scene, pl, t.hints)]) } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
+  return p ? { ...p, ...(t.construction ? { construction: true as const } : {}), guides: withoutRepeats(t.gear?.editing || t.gear?.planetary ? [] : guidesOf(scene, pl, t.cursor), concentricGuides(scene, pl, t.hints)) } : p; // (a gear being changed, or a planetary set, has no pointer to line up: its cursor is its own centre, which lines up with its own corners)
 }
 /**
  * The circle of a gear that the number being edited is, lit while it is typed (`in_1380`): the bore for the bore; the wall (a ring gear's outside) for the wall; the pitch circle for the teeth and the module;
@@ -1205,6 +1205,10 @@ export function planeForDrawing(scene: Scene, planeRef: Ref): { plane: Ref; comm
  * Dashed guides that lie along one line are one guide (`in_2146`): two corners on the same level line each gave a guide to the pointer, each dashed from its own end, so the dashes of one filled the gaps of the other and the line looked solid.
  * The overlapping or touching pieces of a line are joined into one piece (the lines that cross are left as they are).
  */
+/** The guides a pointer lines up with, then the cross of a circle it is concentric with (`in_921`): when the pointer is on a circle's centre both make the cross through it, so they are joined into one; otherwise every guide stays as it was, ends and way round, so a guide still begins at the corner it lines up with (`in_381`). */
+export function withoutRepeats(lined: readonly [Vec3, Vec3][], crossing: readonly [Vec3, Vec3][]): [Vec3, Vec3][] {
+  return crossing.length ? mergeGuides([...lined, ...crossing]) : [...lined];
+}
 export function mergeGuides(guides: readonly [Vec3, Vec3][], tol = 1e-6): [Vec3, Vec3][] {
   type G = { o: Vec3; d: Vec3; spans: [number, number][] };
   const lines: G[] = [];
