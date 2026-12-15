@@ -11557,3 +11557,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay there is a bug with the chamfer tool, if you click an edge, then pull toward the model it fillets, then if you let go then click arrow and pull the opposite direction it just increases the size of the fillet. It should decrease the size of the fillet untill it goes negative at which point it swaps to a fillet.
 
 (reports that re-dragging an existing round/chamfer arrow the other way grows it instead of shrinking it and, past zero, swapping the kind.)
+
+## in_2854 — 2026-12-15 — directive
+
+> Also can we do some things to make it more obvious which sketches are the same sketch and which are not? I think if you click any portion of a sketch, then its sketch lines should stay dark and the lines of other sketches should fade. Also I think the edit sketch button should say edit "name", but the name would need to be trimmed on very long names so the button doesn't get too wide. Also do you think it would be wise and or make sense to allow users to join sketches? And what would the rule be? Would they need to be on the same plane exactly or not? And how would it work? you select the two sketches and a plus bubble offers to join them? Also there seem to be some odd behavior, if I move this circle of this one sketch, then hit ctrl Z, a red box flashes ? see video.
+
+(attached model.cad_72.json and a screencast; asks for sketch-identity cues, a named Edit sketch button, an opinion on joining sketches, and a bug where Ctrl+Z after moving a circle flashes a red box.)
