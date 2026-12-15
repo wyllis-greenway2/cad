@@ -14,7 +14,7 @@ import type { Drawing } from "../src/operation/drawing.ts";
 
 const none = { shift: false, ctrl: false, alt: false };
 const sheet = (views: { id: string; scale: number; hidden?: boolean }[]): Drawing => ({ ...newDrawing("d1", "Drawing 1", false), views: views.map((v) => ({ hidden: false, ...v })) }) as unknown as Drawing;
-const SHEET_TOOLS = ["sheetNote", "sheetViews", "sheetScaleFit", "sheetScaleNext", "sheetHidden", "sheetNew"];
+const SHEET_TOOLS = ["sheetNote", "sheetViews", "sheetScaleFit", "sheetScaleTool", "sheetScaleNext", "sheetHidden", "sheetNew"];
 
 test("[in_2739] the sheet's tools are keyboard actions of a group of their own, with no key at first, and none of the sheet's ring is left out", () => {
   assert.ok(KEY_GROUPS.includes("Drawing"));
@@ -25,14 +25,18 @@ test("[in_2739] the sheet's tools are keyboard actions of a group of their own, 
     assert.equal(settings.input.keys[id], undefined, `${id} has no key until the person gives one (in_2704)`);
   }
   assert.ok((KEY_GROUP_NOTES["Drawing"] ?? "").length > 20, "the page says where these act");
-  assert.ok(!KEY_LEFT_OUT.some((x) => (x.id ?? x.under ?? "").startsWith("drawing:")));
+  // (`in_2748`: the sheet's settings and the pages only open the Drawings window at the sheet or the pages, and are named as left out; every other item of the ring has an action)
+  assert.deepEqual(KEY_LEFT_OUT.map((x) => x.id ?? x.under ?? "").filter((id) => id.startsWith("drawing:")).sort(), ["drawing:pages", "drawing:sheet"]);
   // every bubble of the sheet's ring, in each of its states, has an action: a row of its own, or one of the keys' own
   const runs = new Set(KEY_ACTIONS.filter((a) => a.run !== undefined).map((a) => a.run!));
   const leaves: string[] = [];
   const walk = (items: readonly { id: string; children?: readonly unknown[] }[]): void => { for (const it of items) { if (it.children) walk(it.children as never); else leaves.push(it.id); } };
   walk(drawingRing(null, null, null)); walk(drawingRing(sheet([{ id: "v1", scale: 1 }]), "v1", null, "dm1"));
-  assert.ok(leaves.length >= 14);
-  for (const id of leaves) assert.ok(runs.has(id) || id in KEY_OWN, `${id} has a keyboard action`);
+  // (the ratios of the Scale ring are gone: the Scale tool is one bubble, `in_2768`; so there are 11 leaves, not 14)
+  assert.ok(leaves.length >= 11);
+  // (`in_2748`: the sheet's settings and the pages only open the Drawings window, and are named as left out)
+  const leftOut = new Set(KEY_LEFT_OUT.map((x) => x.id));
+  for (const id of leaves) assert.ok(runs.has(id) || id in KEY_OWN || leftOut.has(id), `${id} has a keyboard action, or is named as left out`);
 });
 
 test("[in_2739] every action of the Keyboard list is decided for a sheet: it acts there, or its key says that it is for the 3D model; the flying is neither", () => {

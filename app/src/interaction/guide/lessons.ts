@@ -762,7 +762,7 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
   }
 });
 
-// ---- a finger and a pen (`in_2845`) ----
+// ---- a finger and a pen (`in_2847`) ----
 // Both are the mouse lessons again, made like the trackpad's: the same order, the same `when` and `done` (the app's intents are the same whatever made them), the words and the picture of the hand changed where the hands differ.
 // What the input really does is read from `input/touch.ts` (a finger) and `input/mouse.ts` (a pen is a mouse there: the tip is the left button, the pen's side button is the right one, and it hovers):
 //  - a finger: one finger drags to turn the view, two fingers slide to pan and pinch to zoom, a tap is a click, a press and hold is the ring (the right click); while a figure is drawn a tap sets a point and the next

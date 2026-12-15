@@ -8885,4 +8885,8 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 
 ## Handoff 2335
 
-`in_2845`: the touch and pen guides built by reusing the mouse lessons (`forHand` in `lessons.ts`: same order, `when`, `done` and targets; a finger's words from `touchWords`, a pen keeps the mouse words; the gestures that differ are said by `TOUCH` and `PEN`), `ENVS` made `built: true`, the ghost pointer of `ui/guideworld.ts` made a fingertip or a pen. Neither has the game mode section. The `guidegame` test that said both lists were empty brought up to date (not run). `npm run typecheck` clean (after `npm ci` in `app/`, which was not installed here), `check_docs` OK. **Touches** only the guide (`lessons.ts`, `guideworld.ts`); not seen in a page: the owner can ask for a targeted look.
+`in_2844`: the eight tests pinned after the merge (`assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1) were stale by decisions of the merged branch and are brought up to date; no `src` change. See the roadmap for each decision and the three questions for the owner. No whole `npm test` run.
+
+## Handoff 2336
+
+`in_2847`: the touch and pen guides built by reusing the mouse lessons (`forHand` in `lessons.ts`: same order, `when`, `done` and targets; a finger's words from `touchWords`, a pen keeps the mouse words; the gestures that differ are said by `TOUCH` and `PEN`), `ENVS` made `built: true`, the ghost pointer of `ui/guideworld.ts` made a fingertip or a pen. Neither has the game mode section. The `guidegame` test that said both lists were empty brought up to date (not run). `npm run typecheck` clean (after `npm ci` in `app/`, which was not installed here), `check_docs` OK. **Touches** only the guide (`lessons.ts`, `guideworld.ts`); not seen in a page: the owner can ask for a targeted look.

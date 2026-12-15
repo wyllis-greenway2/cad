@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2845
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -68,7 +68,7 @@ A target is a screen target (a selector) or a model target (worked out from the 
 
 These two answers are the owner's, as are the card going on and the section on game mode; the rest of the guide is still not reviewed and the entry stays provisional.
 
-## Touch and pen (`in_2845`; the AI's wording, not seen in a page)
+## Touch and pen (`in_2847`; the AI's wording, not seen in a page)
 Asked for as "the two remaining tutorials ... for mobile and stylo ... reuse a lot of the tutorial code". Built the way the trackpad's set was: `TOUCH` and `PEN` in `lessons.ts` are the mouse lessons again (`forHand`), so the order, the sequences, the `when`, the `done`, the targets and the practice-part set-up are the same (the app's intents are the same whatever made them); only the words and the picture of the hand differ. The words of a finger start from the app's own rewrite (`touchWords` in `shared/words.ts`: tap for click, the check for Enter), then `TOUCH` says what the hands do differently; a pen keeps the mouse words, as the rest of the app does (`shared/words.ts`), and `PEN` changes the gestures. What each hand really does was read from `input/touch.ts` and `input/mouse.ts`:
 - **Finger:** one finger drags to turn the view; two fingers slide to pan and pinch to zoom; a press and hold is the ring; a sketch tool's first tap sets the point and the next point has a drag handle (`doTapAim`); an arrow is pulled by its handle; a tap on an empty spot applies an open operation, a tool in hand is put away with the cross of the bar; the phone's Shift key beside Undo picks two circles; Undo and Redo are the buttons (the lesson points at them).
 - **Pen:** the tip turns the view like the left button; the side button is the right click (the ring, putting a tool away, applying); no wheel and no middle button, so two fingers (a screen that takes touch) or Space + the tip pan and two fingers pinch.

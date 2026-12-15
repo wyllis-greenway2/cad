@@ -270,7 +270,7 @@ test("a closed figure shows the arrow to pull it out; the same arrow on a flat f
   const mid = scale(add(h[0]!.points[0]!, h[0]!.points[1]!), 0.5);
   st = drag(st, mid, add(mid, [0, 0, 12]));
   near(st.session.outcome.kernel!.volume!, 40 * 20 * 12, 0.5);
-  assert.deepEqual(selection(st.session), [], "after an extrude nothing is selected");
+  assert.deepEqual(selection(st.session), [face], "after an extrude the figure stays selected, teal, while its arrow is up (`in_2765`: a face being pulled stays selected for the next drag)");
   st = leave(st); // leave the extrude
   // the top face of the new body: push it in 5 (cut) and pull it out 3 (add)
   const top = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 12)!;
