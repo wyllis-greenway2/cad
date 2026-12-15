@@ -8416,3 +8416,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2279
 
 `in_2758`: `revolve` 24 built. The real cost was the edge mesh of a twisted body, not the fuse: such a body's edges are cut at a coarser angle (`evaluate.mjs`), and a twist of more than 10 turns is refused in words (`revolve.ts`, `runop.ts`, `frame.ts`). `revolve.test.ts` 30/30, typecheck clean. The overlapping-spiral branch still has no guard (see the roadmap). No page check or whole `npm test` run.
+
+## Handoff 2280
+
+`in_2759`, `in_2760`: the owner's calls on the open items. A typed 0 on a round's face now removes the round (`operations.ts` `nothingLeft`, `gizmo` 61 and `dec_nothing_taken_away_unasked` updated); `zz_stab` deleted; twist limit and `throughCut` tolerance kept. Still open: `regionround` 10, `sectionorb`, the overlapping-spiral guard. No page check or whole `npm test` run.

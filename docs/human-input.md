@@ -10961,3 +10961,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Build it
 
 (answers "Build the grouped fuse and the guardrail for revolve 24?": authorises changing the spiral's fuse in `app/src/compiler/kernel/occt/interpreter.mjs` to fuse in smaller groups, with a guardrail that refuses, in words, a twist the kernel cannot take, and bringing `revolve` test 24 up to date by it.)
+
+## in_2759 — 2026-12-15 — directive
+
+> Owner items first
+
+(answers "Run a full testing session next, or settle the open owner items first?": the owner wants the open items that need their call settled before a full testing session: `regionround` 10, `gizmo` 61, `sectionorb`, `zz_stab`, the `throughCut` tolerance, the overlapping-spiral guard, the twist limit.)
+
+## in_2760 — 2026-12-15 — directive
+
+> 0 removes the round
+
+(answers "gizmo 61: typing 0 on a round's face is refused today. What should 0 do?", options "Keep refusing" / "0 removes the round". The same answers set: zz_stab: "Delete it (Recommended)"; twist limit: "Flat 10 (Recommended)"; throughCut tolerance: "Keep 1e-5 (Recommended)".)
