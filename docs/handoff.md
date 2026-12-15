@@ -8958,3 +8958,7 @@ Relative pivots for rotate and scale (`dec_sketch_body_link`, "Relative pivots")
 ## Handoff 2353
 
 `in_2871`, `in_2872`: on a phone-wide screen (up to 600 px) the guide tag is a full-width bar at the foot with words only, and the gesture is drawn in the world (`ui/guide.ts` `phoneWide`/`phoneLook`, `learn.ts`); recorded in `dec_learn_guide`. Not seen in a page; the previews (bar dragged, review) still draw only the tag. `npm run typecheck` fails here on a missing `node` type definition with or without this change (environment). No test or page check run.
+
+## Handoff 2354
+
+`in_2870`: the seam-aware fix of the `atJoint`/`ontoRim` order dependence in `graph.ts` (the kernel description carries the circle's seam: `evaluate.mjs`, `adapter.ts`, `body.ts`, `part.ts`, `graph.ts`); `dec_exact_rim_numbers` corrected. 22 related unit files each alone pass (listed in `docs/roadmap.md`); typecheck clean per the builder, not rerun by me. Unproven: the seam read as the circle's parameter 0 and its opposite for revolve, sphere and torus rims. No whole suite or page check run.

@@ -41,13 +41,13 @@ const to2d = (pl: Plane, p: Vec3, k = 1, exact = false): [number, number] => {
 /** How close a point must lie to a circle of a body to be taken as on it (mm): a snap places it there, a rounded copy or an older file has it up to a few hundred-thousandths off. */
 const ON_RIM = 1e-4;
 /** The circles of a body that a sketch can lie on: its circular edges and its round faces along a world axis, at the kernel's own numbers (`dec_exact_rim_numbers`). */
-type Rim = { c: Vec3; n: Vec3; r: number; /** the ends of a circular edge (none for a round face) */ ends?: Vec3[] };
+type Rim = { c: Vec3; n: Vec3; r: number; /** the ends of a circular edge (none for a round face) */ ends?: Vec3[]; /** the seam of the circle this edge is on, as the kernel has it (none for a round face, and none for an arc a cut made of its own) */ seam?: Vec3[] };
 function bodyRims(scene: Scene): Rim[] {
   const walls: Rim[] = [], edges: Rim[] = [];
   const at = (ref: string): Vec3[] => { const q = scene.parts[ref]; return q?.kind === "corner" ? [q.at] : []; };
   for (const q of Object.values(scene.parts)) {
     if (q.origin !== "body") continue;
-    if (q.kind === "line" && q.circle) edges.push({ c: q.circle.exact?.center ?? q.circle.center, n: q.circle.normal, r: q.circle.exact?.radius ?? q.circle.radius, ends: [...at(q.a), ...at(q.b)] });
+    if (q.kind === "line" && q.circle) edges.push({ c: q.circle.exact?.center ?? q.circle.center, n: q.circle.normal, r: q.circle.exact?.radius ?? q.circle.radius, ends: [...at(q.a), ...at(q.b)], ...(q.circle.exact?.seam ? { seam: q.circle.exact.seam } : {}) });
     else if (q.kind === "plane" && q.curved && !q.curved.dir) walls.push({ c: q.curved.exact?.center ?? q.curved.center, n: q.curved.axis === 0 ? [1, 0, 0] : q.curved.axis === 1 ? [0, 1, 0] : [0, 0, 1], r: q.curved.exact?.radius ?? q.curved.radius });
   }
   return [...walls, ...edges]; // (the round walls first: a wall's numbers are the surface's own, an edge's can be a fit a few millionths off, `in_1966`)
@@ -74,18 +74,19 @@ function ontoRim(rims: Rim[], pl: Plane, p: Vec3): Vec3 | null {
   return [p[0] + best.rad[0] * k, p[1] + best.rad[1] * k, p[2] + best.rad[2] * k];
 }
 /**
- * Is `p` where the halves of the rim `R` meet: do two ends of the body's edges on that circle lie there (the two halves', or the two ends of a whole one)? A corner of the body where one such edge ends is not: that is
- * where something cut through the rim, the figure's own cut among them, and a figure that was put on the rim before its cut must be put there again after it or the body is made of other numbers each time (`in_1966`).
+ * Is `p` at the seam of the rim `R`: where the kernel's own halves of that circle meet (its start and the point opposite)? Exactly there the kernel makes an invalid solid of a figure put on the rim, so such a corner is left as it is
+ * (the check of `in_1368` mends it). The seam is the circle's own, as the kernel describes it, whichever edges lie on the circle now: a corner where a cut made the rim run on (an arc to the corner, an arc from it, two ends
+ * of edges there) is NOT a seam, and a figure put on the rim before its cut must be put there again after it or the body is made of other numbers each time (`in_1966`; its note that a cut-made vertex has one edge end
+ * was wrong, such a vertex has two, which is why counting the ends could not tell the two apart). An arc a cut made of its own has no seam; only the edges that are pieces of the original rim carry it.
  */
 function atJoint(rims: Rim[], R: Rim, p: Vec3): boolean {
-  let n = 0;
   for (const E of rims) {
-    if (!E.ends || Math.abs(E.r - R.r) > 1e-3) continue;
+    if (!E.seam || Math.abs(E.r - R.r) > 1e-3) continue;
     const d = sub(E.c, R.c), h = d[0] * R.n[0] + d[1] * R.n[1] + d[2] * R.n[2];
     if (Math.hypot(d[0] - R.n[0] * h, d[1] - R.n[1] * h, d[2] - R.n[2] * h) > 1e-3) continue; // (an edge about another axis)
-    for (const e of E.ends) if (Math.hypot(e[0] - p[0], e[1] - p[1], e[2] - p[2]) < 1e-3) n++;
+    for (const e of E.seam) if (Math.hypot(e[0] - p[0], e[1] - p[1], e[2] - p[2]) < 1e-3) return true;
   }
-  return n >= 2;
+  return false;
 }
 
 type LoopStep = { at: Vec3; mid: Vec3 | null; line?: Ref; piece?: number };
