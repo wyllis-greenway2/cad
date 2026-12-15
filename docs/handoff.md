@@ -8886,3 +8886,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2335
 
 `in_2844`: the eight tests pinned after the merge (`assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1) were stale by decisions of the merged branch and are brought up to date; no `src` change. See the roadmap for each decision and the three questions for the owner. No whole `npm test` run.
+
+## Handoff 2336
+
+`in_2846`: the whole unit suite run once on the merged tree: 2659 tests, 2634 pass, 25 fail, 41 minutes. 19 of the 25 are the earlier pins (`chamfer2`, `hollowrolled`, `menupick`, `menutips` 3, `modelpanel`, `neighbours`, `pistonhonda`); 6 are new from the merged branch (`dolly`, `style` 3, `transfer`, `world`, one more `menutips`), which fail on that branch's own tip and pass here before the merge: not diagnosed. See the roadmap. `layers`, `manufacturing`, `unused` and page checks not run.
