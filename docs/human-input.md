@@ -11663,3 +11663,21 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay the message about bodies being linked or unlinked was supposed to use the full width bottom bar message area, not replace the hidden sketch tag.
 
 (the linked / unlinked words of `dec_sketch_body_link` go in the bottom line, not the tag under the History icon; done in the Handoff 2355.)
+
+## in_2874 — 2026-12-15 — directive
+
+> We can just ask the user, and maybe we switch if we get a solid signal of something else? like a touch event or track pad, or stylus or mouse event? what do you think? And how could that go wrong?
+
+(on how the tutorial's way of working is found: ask the person, and move to another way if a solid signal of a different input comes.)
+
+## in_2875 — 2026-12-15 — directive
+
+> Maybe on detection we should keep the flow how it is now, but if it is a different input event then the flow they are in then it offers a little tag pointing to the tutorial input type button and says "Switch to [x]?" We could reuse the hidden sketch tag notice thing that has a little pointer thing on it and also fades on its own after a while. It should probably only trigger once on each new type detected that is different from the flow it is in. Does that make sense?
+
+(the design: keep the flow as it is; a different input type seen offers a small notice pointing at the bar's way-of-working button, "Switch to [x]?", the app's own notice with a pointer that fades on its own, once per new type.)
+
+## in_2876 — 2026-12-15 — directive
+
+> go ahead with touch and pen detection
+
+(answers "Should I go ahead?" for the notice above: touch and pen only; trackpad and mouse are left as they were.)

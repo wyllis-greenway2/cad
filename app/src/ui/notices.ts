@@ -118,10 +118,19 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         const act: NoticeAction | undefined = d.action;
         doneHold = act?.hold ? () => send(act.hold!) : null;
         const menuSide = d.side === "menu"; // (beside the ⋯ button, to its left, the arrow on the right: the same pill)
+        const envRect = d.side === "env" ? document.querySelector('[data-guide="env"]')?.getBoundingClientRect() : null; // (under the guide bar's button of the way of working, the arrow up at it, `in_2875`)
         done.style.top = `${ICON_AT.top + 2}px`;
-        if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `8px solid ${C.pill}` }); }
+        Object.assign(dArrow.style, { top: "11px", borderTop: "7px solid transparent", borderBottom: "7px solid transparent" });
+        const noTarget = d.side === "env" && (!envRect || envRect.width < 4); // (the bar is not there: nothing to point at)
+        if (noTarget) { /* hidden below */ }
+        else if (envRect) {
+          done.style.top = `${Math.round(envRect.bottom + 10)}px`;
+          done.style.left = "auto";
+          done.style.right = `${Math.max(4, Math.round(innerWidth - envRect.right))}px`;
+          Object.assign(dArrow.style, { top: "-8px", left: "auto", right: `${Math.max(6, Math.round(envRect.width / 2 - 7))}px`, borderTop: "0", borderBottom: `8px solid ${C.pill}`, borderLeft: "7px solid transparent", borderRight: "7px solid transparent" });
+        } else if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `8px solid ${C.pill}` }); }
         else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `8px solid ${C.pill}` }); }
-        const sig = JSON.stringify([d.text, act?.label, menuSide]);
+        const sig = JSON.stringify([d.text, act?.label, d.side ?? ""]);
         if (sig !== doneShown) {
           doneShown = sig;
           done.style.display = "flex";
@@ -134,6 +143,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
             (done as { animate?: HTMLElement["animate"] }).animate?.([{ transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(.85)`, opacity: 0.2 }, { transform: `translate(${Math.round(dx)}px, ${Math.round(dy)}px) scale(1)`, opacity: 1, offset: 0.25 }, { transform: "none", opacity: 1 }], { duration: 900, easing: "ease-in-out" });
           }
         }
+        if (noTarget) done.style.display = "none"; else if (done.style.display === "none") done.style.display = "flex";
       }
       // help
       const h = of("help");

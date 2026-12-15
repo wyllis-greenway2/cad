@@ -2374,7 +2374,7 @@ function frame(now: number) {
     const working = kernelSign(f.notices.find((n) => n.kind === "busy"), !!(engine as { pending?: boolean }).pending, now); // (the kernel's wait is the one ring in the bottom line, `in_2817`)
     const shownNotices = f.notices.filter((n) => n.kind !== "busy");
     notices.update(withWaitingFile([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)], lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
-    { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else controls.flashList(); } doneWas = d; }
+    { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
       const left = dctx.open ? dctx.panel : !!slot.top || !!state.panel, right = menu.open || !!rightSlot.top;

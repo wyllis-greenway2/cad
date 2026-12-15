@@ -8966,3 +8966,7 @@ Relative pivots for rotate and scale (`dec_sketch_body_link`, "Relative pivots")
 ## Handoff 2355
 
 The linked / unlinked words after an extrude, a Link or an Unlink (`dec_sketch_body_link`) now stand in the full width bottom bar (a `status` notice with its Link / Unlink button, made in `frame.ts`), not in the small tag under the History icon, which is again only for a sketch put away ("Sketch hidden after …", Show). A refusal or another message still comes before it. Typecheck clean; no test names it. Not seen in a page.
+
+## Handoff 2356
+
+`in_2874`-`in_2876`: a finger or a pen seen while another way is chosen now gives a small "Switch to ...?" notice under the bar's way-of-working button (`learn.ts` `noticed`/`offer`, `ui/notices.ts` `side: "env"`, `interaction/notice.ts`) instead of re-opening the card; trackpad and mouse unchanged. Recorded in `dec_learn_guide`. The detection itself was already there (I first said it was not). Not seen in a page. `npm run typecheck` fails here only on the missing `node` types (environment). No test or page check run.

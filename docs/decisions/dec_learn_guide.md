@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847, in_2871, in_2872
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847, in_2871, in_2872, in_2874, in_2875, in_2876
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -78,3 +78,6 @@ Asked for as "the two remaining tutorials ... for mobile and stylo ... reuse a l
 
 ### On a phone the tag is a bar at the foot, the gesture is in the world (`in_2871`, `in_2872`)
 The box with the gesture took too much of a phone's screen. On a screen up to 600 px wide (`phoneWide`, `ui/guide.ts`, measured by the page, not by the way-of-working setting, which is not the test: a mouse on a narrow window gets the bar too) the tag is a bar across the whole foot of the page, above the keypad and the status line: step, title, words and the x, no box, not draggable, at most a third of the screen high. The gesture is drawn over the model (the world version) whatever the bar's view choice says (`learn.ts`). A step with no world version shows its words only; no corner thumbnail (the owner chose the bar and the world demo over the thumbnail). Built by reading and the compile only: not seen in a page.
+
+### A finger or a pen seen is offered, not asked (`in_2874`, `in_2875`, `in_2876`)
+The guide already found out how the person works by `pointerType` and the wheel (`noticed` in `learn.ts`) and, on a different one, put the whole question card up again once per kind. For a **finger and a pen** this is now a small notice instead: the app's own `done` notice (`ui/notices.ts`, `side: "env"`) under the bar's way-of-working button, an arrow up at it, "Switch to touch screen?" and a **Switch** button, held while the pointer is on it, gone after the usual time (`hiddenStayMs`). It comes after three real presses of that kind, once the hands are still, only while the tutorial is on and a way of working is already chosen; the kind counts as offered when the notice is shown (kept in `cad.learn.asked`), and a way picked by hand is never offered. The flow is not changed unless Switch is pressed. A trackpad and a mouse are left as they were (the card, as before): their signals are weak (a trackpad's press is a mouse's to the browser). Built by reading and the compile only; not seen in a page.

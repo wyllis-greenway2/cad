@@ -123,12 +123,29 @@ export function createLearn(p: LearnParts) {
   function noticed(): void {
     if (seen === "mouse" && progress.env === "trackpad" && !notched) return; // (a trackpad's press is a mouse's to the browser: the first drag the Trackpad lesson asks for put the question up again, over the view, `in_2689`, `laptop-tutorial-trackpad-chooser-reopens-on-first-drag`)
     if (seen === null || progress.env === null || seen === progress.env || asked.has(seen) || !progress.on) return;
+    if (seen === "touch" || seen === "pen") { // (a finger or a pen: a small notice at the bar's button, once the hands are still, `in_2875`; it counts as asked when it is shown, not before)
+      if (presses[seen] >= OFFER_PRESSES) offer = seen;
+      return;
+    }
     asked.add(seen);
     p.storage.set(askedKey, JSON.stringify([...asked]));
     asking = true;
   }
+  const OFFER_PRESSES = 3, // (a few real presses of the new kind, not one stray touch or a hover)
+    presses: Record<string, number> = { touch: 0, pen: 0 };
+  let offer: Env | null = null,
+    offerSince: number | null = null,
+    offerHeld = 0,
+    offerShown = false,
+    offerFlip = false;
+  const offerOff = (): void => {
+    if (offerShown) offerFlip = true;
+    offer = null;
+    offerSince = null;
+    offerShown = false;
+  }
   let seen: Env | null = matchMedia?.("(pointer: coarse)").matches ? "touch" : null;
-  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; noticed(); }, { capture: true, passive: true });
+  addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") presses[e.pointerType]!++; if (e.pointerType === "touch" || e.pointerType === "pen") seen = e.pointerType === "pen" ? "pen" : "touch"; else if (e.pointerType === "mouse" && seen === null) seen = "mouse"; noticed(); }, { capture: true, passive: true });
   addEventListener("wheel", (e) => {
     const we = e as WheelEvent & { wheelDeltaY?: number },
       fine = e.deltaMode === 0 && (e.deltaX !== 0 || (we.wheelDeltaY !== undefined ? we.wheelDeltaY % 120 !== 0 : !Number.isInteger(e.deltaY))); // (a wheel's notch is a whole step of 120; a trackpad's scroll is fine and often sideways too)
@@ -297,6 +314,9 @@ export function createLearn(p: LearnParts) {
   function chooseEnv(env: Env): void {
     const built = ENVS.find((e) => e.id === env)?.built ?? false;
     asking = false;
+    asked.add(env); // (a way of working picked by hand is never offered)
+    p.storage.set(askedKey, JSON.stringify([...asked]));
+    offerOff();
     progress = { ...progress, env, paused: !built };
     if (built && entering && progress.on) play(true); // (a first visit, its way of working just said: the lessons begin, in the practice project if a model is already open)
     entering = false;
@@ -506,10 +526,10 @@ export function createLearn(p: LearnParts) {
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
     suspend: (on: boolean): void => { suspended = on; },
     /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
-    notice: (): Notice | null => stickerShown ? { kind: "done", side: "menu", text: "Tutorial closed", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
-    live: (): boolean => { const f = stickerFlip; stickerFlip = false; return stickerShown || f; },
+    notice: (): Notice | null => offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: "Tutorial closed", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
+    live: (): boolean => { const f = stickerFlip || offerFlip; stickerFlip = offerFlip = false; return stickerShown || offerShown || f; },
     restart: (): void => restartLearning(),
-    hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; },
+    hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; if (offerSince !== null) offerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
     running: (): boolean => progress.on,
     /** the ⋯ list's Learn mode: running, it is turned off; off or paused, it is turned on again, with the bar across the top */
@@ -556,6 +576,7 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
+        offerOff();
         current = null;
         prev = null;
         return;
@@ -580,6 +601,7 @@ export function createLearn(p: LearnParts) {
         draw.pulse([], 0);
         draw.world(null);
         draw.ask(false, guess(), progress.env);
+        offerOff();
         if (closed) stickerOn(now);
         else stickerOff();
         current = null;
@@ -590,6 +612,19 @@ export function createLearn(p: LearnParts) {
       const lessons = list(),
         total = lessons.length;
       draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
+      // the small notice "Switch to touch?" under the bar's button (`in_2875`): shown once the hands are still, for as long as the app's other notices stay, then gone; each kind is offered once
+      if (offer && (progress.env === null || progress.env === offer || asked.has(offer) && offerSince === null)) offerOff();
+      else if (offer && offerSince === null && !asking && now - lastActivity >= L.quietMs && !down) {
+        offerSince = now;
+        offerHeld = now;
+        asked.add(offer);
+        p.storage.set(askedKey, JSON.stringify([...asked]));
+      }
+      if (offerSince !== null) {
+        const show = !asking && now - offerHeld < settings.sketch.hiddenStayMs;
+        if (show !== offerShown) { offerShown = show; offerFlip = true; }
+        if (!show && !asking) offerOff();
+      }
       // not asked yet how the person works: ask once, after a moment, unless they put it off
       const ask = asking || (progress.env === null && !progress.paused && now > 1500); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
       draw.ask(ask, guess(), progress.env, progress.env === null && !p.presetAsked()); // (a first visit: which CAD program the person knows is asked first, on the same card, `dec_first_setup_presets`, `in_2693`)
