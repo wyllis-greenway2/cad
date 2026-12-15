@@ -11,12 +11,6 @@ const ring = (c: Vec3, r: number, n: Vec3): Vec3[] => {
   const u = normalize(cross(nn, a)), v = cross(nn, u);
   return Array.from({ length: 49 }, (_, i) => { const t = (i / 48) * 2 * Math.PI; return add(c, add(scale(u, r * Math.cos(t)), scale(v, r * Math.sin(t)))) as Vec3; });
 };
-const boxLines = (lo: Vec3, hi: Vec3): Vec3[][] => {
-  const p = (x: number, y: number, z: number): Vec3 => [x ? hi[0] : lo[0], y ? hi[1] : lo[1], z ? hi[2] : lo[2]];
-  const out: Vec3[][] = [];
-  for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) { out.push([p(0, a, b), p(1, a, b)], [p(a, 0, b), p(a, 1, b)], [p(a, b, 0), p(a, b, 1)]); }
-  return out;
-};
 
 /** The polylines that stand for the parts `before` has and `after` has not: lines and arcs as straight ends, circles, the outline of a plane, the box of a body, a corner as a small cross. */
 export function goneLines(before: Scene, after: Scene): Vec3[][] {
@@ -32,7 +26,7 @@ export function goneLines(before: Scene, after: Scene): Vec3[][] {
       if (carried(p.ref, before, after)) continue;
       const e = p.extent ?? 20, [u, v] = [scale(p.u, e), scale(p.v, e)];
       out.push([p.at, add(p.at, u), add(add(p.at, u), v), add(p.at, v), p.at] as Vec3[]);
-    } else if (p.kind === "body" && p.bbox) out.push(...boxLines(p.bbox.min, p.bbox.max));
+    }
     else if (p.kind === "corner" && p.origin === "drawn" && !p.derived && !Object.values(before.parts).some((q) => q.kind === "line" && (q.a === p.ref || q.b === p.ref))) {
       const d = 0.8; out.push([sub(p.at, [d, 0, 0]) as Vec3, add(p.at, [d, 0, 0]) as Vec3], [sub(p.at, [0, d, 0]) as Vec3, add(p.at, [0, d, 0]) as Vec3]);
     }
@@ -44,6 +38,13 @@ export function goneLines(before: Scene, after: Scene): Vec3[][] {
 function carried(ref: string, a: Scene, b: Scene): boolean {
   return (Object.values(a.parts) as Part[]).some((q) => q.origin === "drawn" && (q as { plane?: string }).plane === ref && !!b.parts[q.ref] && (b.parts[q.ref] as { plane?: string }).plane !== ref);
 }
+/** The bodies `before` has and `after` has not, by their ids (a lone body is named apart from one of several, so the refs of the same body differ: it is not gone): drawn as themselves, red and fading, not as a box (`in_2855`). */
+export function goneBodies(before: Scene, after: Scene): string[] {
+  const idOf = (p: Part): string => (p as { id?: string }).id ?? p.ref;
+  const ids = new Set((Object.values(after.parts) as Part[]).filter((q) => q.kind === "body").map(idOf));
+  return (Object.values(before.parts) as Part[]).filter((p) => p.kind === "body" && !ids.has(idOf(p))).map((p) => p.ref);
+}
+
 const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? "" : "s"}`;
 /** What changed, in words: the steps that were taken away or put back by their names, else the drawn things. */
 export function changeWords(before: Scene, after: Scene, label: (st: Step) => string, undoing: boolean): string {

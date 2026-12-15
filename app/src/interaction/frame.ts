@@ -1610,6 +1610,11 @@ function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris:
 }
 
 /** The triangles of each body of several among `refs` (a body of one has no need: the whole mesh is its own), as ranges of the mesh's index list, from the faces the kernel says are the body's (`in_867`). */
+/** Where in the mesh each removed body was, for the undo ghost: its ranges of the index list, or null for the whole mesh (a body of one is all of it) (`in_2855`). */
+export function goneBodyTris(sc: Scene, outcome: CompileOutcome, refs: readonly Ref[]): ([number, number][] | null)[] {
+  const per = bodyTrisOf(sc, outcome, refs);
+  return refs.map((r) => (per ? per[r] ?? [] : null));
+}
 function bodyTrisOf(sc: Scene, outcome: CompileOutcome, refs: readonly (Ref | undefined)[]): Record<string, [number, number][]> | undefined {
   const k = outcome.kernel;
   if (!k?.bodies || k.bodies.length < 2) return undefined;

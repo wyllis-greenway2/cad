@@ -75,7 +75,7 @@ import { createProjects, type SaveStatus } from "./platform/projects.ts";
 import { ghostsFromProject } from "./compiler/projectghosts.ts";
 import type { StandIn } from "./interaction/standin.ts";
 import { createState, reduce, advance, stopView, afterTakenBack, typingFormula, typingNumber, formulaOf, arrowsTurnView } from "./interaction/controller.ts";
-import { frameOf } from "./interaction/frame.ts";
+import { frameOf, goneBodyTris } from "./interaction/frame.ts";
 import { requestOverlap } from "./interaction/overlap.ts";
 import { clearanceBetween } from "./interaction/clearance.ts";
 import { appRows, rowIcon, fabricateRows, openRows, settingsRows, isScrollMode } from "./interaction/appmenu.ts";
@@ -152,7 +152,7 @@ import { createTouchCursor } from "./ui/touchcursor.ts";
 import { createCutParts } from "./ui/cutparts.ts";
 import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
-import { goneLines, changeWords } from "./interaction/undoghost.ts";
+import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 import { C, LAYER, RADIUS, fontOf, lineOf } from "./shared/style.ts";
 
@@ -1891,7 +1891,7 @@ function dispatch(i: Intent, again = false) {
   }
   if (hardware && i.type === "typed" && /^[0-9.,+*/()\-]$/.test(i.key)) return; // (the fastener panel is open: a number typed outside its boxes is not for the face selected, `in_2582`)
   const undoFrom = i.type === "undo" || i.type === "redo" ? scene(state.session) : null; // (what an undo or a redo changed is shown and said, `in_2670`)
-  const before = state;
+  const before = state, outBefore = state.session.outcome;
   const tried = sections.attempt(() => reduce(state, i, env()));
   if (!tried.ok) { // a wheel whose sections are not worked out yet: they are worked out in a thread of their own and the same thing is done again (`in_899`)
     const wheel = spinner.begin("Working out the wheel", { cancel: () => dispatch({ type: "cancelWork" }) }); // (the wait sign with its Cancel, `in_2817`)
@@ -1910,7 +1910,7 @@ function dispatch(i: Intent, again = false) {
       const undoing = i.type === "undo";
       const said = `${undoing ? "Undid" : "Redid"}: ${changeWords(undoFrom, after, stepLabelOf, undoing)}`;
       state = { ...state, session: { ...state.session, message: said } };
-      view.setUndoGhost(undoing ? goneLines(undoFrom, after) : null, performance.now());
+      view.setUndoGhost(undoing ? goneLines(undoFrom, after) : null, performance.now(), undoing ? goneBodyTris(undoFrom, outBefore, goneBodies(undoFrom, after) as Ref[]) : null);
     }
   }
   recognizer.setDrawing(!!state.tool, state.cam.straight); // (with a sketch tool in hand a click that wanders is still a click: up to the drag that would leave a straight view, `in_463`)
