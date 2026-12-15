@@ -166,8 +166,9 @@ test("[in_2803] a face in the plane where a cut ends is not said to be made by t
     assert.deepEqual(stepOfPart(sc, f.ref), { step: own, by: "body" }, `${f.stable}: it is on the body its own step made (as the base face of any extrusion is told, choice 6)`);
   }
   // the bottom line of the page, with the list closed: the second body's bottom is not offered the hole
+  // in_2772: the bottom line no longer offers "the step that made this face" at all, so there is no such line, and none that names the hole
   const note = frameOf(select(createState(s), [bottoms.find((f) => f.stable === `x_${other}:start`)!.ref]), size).notices.find((n) => n.kind === "status");
-  assert.ok(note && /^This face is on a body made by the step /.test(note.text) && !/was made by the step/.test(note.text), note?.text ?? "no line");
+  assert.ok(!note || (!/was made by the step/.test(note.text) && !note.text.includes(hole)), note?.text ?? "");
   const open: AppState = { ...createState(s), panel: "history" };
   assert.deepEqual(frameOf(select(open, [bottoms.find((f) => f.stable === `x_${other}:start`)!.ref]), size).panel!.rows.filter((r) => r.made).map((r) => r.id), [other], "and with History open the row marked is the step that made that body");
   // no face of the model says the hole is its step by lying in a plane: the hole went through, it has no end

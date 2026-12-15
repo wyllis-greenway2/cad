@@ -8882,3 +8882,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2334
 
 `in_2843`: `claude/exciting-ptolemy-work` merged in. Renumbered this branch's `in_2748`-`in_2766` to `in_2825`-`in_2843` and handoffs `2267`-`2283` to `2317`-`2333` first (both branches had used them). Three conflicts joined by hand (`cutChecked` keeps both mends, `frame.ts` message, `nothingLeft`). The checks that fail after the merge fail the same way on that branch alone (listed in the roadmap). No whole `npm test` run.
+
+## Handoff 2335
+
+`in_2844`: the eight tests pinned after the merge (`assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1) were stale by decisions of the merged branch and are brought up to date; no `src` change. See the roadmap for each decision and the three questions for the owner. No whole `npm test` run.

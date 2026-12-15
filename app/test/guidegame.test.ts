@@ -77,13 +77,16 @@ test("[in_2707] a flight is read from the hands: turning counts after more than 
 
 test("[in_2707] [in_2705] turning and flying are counted only while their own step is on show: the mouse moved in the second after Space goes down does not pass Look around", () => {
   // Space is down, and the tag of "Look around" has not come yet: the hand on the mouse turns the view a long way, and the keys fly
-  let f = flightSet(GROUNDED, true);
+  // (`in_2766`: the first step waits for Space held for a moment, which the page says by `held`; so the flight is held here, the second Space goes down being read as a hold)
+  const held = { ...flightSet(GROUNDED, true), held: true };
+  let f = held;
   f = flightDid(f, { type: "swivel", dx: MIN.turnPx * 20, dy: 0 }, MIN, NONE);
   f = flightDid(f, { type: "turn", right: MIN.turnPx * 20 * MIN.radPerPx, up: 0, eye: true }, MIN, NONE);
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, NONE);
-  assert.deepEqual(f, flightSet(GROUNDED, true), "nothing is counted, and no travel is kept for later");
+  assert.deepEqual(f, held, "nothing is counted, and no travel is kept for later");
+  // (`in_2766`: the first step is done when Space has been held for a moment, so the facts carry `held` too; here the flight is held, which is what makes Look around the step that comes)
   const game = sequencesFor("mouse").find((q) => q.id === "game")!;
-  assert.equal(enter(game, facts({ on: f.on, looked: f.looked, flew: f.flew }), ctx)?.id, "gameLook", "so Look around is the step that comes");
+  assert.equal(enter(game, facts({ on: f.on, held: f.held, looked: f.looked, flew: f.flew }), ctx)?.id, "gameLook", "so Look around is the step that comes");
   // Look around is on show: flying is not counted yet, turning is, from nothing
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, LOOK);
   assert.equal(f.flew, false);
@@ -94,7 +97,7 @@ test("[in_2707] [in_2705] turning and flying are counted only while their own st
   // its "Got it", and the wait for the next tag: nothing is counted
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, NONE);
   assert.equal(f.flew, false);
-  assert.equal(enter(game, facts({ on: f.on, looked: f.looked, flew: f.flew }), ctx)?.id, "gameFly");
+  assert.equal(enter(game, facts({ on: f.on, held: f.held, looked: f.looked, flew: f.flew }), ctx)?.id, "gameFly");
   // Fly with the keys is on show: flying is counted from nothing
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec / 2 }, MIN, FLY);
   assert.equal(f.flew, false);
@@ -166,6 +169,7 @@ test("[in_2707] Space pressed and let go with nothing flown does not pass the se
 });
 
 test("[in_2707] the step on show is the one the page calls for: hold Space, look around, fly, let go", () => {
+  // (`in_2766`: the first step is done when Space has been held for a moment, so the facts carry `held` too; here the flight is held, which is what makes Look around the step that comes)
   const game = sequencesFor("mouse").find((q) => q.id === "game")!;
   const at = (g: Partial<Facts["game"]>) => enter(game, facts(g), ctx)?.id ?? null;
   assert.equal(at({}), "gameOn");
