@@ -11633,3 +11633,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > That's all
 
 (answers "Anything else to take, or run the rest of the checks (layers, unused)?": the owner ends the session; `layers`, `manufacturing` and `unused` are not run.)
+
+## in_2869 — 2026-12-15 — directive
+
+> no lets not run the full suite, why dont we just fix the stuff we already know we need to fix?
+
+(answers "Should I run the full unit suite plus layers, manufacturing and unused now?": the owner declines the full suite and asks to fix what is already known to need fixing: the order dependence in `graph.ts` (`atJoint`, `ontoRim`), the edge-visibility slack in `picking.ts`, History showing "Move 90 mm X" with the sign dropped, the undo message naming the new number, and the K98 row with no test.)
