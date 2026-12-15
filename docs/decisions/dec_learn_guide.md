@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2845, in_2846
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847, in_2871, in_2872
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -35,7 +35,7 @@ alternative_to:
 
 ## Not built yet
 
-- Guides for a **touch screen and a pen** (the question is asked; they say their tips are coming and pause the guide). The trackpad has its own set (`TRACKPAD` in `lessons.ts`). The gesture is drawn in the world (`ui/guideworld.ts`) by default and in a box on the tag as the other way (the bar's ◎ / ▣).
+- (Touch and pen guides were here: built, see "Touch and pen" below.) The trackpad has its own set (`TRACKPAD` in `lessons.ts`). The gesture is drawn in the world (`ui/guideworld.ts`) by default and in a box on the tag as the other way (the bar's ◎ / ▣).
 - The pulse over the side and the rim reads the body as **one round column** (`learn.ts` `column`); another body gets a tag with no pulse.
 - **Not seen in a page yet** (`in_2579` asked; no page check has been asked for).
 - **A section on game mode** (`in_2707`), early, after the lessons on moving the view: asked for by the owner and recorded in `dec_game_mode_lesson`. **Built 2026-12-13** (four steps after Zoom, for a mouse and a trackpad; by reading and the compile only): what it says, how it is passed and the AI's choices in it are in that entry. With it, game mode is a thing the page tells the guide (as the ring is: `LearnParts.game`), the facts have `game`, and a key held down is one press to the guide, not the hands busy.
@@ -68,5 +68,13 @@ A target is a screen target (a selector) or a model target (worked out from the 
 
 These two answers are the owner's, as are the card going on and the section on game mode; the rest of the guide is still not reviewed and the entry stays provisional.
 
-### On a phone the tag is a bar at the foot, the gesture is in the world (`in_2845`, `in_2846`)
-The box with the gesture took too much of a phone's screen. On a screen up to 600 px wide (`phoneWide`, `ui/guide.ts`, measured by the page, not by the way-of-working setting, which has no touch guide yet) the tag is a bar across the whole foot of the page, above the keypad and the status line: step, title, words and the x, no box, not draggable, at most a third of the screen high. The gesture is drawn over the model (the world version) whatever the bar's view choice says (`learn.ts`). A step with no world version shows its words only; no corner thumbnail (the owner chose the bar and the world demo over the thumbnail). Built by reading and the compile only: not seen in a page.
+## Touch and pen (`in_2847`; the AI's wording, not seen in a page)
+Asked for as "the two remaining tutorials ... for mobile and stylo ... reuse a lot of the tutorial code". Built the way the trackpad's set was: `TOUCH` and `PEN` in `lessons.ts` are the mouse lessons again (`forHand`), so the order, the sequences, the `when`, the `done`, the targets and the practice-part set-up are the same (the app's intents are the same whatever made them); only the words and the picture of the hand differ. The words of a finger start from the app's own rewrite (`touchWords` in `shared/words.ts`: tap for click, the check for Enter), then `TOUCH` says what the hands do differently; a pen keeps the mouse words, as the rest of the app does (`shared/words.ts`), and `PEN` changes the gestures. What each hand really does was read from `input/touch.ts` and `input/mouse.ts`:
+- **Finger:** one finger drags to turn the view; two fingers slide to pan and pinch to zoom; a press and hold is the ring; a sketch tool's first tap sets the point and the next point has a drag handle (`doTapAim`); an arrow is pulled by its handle; a tap on an empty spot applies an open operation, a tool in hand is put away with the cross of the bar; the phone's Shift key beside Undo picks two circles; Undo and Redo are the buttons (the lesson points at them).
+- **Pen:** the tip turns the view like the left button; the side button is the right click (the ring, putting a tool away, applying); no wheel and no middle button, so two fingers (a screen that takes touch) or Space + the tip pan and two fingers pinch.
+- **No game mode section for either** (it needs the keyboard and a held mouse); the section is left out of both lists, and the first step of the mouse's still says it needs a keyboard.
+- **The picture:** `ui/guideworld.ts` draws a fingertip (a second for a pan, two for a pinch, a ring that fills for a press and hold) or a pen (its side button lit for the right click) where the mouse and trackpad lessons draw an arrow; the little stage shows the same as the trackpad's (the track and the picture, no mouse).
+- **Open (AI's guesses, to check in a page):** the cross of the bar to put a tool away, the handle of an arrow for a pull, the pen's side button as a button 2 on the owner's device, and whether a pen with a hover wants a lesson of its own.
+
+### On a phone the tag is a bar at the foot, the gesture is in the world (`in_2871`, `in_2872`)
+The box with the gesture took too much of a phone's screen. On a screen up to 600 px wide (`phoneWide`, `ui/guide.ts`, measured by the page, not by the way-of-working setting, which is not the test: a mouse on a narrow window gets the bar too) the tag is a bar across the whole foot of the page, above the keypad and the status line: step, title, words and the x, no box, not draggable, at most a third of the screen high. The gesture is drawn over the model (the world version) whatever the bar's view choice says (`learn.ts`). A step with no world version shows its words only; no corner thumbnail (the owner chose the bar and the world demo over the thumbnail). Built by reading and the compile only: not seen in a page.

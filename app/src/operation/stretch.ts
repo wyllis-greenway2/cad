@@ -108,7 +108,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
     if (c === null && !uniform) return err("an extrusion from a tilted plane cannot be stretched along one axis");
     const k = f[c ?? 0]!;
     const depths = figureDepths(st);
-    steps.push({ ...st, params: { ...st.params, depth: r6(depths[0]! * k), ...(st.params.alsoDepth !== undefined ? { alsoDepth: depths.slice(1).map((d) => r6(d * k)).join("|") } : {}) } });
+    steps.push({ ...st, params: { ...st.params, ...(Number(st.params.linked) === 0 && st.params.frozen ? { frozen: "" } : {}) /* (the figures an unlinked step kept are the size they were: it is made of the stretched sketch until they are taken again, `dec_sketch_body_link`) */, depth: r6(depths[0]! * k), ...(st.params.alsoDepth !== undefined ? { alsoDepth: depths.slice(1).map((d) => r6(d * k)).join("|") } : {}) } });
   }
   // the numbers constraints keep follow the stretched drawing (a length, a diameter, a distance between two points); other numbers would not stay true
   const at = (ref: Ref): Vec3 | null => { const q = parts[ref]; return q?.kind === "corner" ? q.at : null; };

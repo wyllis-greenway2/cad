@@ -140,7 +140,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     if (selMat.depthTest === thr) { selMat.depthTest = !thr; selMat.side = thr ? S.FrontSide : S.DoubleSide; selMat.needsUpdate = true; } // (the lit face's outline is hidden by what is in front of it, as any line is: only the face itself shows through, `in_2565`)
     const b = body();
     const boolean = t.mode === "boolean";
-    xray.visible = !seen && !thr; xrayLines.visible = !seen && !thr; // (blue only when none of the moving surface is seen)
+    const xr = !seen && !thr && t.kind === "cut"; xray.visible = xr; xrayLines.visible = xr; // (the blue through what hides the moving face is for a cut, which goes into a body; a pull or an extrude tinted the body it overlapped, `in_2855`) // (blue only when none of the moving surface is seen)
     lines.visible = boolean;
     if (boolean && t.kind === "add") {
       solid.visible = true;

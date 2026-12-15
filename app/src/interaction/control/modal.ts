@@ -14,6 +14,7 @@ import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
 import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
+import { linkCommand, LINK_WORDS } from "../linkstate.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
@@ -30,13 +31,13 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScr
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, sectionsOf, setSections, setStop } from "../operations.ts";
+import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
 import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
-import { lookup, nextId, figuresOf, isSuppressed } from "../../operation/scene.ts";
+import { lookup, nextId, figuresOf, isSuppressed, isLinked } from "../../operation/scene.ts";
 import { evaluate, evaluateAll } from "../../operation/parameters.ts";
 import type { Relation, Scene } from "../../operation/scene.ts";
 import { hintRelations, isPlace } from "../hints.ts";
@@ -974,6 +975,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     return doRunAction({ ...s, session: { ...made, click: { ...made.click, selection: [plane] } }, menu: { ...s.menu, curve: null, plane } }, id, now);
   }
   if (id === "op:lock" && s.op) { // the lock by an operation's number (`in_2066`): its step keeps the number, or lets it go
+    const wall = wallLockCommand(sceneOf(s.session), s.op); // (a wall pulled through its sketch: the lock is the circle's diameter, `dec_sketch_body_link`)
+    if (wall) return withSession(s, run(s.session, wall));
     const sc = sceneOf(s.session), step = lockStepOf(sc, s.op);
     if (!step) return { ...s, session: { ...s.session, message: "make the step first, then its number can be locked" } };
     return withSession(s, run(s.session, { type: "setStepParams", id: step, params: { locked: isLocked(sc, s.op) ? 0 : 1 } }));
@@ -1480,7 +1483,7 @@ function doSketchPick(s: AppState, id: string): AppState {
   // (a sketch that is hidden is shown while its row is chosen; its eye is not changed: only the eye keeps it shown, `in_2007`)
   return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
 }
-export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress", now = 0, add = false): AppState {
+export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link", now = 0, add = false): AppState {
   if (act === "pick") return doSketchPick(s, id);
   if (act === "select" && add) { // (Shift or Ctrl on a body's row of the Bodies list: the body is added to the bodies selected, or taken out, as Shift + click does in the view, `in_2689`, `multi-bodies-list-no-multi-select`)
     const sc = sceneOf(s.session);
@@ -1511,6 +1514,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. The suppress icon on its row unsuppresses it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
     return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: partsOfStep(sc, id) }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
   }
+  if (act === "link") return doLinkStep(s, id);
   if (act === "suppress") return doSuppress(s, id); // (the suppress icon of a step's row, `dec_feature_history_rows`, `in_2704`)
   if (act === "hide") return doBodyEye(s, id as Ref); // (the eye of a row of the Bodies list, `dec_hidden_bodies`)
   if (act === "remove" && sceneOf(s.session).parts[id]?.kind === "body") return doDeleteBody(s, id as Ref); // (the cross of a row of the Bodies list: the body is deleted)
@@ -1518,6 +1522,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "edit") return doRepeatEditStep(s, id); // (a step that is a repeat of the body: its numbers are set again, `in_257`)
   if (act === "sketch" && id.startsWith("sk:")) { // (the eye of a sketch's row, `in_2079`: every sketch has one, whether or not a step took it; it is the person's, kept with the model; a sketch shown through its step is kept shown, then this one is turned)
     const sc = sceneOf(s.session), k = id.slice(3), via = s.showSketch ? sc.steps.find((x) => x.id === s.showSketch) : undefined;
+    if (s.sketchOn && k === (s.sketchOn.edit?.id ?? s.session.sketchNow?.id)) return { ...s, session: { ...s.session, message: "That sketch is open, so it stays shown. Exit sketch closes it; then its eye can hide it" } }; // (a hidden sketch that is open left the person in a sketch with nothing to draw on, `in_2849`, `in_2850`)
     const rev = via ? sketchesOfStep(sc, via) : [];
     const on = rev.includes(k) || sketchShown(sc, k);
     const set: Record<string, boolean> = { ...Object.fromEntries(rev.map((r) => [r, true])), [k]: !on };
@@ -1546,6 +1551,20 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
  * answer is at hand, and when it comes where it answers later (the page; `suppressTold`, `refresh`). A mate, a constraint or a sketch the change left hanging is said after it and flashes. Not while an operation, a
  * tool or a repeat is open: the model they work on would change under them.
  */
+/** The link icon of a sketch's row, or the button of the bar's note: an extrusion is linked to its sketch or not, one step of the history, and the bar says which it is now (`dec_sketch_body_link`, `in_2862`). */
+function doLinkStep(s: AppState, id: string): AppState {
+  const sc = sceneOf(s.session);
+  const st = sc.steps.find((x) => x.id === id);
+  if (!st) return s;
+  if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then link or unlink the body" } };
+  const was = isLinked(st);
+  const made = linkCommand(sc, id, !was);
+  if ("why" in made) return { ...s, session: { ...s.session, message: made.why } };
+  const next = run(s.session, made.cmd);
+  const now = sceneOf(next).steps.find((x) => x.id === id);
+  if (!now || isLinked(now) === was) return withSession(s, next); // (refused: what `run` said is said)
+  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : LINK_WORDS.linked, to: was ? "link" : "unlink" } }, next);
+}
 export function doSuppress(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   const st = sc.steps.find((x) => x.id === id);

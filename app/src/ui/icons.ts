@@ -171,6 +171,9 @@ Object.assign(ICONS, {
   open: svg('<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>'),
   settings: svg('<path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/><circle cx="10.5" cy="4.5" r="1.4" fill="currentColor"/><circle cx="5.5" cy="8" r="1.4" fill="currentColor"/><circle cx="9" cy="11.5" r="1.4" fill="currentColor"/>'),
   help: svg('<circle cx="8" cy="8" r="6"/><path d="M6.2 6.4a1.9 1.9 0 1 1 2.8 1.6c-.7.4-1 .8-1 1.5"/><circle cx="8" cy="11.7" r=".7" fill="currentColor"/>'),
+  // support and the tutorial (`in_2851`): a speech bubble for the help window and the messages of the people who answer; a graduation cap for the tutorial
+  chat: svg('<path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3.2 2.6V11.5H2.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M5 6.6h6M5 8.8h3.6"/>'),
+  gradcap: svg('<path d="M8 3L1.5 6.2 8 9.4l6.5-3.2z"/><path d="M4 7.6v3c0 1 1.8 2 4 2s4-1 4-2v-3"/><path d="M14.5 6.2v4"/>'),
   warn: svg('<path d="M8 2.5v7.2"/><circle cx="8" cy="12.7" r="1.1" fill="currentColor"/>'),
   paint: svg('<rect x="2.5" y="2.2" width="9.5" height="3.8" rx="1"/><path d="M12 4.1h1.7v3.5H8.6v2"/><rect x="7.2" y="9.6" width="2.8" height="4.4" rx=".8"/>'),
   forward: svg('<path d="M3 8h9.5M8.5 3.8L12.7 8l-4.2 4.2"/>'),

@@ -96,6 +96,16 @@ export function figureParams(figs: Figure[]): Record<string, string> {
 }
 /** A step made from drawn figures (an extrude, a revolve): its figures are used up by it. */
 export const usesFigures = (st: Step): boolean => st.type === "extrude" || st.type === "revolve" || st.type === "loft" || st.type === "sweep";
+/** An extrusion is linked to its sketch (the body is made from the sketch as it is now) unless it says `linked: 0`; a step of a file made before has no mark and is linked (`dec_sketch_body_link`, `in_2862`). */
+export const isLinked = (st: Step): boolean => st.type !== "extrude" || Number(st.params.linked ?? 1) !== 0;
+/** The sketch figures an unlinked extrusion was made from, as they were when it was unlinked (the kernel's sketch operations and the figures made of them, as JSON), or null (linked, nothing kept, or not readable). */
+export function frozenOf(st: Step): { ops: unknown[]; made: { profile: string; holes: string[] }[] } | null {
+  if (isLinked(st) || typeof st.params.frozen !== "string" || !st.params.frozen) return null;
+  try {
+    const f = JSON.parse(st.params.frozen) as { ops?: unknown; made?: unknown };
+    return Array.isArray(f.ops) && Array.isArray(f.made) && f.made.length ? (f as { ops: unknown[]; made: { profile: string; holes: string[] }[] }) : null;
+  } catch { return null; }
+}
 /** Every ref an extrude step stands on: its figures' sides and circles, holes and siblings too. */
 export const figureRefs = (st: Step): Ref[] => figuresOf(st).flatMap((f) => [...f.outer, ...f.holes.flat()]);
 export interface Scene {

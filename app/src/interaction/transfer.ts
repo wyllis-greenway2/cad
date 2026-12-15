@@ -31,6 +31,8 @@ export interface Field {
   readonly?: boolean;
   /** a text of several lines (a message): a box that grows */
   multiline?: boolean;
+  /** what is wrong with the answer, shown in red under the field (`in_2851`) */
+  error?: string;
 }
 export interface Dialog { title: string; ok: string; fields: Field[] }
 

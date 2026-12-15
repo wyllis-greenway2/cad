@@ -22,6 +22,7 @@ test("a push or pull step on a round wall stays on that wall when the wall grows
   const ring = parts(s).find((p) => p.kind === "face" && p.holes?.length)!;
   const st = startOp(scene(s), [ring.ref], "extrude") as { ok: true; op: Parameters<typeof typeOp>[0] };
   s = run(s, opCommand(scene(s), { ...st.op, value: 10 })!);
+  s = run(s, { type: "setStepParams", id: scene(s).steps[0]!.id, params: { linked: 1, frozen: "" } }); // (the body follows its circles: a linked step, `dec_sketch_body_link`)
   const wall = parts(s).find((p) => p.kind === "plane" && p.origin === "body" && p.curved?.convex)!;
   const r = startOp(scene(s), [wall.ref], "pushpull") as { ok: true; op: Parameters<typeof typeOp>[0] };
   s = run(s, opCommand(scene(s), { ...r.op, noEdit: true, value: 2 })!); // (a step on the wall itself, not on its circle)

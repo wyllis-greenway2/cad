@@ -5,7 +5,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
-import { lookup, figuresOf, figureDepths, isSuppressed } from "../operation/scene.ts";
+import { lookup, figuresOf, figureDepths, isSuppressed, frozenOf } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
 import { sketchSide } from "../operation/exactside.ts";
@@ -176,7 +176,8 @@ function placedSketch(sk: KernelOp, id: string, pl: Place): KernelOp {
 }
 /** Why a step that works on one named body cannot be made while the step that made that body is suppressed (`dec_feature_history_rows`, `in_2704`). */
 export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
-export function buildGraph(scene: Scene): GraphResult {
+/** `capture`: for each extrusion made from the live sketch, the sketch operations and figures it was made of, as JSON, so they can be kept when it is unlinked (`dec_sketch_body_link`). */
+export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphResult {
   const get = lookup(scene);
   const getScene = get;
   // an edge of the body that a shape is made of, found again from its name when the body has no such edge now (`in_2079`): the name holds the two ends and the middle, so a step made of the body's edges, from before shapes were copied into the sketch, is made as it was drawn
@@ -199,6 +200,7 @@ export function buildGraph(scene: Scene): GraphResult {
   const ops: KernelOp[] = [];
   const errors: Record<string, string> = {};
   let prev: string | null = null;
+  const before = new Map<string, string | null>(); // (the step -> the step it works on: a pivot kept relative is the middle of the body before the first of the turns made together)
   // consecutive fillets (or chamfers) of one kind: the body before the first of them and all of them so far, so that a fillet that cannot be made on its own (next to ones already made) can be tried together with them
   let hollowT: number | null = null; // (the wall of the last hollow: a round or chamfer made on the body after it gets a twin inside, `dec_hollow_remakes_rounds`)
   let chain: { base: string | null; mode: string; mods: { ref: unknown; value: number }[] } | null = null;
@@ -319,7 +321,10 @@ export function buildGraph(scene: Scene): GraphResult {
         // each figure (the first, then siblings extruded together) is a sketch, and the figures drawn inside it are sketches that are cut out of it
         const made: { profile: string; holes: string[] }[] = [];
         let bad = "";
-        figuresOf(st).forEach((fig, n) => {
+        const fz = frozenOf(st); // (an unlinked extrusion is made of the figures it kept, not of the sketch as it is now)
+        const opsFrom = ops.length;
+        if (fz) { ops.push(...(fz.ops as KernelOp[])); made.push(...fz.made); }
+        else figuresOf(st).forEach((fig, n) => {
           if (bad) return;
           const sk = profile(st, fig.outer, n ? `s_${st.id}_f${n}` : `s_${st.id}`);
           if (typeof sk === "string") { bad = sk; return; }
@@ -332,6 +337,7 @@ export function buildGraph(scene: Scene): GraphResult {
           made.push({ profile: sk.id, holes });
         });
         if (bad) { errors[st.id] = bad; break; }
+        if (capture && !fz) capture.set(st.id, JSON.stringify({ ops: ops.slice(opsFrom), made }));
         if (!prev && st.params.mode === "cut") { errors[st.id] = "there is nothing to cut from (the body it cut is gone)"; break; }
         const both = Number(st.params.both ?? 0) === 1; // (`dec_cut_tools`: the tool goes the depth one way and the depth the other from the same plane, `in_1348`)
         // a cut that stays through (`dec_feature_through_cut`): the kernel is told, for each way the cut goes, that it is kept through or is to be judged; the figures of the other way are marked, so it can tell the two ways apart.
@@ -499,13 +505,13 @@ export function buildGraph(scene: Scene): GraphResult {
         };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
-          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
+          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname && p.cdx === undefined ? { name: String(p.fname) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
           early();
           break;
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
+          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname && p.cdx === undefined ? { name: String(p.fname) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
           early();
           break;
         }
@@ -619,7 +625,9 @@ export function buildGraph(scene: Scene): GraphResult {
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         const pivot = st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : undefined; // rotate about this point (default: the middle of the body)
-        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(st.params.body ? { body: String(st.params.body) } : {}) });
+        before.set(st.id, prev);
+        const relFrom = st.type !== "move" && st.params.rx !== undefined ? before.get(String(st.params.rr ?? st.id)) ?? prev : null;
+        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : {}) });
         prev = xid;
         break;
       }

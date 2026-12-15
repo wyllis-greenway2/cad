@@ -69,7 +69,7 @@ const ENV_ICON: Record<Env, string> = {
   pen: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 14l1-4 8-8 3 3-8 8z"/><path d="M9.5 3.5l3 3"/></svg>',
 };
 const f1 = (x: number) => Math.round(x * 10) / 10;
-/** a phone-wide screen (`in_2845`): the tag is a bar across the foot of the page with words only, and the gesture is drawn in the world; the page measures it, the setting of the way of working is not asked */
+/** a phone-wide screen (`in_2871`): the tag is a bar across the foot of the page with words only, and the gesture is drawn in the world; the page measures it, the setting of the way of working is not asked */
 export const PHONE_MQ = "(max-width:600px)";
 export const phoneWide = (): boolean => typeof matchMedia === "function" && matchMedia(PHONE_MQ).matches;
 

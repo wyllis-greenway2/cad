@@ -7,7 +7,8 @@ import { snapAligned, settleAligned } from "./align.ts";
 import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
-import { figureRefs } from "../operation/scene.ts";
+import { figureRefs, isLinked } from "../operation/scene.ts";
+import { LINK_WORDS } from "./linkstate.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
@@ -259,6 +260,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const had = new Set(was.steps.map((x) => x.id));
     const st = now.steps.length === was.steps.length + 1 ? now.steps.find((x) => !had.has(x.id)) : undefined;
     const k = st ? sketchesOfStep(now, st)[0] : undefined;
+    if (st?.type === "extrude" && i.type !== "redo") next = { ...next, linkNote: { step: st.id, text: isLinked(st) ? LINK_WORDS.linked : LINK_WORDS.fresh, to: isLinked(st) ? "unlink" : "link" } }; // (said after every extrusion, with the button for the other state, `in_2862`)
     if (st && k && next.showSketch !== st.id && next.session.revealSketch !== k && Object.values(was.parts).some((p) => sketchIdOf(was, p.ref) === k)) {
       const before = sceneOf(s.session);
       const others = new Set(Object.values(before.parts).filter((p) => sketchIdOf(before, p.ref) !== k).map((p) => p.ref));
@@ -267,6 +269,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
       next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, said: null, centre } };
     }
   }
+  if (next.linkNote && (i.type === "undo" || i.type === "redo" || i.type === "stepGo")) next = { ...next, linkNote: null }; // (what the note says may be what was just undone)
+  if (next.linkNote && !next.session.history.scene.steps.some((x) => x.id === next.linkNote!.step)) next = { ...next, linkNote: null }; // (the step is gone: undone or deleted)
   if (next.sketchHid) {
     const h = next.sketchHid;
     const stepsNow = next.session.history.scene.steps, at = stepsNow.findIndex((x) => x.id === h.step);
@@ -301,10 +305,10 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: `${now} later step${now === 1 ? "" : "s"} could not be made after this change (marked in the History list): Undo takes the change back, or change ${now === 1 ? "it" : "them"} to fit` } }; }
   if (next.deleteAsk && next.deleteAsk === s.deleteAsk && i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "orbit") next = { ...next, deleteAsk: null }; // (the question about a step's cross is for the next press only)
   if (next.cut && next.cut === s.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (one that was opened or changed by this very input stays: a step opened again by its pencil comes with its own selection, `in_2705`) // (a cut is about the bodies that were selected: choosing something else gives it up)
-  if (next.handleSel && (i.type === "begin" || i.type === "runAction")) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone)
+  if (next.handleSel && (i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone; the lock click on the number is part of the pull, it must not close the bubble, `in_2856`)
   if (next.tookBack && (i.type === "escape" || next.session.history.cursor > s.session.history.cursor)) next = { ...next, tookBack: null }; // (read, or something was made: the reason a step was taken back goes)
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
-  if (next.lockAxes.length && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || i.type === "runAction")) next = { ...next, lockAxes: [] };
+  if (next.lockAxes.length && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, lockAxes: [] };
   // the tape measure shows what it measured for the thing it was applied to, and goes when that is let go or another is chosen (`in_391`)
   if (next.tape && s.tape && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
   // the mover's sphere is selected only while the mover is up for the same selection (`in_416`)

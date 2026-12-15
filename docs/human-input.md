@@ -11498,11 +11498,161 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2845 — 2026-12-15 — directive
 
+> Why dont we first make sure the full testing session is even reasonable it has been millions of tests piling up as we go
+
+(answers "Run the full testing session on the merged tree now?": the owner wants to first find out whether a full testing session is reasonable in size and time, given how many tests have piled up.)
+
+## in_2846 — 2026-12-15 — directive
+
+> Run unit suite
+
+(answers "Run the full unit suite once in the background, about 30 minutes?" (options "Run unit suite" / "Trim the suite first"): authorises the whole `npm test` (unit, `app/`) once, in the background, on the merged tree.)
+
+## in_2847 — 2026-12-15 — directive
+
+> can you help me work on this app? We should be working directly on claude/exciting-ptolemy-rdfums. Can you help me make the two remaining tutorials? for mobile and stylo? Please look at how the originals where made, I dont want to reinvent anything we dont need to, I am sure you can reuse a lot of the tutorial code for a mobile and stylo tutorial
+
+(asks for the two guides still unwritten, a touch screen ("mobile") and a pen ("stylo"), made by reusing how the mouse and trackpad guides were made; work goes on the branch `claude/exciting-ptolemy-rdfums` itself.)
+
+## in_2848 — 2026-12-15 — directive
+
+> Okay lets work on the other tutorials and some bugs. The game mode part of the tutorial is not obvious, it needs to be more explicit about holding down the space bar, and recovering if you let up the space bar midway (flash space bar red and say hold). Also it seems like game mode step is entirely outside the progress bar? if you finish, then draw the progress bar back, it doesn't prompt to redo these lessons. 
+> 
+> Also there is a bug in the tutorial, when it asks be to click on the bigger circle, and I click on the bigger circle, it never recognizes and goes to the next step of setting its diameter. 
+> 
+> The exit sketch button pulses blue but that blue gets clipped off on the top and bottom.
+> 
+> When I click on a dimension bubble, it jumps in width and adds a bunch of white space to the left for no reason.
+> 
+> If I extrude a cylinder, then go to edit sketch, then cut to sketch, then adjust the size of a circle, then it renders a sliver wall even though it is supposed to be cut to sketch and it didn't make a new body and even if it had made a new body rendering just one wall is not valid.
+
+(with the screenshot of the cut view and the project file `model.cad_70.json`: a cylinder, its sketch edited with a second circle and a diameter changed from 30 to 40 while the cut view was on.)
+
+## in_2849 — 2026-12-15 — directive
+
+> Apply the fixes once they report back. Also look I found more problems. Some how this sketch got stuck in sketch mode with no pulsing blue button to exit sketch? This should never happen. Let me know if you can tell how it happened from the file information or if you need explicit steps to reproduce.
+
+(with the project file `model.cad_71.json`.)
+
+## in_2850 — 2026-12-15 — directive
+
+> Okay there should only be one sketch state tutorial, or entering in history, or anything, and it shuold always offer to exit the sketch
+
+(the owner's rule for an open sketch: whatever way it was entered, the tutorial always offers Exit sketch.)
+
+## in_2851 — 2026-12-15 — directive
+
+> In the help form, I think at the top it should say "Get real human support". Can we have it remember your cases you requested support for and have a messages section to click into them where it shows the messages and our responses. Also does it have good validation? Like for example it requires email if it doesn't have an input there? Also the icon in the ... menu should be a chat icon. Also the icon for the tutorial I think should be a graduation cap if we can.
+
+(asks for the help window to be titled "Get real human support", to keep the person's requests and show them, with our answers, in a messages section, for its validation to be good (an email is needed), the ⋯ menu's Help row to have a chat icon and the Tutorial row a graduation cap.)
+
+## in_2852 — 2026-12-15 — directive
+
+> Okay clicking on edit sketch from the history still doesn't open the sketch in normal mode with "exit sketch" button. What is the status? did we fix all the problems I reported so far? Actually maybe  there is an even bigger problem, it seems like the exit sketch button goes away right after you drop the sketch tool? For example you draw a circle, then right click to drop the tool then the sketch is still active but the exit sketch button vanishes.
+
+(reports that the Exit sketch button is missing after Edit sketch from the history and after a tool is put away; asks for the status of everything reported so far.)
+
+## in_2853 — 2026-12-15 — directive
+
+> Okay there is a bug with the chamfer tool, if you click an edge, then pull toward the model it fillets, then if you let go then click arrow and pull the opposite direction it just increases the size of the fillet. It should decrease the size of the fillet untill it goes negative at which point it swaps to a fillet.
+
+(reports that re-dragging an existing round/chamfer arrow the other way grows it instead of shrinking it and, past zero, swapping the kind.)
+
+## in_2854 — 2026-12-15 — directive
+
+> Also can we do some things to make it more obvious which sketches are the same sketch and which are not? I think if you click any portion of a sketch, then its sketch lines should stay dark and the lines of other sketches should fade. Also I think the edit sketch button should say edit "name", but the name would need to be trimmed on very long names so the button doesn't get too wide. Also do you think it would be wise and or make sense to allow users to join sketches? And what would the rule be? Would they need to be on the same plane exactly or not? And how would it work? you select the two sketches and a plus bubble offers to join them? Also there seem to be some odd behavior, if I move this circle of this one sketch, then hit ctrl Z, a red box flashes ? see video.
+
+(attached model.cad_72.json and a screencast; asks for sketch-identity cues, a named Edit sketch button, an opinion on joining sketches, and a bug where Ctrl+Z after moving a circle flashes a red box.)
+
+## in_2855 — 2026-12-15 — directive
+
+> Okay lets not do the join sketch feature for now. Also there seems to be something odd with this rendering. Look when I select this circle, and extrude, it highlights the other non selected circle teal several times during the extrude drag. Also when I undo, it draws flashing red boxes around both? I thought the red delete flash was supposed to be only for the outline of the actual part being removed? and why is it always a box? why not just have the actual part being deleted flash red and delete as a fade?
+
+(attached model.cad_73.json and a screencast; drops the join-sketches idea for now; reports the other circle's body tinted teal during an extrude drag, and asks for the undo flash to be the removed part itself fading red instead of boxes.)
+
+## in_2856 — 2026-12-15 — question
+
+> What exactly is the relationship between the sketch and the part made from it? It seems that the body is divorced from the sketch after extrude. For example you can move the body but the sketch doesn't follow, you can increase the body diameter but the sketch doesn't follow. However this isn't true divorce, because if you adjust the circle diameter of the sketch, it modifies the body, the body seems to have its diameter modifications stacked on top of the sketch.  Then if you move the circle sketch it entirely throws away all the body modifications stacked on top and rebuilds the extrusion at the new sketch location. Also it violates constraints. if you set the body diameter of a cylinder, then lock (which btw we have a lock bug because you cannot click the lock symbols on body pull arrow modificaition inputs because it just closes the bubble, so you cannot lock or unlock, you can only type in a number which locks.) Anyway if you lock the diameter of a cylinder, then change the sketch diameter, it violates that lock and increases its size. So what should we do here? should we really divorce the sketch and the body or not? what do most cad users expect?
+
+## in_2857 — 2026-12-15 — question
+
+> I don't know this seems pretty crazy, do cad users actually like this? or is this just how they expect things to work because they always work this way? it seems to me like it would be a lot better if things were either fully married or fully divorced?
+
+## in_2858 — 2026-12-15 — question
+
+> doesn't fully married have all kinds of problems? like how can you do the lock then? does that mean that if you increase the diameter of a circle body it also increases the diameter of the sketch part? so there is never a lock discrepency? And what if you rotate the cylinder 90 degrees in space, does the sketch rotate in space? what if you move it in xyz? does that move the sketch too? and only the sketch part that was extruded or the whole sketch? Because either way would have problems, if you had a large sketch, that extruded lots of parts, then all those parts would move and rotate together. Or if you only did one then the sketch would no longer be on a plane, because one piece of one sketch could rotate and the others not
+
+## in_2859 — 2026-12-15 — question
+
+> okay so fully married for shape would mean that changing the cylinder diameter would change the sketch, but moving either the sketch or the body wouldn't move the other party?
+
+## in_2860 — 2026-12-15 — question
+
+> also if it truly where recipe driven, then moving the sketch should change its birth place, then the body should extrude, then have its diameter change, then rotate etc, so basically the body orientation in space would only move relative, but not be just immedietly at the rextrusion place after sketch move like it is now? and also wouldn't this break lots of other things? for example what if the body has constraints to other bodies or other world stuff, and then modifying the sketch wants to change all of that?
+
+## in_2861 — 2026-12-15 — question
+
+> would it be sensible to just offer both? so after extrude, the body could either be linked to the sketch or not. If linked, then its fully married, if not, then its fully divorced. And if we did offer this, would it be a per body linkage? or would it need to be a per file setting?
+
+## in_2862 — 2026-12-15 — directive
+
+> okay lets fix the fully married version so it doesn't have all these bugs, then lets make the fully divorced method, then lets make it link-able, lets default to not linked, since its a real pain point for so many users, lets make it link-able with a little link icon on the sketches in history. Also There should probably be a message after extrude in the full width bar thing that says "Sketch and body fully independent, edits do not inform each other" ", then a button that says (link). If you link or de link there should be a message that says "Linked. Edits to body or sketch inform each other" [Unlink button] if unlinked it should say "Un-linked. sketch and body fully independent, edits do not inform each other" [Link Button]. Also I think we need to consider what happens if someone un-links or especially if they link after lots of edits in either the body or sketch. Do we recompute? and how should that work? for example if it recomputes the body or the sketch, then if we later unlink, then does it undo those edits that informed one way or the other? and what happens if more edits get stacked on after a point? for example what if you extrude a de linked thing, then move the body around, then you modify the sketch, then you link, then it recomputes a new body from the sketch, then you de-link, how does it know the original sketch state used to extrude the body before the sketch edits that had produced the original divorced body? And what if  a sketch extrudes multiple modies? does it link to all? or one at a time? and if that is true, should the linkage icon be on the bodies instead of the sketch? What other scenarios can you imagine that could get weird?
+
+## in_2863 — 2026-12-15 — directive
+
+> Triage the six
+
+(answers "Triage the six new failures from the merged branch?": the owner wants the six new unit failures of the full run (`dolly` 1, `style` 3, `transfer` 1, `world` 1, one more `menutips`) diagnosed: test out of date or code, with the deciding record; no fix asked.)
+
+## in_2864 — 2026-12-15 — directive
+
+> Fix those four
+
+(answers "Fix the three stale tests and the style code now?": authorises bringing `transfer` 2, `world` 14 and `menutips` 3 up to date, and mending the colours and sizes typed outside `shared/style.ts` (`style` 1 to 3) by naming them there with no change of look.)
+
+## in_2865 — 2026-12-15 — directive
+
+> I am not worried about the word based ones, what is the dolly 1?
+
+(the owner is not worried about the word-based failures, `menutips` 1, 6 and 9; asks what `dolly` 1 is.)
+
+## in_2866 — 2026-12-15 — directive
+
+> Yes, fix the dolly zoom
+
+(answers "Should I make that change?": authorises mending the wheel zoom over empty space so the camera's target is put on the point under the cursor at the model's depth, as before `in_2761`'s change left it 0.3 mm deep, while it still zooms at the cursor; `dolly` 1 is the test.)
+
+## in_2867 — 2026-12-15 — directive
+
+> Run page check
+
+(answers "Authorise one page check of the zoom from far away?": authorises one targeted page check of the wheel zoom over empty space from far away, after the `doZoom` mend; nothing wider.)
+
+## in_2868 — 2026-12-15 — directive
+
+> That's all
+
+(answers "Anything else to take, or run the rest of the checks (layers, unused)?": the owner ends the session; `layers`, `manufacturing` and `unused` are not run.)
+
+## in_2869 — 2026-12-15 — directive
+
+> no lets not run the full suite, why dont we just fix the stuff we already know we need to fix?
+
+(answers "Should I run the full unit suite plus layers, manufacturing and unused now?": the owner declines the full suite and asks to fix what is already known to need fixing: the order dependence in `graph.ts` (`atJoint`, `ontoRim`), the edge-visibility slack in `picking.ts`, History showing "Move 90 mm X" with the sign dropped, the undo message naming the new number, and the K98 row with no test.)
+
+## in_2870 — 2026-12-15 — directive
+
+> Seam-aware fix
+
+(answers "Which graph.ts fix do you want: seam-aware (bigger) or none for now?": authorises the seam-aware fix of the `atJoint`/`ontoRim` order dependence in `app/src/compiler/graph.ts`: the kernel's description of a circular rim carries its real seam, and a point is a joint only there; it may change the numbers sent for corners of already cut bodies, to be checked against the existing models.)
+
+## in_2871 — 2026-12-15 — directive
+
 > Can you help me work on this? I think that the mobile tutorial cant have the animation box in it because it takes up too much space on phone. So what else can we do? Maybe we can have the message in the full width bottom message bar and put a tiny animation there as well in the lower right corner? or just rely only on animations in the real world view?
 
 (the tutorial's box with the gesture takes too much room on a phone; the owner asks for options: the message in a full-width bottom bar with a tiny animation in its lower right corner, or only the animations in the real world view.)
 
-## in_2846 — 2026-12-15 — directive
+## in_2872 — 2026-12-15 — directive
 
 > go ahead with the bottom bar and world demo
 

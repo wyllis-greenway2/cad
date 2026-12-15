@@ -141,7 +141,9 @@ test("while isolated, a selected face gets the isolate note (the step that made 
   const st = reduce(stateOf(select(s, [a!.ref])), { type: "runAction", id: ISOLATE_ID }, env);
   assert.equal(isolatedNow(st).length, 2);
   const line = lineOf({ ...st, session: select(st.session, [faceOf(st.session, a!, [0, 0, 1])]) });
-  assert.equal(line?.action?.label, "Exit isolate", line?.text ?? "the line is empty");
+  // in_2772 (no offer of the step that made the face) + in_2815 (the way back is the bar's cross, not an action on the line): the line only says what is hidden
+  assert.match(line?.text ?? "", /^Isolated: 2 other bodies are hidden/, line?.text ?? "the line is empty");
+  assert.equal(line?.action, undefined, "the line carries no action: Exit isolate is the bar's cross and the ring's item");
   assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate", "the way back is in the ring all the while");
 });
 

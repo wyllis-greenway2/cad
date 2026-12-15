@@ -20,7 +20,7 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
     box.style.cssText = `display:flex;justify-content:center;padding:8px;background:${C.fillFieldStage};border-radius:${RADIUS.card}`;
     box.innerHTML = String(f.value);
     r.appendChild(box);
-  } else if (f.readonly) r.appendChild(line(String(values[f.id] ?? f.value), "padding:2px 0;word-break:break-all"));
+  } else if (f.readonly) r.appendChild(line(String(values[f.id] ?? f.value), f.multiline ? "padding:2px 0;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow-y:auto;user-select:text;-webkit-user-select:text" : "padding:2px 0;word-break:break-all"));
   else if (f.type === "choice" && f.layout) { // cards with a drawing each, or chips in a row
     const cards = f.layout === "cards";
     const grid = document.createElement("div");
@@ -84,6 +84,14 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
  * a tick and a shown value are as `fieldRow` draws them, as wide as the panel.
  */
 export function panelFieldRow(f: Field, values: Values, redraw: () => void, live = false): HTMLElement {
+  const row = panelFieldRowPlain(f, values, redraw, live);
+  if (f.error) { // (what is wrong with the answer, in red under the field, and the box edged red: `helpChecked`)
+    row.appendChild(line(f.error, `font-size:${TEXT_SIZE.note};color:${C.dangerInk};margin-top:3px;font-weight:${WEIGHT.strong}`));
+    row.querySelectorAll<HTMLElement>("input,textarea").forEach((b) => { b.style.borderColor = C.danger; b.setAttribute("aria-invalid", "true"); });
+  }
+  return row;
+}
+function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live = false): HTMLElement {
   if (f.type === "picture" || f.type === "check" || f.readonly || (f.type === "choice" && f.layout)) { const r = fieldRow(f, values, redraw, live, true); r.style.margin = "8px 0"; return r; }
   if (f.type === "choice") {
     const sel = choiceSelect(() => { values[f.id] = sel.value; redraw(); });

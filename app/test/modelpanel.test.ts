@@ -6,7 +6,7 @@ import { createSession, scene, run, undoLast } from "../src/interaction/session.
 import { worldRef } from "../src/shared/ref.ts";
 import { drawRectangle } from "../src/operation/build.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
-import { panelOf } from "../src/interaction/panels.ts";
+import { panelOf, stepLabel } from "../src/interaction/panels.ts";
 
 await kernel.init();
 const XY = worldRef("XY");
@@ -38,7 +38,7 @@ test("each sketch is a row of its own before the first step made from it, with i
   let st = three();
   st = reduce(st, { type: "panel", name: "history" }, env);
   const rows = panel(st).rows.filter((r) => !r.child && !r.id.startsWith("b/")); // (a body is a row of its own after the step that made it, `in_2005`)
-  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Body 1 · Extrude 10 mm", "Sketch 2", "Body 2 · Extrude 10 mm", "Move Y 5 mm"]); // (a step that made one body is one row with it, `in_2029`)
+  assert.deepEqual(rows.map((r) => r.label), ["Sketch 1", "Body 1 · Extrude 10 mm", "Sketch 2", "Body 2 · Extrude 10 mm", "Move 5 mm Y"]); // (a step that made one body is one row with it, `in_2029`; a move says its size before its axis, `in_2689`, `f360-move-arrows-no-xyz-fields`: the label is "Move 60 mm Y")
   assert.deepEqual(rows.filter((r) => r.id.startsWith("sk:")).map((r) => r.sketch), [false, false], "each has its eye, not shown");
   assert.ok(rows.filter((r) => !r.id.startsWith("sk:")).every((r) => r.sketch === undefined), "the steps have no sketch button of their own");
 });
@@ -169,4 +169,10 @@ test("choosing a sketch's row selects what is drawn in the sketch and shows it w
   let st2 = createState(s);
   st2 = reduce(st2, { type: "panelRow", id: "sk:k_001", act: "pick" }, env);
   assert.deepEqual([...st2.session.click.selection].sort(), [...outer.lines, ...hole.lines].sort());
+});
+
+test("the History row of a move shows its sign: -90 mm along X reads \"Move -90 mm X\", not the same as +90 (a move the other way was told apart from this one by nothing)", () => {
+  const mv = (vx: number) => ({ id: "s_1", type: "move", parts: ["b/1"], params: { vx, vy: 0, vz: 0 } }) as never;
+  assert.equal(stepLabel(mv(90)), "Move 90 mm X");
+  assert.equal(stepLabel(mv(-90)), "Move -90 mm X");
 });

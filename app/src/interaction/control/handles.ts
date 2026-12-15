@@ -407,8 +407,8 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     return { ...s, bodySnap: hit ? hit.snaps : s.bodySnap.length ? [] : s.bodySnap, op: { ...s.op, value: hit ? Math.round(dot(hit.free, a) * 1e6) / 1e6 : v /* (the place of the snap, not rounded to the drag's step: the two parts are found in one place once the step is made) */, typed: "", rot: ["", "", ""] as [string, string, string], axis: k } };
   }
   if ("value" in r && s.op.kind === "edge") { // the first way the arrow is pulled makes the kind that was chosen (Fillet unless Chamfer was), the other way the other kind (`in_2133`, `in_2138`)
-    const side: 1 | -1 = s.drag.side ?? (Math.abs(r.value) < 1e-6 ? 1 : r.value > 0 ? 1 : -1), pick = s.op.pick ?? "fillet";
-    const pull = Math.round((s.drag.base + side * r.value) * 1e6) / 1e6; // (more along the first way is more of the chosen kind; back past nothing is the other kind)
+    const side: 1 | -1 = s.drag.side ?? (Math.abs(s.drag.base) > 1e-6 ? 1 : Math.abs(r.value) < 1e-6 ? 1 : r.value > 0 ? 1 : -1), pick = s.op.pick ?? "fillet";
+    const pull = Math.round((s.drag.base + side * r.value) * 1e6) / 1e6; // (an existing blend keeps its arrow's own way as "more" (`in_2853`: pulling back shrinks it, past nothing it turns into the other kind); a new one takes the first way you pull as "more" of the chosen kind; back past nothing is the other kind)
     const kind = pull < 0 ? (pick === "fillet" ? "chamfer" : "fillet") : pick;
     return { ...s, drag: { ...s.drag, ...(s.drag.side === undefined && Math.abs(r.value) >= 1e-6 ? { side } : {}) }, op: { ...s.op, value: Math.abs(pull) * (kind === "chamfer" ? -1 : 1), ...(pull !== 0 ? { mode: kind } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   }

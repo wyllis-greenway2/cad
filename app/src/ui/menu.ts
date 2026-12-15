@@ -1,6 +1,6 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
 import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
-import { C, LAYER } from "../shared/style.ts";
+import { C, LAYER, RADIUS, TEXT_SIZE, WEIGHT } from "../shared/style.ts";
 import { iconSvg } from "./icons.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string; /** an icon of the app's set at the row's start; `detail`: words at its end; `warn`: both in the warning colour (`in_2759`) */ icon?: string; detail?: string; warn?: boolean }
 
@@ -32,7 +32,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
           if (icon) i.innerHTML = iconSvg(icon);
           const t = document.createElement("span"); t.textContent = r.label; t.style.cssText = "flex:1;min-width:0";
           b.append(...(anyIcon ? [i] : []), t);
-          if (r.detail) { const d = document.createElement("span"); d.textContent = r.detail; d.style.cssText = `flex:none;font-size:12px;color:${r.warn ? C.amberInk : C.textMuted};${r.warn ? "font-weight:600" : ""}`; b.append(d); }
+          if (r.detail) { const d = document.createElement("span"); d.textContent = r.detail; d.style.cssText = `flex:none;font-size:${TEXT_SIZE.note};color:${r.warn ? C.amberInk : C.textMuted};${r.warn ? `font-weight:${WEIGHT.strong}` : ""}`; b.append(d); }
         } else b.textContent = r.label;
         b.style.cssText += `;${WINDOW_ROW};cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.4}`; // tap targets of about 44 px
         if (r.enabled) {
@@ -44,7 +44,7 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
           b.style.display = "flex"; b.style.alignItems = "center"; b.style.justifyContent = "space-between"; b.style.gap = "10px";
           const t = document.createElement("div");
           t.innerHTML = iconSvg("trash"); t.title = "Delete";
-          t.style.cssText = `display:flex;width:24px;height:24px;flex:none;cursor:pointer;color:${C.textMuted};border-radius:4px`;
+          t.style.cssText = `display:flex;width:24px;height:24px;flex:none;cursor:pointer;color:${C.textMuted};border-radius:${RADIUS.numberBox}`;
           t.addEventListener("pointerenter", () => (t.style.background = ROW_LIT));
           t.addEventListener("pointerleave", () => (t.style.background = ""));
           t.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.trash!); });
