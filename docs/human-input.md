@@ -11495,3 +11495,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Fix the pinned tests
 
 (answers "Run the full testing session on the merged tree now?" (options "Full testing session" / "Fix the pinned tests"): authorises fixing the tests pinned after the merge of `claude/exciting-ptolemy-work`: `assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1. The owner then asked whether `git checkout claude/exciting-ptolemy-rdfums` and `git pull` puts them on the latest code.)
+
+## in_2845 — 2026-12-15 — directive
+
+> Can you help me work on this? I think that the mobile tutorial cant have the animation box in it because it takes up too much space on phone. So what else can we do? Maybe we can have the message in the full width bottom message bar and put a tiny animation there as well in the lower right corner? or just rely only on animations in the real world view?
+
+(the tutorial's box with the gesture takes too much room on a phone; the owner asks for options: the message in a full-width bottom bar with a tiny animation in its lower right corner, or only the animations in the real world view.)
+
+## in_2846 — 2026-12-15 — directive
+
+> go ahead with the bottom bar and world demo
+
+(answers the AI's recommendation: on a phone the tag is a full-width bottom bar with words only, and the gesture is shown in the world; no corner thumbnail.)

@@ -8882,3 +8882,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2334
 
 `in_2843`: `claude/exciting-ptolemy-work` merged in. Renumbered this branch's `in_2748`-`in_2766` to `in_2825`-`in_2843` and handoffs `2267`-`2283` to `2317`-`2333` first (both branches had used them). Three conflicts joined by hand (`cutChecked` keeps both mends, `frame.ts` message, `nothingLeft`). The checks that fail after the merge fail the same way on that branch alone (listed in the roadmap). No whole `npm test` run.
+
+## Handoff 2335
+
+`in_2845`, `in_2846`: on a phone-wide screen (up to 600 px) the guide tag is a full-width bar at the foot with words only, and the gesture is drawn in the world (`ui/guide.ts` `phoneWide`/`phoneLook`, `learn.ts`); recorded in `dec_learn_guide`. Not seen in a page; the previews (bar dragged, review) still draw only the tag. `npm run typecheck` fails here on a missing `node` type definition with or without this change (environment). No test or page check run.

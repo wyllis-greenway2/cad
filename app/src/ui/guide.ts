@@ -69,6 +69,9 @@ const ENV_ICON: Record<Env, string> = {
   pen: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M2 14l1-4 8-8 3 3-8 8z"/><path d="M9.5 3.5l3 3"/></svg>',
 };
 const f1 = (x: number) => Math.round(x * 10) / 10;
+/** a phone-wide screen (`in_2845`): the tag is a bar across the foot of the page with words only, and the gesture is drawn in the world; the page measures it, the setting of the way of working is not asked */
+export const PHONE_MQ = "(max-width:600px)";
+export const phoneWide = (): boolean => typeof matchMedia === "function" && matchMedia(PHONE_MQ).matches;
 
 export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHandlers) {
   const stop = (el: HTMLElement) => {
@@ -126,7 +129,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     lastPaint = -1e9,
     lit = false; // (the pulse layer has something in it)
   tag.addEventListener("pointerdown", (e) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || phoneWide()) return; // (the bar on a phone stays where it is)
     const r = tag.getBoundingClientRect();
     drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
     tag.setPointerCapture(e.pointerId);
@@ -150,6 +153,21 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   };
   tag.addEventListener("pointerup", release);
   tag.addEventListener("pointercancel", release);
+  let phoneSet: boolean | null = null;
+  /** the tag as a full-width bar above the keypad and the status line, or as the card it is elsewhere */
+  const phoneLook = (ph: boolean): void => {
+    if (ph === phoneSet) return;
+    phoneSet = ph;
+    tag.style.width = ph ? "auto" : `${L.tagWidthPx}px`;
+    tag.style.right = ph ? "0" : "auto";
+    tag.style.borderRadius = ph ? `${RADIUS.tag} ${RADIUS.tag} 0 0` : RADIUS.tag;
+    tag.style.padding = ph ? "8px 12px 10px" : "10px 12px 12px";
+    tag.style.maxHeight = ph ? "34vh" : "";
+    tag.style.overflowY = ph ? "auto" : "";
+    tag.style.cursor = ph ? "default" : "grab";
+    if (ph) { tag.style.left = "0"; tag.style.top = "auto"; tag.style.bottom = "calc(var(--status-h, 0px) + var(--keypad-h, 0px))"; }
+    else tag.style.bottom = `calc(${L.tagPad + 40}px + var(--keypad-h, 0px))`;
+  };
   function placeTag(px: number, py: number) {
     tag.style.left = `${px}px`;
     tag.style.top = `${py}px`;
@@ -284,6 +302,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   return {
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
+      const ph = phoneWide();
+      phoneLook(ph);
       if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say || !!shown.warn !== !!v.warn)) {
         stepEl.textContent = v.thanks || v.step.total < 2 ? "" : `Step ${v.step.n} of ${v.step.total}`;
         stepEl.style.display = v.thanks ? "none" : "block";
@@ -291,11 +311,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         else title.textContent = v.title;
         say.textContent = v.say;
         say.style.display = v.thanks ? "none" : "block";
-        stage.style.display = v.thanks || !v.stage ? "none" : "block";
       }
+      if (v) stage.style.display = v.thanks || !v.stage || ph ? "none" : "block"; // (no box on a phone: the gesture is in the world)
       if (v) {
         shown = v;
-        if (!drag) {
+        if (!drag && !ph) {
           const at = v.at ?? moved,
             r = tag.getBoundingClientRect(),
             w = r.width || L.tagWidthPx,
@@ -321,7 +341,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     /** the gesture's picture, at `now` (about thirty times a second is enough for it) */
     stage(now: number): void {
       const w = performance.now();
-      if (!shown || !shown.stage || tag.style.opacity === "0" || shown.thanks || w - lastPaint < 33) return;
+      if (!shown || !shown.stage || phoneWide() || tag.style.opacity === "0" || shown.thanks || w - lastPaint < 33) return;
       lastPaint = w;
       stage.innerHTML = drawDemo(demoHost, shown.demo, now, !!shown.warn);
     },

@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2845, in_2846
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -67,3 +67,6 @@ A target is a screen target (a selector) or a model target (worked out from the 
 - Not decided by the owner in so many words: which comes first on a first visit, this or the first-setup question of `dec_first_setup_presets`. As built the question stands first on the guide's card and the tutorial follows it (the AI's choice of the second pass), and the owner has since switched that card on (`in_2705`: "6 yes switch it on"; the code still had it off when this was recorded).
 
 These two answers are the owner's, as are the card going on and the section on game mode; the rest of the guide is still not reviewed and the entry stays provisional.
+
+### On a phone the tag is a bar at the foot, the gesture is in the world (`in_2845`, `in_2846`)
+The box with the gesture took too much of a phone's screen. On a screen up to 600 px wide (`phoneWide`, `ui/guide.ts`, measured by the page, not by the way-of-working setting, which has no touch guide yet) the tag is a bar across the whole foot of the page, above the keypad and the status line: step, title, words and the x, no box, not draggable, at most a third of the screen high. The gesture is drawn over the model (the world version) whatever the bar's view choice says (`learn.ts`). A step with no world version shows its words only; no corner thumbnail (the owner chose the bar and the world demo over the thumbnail). Built by reading and the compile only: not seen in a page.

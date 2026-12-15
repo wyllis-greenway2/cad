@@ -15,7 +15,7 @@ import { paneCorners, type WorldName } from "./interaction/panes.ts";
 import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved, Circle } from "./operation/part.ts";
-import { createGuide, type Shape } from "./ui/guide.ts";
+import { createGuide, phoneWide, type Shape } from "./ui/guide.ts";
 import type { PresetId } from "./interaction/presets.ts";
 import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
 import type { RingItem } from "./ui/ring.ts";
@@ -655,8 +655,9 @@ export function createLearn(p: LearnParts) {
       }
       const shown = thanks?.lesson ?? current,
         shownSeq = shown ? lessons.find((q) => q.steps.some((x) => x.id === shown.id)) ?? currentSeq : null;
-      const inWorld = progress.view !== "stage" && !!shown?.world,
-        onStage = progress.view !== "world" || !shown?.world;
+      const phone = phoneWide(), // (a phone shows the gesture in the world only, `in_2845`)
+        inWorld = (phone || progress.view !== "stage") && !!shown?.world,
+        onStage = !phone && (progress.view !== "world" || !shown?.world);
       draw.tag(shown ? { id: shown.id, title: shown.title, say: (shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : "") + asSet(shown).say, ...(shown.id === "gameOn" && now < nudgeUntil ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
