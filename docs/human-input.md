@@ -11501,3 +11501,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Why dont we first make sure the full testing session is even reasonable it has been millions of tests piling up as we go
 
 (answers "Run the full testing session on the merged tree now?": the owner wants to first find out whether a full testing session is reasonable in size and time, given how many tests have piled up.)
+
+## in_2846 — 2026-12-15 — directive
+
+> Run unit suite
+
+(answers "Run the full unit suite once in the background, about 30 minutes?" (options "Run unit suite" / "Trim the suite first"): authorises the whole `npm test` (unit, `app/`) once, in the background, on the merged tree.)
