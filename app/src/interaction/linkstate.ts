@@ -4,7 +4,7 @@ import type { Scene, Step } from "../operation/scene.ts";
 import { isLinked } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
-import { frozenFigures } from "../compiler/compile.ts";
+import { frozenFigures } from "./engine.ts";
 
 /** The words of the bar after an extrusion, a Link and an Unlink (`in_2862`, as the human asked for them). */
 export const LINK_WORDS = {

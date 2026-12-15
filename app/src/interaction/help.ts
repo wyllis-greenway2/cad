@@ -46,8 +46,8 @@ export function helpDialog(v: HelpAnswers, can: { usageOn: boolean; hasModel: bo
 }
 
 /** What is needed of an email: one `@`, no spaces, a name before it and a domain with a dot and an ending of two letters or more after it (it is the only way to answer, so a typo is caught here, not after a week of waiting). */
-export const emailOk = (email: string): boolean => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[A-Za-z]{2,}$/.test(email) && email.length <= 200;
-export const MESSAGE_MIN = 10;
+const emailOk = (email: string): boolean => /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)*\.[A-Za-z]{2,}$/.test(email) && email.length <= 200;
+const MESSAGE_MIN = 10;
 /**
  * The answers as they are used (`in_2851`: asked whether it has good validation, e.g. an email when there is none): the message is needed and long enough to be read (`MESSAGE_MIN` letters, not only spaces), the email is always
  * needed and must look like one (a person is to answer it), and each fault is said for its own field (`fields`, shown in red under it) as well as in one line (`error`, for the bottom line). A person who gave no email is asked for it, never sent without.

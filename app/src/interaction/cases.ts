@@ -1,7 +1,7 @@
 // The help requests a person has made, kept in this browser (`in_2851`): each is a case with its words and, when the people who answer have written back, the replies. Pure: the page keeps the text
 // (`webStore`, `CASES_KEY`), asks the server for the replies (`repliesUrl`, `parseReplies`; the server is not built yet, so nothing comes back until `settings.support.endpoint` answers) and shows the list in the help window.
 export const CASES_KEY = "cad.helpCases";
-export const MAX_CASES = 50;
+const MAX_CASES = 50;
 export interface CaseReply { at: string; text: string }
 export interface SupportCase {
   id: string; about: string; message: string; email: string; sentAt: string;
@@ -49,7 +49,7 @@ export function mergeReplies(list: readonly SupportCase[], incoming: readonly { 
     return mine.length ? { ...c, replies: [...c.replies, ...mine.map(({ at, text }) => ({ at, text }))].sort((a, b) => a.at.localeCompare(b.at)) } : c;
   });
 }
-export const unreadOf = (c: SupportCase): number => Math.max(0, c.replies.length - c.seen);
+const unreadOf = (c: SupportCase): number => Math.max(0, c.replies.length - c.seen);
 export const unreadAll = (list: readonly SupportCase[]): number => list.reduce((n, c) => n + unreadOf(c), 0);
 export const markSeen = (list: readonly SupportCase[], id: string): SupportCase[] => list.map((c) => (c.id === id && c.seen !== c.replies.length ? { ...c, seen: c.replies.length } : c));
 

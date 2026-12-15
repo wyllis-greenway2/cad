@@ -1552,7 +1552,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
  * tool or a repeat is open: the model they work on would change under them.
  */
 /** The link icon of a sketch's row, or the button of the bar's note: an extrusion is linked to its sketch or not, one step of the history, and the bar says which it is now (`dec_sketch_body_link`, `in_2862`). */
-export function doLinkStep(s: AppState, id: string): AppState {
+function doLinkStep(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   const st = sc.steps.find((x) => x.id === id);
   if (!st) return s;
