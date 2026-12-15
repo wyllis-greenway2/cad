@@ -328,6 +328,22 @@ function namedRef(op, ctx) {
   throw new Error(`face not found (${name} is not a face of the body any more)`);
 }
 
+/**
+ * The round wall an operation names (`dec_stable_reference_mechanism`, round walls by name): the numbers it carries (axis, centre, radius, ends) are replaced by what the body has now for that name, so a wall pulled or moved
+ * keeps to its own wall after the circle behind it was resized or moved. A name the body does not have (or one that is not a straight round face about the axis the step carries) leaves the numbers as they are: they find
+ * the wall as they did, and `findCylinder` refuses what is not clear.
+ */
+function namedCyl(op, ctx) {
+  const ref = op.ref, name = ref?.name;
+  if (!name || ref.dir) return ref;
+  const names = op.target ? ctx.peek(op.target, "solid").faceNames : undefined;
+  const m = (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
+  if (!m || !m.lo || Math.abs(Math.abs(m.n[ref.axis]) - 1) > 1e-6) return ref;
+  const center = [...m.o];
+  center[ref.axis] = m.lo[ref.axis];
+  return { ...ref, center, radius: m.r, lo: m.lo[ref.axis], hi: m.hi[ref.axis] };
+}
+
 /** The plane of a face reference: unit normal n and offset d (n . p = d). A ref is { n, d, point } (any angle) or the older { axis, sign, offset, point }. */
 const refPlane = (ref) => {
   if (ref.n) return { n: ref.n, d: ref.d };
@@ -1611,6 +1627,7 @@ const OPS = {
 
   /** Change the radius of a full round face: material is added or removed in a ring (outside it for a post, inside it for a hole). */
   cylRadius(op, ctx) {
+    op = { ...op, ref: namedCyl(op, ctx) };
     return inAxisFrame(ctx.get(op.target, "solid").shape, op.ref, (t, ref) => OPS.cylRadiusOn(t, { ...op, ref }, ctx));
   },
   cylRadiusOn(t, op, ctx) {
@@ -1666,6 +1683,7 @@ const OPS = {
    * and put where the wall now is; a hole: the old hole is filled and cut again at the new place. `delta` is the move; the part along the axis changes nothing and is dropped.
    */
   cylMove(op, ctx) {
+    op = { ...op, ref: namedCyl(op, ctx) };
     const t = ctx.get(op.target, "solid").shape;
     // the move is given in the model's own axes; for a wall about a tilted axis the shape is turned, so the move is turned with it
     return inAxisFrame(t, op.ref, (t2, ref, turn) => OPS.cylMoveOn(t2, { ...op, ref, delta: turn ? turn(op.delta.map((v) => Number(resolve(v, ctx.params)))) : op.delta }, ctx));

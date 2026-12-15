@@ -8942,3 +8942,7 @@ Targeted sketch/body tests (`in_2862`, `dec_sketch_body_link`). Found: the figur
 ## Handoff 2349
 
 `in_2867`: one page check of the wheel zoom after the `dolly` mend, fixed tree against its parent: same eye path and the same pictures, no console errors, the camera's distance follows the model's depth as meant. The lost state of the unit test cannot be set from a page, so the clipping claim stays shown by the unit test only. See the roadmap. The dev servers I started were stopped.
+
+## Handoff 2350
+
+Lasting names for round-wall pulls (`dec_stable_reference_mechanism`, "Round walls by name"): a pull or a sideways move of a whole round wall about a world axis keeps the wall's name (`fname`), and the kernel finds the wall by it (`namedCyl`), so a pull stays on its wall after the linked circle is moved or resized; names of round faces carry `lo`, `hi`; a wall of two halves is named too. A name the body lacks falls back to the numbers. New test in `facenames.test.ts` fails without the lookup. Targeted files pass (`facenames`, `gizmo`, `audit`, `arcwalls`, `tools`, gear, bore, cams, the round-wall files); `pistonhonda` 6 failures are the pinned ones. Not seen in a page.

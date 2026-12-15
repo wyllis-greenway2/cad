@@ -321,3 +321,24 @@ test("a loft through three sections: ruled, each side of each pair is named; ben
   assert.deepEqual(names(bent), ["x_l:end", "x_l:side:d/a", "x_l:side:d/b", "x_l:side:d/c", "x_l:side:d/d", "x_l:start"]);
   assert.deepEqual(names(bent2), names(bent));
 });
+
+// ---- a round wall pulled by its lasting name (`dec_stable_reference_mechanism`, round walls by name) ----
+import { startOp, opCommand } from "../src/interaction/operations.ts";
+test("in the model: a pull of a round wall keeps to its wall when the circle behind it is moved (the wall is found by its name, not by where it was)", () => {
+  let s = createSession(kernel);
+  const c = drawCircle(scene(s), worldRef("XY"), [0, 0, 0], 5); s = run(s, c.command);
+  s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: [c.circle], params: { depth: 10 } } } as never);
+  const wall = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.curved)!;
+  assert.ok((wall as { stable?: string }).stable, "the round wall has a lasting name");
+  const r = startOp(scene(s), [wall.ref], "pushpull") as { ok: true; op: Parameters<typeof opCommand>[1] };
+  s = run(s, opCommand(scene(s), { ...r.op, noEdit: true, value: 2 })!);
+  const pull = scene(s).steps.find((st) => st.type === "pushPull")!;
+  assert.ok(pull.params.fname, "the pull keeps the wall's name");
+  const v0 = (s.outcome.kernel as { volume: number }).volume;
+  assert.ok(Math.abs(v0 - Math.PI * 49 * 10) < 0.5, `post of radius 7: ${v0}`);
+  s = run(s, { type: "movePart", ref: (scene(s).parts[c.circle] as { center: string }).center, to: [20, 0, 0] } as never);
+  assert.deepEqual(s.outcome.errors, {}, JSON.stringify(s.outcome.errors));
+  const v1 = (s.outcome.kernel as { volume: number }).volume;
+  assert.ok((s.outcome.kernel as { bbox: { min: number[] } }).bbox.min[0]! > 10, "the body moved with its circle");
+  assert.ok(Math.abs(v1 - Math.PI * 49 * 10) < 0.5, `the pull followed the moved circle: ${v1}`);
+});

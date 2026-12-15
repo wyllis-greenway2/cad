@@ -546,7 +546,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
         let lo = Infinity, hi = -Infinity;
         for (let i = 0; i + 2 < m.length; i += 3) { const h = dot([m[i]!, m[i + 1]!, m[i + 2]!], axisDir); lo = Math.min(lo, h); hi = Math.max(hi, h); } // (along the axis: a tilted axis takes the length along its direction)
         const c = { axis: rd.axis, ...(rd.dir ? { dir: rd.dir } : {}), center: rd.center, radius: f.radius!, lo, hi, convex: rd.convex };
-        return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * f.radius!, scale: rd.convex ? 2 : -2 } } };
+        return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), curved: c, ...(f.stable && !c.dir ? { stable: f.stable } : {}), edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * f.radius!, scale: rd.convex ? 2 : -2 } } };
       }
       return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), ...(rd.dir ? { rounded: true, roundAxis: { center: rd.center, dir: rd.dir } } : { curved: { axis: rd.axis, center: rd.center, radius: f.radius!, lo: 0, hi: 0, convex: rd.convex } }), edit, dim: { base: 2 * f.radius!, scale: f.round!.convex ? 2 : -2 } } };
     }
@@ -600,7 +600,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       at[c.axis] = (c.lo + c.hi) / 2;
       at[e[0]!] = at[e[0]!]! + c.radius; // the surface point on the +e side; the arrow points out of it for a post and into the hole's axis for a hole
       // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it. But the wall of a body linked to its sketch is the sketch's circle: the diameter is written there, one home for the number and for its lock, `dec_sketch_body_link`, `in_2862`)
-      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, edit: inOrder(scene, roundPullOf(scene, c)) ?? linkedWall(scene, f.ref), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, ...(f.stable && !c.dir ? { stable: f.stable } : {}), edit: inOrder(scene, roundPullOf(scene, c)) ?? linkedWall(scene, f.ref), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
     }
     const m = f.mesh;
     const pts: Vec3[] = [];
@@ -708,7 +708,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const wdir: Vec3 = wall.dir ?? (wall.axis === 0 ? [1, 0, 0] : wall.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
       const mid = add(wall.center, scale(wdir, (wall.lo + wall.hi) / 2 - dot(wall.center, wdir)));
       const id = bodyIdOf(scene, objectOf(scene, parts[0]!.ref));
-      return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "part", sub: [mid], wall, ...(id ? { bodyId: id } : {}), pivot: null, from: mid, stepsAt: scene.steps.length } };
+      return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "part", sub: [mid], wall, ...(parts[0]!.kind === "plane" && parts[0]!.stable && !wall.dir ? { stable: parts[0]!.stable } : {}), ...(id ? { bodyId: id } : {}), pivot: null, from: mid, stepsAt: scene.steps.length } };
     }
     const got = partCorners(scene, parts);
     if (!got.ok) return got;
@@ -1046,14 +1046,14 @@ function wholeWall(p: Part, scene?: Scene): Curved | null {
   return { axis: p.round.axis, ...(p.round.dir ? { dir: p.round.dir } : {}), center: p.round.center, radius: p.radius, lo, hi, convex: p.round.convex };
 }
 /** The step that moves a round wall sideways by `v` along `dir` (the part along its axis changes nothing): a pull step with a move, made before the rounds that follow, as a pull is (`dec_one_pull_push`). */
-function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3): Command | null {
+function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3, name?: string): Command | null {
   if (v === 0) return null;
   const wdir: Vec3 = c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
   const d = sub(scale(dir, v), scale(wdir, dot(scale(dir, v), wdir))); // (the part along the axis changes nothing)
   if (Math.hypot(...d) < 1e-9) return null;
   const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
   const early = tail.some((x) => x.type === "edgeMod");
-  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(early ? { early: 1 } : {}) } } };
+  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(name ? { fname: name } : {}), ...(early ? { early: 1 } : {}) } } };
 }
 const faceParams = (op: Op): Record<string, number> => {
   const n = op.normal;
@@ -1334,7 +1334,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     }
     return { type: "placePlane", ref: pl.ref, at: add(pl.at, scale(axisVec(op), v)) as Vec3, u: pl.u, v: pl.v };
   }
-  if (op.target === "part" && op.wall) return wallMoveCommand(scene, op.wall, op.kind === "move" ? v : 0, axisVec(op));
+  if (op.target === "part" && op.wall) return wallMoveCommand(scene, op.wall, op.kind === "move" ? v : 0, axisVec(op), op.wall.dir ? undefined : op.stable);
   if (op.target === "part") return reshapeCommand(scene, op, v, axisVec(op));
   if (op.target === "plane") {
     if (v === 0) return null;
