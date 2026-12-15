@@ -10,7 +10,7 @@ import { loopFaceRef, diskFaceRef } from "../src/operation/loops.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
-import { axisAcross, twistTooLong } from "../src/interaction/revolve.ts";
+import { axisAcross, twistTooLong, spiralTooHeavy, MAX_SPIRAL_STACK } from "../src/interaction/revolve.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 import { cross, normalize, dot } from "../src/math/vec.ts";
 
@@ -509,6 +509,25 @@ test("a twist of more than ten turns is refused in words before the kernel is as
   assert.equal(Object.values(scene(refused.session).parts).filter((p) => p.kind === "body").length, 0, "nothing was built");
   assert.equal(twistTooLong({ ...twistMid(op), value: -3600 }), null, "ten turns are allowed");
   assert.equal(twistTooLong({ ...along(op, [0, 0, 0], [1, 0, 0]), value: 7200 }), null, "a turn about a line in the plane is not a twist");
+});
+
+// the kernel cannot fuse the pieces of a spiral whose turns lie on each other when they are stacked too deep or too many (`in_2765`): it is said in words before it is asked
+test("a spiral whose turns lie 6 deep, or 5 deep over 15 turns, is refused in words before the kernel is asked; 5 deep over two turns is made", () => {
+  const { s, face } = figure(); // (1.5 mm along the Z axis: an advance of 0.25 a turn is 6 deep, 0.3 is 5 deep)
+  const op = Z(begin(s, face));
+  const deep = runOp(s, { ...op, value: 720, advValue: 0.25 })!;
+  assert.match(deep.session.message ?? "", /6 turns stacked.*is more than the kernel can make: at most 5 turns deep/);
+  assert.equal(Object.values(scene(deep.session).parts).filter((p) => p.kind === "body").length, 0, "nothing was built");
+  const long = runOp(s, { ...op, value: 5400, advValue: 0.3 })!;
+  assert.match(long.session.message ?? "", /5 turns stacked, 15 turns in all.*at most 10 turns \(3600\u00b0\) at that depth/);
+  assert.equal(Object.values(scene(long.session).parts).filter((p) => p.kind === "body").length, 0, "nothing was built");
+  assert.equal(spiralTooHeavy(scene(s), { ...op, value: 3600, advValue: 0.3 }), null, "5 deep over ten turns (20 pieces) is allowed");
+  assert.equal(spiralTooHeavy(scene(s), { ...op, value: 7200, advValue: 5 }), null, "turns that do not lie on each other are not judged");
+  assert.equal(MAX_SPIRAL_STACK, 5);
+  const ok = runOp(s, { ...op, value: 720, advValue: 0.3 })!;
+  assert.equal(ok.session.message, null);
+  assert.deepEqual(ok.session.outcome.errors, {});
+  assert.ok(volume(ok.session) > 100, `made: ${volume(ok.session)}`);
 });
 
 // ---- positioning the orb (`in_652`) ----

@@ -107,8 +107,49 @@ export function twistTooLong(op: Op): string | null {
   if (turns <= MAX_TWIST_TURNS + 1e-9) return null;
   return `a twist of ${Math.round(turns * 100) / 100} turns is more than the kernel can make: at most ${MAX_TWIST_TURNS} turns (${MAX_TWIST_TURNS * 360}\u00b0), or fewer turns`;
 }
-/** Why the turn cannot be made, before the kernel is asked: its axis across the figure, or a twist of too many turns. Null when neither. */
-export const turnRefused = (scene: Scene, op: Op): string | null => axisAcross(scene, op) ?? twistTooLong(op);
+/** The drawn face a figure (its outer loop's parts) stands for. */
+const drawnFaceOf = (scene: Scene, outer: Op["parts"]): Extract<Part, { kind: "face" }> | undefined =>
+  Object.values(scene.parts).find((q): q is Extract<Part, { kind: "face" }> => q.kind === "face" && q.origin === "drawn" && (q.disk ? outer.length === 1 && q.disk === outer[0] : q.loop.length === outer.length && outer.every((r) => q.loop.includes(r))));
+
+/**
+ * What the kernel can make of a spiral whose turns lie on each other (a figure taller along the axis than the advance of one turn, as in a tight spring, `in_1344`). It is made in pieces of at most 180 degrees that are fused at
+ * once, and the fuse costs what the pieces and the depth of the stack of turns cost together (`in_2765`). Measured on a figure 2 by 1.5 mm turned about a line 8 mm off it (each case in a process of its own; seconds, kernel memory):
+ * a stack 2 deep took 25 s at 3600 degrees (20 pieces), 52 s at 7200; 3 deep 40 s; 4 deep 48 s; 5 deep 54 s and 790 MB at 3600 degrees, 80 s and 1.1 GB at 5400 degrees (30 pieces), 111 s and 1.4 GB at 7200 degrees (40 pieces); more than 5 deep
+ * failed on that figure (5.5, 6 and 8 deep, from 720 degrees on: the fuse came out empty), though a figure 6 by 4 was made 8 deep and failed 12 deep. So at most 5 turns deep (safe on both figures) and at most 100 for the depth times the
+ * pieces (a minute or less; 150 is 80 s and a gigabyte).
+ */
+export const MAX_SPIRAL_STACK = 5;
+export const MAX_SPIRAL_WORK = 100;
+/** Why a spiral whose turns lie on each other cannot be made before the kernel is asked (`in_2765`): too deep a stack of turns, or too many pieces for that depth. Null for any other turn, and for a spiral whose turns do not overlap. */
+export function spiralTooHeavy(scene: Scene, op: Op): string | null {
+  const a = axisOf(op);
+  if (!a || !op.normal) return null;
+  const pitch = Math.abs(advanceOf(op));
+  const angle = typedNumber(op.typed) ?? op.value ?? 0;
+  if (pitch < 1e-9 || angle === 0) return null; // (no advance: one turn made as one, `in_2192`)
+  const d = normalize(a.d);
+  if (Math.abs(dot(d, normalize(op.normal))) > 1e-6) return null; // (across the plane: a twist, not a spiral)
+  const figs = op.revFigs?.length ? op.revFigs.map((f) => f.fig.outer) : [op.parts];
+  let [lo, hi] = [Infinity, -Infinity];
+  for (const outer of figs) {
+    const face = drawnFaceOf(scene, outer);
+    if (!face) continue;
+    for (const q of figurePoints(scene, face)) { const t = dot(sub(q, a.p), d); lo = Math.min(lo, t); hi = Math.max(hi, t); }
+  }
+  if (!(hi - lo > pitch + 1e-4)) return null; // (the turns do not lie on each other: one sweep)
+  const stack = (hi - lo) / pitch;
+  const pieces = Math.ceil(Math.abs(angle) / 180 - 1e-9);
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  const said = `a spiral whose turns lie on each other that many deep (${r2(stack)} turns stacked, ${r2(Math.abs(angle) / 360)} turns in all, made in ${pieces} pieces) is more than the kernel can make`;
+  if (stack > MAX_SPIRAL_STACK + 1e-6) return `${said}: at most ${MAX_SPIRAL_STACK} turns deep (the figure no more than ${MAX_SPIRAL_STACK} times as long along the axis as the advance of one turn), so a longer advance or a shorter figure`;
+  if (stack * pieces > MAX_SPIRAL_WORK + 1e-6) {
+    const most = Math.floor((MAX_SPIRAL_WORK + 1e-6) / stack);
+    return `${said}: at most ${r2(most / 2)} turns (${most * 180}\u00b0) at that depth, so fewer turns or a longer advance`;
+  }
+  return null;
+}
+/** Why the turn cannot be made, before the kernel is asked: its axis across the figure, a twist of too many turns, or a spiral of overlapping turns too heavy to make. Null when none. */
+export const turnRefused = (scene: Scene, op: Op): string | null => axisAcross(scene, op) ?? twistTooLong(op) ?? spiralTooHeavy(scene, op);
 /**
  * Why the turn cannot be made when its axis cuts across a figure (`in_520`): the axis lies in the figure's plane and the figure has parts on both sides of it, so it would turn into itself. Null when the axis is on the
  * figure's edge, outside it, across the plane (a twist) or not in the plane at all (the kernel judges those).
@@ -123,7 +164,7 @@ export function axisAcross(scene: Scene, op: Op): string | null {
   if (Math.abs(dot(d, n)) > 1e-6) return null; // (across the plane: a twist, or tilted)
   const figs = op.revFigs?.length ? op.revFigs.map((f) => f.fig.outer) : [op.parts];
   for (const outer of figs) {
-    const face = Object.values(scene.parts).find((q): q is Extract<Part, { kind: "face" }> => q.kind === "face" && q.origin === "drawn" && (q.disk ? outer.length === 1 && q.disk === outer[0] : q.loop.length === outer.length && outer.every((r) => q.loop.includes(r))));
+    const face = drawnFaceOf(scene, outer);
     if (!face) continue;
     const pl = face.plane ? get(face.plane) : undefined;
     if (!pl || pl.kind !== "plane" || Math.abs(dot(sub(a.p, pl.at), n)) > 1e-6) continue; // (an axis off the plane is not across the figure)

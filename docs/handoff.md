@@ -8428,3 +8428,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2282
 
 `in_2763`, `in_2764`: `sectionorb` settled. Shift-click on the cut plane's arrows holds the drag to the axes again (`pointer.ts`: the plane's own arrow click no longer takes a Shift click); the blue orb's drag moves only the orb, the test says so. Only open item left: the overlapping-spiral guard. No page check or whole `npm test` run.
+
+## Handoff 2283
+
+`in_2765`: the overlapping-spiral guard built (`spiralTooHeavy` in `revolve.ts`: at most 5 turns deep and depth times pieces at most 100, refused in words before the kernel is asked, also while dragging) and the raw "not type, null" error of a failed spiral fuse turned into a clear message (`interpreter.mjs`). `revolve.test.ts` 31/31. The limits are measured on two figures (see the roadmap); owner may want a pitch limit or 150. No page check or whole `npm test` run.

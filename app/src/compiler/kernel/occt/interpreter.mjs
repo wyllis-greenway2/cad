@@ -1163,7 +1163,8 @@ const OPS = {
           const layer = [];
           for (let k = 0; k < pieces; k++) layer.push(k === pieces - 1 ? placed(last, k) : placed(long, k));
           if (quickNow) { roughRevolve = true; return makeCompound(layer); } // (while a size is dragged the turns that overlap are left as pieces, drawn as they are: the fuse is most of the time, and it is made when the pointer is let go, `in_2198`)
-          const all = stage("spiral: the pieces fused", () => fuseMany(layer, { fuzzy: 1e-3, simplify: false }));
+          let all;
+          try { all = stage("spiral: the pieces fused", () => fuseMany(layer, { fuzzy: 1e-3, simplify: false })); } catch (e) { throw new Error("the overlapping turns of the spiral could not be joined into one body at this size"); } // (the kernel's own words for a fuse that came out empty are "This shape has not type, it is null": not for the person to read, `in_2765`)
           if (!isValidSolid(all) || !(measureVolume(all) > 1e-9)) throw new Error("the overlapping turns of the spiral could not be joined into one body at this size");
           return all;
         };
