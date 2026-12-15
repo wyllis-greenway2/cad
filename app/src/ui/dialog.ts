@@ -24,8 +24,9 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
     if (!finish) return;
     e.stopPropagation();
     if (e.type !== "keydown") return; // (a key answers when it goes down, and a held one once: the Enter that chose the row of the "..." list is still on its way up when the question it opened is listening, and must not answer it, `in_2689`)
+    // (in a box of several lines Enter is a new line and Ctrl+Enter answers: a help message was sent at its first Enter)
     if (e.key === "Escape") { e.preventDefault(); close(null); }
-    else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) close({ ...current }); }
+    else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement) && (!(e.target instanceof HTMLTextAreaElement) || e.ctrlKey || e.metaKey)) { e.preventDefault(); if (!e.repeat) close({ ...current }); }
     else if (e.key === "Tab") { // (Tab stays in the question, round from its last control to its first: it stepped out to the page once a round, `in_2689`, `laptop-export-dialog-tab-leaves-dialog`; a stop in the card that is not a control, as a long hint that scrolls, keeps the browser's own Tab)
       const all = Array.from(card.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>("select,input,button")).filter((c) => !c.disabled && c.tabIndex >= 0 && c.getClientRects().length > 0);
       const at = all.indexOf(document.activeElement as HTMLInputElement), to = e.shiftKey ? all[all.length - 1] : all[0];

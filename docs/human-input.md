@@ -11539,3 +11539,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay there should only be one sketch state tutorial, or entering in history, or anything, and it shuold always offer to exit the sketch
 
 (the owner's rule for an open sketch: whatever way it was entered, the tutorial always offers Exit sketch.)
+
+## in_2851 — 2026-12-15 — directive
+
+> In the help form, I think at the top it should say "Get real human support". Can we have it remember your cases you requested support for and have a messages section to click into them where it shows the messages and our responses. Also does it have good validation? Like for example it requires email if it doesn't have an input there? Also the icon in the ... menu should be a chat icon. Also the icon for the tutorial I think should be a graduation cap if we can.
+
+(asks for the help window to be titled "Get real human support", to keep the person's requests and show them, with our answers, in a messages section, for its validation to be good (an email is needed), the ⋯ menu's Help row to have a chat icon and the Tutorial row a graduation cap.)

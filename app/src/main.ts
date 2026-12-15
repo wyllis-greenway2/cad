@@ -13,6 +13,7 @@ import { createOutbox } from "./shared/outbox.ts";
 import { startUploads } from "./platform/usage-send.ts";
 import { createGestureWatch } from "./interaction/gesturewatch.ts";
 import { helpDialog, helpStart, helpChecked, helpBundle, helpSummary } from "./interaction/help.ts";
+import { CASES_KEY, addCase, casesText, markSeen, mergeReplies, newCaseId, parseCases, parseReplies, repliesUrl, unreadAll, type SupportCase } from "./interaction/cases.ts";
 import { sendHelp } from "./platform/help-send.ts";
 import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
@@ -737,20 +738,44 @@ async function helpFlow(): Promise<void> {
   let picture: string | null = null;
   try { view.render(state.cam, lastGrid); picture = view.canvas.toDataURL("image/jpeg", 0.7); } catch { /* (no picture: the box is ticked and nothing is sent of it) */ }
   const hasModel = state.session.history.commands.length > 0;
-  // asked again, with what was typed kept and the reason on the page, until it is complete or given up (a refusal after the window closed lost the message)
-  let start: Values = helpStart(webStore.get(HELP_EMAIL_KEY) ?? "") as unknown as Values, a: ReturnType<typeof helpChecked>;
+  // the requests kept in this browser, with the answers that have come (asked for first, a moment at most, when there is a server to ask: `in_2851`)
+  let cases: SupportCase[] = await refreshCases();
+  const keep = (): void => webStore.set(CASES_KEY, casesText(cases));
+  // asked again, with what was typed kept and the reason under the field, until it is complete or given up (a refusal after the window closed lost the message)
+  let start: Values = helpStart(webStore.get(HELP_EMAIL_KEY) ?? "", "new", cases[0]?.id ?? "") as unknown as Values, a: ReturnType<typeof helpChecked>;
+  let errors: Record<string, string> = {}, shown: { view?: unknown; case?: unknown } = {};
   for (;;) {
-    const answers = await dialog.open((v) => helpDialog(v as never, { usageOn: usage.on, hasModel }), start);
+    const answers = await dialog.open((v) => { shown = v; return helpDialog(v as never, { usageOn: usage.on, hasModel, cases }, errors); }, start);
+    if (shown.view === "messages") { const open = String(answers?.case ?? shown.case ?? cases[0]?.id ?? ""); cases = markSeen(cases, open); keep(); } // (the one that was read, whether the window was closed or Close pressed)
     if (!answers) { usage.record({ kind: "help", step: "left", attached: "" }); return; }
+    if (answers.view === "messages") { usage.record({ kind: "help", step: "left", attached: "" }); return; }
     a = helpChecked(answers);
     if (a.ok) break;
-    start = answers; say(a.error);
+    start = answers; errors = a.fields; say(a.error);
   }
   webStore.set(HELP_EMAIL_KEY, a.value.email);
-  const bundle = helpBundle(a.value, { build: BUILD, at: new Date().toISOString(), env: readEnvironment(), sessionId: usage.id, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, tool: state.tool?.kind ?? "", steps: state.session.history.commands.length, errors: [...lastErrors, ...Object.values(state.session.outcome.errors).map((e) => clean(e, 160))], projectText: hasModel ? projectText() : null, picture, events: usage.recent(), counts: usage.counts() });
+  const at = new Date().toISOString(), caseId = newCaseId(usage.id, at);
+  const bundle = helpBundle(a.value, { build: BUILD, at, env: readEnvironment(), sessionId: usage.id, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, tool: state.tool?.kind ?? "", steps: state.session.history.commands.length, errors: [...lastErrors, ...Object.values(state.session.outcome.errors).map((e) => clean(e, 160))], projectText: hasModel ? projectText() : null, picture, events: usage.recent(), counts: usage.counts() }, caseId);
   const sent = await sendHelp(bundle, JSON.stringify(bundle), helpSummary(bundle), { endpoint: settings.support.endpoint, email: settings.support.email, save: (n, t) => webFiles.save(n, t), open: (u) => { window.location.href = u; } });
+  cases = addCase(cases, { id: caseId, about: a.value.about, message: a.value.message, email: a.value.email, sentAt: at, how: sent.how, replies: [], seen: 0 });
+  keep();
   usage.record({ kind: "help", step: "sent", attached: bundle.attached.join("+") || "nothing" });
-  say(sent.how === "sent" ? "Thank you: your request was sent" : sent.how === "mail" ? `Your request is saved as ${sent.file} in your downloads: attach it to the mail that opened` : `Your request is saved as ${sent.file} in your downloads (no address to send it to is set up yet): send that file to us`);
+  const kept = " It is kept under Your messages in this window, where our answer will show.";
+  say((sent.how === "sent" ? "Thank you: your request was sent." : sent.how === "mail" ? `Your request is saved as ${sent.file} in your downloads: attach it to the mail that opened.` : `Your request is saved as ${sent.file} in your downloads (no address to send it to is set up yet): send that file to us.`) + kept);
+}
+/** The kept cases, with any replies the server has for them (nothing is asked when no server is set, or none of them was sent there; a server that does not answer in a moment leaves them as they were). */
+async function refreshCases(): Promise<SupportCase[]> {
+  const list = parseCases(webStore.get(CASES_KEY));
+  const email = list.find((c) => c.how === "sent")?.email ?? "", url = repliesUrl(settings.support.endpoint, email);
+  if (!url) return list;
+  try {
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 2500);
+    const r = await fetch(url, { signal: ctl.signal }).finally(() => clearTimeout(timer));
+    if (!r.ok) return list;
+    const merged = mergeReplies(list, parseReplies(await r.json()));
+    webStore.set(CASES_KEY, casesText(merged));
+    return merged;
+  } catch { return list; }
 }
 /** A file of everything about the state of the page, to send for a bug report (the project in it can be opened again). */
 /** The project as the text of a file: the model and its history (`saveText`) and, under `state`, what the page knew when it was saved (the view, the selection, what the kernel answered, the last things done): one file to send when something is to be looked into (`in_1083`). */
@@ -1892,7 +1917,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow() })); }
+    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)
