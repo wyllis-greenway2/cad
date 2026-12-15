@@ -11495,3 +11495,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Fix the pinned tests
 
 (answers "Run the full testing session on the merged tree now?" (options "Full testing session" / "Fix the pinned tests"): authorises fixing the tests pinned after the merge of `claude/exciting-ptolemy-work`: `assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1. The owner then asked whether `git checkout claude/exciting-ptolemy-rdfums` and `git pull` puts them on the latest code.)
+
+## in_2845 — 2026-12-15 — directive
+
+> Why dont we first make sure the full testing session is even reasonable it has been millions of tests piling up as we go
+
+(answers "Run the full testing session on the merged tree now?": the owner wants to first find out whether a full testing session is reasonable in size and time, given how many tests have piled up.)
