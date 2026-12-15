@@ -114,8 +114,9 @@ test("Isolate hides every other shown body in one step and Exit isolate shows ex
   assert.match(st.session.message ?? "", /^isolated: 1 other body is hidden/, "said when it is done");
   const line = lineOf({ ...st, session: select(st.session, []) }); // (with nothing selected the line has nothing else to say)
   assert.match(line?.text ?? "", /^Isolated: 1 other body is hidden/);
-  assert.equal(line?.action?.label, "Exit isolate");
-  assert.deepEqual(line?.action?.intent, { type: "runAction", id: ISOLATE_ID });
+  assert.equal(line?.action, undefined, "the way back is the bar's cross now, not a button of the line (`in_2815`)");
+  const bar = frameOf({ ...st, session: select(st.session, []) }, env).confirm;
+  assert.deepEqual([bar?.kind, bar?.cancelOnly, bar?.leaveAction], ["isolate", true, ISOLATE_ID], "the bar has the cross of Isolate and no check");
   st = reduce({ ...st, session: select(st.session, []) }, { type: "runAction", id: ISOLATE_ID }, env);
   assert.deepEqual(scene(st.session).hiddenBodies ?? [], [c!], "the body hidden before is still hidden");
   assert.deepEqual(isolatedNow(st), []);
@@ -134,13 +135,13 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
   assert.equal(scene(none.session).hiddenBodies, undefined);
 });
 
-test("while isolated, a selected face is still offered the step that made it: the isolate note comes last (`in_2705`, `in_2703`)", () => {
+test("while isolated, a selected face gets the isolate note (the step that made it is no longer offered, `in_2772`)", () => {
   const s = three();
   const [a] = bodies(s);
   const st = reduce(stateOf(select(s, [a!.ref])), { type: "runAction", id: ISOLATE_ID }, env);
   assert.equal(isolatedNow(st).length, 2);
   const line = lineOf({ ...st, session: select(st.session, [faceOf(st.session, a!, [0, 0, 1])]) });
-  assert.equal(line?.action?.label, "Edit the step that made this", line?.text ?? "the line is empty");
+  assert.equal(line?.action?.label, "Exit isolate", line?.text ?? "the line is empty");
   assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate", "the way back is in the ring all the while");
 });
 

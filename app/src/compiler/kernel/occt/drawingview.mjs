@@ -121,7 +121,7 @@ function piecesOf(compound) {
 
 /**
  * `shape` seen from the direction `n` (a unit vector from the body toward the eye) with `x` (a unit vector perpendicular to it) running to the right of the view; the up of the view is `n` crossed with `x`.
- * Sharp edges and outlines (the lines a round wall shows at its sides) are both given; the smooth edges where faces meet tangent (the edge of a fillet) are not.
+ * Sharp edges and outlines (the lines a round wall shows at its sides) are both given; the smooth edges where faces meet tangent (the edge of a fillet, the seam of a round wall) are not.
  */
 export function viewOf(shape, n, x) {
   const oc = getOC();
@@ -129,6 +129,8 @@ export function viewOf(shape, n, x) {
   const projector = new oc.HLRAlgo_Projector(axes);
   const algo = new oc.HLRBRep_Algo();
   try {
+    // a round wall's seam (the edge a cylinder or a cone is closed along) has the same face on both sides and is not an edge of the part: with its regularity known it is a smooth edge and is not drawn (`in_2764`)
+    try { oc.BRepLib.EncodeRegularity(shape.wrapped, 1e-5); } catch { /* (an older kernel build: the seam stays, as before) */ }
     algo.Add(shape.wrapped, 0);
     algo.Projector(projector);
     algo.Update();

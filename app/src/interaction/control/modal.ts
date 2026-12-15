@@ -89,7 +89,7 @@ import type { TextState } from "../tools.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
-const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, gear: true, model: true, text: true };
+const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, model: true, text: true };
 const IS_SKETCH_OP: Record<OpKind, boolean> = { offset: true, extrude: false, pushpull: false, edge: false, move: false, rotate: false, scale: false, dimension: false, linear: false, circular: false, copy: false, hollow: false, revolve: false, loft: false, sweep: false, mirror: false, offsetplane: false };
 const isSketchTool = (name: string): name is ToolKind => name in IS_SKETCH_TOOL;
 
@@ -822,7 +822,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   }
   if (s.op?.kind === "scale" && s.op.axes && field >= 0 && field <= 2) { // a number typed for one axis of a scale along axes (`in_390`)
     const n = typedNumber(text);
-    if (n === null || !(n > 0)) return s;
+    if (n === null) return s; // (a 0 or a negative is kept as typed and refused in words when the check is pressed, `scaleRefusal`, `in_2809`: it was dropped without a word)
     const axes: [number, number, number] = [...s.op.axes] as [number, number, number];
     axes[field] = n;
     return { ...s, op: { ...s.op, axes, axis: field as 0 | 1 | 2, value: n, typed: "" } };
@@ -840,6 +840,12 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   if (auto && (auto.kind === "pushpull" || auto.kind === "extrude" || auto.kind === "edge")) return { ...s, op: { ...auto, auto: false, typed: text } }; // typing in the bubble of an arrow that showed up by itself
   if (s.op) return { ...s, op: { ...s.op, typed: text } };
   const t = s.tool;
+  // the polygon's number of edges, tapped open and typed in its bubble (it is asked for as soon as the tool is armed, before any click, so it is taken here with no plane or point yet, `in_2808`): a whole number, 3 to 64
+  if (t && t.kind === "polygon" && field === 1) {
+    const digits = text.trim();
+    if (!/^\d{0,2}$/.test(digits) || Number(digits || 0) > 64) return { ...s, session: { ...s.session, message: "the edges are a whole number from 3 to 64" } };
+    return { ...s, tool: { ...t, typed: [t.typed[0], digits], field: 1 }, ...(digits.length === 2 && Number(digits) < 3 ? { session: { ...s.session, message: "a polygon has at least 3 edges: 3 is used" } } : {}) };
+  }
   if (!t || !t.plane || !t.points.length) return s;
   if (t.kind === "gear") {
     const capped = capGearNumber(s, t, field, text, true);
@@ -870,7 +876,7 @@ export function doEscape(s: AppState): AppState {
   if (s.box) return { ...s, box: null };
   if (s.repeat && !s.op) return doRepeatCancel(s); // (the repeat that is open is given up, as the pill's cross used to)
   if (s.op) return cancelOp(s);
-  if (s.tool) return { ...s, tool: null, op: null, drag: null, gizmoHover: null };
+  if (s.tool) return { ...s, tool: null, op: null, drag: null, gizmoHover: null, session: s.tool.kind === "trim" && s.session.message ? { ...s.session, message: null } : s.session }; // (the scissors' hint goes with the tool, `in_2818`)
   if (s.preview && !s.tool && !s.op) return { ...s, preview: null }; // (the toolpath preview is put away, `in_570`)
   if (s.panel === "history") { // (Esc closes the History list, `in_2670`)
     // the numbers of a step were open in the list, at a step the pencil went back to: Esc gives the edit up and the model goes back to the end, as it does for a step opened as an operation (`in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`: a round whose edge is gone has only its numbers, and Esc left the model rolled back with the list closed)
@@ -882,14 +888,13 @@ export function doEscape(s: AppState): AppState {
     const kid = s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null;
     return { ...s, sketchOn: null, session: { ...s.session, message: `${kid ? sketchLabel(kid, sceneOf(s.session)) : "The sketch"} closed (Esc)` } };
   }
-  if (s.adding) return { ...s, adding: false, session: { ...s.session, message: null } }; // (adding to the selection is left, what is selected stays; the next Esc clears it, `in_540`)
   return withSession(s, clearSelection(s.session));
 }
 
 /** Esc on an operation that is open: what it made since it began (its steps) is taken back, and it is put away (`in_244`). */
 function cancelOp(s: AppState): AppState {
   let session = s.session;
-  if (s.op?.wasCmd && s.op.made) { session = takeBackLast(session); session = putBackLast(session) ?? run(session, s.op.wasCmd); } // (a move, turn or scale opened again and changed: the step it was is put back, `in_2140`; as the command it was, with the time it was done, so it is not a thing done now for Ctrl+Z, `in_2741`)
+  if (s.op?.wasCmd && s.op.made) { session = takeBackLast(session); session = putBackLast(session) ?? run(session, s.op.wasCmd); } // (a move, turn or scale opened again and changed: the step it was is put back, `in_2140`; as the command it was, with the time it was done, so it is not a thing done now for Ctrl+Z, `in_2801`)
   for (let n = 0; s.opBase !== null && session.history.cursor > s.opBase && n < 1000; n++) session = takeBackLast(session); // (at an earlier step what the operation put in is taken out of the list, not left as a step to come, `in_2006`)
   return { ...s, session: { ...session, message: null, conflict: null }, op: null, opBase: null, drag: null, gizmoHover: null, handleSel: null, spread: null, hoverPoint: null };
 }
@@ -1026,8 +1031,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "select:similar") return doSimilar(closed);
   if (id === "select:surface") return doSameSurface(closed);
   if (id === "select:group") return doGroup(closed);
-  if (id === "select:drag") return { ...closed, dragSelect: !s.dragSelect, session: { ...closed.session, message: s.dragSelect ? null : "drag across the model to select what is in the rectangle (it is for one drag)" } }; // (a finger's drag select, `in_1281`)
-  if (id === "select:add") return { ...closed, adding: !s.adding, session: { ...closed.session, message: s.adding ? "adding is off" : "adding is on: a tap adds to the selection, or takes out what is selected" } }; // (the way to select several with a finger, `in_539`)
+  if (id === "select:drag") return { ...closed, dragSelect: !s.dragSelect, session: { ...closed.session, message: null } }; // (a finger's drag select, `in_1281`; the bar's words say what to do, once, `in_2814`)
   if (id === "select:bodies") return doSelectBodies(closed);
   if (id === "undo") return doUndo(closed); // (undo, redo and delete are the Actions of the ring, `in_538`)
   if (id === "redo") return doRedo(closed);
@@ -1624,7 +1628,7 @@ function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
   if (bodies.length) return bodies;
   // a step that made no body of its own (a cut): the faces it made, as far as they say so (the floor of a pocket is the end of its step, a flat wall stands on a side of its figure), so its row lights a shape too (`in_2031`)
   const ends = new Set<Ref>(st.parts.flatMap((r) => { const l = sc.parts[r]; return l?.kind === "line" ? [l.a, l.b] : []; }));
-  // (and the round wall of an extrusion, by the name the kernel gave it, `<step>:side:<the circle or arc>`: a pull tells it by its circle and not by a step, so the row of a hole that went through lit no wall, `in_2743`)
+  // (and the round wall of an extrusion, by the name the kernel gave it, `<step>:side:<the circle or arc>`: a pull tells it by its circle and not by a step, so the row of a hole that went through lit no wall, `in_2803`)
   const made = Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "body" && ((st.type === "extrude" && (!!p.curved || !!p.rounded) && !!p.stable?.startsWith(`x_${id}:side:`)) || (() => { const e = faceEdit(sc, p.ref) as { kind: string; step?: string; corners?: Ref[] } | null; return !!e && (e.step === id || (e.kind === "side" && !!e.corners?.length && e.corners.every((c) => ends.has(c)))); })())).map((p) => p.ref);
   if (made.length) return made;
   const on = [...bodiesOfSelection(sc, st.parts)];

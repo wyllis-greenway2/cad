@@ -303,7 +303,24 @@ export function keyDown(i: number, n: number, t: number, press?: KeyPress): bool
 }
 /** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
 export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
-function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPress): string {
+/** Turning the view in game mode (`in_2766`): a crosshair at the middle of the view and a pointer sweeping across it, as the mouse or a finger on the trackpad turns the view, with the Space bar held under it. */
+function lookScene(t: number, press: KeyPress | undefined, warn: boolean): string {
+  const turn = Math.sin(t * Math.PI * 2),
+    px = W / 2 + 46 * turn,
+    py = 40 - 8 * Math.cos(t * Math.PI * 2),
+    cx = W / 2,
+    cy = 40,
+    ring = `<circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M${cx - 22} ${cy}h12M${cx + 10} ${cy}h12M${cx} ${cy - 22}v12M${cx} ${cy + 10}v12" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`,
+    track = `<path d="M${cx - 46} ${cy + 20}h92" stroke="${BLUE}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/><path d="M${cx - 46} ${cy + 20}l6 -4m-6 4l6 4M${cx + 46} ${cy + 20}l-6 -4m6 4l-6 4" stroke="${BLUE}" stroke-width="2" stroke-linecap="round" fill="none"/>`,
+    bar = press === "held" ? spaceBar(keyDown(0, 1, t, "held"), warn) : "";
+  return `${ring}${track}${cursor(px, py)}${bar}`;
+}
+/** the long Space bar, down or up, and red while it is let go too soon */
+function spaceBar(down: boolean, warn: boolean, y = 90, h = 30): string {
+  const col = warn ? "#d92d20" : down ? BLUE : V.lineSoft;
+  return `<g transform="translate(${f1(W / 2 - 75)} ${y + (down || warn ? 4 : 0)})"><rect width="150" height="${h}" rx="8" fill="${warn ? "#fde8e8" : down ? BLUE : V.paper}" stroke="${col}" stroke-width="2"/><text x="75" y="${h / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="${warn ? "#b42318" : down ? V.inkOnTeal : INK}">${warn ? "Hold Down" : "Space"}</text></g>`;
+}
+function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPress, warn = false): string {
   const bar = keyBar(press),
     row = bar ? keys.slice(1) : keys,
     n = row.length,
@@ -317,7 +334,7 @@ function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPr
     anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
     did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)
   return `${row.map((k, i) => `${cap(k, x0 + i * (kw + gap), y0, kw, 40, keyDown(bar ? i + 1 : i, keys.length, t, press))}${chord && i < n - 1 ? `<text x="${f1(x0 + i * (kw + gap) + kw + gap / 2)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
-    ${bar && keys[0] !== undefined ? cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, keyDown(0, keys.length, t, press)) : ""}
+    ${bar && keys[0] !== undefined ? (warn ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, keyDown(0, keys.length, t, press))) : ""}
     ${did && anyDown ? icon(did, 120, 106, INK) : ""}`;
 }
 function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
@@ -353,7 +370,7 @@ function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: nu
 }
 
 /** the picture of a demonstration at `ms` of its loop */
-export function drawDemo(host: DemoHost, d: Demo, ms: number): string {
+export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): string {
   const t = (ms % settings.learn.demoMs) / settings.learn.demoMs,
     s = d.scene;
   let body = "",
@@ -424,7 +441,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number): string {
       body = pillScene(t, ms);
       break;
     case "keys":
-      body = keysScene(s.keys, t, ms, s.press);
+      body = s.look ? lookScene(t, s.press, warn) : keysScene(s.keys, t, ms, s.press, warn);
       break;
     case "mover": {
       const r = moverScene(s.what, d, t, ms);

@@ -10855,45 +10855,524 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2741 — 2026-12-13 — directive
 
+> okay can you help me with the drawing? so the tools dont work as usual there, I want it to default to the measure took when nothing else is selected, but it doesn't show the tool icon for what is in hand like it does in 3d modeling. Also when I select another tool like note, it doesn't arm the cursor like it is supposed to or seem to drop the tool on right click, then next right click should open then menu again. Can we make it operate more like normal 3d modeling tools except default into measure tool with no other tool selected. Also the view names are supposed to be editable on the sheet but they are not. Also can we just switch to pixel or point based font size and line weight, line weight is fine but font should default to what large is currently. Also dont you think we should add more data layouts for the data fields on the sheet? Also I think we should let a person add arbitrary ones? Or are there always just standard fields that everyone would want the same? I imagine tolorance and units and things would be standard or wanted but they arent in there? I am inclined to think of a system that just lets the user make what they want rather than offer zillions of different layouts. For example, maybe just a row column type thing? But I think each row would want its own column count editable and the position of the column widths movable. Each cell would probably want a name field and then the value entry. And then if we let the user move this entire field area stretch the width and height of rows and columsn then they could basically make whatever they want and position it wherever on the sheet they want? Then they wouldn't need layout options at all. What do you think?
+
+(the first message of the session on `claude/exciting-ptolemy-work`, a branch from `claude/exciting-ptolemy-rdfums`; the user asked before it that nothing be pushed while testing goes on there)
+
+## in_2742 — 2026-12-13 — approval
+
+> yes build the title block grid as written
+
+(answers the AI's question after `in_2741`: "Want me to build it as written?", about `dec_title_block_grid`)
+
+## in_2743 — 2026-12-13 — directive
+
+> Okay why isn't there a tool icon following the cursor just like in 3d mode when you have a tool? Also the notes are not editable, when you click on notes again you should be able to type into them
+
+(on the branch `claude/exciting-ptolemy-work`, now pushed at the owner's request so he can fetch it)
+
+## in_2744 — 2026-12-13 — directive
+
+> Also I think it should be able to pan a little more than its current limits allow. Also why don't we make it so that the title block can be worked on directly without needing options in the menu thing. Perhaps when you hover on a line it can add a plus symbol indicating a new row or cell can be added. Also when you hover on a cell it can show a trash can to delete. If you click directly on the cell name you can change the name etc. This is intuitive and simple. Maybe if you click and drag any cell it drags the whole block, and maybe on any cell hover there is a little dragger thing for the whole block.
+
+(on `claude/exciting-ptolemy-work`; changes how `dec_title_block_grid` is worked on, from the panel's build mode to the sheet itself)
+
+## in_2745 — 2026-12-13 — directive
+
+> Do you think it would be possible to make it so basically everything could be done from the circle menu? change line width, font size etc? And maybe there would be a visual way to add more pages, like for example a Perhaps we use the full width bottom bar to have add page and page navigation stuff also the undo redo buttons arent actually tied to drawing in the drawing context, they still undo and redo the model which is not great.
+
+(on `claude/exciting-ptolemy-work`; a question and a request: the AI answered that it is possible and built it)
+
+## in_2746 — 2026-12-13 — directive
+
+> okay basically I meant that when you hover any part of the grid, the whole grid itself has a grab handle, also why are you inventing all kinds of new icons? we already have an icon style used everywhere including trash cans and stuff already. lets change the layout too a cell doesn't need all four edges to have a plus, only two need a plus because you can always go to the prior to add above or move to left to add to left. Lets have it so that on every cell hover it has a plus on the right edge and bottom edge, it has a trash on the left edge and a data type on top. If you click into the field name it has a icon to make it link on all other sheets. I think the way the link should work is that any fields on any other sheets with the exact same field name are either linked or not. I think if you input a value into a linked field it should flash that icon in the field name area and the full width message area should say field x on all sheets updated to value. I think it should offer a button to break linkage. If you input a cell with no linkage it should say updated to x value in this cell only then offer a button to Link matching field names. Every time you link or unlink the message box should say, all sheets with field name x will update together / independently depending on if the link was added or broken. I think the field names should strip white space and be case insensitive in order to match more easily without confusing reasons for mismatch. What do you think?
+
+(on `claude/exciting-ptolemy-work`; replaces the hover tools of `in_2744` and the per-cell shared switch of `in_2742`; the AI agreed and built it)
+
+## in_2747 — 2026-12-13 — directive
+
+> I think if a note is selected at all and you start typing then it starts updating the note, it defaults to selecting all the text on focus and typing replaces it all, I think it should default to always just ad to whatever is there except obviously the original placeholder of note. Okay lets get rid of all the page stuff on the full width bar. Also if you are in an operation like in an active sketch for example it doesn't swap that out when you go into drawing mode. I think we need to have a fully parallel world for drawings, we keep having problems with input in one bleeding into the other and modes and operations bleeding across each.
+
+(on `claude/exciting-ptolemy-work`; takes the page tabs out of the bottom bar that `in_2745` put there, and asks for the sheet to be a world apart from the model)
+
+## in_2748 — 2026-12-13 — directive
+
+> Okay lets get rid of all our page stuff on the full width bar, and instead we will just use the history menu thing instead, however in this context it isn't really a history menu, I think instead it should have a page icon with a plus, do indicate it is about making more pages. Also in the circle menu I think the pages icon needs to just be the same page sheet icon. I think the sheet icon should be replaced with a paint icon to indicate style. Also the add page icon should be a page too. Actually nevermind, I think clicking the page or sheet in the circle menu should just open the history menu to the applicable part. So there should just be page or sheet options which are a page with plus icon or a paint icon, if you hit the page it opens to root pages area of the history menu, if you click the paint then it opens to the specific sheet in the history menu.
+
+(on `claude/exciting-ptolemy-work`; replaces the nested Sheet and Pages rings of `in_2745`)
+
+## in_2749 — 2026-12-13 — directive
+
+> okay side problem, why is there save all zip in the open section of the ... menu? Surely that should be in the save section?
+
+(on `claude/exciting-ptolemy-work`; the AI answered that it came with the merge of the other branch, `in_2737`, and proposed it as a format of the Save window)
+
+## in_2750 — 2026-12-13 — approval
+
+> yes do that
+
+(answers the AI's question after `in_2749`: make "All projects (zip)" a format of the Save… window and take the row out of Open)
+
+## in_2751 — 2026-12-13 — directive
+
+> open should just say New project, Browse files, Recents, recents if clicked shows all the files you have been working on, there should be no delete option here.
+
+(⋯ then Open lists only those three rows; Recents opens the list of kept projects)
+
+## in_2752 — 2026-12-14 — directive
+
+> No, no, when you go to the recents list lets just have our classic trash icon on the rows. Lets change the history in the 3d world a bit. Lets put the file name to the right of the x and clicking on it makes it editable, below that will go the history, sketches, bodies buttons etc. Also pan on trackpad does not work in the drawing world.
+
+(corrects `in_2751`: Recents rows carry the trash can, no delete row in Settings; the 3D History list gets the project's name beside the corner cross, editable by a click, the three buttons under it; a sheet reads the trackpad)
+
+## in_2753 — 2026-12-14 — directive
+
+> it still doesn't pan with trackpad holding down option
+
+(`in_2752`: the sheet did not pass the Option key to the scroll classifier, nor follow a gliding finger)
+
+## in_2754 — 2026-12-14 — directive
+
+> It seems like if a field already has a value in it, then you no longer get a caret on hover and you can no longer focus into it to enter a value, it only has a drag icon, I think that clicking should always go to input, but if you happen to click hold down and drag then it drags. Also the icons should be on the lines of the cell
+
+(the title block on a sheet)
+
+## in_2755 — 2026-12-14 — directive
+
+> The active input value stays behind when you drag the grid. You can stretch the width of the grid past the edges of the sheet, but it snaps back when you drag it.
+
+(the title block on a sheet)
+
+## in_2756 — 2026-12-14 — directive
+
+> can we go back to flat layered menu, so instead of new sheets being on a root layer on the history menu, it is instead all on one layer like we originally had it?
+
+(the Drawings window on a sheet: one layer again)
+
+## in_2757 — 2026-12-14 — directive
+
+> There seems to be a pretty big bug here, if the app is running in the browser, then any other tab that tries to access the file uploader by the browser it seems to freeze, including if the app itself tries to browse files
+
+(a report; not reproduced, see the roadmap)
+
+## in_2758 — 2026-12-14 — directive
+
+> I am on zorin OS, which is ubuntu, yes the problems all go away once the cad app tab is closed, I open the app again and it doesn't do it, it seems kind of random, or maybe time based.
+
+(answers the AI's questions after `in_2757`)
+
+## in_2759 — 2026-12-14 — directive
+
+> Okay so can we have it default open the drawing area with the history menu closed and the sheet centered? Also can we have icons on the ... menu items? Also can we have the saved status on the save row itself? the icon I think should change from a save icon to a yellow ! with line saying autosave offline, when this happens (when the prompt to tell the user they should save their file in the full width message area) it should also flash the ... menu yellow and also put a ! there as well, after it is saved how do we make it not annoying because it would come back right after the first edit on the file? So should we just notice after x amount of edits? or on tab closure or browser closure if it still couldn't update and save? Or should it prompt every certain amount of time? Or should we just have the user save what is there, and then rely mostly on the local auto save?
+
+(the question about how often to remind is answered in Handoff 2278; the AI's choice there is provisional, not yet approved)
+
+## in_2760 — 2026-12-14 — approval
+
+> yes keep it at 25 steps
+
+(approves the reminder after 25 more steps since the last file, `FILE_EVERY`, Handoff 2278)
+
+## in_2761 — 2026-12-14 — directive
+
+> I remember that the app used to always zoom in at the cursor, but it seems like it doesn't anymore? am I wrong about memory that or is there a regression there? And either way can we have it always zoom it at the cursor?
+
+(the 3D view's wheel zoom)
+
+## in_2762 — 2026-12-14 — directive
+
+> Why does the border on the sheets always have more space on the left side? I think when you click the new page icon it should actually go to the page menu (I also call history menu) and actually open the new page. Also when it makes a new one can it default to have the name of the new sheet in focus and editable? The circles still show their curved wall seam in the drawing. Can we have the scale tool from the circle menu and the regular menu that just accepts a number input for scale? Also do we have it so that anything that can be done in the menu can also be done in the circle menu?
+
+(a screenshot of a sheet came with it; answers in Handoff 2281)
+
+## in_2763 — 2026-12-14 — directive
+
+> keep the border margin as is I was just asking. Okay so Can we make the data labels size slightly larger? Can we make the default font size and arrows slightly larger?
+
+(the border margin stays; sheet text sizes)
+
+## in_2764 — 2026-12-14 — directive
+
+> See here is the seam in the drawing right here
+
+(a screenshot of an isometric view of a cylinder with a vertical line along its wall; answers the question after `in_2762`)
+
+## in_2765 — 2026-12-14 — directive
+
+> there seems to be a problem with with the face pulling code. When I first extrude the face I selected stays teal as I drag. After the extrusion operation, if I select the face again, then pull, it drops the teal selection after every drag stop even when the arrow is still selected and I haven't stopped the pull operation tool.
+
+(a bug report on the Push / pull of a face)
+
+## in_2766 — 2026-12-14 — directive
+
+> The game mode tutorial is not quite right, it needs to prompt to hold space, I think it needs to make this more clear somehow because it seems to prompt just to click space once. Maybe if you letup before it finishes it should flash the space bar red and say "Hold Down".Also it doesn't seem to show the user how to use a mouse or trackpad to look around in game mode.
+
+(the game mode lesson of the tutorial)
+
+## in_2767 — 2026-12-14 — directive
+
+> When you hollow a body, the hollow preview flashes twice as dark over and over as you drag as if it is doubling up on the preview faces?
+> In the sketches rows in history there is a big gap between the pencil icon and the trash icon, it is not spaced the same as the eye and the pencil.
+> Can you load in a part to an existing file? maybe on open it should ask if you want to add it to existing model or open new.
+
+(the hollow preview, the history rows' icon spacing, adding a project's part to the open model)
+
+## in_2768 — 2026-12-14 — directive
+
+> When I first launch the app, there is this little white pill thing in the middle of the screen? what is this and can we get rid of it showing on first app launch? Also why the heck do we have a scale option in the ... menu? We need to make the movement much less sensitive for the arrow keys in game mode. The drawing menu still doesn't have a scale factor in it, The scale options in the circle menu should only be fit to sheet and type in scale number. The scale tool should allow you to drag the drawing to scale and update the number in a bubble, or directly type in the number bubble.
+
+(the empty card on first launch, the ⋯ list's Scale row, the arrow keys in game mode, the sheet ring's Scale and its tool)
+
+## in_2769 — 2026-12-14 — directive
+
+> Also we don't need the title block settings in the menu at all, the user can already adjust that by hand, it should default to the corner on first load. Also why does it look like you invented a new blue color for selected views in drawings? we already have our selected teal color. The little fingers in the trackpad animation in the tutorial are kind of odd, can we remove the fingers, keep the blue dots, and make the trackpad thing look more like a track pad by adding the a little horizontal line across the bottom and a virtical line in that to make it look like the two buttons some trackpads have at their bottom?
+
+(the title block section of the drawings window, the frame colour of a selected view, the tutorial's trackpad picture)
+
+## in_2770 — 2026-12-14 — directive
+
+> Okay lets change some things in the 3d modeler view. So generally I think we want all operations to have their checkmark and x icons in the full width bar area next to the tool icon that is on. All these things should always be next to each other and grouped and to the left of any other stuff. Also we need to standardize these icon sizes more, can we have the zyx icons, the check and x icons, and the other icons used in the full width bar area all be the same size? also buttons should in the full width bar should all be that same height but a greater width. Also can we have it so that sketches and bodies when selected have their name in the lower left of the full width bar inline with where buttons and things go, the name should be clickable to edit the name.
+
+(the full width bar of the 3D view: order, one size of control, the selected name)
+
+## in_2771 — 2026-12-14 — directive
+
+> Let make a few more changes, we shouldn't have a giant construction button when using sketching operations, and we shouldn't. Instead lets just make a construction tool next to the scissors in the menu and anything that is clicked on with it toggles to construction lines or back to normal lines. We dont want it as yet another offered bubble cluttering up the screen when you select a line. When a construction line is dashed,  the highlight and selection should only teal the dashes, right now it shows a full teal line through the dashes.
+
+(the Construction tool, no switch on the bar, no bubble, dashed highlight)
+
+## in_2772 — 2026-12-14 — directive
+
+> okay the "edit the step that made this" offers all over the place whenever you click anything, can we get rid of that?
+
+(the bottom line's offer of the step that made a selected face or edge)
+
+## in_2773 — 2026-12-14 — directive
+
+> The loading symbol for drawing whenyou first go to drawing is not very good, it is just a bunch of text. 
+> Mobile gestures for zoom in drawing dont work. Actually why does it seem there are so many issues with things that work in 3d on mobile and trackpad but not drawing? it should bascially use the same code except not have 3d motion. It smells like duplicate code. 
+>
+> The menus need a bit of work on mobile. For example I think when you open history it can go slightly behind the ... menu icon because it is just a bit too wide, also you can open both menus at the same time and they overlap each other pretty bad. I think that we could solve all of this by having one open hide the other while in mobile. What do you think? The tutorial bar is pretty bad on mobile, it cannot get narrow enough, I think we need to have the close and play buttons collapse to an icon only.
+>
+> Also the full width bottom bar can get a bit out of control with its buttons icons and messages stacking a lot. Maybe we should think about how to make these systems more mobile or responsive tolorant in general? I prefer to code so that it doesn't need to really know if it is mobile or not, it just behaves properly and intelligently when it runs out of space.
+
+(the drawing's loading picture, pinch on the sheet, the two lists on a narrow page, the tutorial bar, the bottom bar, and making the page tolerant of little room)
+
+## in_2774 — 2026-12-14 — approval
+
+> yes run the script on my file
+
+(the go-ahead to run one targeted script on the model file sent with the question about the missing pull arrow; it came after "Why does selecting the side of this model not offer a pull arrow? Also if a sketch is open when you are trying to work with a body it seems to prevent you from clicking on the body surfaces, is this true?")
+
+## in_2775 — 2026-12-14 — directive
+
+> I have some other bugs that are hard to reproduce, can you look into these? There seems to be something that looks similar to the sketch auto hidden tag that goes up next to the history menu sometimes when I finish a chamfer? Its hard to re-produce this reliably. 
+> If you make a cylinder then extrude, then hollow, then cut in half, the the top or inner round edge is not selectable. This happened once but I am not able to reproduce it?
+
+(two bugs the human cannot reproduce: a notice by the History icon after a chamfer, and a round edge not selectable after a hollow and a cut)
+
+## in_2776 — 2026-12-14 — approval
+
+> yes run the script for the cylinder hollow cut
+
+(the go-ahead to run one targeted script for the cylinder, extrude, hollow, cut in half case; it came after the question whether a script may list the edges and what a ray at each finds)
+
+## in_2777 — 2026-12-14 — directive
+
+> Okay now when I go to cut fasteners in this object, the preview looks good, but it doesn't actually cut all the preview? It seems to only cut half of them?
+
+(with a screenshot and the model file `1bb51797-model.cad_68.json`: 12 countersunk M3 cut steps, a cylinder; the preview shows all of them)
+
+## in_2778 — 2026-12-14 — approval
+
+> yes run the script on my file
+
+(the go-ahead to run one targeted script on the model file sent with the question about fasteners that cut only half of the preview; it came after the offer to build the model once and report what each of the 12 cuts changed)
+
+## in_2779 — 2026-12-14 — directive
+
+> I think we need the make the menus collapsable with out actually closing them, so that you can go back to seeing the full screen without cancelling an operation. For example the gear menu needs to be collapsable without actually clicking cancel or apply or the x mark etc. So you can close and open the dialog to see how the edits look. I think this should be generic and resusable, we dont want special casese we code this all over the place. Opening the menu should be collapsable and show the open collapse arrow on the opposite side of the x and show the level name between the x and the collapse arrow when collapsed. 
+> 
+> Also the settings area under the ... menu is all messed up, clicking on settings should just go straight to the settings page where it has parameters as a section, clear cache as a section, and rename the project shouldn't be there at all, that is already in the history menu.
+
+(two changes: every window of the left or right slot folds to its header without closing; the ⋯ Settings row opens the settings page, which has Parameters and Cache as sections, with no project rename)
+
+## in_2780 — 2026-12-14 — directive
+
+> Okay can we build a feedback system? So I want to understand what the friction points are in the system. I want it to be pretty broad, and also connected with a help system so we can see the user path that lead to them asking for help. But even if they dont ask for help I still want to see statistics to understand friction and pain points in our system. How can we do this? should we collect a little more than what we already do with file history? maybe we should capture device data and input record so we can basically replay their interaction and see where they have trouble? And in order to not need humans to manually go through this data to find friction, are there any friction signals we could detect? like a pattern that shows somebody looking for something they cant find, or repeating something that isn't working for them etc? And especially when it comes to subscription plan renewal and inital conversion from free trial to paid plan, can we capture where and why people drop out of conversion? Can we integrate this into a help system so that when they ask for help it sends us an email and the email already has all the data we would need to help diagnose their problem along with their message? this might even need to include screen shots of the state of their model etc. What do you think?
+
+(a feedback, friction and help system; a question to design, not yet a build order)
+
+## in_2781 — 2026-12-14 — directive
+
+> Well I don't actually think privacy here is a very big problem because it is a cad tool, not a messaging tool or drive or anything where sensitive information would be input. My original privacy concerns were for pairing this cad tool with different office programs but right now it is only a cad program. So how could we capture if different environments are causing problems? operating systems, browser, extensions, devices, input devices etc? And shouldn't we capture at least some input commands? like how would we know if users are trying key bindings for operations they expect from other cad programs but dont work on ours? etc ?
+
+(privacy is not a large worry for the usage data of a CAD-only tool; wants environment data and input commands, including keys that are not bound)
+
+## in_2782 — 2026-12-14 — directive
+
+> Well there is probably a lot of overlap with the billing system and plan and subscription system, so maybe now would be the time to talk about that. How can we have an account system so that they can only access the program after they have a paid plan after the free trial and they can't just trick the system into thinking they are someone new with a new email signup etc?
+
+(accounts, entitlement and trial-reset resistance)
+
+## in_2783 — 2026-12-14 — approval
+
+> 1 yes friction and gentle offer, 2, no apple or google, only a regular email password and magic links. 3 yes, not normally needed, only for when we are suspicious. 4 sure, 5 I am not sure what do you think? would this be needed for many cad users?
+
+(answers to the AI's five questions on accounts: 1 trial farming meets friction and a gentle offer, no hard block; 2 sign-in by email with password and magic links only, no Apple or Google; 3 phone verification only when suspicious; 4 the offline grace of 7 days; 5 shared accounts and teams left open, the human asked for the AI's view)
+
+## in_2784 — 2026-12-14 — approval
+
+> collection on by default, I think it should be anonymous unless paired with a specific help requeset because that is the user asking to be known and their problems for help. I think the setting should be under settings. I think our terms and conditions will need to specify this stuff. I will take your recommendations on retention. Billing provider is stripe.
+
+(answers on the feedback system: collection on by default; anonymous unless it is sent with a help request, which is the person asking to be known; the switch is in Settings; the terms must say it; retention as the AI recommended, 90 days of raw events then counts only; the billing provider is Stripe)
+
+## in_2785 — 2026-12-14 — directive
+
+> start building the recorder module and Settings switch
+
+(the go-ahead to build the usage recorder and its Settings switch; it also approves `dec_feedback_and_friction` as a whole)
+
+## in_2786 — 2026-12-14 — directive
+
+> build the help dialog with the email bundle
+
+(the help window and the bundle that goes with the person's message)
+
+## in_2787 — 2026-12-14 — approval
+
+> run a targeted page check on the help dialog
+
+(the go-ahead to run one targeted page check of the help window)
+
+## in_2788 — 2026-12-14 — question
+
+> We don't a server yet, would it make sense build the server endpoint for help requests? Is that a local endpoint or on the server?
+
+(a question: whether to build the help request endpoint now, and where it lives)
+
+## in_2789 — 2026-12-14 — directive
+
+> shouldn't we design and build the whole server system all together later?
+
+(the human leans to designing and building the whole server together, later, and not a help endpoint on its own now; the AI agreed)
+
+## in_2790 — 2026-12-14 — approval
+
+> yes write the q_server_design question
+
+(the go-ahead to record the open question of the server's design)
+
+## in_2791 — 2026-12-14 — directive
+
+> add the gesture_unhandled and search events
+
+(the go-ahead to wire the two remaining event kinds of `dec_feedback_and_friction` point 3)
+
+## in_2792 — 2026-12-14 — directive
+
+> build the friction rules on the event stream
+
+(the go-ahead to build the automatic friction rules of `dec_feedback_and_friction` point 4)
+
+## in_2793 — 2026-12-14 — approval
+
+> run a targeted page check on the recorder and friction rules
+
+(the go-ahead to run one targeted page check of the recorder, the Settings switch and the friction rules)
+
+## in_2794 — 2026-12-14 — directive
+
+> okay I mostly just want to make the front end and collection stuff right now, later when I have a server I will work on the server stuff and the admin dashboard and how to interpret the data we collect
+
+(scope: the front end and the collection in the app now; the server, the admin dashboard and the reading of the data later, when there is a server)
+
+## in_2795 — 2026-12-14 — directive
+
+> build the kept outbox first
+
+(the go-ahead to build the kept outbox of usage events, first of the front-end and collection gaps)
+
+## in_2796 — 2026-12-14 — approval
+
+> run the page check on the outbox
+
+(the go-ahead to run one targeted page check of the kept outbox)
+
+## in_2797 — 2026-12-14 — directive
+
+> Missing events
+
+(the choice of the next collection gap: the events not yet seen, idle with a tool open and a step taken away soon after it was made)
+
+## in_2798 — 2026-12-14 — approval
+
+> Run page check
+
+(the go-ahead to run one targeted page check of the idle and step events)
+
+## in_2799 — 2026-12-14 — directive
+
+> build the touch gestures
+
+(the go-ahead to watch the touch and pointer gestures that do nothing, the last collection gap)
+
+## in_2800 — 2026-12-14 — approval
+
+> Run page check
+
+(the go-ahead to run one targeted page check, with emulated touch, of the gesture watching)
+
+## in_2801 — 2026-12-13 — directive
+
 > fix the three pinned items in risky code, I am not worried about add part or plain reload right now
 
 (after the AI reported the page checks of `in_2740` and said three of the pinned findings sit in risky code: a through hole across a hollow that loses its far wall when the body grows, undo after pencil edits of earlier steps, and two bodies in exactly the same place being taken for one another. Add part having no way in and a plain reload opening an empty page are left as they are for now)
 
-## in_2742 — 2026-12-14 — directive
+## in_2802 — 2026-12-14 — directive
 
 > What is going on here? If I extrude this face through the body, it previews a cut through intially before drag end which is correct, then after strike through and drag stop it deletes the entire body and turns into a positive extrusion only, then on operation apply it deletes the entire operation negative or positive and simply leave behind the original model
 
 (with three screenshots and the file `model.cad_65.json`: a cylinder joined to a block with a rounded edge, a small circle drawn on the block's end face and pulled back through the body by its arrow. First picture: the circle selected with its arrow. Second: after the drag stops, the body is gone and a long rod stands where the cut should be, the number reads -81.2. Third: after apply, the model as it was, with no hole)
 
-## in_2743 — 2026-12-14 — directive
+## in_2803 — 2026-12-14 — directive
 
 > okay so lets fix the 3 of the four that you need to fix before we hand over to sonnet, how do we fix them?
 
 (after the AI listed four findings of the testing that were found and not fixed, and said only Add part was a fit for the cheaper model: the wrong step named for a face lying in the plane where a cut ends, steps that name a face on two bodies with the same face in the same place, and the planetary-gear test that reports an overlap of 0.106 mm3 against its limit of 0.1)
 
-## in_2744 — 2026-12-14 — directive
+## in_2804 — 2026-12-14 — directive
 
 > clicking edit a sketch seems to hide the body? its not supposed to do that, its supposed to do nothing but active sketches are supposed to show through and be selectable through bodies. Also you can always cut to plane if you want to clear bodies obscuring the view. Did we change this? I remember this used to work?
 
-(a report while the fixes of `in_2743` were being made)
+(a report while the fixes of `in_2803` were being made)
 
-## in_2745 — 2026-12-14 — approval
+## in_2805 — 2026-12-14 — approval
 
 > yes, shorten the ring tips
 
 (approves the AI's proposal for the planetary set whose planet is small against the ring: the ring's tooth tips are shortened to the interference limit of the planet it meshes with, so that they no longer cut into the foot of the planet's teeth; the test's limit of 0.1 mm3 stays)
 
-## in_2746 — 2026-12-14 — directive
+## in_2806 — 2026-12-14 — directive
 
 > All the work to test is on branch claude/exciting-ptolemy-rdfums. Before anything else, make sure your tree contains its latest commit (96766ab1 "Handoff: ring tips and the sketch that no longer fades bodies"); if it does not, fetch that branch and merge it into the branch you were assigned. Then read CLAUDE.md, the last entry of docs/handoff.md, and docs/roadmap.md. Then run a testing session from docs/testing_brief_2026-12-13.md: full tests, starting with app/test/cutoverlap.test.ts, then the page cases the brief lists. Fix only small local things. Anything failing in undo/redo, body naming, kernel cuts, History reorder or gear geometry: pin it in docs/roadmap.md and report it, do not fix it. Failures already pinned in the roadmap are known; do not chase them. Do not touch next/.
 
 (authorises the testing session of the brief: full tests, then its page cases)
 
-## in_2747 — 2026-12-14 — directive
+## in_2807 — 2026-12-14 — directive
 
 > yes, go ahead with the re-check page cases
 
 (authorises the page cases of parts 1a to 1c of the testing brief, after the AI proposed them in preference to the whole list of step 7)
+
+
+## in_2808 — 2026-12-14 — directive
+
+> okay so lets start fixing stuff then, lets have game mode turned off when there is no keyboard, in fact this shouldn't be a problem because you are supposed to only enter it from the keyboard, lets remove the game mode from the circle menu. Can we make the pills stand further away from the arrows so we don't have this problem? Should we give the arrow tips pull pads for mobile like we do with sketch parts? Why is it bad to let people scale to zero? Okay should we make it so that when a bubble is over xyz it only clicks the bubble on top? We have a serious problem with our instructions just being too long in general, but how can we make it tolorant for when there are long instructions? maybe things collapse in and open when clicked on? Spline and all operations are supposed to have a checkmark and x icon to apply or cancel the operation. We should probably ensure this is actually true, lets make it so that polygon can be input with a tap on the side count bubble etc. I think we already solved the panel covering stuff by making the panel collapsible. Minor... I think it is okay that tool tips show on circle menu only on long press but they seem to be blurred which is a promplem. There is copy and and paste under the circle menu, maybe. We are supposed to have the x and checkmark icon on the full width bar for every operation which should render esc and enter un needed for mobile, but maybe this isn't true for all situations that need those things? Also maybe we need to change language to be appropriate on both computer or mobile or detect mobile and switch language. I think the constraint icons are small but okay for mobile. I couldn't replicate the problem with the body selection causing long press to not open the circle menu. Lets fix the tutorial bar clipped at the right side, actually I think another claude may have already fixed it. Maybe we should breakout settings page based off input device so a lot of the settings are filtered out for mobile? Lets fix tool chips running out with no sign that they scroll
+
+(after the AI's report of the phone-emulated sweep of every ring operation (Pixel 7 and iPhone SE profiles; findings listed in the session). Directives to build: the Game mode item leaves the ring (game mode is entered from the keyboard only); the fillet / chamfer number pills stand further from the arrows; a bubble over the X Y Z buttons takes the press alone; every operation, the spline and the polygon included, ends with the check and the x of the full width bar (audit it, so Esc and Enter are never needed on a phone); the polygon's side count is typed by a tap on its bubble; the ring's tips are not blurred; the tutorial's top bar is not clipped at the right (check whether it was already mended); the rows of chips that run past the edge show that they scroll. Asked, not yet decided, answered by the AI in the session: pull pads on the arrow tips for touch; why scaling to zero is bad; long instructions made tolerant, for example collapsing; words that suit both computer and phone, or that change when a phone is detected; Settings split by input device. Found fine or not reproduced: panels covering the model (made collapsible already), copy and paste (in the Repeat ring), the constraint badge size, the first long press after a body selection.)
+
+## in_2809 — 2026-12-14 — approval
+
+> go ahead with the pull pads and the other recommendations
+
+(answer to the AI's open questions in `in_2808`. **The AI had not yet written its recommendations out in chat when this came**; it listed them in its reply to this message, so what this approves is that list, which the human may still correct: (1) pull pads: on a touch screen every pull arrow (extrude, push pull, fillet and chamfer, move, scale) gets a finger-sized pad at its tip; (2) scaling: a scale of zero or less, or one too small to be a solid, is refused with a notice, and the ball at the pivot no longer divides by a near-zero start; (3) long instructions: a hint line shows its first sentence and a small control opens the rest, and a long line wraps instead of being cut; (4) wording: one place decides the words by input device, so a phone says check and x, tap and hold where a computer says Enter, Esc, click and right click; (5) Settings: the Keyboard and mouse sections are hidden when the device is a touch screen, behind one control that shows them.)
+
+## in_2810 — 2026-12-14 — directive
+
+> okay a few problems, why is the XYZ letters in the icons at the bottom of the screen no longer centered? why would those have changed at all?
+
+(a report and a question after the page check of the phone fixes. The AI's answer: nothing in the phone fixes touches those buttons (`ui/controls.ts` is unchanged against the branch they started from); the letters have stood about 5 px high on a touch screen since the 44 px buttons of 2026-12-11 (`5e80deec9`), because the letter was placed by `line-height: 32px` alone and the box is 44 px there; the Undo and Redo buttons beside them centre with flex. Mended by centring the three letters the same way. Not seen in a page.)
+
+## in_2811 — 2026-12-14 — directive
+
+> Okay another thing, the phone keyboard is way too big and takes up a bunch of space it doesn't need. it shows credit card auto fill suggestipns, it shows smiley faces, clipboard etc. Can we just have a simple keyboard that only has numbers and letters? and is smaller shorter keyboard because it has less stuff? 
+> 
+> Also another problem, when a button flashes, like when the edit sketch button pulses blue, its blue pulse gets clipped top and bottom , maybe we should have the blue pulsing border not get clipped?
+
+(two reports after the phone fixes. Asked: a plain phone keyboard with only numbers and letters, short, without credit card suggestions, emoji or the clipboard; and the blue pulse of a flashing button, such as Edit sketch, not clipped at the top and bottom. A web page cannot change the phone's own keyboard, only ask for a kind of it by the field's attributes or draw a keypad of its own; the AI's reading and what was built are in the handoff.)
+
+## in_2812 — 2026-12-14 — directive
+
+> Also the tools dont seem to operate exactly the same on mobile and computer. For example normally it keeps the tool in hand untill you discard with another click in free space or a right click. The mobile doesn't seem to act like that exactly? Maybe I am wrong. For example the scissor tool on desktop just lets you keep clicking and deleting things, but on mobile it puts away the tool after every time you click and clip something.
+
+(a report and a question: the tool in hand should stay in hand on a phone as on a computer, until it is put away; the scissor tool is the example. The AI first reads the code to see whether it is so and why; findings are in the handoff.)
+
+## in_2813 — 2026-12-14 — approval
+
+> Keep tools in hand (Recommended)
+
+(the owner's answer to the AI's question whether tools stay in hand on a phone as on a computer, replacing the rules of `in_289`, `in_290` and `in_292`; the option as the AI worded it: scissors and all figure tools stay after each use, a missed tap only shows a message, typed size + Enter keeps the tool, the bar's check or x and a long press put it away, scissors get a finger-sized hit area)
+
+## in_2814 — 2026-12-14 — directive
+
+> Also why is there still this white bar thing in the middle of the screen while the app first loads? also dont you think we should have a loading symbol for when things load? Also about my prior point about tool selection, I think we may need to audit it. They are all supposed to have similar behaviors with few exceptions where right click cancels, there is always the tool symbol followed by a checkmark and x icon in the lower bottom bar to cancel or apply the tool. Also some tools seem to still insert their own menu bubble things? like on mobile the multi select tool adds a black message box at the top of the screen? They are all supposed to use either the bottom full width bar, or the history menu / gear menu type of thing, or both.
+
+(with a screenshot of the first load: an empty white rounded bar in the middle of the screen, the History and "..." buttons at the top corners and "loading the geometry kernel…" in the bottom bar. Asked: why the empty bar stays in the middle while the app first loads; a loading symbol for things that load; an audit of every tool: each behaves alike (a right click cancels, the exceptions aside), always shows the tool symbol followed by a check and an x in the bottom bar to apply or cancel it; and no tool should put up a message or bubble of its own (on a phone the multi select tool puts a black message box at the top of the screen): they use the bottom full width bar, the History / gear panel, or both)
+
+## in_2815 — 2026-12-14 — directive
+
+> okay those should keep their own box. Okay lets give the x and checkmark to those modes except game mode. It shouldn't always show both but it should at least show an x, multi select mode in mobile doesn't seem to have either, although I think we can get rid of that tool entirely as a special mobile only tool.  Maybe we should just offer some keys on screen to makeup for the fact that mobile doesn't have keyboard? for example maybe a shift button for selecting multiple faces together etc? and maybe this should replace the multi select tool used for mobile? I think we have maybe room for two buttons one as an extra icon on either side of the undo and redo icons.
+
+(the answer to the AI's list of open items after in_2814: the refusal pill, the "Sketch hidden" pill and the Explode, toolpath preview, motion and Reset camera bars keep their own boxes; the other modes (insert file, isolate, section plane, make independent, sketch open; not game mode) get a check and an x in the bar, never always both but at least an x; the phone's multi select (Add mode) goes away as a mobile-only tool; instead on-screen keys that stand in for the keyboard on a phone, for example a Shift for selecting several faces together, two buttons, one on each side of Undo and Redo)
+
+## in_2816 — 2026-12-14 — directive
+
+> Is ctrl really the next most useful button? because isn't ctrl only used in conjunction with other keys? and we dont have other keys on mobile? Okay can we make it so that when a sketch is active, the sketch name shows to the left inline with the full width lower bar buttons, and the name of the sketch is editable there for new sketch? This seems to work for editing existing sketch, but when you make a new one it inserts the name to the left of the exit sketch button, and it is not editable. Also when you click on a sketch that is not part of your active sketch, it is supposed to offer an "Edit [Sketch name], also you can apparently you can edit other sketches that are not the active sketch when you are in the active sketch. I think we should only offer the edit sketch bubble but not let you otherwise edit the sketch and it should suppress the normal bubbles that show up. Then you are not in an active sketch it can be how it is today.The cross section plane no longer seems to work anymore.It seems to place itself in the middle of all objects? it is supposed to just cut the selected object in half. It is supposed to default to cut, it seems to default not to cut. Also we only need a cut to sketch icon on the cross section plane in the full width bottom bar area. We dont need anything. 
+> 
+> The hollow preview no longer works anymore, it was supposed to preview the stable surface, and the moving surface, but now it seems to drop the stable surface and only show the moving surface. Also the hollow seems to flash other objects in the world? not just the one I selected? 
+> 
+> BTW I noticed that the cross section plane and the hollow seemingly being related to both parts even though one was only selected showed up in this file. It could be a bug in all, but I found it in this file. Also I sketched a line with a tanget snap to a seperate sketch that was not the active sketch. So it could be possible that this linked them somehow which would also be a bug. Because you even if a sketch references outside sketches or parts, it shouldn't be attached to them or link fully even if it has snaps and constraints to outside things.
+
+(with the model file `model.cad_69.json`, kept outside the repository: a question about Ctrl as the second on-screen key; and then, as reports and requests: (1) with a sketch active, the sketch's name stands at the left of the bottom bar's buttons and is editable there, for a new sketch too (it works for an existing one; a new one puts the name left of Exit sketch, not editable); (2) in an active sketch, a tap on another sketch offers only "Edit [name]" and otherwise does not let it be edited and hides the usual bubbles; outside a sketch it stays as it is; (3) the cross section plane: it no longer cuts only the selected body but stands in the middle of all bodies, it should default to cutting and now defaults to not cutting; the bottom bar needs only a "cut to sketch" icon for it, nothing more; (4) the hollow preview shows only the moving surface, not the stable one as well, and flashes other bodies than the selected one; (5) the cross section plane and the hollow seem to act on both bodies when one is selected; and a line sketched with a tangent snap to another, non-active sketch may have linked them: a sketch that refers to outside sketches or bodies must not be attached to or fully linked with them, even with snaps and constraints to outside things)
+
+## in_2817 — 2026-12-14 — directive
+
+> can we just do our own keyboard instead of it prompting the device keyboard? and will this likely be buggy? with apply and android? Why don't we just reuse the working for all loading contexts? we dont need multiple loading symbols, I just dont want situations where we leave the user hanging wondering what is going on.
+
+(the answer to the AI's offer of an in-app keypad, as a request: build the app's own keyboard instead of the device's, and say whether it is likely to be buggy on Apple and Android; and for loading, one "Working" indicator reused for every wait, not several symbols, so the person is never left wondering what is going on)
+
+## in_2821 — 2026-12-14 — directive
+
+> can you merge in claude/exciting-ptolemy-phone-fixes work?
+
+(a request to merge the branch `claude/exciting-ptolemy-phone-fixes` into `claude/exciting-ptolemy-work`)
+
+## in_2818 — 2026-12-14 — directive
+
+> run a testing session on the phone changes
+
+(a testing session, narrowed to the phone changes of this branch: not the whole `npm test`, `npm run test:browser`, `checks` or `checks:all`)
+
+## in_2819 — 2026-12-14 — approval
+
+> okay should we fix the problem?
+
+(the owner's reply to the AI's report of the page checks and its question whether to re-check the two fixes; read as: fix what the checks found and was not mended, the three seen problems: the dimension bubble over the bar's "Under-defined" line with the keypad up, the sketch name box on its own row instead of inline at the left of the bar's buttons (`in_2816`), and the "Coincident with circle" offer staying near the circle after the tap; and see the fixes work)
+
+## in_2820 — 2026-12-14 — approval
+
+> keep inline, okay are we done?
+
+(the owner's answer to the AI's question about the sketch name box: keep it inline at the left of the tool chip's buttons as built, with no row of its own; and a question whether the work is done)
+
+## in_2822 — 2026-12-14 — directive
+
+> can you merge in claude/exciting-ptolemy-phone-fixes
+
+(a second request to merge the branch `claude/exciting-ptolemy-phone-fixes`, now with its testing-session commits)
+
+## in_2823 — 2026-12-15 — directive
+
+> okay when you first make a sketch, the sketch name should be floated left just like when you edit a sketch, it smells like duplicate code, it should be the same. The button icons should be centered
+
+(on the bar of an open sketch: the name at the left like a selected sketch's, from one piece of code, and the buttons centred; the AI then ran one page check, authorised by the answer "Yes, one screenshot check")
+
+## in_2824 — 2026-12-15 — approval
+
+> Leave it
+
+(the answer to the AI's question whether a long sketch name should get more room on a phone: no, the name stays cut to about 56 px there)
 
 ## in_2825 — 2026-12-14 — directive
 

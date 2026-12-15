@@ -47,13 +47,14 @@ import { pointOf, splineWorld, splineStored, normalOfPlane } from "../../operati
 import { doOrbit } from "./viewing.ts";
 import { finishBox } from "./box.ts";
 import type { AppState, Env } from "./state.ts";
-import { pickOpts } from "./state.ts";
+import { pickOpts, foreignPart, foreignSelection } from "./state.ts";
 
 /** The operation whose handles are up: the one you started (menu or key), else the one the selection brings up by itself (a figure's pull arrow, a face's push / pull, an edge's double arrow, the body's move arrows). */
 export function activeOp(s: AppState): Op | null {
   if (s.op) return hasGizmo(s.op.kind) ? s.op : null;
   if (s.awaiting?.project) return null; // (the faces and edges clicked for Project are what is projected: they bring up no arrows of their own while it waits, `dec_feature_project_edges`)
   if (s.repeat) return liveRepeat(sceneOf(s.session), s.repeat); // a repeat being set up shows its handles until another operation is started
+  if (foreignSelection(s)) return null; // (another sketch's figure while a sketch is open brings up no arrow: it can only be offered Edit, `in_2816`)
   { // a round's or chamfer's face selected: the fillet / chamfer operation it was made by, in the state it was left in (`in_2139`)
     const sel = selectionOf(s.session), sc = sceneOf(s.session), p = sel.length === 1 ? sc.parts[sel[0]!] : undefined;
     if (p && p.kind === "plane" && p.origin === "body" && (p.rounded || (p.mesh && !p.curved))) { // (a flat chamfer face too: it is not marked rounded, the step is found by its size)
@@ -230,7 +231,7 @@ export const chosenId = (s: AppState): string | undefined => (s.op?.kind === "ro
 export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: Env): AppState {
   if (s.box) return { ...s, box: { ...s.box, x: i.x, y: i.y } }; // the rectangle of a drag select (`in_235`)
   // drag select was chosen in the menu (a finger): this drag draws the rectangle, from where it began, instead of turning the view, and drag select is over (`in_1281`)
-  if (s.dragSelect && !s.drag && !s.tool && !s.op && !s.repeat && !i.view) return { ...s, dragSelect: false, menu: null, session: { ...s.session, message: null }, box: { x0: i.x - i.dx, y0: i.y - i.dy, x: i.x, y: i.y, shift: !!s.adding } };
+  if (s.dragSelect && !s.drag && !s.tool && !s.op && !s.repeat && !i.view) return { ...s, dragSelect: false, menu: null, session: { ...s.session, message: null }, box: { x0: i.x - i.dx, y0: i.y - i.dy, x: i.x, y: i.y, shift: s.keys.shift, ...(s.keys.ctrl && !s.keys.shift ? { remove: true } : {}) /* (a latched Ctrl takes out what the rectangle covers, as Ctrl does with the mouse, `in_2815`) */ } };
   // one press, one drag (`in_1932`): what a press took hold of is decided by its first move. A drag that was ended while the button is still down (a step taken back, anything else) is not begun again on
   // whatever is under the pointer now: a line being dragged turned into a drag of the circle it passed over, and then of the view. The rest of the press does nothing; the next press begins anew.
   if (!s.drag && i.cont) return s;
@@ -513,7 +514,7 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
     const sc = sceneOf(s.session);
     const pr = projector(s.cam, env.w, env.h);
     const pv = pr.view(i.x - i.dx, i.y - i.dy);
-    const c = s.op ? undefined : candidatesAt(sc, pv, { ...pickOpts(s), lineTol: 0, discFirst: false }).find((k) => k.kind === "corner" && sc.parts[k.ref]?.origin === "drawn" && sc.parts[k.ref]?.plane); // (a press that begins a drag takes the middle point of a small circle from the usual distance, as before: `discFirst` is for the click that selects, `in_2689`)
+    const c = s.op ? undefined : candidatesAt(sc, pv, { ...pickOpts(s), lineTol: 0, discFirst: false }).find((k) => k.kind === "corner" && sc.parts[k.ref]?.origin === "drawn" && sc.parts[k.ref]?.plane && !foreignPart(s, sc, k.ref) /* (not another sketch's corner while a sketch is open, `in_2816`) */); // (a press that begins a drag takes the middle point of a small circle from the usual distance, as before: `discFirst` is for the click that selects, `in_2689`)
     // a body that is selected whole is dragged free by pressing on it (`in_291`)
     if (!c) {
       const first = candidatesAt(sc, pv, pickOpts(s)).find((k) => sc.parts[k.ref]?.origin === "body" || sc.parts[k.ref]?.kind === "body");
@@ -529,11 +530,11 @@ function orbitOrCorner(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: 
       }
     }
     if (c) return { ...s, drag: { corner: c.ref, base: s.session }, hoverPoint: null };
-    const knot = !s.op ? knotAt(sc, selectionOf(s.session), (q) => pr.project(q), i.x - i.dx, i.y - i.dy) : null; // (a point of the selected spline: it is moved, the curve follows, `dec_spline_and_cams`)
+    const knot = !s.op ? knotAt(sc, foreignSelection(s) ? [] : selectionOf(s.session), (q) => pr.project(q), i.x - i.dx, i.y - i.dy) : null; // (a point of the selected spline: it is moved, the curve follows, `dec_spline_and_cams`)
     if (knot) return { ...s, drag: { knot, base: s.session }, hoverPoint: null };
     if (s.op) return doOrbit({ ...s, drag: { camera: true } }, i);
     // a straight line of the drawing is dragged whole, the edge of a circle changes its size (`in_290`)
-    const hit = candidatesAt(sc, pv, { ...pickOpts(s), discFirst: false }).find((k) => { const p = sc.parts[k.ref]; return p?.origin === "drawn" && !!p.plane && ((p.kind === "line" && !p.derived) || p.kind === "circle"); });
+    const hit = candidatesAt(sc, pv, { ...pickOpts(s), discFirst: false }).find((k) => { const p = sc.parts[k.ref]; return p?.origin === "drawn" && !!p.plane && !foreignPart(s, sc, k.ref) /* (`in_2816`) */ && ((p.kind === "line" && !p.derived) || p.kind === "circle"); });
     const part = hit ? sc.parts[hit.ref] : undefined;
     const pl = part && "plane" in part && part.plane ? sc.parts[part.plane] : undefined;
     if (hit && part?.kind === "circle") return { ...s, drag: { rim: hit.ref, base: s.session }, hoverPoint: null };
@@ -850,7 +851,8 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
     if (!made) return { ...cleared, session: old ? s.session : sess, op: { ...s.op, made: false } };
     const next = made.session;
     if (next.message && next.history === sess.history) return { ...cleared, session: old ? { ...s.session, message: next.message } : next, op: { ...s.op, made: false } };
-    return { ...cleared, session: { ...next, hover: undefined, click: { ...next.click, selection: [] } }, op: { ...s.op, made: true }, spread: null, hoverPoint: null };
+    const keepFace = s.op.kind === "pushpull" || s.op.kind === "extrude"; // (a face being pulled stays selected, teal, while its arrow is up: the next drag works the same face, `in_2765`; the other live operations drop the selection as before)
+    return { ...cleared, session: { ...next, hover: undefined, ...(keepFace ? {} : { click: { ...next.click, selection: [] } }) }, op: { ...s.op, made: true }, spread: null, hoverPoint: null };
   }
   const once = runOp(s.session, s.op);
   if (!once) return s.op.auto ? { ...cleared, op: null } : cleared;

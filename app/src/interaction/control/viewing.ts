@@ -2,7 +2,7 @@
 import { turnToPlane, sectionNow } from "./section.ts";
 import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
-import { sub } from "../../math/vec.ts";
+import { sub, add, scale, dot } from "../../math/vec.ts";
 import { settings } from "../../shared/settings.ts";
 import { fineGain } from "../../shared/fine.ts";
 import { worldRef } from "../../shared/ref.ts";
@@ -81,7 +81,11 @@ export function doZoom(s: AppState, i: Extract<Intent, { type: "zoom" }>, env: E
     const sc = sceneOf(s.session);
     const c = candidatesAt(sc, pv, pickOpts(s)).find((x) => x.rank === 2 && sc.parts[x.ref]?.origin !== "world"); // (the floor is under every pointer: zooming toward it walked the view across the floor with every wheel click, `in_200`)
     const p = c ? surfacePoint(pv, c.score) : null;
-    if (p) anchor = p; // (any surface under the pointer, however far from the target: with the target left in empty space the view could not zoom up to the model, which was far past it, `in_368`)
+    if (p) anchor = p;
+    else { // (nothing under the pointer: the point of the pointer's line at the depth of the model, so the view still zooms at the cursor and not at its centre, `in_2761`)
+      const eye = position(s.cam), fw = basis(s.cam).forward, mid = pivotOf(s.session, { from: eye, dir: fw }) ?? [0, 0, 0], ahead = dot(sub(mid as Vec3, eye), fw), depth = ahead > 1e-6 ? ahead : s.cam.distance, ray = projector(s.cam, env.w, env.h).ray(i.x, i.y), along = dot(ray.d, fw);
+      if (along > 1e-6) anchor = add(ray.o, scale(ray.d, (depth - dot(sub(ray.o, eye), fw)) / along));
+    } // (any surface under the pointer, however far from the target: with the target left in empty space the view could not zoom up to the model, which was far past it, `in_368`)
   }
   const content: Vec3 = pivotOf(s.session, { from: position(s.cam), dir: basis(s.cam).forward }) ?? [0, 0, 0]; // (the point the orbit turns about, else the origin)
   const cam = zoomAt(s.cam, i.factor, anchor, content);
@@ -203,7 +207,7 @@ export function gridPlaneOf(s: AppState): Plane | null {
   // a sketch is open (a tool armed or not): its plane has the grid, from any side, so turning the view shows where the sketch is, not the world plane (`in_2165`)
   if (s.sketchOn) { const open = get(s.sketchOn.ref) as Plane | undefined; if (open && open.kind === "plane") return open; }
   // sketching on a face: its plane has the grid, as a world plane has its own, so it shows where the sketch will go, out past the face too; the world plane's grid is let go (`in_385`)
-  if (s.tool && s.tool.kind !== "trim") {
+  if (s.tool && s.tool.kind !== "trim" && s.tool.kind !== "construction") {
     const own = s.tool.plane ?? selectedSurface(sceneOf(s.session), selectionOf(s.session));
     const pl = own ? (get(own) as Plane | undefined) : undefined;
     if (pl && pl.kind === "plane" && pl.origin !== "world") return pl;

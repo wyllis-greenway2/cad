@@ -1,5 +1,6 @@
 // What to draw for the current state: one plain description the view, the chip, the badges and the controls draw from. All the decisions about what is shown
 // (the big axes or the compass, which plane's grid, whether badges give way to a tool or operation) are made here, so the UI only draws.
+import { verb } from "../shared/words.ts";
 import { plainError } from "./stepwords.ts";
 import { canRedoOn } from "../operation/history.ts";
 import { keywayOf } from "./keywaymesh.ts";
@@ -11,7 +12,7 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { panelOf, sketchLabel, regionSketches, stepLabel } from "./panels.ts";
+import { panelOf, sketchLabel, bodyLabel, regionSketches, stepLabel } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
@@ -41,7 +42,7 @@ import { pivotOfBody } from "../operation/pivot.ts";
 import { jointOf as jointOfMate } from "./mate.ts";
 import { turnRefused } from "./revolve.ts";
 import { cutGhosts } from "./cutghost.ts";
-import { wallBase, wallGhost, bodyOfFaces, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
+import { wallBase, wallGhost, bodyOfFaces, bodyOfPoint, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
 import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import { canHelix, finish as finishTool, mergeGuides } from "./tools.ts";
@@ -76,7 +77,7 @@ import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
 import type { CompileOutcome } from "./engine.ts";
 import type { AppState } from "./control/state.ts";
-import { sketchPlaneOf, pickPlaneOf } from "./control/state.ts";
+import { sketchPlaneOf, pickPlaneOf, foreignSelection } from "./control/state.ts";
 import { gridPlaneOf, selectedSurface } from "./control/viewing.ts";
 import { nothingInView } from "./lastseen.ts";
 import { gridFor } from "./grid.ts";
@@ -111,7 +112,7 @@ import type { Preview } from "./tools.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { gizmoOf, activeOp } from "./control/handles.ts";
 import type { Op } from "./operations.ts";
-import { followed, moveOffset, hasGizmo, handleMiddle } from "./gizmo.ts";
+import { followed, moveOffset, hasGizmo, handleMiddle, handleTip } from "./gizmo.ts";
 import { crossing } from "./boxselect.ts";
 import type { Handle } from "./gizmo.ts";
 import { standIns } from "./standin.ts";
@@ -224,7 +225,7 @@ export interface Frame {
    * figure being drawn (the first point is set and the next held: each has a drag icon, the held one moves like a hover, a placed one moves that point; a tap sets the held point). `handle`: an arrow or ring that has been tapped (or the only one there is) of an operation (the drag icon
    * drags it, as the mouse would; a tap away from it applies the operation when one is open). `points` say where the icons are; `handles` every handle there (a tap on one selects it).
    */
-  touchHelper: { kind: "figure" | "handle"; /** each point a drag icon stands by: `index` is the placed point it moves (0 the first), or -1 for the cursor (the next point, held) / the handle */ points: { at: Vec3; index: number }[]; handles: Vec3[][]; applies: boolean } | null;
+  touchHelper: { kind: "figure" | "handle"; /** each point a drag icon stands by: `index` is the placed point it moves (0 the first), or -1 for the cursor (the next point, held) / the handle */ points: { at: Vec3; index: number; /** a finger-sized pad at the tip of a pull arrow or the head of a ring (`in_2809`): `chosen` is the one that is chosen now */ pad?: { chosen: boolean } }[]; handles: Vec3[][]; applies: boolean } | null;
   /** whether there is something to undo / redo (the undo and redo buttons of a touch screen, `in_283`) */
   undoRedo: { undo: boolean; redo: boolean };
   /** the rectangle of a drag select being drawn, in pixels (`in_230`); `touching`: it was dragged from the right, so what it only touches is picked too */
@@ -248,7 +249,7 @@ export interface Frame {
   /** every cross section plane in the part, faint when it is not selected (`in_396`) */
   sectionPlanes: { ref: Ref; /** a guide drawn for a tool (the mirror's plane), not a sheet: no icons */ guide?: true; selected: boolean; /** the pointer is on its edge */ hover?: boolean; cutting: boolean; corners: Vec3[] }[];
   /** the sheets that are cutting the view (`in_416`, any number: `in_459`); the normal points to the half cut away */
-  sections: { at: Vec3; n: Vec3; corners: Vec3[] }[];
+  sections: { at: Vec3; n: Vec3; corners: Vec3[]; /** the bodies it does not cut (`in_2816`): their triangles, as ranges of the mesh's index list; absent: it cuts every body */ skip?: [number, number][] }[];
   /** the constraints that could be put on the selected parts, as buttons by them (`in_195`) */
   suggest: Suggestions | null;
   /** a little icon by the move arrows of a body (or a drawn figure) that switches to turning it, and by its rings one that switches back (`in_206`) */
@@ -264,8 +265,8 @@ export interface Frame {
   sweepKinds: { id: string; label: string; title: string; on: boolean }[] | null;
   loftKinds: { id: string; label: string; title: string; on: boolean }[] | null;
   sizeKinds: { id: "fillet" | "chamfer" | "constant" | "variable" | "twoDistances" | "swap" | "sections" | "evenWall"; label: string; title: string; on: boolean }[] | null;
-  /** the pill that says adding to the selection is on (`in_539`: every tap adds, Done leaves); it is started from a finger's menu, not offered (`in_663`) */
-  adding: "on" | null;
+  /** the on-screen keys of a phone that stand in for the keyboard (`in_2815`): which of Shift and Ctrl is latched; the keys beside Undo and Redo show it */
+  keys: { shift: boolean; ctrl: boolean };
   /** a manufacturing route's toolpath over the drawing, as lines (`in_570`), and the scrubber under it; none when no preview is open */
   toolpath: ToolpathView | null;
   previewBar: { at: number; label: string } | null;
@@ -280,8 +281,12 @@ export interface Frame {
   sketching: boolean;
   /** while sketching: the name of the sketch that is open (what is drawn now belongs to it), shown next to Exit sketch (`in_2397`); a plane with nothing drawn yet is a new sketch */
   sketchName: string | null;
+  /** the one sketch or body that is selected, named at the left of the bar and typed over to rename it (`in_2770`); null: none, or something is open */
+  selectedName: { id: string; name: string } | null;
   /** the detailed display only (`dec_detailed_display`, `in_2694`): what the open sketch is (under-defined with its degrees of freedom, fully defined, over-constrained), said beside its name on the bar the whole time it is open; null in the simple display, which says it on the bottom line while nothing else is said */
   sketchState: string | null;
+  /** the id of the sketch whose name the bar edits; null for a new sketch with no figure yet (its typed name waits in `sketchOn.pending`, `in_2816`) */
+  sketchId: string | null;
   /** the detailed display only: the colour the open sketch's lines are drawn in, by its state (`theme.sketch.underDefined`, `fullyDefined`); null: the ink every line has */
   sketchInk: number | null;
   /** while sketching: whether the view is cut along the plane (the bar's cut icon switches it) */
@@ -289,9 +294,9 @@ export interface Frame {
   /** while sketching: the view is kept square to the plane (the bar's button, `in_1385`) */
   /** the triangles of the faces made since the sketch's cut began (`in_1385`): drawn whole, not cut; null with none */
   unclipped: Float32Array | null;
-  tool: { kind: "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "gear" | "model" | "text"; label: string; /** figures made while it has been on (the chip flashes at each) */ made: number; /** a figure is half drawn (the chip's cross then cancels it) */ drawing: boolean; /** something is made and nothing is half drawn: the chip shows a check that puts the tool away, in place of the cross (`in_283`) */ done: boolean } | null;
+  tool: { kind: "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text"; label: string; /** figures made while it has been on (the chip flashes at each) */ made: number; /** a figure is half drawn (the chip's cross then cancels it) */ drawing: boolean; /** something is made and nothing is half drawn: the chip shows a check that puts the tool away, in place of the cross (`in_283`) */ done: boolean } | null;
   /** a repeat or an operation that is open: the tick (Enter, a right click) and the cross (Esc) are shown for it (`in_244`) */
-  confirm: { kind: string; label: string; /** words shown in the bubble beside the buttons */ text?: string } | null;
+  confirm: { kind: string; label: string; /** words shown in the bubble beside the buttons */ text?: string; /** a mode that has only its check (Tape measure, Drag select, Align: nothing to give up, what is selected stays) */ done?: true; /** a mode that has nothing to apply: only the cross, no check (Isolate, a cross section plane that is chosen, a file that waits for its click; `in_2815`) */ cancelOnly?: true; /** the action the cross runs in place of Esc (Isolate has no Esc; `in_2815`) */ leaveAction?: string } | null;
   /** a cut of bodies being set up: the parts they make, with where the control of each stands and whether it is kept; and whether what is kept is joined (`in_294`) */
   cut: { parts: { mask: number; at: Vec3; label: string; tip: string; kept: boolean; title?: string }[]; join: boolean } | null;
   /** the little panes of the world planes beside the axes (`in_190`) */
@@ -335,7 +340,7 @@ let lastDrag: { split?: Frame["bodySplit"]; matrix: number[]; steps: number; /**
 function partHelperOf(s: AppState): Frame["touchHelper"] {
   const sc = sceneOf(s.session);
   const sel = selectionOf(s.session);
-  if (sel.length !== 1) return null;
+  if (sel.length !== 1 || foreignSelection(s, sel)) return null; // (another sketch's figure while a sketch is open has no drag icon, `in_2816`)
   const p = sc.parts[sel[0]!];
   if (!p || p.origin !== "drawn" || !p.movable) return null;
   let at: Vec3 | null = null;
@@ -353,9 +358,13 @@ function touchHelperOf(s: AppState, gizmo: { handles: Handle[] } | null): Frame[
   if (s.drag && !("handle" in s.drag) && !("corner" in s.drag) && !("line" in s.drag) && !("rim" in s.drag)) return null;
   if (!gizmo || (s.drag && !("handle" in s.drag))) return !s.op && !s.repeat ? partHelperOf(s) : null;
   const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : (s.op || s.repeat) && gizmo.handles.length === 1 ? gizmo.handles[0] : undefined;
-  // an operation is open and no arrow has been chosen: no drag icon yet, but a tap on an arrow selects it and a tap anywhere else is a right click, as with one chosen (`in_292`)
-  if (!chosen) return s.op || s.repeat ? { kind: "handle", points: [], handles: gizmo.handles.filter((h) => h.kind !== "pane").map((h) => h.points), applies: true } : null; // (a pane is big enough to touch itself: a finger needs no proxy for it)
-  return chosen ? { kind: "handle", points: [{ at: handleMiddle(chosen), index: -1 }], handles: gizmo.handles.filter((h) => h.kind !== "pane").map((h) => h.points), applies: !!(s.op || s.repeat) } : null;
+  // a pull arrow and a turning ring each have a finger-sized pad at the tip from the moment they show, chosen or not (`in_2808`, `in_2809`); a tap on an arrow selects it and, with an operation open, a tap anywhere else is a right click (`in_292`)
+  const handles = gizmo.handles.filter((h) => h.kind !== "pane").map((h) => h.points); // (a pane is big enough to touch itself: a finger needs no proxy for it)
+  const pads = gizmo.handles.flatMap((h) => h.kind === "arrow" || h.kind === "ring" ? [{ at: handleTip(h), index: -1, pad: { chosen: h === chosen } }] : []);
+  const proxy = chosen && chosen.kind !== "arrow" && chosen.kind !== "ring" && chosen.kind !== "pane" ? [{ at: handleMiddle(chosen), index: -1 }] : []; // (the orb: the one icon below it, as before)
+  const points = [...pads, ...proxy];
+  if (!points.length) return s.op || s.repeat ? { kind: "handle", points: [], handles, applies: true } : null;
+  return { kind: "handle", points, handles, applies: !!(s.op || s.repeat) };
 }
 
 /** The body moved only on the graphics card (`in_216`): the matrix, and the scene and result as they are without this step. Null when the kernel has to work it out. */
@@ -511,13 +520,6 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   return value;
 }
 
-function helperAt(s: AppState, g: { handles: Handle[] } | null): { at: Vec3; text: string } | null {
-  if (!s.repeat || s.op || !g) return null;
-  const h = helperOf(s.repeat);
-  const arrow = h ? g.handles.find((x) => x.id === h.handle) : undefined;
-  return h && arrow ? { at: arrow.points.at(-1)!, text: h.text } : null;
-}
-
 const isSectionPlane = (sc: Scene, r: Ref | undefined | null): boolean => { const p = r ? sc.parts[r] : undefined; return p?.kind === "plane" && !!p.section; };
 /** `touch`: a finger is in use (it cannot point at a bubble without tapping it, so what pointing shows is shown another way, `in_1911`). */
 /** The row of the step that is chosen, lit (`in_2007`). */
@@ -544,7 +546,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
   const secNow = sectionNow(s), secPart = secNow ? sc.parts[secNow.ref] : undefined;
-  if (secNow && secPart?.kind === "plane") return { kind: "status", text: secPart.cut ? "This plane cuts the view: the half nearer you is not drawn (nothing is cut)" : "This plane does not cut the view: it is a plane to sketch on", action: { label: secPart.cut ? "Stop cutting" : "Cut the view", title: "Turn the cut of this plane on or off (the plane stays where it is either way)", intent: { type: "runAction", id: "section:cut" } }, also: { label: "Sketch on this plane", title: "Open a sketch on this plane: it stays on the plane and goes with it when the plane is moved or turned", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane's own two buttons: its cut on or off, and a sketch on it, `in_2704`)
+  if (secNow && secPart?.kind === "plane") return { kind: "status", text: "", action: { label: "Sketch on this plane", icon: "sketch", title: "Sketch on this plane: it stays on the plane and goes with it when the plane is moved or turned", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane chosen has one icon in the bar, the way to a sketch on it, and nothing else: no words, no cut button, `in_2816`)
   const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
   const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
   // (an enclosed region has no sketch of its own: when the sides of it are all of one sketch, that is the one offered, `in_2164`)
@@ -562,8 +564,8 @@ function continueNote(s: AppState, touch = false): Notice | null {
     const inSketch = figures ? Object.values(sc.parts).filter((p) => p.kind === "face" && !used!.has(p.ref) && sketchIdOf(sc, p.ref) === chosen.id).length : 0;
     // (with a finger there is no field to type in until the arrow is tapped, and no keys without one: the words say how to get it, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)
     const type = touch ? ", or tap the arrow to type a number," : " or type a number";
-    const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow${type} to make a solid of ${sel.length === 1 ? "it" : "them"}, or ${touch ? "tap" : "click"} inside the one you want first` : `. Pull its arrow${type} to make a solid`;
-    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: "Edit sketch", title: "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+    const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow${type} to make a solid of ${sel.length === 1 ? "it" : "them"}, or ${verb("click", touch)} inside the one you want first` : `. Pull its arrow${type} to make a solid`;
+    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: s.sketchOn ? `Edit ${sketchLabel(chosen.id, sc)}` : "Edit sketch", title: s.sketchOn ? "Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open)" : "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // one face or edge of a body is selected and the History list is not open (`dec_feature_face_to_step`, `in_2703`): the bottom line names the step that made it and offers to edit that step. An offer: nothing
   // is opened until the button is pressed. With the list open the step's row is marked there and has its own pencil, so the line is left empty.
@@ -574,25 +576,14 @@ function continueNote(s: AppState, touch = false): Notice | null {
     if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Move and turn the screw so that it sits in this hole (one step to undo; the screw is placed, not held)", intent: { type: "runAction", id: SCREW_ID } } };
     if (both.both) return { kind: "status", text: `A screw and a fastener hole are selected, and ${both.why}` };
   }
-  const made = s.panel !== "history" && !s.stepEdit && !s.sketchOn ? madeNow(s) : null;
-  const madeSt = made ? sc.steps.find((x) => x.id === made.step) : undefined;
-  if (made && madeSt) {
-    const what = sc.parts[sel[0]!]?.kind === "line" ? "edge" : "face", name = sc.names?.[madeSt.id] ?? stepLabel(madeSt);
-    return { kind: "status", text: made.by === "part" ? `This ${what} was made by the step ${name}` : `This ${what} is on a body made by the step ${name}`, action: { label: "Edit the step that made this", title: "Open that step in History to change it", intent: { type: "stepEdit", id: madeSt.id, list: true } } };
-  }
+  // (no offer of the step that made a selected face or edge: it was said at every click; the History list has each step with its pencil, `in_2772`)
   // the pointer over a sketch of the drawing with nothing chosen: its name, and that a click chooses it (`in_2151`)
   const over = s.session.hover ? sc.parts[s.session.hover] : undefined;
   if (!sel.length && over?.origin === "drawn" && over.sketch && over.sketch !== openId) return { kind: "status", text: `${sketchLabel(over.sketch, sc)}: click it to choose it, then Edit sketch` };
-  // nothing is chosen and a plane still cuts the view (after Esc or a click on nothing): the bar says so and keeps the way off, where it was empty over a sliced model (`in_2689`, `onshape-section-no-off-switch`,
-  // `f360-section-no-way-off`). One plane: the button turns its cut off (`section:cut` takes the only cutting plane when none is chosen); several: each is chosen by its edge
-  if (!sel.length && !s.sketchOn) {
-    const cuts = partIndex(sc).sections.filter((p) => !!p.cut && p.extent !== undefined);
-    if (cuts.length === 1) return { kind: "status", text: "A plane cuts the view: the half nearer you is not drawn (nothing is cut). Click the plane's edge to choose it", action: { label: "Stop cutting", title: "Turn the cut of the plane off (the plane stays: click its edge to choose it)", intent: { type: "runAction", id: "section:cut" } } };
-    if (cuts.length > 1) return { kind: "status", text: `${cuts.length} planes cut the view (nothing is cut): click a plane's edge to choose it, then Stop cutting` };
-  }
+  // (nothing is chosen and a plane cuts: the bar says nothing, the plane has only its sketch icon when chosen, `in_2816`)
   // Isolate has hidden the other bodies: the line says so and has the way back (`dec_feature_assembly_aids`). Last of all, only when the line has nothing else to say: the offer of the step that made a
   // selected face, a sketch's name and a cutting plane's way off come first, since the isolated body is the one being worked on (the ring's Exit isolate is there all the while)
-  { const away = isolatedNow(s).length; if (away && !s.sketchOn) return { kind: "status", text: `Isolated: ${away} other ${away === 1 ? "body is" : "bodies are"} hidden`, action: { label: "Exit isolate", title: "Show the bodies Isolate hid again", intent: { type: "runAction", id: ISOLATE_ID } } }; }
+  { const away = isolatedNow(s).length; if (away && !s.sketchOn) return { kind: "status", text: `Isolated: ${away} other ${away === 1 ? "body is" : "bodies are"} hidden (the cross in the bar shows them again)` }; } // (the way back is the bar's cross now, `in_2815`)
   return null;
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
@@ -605,7 +596,8 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const shown = gpu ? gpu.shown : operationResult(s);
   if (previewOf !== opKey(s.op)) { previewHeld = []; previewProblem = null; previewOf = opKey(s.op); } // (what was said of another operation is not said of this one)
   const sc = shown?.scene ?? sceneOf(s.session);
-  const sel = selectionOf(s.session);
+  const selAll = selectionOf(s.session);
+  const sel = foreignSelection(s, selAll) ? [] : selAll; // (another sketch's figure while a sketch is open: none of the usual bubbles, chips or constraints stand for it, only the bottom line's "Edit [name]"; it is still lit, `in_2816`)
   const selBodies = bodiesOfSelection(sc, sel); // (the bodies that are selected, or have a face selected)
   const outcome = shown?.outcome ?? s.session.outcome;
   // a whole-body drag is drawn by a matrix; when it is let go the picture stays moved until the kernel's answer for the new step comes (it would jump back otherwise)
@@ -710,7 +702,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     }
     return gridPlaneOf(s);
   })();
-  const drawingNow = !!s.tool && s.tool.kind !== "trim" && s.tool.kind !== "gear" && s.tool.kind !== "cam" && s.tool.kind !== "model"; // (a drawing tool armed on the world plane with no sketch mode: it is a sketch too, `in_2171`)
+  const drawingNow = !!s.tool && s.tool.kind !== "trim" && s.tool.kind !== "construction" && s.tool.kind !== "gear" && s.tool.kind !== "cam" && s.tool.kind !== "model"; // (a drawing tool armed on the world plane with no sketch mode: it is a sketch too, `in_2171`)
   // the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): what the open sketch is, worked out the whole time it is open (a tool or an operation on, or other words on the bottom line, do not put it away)
   const detailedState = ((r) => (r && (r.status === "conflict" || r.dof !== null) ? r : null))(settings.display.detailed && s.sketchOn ? sketchStateOf(s, sc, outcome) : undefined);
   const annotationsPresent = !busy; // (the bubbles are the only user of `avoid`: none are shown while a tool or operation runs)
@@ -723,7 +715,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const previewNow = mergedGuides(withMeasure(withGhost(previewFor(sc, s.tool), s, shown && !outcome.kernel?.stale ? outcome.kernel?.mesh ?? null : null) ?? (s.dragHint?.guides?.length ? { segments: [], guides: s.dragHint.guides, circle: null, cursor: null } : snapGuides.length ? { segments: [], guides: snapGuides, circle: null, cursor: null } : moveArrows.length ? { segments: [], guides: moveArrows, circle: null, cursor: null } : alignGhost ? { segments: [], circle: null, cursor: null, ghost: alignGhost } : null), s.fieldFocus || (shownOp?.kind === "pushpull" && shownOp.typed !== "") /* (the amber line is the clue to what the number measures, so it also shows when the number is typed straight after selecting the face, with no click into the box, `in_2692`, question 8 of the walkthrough) */ ? measureLine(shownOp, s.grab) : null)); // (drawn above the notices: a ghost on the screen is the answer to the pointer, so the working sign keeps away while one is shown, `dec_arrow_ghost`)
   return {
     scene: sc,
-    mesh: toolNow ? toolNow.mesh : drawnNow,
+    mesh: toolNow ? toolNow.mesh : shown && s.op?.kind === "hollow" && outcome.kernel?.stale && previewNow?.ghost?.look === "body" ? null : drawnNow, // (the hollow ghost stands in for the body while the answer is awaited: the last answer drawn under it too made the see-through faces twice as dark, and light again when the answer came, `in_2767`)
     ...(s.op && shown && outcome.kernel ? { answer: outcome.kernel } : {}),
     pending: toolNow ? toolNow.tool : unlined(litFace(s, drawnNow) ?? noSheet(s), !!s.drag && "handle" in s.drag),
     bodyMatrix: apart ? apart.matrix : bodyMatrix,
@@ -732,7 +724,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
     ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
     bodySplit: apart ? apart.split : bodySplit,
-    hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2744`; for a day the bodies were drawn faint, `in_2677`)
+    hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2804`; for a day the bodies were drawn faint, `in_2677`)
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
     cutGhosts: shownGhosts(s, sc, sel),
     clash: s.motion?.contact?.jam && s.motion.contact.clash?.length ? s.motion.contact.clash : null, // (the two bodies of a jam, whole, shaded red, `in_1191`) // (the places where bodies are in each other when a motion has stopped: in the red of the thin places)
@@ -743,14 +735,14 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     followers: apart ? apart.followers : gpu?.followers ?? (settling ? lastDrag?.followers ?? [] : []),
     selectionMatrix: s.motion ? selectionMatrixOf(s.motion, selBodies) : null,
     selectionMoves: !!bodyMatrix && sel.length > 0 && sel.every((r) => { const p = sc.parts[r]; return !!p && (p.kind === "body" || p.origin === "body"); }),
-    highlight: { sketching: !!(s.tool || s.sketchOn), ...(s.sketchOn ? { seeThrough: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}), ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel]), hover: s.motion || sizing ? undefined : s.session.hover, /* (a visible sheet lights the blue hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: s.moverSphere || sizing ? [] : [...sel.filter((r) => !isSectionPlane(sc, r)), ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
+    highlight: { sketching: !!(s.tool || s.sketchOn), ...(s.sketchOn ? { seeThrough: s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null } : {}), ...(s.through !== null ? { through: throughNow(s.through, now) } : {}), bodyTris: sizing ? {} : bodyTrisOf(sc, s.session.outcome, [s.session.hover, ...sel]), hover: s.motion || sizing ? undefined : s.session.hover, /* (a visible sheet lights the blue hover disc as every surface does, `in_470`) */ hoverPoint: s.motion ? null : s.hoverPoint, selection: s.moverSphere || sizing ? [] : [...selAll.filter((r) => !isSectionPlane(sc, r)), ...(s.op?.twoDist ? [chosenFace(sceneOf(s.op.made ? undone(s.session) : s.session), s.op)?.ref].filter((r): r is Ref => !!r) : [])], /* (the face the first distance is along is lit like a selected face, `dec_chamfer_two_distances`) */ /* (the object is not what is selected while the mover is oriented: it is only drawn as wireframe, `in_421`) */ // (a cross section plane is drawn by its own faint quad, not lit like a face, `in_396`)
     mates: s.sketchOn || s.tool || s.motion ? [] : sketchMates(sc, [s.session.hover, ...sel]),
     held: [...new Set([...focusParts(sc, s.focus), ...focusParts(sc, s.hoverMark)])], // (what a made constraint ties, its bubble open or pointed at: green, the colour of what is applied; amber is for what is on offer, `in_1916`)
     amber: [...new Set([...s.bodySnap.map((b) => b.target).filter((r) => r in sc.parts), ...(s.op?.kind === "loft" ? loftStarts(sceneOf(s.session), s.op) : []), ...(s.op?.kind === "sweep" ? sweepStart(sceneOf(s.session), s.op) : []), ...(pointed ? (pointedBodies ? pointedBodies.to : (pointed.kind ?? pointed.id).startsWith("align:") ? (pointed.parts ?? []).slice(1) : pointed.parts ?? []).filter((r) => r in sc.parts) : []), /* (an offer pointed at: what it would tie, `in_1908`; an alignment of bodies: only what the body is aligned to, the body that moves is the ghost, `dec_body_alignment` section 4 rule 5) */ ...variableStart(sceneOf(s.op?.made ? undone(s.session) : s.session), s.op), ...[...(s.tool?.hints ?? []), ...(s.dragHint?.hints ?? []), ...(s.tool && s.tool.points.length === 2 ? (s.tool.ends ?? []).flat() : [])].flatMap((h) => h.ref ? [h.ref] : [])])], red: { refs: flash?.parts ?? [], alpha: flash ? 1 - flash.t : 0 }, green: { refs: flash?.greenParts ?? [], alpha: flash ? 1 - flash.t : 0 }, temp: s.repeat && !s.op ? temporaryParts(sceneOf(s.session), sc) : [], spread: s.spread },
     preview: previewNow, // (the line and its two spots show only while the arrow is taken or its number is being typed, `in_2064`)  (the picture itself moves now: the thin rings that stood in for it are not needed)
     entry: inUnits(movingOp || (shownOp && !s.tool && hasGizmo(shownOp.kind) && !numberShown && !oneArrow) ? null : entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)),
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
-    helper: helperAt(s, gizmo),
+    helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
     done: s.sketchHid && !listOpen && !s.op ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Open the History list and show this sketch again", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
     busy: (!!s.session.outcome.kernel?.stale && !(shown && s.op && previewNow?.ghost)) || !!s.building,
@@ -771,17 +763,23 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     grid: gp && settings.grid.show ? gridFor(s.cam, gp, size.w, size.h) : null, // on: the world plane that is on always has its grid (`in_190`)
     suggest: barSuggest,
     cut: ((cut) => (cut ? { parts: cutParts(sceneOf(s.session), cut), join: cut.join } : null))(s.cut ?? subtractAsking(s)), // (Subtract's cutters have the same bubbles while they are chosen, `in_2705`) // (the bodies as they are, not as the preview of the cut shows them)
-    confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, text: s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs") } : s.moverSphere && moverOp(s) && !s.tool ? (moverOp(s)!.kind === "scale" ? { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText } /* (a scale has no mover and its orb is never turned: the bar says what is being picked, in the scale's own words, `in_2705` point 8) */ : { kind: "orient", label: "Orient the mover", text: "Orient the mover" }) : s.cut ? (s.cut.whole ? { kind: s.cut.whole.mode, label: BOOLEAN_LABEL[s.cut.whole.mode] } /* (Subtract or Intersect asking which bodies to keep: its own icon and name, not the Parts tool's, review of `in_2705`) */ : { kind: "subtract", label: "Cut" }) : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: `${similarOf(s)!.count} similar ${similarOf(s)!.noun}${similarOf(s)!.count === 1 ? "" : "s"}` } : null,
+    confirm: s.awaiting && !s.op && !s.tool && !s.repeat ? { kind: s.awaiting.icon, label: s.awaiting.label, ...(s.awaiting.id === "combine:subtract" && s.session.message?.startsWith("Subtract:") ? {} /* (Subtract's two prompts are said by the bottom line, with the check and Esc, in fuller words: the bar does not say the same thing again beside it, `in_2809` item 3) */ : { text: s.awaiting.why.charAt(0).toUpperCase() + s.awaiting.why.slice(1) }) } : s.picking && !s.op && !s.tool && !s.repeat ? { kind: s.picking.kind, label: OPEN_LABELS[s.picking.kind] ?? s.picking.kind, text: pickingHint(sc, selectionOf(s.session), s.picking.kind) ?? (s.picking.why ? s.picking.why.charAt(0).toUpperCase() + s.picking.why.slice(1) : "Click what it needs") } : s.moverSphere && moverOp(s) && !s.tool ? (moverOp(s)!.kind === "scale" ? { kind: "scale", label: SCALE_POINT_WORDS.pickingLabel, text: SCALE_POINT_WORDS.pickingText } /* (a scale has no mover and its orb is never turned: the bar says what is being picked, in the scale's own words, `in_2705` point 8) */ : { kind: "orient", label: "Orient the mover", text: "Orient the mover" }) : s.cut ? (s.cut.whole ? { kind: s.cut.whole.mode, label: BOOLEAN_LABEL[s.cut.whole.mode] } /* (Subtract or Intersect asking which bodies to keep: its own icon and name, not the Parts tool's, review of `in_2705`) */ : { kind: "subtract", label: "Cut" }) : s.tool ? null : s.repeat && !s.op ? { kind: s.repeat.op.kind, label: OPEN_LABELS[s.repeat.op.kind] ?? s.repeat.op.kind, ...(helperOf(s.repeat) ? { text: helperOf(s.repeat)!.text.charAt(0).toUpperCase() + helperOf(s.repeat)!.text.slice(1) } : {}) /* ("Pull to copy": the words of the arrow are in the bar, not in a bubble of their own, `in_2814`) */ } : s.op && s.op.kind !== "dimension" ? { kind: s.op.kind, label: OPEN_LABELS[s.op.kind] ?? s.op.kind } : autoRoundOp(s) ? { kind: "edge", label: OPEN_LABELS.edge ?? "edge" } : !s.op && !s.picking && !s.repeat && !s.cut && similarOf(s) ? { kind: "similar", label: "Select similar", text: `${similarOf(s)!.count} similar ${similarOf(s)!.noun}${similarOf(s)!.count === 1 ? "" : "s"}` } : s.tape && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "tape", label: "Tape measure", text: "Select faces to read how they stand", done: true } : s.dragSelect && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "seladd", label: "Drag select", text: "Drag across the model to select what is in the rectangle", done: true } : s.alignBodies && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking ? { kind: "align", label: "Align", text: "Choose from the bubbles how the bodies line up", done: true } : !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.awaiting && !s.sketchOn && isolatedNow(s).length ? { kind: "isolate", label: "Isolate", cancelOnly: true, leaveAction: ISOLATE_ID } /* (Isolate is a view state Esc does not leave: the cross is the ring's Exit isolate, no check, `in_2815`) */ : null,
     sketching: !!s.sketchOn,
-    sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : "New sketch"))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
+    selectedName: s.sketchOn || s.op || s.tool || !sel.length ? null : ((): { id: string; name: string } | null => {
+      if (sel.every((r) => sc.parts[r]?.origin === "drawn")) { const k = sketchOfSelection(sc, sel); return k ? { id: k.id, name: sketchLabel(k.id, sc) } : null; }
+      const ids = new Set(sel.map((r) => { const p = sc.parts[r]; return p?.kind === "body" && typeof p.id === "string" ? p.id : ""; }));
+      return ids.size === 1 && !ids.has("") ? { id: [...ids][0]!, name: bodyLabel(sc, sel[0]!) } : null;
+    })(),
+    sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : s.sketchOn!.pending || "New sketch"))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
+    sketchId: s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null, // (the bar's name box renames this one, `in_2816`)
     sketchState: detailedState ? (detailedState.status === "conflict" ? "Over-constrained" : detailedState.dof === 0 ? "Fully defined" : dofWords(detailedState.dof!)) : null,
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
-    unclipped: unclippedOf(s),
-    tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", gear: "Gear", model: "Model", text: "Text" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0 } : null,
+    unclipped: withUncut(unclippedOf(s), outcome, cutsNow(s)),
+    tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0 } : null,
     cutWire: !!s.op || !!s.repeat,
-    wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */ || /* the object goes wireframe while the mover itself is oriented, `in_421` */ (s.op?.kind === "hollow" && !!s.drag && "handle" in s.drag), // (the body fades to wireframe while the wall is pulled, so the wall can be seen, `in_394`)
-    sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent) })),
+    wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */, // (a hollow no longer fades every body to wireframe while its wall is pulled: the one material is shared by all bodies, so the others flashed; the body stays solid as the stable surface and the ghost is the moving one, `in_2816`)
+    sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent), ...((skip) => (skip ? { skip } : {}))(uncutRanges(outcome, c.bodies)) })),
     sectionPlanes: [...index.sections.filter((p) => p.extent !== undefined).map((p) => { const pl = p; return { ref: pl.ref, selected: sectionNow(s)?.ref === pl.ref, hover: s.session.hover === pl.ref, cutting: !!pl.cut, corners: (() => { const live = sectionNow(s); return live && live.ref === pl.ref ? squareOf(live.centre, live.u, live.v, pl.extent!) /* (its stored square, shifted and turned live: the one a click finds and the sketch on it lies square to; made afresh from the normal it jumped when the plane was selected, after review of `in_2704`) */ : squareOf(add(pl.at, scale(add(pl.u, pl.v), pl.extent! / 2)) as Vec3, pl.u, pl.v, pl.extent!); })() }; }), ...mirrorGuide(s)],
     fadeBody: fadeBodyOf(s, outcome.kernel?.mesh ?? null),
     worldHidden: s.worldHidden,
@@ -802,7 +800,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     explodeBar: s.exploded !== null ? { amount: s.exploded, max: settings.assembly.explodeMax } : null,
     motionBar: s.motion ? { amount: shownAmount(s.motion), lo: s.motion.lo, hi: s.motion.hi, kind: s.motion.kind, playing: s.motion.playing, speedK: s.motion.speedK ?? 1, noteDetail: s.motion.contact?.jam ? `${s.motion.contact.jam}: click to see where` : null, reversed: s.motion.speed < 0, springs: springsOf(sc, s.motion), links: s.motion.mate ? linksOf(sc, s.motion.mate, s.motion.kind).map((l) => ({ id: l.id, ratio: l.k, kind: l.kind })) : [], label: `${s.motion.kind === "turn" ? "turned" : "slid"} ${steadyNumber(shownAmount(s.motion))}${s.motion.kind === "turn" ? "°" : " mm"}`, note: motionNote(s.motion), fix: { offer: !s.motion.fix && fixOffered(sceneOf(s.session), s.session.outcome, s.motion), step: s.motion.fix ? (() => { const f = s.motion.fix!.plan.fixes[s.motion.fix!.i]; return f ? { text: f.text, n: s.motion.fix!.i + 1, of: s.motion.fix!.plan.fixes.length, how: f.how } : null; })() : null } } : null,
     previewBar: s.preview ? { at: s.preview.at, label: `${Math.round(s.preview.at * 100)}%${s.preview.toolpath.seconds ? ` of ~${s.preview.toolpath.seconds < 90 ? Math.round(s.preview.toolpath.seconds) + " s" : Math.round(s.preview.toolpath.seconds / 6) / 10 + " min"}` : ""}` } : null,
-    adding: s.adding ? "on" : null,
+    keys: s.keys,
     resetView: !s.anim && !s.tool && nothingInView(s, size.w, size.h, projector(s.cam, size.w, size.h).project as (p: Vec3) => [number, number]),
     modeSwitch: gizmo ? (s.repeat ? repeatSwitchOf(s.repeat, gizmo.centre, gizmo.handles.flatMap((h) => h.points)) : modeSwitchOf(s.op ?? activeOp(s), s.moverSphere, gizmo.centre, gizmo.handles.flatMap((h) => h.points))) : null,
     options: optionsOf(s),
@@ -811,7 +809,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
+    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
   };
 }
 
@@ -1403,12 +1401,13 @@ function hollowGhost(s: AppState, op: Op): { tris: number[]; rim: [Vec3, Vec3][]
   if (!wallMemo || wallMemo.kernel !== k || wallMemo.key !== key) {
     const bodyPart = sceneOf(sess).parts[op.parts[0]!];
     const index = mode === "closed" ? (bodyPart?.kind === "body" && bodyPart.id && k.bodies ? k.bodies.findIndex((b) => b.id === bodyPart.id) : (k.bodies?.length ?? 1) < 2 ? 0 : -1) : bodyOfFaces(k, open);
-    wallMemo = { kernel: k, key, base: index === -1 ? null : wallBase(k, index, mode, open) };
+    const found = index === -1 || index === null ? (op.origin ? bodyOfPoint(k, op.origin) : null) : index; // (the body the step is on is not told by its name or its faces: the one whose box holds the point the arrow stands at, `in_2816`)
+    wallMemo = { kernel: k, key, base: found === null ? null : wallBase(k, found, mode, open) };
   }
   return wallMemo.base && op.value ? wallGhost(wallMemo.base, op.value) : null;
 }
 
-/** The hollow ghost to draw (`dec_arrow_ghost`): only while the kernel's answer is awaited (`answer` null) and while ghosts of this kind score well; when the answer is there the ghost for the same size is made once and compared with it (`ghostShare`), whether or not it was drawn. */
+/** The hollow ghost to draw (`dec_arrow_ghost`): while ghosts of this kind score well, with the kernel's answer awaited or there (`in_2816`: it was dropped when the answer came, and the stable surface with it); when the answer is there the ghost for the same size is made once and compared with it (`ghostShare`). */
 const scoredFor = new WeakMap<object, number>();
 function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): { tris: number[]; rim: [Vec3, Vec3][]; look: "body" } | null {
   const ghost = hollowGhost(s, op);
@@ -1418,7 +1417,7 @@ function scoredWall(s: AppState, op: Op, answer: KernelResult["mesh"] | null): {
     const share = ghostShare(ghost.tris, answer);
     if (share !== null) recordGhost("hollow", share >= GHOST_GOOD_SHARE);
   }
-  return null;
+  return ghost && ghostAllowed("hollow") ? ghost : null; // (kept while the arrow is dragged, answer or none: the kernel's body is solid, and the wall inside it, with the surface that stays, is what is seen through it, `in_2816`)
 }
 
 /** Guides along one line are one dashed line (`in_2146`). */
@@ -1447,6 +1446,50 @@ function motionNote(m: NonNullable<AppState["motion"]>): string | null {
   return c?.jam ? "Collision occurred" : null; // (the words are short, the detail is in the tooltip and a click goes to it, `in_1191`; only a stop is said here; a heavy push or a pin in a hole is not: the Fix constraints offer is the sign, and its walk has the detail, `in_1131`)
 }
 
+/** The triangles of the body named `id`, as ranges of the mesh's index list (with one body, the whole mesh), or null when the mesh has no such body. */
+function rangesOfBody(outcome: CompileOutcome, id: string): [number, number][] | null {
+  const k = outcome.kernel;
+  if (!k?.mesh) return null;
+  const list = k.bodies ?? [];
+  if (list.length < 2) return list[0]?.id === id ? [[0, k.mesh.triangles.length]] : null;
+  const i = list.findIndex((b) => b.id === id);
+  if (i < 0) return null;
+  const out: [number, number][] = [];
+  for (const f of k.faces ?? []) {
+    if (f.body !== i) continue;
+    for (const r of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) out.push([r.start, r.count]);
+  }
+  return out;
+}
+/**
+ * The triangles of the bodies a sheet does not cut (`in_2816`: it names the bodies it cuts, `Plane.bodies`), as ranges of the mesh's index list; null when it cuts them all (no list, or no body of the mesh is outside it).
+ */
+function uncutRanges(outcome: CompileOutcome, bodies: readonly string[] | undefined): [number, number][] | null {
+  if (!bodies?.length) return null;
+  const out = (outcome.kernel?.bodies ?? []).flatMap((b) => (bodies.includes(b.id) ? [] : rangesOfBody(outcome, b.id) ?? []));
+  return out.length ? out : null;
+}
+let uncutMemo: { mesh: unknown; key: string; kept: Float32Array | null; out: Float32Array | null } | null = null;
+/**
+ * The faces drawn whole (`in_1385`) and, with them, the bodies that every sheet cutting the view leaves uncut (`in_2816`): a body no sheet names is drawn again by a mesh of its own that no cut clips. A body that some sheets cut
+ * and others do not is clipped by all of them in the picture (the cut of one sheet alone is not drawn per body). Kept while its parts are the same ones, as the view takes a new array for a new picture.
+ */
+function withUncut(kept: Float32Array | null, outcome: CompileOutcome, cuts: readonly { bodies?: string[] }[]): Float32Array | null {
+  const k = outcome.kernel;
+  if (!cuts.length || !k?.mesh || cuts.some((c) => !c.bodies?.length)) return kept;
+  const key = JSON.stringify(cuts.map((c) => c.bodies));
+  if (uncutMemo && uncutMemo.mesh === k.mesh && uncutMemo.key === key && uncutMemo.kept === kept) return uncutMemo.out;
+  const named = new Set(cuts.flatMap((c) => c.bodies!));
+  const v = k.mesh.vertices, ix = k.mesh.triangles;
+  const flat: number[] = kept ? Array.from(kept) : [];
+  for (const b of k.bodies ?? []) {
+    if (named.has(b.id)) continue;
+    for (const [start, count] of rangesOfBody(outcome, b.id) ?? []) for (let t = start; t < start + count; t++) flat.push(v[ix[t]! * 3]!, v[ix[t]! * 3 + 1]!, v[ix[t]! * 3 + 2]!);
+  }
+  const out = flat.length ? Float32Array.from(flat) : null;
+  uncutMemo = { mesh: k.mesh, key, kept, out };
+  return out;
+}
 let unclippedMemo: { sc: Scene; on: unknown; out: Float32Array | null } | null = null;
 /** The triangles of the faces that stand in the model now and did not when sketch mode began: drawn whole while the cut is on (`in_1385`); kept for the scene and the mode they were worked out for. */
 function unclippedOf(s: AppState): Float32Array | null {
@@ -1468,7 +1511,7 @@ function sketchPlaneNow(s: AppState): Frame["sketchPlane"] {
   return { n: [n[0], n[1], n[2]], at: [pl.at[0], pl.at[1], pl.at[2]] };
 }
 function behindPlaneOf(s: AppState): Frame["behindPlane"] {
-  if (!s.tool || s.tool.kind === "trim" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.op?.target === "sheet" || s.cut) return null;
+  if (!s.tool || s.tool.kind === "trim" || s.tool.kind === "construction" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.op?.target === "sheet" || s.cut) return null;
   const sc = sceneOf(s.session);
   const ref = s.tool.plane ?? selectedSurface(sc, selectionOf(s.session));
   const pl = ref ? sc.parts[ref] : undefined;

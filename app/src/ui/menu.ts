@@ -1,9 +1,10 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
 import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 import { C, LAYER } from "../shared/style.ts";
-export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string }
+import { iconSvg } from "./icons.ts";
+export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string; /** an icon of the app's set at the row's start; `detail`: words at its end; `warn`: both in the warning colour (`in_2759`) */ icon?: string; detail?: string; warn?: boolean }
 
-export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}) {
+export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}, iconOf: (id: string) => string | undefined = () => undefined) {
   const el = document.createElement("div");
   el.style.cssText = "position:fixed;display:none;min-width:180px;" + WINDOW + `;z-index:${LAYER.menu};max-height:calc(100vh - 16px);user-select:none;-webkit-user-select:none`;
   host.appendChild(el);
@@ -23,13 +24,32 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
       for (const [i, r] of rows.entries()) {
         if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = `height:1px;background:${C.lineStage};margin:4px 6px`; body.appendChild(hr); }
         const b = document.createElement("div");
-        b.textContent = r.label;
-        b.style.cssText = `${WINDOW_ROW};cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.4}`; // tap targets of about 44 px
+        const icon = r.icon ?? iconOf(r.id), anyIcon = rows.some((x) => (x.icon ?? iconOf(x.id)) !== undefined);
+        if (anyIcon || r.detail) { // (an icon at the start of every row of a list that has any, so the words line up; the words of the row's state at its end)
+          b.style.display = "flex"; b.style.alignItems = "center"; b.style.gap = "10px";
+          const i = document.createElement("span");
+          i.style.cssText = `display:inline-flex;width:18px;height:18px;flex:none;color:${r.warn ? C.amberLine : C.ink}`;
+          if (icon) i.innerHTML = iconSvg(icon);
+          const t = document.createElement("span"); t.textContent = r.label; t.style.cssText = "flex:1;min-width:0";
+          b.append(...(anyIcon ? [i] : []), t);
+          if (r.detail) { const d = document.createElement("span"); d.textContent = r.detail; d.style.cssText = `flex:none;font-size:12px;color:${r.warn ? C.amberInk : C.textMuted};${r.warn ? "font-weight:600" : ""}`; b.append(d); }
+        } else b.textContent = r.label;
+        b.style.cssText += `;${WINDOW_ROW};cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.4}`; // tap targets of about 44 px
         if (r.enabled) {
           b.addEventListener("pointerenter", () => (b.style.background = ROW_HOVER));
           b.addEventListener("pointerleave", () => (b.style.background = ""));
           b.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.id); });
         } else if (r.why) b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(r.why!); }); // (a dimmed row says why when it is pressed: no long tooltips, `in_541`)
+        if (r.trash) { // (a trash can at the end of the row: the app's own icon, `in_2752`)
+          b.style.display = "flex"; b.style.alignItems = "center"; b.style.justifyContent = "space-between"; b.style.gap = "10px";
+          const t = document.createElement("div");
+          t.innerHTML = iconSvg("trash"); t.title = "Delete";
+          t.style.cssText = `display:flex;width:24px;height:24px;flex:none;cursor:pointer;color:${C.textMuted};border-radius:4px`;
+          t.addEventListener("pointerenter", () => (t.style.background = ROW_LIT));
+          t.addEventListener("pointerleave", () => (t.style.background = ""));
+          t.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.trash!); });
+          b.appendChild(t);
+        }
         body.appendChild(b);
         els.push(b);
       }

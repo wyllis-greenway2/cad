@@ -3,7 +3,7 @@ id: dec_backup
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2729, in_2730
+human_input: in_2729, in_2730, in_2749, in_2750
 date: 2026-12-13
 depends_on:
   - dec_save_on_every_edit: the browser store it writes at each edit is now only the temporary copy; this is what keeps work safe when the server cannot be reached
@@ -26,7 +26,9 @@ depends_on:
 - **Storage nearly full** (over 80% of the quota): one line says to delete projects or save files.
 - **At the start**, projects older than three days that are in no backup and have no server copy are named in one line, with the way to back them up (⋯ Open, Back up all projects).
 
-**At the merge (`in_2737`).** Back up all projects (zip)… is a row of `interaction/appmenu.ts` (`openRows`, with Browse files…) and a keyboard action of the Settings page (no key at first), as every command of the ⋯ list is on the branch it was merged into (`in_2705`, `dec_settings_page`). Its behaviour is unchanged.
+**At the merge (`in_2737`).** Back up all projects (zip)… was a row of `interaction/appmenu.ts` (`openRows`, with Browse files…) and is a keyboard action of the Settings page (no key at first), as every command of the ⋯ list is (`in_2705`, `dec_settings_page`).
+
+**Moved to Save (`in_2749`, `in_2750`).** It is a file going out, so it is no longer a row of Open: it is a format of the Save… window, **All projects (zip)** (also in the Save window of a sheet), with a note and no other field, dimmed with "no project kept yet" when none is. Its key (Back up all projects) opens the Save window at that format. The behaviour of the backup is unchanged.
 
 ## Not decided
 - With no server yet, the trigger for a backup is the browser being offline; what the server does with the local copies (kept as a cache, least recently used dropped, `dec_save_on_every_edit` item 8) is not built.

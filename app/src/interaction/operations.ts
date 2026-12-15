@@ -763,7 +763,7 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
   if (!selection.length) return null;
   const parts = selection.map((r) => scene.parts[r]).filter((p): p is Part => !!p);
   if (parts.length !== selection.length) return null;
-  const flatBody = parts.every((p) => p.kind === "plane" && p.origin === "body" && (!p.rounded || faceEdit(scene, p.ref)?.kind === "edgeSize" || faceEdit(scene, p.ref)?.kind === "radius")); // (a fillet or chamfer face gets its arrow back: its size)
+  const flatBody = parts.every((p) => p.kind === "plane" && p.origin === "body" && (!p.rounded || faceEdit(scene, p.ref)?.kind === "edgeSize" || faceEdit(scene, p.ref)?.kind === "radius" || (!!p.round && !!p.radius && p.rounded !== "SPHERE" && !faceEdit(scene, p.ref)))); // (a fillet or chamfer face gets its arrow back: its size; a round wall whose source step cannot be found, one that was turned or whose radius a push changed, is moved by its own surface and has its arrow too, `in_2774`)
   const kind: OpKind | null =
     parts.length === 1 && parts[0]!.kind === "plane" && !!parts[0]!.section ? "move" // (a cross section plane has the mover, `in_2186`)
     : parts.every((p) => p.kind === "face") && drawnFaces(scene, parts).length ? "extrude" // (the figure itself, not a side or a corner of it: those have numbers of their own, `in_235`)
@@ -905,8 +905,24 @@ export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point:
   return { ...op, dim: { base: Math.round(depth * 1e6) / 1e6, scale: 1 }, measured: got };
 }
 export const sizeShown = (op: Op): number | null => (op.dim ? op.dim.base + op.dim.scale * (valueOf(op) ?? 0) : null);
+/**
+ * Why a scale cannot be made, or null (`in_2809` item 2): zero, a negative (the kernel has no mirror in a scale: it refuses a factor under a millionth, and `opCommand` makes no step of one) and anything under `settings.op.scaleMin` (a body
+ * that small is no solid to work with) are refused in words, as the 100 metre limit is, and the operation stays open (the same place for a number typed and for one dragged: the apply).
+ */
+export function scaleRefusal(op: Op): string | null {
+  if (op.kind !== "scale") return null;
+  const v = valueOf(op);
+  const f = op.axes ? ([...op.axes] as number[]) : [];
+  if (op.axes && op.typed !== "" && v !== null) f[op.axis] = v;
+  if (!op.axes && v !== null) f.push(v);
+  const least = settings.op.scaleMin;
+  if (f.every((k) => !(k <= 0) && k >= least)) return null;
+  const bad = f.find((k) => !(k >= least)) ?? 0;
+  return bad <= 0 ? "a scale of 0 or below makes no body: type a number above 0 (1 keeps the size, 2 makes it twice as big)" : `that scale would make the body too small to be a solid: the least is ${least} (a thousandth of its size)`;
+}
 /** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
 export function nothingLeft(op: Op): string | null {
+  if (op.kind === "scale") return scaleRefusal(op);
   if (op.kind !== "pushpull" || !op.dim || op.typed === "") return null;
   if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2837`)
   // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
@@ -931,7 +947,7 @@ export function typeOp(op: Op, key: string): Op {
 /** The face a push / pull works on, as numbers kept in the step: the body is changed by later steps (another push, a turn) so its named faces move, but this step always meant the face as it was. */
 /** The lasting name of a flat face of the body, kept in a push or pull so it finds the face again after an earlier step is changed or another is put before it (`dec_stable_reference_mechanism`). */
 /**
- * The body the picked parts (a face, lines, the faces of a hollow, or the body itself) are all of, for the step to say (`fbody`, `in_2743`): of two bodies in the same place, which have the same face in the same
+ * The body the picked parts (a face, lines, the faces of a hollow, or the body itself) are all of, for the step to say (`fbody`, `in_2803`): of two bodies in the same place, which have the same face in the same
  * place, the kernel then takes the one that was picked (`compiler/graph.ts`: `ofBody`). None with one body, or when the parts are of several bodies or of none: the step is then as it always was.
  */
 const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<string, string> => {
@@ -940,7 +956,7 @@ const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<s
   return id ? { fbody: id } : {};
 };
 /**
- * With it (`fothers`, `in_2743`, after review; the names joined by a space): the lasting names of the other faces in exactly the same place, which the one part stands for too (two bodies in the same place). The
+ * With it (`fothers`, `in_2803`, after review; the names joined by a space): the lasting names of the other faces in exactly the same place, which the one part stands for too (two bodies in the same place). The
  * name kept as `fname` may be the other body's; the kernel takes, of all of them, the one that is on the body the step says (`fbody`) once the two no longer stand in the same place.
  */
 const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}) } : {}; };
@@ -1194,12 +1210,12 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return { type: "addPart", part: { ref: drawnRef(nextId(scene, "p")), kind: "plane", origin: "drawn", plane: null, movable: true, at: add(pl.at, scale(n, v)), u: pl.u, v: pl.v, ...(pl.origin === "drawn" ? { from: pl.ref } : {}) } as Part };
   }
   const id = nextId(scene, "s");
-  if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op) } } : null; // (opened again: the wall, the mode and the open faces of the step)
+  if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...hollowBody(scene, op.parts) } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") {
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
     const early = tail.some((x) => x.type === "edgeMod");
-    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op), ...(early ? { early: 1 } : {}), ...bodyOfParts(scene, op.parts) } } } : null; // (a wall inward is positive, outward negative)
+    return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
   }
   if (op.kind === "dimension") {
     const a = measureAction(actionsFor(scene, op.parts), (x) => x.enabled);
@@ -1410,7 +1426,19 @@ export const motionOpen = (op: Op): boolean => !!op.stepOpen && !!op.wasCmd && o
 export const takesOld = (op: Op): boolean => (motionOpen(op) || (op.kind === "loft" && !!op.stepOpen && !!op.wasCmd)) && !op.made; // (a loft opened again with distances typed between its sketches is made whole again, not changed in place)
 /** A command with the step of `kind` in it given the id of the step it replaces, so the steps after it still find it. */
 /** A closed hollow names no face: the point of the body it was made at (the middle of its top) says which body of several it is. */
-const hollowPoint = (op: Op): Record<string, number> => (op.hollowMode === "closed" && op.origin ? { px: op.origin[0], py: op.origin[1], pz: op.origin[2] } : {});
+const hollowPoint = (op: Op, scene?: Scene): Record<string, number> => {
+  if (!(op.hollowMode === "closed" && op.origin)) return {};
+  // (the point is inside the body, the middle of its box, not the middle of its top, which stands on the box's own face, one slack from leaving it, `in_2816`; `origin` stays where the arrow is)
+  const b = scene && op.parts[0] ? scene.parts[op.parts[0]] : undefined;
+  const box = b?.kind === "body" ? b.bbox : undefined;
+  return { px: op.origin[0], py: op.origin[1], pz: box ? (box.min[2] + box.max[2]) / 2 : op.origin[2] };
+};
+/** The name of the body a hollow is made on (`fbody`, `in_2816`), even when it is the only one (the whole body's part, `BODY_OBJECT`, has a name too): the kernel then hollows that body and no other, and says so when it is not found. */
+const hollowBody = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<string, string> => {
+  const names = new Set(refs.map((r) => { const b = r ? scene.parts[objectOf(scene, r)] : undefined; return b?.kind === "body" ? b.id : undefined; }));
+  const id = names.size === 1 ? [...names][0] : undefined;
+  return id ? { fbody: id } : {};
+};
 
 export function withStepId(c: Command, kind: string, id: string): Command {
   if (c.type === "addStep") return c.step.type === kind ? { ...c, step: { ...c.step, id } } : c;

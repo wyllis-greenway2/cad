@@ -23,14 +23,14 @@ export interface History {
   /** what Ctrl+Z took off the end (`in_2023`), the last undone last, each with the scene it had made: Ctrl+Y puts them back; anything else that is done forgets them. They are not in `commands`, so the list of steps does not show them. */
   readonly undone?: readonly { c: Command; scene: Scene; /** the command put the last one in its place (a step opened again and made again): Ctrl+Y does the same */ swap?: true; /** where in the list it was taken from, when that was not the end (a change made in the middle): Ctrl+Y puts it back there and the commands after it are made again */ at?: number }[];
   /**
-   * When each command of the list was done, where that is not the order of the list (`in_2578`, `in_2741`): a number for each command, a later thing done having a greater one. A change made in the middle of the
+   * When each command of the list was done, where that is not the order of the list (`in_2578`, `in_2801`): a number for each command, a later thing done having a greater one. A change made in the middle of the
    * list (a number of an earlier step changed by its pencil, a step made at the bar of the History list) stands before commands that were done before it, and Ctrl+Z at the end takes back the thing last done, not
    * the last of the list. Absent while the list is in the order it was done (every history before this, and every file saved before it). It may be longer than `commands` where the end of the list was cut off
    * (`dropRedo`): only its first `commands.length` numbers are read (`doneOrder`). Saved in the file (`operation/file.ts`).
    */
   readonly order?: readonly number[];
   /**
-   * The step each command of the list took the place of (`in_2578`, `in_2741` after review): a move, turn or scale opened again and made again is the old command taken out and a new one put where it stood, and
+   * The step each command of the list took the place of (`in_2578`, `in_2801` after review): a move, turn or scale opened again and made again is the old command taken out and a new one put where it stood, and
    * Ctrl+Z of the new one puts the old one back there, so the old number is not lost. Kept for every such command of the list for as long as it is in the list, wherever it stands (one was remembered, for the
    * last command of the list only, and the next command forgot it: Ctrl+Z then took the whole step). Not saved in the file. Absent when there are none.
    */
@@ -229,7 +229,7 @@ export function takeBack(h: History, keepOld = false): History {
 }
 /**
  * The step `takeBack` has just taken out is put back as it was (Esc on a move, turn or scale that was opened again and changed, `in_2140`): the same command where it stood, with the number it was done at, so it
- * does not count as a thing done now and Ctrl+Z does not take it before what was done after it (`in_2741` after review). Null when nothing is waiting at the cursor: the caller makes the old command as any other.
+ * does not count as a thing done now and Ctrl+Z does not take it before what was done after it (`in_2801` after review). Null when nothing is waiting at the cursor: the caller makes the old command as any other.
  */
 export function putBack(h: History): Result<History> | null {
   const old = takenHere(h);
@@ -320,7 +320,7 @@ export const redo = (h: History): History => { if (!canRedo(h)) return h; const 
 /**
  * Undo as the person means it (`in_2023`): at the end of the history the thing last done is taken off the list (and kept for redo), so the History shows it gone, not faded. That is the last command of the list,
  * or, where things were done in the middle since (`order`: a number of an earlier step changed by its pencil, a step made at the bar of the History list), the command that was done last, wherever it stands:
- * it is taken out there and the commands after it are made again without it (`in_2578`, `in_2741`: one such place was remembered, and the next command forgot it, so Ctrl+Z took the end of the list and left the
+ * it is taken out there and the commands after it are made again without it (`in_2578`, `in_2801`: one such place was remembered, and the next command forgot it, so Ctrl+Z took the end of the list and left the
  * change standing). At an earlier step gone to from the list it is the cursor that goes back, as before: the steps after it are still to come.
  */
 export const undoOff = (h: History): History => {

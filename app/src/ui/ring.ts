@@ -65,8 +65,10 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     let downAt = 0;
     b.addEventListener("pointerdown", () => { downAt = performance.now(); });
     const held = (e: PointerEvent): boolean => e.pointerType !== "mouse" && downAt > 0 && performance.now() - downAt > 600; // (a finger held on a bubble is reading its name, not choosing it, `touch-ring-hold-fires-action`)
-    if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (held(e)) return; go(); });
-    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
+    // (`in_2808`: a press takes the topmost thing alone. The bubble is taken away or the ring closed on the pointer's release, and the click that follows it then fell on whatever stood under the finger, the X Y Z row or Undo and Redo: it is swallowed, for a finger only: a mouse click is left alone)
+    const alone = (): void => { const stop = (ev: Event): void => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", stop, true), 500); };
+    if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; go(); });
+    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
     acts.set(b, { live, id: it.id, label: it.label, go });
     root.appendChild(b);
     if (from) {

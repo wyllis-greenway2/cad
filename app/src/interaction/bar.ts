@@ -48,7 +48,6 @@ export function barOf(f: BarFacts, suggestAt: Vec3 | null): Bar | null {
     if (f.play && f.play.body === b.ref) icons.push({ id: `body:play:${b.ref}`, icon: f.play.playing ? "pause" : "play", title: f.play.playing ? "Pause the animation" : "Play the animation" });
   }
   if (f.cut) icons.push({ id: `cut:both:${f.cut.step}`, icon: "cutBoth", title: `${f.cut.both ? "This cut goes through both ways from its plane: tap to cut one way again" : "This cut goes one way from its plane: tap to cut through both ways"}${throughWords(f.cut.through, f.cut.both)}`, ...(f.cut.both ? { on: true as const } : {}) });
-  if (f.construction) icons.push({ id: "construction:toggle", icon: "construction", title: f.construction.on ? CONSTRUCTION_WORDS.makeOff : CONSTRUCTION_WORDS.makeOn, ...(f.construction.on ? { on: true as const } : {}) });
   if (f.text) icons.push({ id: TEXT_EDIT_ID, icon: "text", title: TEXT_WORDS.edit });
   const gear = f.gear ? { part: f.gear.part, items: f.gear.items } : null;
   if (!icons.length && !gear) return null;

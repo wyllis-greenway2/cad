@@ -106,7 +106,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
           turn.v += ((arrows.has("ArrowUp") ? 1 : 0) - (arrows.has("ArrowDown") ? 1 : 0) - turn.v) * k;
           if (Math.abs(turn.h) < 0.005) turn.h = 0;
           if (Math.abs(turn.v) < 0.005) turn.v = 0;
-          if (turn.h || turn.v) out.push({ type: "turn", right: turn.h * I.arrowTurnRadPerSec * dt, up: turn.v * I.arrowTurnRadPerSec * dt, eye: game, ...(fromRest ? { start: true as const } : {}) });
+          if (turn.h || turn.v) out.push({ type: "turn", right: turn.h * (game ? I.arrowTurnGameRadPerSec : I.arrowTurnRadPerSec) * dt, up: turn.v * (game ? I.arrowTurnGameRadPerSec : I.arrowTurnRadPerSec) * dt, eye: game, ...(fromRest ? { start: true as const } : {}) });
           const m = ease(dt, settings.input.flyLookSec);
           const [dx, dy] = [pend.x * m, pend.y * m];
           pend.x -= dx; pend.y -= dy;

@@ -1,4 +1,4 @@
-// A planetary set with a small planet and an edge chamfer larger than its ring's shortened tips (`dec_planetary_gears`, found in review of `in_2745`): the ring of such a set was refused ("the tip circle would be outside the pitch circle"),
+// A planetary set with a small planet and an edge chamfer larger than its ring's shortened tips (`dec_planetary_gears`, found in review of `in_2805`): the ring of such a set was refused ("the tip circle would be outside the pitch circle"),
 // so the set could not be made, edited, moved or rotated. With the kernel, in a file of its own (the bodies of `planetary.test.ts` leave the kernel no memory for these); the outlines themselves are checked there.
 import test from "node:test";
 import assert from "node:assert/strict";

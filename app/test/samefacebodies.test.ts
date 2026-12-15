@@ -1,4 +1,4 @@
-// A step that names a face, an edge or a hollow of one body of two that stand in exactly the same place (`in_2743`, `dec_independent_bodies`): the step also says which body its face is on (`ofBody`, the step's
+// A step that names a face, an edge or a hollow of one body of two that stand in exactly the same place (`in_2803`, `dec_independent_bodies`): the step also says which body its face is on (`ofBody`, the step's
 // `fbody`), and of bodies that have that face equally well the kernel takes the one named. A step that does not say (every file saved before) takes the first of the equals, as it did; a body that is told by the
 // face alone (the bodies apart) is taken whatever the step says.
 import test from "node:test";
@@ -37,7 +37,7 @@ const steps = { pull, round, hollow } as const;
 const changed = (r: ReturnType<typeof kernel.evaluate>) => ["x_a", "x_b"].filter((id) => !near(named(r, id).volume, 1000));
 
 for (const which of ["a", "b"] as const) for (const kind of ["pull", "round", "hollow"] as const) {
-  test(`two equal blocks in the same place (${which} slid into the other): a ${kind} that says which body its face is on changes that body, and the names stay (\`in_2743\`)`, () => {
+  test(`two equal blocks in the same place (${which} slid into the other): a ${kind} that says which body its face is on changes that body, and the names stay (\`in_2803\`)`, () => {
     for (const on of ["x_b", "x_a"]) {
       const r = then(slid(which), steps[kind](x0(which), on));
       assert.equal(r.ops.find((o) => o.id === "p")!.error ?? null, null);
@@ -55,7 +55,7 @@ for (const which of ["a", "b"] as const) for (const kind of ["pull", "round", "h
 // After a pull the two are no longer equal, but still have the same bottom edges in the same place, and the top of the lower one is in the box of the taller.
 const low = (x: number, on: string | null, target: string) => ({ id: "q", type: "edgeMod", target, mode: "fillet", value: 2, ref: [{ a: [x, 0, 0], b: [x + 10, 0, 0], mid: [x + 5, 0, 0] }], ...said(on) });
 for (const which of ["a", "b"] as const) for (const pulled of ["x_a", "x_b"]) {
-  test(`two equal blocks in the same place (${which} slid into the other), ${pulled} pulled: a round of a bottom edge both still have, and a hollow, are made on the body the step names (\`in_2743\`)`, () => {
+  test(`two equal blocks in the same place (${which} slid into the other), ${pulled} pulled: a round of a bottom edge both still have, and a hollow, are made on the body the step names (\`in_2803\`)`, () => {
     const lower = other(pulled);
     for (const on of [pulled, lower]) {
       const r = then(slid(which), pull(x0(which), pulled), low(x0(which), on, "p"));
@@ -71,7 +71,7 @@ for (const which of ["a", "b"] as const) for (const pulled of ["x_a", "x_b"]) {
 }
 
 for (const which of ["a", "b"] as const) for (const on of ["x_a", "x_b"]) {
-  test(`two equal blocks in the same place (${which} slid into the other): steps that name ${on} stay on it through a move of both, a move of it alone and back, and in either order (\`in_2743\`)`, () => {
+  test(`two equal blocks in the same place (${which} slid into the other): steps that name ${on} stay on it through a move of both, a move of it alone and back, and in either order (\`in_2803\`)`, () => {
     // both moved together (their markers then have no solid to be known by until the bodies are told apart again), and the body moved away alone and back
     const x = x0(which) + 7;
     const moves = [{ id: "w", type: "transform", target: "m1", mode: "move", axis: 0, value: 7 }, { id: "o", type: "transform", target: "w", mode: "move", axis: 2, value: 50, body: on }, { id: "k", type: "transform", target: "o", mode: "move", axis: 2, value: -50, body: on }];
@@ -85,11 +85,11 @@ for (const which of ["a", "b"] as const) for (const on of ["x_a", "x_b"]) {
   });
 }
 
-// A step that does not say its body is as it was before `in_2743`, the fault included (seen with the code as it was): which of the two names the change is under. (A pull is under `x_b` either way: the solid
+// A step that does not say its body is as it was before `in_2803`, the fault included (seen with the code as it was): which of the two names the change is under. (A pull is under `x_b` either way: the solid
 // first in the list is the one pulled, and where that was `x_a`'s the names changed hands, since the other solid is then the nearer to `x_a`'s point.)
 const BEFORE = { a: { pull: "x_b", round: "x_b", hollow: "x_b" }, b: { pull: "x_b", round: "x_a", hollow: "x_a" } } as const;
 for (const which of ["a", "b"] as const) for (const kind of ["pull", "round", "hollow"] as const) {
-  test(`two equal blocks in the same place (${which} slid into the other): a ${kind} that does not say its body (a file saved before), or names a body that is not there, is as it was (\`in_2743\`)`, () => {
+  test(`two equal blocks in the same place (${which} slid into the other): a ${kind} that does not say its body (a file saved before), or names a body that is not there, is as it was (\`in_2803\`)`, () => {
     for (const on of [null, "x_gone"]) {
       const r = then(slid(which), steps[kind](x0(which), on));
       assert.equal(r.ops.find((o) => o.id === "p")!.error ?? null, null);
@@ -98,7 +98,7 @@ for (const which of ["a", "b"] as const) for (const kind of ["pull", "round", "h
   });
 }
 
-test("bodies apart: the face says which body, whatever body the step names (the name chooses among equals only; `in_2743`)", () => {
+test("bodies apart: the face says which body, whatever body the step names (the name chooses among equals only; `in_2803`)", () => {
   const g = { params: {}, ops: apart() } as unknown as KernelGraph;
   for (const kind of ["pull", "round", "hollow"] as const) for (const on of ["x_a", "x_b", null]) {
     const onB = kernel.evaluate({ ...g, ops: [...g.ops, steps[kind](30, on, "x_b")] } as never);
@@ -109,7 +109,7 @@ test("bodies apart: the face says which body, whatever body the step names (the 
   }
 });
 
-test("bodies that overlap but are not equal: the face still says which body, whatever the step names (`in_2743`)", () => {
+test("bodies that overlap but are not equal: the face still says which body, whatever the step names (`in_2803`)", () => {
   // (a low plate under a cube standing on it, `in_2689`: the point on the plate's top is in both boxes, and only the plate has that face)
   const g = { params: {}, ops: [rect("a", 20, 20, 40, 40), add("a", null, 4), rect("b", 20, 20, 10, 10), { id: "x_b", type: "extrude", profile: "s_b", distance: 30, mode: "new", target: "x_a" }] } as unknown as KernelGraph;
   const base = kernel.evaluate(g);
@@ -123,7 +123,7 @@ test("bodies that overlap but are not equal: the face still says which body, wha
 
 // Bodies that overlap without being in the same place: a pull that makes its body so much lower that the body's old middle is outside it and inside the other. The names then changed hands (the other body's
 // solid is the only one that holds the pulled body's point); a step that says its body tells the others to be the solids they are, and a step that does not is named as it was, that fault included.
-test("two plates a millimetre apart, the first pushed down to less than half: with the body said the names stay, without it they are as before (`in_2743`)", () => {
+test("two plates a millimetre apart, the first pushed down to less than half: with the body said the names stay, without it they are as before (`in_2803`)", () => {
   const g = { params: {}, ops: [rect("a", 0, 0, 30, 20), add("a", null, 8), rect("b", 0, 32, 30, 20), { id: "x_b", type: "extrude", profile: "s_b", distance: 8, mode: "new", target: "x_a" },
     { id: "m1", type: "transform", target: "x_b", mode: "move", axis: 1, value: -31, body: "x_b" }] } as unknown as KernelGraph;
   const push = (on: string | null) => ({ id: "p", type: "faceExtend", target: "m1", ref: { n: [0, 0, 1], d: 8, point: [0, 0, 8] }, distance: -5, ...said(on) });
@@ -179,19 +179,19 @@ function madeOn(made: { s: Session; a: string; b: string }, kind: "pushpull" | "
 }
 
 for (const which of ["a", "b"] as const) for (const kind of ["pushpull", "edge", "hollow"] as const) {
-  test(`in the app (${which} slid into the other): a ${kind} made on a face or a line of two blocks in the same place says the body the part is of (\`fbody\`) and changes that one (\`in_2743\`)`, () => {
+  test(`in the app (${which} slid into the other): a ${kind} made on a face or a line of two blocks in the same place says the body the part is of (\`fbody\`) and changes that one (\`in_2803\`)`, () => {
     const made = together(which);
     const part = kind === "edge" ? rim(made.s) : top(made.s);
     assert.ok(part && (part.kind === "plane" || part.kind === "line") && part.of, "there is a face (a line) to pick, and it says its body");
     madeOn(made, kind, part, idOf(made.s, (part as { of?: string }).of));
   });
 
-  if (kind === "hollow") test(`in the app (${which} slid into the other): a body of two in the same place chosen whole and made hollow is the one made hollow, either of them (\`in_2743\`)`, () => {
+  if (kind === "hollow") test(`in the app (${which} slid into the other): a body of two in the same place chosen whole and made hollow is the one made hollow, either of them (\`in_2803\`)`, () => {
     for (const id of ["a", "b"] as const) { const made = together(which); madeOn(made, "hollow", bodiesOf(made.s).find((x) => x.id === made[id])!, made[id]); }
   });
 }
 
-test("in the app: with one body the step says no body, as before (`in_2743`)", () => {
+test("in the app: with one body the step says no body, as before (`in_2803`)", () => {
   const s = box(createSession(kernel), 0);
   const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && !!p.mesh && Math.abs(normalOfPlane(p)[2] - 1) < 1e-9)!;
   const st = startOp(scene(s), [top.ref], "pushpull");
@@ -200,10 +200,10 @@ test("in the app: with one body the step says no body, as before (`in_2743`)", (
   assert.equal(lastStep(done).params.fbody, undefined);
 });
 
-// After review (`in_2743`). The one part the app has for two faces (or two lines) in the same place says one body, and the lasting name it carried was the name of the first such face the kernel lists, which
+// After review (`in_2803`). The one part the app has for two faces (or two lines) in the same place says one body, and the lasting name it carried was the name of the first such face the kernel lists, which
 // may be the other body's: the step then named a face of one body and said the other, and as soon as the two no longer stood in the same place (the move changed) the name won and the step changed body.
 for (const which of ["a", "b"] as const) for (const kind of ["pushpull", "edge"] as const) {
-  test(`in the app (${which} slid into the other): a ${kind} made on two blocks in the same place stays on its body when the move is changed so that they no longer stand in the same place (\`in_2743\`, after review)`, () => {
+  test(`in the app (${which} slid into the other): a ${kind} made on two blocks in the same place stays on its body when the move is changed so that they no longer stand in the same place (\`in_2803\`, after review)`, () => {
     const made = together(which);
     const part = kind === "edge" ? rim(made.s) : top(made.s);
     const id = idOf(made.s, (part as { of?: string }).of), rest = id === made.a ? made.b : made.a;
@@ -225,7 +225,7 @@ for (const which of ["a", "b"] as const) for (const kind of ["pushpull", "edge"]
 
 // Two bodies that touch have the line where they meet in common, exactly, and no face: a round of it is not the same round on the one as on the other (the faces it lies between are not the same), so the body
 // the step says does not take it from the body found as before.
-test("a plate with a block standing on it: a round of a line where they meet is made on the body it was made on before, whatever body the step says (`in_2743`, after review)", () => {
+test("a plate with a block standing on it: a round of a line where they meet is made on the body it was made on before, whatever body the step says (`in_2803`, after review)", () => {
   const g = { params: {}, ops: [rect("a", 20, 20, 40, 40), add("a", null, 4), rect("b", 20, 20, 40, 40), { id: "x_b", type: "extrude", profile: "s_b", distance: 30, mode: "new", target: "x_a" },
     { id: "m1", type: "transform", target: "x_b", mode: "move", axis: 2, value: 4, body: "x_b" }] } as unknown as KernelGraph;
   const base = kernel.evaluate(g);

@@ -138,6 +138,9 @@ export function createLearn(p: LearnParts) {
     noticed();
   }, { capture: true, passive: true });
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
+  let spaceDownAt = 0, nudgeUntil = 0, gameSince: number | null = null; // (Space held long enough, or let go too soon: the first step of game mode waits for a hold, `in_2766`)
+  addEventListener("keydown", (e) => { if (e.code === "Space" && !e.repeat) spaceDownAt = performance.now(); }, { capture: true, passive: true });
+  addEventListener("keyup", (e) => { const t = performance.now(); if (e.code === "Space" && settings.input.spaceFly === "hold" && current?.id === "gameOn" && !flight.held && t - spaceDownAt < L.holdMs) nudgeUntil = t + 1800; }, { capture: true, passive: true });
   let flight: Flight = GROUNDED; // (game mode and what this flight has done: said by the page and by the intents of the hands, `flight.ts`)
   const flying = (): Flight => (flight = flightSet(flight, p.game()));
   const fnow = () => factsOf(p.state(), p.ring(), flying());
@@ -555,6 +558,10 @@ export function createLearn(p: LearnParts) {
         prev = null;
         return;
       }
+      { // Space held for a moment is a hold (or, switched on, game mode is on): a tap starts game mode and ends it at once, which passes nothing
+        const g = flying();
+        if (g.on) { if (gameSince === null) gameSince = now; if (!g.held && (settings.input.spaceFly !== "hold" || now - gameSince >= L.holdMs)) flight = { ...g, held: true }; } else gameSince = null;
+      }
       const facts = fnow();
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
@@ -650,7 +657,7 @@ export function createLearn(p: LearnParts) {
         shownSeq = shown ? lessons.find((q) => q.steps.some((x) => x.id === shown.id)) ?? currentSeq : null;
       const inWorld = progress.view !== "stage" && !!shown?.world,
         onStage = progress.view !== "world" || !shown?.world;
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: asSet(shown).say, demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: (shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : "") + asSet(shown).say, ...(shown.id === "gameOn" && now < nudgeUntil ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)

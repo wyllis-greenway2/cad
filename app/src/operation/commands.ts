@@ -13,7 +13,10 @@ import type { Part } from "./part.ts";
 import { anchorsOf } from "./part.ts";
 import { exactValid } from "./exactside.ts";
 import type { Scene, Relation, Step } from "./scene.ts";
-import type { Drawing, TitleBlock } from "./drawing.ts";
+import type { Drawing } from "./drawing.ts";
+import { gridOf } from "./drawing.ts";
+import { fieldKey, gridProblem } from "./titlegrid.ts";
+import type { BlockGrid } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
 import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
@@ -74,7 +77,10 @@ export type Command =
   | { type: "setDrawing"; drawing: Drawing }
   | { type: "deleteDrawing"; id: string }
   /** the boxes of the title block that belong to the whole project (company, drawn by, material, revision) set on every sheet at once (`in_2715`) */
-  | { type: "shareBlock"; fields: Partial<Pick<TitleBlock, "company" | "drawnBy" | "material" | "revision">> }
+  /** a linked field typed (`in_2746`): its value, by the field's key (`fieldKey`), is set in every cell of that name on every sheet that has it linked */
+  | { type: "shareBlock"; fields: Record<string, string> }
+  /** a field linked or unlinked on every sheet (the cells of that key); linking makes them all say `value` */
+  | { type: "linkBlock"; key: string; on: boolean; value?: string }
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
@@ -247,6 +253,8 @@ function drawingProblem(d: Drawing): string | null {
     if (!isViewDir(v.dir)) return `${String(v.dir)} is not a direction a view looks from`;
     if (!(v.scale > 0) || !Number.isFinite(v.scale)) return "a view's scale must be a number above zero";
   }
+  const gridBad = d.grid ? gridProblem(d.grid) : null;
+  if (gridBad) return gridBad;
   const dimIds = new Set<string>();
   for (const m of d.dims ?? []) {
     if (dimIds.has(m.id)) return `two dimensions are called ${m.id}`;
@@ -499,9 +507,24 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if (bad) return err(bad);
       return ok(bumpDrawingIds({ ...s, drawings: (s.drawings ?? []).map((d) => (d.id === c.drawing.id ? c.drawing : d)) }, c.drawing));
     }
-    case "shareBlock": {
+    case "shareBlock": case "linkBlock": {
       if (!(s.drawings ?? []).length) return err("there is no drawing");
-      return ok({ ...s, drawings: (s.drawings ?? []).map((d) => ({ ...d, block: { ...d.block, ...c.fields } })) });
+      // (the cells of a field are found by its key across the sheets: a sheet with the starting set and no grid of its own gets one made when it has the cell, `in_2746`)
+      const touch = (d: Drawing): Drawing => {
+        const g = gridOf(d);
+        let hit = false;
+        const rows = g.rows.map((r) => ({ ...r, cells: r.cells.map((q) => {
+          if (q.kind) return q;
+          const k = fieldKey(q.name);
+          if (c.type === "shareBlock") { if (k in c.fields && q.shared) { hit = true; return { ...q, value: c.fields[k]! }; } return q; }
+          if (k !== c.key) return q;
+          hit = true;
+          const { shared: _s, ...rest } = q;
+          return { ...rest, ...(c.on ? { shared: true as const } : {}), ...(c.on && c.value !== undefined ? { value: c.value } : {}) };
+        }) }));
+        return hit ? { ...d, grid: { ...g, rows } } : d;
+      };
+      return ok({ ...s, drawings: (s.drawings ?? []).map(touch) });
     }
     case "deleteDrawing": {
       if (!(s.drawings ?? []).some((d) => d.id === c.id)) return err(`there is no drawing ${c.id}`);

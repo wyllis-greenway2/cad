@@ -53,7 +53,7 @@ import type { ModelKind } from "../operation/modelkinds.ts";
 import type { TextSpec } from "../operation/textfont.ts";
 import { textOutline, contourPoints } from "../operation/textfont.ts";
 
-export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "gear" | "model" | "text";
+export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text";
 /** The Text tool (`dec_feature_text`): what was typed in its question (the words, the font, the height of a capital letter in mm, the angle in degrees); the next click on a plane or a flat face puts the text there. `over`: before the first click, outside a sketch, the surface under the pointer (the picture of the text is shown on it). `editing`: a text that is there already is being put somewhere else on its plane. */
 export interface TextState extends TextSpec { angle: number; over?: Ref; editing?: string }
 export interface Tool {
@@ -209,7 +209,7 @@ export function editCamTool(rec: { id: string; plane: Ref; at: Vec3; spec: GearS
 /** The tool opened on a gear that is already made, to change its numbers (`focus`: the number the box starts at, as the helix item does, `in_693`): its plane and centre, and its numbers as they are. */
 export const editGearTool = (rec: { id: string; plane: Ref; at: Vec3; spec: GearSpec; turn?: number }, focus?: GearKey): Tool => ({ ...armTool("gear", variantOf(rec.spec)), plane: rec.plane, points: [rec.at], cursor: rec.at, gear: { internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}), typed: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], field: Math.max(0, gearFields({ internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}) }).findIndex((f) => f.key === focus)), editing: rec.id, base: rec.spec, ...(focus ? { focus: true as const } : {}), ...(rec.turn ? { turn: rec.turn } : {}) } });
 
-export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Height"], spline: [], cam: [], trim: [], gear: ["Teeth", "Module"], model: [], text: [] };
+export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Height"], spline: [], cam: [], trim: [], construction: [], gear: ["Teeth", "Module"], model: [], text: [] };
 
 // ---- points on a plane ----
 export function pointOnPlane(pv: PointerView, pl: Plane): Vec3 | null {
@@ -744,7 +744,7 @@ export interface Preview {
   cursor: Vec3 | null;
   /** the face a pull is moving, where it is now (`in_1943`): triangles (nine numbers each) drawn see-through over the body, and its outline */
   /** the moved face of a pull (a teal tint); with `look: "body"` the body's own see-through look and its edges, so what stands in for the kernel's picture does not change look when that comes (`dec_arrow_ghost`, `in_2368`) */
-  ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body" };
+  ghost?: { tris: number[]; rim: [Vec3, Vec3][]; look?: "body"; /** the surface that stays while `tris` moves (a hollow, `in_2816`): drawn in the same look, so the stable and the moving surface show together */ stable?: ArrayLike<number> };
 }
 /** Thin lines from the cursor to the corners it lines up with (level or upright), so you can see what it is aligned to. */
 export function guidesOf(spent: Scene, pl: Plane, cursor: Vec3 | null, /** the corner that is being dragged: no guide to where it was (`in_1920`) */ moving?: Ref): [Vec3, Vec3][] {
@@ -807,6 +807,7 @@ function textPreview(scene: Scene, t: Tool): Preview | null {
 export function previewOf(scene: Scene, t: Tool): Preview | null {
   if (t.kind === "model") return modelPreview(scene, t);
   if (t.kind === "text") return textPreview(scene, t);
+  if (t.kind === "construction") return null; // (what is pointed at is lit as any pointed curve is; a click switches it)
   if (t.kind === "trim") return t.trimming ? { segments: t.trimming.span.slice(1).map((p, i): [Vec3, Vec3] => [t.trimming!.span[i]!, p]), circle: null, cursor: null } : null; // the part that would be cut off
   const pl = t.plane ? (scene.parts[t.plane] as Plane | undefined) : undefined;
   if (!pl || pl.kind !== "plane" || !t.points.length) {

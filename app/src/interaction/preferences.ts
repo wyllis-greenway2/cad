@@ -6,7 +6,6 @@ import { AUTO_GUIDE_KINDS } from "../shared/settings.ts";
 import type { Preset } from "./presets.ts";
 import type { StandardView } from "../shared/input.ts";
 import { isFlyAction, digitOf } from "./keymap.ts";
-import { RING_SCALES } from "./drawingtools.ts";
 
 export type Keys = Record<string, string[]>;
 /**
@@ -30,8 +29,8 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "save", label: "Save", group: "File" }, { id: "open", label: "Browse files", group: "File" },
   { id: "projects", label: "Open (the projects kept here)", group: "File", run: "import" }, { id: "backupAll", label: "Back up all projects", group: "File", run: "backupall" },
   { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing, `dec_drawings`, `in_2737`; which keys act on a sheet is `sheetkeys.ts`, `in_2739`)
-  { id: "projectNew", label: "New project", group: "File", run: "projectnew" }, { id: "projectRename", label: "Rename this project", group: "File", run: "projectrename" },
-  { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" },
+  { id: "projectNew", label: "New project", group: "File", run: "projectnew" },
+  { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" }, { id: "helpwindow", label: "Help and feedback", group: "File", run: "help" },
   { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" },
   // the rows of the ⋯ list's Fabricate (after review: they had no keyboard action)
   { id: "laserCut", label: "Laser cut", group: "Fabricate", run: "laser" }, { id: "laserLayers", label: "Laser layers", group: "Fabricate", run: "laserLayers" }, { id: "laserTable", label: "Laser table", group: "Fabricate", run: "laserTable" },
@@ -40,7 +39,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "construction", label: "Construction", group: "Sketch" }, // (no key at first: the switch is on the screen, on the drawing tool's bar and beside the selection, `dec_feature_construction_geometry`, `in_2704`)
   { id: "sketchOpen", label: "Sketch", group: "Sketch", run: "sketch:open" }, // (the ring's pencil: a sketch on the plane or the face selected)
   { id: "toolPolygon", label: "Polygon", group: "Sketch", run: "tool:polygon" }, { id: "toolArc", label: "Arc", group: "Sketch", run: "tool:arc" }, // (the ring calls its arc tool "Curve": the row has the standard term, `dec_standard_terms`; the ring's word is not changed here)
-  { id: "toolSpline", label: "Spline", group: "Sketch", run: "tool:spline" }, { id: "trim", label: "Trim", group: "Sketch", run: "tool:trim" }, { id: "offset", label: "Offset", group: "Sketch", run: "op:offset" }, { id: "project", label: "Project", group: "Sketch", run: "tool:project" }, { id: "text", label: "Text", group: "Sketch", run: "tool:text" }, { id: "offsetPlane", label: "Offset plane", group: "Sketch", run: "op:offsetplane" },
+  { id: "toolSpline", label: "Spline", group: "Sketch", run: "tool:spline" }, { id: "trim", label: "Trim", group: "Sketch", run: "tool:trim" }, { id: "toolConstruction", label: "Construction tool", group: "Sketch", run: "tool:construction" }, { id: "offset", label: "Offset", group: "Sketch", run: "op:offset" }, { id: "project", label: "Project", group: "Sketch", run: "tool:project" }, { id: "text", label: "Text", group: "Sketch", run: "tool:text" }, { id: "offsetPlane", label: "Offset plane", group: "Sketch", run: "op:offsetplane" },
   // the constraints of the ring, by the names they have there (Dimension is the Sketch group's row above)
   { id: "cHorizontal", label: "Horizontal", group: "Constraints", run: "c:horizontal" }, { id: "cVertical", label: "Vertical", group: "Constraints", run: "c:vertical" }, { id: "cParallel", label: "Parallel", group: "Constraints", run: "c:parallel" },
   { id: "cPerpendicular", label: "Perpendicular", group: "Constraints", run: "c:perpendicular" }, { id: "cAngle", label: "Angle", group: "Constraints", run: "c:angle" }, { id: "cCoincident", label: "Coincident", group: "Constraints", run: "c:coincident" },
@@ -68,7 +67,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   // Measure and Delete are the Sketch group's Dimension and the Edit group's Delete, which act on a sheet too (`KEY_OWN`). The ring's eight ratios are one action that steps through them (the AI's choice:
   // a row for each would be eight rows nobody sets), as Clearance steps through its values; it is no item of the ring itself (`drawingtools.ts`, `ringChoice`).
   { id: "sheetNote", label: "Note", group: "Drawing", run: "drawing:note" }, { id: "sheetViews", label: "Add views", group: "Drawing", run: "drawing:views" },
-  { id: "sheetScaleFit", label: "Scale: fit all the views to the sheet", group: "Drawing", run: "drawing:scale:fit" }, { id: "sheetScaleNext", label: "Scale of the view: next value", group: "Drawing", run: "drawing:scale:next" },
+  { id: "sheetScaleFit", label: "Scale: fit all the views to the sheet", group: "Drawing", run: "drawing:scale:fit" }, { id: "sheetScaleTool", label: "Scale tool: drag a view, or type its number", group: "Drawing", run: "drawing:scale:tool" }, { id: "sheetScaleNext", label: "Scale of the view: next value", group: "Drawing", run: "drawing:scale:next" },
   { id: "sheetHidden", label: "Show or hide the hidden lines", group: "Drawing", run: "drawing:hidden" }, { id: "sheetNew", label: "New drawing", group: "Drawing", run: "drawing:new" },
   // the seven standard views (`in_2705`): Ctrl and Shift with 1 to 7 at first, in this order
   { id: "viewFront", label: "Front view", group: "Standard views", view: "front" }, { id: "viewBack", label: "Back view", group: "Standard views", view: "back" }, { id: "viewLeft", label: "Left view", group: "Standard views", view: "left" }, { id: "viewRight", label: "Right view", group: "Standard views", view: "right" },
@@ -89,7 +88,6 @@ export const KEY_OWN: Record<string, string> = {
   // the ring of a drawing's sheet (`dec_drawings`): Measure is the Dimension key and Delete is Delete, by the keys set here (`main.ts`, `drawingKeys`); Undo, Redo and Cancel act there too
   "drawing:dimension": "dimension", "drawing:delete": "delete",
   // each ratio of the sheet's Scale ring is reached by the one action that steps through them (`in_2739`, the AI's choice)
-  ...Object.fromEntries(RING_SCALES.map((s) => [`drawing:scale:${s}`, "sheetScaleNext"])),
 };
 /**
  * What of the ring and of the ⋯ list has NO keyboard action, each with its reason (the AI's choices, for the owner). Everything else there has one: a row with `run`, or one of `KEY_OWN`. The ring of a
@@ -98,13 +96,13 @@ export const KEY_OWN: Record<string, string> = {
  */
 export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { under: "mechanisms", why: "the makers under Models (gears, bearings, drives, wheels: some fifty items, each a dialog of numbers)" },
-  { id: "select:add", why: "a Select switch made for a finger, shown on a touch screen" },
   { id: "select:drag", why: "a Select switch made for a finger, shown on a touch screen" },
-  { id: "view:game", why: "game mode is Space, set under Settings, and Space is never a key of the list" },
   { id: "fabricate", why: "a row that only opens the Fabricate list: each row of that list has its action" },
   { id: "settings", why: "a row that only opens the Settings list: each row of that list has its action" },
   { id: "build", why: "it says which version is running and does nothing" },
-  { id: "projectdelete", why: "it opens the list of projects to choose the one to delete: one press from Open, which has an action" },
+  { id: "drawing:sheet", why: "it only opens the Drawings window at the open sheet's settings (text, lines, paper, projection, title block): values chosen there (`in_2748`, the AI's choice)" },
+  { id: "drawing:pages", why: "it only opens the Drawings window at its list of pages: a key for the window, or for the next or the previous page, is for the owner to ask (`in_2748`, the AI's choice)" },
+  { id: "recents", why: "it only opens the list of the projects kept here, to choose one by name: Open… has the key" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];
 /** What the page says under a group's name, where there is something to know before a key is set. */

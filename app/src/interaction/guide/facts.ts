@@ -53,7 +53,7 @@ export interface Facts {
   /** a number is being typed, or a handle is being dragged: nothing is put in front of the hands */
   busy: boolean;
   /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys, each counted while the step that asks for it was on show; after a flight the two stay as it left them until the next begins (`flight.ts`) */
-  game: { on: boolean; looked: boolean; flew: boolean };
+  game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; flew: boolean };
 }
 
 /** every thing a lesson can wait for; `observed` ones are found by `observe`, `emitted` ones are said by the one place that knows them (the note says where) */
@@ -62,6 +62,7 @@ export const ACTIONS = {
   "view.pan": { how: "emitted", where: "intents: pan" },
   "view.zoom": { how: "emitted", where: "the zoom intent" },
   "game.on": { how: "observed", where: "game mode begins (Space held, or switched on by it)" },
+  "game.held": { how: "observed", where: "game mode has been on for a moment: Space held down, not tapped (or switched on)" },
   "game.look": { how: "observed", where: "the view is turned in game mode (the pointer, the arrow keys), more than a twitch" },
   "game.fly": { how: "observed", where: "the view is moved in game mode by the flying keys, for more than a tap" },
   "game.flown": { how: "observed", where: "game mode ends after the view was flown in it (Space let go, or pressed again)" },
@@ -121,6 +122,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   const out: ActionId[] = [];
   const up = (a: number, b: number) => b > a;
   if (!prev.game.on && cur.game.on) out.push("game.on");
+  if (cur.game.on && !prev.game.held && cur.game.held) out.push("game.held");
   if (cur.game.on && !prev.game.looked && cur.game.looked) out.push("game.look");
   if (cur.game.on && !prev.game.flew && cur.game.flew) out.push("game.fly");
   if (prev.game.on && !cur.game.on && prev.game.flew) out.push("game.flown");

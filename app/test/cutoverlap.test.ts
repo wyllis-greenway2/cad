@@ -1,4 +1,4 @@
-// A figure pulled back through two bodies that lie in one another is a cut of both, not a rod in their place (`in_2742`): the trial of "cut or add" is made on each body by a boolean of its own.
+// A figure pulled back through two bodies that lie in one another is a cut of both, not a rod in their place (`in_2802`): the trial of "cut or add" is made on each body by a boolean of its own.
 // The owner's model: a block pulled into a cylinder (two bodies that overlap), a small circle on the block's end pulled back through both. The trial on the two as one compound found no cut, the figure was
 // joined to that compound, and both bodies were gone.
 // Written to be run in a testing session; not run when written.
@@ -28,7 +28,7 @@ function overlapping(): Session {
 const circleOf = (s: Session) => Object.values(scene(s).parts).find((p) => p.kind === "circle")!.ref;
 const AREA = Math.PI * 9;
 
-test("[in_2742] a circle pulled back through two bodies that overlap cuts both, with no mode said", () => {
+test("[in_2802] a circle pulled back through two bodies that overlap cuts both, with no mode said", () => {
   const s = overlapping();
   assert.deepEqual(bodies(s).map((v) => Math.round(v)), [6000, 8000], "two bodies, overlapping");
   for (const depth of [-10, -15, -40]) { // (to the far side exactly, past it, and well past it)
@@ -40,7 +40,7 @@ test("[in_2742] a circle pulled back through two bodies that overlap cuts both, 
   }
 });
 
-test("[in_2742] a shallow pull back into two bodies that overlap cuts each to that depth", () => {
+test("[in_2802] a shallow pull back into two bodies that overlap cuts each to that depth", () => {
   const s = overlapping();
   const t = run(s, { type: "addStep", step: { id: "s_102", type: "extrude", parts: [circleOf(s)], params: { depth: -4 } } });
   const got = bodies(t);

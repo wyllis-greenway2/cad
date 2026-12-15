@@ -9,7 +9,7 @@ import type { Command } from "./commands.ts";
 export const THROUGH = { fwd: 1, back: 2, askFwd: 4, askBack: 8 } as const;
 const KEPT = THROUGH.fwd | THROUGH.back, ASKED = THROUGH.askFwd | THROUGH.askBack;
 /**
- * What a way that is kept through came out of when the kernel judged it (`in_2741`), in the same number above those bits, eight bits a way: twice the count of the portions of the body, one after another
+ * What a way that is kept through came out of when the kernel judged it (`in_2801`), in the same number above those bits, eight bits a way: twice the count of the portions of the body, one after another
  * along the cut, that it came out of (`n`: both walls of a tube are 2), and one more when nothing of the body lay further along (`far`: it left the body's far side). Nothing there (0): a mark from before
  * this, which the kernel works out again from the cut's depth on every recompute, as it did.
  */
@@ -59,7 +59,7 @@ export function throughAsk(st: Pick<Step, "type" | "params">): { fwd?: 1 | 2; ba
   return fwd || back ? { ...(fwd ? { fwd } : {}), ...(back ? { back } : {}) } : null;
 }
 
-/** What the kernel is told beside `throughAsk`: for each way that is kept through, what it came out of when it was judged. Null when the mark says nothing of it (a mark from before `in_2741`). */
+/** What the kernel is told beside `throughAsk`: for each way that is kept through, what it came out of when it was judged. Null when the mark says nothing of it (a mark from before `in_2801`). */
 export function throughWalls(st: Pick<Step, "type" | "params">): WallsByWay | null {
   const ask = throughAsk(st);
   if (!ask) return null;

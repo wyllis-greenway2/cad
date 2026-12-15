@@ -583,7 +583,7 @@ export function buildGraph(scene: Scene): GraphResult {
           const kept = throughAsk(source);
           const thr = kept && (kept.fwd === 1 || kept.back === 1) ? { ...(kept.fwd === 1 ? { fwd: 1 as const } : {}), ...(kept.back === 1 ? { back: 1 as const } : {}) } : null;
           // (what the feature came out of is passed on to a copy only where it left the far side of the body: "all of the body along it" holds where the copy stands too. A count of portions before a gap was
-          // judged on the body under the feature, and under a copy the body can be another, so such a copy is made by its depth, as before `in_2741`)
+          // judged on the body under the feature, and under a copy the body can be another, so such a copy is made by its depth, as before `in_2801`)
           const own = thr ? throughWalls(source) : null;
           const walls = own && (own.fwd?.far || own.back?.far) ? { ...(own.fwd?.far ? { fwd: own.fwd } : {}), ...(own.back?.far ? { back: own.back } : {}) } : null;
           places.forEach((place0, k) => {
@@ -710,13 +710,13 @@ export function buildGraph(scene: Scene): GraphResult {
 }
 
 /**
- * The body a step says its face (its round wall, its lines, its hollow) is on, for the kernel (`ofBody`; the step's `fbody`, written when the step is made, `in_2743`): of two bodies in the same place, which have
+ * The body a step says its face (its round wall, its lines, its hollow) is on, for the kernel (`ofBody`; the step's `fbody`, written when the step is made, `in_2803`): of two bodies in the same place, which have
  * the same face in the same place, the kernel takes the one named. A step that does not say (every file saved before) is as it was.
  */
 const ofBody = (st: { params: Record<string, string | number> }): { ofBody?: string } => (st.params.fbody ? { ofBody: String(st.params.fbody) } : {});
 /**
  * The lasting names of the other faces (edges) that lay in exactly the same place as the one a step names, when it was made on two bodies in the same place (the step's `fothers`, `eothers`: names joined by a
- * space; `in_2743`, after review), for the kernel: of all the names it takes the one that is on the step's own body (`ofBody`). A step that has none (every file saved before) is as it was.
+ * space; `in_2803`, after review), for the kernel: of all the names it takes the one that is on the step's own body (`ofBody`). A step that has none (every file saved before) is as it was.
  */
 const othersOf = (text: string | number | undefined): { others?: string[] } => { const names = String(text ?? "").split(" ").filter(Boolean); return names.length ? { others: names } : {}; };
 

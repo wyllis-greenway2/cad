@@ -5,6 +5,7 @@ import { textButton } from "./look.ts";
 import { panelShell, noteBox, setNote, panelTitle, sectionTitle, panelRow, numberInput, choiceSelect, fillSelect, panelButtons } from "./panelkit.ts";
 import type { Row } from "./panelkit.ts";
 import { C, LEADING, TEXT_SIZE, lineOf } from "../shared/style.ts";
+import { forDevice } from "../shared/words.ts";
 import { roughLength, roughLengthText, unitName } from "../shared/units.ts";
 
 export interface HolePanelValues { kind: string; size: string; by: string; value: string; ends: string; corners: string; offset: string; shift: string; depth: string; far: string; drill: string; insert: string; length: string; rows: string; rowCount: string; rowGap: string; washer: string; /** the clearance: close, normal or loose */ fit: string; /** the hole's own numbers, each typed over the standard's; empty is the standard's (`in_2704`) */ holeDia: string; tapDia: string; threadDia: string; pitch: string; boreDia: string; boreDepth: string; sinkDia: string; sinkAngle: string; /** "yes": one fastener where the face is clicked, in place of rows */ one: string }
@@ -63,7 +64,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const pointsBtn = textButton("Make points", { click: () => h.points() });
   pointsBtn.title = "make a point at each hole, to move precisely with the move tools; the holes then follow the points";
   const pointsHint = document.createElement("div");
-  pointsHint.textContent = "a point at each hole, to move with the move tools (arrows, typed numbers); the holes follow them. In the view: drag a hole to move it, click it and press Delete to take it out";
+  pointsHint.textContent = forDevice("a point at each hole, to move with the move tools (arrows, typed numbers); the holes follow them. In the view: drag a hole to move it, click it and press Delete to take it out");
   pointsHint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.textHint};margin-top:4px;line-height:${LEADING.hint}`;
   pointsRow.append(pointsBtn, pointsHint);
   el.append(pointsRow);

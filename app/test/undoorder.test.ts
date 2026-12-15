@@ -1,5 +1,5 @@
-// Ctrl+Z takes back the thing last done, one thing at a time, and Ctrl+Y puts it back (`dec_nothing_taken_away_unasked` point 4, `in_2578`, `in_2741`): also when numbers of earlier steps were changed by
-// their pencils, which puts a command in the middle of the list (`insertExec`, `History.order` in `operation/history.ts`). Before `in_2741` the history remembered one such place and the next command forgot
+// Ctrl+Z takes back the thing last done, one thing at a time, and Ctrl+Y puts it back (`dec_nothing_taken_away_unasked` point 4, `in_2578`, `in_2801`): also when numbers of earlier steps were changed by
+// their pencils, which puts a command in the middle of the list (`insertExec`, `History.order` in `operation/history.ts`). Before `in_2801` the history remembered one such place and the next command forgot
 // it: Ctrl+Z then took the end of the list and left the change in the middle standing. The first two tests are the two sequences seen in a page (`docs/roadmap.md`, the page checks of `in_2740`).
 // Written to be run in a testing session. Everything goes through `reduce`, as the page does: the pencil of a row, the digits typed, Enter.
 import test from "node:test";
@@ -89,7 +89,7 @@ function third(st: AppState): AppState {
   return { ...st, session: s };
 }
 
-test("[in_2741] seen in a page: a cut switched to both ways, then the boss's depth and then the block's changed by their pencils; Ctrl+Z three times takes them back in the order done, Ctrl+Y puts them back", () => {
+test("[in_2801] seen in a page: a cut switched to both ways, then the boss's depth and then the block's changed by their pencils; Ctrl+Z three times takes them back in the order done, Ctrl+Y puts them back", () => {
   let st = state(bossAndCut());
   const read = (x: AppState) => [num(x, "s_block", "depth"), num(x, "s_boss", "depth"), num(x, "s_cut", "both")];
   const t0 = text(st);
@@ -123,7 +123,7 @@ test("[in_2741] seen in a page: a cut switched to both ways, then the boss's dep
   assert.deepEqual(st.session.outcome.errors, {});
 });
 
-test("[in_2741] seen in a page: a boss repeated round a point, the boss's depth changed by its pencil, the repeat opened again and its count changed; each Ctrl+Z takes one of them back, the last done first", () => {
+test("[in_2801] seen in a page: a boss repeated round a point, the boss's depth changed by its pencil, the repeat opened again and its count changed; each Ctrl+Z takes one of them back, the last done first", () => {
   const s = bossed();
   const wall = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!(p.curved || p.round) && ((m) => m?.step === "s_boss" && m.by === "part")(stepOfPart(scene(s), p.ref)));
   assert.ok(wall, "the round wall of the boss");
@@ -165,7 +165,7 @@ test("[in_2741] seen in a page: a boss repeated round a point, the boss's depth 
   assert.equal(text(st), t3);
 });
 
-test("[in_2741] changes at earlier steps between a step made at the bar, a new step, a row moved in the list and a suppress: every Ctrl+Z takes one command back, the last done first, and every Ctrl+Y puts it back where it was", () => {
+test("[in_2801] changes at earlier steps between a step made at the bar, a new step, a row moved in the list and a suppress: every Ctrl+Z takes one command back, the last done first, and every Ctrl+Y puts it back where it was", () => {
   let st: AppState = { ...state(twoAndMove()), panel: "history" };
   const texts = [text(st)];
   const did = (next: AppState): void => { assert.equal(commands(next), commands(st) + 1, `one command for each thing done (message: ${next.session.message ?? "none"})`); st = next; texts.push(text(st)); };
@@ -209,7 +209,7 @@ test("[in_2741] changes at earlier steps between a step made at the bar, a new s
   assert.equal(text(st), texts[n - 4]);
 });
 
-test("[in_2741] a move opened again and changed after a number of an earlier step was changed: Ctrl+Z puts the old move back, the next takes the earlier change, the next the move", () => {
+test("[in_2801] a move opened again and changed after a number of an earlier step was changed: Ctrl+Z puts the old move back, the next takes the earlier change, the next the move", () => {
   let st: AppState = { ...state(twoAndMove()), panel: "history" };
   const read = (x: AppState) => [num(x, "s_100", "depth"), stepOf(x, "s_102") ? num(x, "s_102", "value") : null];
   st = setAt(st, "s_100", "depth", 12);
@@ -226,7 +226,7 @@ test("[in_2741] a move opened again and changed after a number of an earlier ste
   assert.deepEqual(read(st), [12, 9]);
 });
 
-test("[in_2741] it is saved in the file: opened again, Ctrl+Z still takes back the thing last done; a file with no change in the middle is written as before, and a file saved before this opens to the same model", () => {
+test("[in_2801] it is saved in the file: opened again, Ctrl+Z still takes back the thing last done; a file with no change in the middle is written as before, and a file saved before this opens to the same model", () => {
   const plain = state(twoAndMove());
   assert.ok(!("order" in JSON.parse(text(plain))), "nothing was done in the middle: nothing about the order is written");
   let st: AppState = { ...plain, panel: "history" };
@@ -264,7 +264,7 @@ test("[in_2741] it is saved in the file: opened again, Ctrl+Z still takes back t
   }
 });
 
-// After review of the mend (`in_2741`): the step a move, turn or scale opened again took the place of was remembered in one slot, for the last command of the list only, and the next command forgot it
+// After review of the mend (`in_2801`): the step a move, turn or scale opened again took the place of was remembered in one slot, for the last command of the list only, and the next command forgot it
 // (`History.replaced`, now kept for every such command of the list while it is there).
 /** A move opened by its pencil and changed by what a drag let go does (the old command out, the new one in, the operation marked as made), the operation still open: Esc is pressed on it next. */
 function dragged(st: AppState, id: string, value: number): AppState {
@@ -282,7 +282,7 @@ function movedSecond(st: AppState): AppState {
 }
 const moveOf = (x: AppState): number | null => (stepOf(x, "s_102") ? num(x, "s_102", "value") : null);
 
-test("[in_2741] a move that is not the last step, opened by its pencil and changed: Ctrl+Z puts the old move back where it stands (it took the move out of the list), Ctrl+Y the new one, and the step after it stays", () => {
+test("[in_2801] a move that is not the last step, opened by its pencil and changed: Ctrl+Z puts the old move back where it stands (it took the move out of the list), Ctrl+Y the new one, and the step after it stays", () => {
   let st: AppState = { ...movedSecond(state(twoAndMove())), panel: "history" };
   const t0 = text(st), n = commands(st);
   st = pencil(st, "s_102", 9);
@@ -302,7 +302,7 @@ test("[in_2741] a move that is not the last step, opened by its pencil and chang
   assert.equal(stepOf(st, "s_104"), undefined);
 });
 
-test("[in_2741] Esc on a move opened again and changed is not a thing done: Ctrl+Z afterwards takes what was done before it, in a list where the move is not the last step and in one where a number of an earlier step was changed after it", () => {
+test("[in_2801] Esc on a move opened again and changed is not a thing done: Ctrl+Z afterwards takes what was done before it, in a list where the move is not the last step and in one where a number of an earlier step was changed after it", () => {
   // the move is not the last step: the old command goes back into the middle of the list
   let st: AppState = { ...movedSecond(state(twoAndMove())), panel: "history" };
   const t0 = text(st);
@@ -325,7 +325,7 @@ test("[in_2741] Esc on a move opened again and changed is not a thing done: Ctrl
   assert.deepEqual([num(st, "s_100", "depth"), moveOf(st)], [10, 5], "Ctrl+Z takes the change of the earlier step, done last (it took the move)");
 });
 
-test("[in_2741] a move opened again and changed, then other things done: taken back to it, Ctrl+Z puts the old move back and only the next takes the move (it took both at once); opened again twice, each number comes back in turn", () => {
+test("[in_2801] a move opened again and changed, then other things done: taken back to it, Ctrl+Z puts the old move back and only the next takes the move (it took both at once); opened again twice, each number comes back in turn", () => {
   let st: AppState = { ...state(twoAndMove()), panel: "history" };
   const read = (x: AppState) => [num(x, "s_100", "depth"), moveOf(x)];
   st = pencil(st, "s_102", 9);
@@ -356,7 +356,7 @@ test("[in_2741] a move opened again and changed, then other things done: taken b
   assert.equal(moveOf(st), 12);
 });
 
-test("[in_2741] the kernel's answer written into an earlier command while a move was opened again (`amend`) does not lose when the old move was done: after Ctrl+Z puts it back, the next takes the change done after it", () => {
+test("[in_2801] the kernel's answer written into an earlier command while a move was opened again (`amend`) does not lose when the old move was done: after Ctrl+Z puts it back, the next takes the change done after it", () => {
   let st: AppState = { ...state(twoAndMove()), panel: "history" };
   const read = (x: AppState) => [num(x, "s_100", "depth"), moveOf(x)];
   st = setAt(st, "s_100", "depth", 12);

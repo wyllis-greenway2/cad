@@ -134,14 +134,14 @@ test("[in_2704] the History row of a cut kept through reads \"Cut through\" in t
   assert.match(throughWords({ fwd: true, back: false }, true), /^\. One way/);
 });
 
-test("[in_2741] the mark says what each kept way came out of; a mark from before says nothing of it; a new depth forgets it, a turn to both ways keeps the first way's", () => {
+test("[in_2801] the mark says what each kept way came out of; a mark from before says nothing of it; a new depth forgets it, a turn to both ways keeps the first way's", () => {
   const two = withWalls(THROUGH.fwd, { fwd: { n: 2, far: true } });
   assert.equal(throughBits(cut({ through: two })), THROUGH.fwd, "the bits are the bits they were");
   assert.deepEqual(keptThrough(cut({ through: two })), { fwd: true, back: false });
   assert.deepEqual(throughAsk(cut({ through: two })), { fwd: 1 });
   assert.deepEqual(throughWalls(cut({ through: two })), { fwd: { n: 2, far: true } }, "two walls, and it left the far side of the body");
   assert.deepEqual(throughWalls(cut({ through: withWalls(THROUGH.fwd, { fwd: { n: 1, far: false } }) })), { fwd: { n: 1, far: false } }, "one wall, with more of the body beyond");
-  assert.equal(throughWalls(cut({ through: THROUGH.fwd })), null, "a mark from before `in_2741`: nothing is said, and the kernel works it out from the depth as it did");
+  assert.equal(throughWalls(cut({ through: THROUGH.fwd })), null, "a mark from before `in_2801`: nothing is said, and the kernel works it out from the depth as it did");
   assert.equal(withWalls(THROUGH.fwd, undefined), THROUGH.fwd, "an answer with no word of the walls is the mark as it was");
   assert.equal(withWalls(0, { fwd: { n: 2, far: true } }), 0, "a way that is not through says nothing of walls");
   assert.deepEqual(throughWalls(cut({ both: 1, through: withWalls(THROUGH.fwd | THROUGH.back, { fwd: { n: 2, far: true }, back: { n: 1, far: false } }) })), { fwd: { n: 2, far: true }, back: { n: 1, far: false } }, "each way its own");

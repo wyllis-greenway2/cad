@@ -10,9 +10,9 @@ import type { Part, Plane } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { exactStored } from "../operation/exactside.ts";
 import type { KernelResult, KernelEdge } from "./kernel/adapter.ts";
-import { sectionFaces, axesOf } from "../operation/cutface.ts";
+import { sectionFaces, axesOf, sheetCuts } from "../operation/cutface.ts";
 /** The sections of a kernel answer are for these sheets (to the digit the graph carried). */
-const sameSheets = (a: readonly { at: readonly number[]; n: readonly number[] }[] | undefined, b: readonly { at: readonly number[]; n: readonly number[] }[]): boolean => !!a && a.length === b.length && a.every((s, i) => s.at.every((v, k) => v === b[i]!.at[k]) && s.n.every((v, k) => v === b[i]!.n[k]));
+const sameSheets = (a: readonly { at: readonly number[]; n: readonly number[]; bodies?: readonly string[] }[] | undefined, b: readonly { at: readonly number[]; n: readonly number[]; bodies?: readonly string[] }[]): boolean => !!a && a.length === b.length && a.every((s, i) => s.at.every((v, k) => v === b[i]!.at[k]) && s.n.every((v, k) => v === b[i]!.n[k]) && JSON.stringify(s.bodies ?? null) === JSON.stringify(b[i]!.bodies ?? null)); // (the bodies a sheet cuts are part of what the sections were made for, `in_2816`)
 import type { Sheet } from "../operation/cutface.ts";
 import type { GearShape } from "../operation/gearshape.ts";
 import { reducedGearBodies, keepsGearFace, keepsGearEdge } from "./gearfeature.ts";
@@ -86,7 +86,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
   // the lasting name the kernel gave an edge between two flat faces, found by its ends and middle (`dec_stable_reference_mechanism`)
   const at6 = (p: ArrayLike<number>) => [0, 1, 2].map((i) => Math.round(p[i]! * 1e4)).join(",");
   const edgeKey = (a: ArrayLike<number>, b: ArrayLike<number>, m: ArrayLike<number>) => `${[at6(a), at6(b)].sort().join("~")}~${at6(m)}`;
-  // (of two bodies in the same place each has an edge there, with a name of its own: the part carries the last, as it did, and the others beside it, `stableOthers`, `in_2743`)
+  // (of two bodies in the same place each has an edge there, with a name of its own: the part carries the last, as it did, and the others beside it, `stableOthers`, `in_2803`)
   const namesAt = new Map<string, string[]>();
   for (const e of result.edgeNames ?? []) { const k = edgeKey(e.a, e.b, e.mid); namesAt.set(k, [...(namesAt.get(k) ?? []), e.name]); }
   const stableEdge = (k: string): { stable?: string; stableOthers?: string[] } => { const all = namesAt.get(k); if (!all?.length) return {}; const stable = all[all.length - 1]!; const rest = [...new Set(all)].filter((x) => x !== stable); return { stable, ...(rest.length ? { stableOthers: rest } : {}) }; };
@@ -101,7 +101,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
   }
   const flats: { n: Vec3; d: number; dx: number; u: Vec3; v: Vec3; mesh: number[]; body?: number; stable?: string; stableOthers?: string[] }[] = [];
   /**
-   * The lasting name the kernel gave the flat face on this plane whose middle is nearest the middle of the triangles shown (`dec_stable_reference_mechanism`), and beside it (`stableOthers`, `in_2743`) the names
+   * The lasting name the kernel gave the flat face on this plane whose middle is nearest the middle of the triangles shown (`dec_stable_reference_mechanism`), and beside it (`stableOthers`, `in_2803`) the names
    * of the other faces that have their middle in the same place (to the digit a part's name is written with, `key`): of two bodies in the same place each has a face there, with a name of its own.
    */
   const stableOf = (n: Vec3, d: number, mesh: number[]): { stable?: string; stableOthers?: string[] } => {
@@ -205,9 +205,10 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
     for (const body of many ? bodies.map((_, i) => i) : [null]) {
       const mesh = { vertices: result.mesh.vertices, triangles: triangles(body) };
       const of = body === null ? {} : { of: bodyPart(body) };
-      sheets.forEach((sheet, i) => {
+      const mine = sheets.filter((h) => sheetCuts(h, bodies[body ?? 0]?.id)); // (only the sheets that cut this body, `in_2816`: the kernel's sections for it are of these, in this order)
+      mine.forEach((sheet, i) => {
         const exact = sameSheets(result.sectionSheets, sheets) ? result.sections?.[body ?? 0]?.[i] : undefined; // (the kernel's cut of the solid itself, `in_2240`; the mesh's only where it has none)
-        for (const f of exact ?? sectionFaces(mesh, sheet, sheets.filter((_, j) => j !== i))) {
+        for (const f of exact ?? sectionFaces(mesh, sheet, mine.filter((_, j) => j !== i))) {
           const k = f.mesh.length / 3;
           const mid: Vec3 = [0, 1, 2].map((a) => { let t = 0; for (let j = 0; j < f.mesh.length; j += 3) t += f.mesh[j + a]!; return t / k; }) as unknown as Vec3;
           const [u, v] = axesOf(f.n);

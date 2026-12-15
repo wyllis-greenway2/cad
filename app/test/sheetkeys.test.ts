@@ -33,7 +33,6 @@ test("[in_2739] the sheet's tools are keyboard actions of a group of their own, 
   walk(drawingRing(null, null, null)); walk(drawingRing(sheet([{ id: "v1", scale: 1 }]), "v1", null, "dm1"));
   assert.ok(leaves.length >= 14);
   for (const id of leaves) assert.ok(runs.has(id) || id in KEY_OWN, `${id} has a keyboard action`);
-  for (const s of RING_SCALES) assert.equal(KEY_OWN[`drawing:scale:${s}`], "sheetScaleNext");
 });
 
 test("[in_2739] every action of the Keyboard list is decided for a sheet: it acts there, or its key says that it is for the 3D model; the flying is neither", () => {

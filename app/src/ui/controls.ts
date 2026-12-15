@@ -1,10 +1,10 @@
 import { iconSvg } from "./icons.ts";
-import { COARSE, TOUCH_MIN } from "./look.ts";
+import { COARSE, TOUCH_MIN, BAR_BTN } from "./look.ts";
 import { C, SHADOW, V, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
-const B40 = COARSE ? TOUCH_MIN : 40, B34 = COARSE ? TOUCH_MIN : 34; // (a finger needs 44 px, `touch-hit-targets-too-small`)
+const B40 = COARSE ? TOUCH_MIN : 40, B34 = BAR_BTN; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
-export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void }
+export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void; /** the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches the key on or off (`in_2815`) */ key(which: "shift" | "ctrl"): void }
 
 export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = `position:fixed;z-index:${LAYER.control};user-select:none;-webkit-user-select:none;touch-action:manipulation;`;
@@ -27,7 +27,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     if (on) { b.style.transition = ""; draw(b, openIcon); b.style.cssText += ";" + opened; return; }
     waits.set(b, setTimeout(() => { waits.delete(b); draw(b, icon); b.style.transition = "background .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out"; b.style.cssText += ";" + closed; }, 150));
   };
-  const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon, title]) => {
+  const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon0, title0]) => {
+    let icon: string = icon0, title: string = title0;
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
@@ -35,7 +36,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     b.dataset.guidePart = name;
     host.appendChild(b);
-    return { name, b, title };
+    return { name, b, get title() { return title; }, get icon() { return icon; }, look(i: string, t: string) { icon = i; title = t; } };
   });
 
   const buttons = (["X", "Y", "Z"] as const).map((name) => {
@@ -43,7 +44,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     b.textContent = name;
     b.title = `Look along ${name} (press again for the back)`;
     b.dataset.guidePart = `look${name}`;
-    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};background:${C.paper};border:${lineOf(C.line)};color:${C.ink};font:${fontOf("body", "heavy", 32)};text-align:center;cursor:pointer;box-shadow:${SHADOW.control}`;
+    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};background:${C.paper};border:${lineOf(C.line)};color:${C.ink};font:${fontOf("body", "heavy", 32)};text-align:center;align-items:center;justify-content:center;cursor:pointer;box-shadow:${SHADOW.control}`; // (centred both ways like Undo and Redo beside them: the line height alone put the letter 5 px high in the 44 px box of a finger, `in_2810`)
     b.addEventListener("click", (e) => { e.stopPropagation(); h.look(name); });
     host.appendChild(b);
     return b;
@@ -61,13 +62,32 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
-  let shown = true;
+  // The phone's keys, Shift left of Undo and Ctrl right of Redo (`in_2815`): they stand in for the keyboard a phone has not. A tap latches the key (it stays pressed, in the teal, until it is tapped again);
+  // Shift makes the taps and the rectangle add to the selection or take out, Ctrl makes the rectangle take out. They are shown only to a finger.
+  const keyWords = { shift: ["Shift", "Select several (Shift): while it is on, every tap adds to the selection or takes out what it hits"], ctrl: ["Ctrl", "Take out (Ctrl): while it is on, a dragged rectangle takes out what it covers"] } as const;
+  const keys = (["shift", "ctrl"] as const).map((which) => {
+    const b = document.createElement("div");
+    b.textContent = keyWords[which][0];
+    b.title = keyWords[which][1];
+    b.setAttribute("role", "button"); b.setAttribute("aria-label", keyWords[which][1]); b.setAttribute("aria-pressed", "false");
+    b.dataset.guidePart = `${which}Key`;
+    b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};box-sizing:border-box;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};font:${fontOf("note", "heavy")};cursor:pointer;box-shadow:${SHADOW.control}`;
+    b.addEventListener("click", (e) => { e.stopPropagation(); h.key(which); });
+    host.appendChild(b);
+    return b;
+  });
+
+  let shown = true, keysOn = false;
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   return {
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
     looks(on: boolean) { shown = on; if (!on) buttons.forEach((b) => (b.style.display = "none")); },
     /** The box of the row Undo X Y Z Redo as it was last placed: the bubbles on the model keep clear of it (`in_2689`, `print-chips-overlap-view-bar`). */
     rect() { return row; },
+    /** The keys beside Undo and Redo are shown to a finger only (not on a sheet); the row grows by them (`in_2815`). */
+    keysShown(on: boolean) { keysOn = on; if (!on) keys.forEach((b) => (b.style.display = "none")); },
+    /** Which of the keys is latched: pressed in the teal, as the selected axis button is. */
+    keysHeld(shift: boolean, ctrl: boolean) { [shift, ctrl].forEach((on, i) => { const b = keys[i]!; b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? C.tealWash : C.paper; b.style.borderColor = on ? C.teal : C.line; b.style.color = on ? C.tealInk : C.ink; }); },
     /** Undo and Redo are dimmed when there is nothing to undo or redo. */
     canStep(undo: boolean, redo: boolean) { [undo, redo].forEach((on, i) => { const b = steps[i]!; b.dataset.off = on ? "" : "1"; b.style.opacity = on ? "1" : "0.35"; b.style.cursor = on ? "pointer" : "default"; }); },
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
@@ -75,13 +95,25 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     behind(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-behind]"); if (!n) { if (m) m.remove(); l.b.title = l.b.dataset.on === "1" ? "Close" : l.title; continue; } if (!m) { m = document.createElement("span"); m.dataset.behind = "1"; m.style.cssText = `position:absolute;right:-6px;bottom:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:${halfOf(16)};background:${C.badgeWarn};color:${C.onDark};font:${fontOf("badge", "heavy", 16)};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = `-${n}`; if (l.b.dataset.on !== "1") l.b.title = `${l.title} (the model is shown ${n} ${n === 1 ? "step" : "steps"} back from the last: open the list to go forward)`; } },
     /** A second mark on the History icon, red, while a step or a sketch of the list is marked as not made (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`, `f360-delete-step-one-click-no-warning`): with the list closed nothing on the page said so. Called after `behind`, which sets the words on the pointer afresh. */
     broken(n: number) { for (const l of lists) { let m = l.b.querySelector<HTMLElement>("[data-broken]"); if (!n) { if (m) m.remove(); continue; } if (!m) { m = document.createElement("span"); m.dataset.broken = "1"; m.style.cssText = `position:absolute;right:-6px;top:-6px;min-width:16px;height:16px;padding:0 3px;box-sizing:border-box;border-radius:${halfOf(16)};background:${C.danger};color:${C.onDark};font:${fontOf("badge", "heavy", 16)};text-align:center;pointer-events:none`; l.b.appendChild(m); } m.textContent = "!"; const words = ` (${n} ${n === 1 ? "row is" : "rows are"} marked red in the list: something could not be made; open the list to see what and why)`; if (l.b.dataset.on !== "1" && !l.b.title.endsWith(words)) l.b.title += words; } },
+    /** What the icon looks like at rest (`in_2748`): the History's own, or, on a sheet, a page with a plus: the list is that of the pages. */
+    listLook(icon: string, title: string) { for (const l of lists) if (l.icon !== icon) { l.look(icon, title); if (!l.b.dataset.on) { draw(l.b, icon); l.b.title = title; } } },
     /** The icon is lit while the History list is open (all steps, or one of its filters). */
     /** The icon is the cross of the window open; `back` (a window with layers, on its second layer): an arrow back to the first instead, `in_2727`. */
-    listOpen(name: string | null, back = false) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches", mark = on ? (back ? "2" : "1") : ""; if (l.b.dataset.on !== mark) { l.b.dataset.on = mark; turn(l.b, on, l.name, l.title, back ? "back" : "cross"); } } },
+    listOpen(name: string | null, back = false) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches", mark = on ? (back ? "2" : "1") : ""; if (l.b.dataset.on !== mark) { l.b.dataset.on = mark; turn(l.b, on, l.icon, l.title, back ? "back" : "cross"); } } },
     /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */
     flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.paper }, { boxShadow: `0 0 0 6px ${V.tealGlow35}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); }, // (twice, slowly, `in_2003`)
     /** The ⋯ button flashes the way the History icon does: the notice beside it is about it (learning paused, restart there). */
     flashMenu() { (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.paper }, { boxShadow: `0 0 0 6px ${V.tealGlow35}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); },
+    /** A yellow "!" on the ⋯ button while the work is not being kept and a file is due (`in_2759`); when it first comes the button flashes yellow. */
+    menuWarn(on: boolean) {
+      let m = menu.querySelector<HTMLElement>("[data-warn]");
+      if (!on) { m?.remove(); return; }
+      if (m) return;
+      m = document.createElement("span"); m.dataset.warn = "1"; m.innerHTML = iconSvg("warn");
+      m.style.cssText = `position:absolute;right:-5px;top:-5px;width:18px;height:18px;box-sizing:border-box;border-radius:${halfOf(18)};background:${C.amber};color:${C.ink};display:flex;align-items:center;justify-content:center;pointer-events:none`;
+      menu.appendChild(m);
+      (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${C.amber}00`, background: C.paper }, { boxShadow: `0 0 0 6px ${C.amber}aa`, background: C.amberFill }, { boxShadow: `0 0 0 12px ${C.amber}00`, background: C.paper }], { duration: 1300, iterations: 3, easing: "ease-in-out" });
+    },
     menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; turn(menu, on, "more", "Settings and options"); } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */
     hint(hint: { axis: "X" | "Y" | "Z"; sign: 1 | -1 } | null) {
@@ -110,11 +142,21 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
-      const step = button + 6, left = Math.round(pageW / 2 - (2 * step + button) / 2);
-      const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0), top = `${topPx}px`;
-      row = { left: left - step, top: topPx, right: left + 3 * step + button, bottom: topPx + button };
+      // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
+      const n = keysOn ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
+      const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (keysOn ? 2 * step : 0);
+      button = size;
+      const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
+      row = { left: left - (keysOn ? 2 : 1) * step, top: topPx, right: left + (keysOn ? 4 : 3) * step + button, bottom: topPx + button };
+      keys.forEach((b, i) => { // (Shift on the left of Undo, Ctrl on the right of Redo)
+        b.style.display = keysOn ? "flex" : "none";
+        b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button);
+        b.style.left = `${i === 0 ? left - 2 * step : left + 4 * step}px`;
+        b.style.top = top;
+      });
       buttons.forEach((b, i) => {
-        b.style.display = shown ? "block" : "none";
+        b.style.display = shown ? "flex" : "none";
+        if (keysOn) { b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); } // (the keys' row can make them 40 px, `in_2815`)
         b.style.left = `${left + i * step}px`;
         b.style.top = top;
       });

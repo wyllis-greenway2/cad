@@ -14,7 +14,7 @@ import { endsOperation } from "./opfamily.ts";
 import { isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
-import { animateTo, planeView } from "./control/state.ts";
+import { animateTo, planeView, foreignSelection } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
 import { bringIntoView, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
@@ -116,7 +116,7 @@ function leftSketchView(cam: AppState["cam"], on: AppState["sketchOn"]): AppStat
   return { ...cam, straight: false, mix: undefined, azimuth: to.azimuth, elevation: to.elevation };
 }
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
-  if (s.adding && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (adding: a tap is a Shift click, `in_539`)
+  if ((s.keys.shift || s.keys.ctrl) && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (a latched Shift or Ctrl key on a phone: a tap is a Shift click, as Ctrl click is with the mouse, `in_2815`)
   // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.
   // What is inside an operation's family and what is outside is one table (`opfamily.ts`, `in_2007`).
   const outside = !!s.op && endsOperation(i);
@@ -213,6 +213,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.alignBodies && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("align:") && i.id !== OFFER_ALL && i.id !== "motion:align" && !i.id.startsWith("why:")) || next.tool || next.op || next.repeat || next.cut /* (opened by a key or by an arrow of what is selected, with no `begin`: as for the wait below) */)) next = { ...next, alignBodies: false }; // (the Align tool's rows were for those bodies, and stay while they are applied one after another; another choice puts them away, `dec_body_alignment`)
   if (next.awaiting?.align && (next.tool || next.op || next.repeat || next.cut)) next = { ...next, awaiting: null }; // (something else was opened while Align waited for a click, by a key or by an arrow of what is selected: Align is given up, so its prompt does not come back when that is closed and take the next click)
   if (next.awaiting?.align?.mover) next = alignAgain(next); // (the first pick went with an undo, or something else was selected meanwhile: it is asked for again)
+  if (next.recent && next.recent === s.recent && !next.tool && !next.drag && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, recent: null }; // (a tap that selects something else lets go of the offer a part was just near, though its sketch is open: it would hang by the old circle; not a figure just made, which sets `recent` in this same step; `dec_offer_rank` `in_2675`, `in_2819`)
   if (next.offersAll && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, offersAll: false }; // (the whole list was asked for that selection, `in_1926`)
   if (next.resume && !RESUMING.has(i.type)) next = { ...next, resume: null }; // only a click, or moving the view, keeps "sketching goes on" waiting for a vertex
   // the hidden sketch of a plane is shown while a tool begun on the edge of a body sketches in it (`in_211`)
@@ -246,6 +247,11 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.sketchOn?.edit && next.session.sketchNow?.id !== next.sketchOn.edit.id) { const pl = planeOfSketch(sceneOf(next.session), next.sketchOn.edit.id); if (pl) next = { ...next, session: { ...next.session, sketchNow: { id: next.sketchOn.edit.id, plane: pl } } }; }
   else if (next.tool && !s.tool && !next.sketchOn?.edit) { const k = sketchOfSelection(sceneOf(s.session), selectionOf(s.session)); if (k && next.session.sketchNow?.id !== k.id) next = { ...next, session: { ...next.session, sketchNow: k } };
     else if (!k && !s.sketchOn && !next.sketchOn && next.session.sketchNow) next = { ...next, session: { ...next.session, sketchNow: null } }; } // (begun with nothing of a sketch selected and no sketch open: what is drawn is a new sketch, `in_2022`)
+  // the name typed for a new sketch is given to it when its first figure makes the id (a rename outside the part history, `in_2816`); an id that was already there, or a sketch opened again, drops it
+  if (next.sketchOn?.pending !== undefined) {
+    const kid = next.session.sketchNow?.id;
+    if (kid) next = { ...next, session: !s.session.sketchNow?.id && !next.sketchOn.edit ? run(next.session, { type: "rename", id: kid, name: next.sketchOn.pending }) : next.session, sketchOn: { ...next.sketchOn, pending: undefined } };
+  }
   // a step made from a sketch puts the sketch away, and that is said every time, with a way to see it again (`in_1997`, `in_1998`): the sketch's lines, as they stood, fade out, and a notice with
   // Show stays for a few seconds after the operation is closed. Not for a step that came back (redo, a step gone to), nor while the sketch stays shown through another step.
   if (next.session.history.scene.steps !== s.session.history.scene.steps && i.type !== "undo" && i.type !== "stepGo") { // (a redo of the step says it again, as its undo took it back, `in_2003`)
@@ -263,7 +269,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   if (next.sketchHid) {
     const h = next.sketchHid;
-    if (!next.session.history.scene.steps.some((x) => x.id === h.step) || next.showSketch === h.step || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the step was taken back, or the sketch is shown again)
+    const stepsNow = next.session.history.scene.steps, at = stepsNow.findIndex((x) => x.id === h.step);
+    if (at === -1 || at < stepsNow.length - 1) next = { ...next, sketchHid: null }; // (the step was taken back, or another step was made after it: a chamfer made before the notice was said must not bring it up after, as if it were the chamfer's, `in_2775`)
+    else if (next.showSketch === h.step || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the sketch is shown again)
     else if (next.panel !== s.panel && (next.panel === "history" || next.panel === "sketches")) next = { ...next, sketchHid: null }; // (the list was opened: it has been found, `in_2003`)
     else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
   }
@@ -325,6 +333,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // a refusal's offer ("Delete constraint to proceed") and the constraint it flashes go with the next click in the view, and when the sketch is left: they stayed for their whole time through a click on empty space, where one
   // more click would delete a dimension the person had moved on from (`in_2689`, `sw-stale-delete-constraint-offer`). Untouched, the offer stays its time as before (`in_366`); its own button is no click in the view.
   if ((i.type === "click" || i.type === "exitSketch") && next.flash && next.flash === s.flash && (next.flash.victims.length || next.flash.soften?.length)) next = { ...next, flash: null };
+  if ((next.keys.shift || next.keys.ctrl) && (next.op || next.tool || next.repeat || next.cut)) next = { ...next, keys: { shift: false, ctrl: false } }; // (an operation or a tool opened: a latched key would turn a tap on its arrow into a Shift click, `in_2815`)
   const c = next.session.conflict;
   const al = next.session.already; // (a constraint that already held: it flashes green, `in_1103`)
   if (al && al !== s.session.already) return { ...next, flash: { culprits: [], victims: [], green: al, at: env.now } };
@@ -381,6 +390,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "hoverEnd": return { ...s, session: hoverOn(s.session, undefined), hoverPoint: null };
     case "click": return doClick(s, i, env);
     case "menu": return doMenu(s, i, env);
+    case "latch": { const on = i.on ?? !s.keys[i.key]; return { ...s, keys: { shift: i.key === "shift" ? on : false, ctrl: i.key === "ctrl" ? on : false } }; } // (the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches one, a second tap lets it go, they are not on together, `in_2815`)
     case "hold": return doHold(s, i, env);
     case "orbit": return doDragMove(s, i, env);
     case "dragEnd": return doDragEnd(s, env);
@@ -440,7 +450,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (s.op?.kind === "mirror") { const op = repeatWhat(sc, s.op, i.feature); return op === s.op ? s : { ...s, op: { ...op, auto: false }, session: { ...s.session, message: featureSaid(sc, op) } }; }
       return s;
     }
-    case "delete": return doDelete(s);
+    case "delete": return foreignSelection(s) ? s : doDelete(s); // (another sketch's figure while a sketch is open is not edited, `in_2816`)
     case "undo": return doUndo(s);
     case "redo": return doRedo(s);
     case "escape": return doEscape(s);
@@ -457,6 +467,8 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.key === "Enter" && i.shift) { const act = activateOption(s); if (act) return { ...reduce(s, act, env), optionAt: s.optionAt }; }
       // Enter closes the rules of a Select similar (what is selected stays): the bar's check
       if (i.key === "Enter" && !i.shift && similarOf(s) && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking) return { ...s, similar: null };
+      // Enter on a mode that has nothing to apply (the tape measure, Align's rows, a wait for a selection) leaves it, as the bar's check does: a finger needs no key (`in_2808`)
+      if (i.key === "Enter" && !i.shift && !s.op && !s.tool && !s.repeat && !s.cut && !s.picking && !s.moverSphere && s.alignGap === undefined && ((s.awaiting && !s.awaiting.manual && !s.awaiting.adds) || (!s.awaiting && (s.alignBodies || s.tape || s.dragSelect)))) return doEscape(s);
       // the arrows turn the view when nothing is being made or typed (inside an operation they step its numbers, `in_2672`): not in steps by this press, but smoothly while they are held, by the `turn` the recogniser sends at each tick (`doTurn`; `in_2697`, `in_2698`)
       if (/^Arrow(Left|Right|Up|Down)$/.test(i.key) && arrowsTurnView(s)) return s;
       return doTyped(s, i.key === "ArrowLeft" || i.key === "ArrowRight" ? "Tab" : i.key);
@@ -489,6 +501,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepSet": return doStepSet(s, i.id, i.key, i.value);
     case "stepLink": return doStepLink(s, i.id, i.key, i.expr);
     case "paramSet": return doParamSet(s, i.name, i.expr);
+    case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
     case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`)
     case "paramRemove": return doParamRemove(s, i.name);
     case "relation": return doRelation(s, i);

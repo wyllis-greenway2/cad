@@ -11,7 +11,10 @@ export type AutoKind = keyof typeof autoConstraints;
 /** The two kinds of the guides (`in_2706`). They came after the one switch `hintConstraints` and a stored plain yes, which stood for the kinds before them: neither turns these on, so they stay off unless the person sets them. */
 export const AUTO_GUIDE_KINDS: readonly AutoKind[] = ["sameHeight", "sameAcross"];
 const autoBefore = (Object.keys(autoConstraints) as AutoKind[]).filter((k) => !AUTO_GUIDE_KINDS.includes(k));
+/** Where a help request goes (`dec_feedback_and_friction` point 5). Neither is set until the owner gives them: `endpoint` is a server that takes the bundle (a POST of JSON); `email` is the address of the person who answers, for the mail that is made when there is no endpoint. With neither, the bundle is only saved as a file. */
+const support = { endpoint: "", email: "", /** where the kept usage events are posted (`platform/usage-send.ts`); empty: they are only kept in the browser */ usageEndpoint: "" };
 export const settings = {
+  support,
   /**
    * The detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): ONE switch, off by default, that changes only what is drawn and never what a click, a key or a number does. On, an open sketch shows all its
    * locked dimensions with their witness lines and all its constraint marks (`frame.ts`, `annotations.ts`), its state stands beside its name on the bar and its lines are coloured by it (`theme.sketch.underDefined`),
@@ -59,12 +62,13 @@ export const settings = {
     flySpeed: 0.45, // game mode: view distances per second at full speed
     keyRepeatGapMs: 1500, // a flying key still down when game mode ends is not a press of what it is outside game mode (D: Dimension, `in_2702`) while the keyboard's repeats of it keep arriving within this long of each other; the longest wait before a first repeat is about a second
     spaceFly: "hold" as "hold" | "toggle", // how Space begins and ends game mode (`dec_game_mode_hold_space`, `in_2696`, `in_2698`): "hold", it is on while Space is down and over when it is let go; "toggle", Space pressed and let go switches it on, and again off, as it was (`in_383`). A choice in Settings
+    arrowTurnGameRadPerSec: 0.35, // the same in game mode, where the view turns about the eye and 1 radian a second was far too quick (`in_2768`)
     arrowTurnRadPerSec: 1, // the arrow keys held: how fast the view turns at full speed, radians a second; they come up to it and back to rest over `flyEaseSec`, as the flying keys do, so a tap of about 80 ms is still the 0.08 rad nudge one press was (`in_2672`, `in_2697`, `in_2698`)
     trackpadPanScale: 1, // how much of a trackpad's two-finger scroll the view pans by: 1 follows the fingers, which is the default (`in_2691` question 29, `in_2689`, `laptop-trackpad-pan-under-a-third-of-finger-travel`; it was 0.3, `in_300`); less than 1 is less sensitive, a choice in Settings
     middleButton: "pan" as "pan" | "orbit", // what a drag with the middle button does (a choice in Settings, `in_2691` question 26, `sw-view-habits-do-nothing-or-something-else`): "orbit" is the way of SolidWorks, where Ctrl with it pans (Fusion's and Onshape's middle drag pans; checked 2026-12-13, `dec_first_setup_presets`)
     wheelReversed: false, // a wheel notch forward zooms in; reversed, it zooms out, as in SolidWorks (a choice in Settings, `in_2691` question 26). A pinch is not turned round.
     scrollMode: "auto" as "auto" | "pan" | "zoom", // what a scroll does: auto = a trackpad's two-finger scroll pans and a wheel zooms (a pinch always zooms) (`in_079`)
-    zoomToCursor: true, // zoom IN toward the point under the cursor; zoom OUT is about the view centre (no runaway)
+    zoomToCursor: true, // zoom at the point under the cursor, in and out; with no surface there, the point of the pointer's line at the depth of the model (`in_2761`)
     maxZoomFactorPerSecond: 5, // one gesture can never zoom faster than this
     pinchZoomPerWheel: 0.01, // a trackpad pinch (a wheel event with ctrl held) is more sensitive than a wheel notch
     scrollNotchMs: 160, // a scroll gesture keeps its kind while its events keep arriving within this
@@ -102,10 +106,10 @@ export const settings = {
    */
   text: { height: 10, font: "dejavu-sans", minHeight: 0.5, maxHeight: 2000, maxLetters: 120, previewSteps: 6 },
   align: { /** how many alignments of two bodies' parts are offered at once as bubbles by the part moved to; the rest that fit are behind the "⋯" (`dec_body_alignment` section 4: "the best two or three", `in_2662`; the sketch's `offerMax` is its own, `in_1926`) */ offerMax: 3 },
-  op: { sizeStep: 0.1, distanceStep: 0.1 }, // the arrow keys change a fillet or chamfer size by sizeStep, other distances by distanceStep
+  op: { sizeStep: 0.1, distanceStep: 0.1, scaleMin: 0.001, scaleBaseFraction: 0.25 /* (in_2809 item 2) a scale below `scaleMin` (a thousandth: 100 mm becomes 0.1 mm) is refused with a notice, as zero and negatives are: a body that small is no solid to work with, and the kernel's own floor is a millionth; a pull on a ratio arrow (the diagonal ball of a scale, the axis arrows) counts how far it has gone from the pivot against the arrow's length times `scaleBaseFraction` at least, so taken close to the pivot it still starts at 1 and follows the finger, not a near-zero distance */ }, // the arrow keys change a fillet or chamfer size by sizeStep, other distances by distanceStep
   ghost: { faceOpacity: 0.28, rimPx: 1.5 }, // the face a pull is moving, shown at once where it is now: how see-through its tint is and how thick its outline (`in_1943`)
   gizmo: { steadyPxPerMmFactor: 0.5, sizeOfView: 0.11, hitPx: 12, angleStep: 0.5, opacity: 0.6, widthPx: 2.2, headScale: 0.7 }, // the helper handles: their length as a fraction of the view distance, how see-through they are, their line width, the size of their heads and balls (1 = the old size), how near the pointer must be, rotation snaps to this many degrees
-  pick: { cornerBonusPx: 7, pointPx: 10, linePx: 8, edgeWidthPx: 2.4, edgeHoverWidthPx: 1.8, vertexScale: 0.0042, vertexSelectScale: 1.25, liftOfDistance: 0.004 }, // a picked line is this wide; a picked corner is a ball this big (in view distances), as in the prototype // pointing within this many pixels of a corner / a line picks it (the prototype used 10 and 6 to 8)
+  pick: { cornerBonusPx: 7, pointPx: 10, linePx: 8, fingerLinePx: 18 /* (the scissors by a tap, `in_2812`) */, edgeWidthPx: 2.4, edgeHoverWidthPx: 1.8, vertexScale: 0.0042, vertexSelectScale: 1.25, liftOfDistance: 0.004 }, // a picked line is this wide; a picked corner is a ball this big (in view distances), as in the prototype // pointing within this many pixels of a corner / a line picks it (the prototype used 10 and 6 to 8)
   orb: {
     radius: 0.025, // the hover ring's radius, in view-distances (`in_075`)
     ringPx: 1.6,
@@ -187,6 +191,7 @@ export const settings = {
     afterDoneMs: 150, afterSkipMs: 4000, thanksMs: 700, fadeMs: 260, // the pause after a thing learned, after the x, how long "Got it" stands, the fade
     tagWidthPx: 272, stagePx: [240, 132] as [number, number], demoMs: 3600, barWidthPx: 300, tagPad: 12, // the tag, the little stage the gesture is shown on, one turn of its animation, the bar, the distance from the page's edge
     scrollPx: 40, zoomLog: 0.2, // how far the view must be turned or slid, and how much wheel it must be given, before it counts as done (a twitch is not learning)
+    holdMs: 700, // game mode: how long Space must stay down before it counts as held (a tap starts game mode and ends it at once: the first step waits for a hold, `in_2766`)
     flySec: 0.4, // game mode: how long the flying keys must move the view before flying counts as done (a tap is not flying; turning the view there counts after `scrollPx` of the pointer, the arrow keys on the same scale)
   },
 };

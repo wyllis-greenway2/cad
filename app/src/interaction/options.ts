@@ -103,8 +103,7 @@ export function optionsOf(s: AppState): Option[] {
     else if (op.kind === "mirror" && op.feat && s.op) list = featureChoice(sceneOf(s.session), op); // a mirror begun on a feature: this feature, or the whole body (`dec_feature_feature_repeat`, `in_2704`)
     else if (op.kind === "sweep") list = sweepChips(op).map((k) => ({ group: "Sweep", id: k.id, label: k.label, title: k.title, on: k.on, radio: true, intent: { type: "sweepPlace", id: k.id } as Intent })); // (where the shape is put against the path, `in_644`)
   } else if (s.tool && drawsConstruction(s.tool.kind)) { // a drawing tool that is on: what it draws is ordinary or construction (`dec_feature_construction_geometry`, `in_2704`)
-    const on = !!s.tool.construction;
-    list = [{ group: "Draw", id: "construction", label: CONSTRUCTION_WORDS.label, title: on ? CONSTRUCTION_WORDS.toolOn : CONSTRUCTION_WORDS.toolOff, on, radio: false, intent: { type: "runAction", id: "construction:toggle" } }];
+    list = []; // (no switch on the bar: the Construction tool of the ring switches what it is clicked on, `in_2771`)
   } else if (s.repeat && !s.op && s.repeat.op.target !== "plane" && (s.repeat.op.kind === "linear" || s.repeat.op.kind === "circular")) { // (copies of a body follow it or stand alone, `in_2685`)
     const ind = !!s.repeat.independent;
     // a repeat begun on a feature: this feature, or the whole body (`dec_feature_feature_repeat`, `in_2704`: offered, never chosen without a word). Copies of one feature are made with its body, so Linked or

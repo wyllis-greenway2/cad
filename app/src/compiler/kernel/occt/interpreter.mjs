@@ -1229,7 +1229,7 @@ const OPS = {
       if (-dist >= deepest - 1e-6 || op.through === 1) { through = true; dist = -(Math.max(-dist, deepest) + Math.max(1, 0.05 * deepest)); }
       if (op.through) said = through ? 1 : 0;
     }
-    // what the push came out of (`in_2741`, as a cut's, `throughWay`): kept in the step with the mark, so that a push made through both walls of a hollow body keeps both when the body grows
+    // what the push came out of (`in_2801`, as a cut's, `throughWay`): kept in the step with the mark, so that a push made through both walls of a hollow body keeps both when the body grows
     const was = op.through === 1 && op.walls?.fwd?.n >= 1 ? op.walls.fwd : null;
     let walls = was, unsure = null;
     const out = (v) => (said === undefined ? v : { ...v, through: said, ...(said && walls ? { walls: { fwd: walls } } : {}), ...(unsure && !v.note ? { note: THROUGH_UNSURE[unsure] } : {}) });
@@ -1872,7 +1872,7 @@ const OPS = {
       }
       const lumps = done.flatMap((d) => lumpsOf(d));
       if (!lumps.length) throw new Error("nothing would be left of the body");
-      [...targets, first].forEach((b, i) => cameFrom(done[i], b)); // (several bodies cut at once stand in the order they were chosen in, not the order they had: each is told by the body it was made of, `in_2741`)
+      [...targets, first].forEach((b, i) => cameFrom(done[i], b)); // (several bodies cut at once stand in the order they were chosen in, not the order they had: each is told by the body it was made of, `in_2801`)
       return { kind: "solid", shape: makeCompound([...found.rest, ...lumps, ...kept, ...chosen.map((x) => x.shape)]), ...told };
     }
     for (const o of others) made = op.mode === "intersect" ? made.intersect(o) : made.fuse(o, op.glue && op.mode === "add" ? { optimisation: "commonFace" } : {});
@@ -2248,6 +2248,14 @@ function meshedCut(shape, tool) {
 /** A cut of an extruded figure: made as it is, and if a face of the result cannot be meshed, made again with the surfaces that lie on one another taken as one to within a ten thousandth of a mm. */
 function cutChecked(target, tool, fuzzy) {
   const first = cutFrom(target, tool.clone(), fuzzy);
+  if (!fuzzy && runsInto(target, tool)) { // a boolean that gave the body back as it was (or took a sliver of a millionth of the tool) though the tool's box runs into it: some placements of a tool make the boolean fail without saying so (a countersunk hole in a round wall cut nothing), so it is made again, the surfaces taken as one to within a hair, then the tool moved by two thousandths of a mm
+    let before, toolV, took;
+    try { before = measureVolume(target); toolV = Math.abs(measureVolume(tool)); took = before - measureVolume(first); } catch { took = Infinity; }
+    if (took < toolV * 1e-3) {
+      const tries = [() => cutFrom(target, tool.clone(), 1e-4), ...[[2e-3, 0, 0], [0, 2e-3, 0], [0, 0, 2e-3], [-2e-3, -2e-3, -2e-3]].map((by) => () => cutFrom(target, tool.clone().translate(by), 0))];
+      for (const t of tries) { let retry = null; try { retry = t(); } catch { /* (the next way) */ } if (retry && isValidSolid(retry) && allFacesMesh(retry) && before - measureVolume(retry) > took + toolV * 1e-3) return retry; }
+    }
+  }
   // A cut that took nothing from a body the tool is inside of is as wrong as one that cannot be meshed: a tool whose faces lie a few millionths of a mm off the body's (the corners of a figure on a rim, rounded this time and exact the time before, so what is made depends on what was made before) can make the boolean answer with the body untouched, valid and meshing, and nothing says so (`in_2829`, `cutmeshes`). It is made again with the surfaces that lie on one another taken as one, and that answer is kept when it took something.
   if (fuzzy) return first;
   if (allFacesMesh(first) && !tookNothing(target, tool, first)) return first;
@@ -2273,7 +2281,7 @@ function cutFrom(target, tool, fuzzy = 0) {
   // several bodies met: each is cut by a boolean of its own, never all of them as one compound. Bodies that lie against one another (two plates, one on the other) share a face, and a compound of them is not an
   // argument the kernel's boolean takes soundly: with a narrower hole on the same axis in the plate below, the cut of the plate above left its plug standing as a third body (`in_2740`). A body is the same
   // whatever stands beside it, so each cut is also kept by its own body alone (`dec_per_body_checks`).
-  // (what is left of each is said to be that body's, `cameFrom`: the bodies not met are put first, so the place in the list does not say, `in_2741`)
+  // (what is left of each is said to be that body's, `cameFrom`: the bodies not met are put first, so the place in the list does not say, `in_2801`)
   const each = (lumps) => makeCompound(lumps.flatMap((l) => { const left = keptBoolean(kind, [l], tool, () => l.cut(tool.clone(), opts)); cameFrom(left, l); return left.solids ?? [left]; }));
   if (!t) return target.solids.length > 1 ? each(target.solids) : keptBoolean(kind, target.solids, tool, () => target.cut(tool, opts));
   return t.hit.length ? putBack(t.rest, t.hit.length === 1 ? keptBoolean(kind, t.hit, tool, () => t.hit[0].cut(tool, opts)) : each(t.hit)) : target;
@@ -2316,7 +2324,7 @@ function wayBetween(a, b) {
  * is cut to the cut's own depth and no further. With no `u` every portion it ends inside while it passes another wholly is taken as such.
  * The cut is `through` that way when making it longer takes nothing more from any portion it enters: it has come out of the far side of all it cuts. `inLong` is the volume of the `reached` portions,
  * `inPartial` what the short tool takes of the `partial` ones.
- * What it came out of (`in_2741`): the portions stand one after another along `u` (`layersAlong`: the two walls of a tube are two). `walls` is what this way comes out of as it is judged now: `n`, how many
+ * What it came out of (`in_2801`): the portions stand one after another along `u` (`layersAlong`: the two walls of a tube are two). `walls` is what this way comes out of as it is judged now: `n`, how many
  * of them the short tool enters, and `far`, nothing of the body lies after them. The count is one number for the way, so it is said only where it is true of every figure of the way: the portions are
  * counted figure by figure (`columns()`: each figure's long prism; `columnsOf`), and `walls` is null when the figures differ in it, when one of them enters nothing, or when a portion the short tool does not
  * enter stands before one it does (figures of different depths: the shallower one's far wall).
@@ -2482,7 +2490,7 @@ function throughTool(w, figs, long, make, planeOf) {
  * A kept way that reaches nothing of the body now cuts nothing and stays kept. Each way is judged on its own.
  * Returns `through`: the ways that are through (bit 1 `fwd`, bit 2 `back`), `shape` and `tool` when a way was made longer (null: the cut is made as it always was, by the caller), `reach`: how far each such way
  * goes from the plane, and a `note` when the longer cut could not be made and the cut stands at its own depth.
- * `kept` is, for a way that is kept, what it came out of when it was judged (`throughWay`); `walls` says it back, with what a way judged now comes out of, for the step to keep (`in_2741`).
+ * `kept` is, for a way that is kept, what it came out of when it was judged (`throughWay`); `walls` says it back, with what a way judged now comes out of, for the step to keep (`in_2801`).
  */
 function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane = true, kept = null) {
   let bits = (want.fwd === 1 ? 1 : 0) | (want.back === 1 ? 2 : 0);
@@ -2542,7 +2550,7 @@ function cutOrAdd(target, tool) {
   const lumps = t ? t.hit : target.solids;
   if (lumps.length && !apartFrom(t ? partMet(target, tool) : target, tool)) { // (a tool apart from the bodies cuts nothing: no trial)
     // several bodies met: the cut is tried on each by a boolean of its own, never on all of them as one compound (as `cutFrom`, `in_2740`). Bodies that lie in one another (a block pulled into a cylinder) are not an
-    // argument the kernel's boolean takes soundly as a compound: the trial found no cut, the figure was then joined to that compound, and both bodies were gone with a rod left in their place (`in_2742`).
+    // argument the kernel's boolean takes soundly as a compound: the trial found no cut, the figure was then joined to that compound, and both bodies were gone with a rod left in their place (`in_2802`).
     // It is a cut when it takes material from any of them; each body cut is said to be that body's (`cameFrom`), and one the tool takes nothing from stands as it is.
     const trial = lumps.length > 1 ? keptBoolean("cutOrAddEach", lumps, tool, () => {
       let cut = false;
@@ -3601,7 +3609,7 @@ const faceFit = (ref) => (solid) => {
 /** The lines a round or a chamfer names, as they are in the whole model now (by their lasting names where the model keeps names, `namedEdgeRefs`). */
 const linesOfStep = (op, ctx) => namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref ?? []));
 /**
- * For a step that says which body it is on (`op.ofBody`, `in_2743`) and names no flat face to pull: whether a solid has what the step names (for `lumpAt`'s `same`: 0 when it has, null when not), or null when
+ * For a step that says which body it is on (`op.ofBody`, `in_2803`) and names no flat face to pull: whether a solid has what the step names (for `lumpAt`'s `same`: 0 when it has, null when not), or null when
  * that cannot be asked here (a round wall, a hollow with no face open: the bodies are then told by how near the middles of their boxes are). The lines of a round or a chamfer: every one of them, exactly where
  * the step has it (`edgeMatches`; by its lasting name where the model keeps names). A hollow: its first face.
  */
@@ -3626,7 +3634,7 @@ function sidesOfLine(solid, ref) {
   }).sort().join("/");
 }
 /**
- * For `lumpAt`'s `alike` (`in_2743`, after review): whether a round or a chamfer would be the same step on two solids that both have its lines. Each line lies between faces that face the same ways on both: so
+ * For `lumpAt`'s `alike` (`in_2803`, after review): whether a round or a chamfer would be the same step on two solids that both have its lines. Each line lies between faces that face the same ways on both: so
  * it is of two bodies in the same place there (two equal blocks, or one of them pulled taller: the lines at the bottom), and not of two bodies that only touch (a block standing on a plate has the plate's top
  * edge exactly, between its own bottom and side: another round). Null for any other step, and when it cannot be asked.
  */
@@ -3636,7 +3644,7 @@ function alikeOfStep(op, ctx) {
 }
 /**
  * A step that says which body it is on (`op.ofBody`) and names a face or lines by lasting names, with the names it was given of the other faces (lines) that lay in exactly the same place when it was made
- * (`others`; `in_2743`, after review): the step as it reads with, of those names, the one whose face (every line) the step's body has now, exactly. The app has one part for two faces in the same place and one
+ * (`others`; `in_2803`, after review): the step as it reads with, of those names, the one whose face (every line) the step's body has now, exactly. The app has one part for two faces in the same place and one
  * name for it, which may be the other body's; while the two bodies stand in the same place either name finds the same place and the first is kept, and once they do not (an earlier move changed, left out, or
  * the step put before it) the name of the step's own body is the one that is on it. A step with no such names, or whose body has none of them, is as it was written.
  */
@@ -3661,7 +3669,7 @@ function namedOnBody(op, ctx, results) {
   } catch { /* (the step says why itself, as before) */ }
   return op;
 }
-/** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; a step that says its body, `in_2743`, after review); null when it names none that way or they cannot be read. */
+/** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; a step that says its body, `in_2803`, after review); null when it names none that way or they cannot be read. */
 function placesNow(op, ctx) {
   try {
     if (FACE_LOCAL[op.type]) return op.ref?.name ? [faceOfStep(op, ctx)?.point].filter(Boolean) : null;
@@ -3679,7 +3687,7 @@ function unasked(op) {
 function run(op, ctx, results) {
   const from = op.target ? results.get(op.target)?.value : null;
   const many = !!LOCAL[op.type] && from?.kind === "solid" && (from.markers?.length ?? 0) > 1;
-  // (the body the step says its face is on, `op.ofBody`, `in_2743`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
+  // (the body the step says its face is on, `op.ofBody`, `in_2803`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
   // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
   const own = many && op.ofBody ? lumpOf(from.shape, from.markers, op.ofBody)?.index ?? -1 : -1;
   // (after review: such a step looks for its body where its face or its lines are now, by their lasting names, not where they were when it was made. With the place it was made at, a step whose body an
@@ -3698,7 +3706,7 @@ function run(op, ctx, results) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
       const rest = here.rest.map((l) => l.clone());
-      // (the step says its body and that body is the one worked on, `in_2743`: the other bodies are said to be the very solids they are, `pins`, as a boolean says of a body it keeps, `in_2705`. Their points do
+      // (the step says its body and that body is the one worked on, `in_2803`: the other bodies are said to be the very solids they are, `pins`, as a boolean says of a body it keeps, `in_2705`. Their points do
       // not always say: of two bodies in the same place both points are in both, and where a pull made the body so much lower that its old middle is outside it, that point is in the other body, which
       // took its name. A step that does not say its body, every one saved before, names the bodies by their points as it did, that fault included.)
       const lumps = lumpsOf(from.shape);
@@ -3770,7 +3778,7 @@ export function compile(graph, quick = false) {
       if (!OPS[op.type]) throw new Error(`unknown op type ${op.type}`);
       beginStages();
       ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
-      const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2743`)
+      const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
       const value = run(said, ctx, results);
       const stagesOf = endStages();
       if (value.kind === "solid") {

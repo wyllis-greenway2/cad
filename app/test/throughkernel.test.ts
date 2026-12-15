@@ -19,7 +19,7 @@ const near = (got: number, want: number, what: string): void => assert.ok(Math.a
 const stepOf = (s: Session, id: string) => scene(s).steps.find((x) => x.id === id)!;
 /** The step's mark: the ways it is kept through (bit 1 the way its depth points, bit 2 the other way), or undefined when the step has no mark. What each way came out of is beside it in the same number: `walls`. */
 const through = (s: Session, id = "s_cut"): number | undefined => (stepOf(s, id).params.through === undefined ? undefined : throughBits(stepOf(s, id)));
-/** What the way the cut's depth points came out of when it was judged (`in_2741`): how many portions of the body along the cut, and whether nothing of the body lay beyond them. */
+/** What the way the cut's depth points came out of when it was judged (`in_2801`): how many portions of the body along the cut, and whether nothing of the body lay beyond them. */
 const walls = (s: Session, id = "s_cut") => throughWalls(stepOf(s, id))?.fwd;
 
 /** A plate 40 x 40 on the plane z = 0, `thick` high (toward +z), and a hole of radius 3 drawn on that plane in its middle, cut `depth` toward +z. */
@@ -247,7 +247,7 @@ function marked(s: Session, mark: number): Session {
   return opened.value;
 }
 
-test("[in_2741] a hole cut through both walls of a tube keeps both walls when the tube is made taller, and says nothing", () => {
+test("[in_2801] a hole cut through both walls of a tube keeps both walls when the tube is made taller, and says nothing", () => {
   const { walls: before, cut } = tube(20, 4, 16, 20); // (bottom wall z 0 to 4, hollow to 16, top wall to 20; the hole is 20 deep: out of the far side of the tube)
   near(volume(before) - volume(cut), AREA * 8, "both walls, 4 mm each");
   assert.equal(through(cut), 1);
@@ -264,7 +264,7 @@ test("[in_2741] a hole cut through both walls of a tube keeps both walls when th
   near(volume(opened.value), volume(tall), "and replays to the same body");
 });
 
-test("[in_2741] the wall the hole begins in grown so that the depth ends in the hollow: a hole that came out of both walls is cut through both, one made through that wall only stays in that wall", () => {
+test("[in_2801] the wall the hole begins in grown so that the depth ends in the hollow: a hole that came out of both walls is cut through both, one made through that wall only stays in that wall", () => {
   // bottom wall z 0 to 14, hollow to 26, top wall to 30; the hole is 20 deep and ends in the hollow at z 20. Made by hand on this tube it goes through the bottom wall only, and says so in its mark.
   const { walls: before, cut } = tube(30, 14, 26, 20);
   near(volume(before) - volume(cut), AREA * 14, "the bottom wall's 14 mm, nothing of the top wall");
@@ -274,13 +274,13 @@ test("[in_2741] the wall the hole begins in grown so that the depth ends in the 
   const both = marked(cut, withWalls(1, { fwd: { n: 2, far: true } }));
   near(volume(before) - volume(both), AREA * 18, "the 14 mm wall and the 4 mm wall beyond the hollow: through both, though the depth ends in the hollow");
   assert.equal(both.outcome.notes?.s_cut, undefined, "nothing to say");
-  // a file from before `in_2741` has the mark with no word of the walls: it reads as it did (the wall the depth ends in or passes, and nothing beyond the hollow)
+  // a file from before `in_2801` has the mark with no word of the walls: it reads as it did (the wall the depth ends in or passes, and nothing beyond the hollow)
   const old = marked(cut, 1);
   assert.equal(walls(old), undefined, "the old mark says nothing of the walls");
   near(volume(before) - volume(old), AREA * 14, "the 14 mm wall only, as that file gave before");
 });
 
-test("[in_2741] a hole made through one wall of a tube stays in that wall when the tube is made taller", () => {
+test("[in_2801] a hole made through one wall of a tube stays in that wall when the tube is made taller", () => {
   const { walls: before, cut } = tube(20, 4, 16, 10); // (through the bottom wall, ending in the hollow)
   near(volume(before) - volume(cut), AREA * 4, "the bottom wall");
   assert.deepEqual(walls(cut), { n: 1, far: false });
@@ -289,7 +289,7 @@ test("[in_2741] a hole made through one wall of a tube stays in that wall when t
   assert.equal(tall.outcome.notes?.s_cut, undefined);
 });
 
-test("[in_2741] where the body cannot be told from the one the cut was judged on, the step says so", () => {
+test("[in_2801] where the body cannot be told from the one the cut was judged on, the step says so", () => {
   // a hole that left the far side of the body when it was made (one portion, nothing beyond) on a body that has a wall further along now: the wall is not cut (`in_2703`: it does not go on into another
   // portion of the body), and the step says that there is one
   const { walls: before, cut } = tube(30, 14, 26, 20);
@@ -304,7 +304,7 @@ test("[in_2741] where the body cannot be told from the one the cut was judged on
   assert.match(closed.outcome.notes?.s_cut ?? "", /no gap/, "and the step says that the gap it ended in is not there");
 });
 
-test("[in_2741] a face pushed through both walls of a tube keeps both walls when the tube is made taller", () => {
+test("[in_2801] a face pushed through both walls of a tube keeps both walls when the tube is made taller", () => {
   const { cut: pocket } = tube(20, 4, 16, 1); // (a pocket 1 mm into the bottom wall: its floor is the face that is pushed)
   assert.equal(through(pocket), undefined, "the pocket is not through");
   const planes = Object.values(scene(pocket).parts).filter((p) => p.kind === "plane" && p.origin === "body");
@@ -320,7 +320,7 @@ test("[in_2741] a face pushed through both walls of a tube keeps both walls when
   near(volume(raise(pocket, 30)) - volume(tall), AREA * 17, "3 mm of the bottom wall and all 14 mm of the top wall");
 });
 
-test("[in_2741] two holes of one cut with depths of their own, one through both walls of a tube and one ending in the hollow: the shallow one stays out of the far wall once the answer is in the step", () => {
+test("[in_2801] two holes of one cut with depths of their own, one through both walls of a tube and one ending in the hollow: the shallow one stays out of the far wall once the answer is in the step", () => {
   // bottom wall z 0 to 4, hollow to 16, top wall to 20. One cut of two circles; the first is 25 deep (out of both walls), the second is given 5 of its own (through the bottom wall, ending in the hollow).
   const { walls: before } = tube(20, 4, 16, 1);
   const a = drawCircle(scene(before), worldRef("XY"), [15, 20, 0], 3);
@@ -341,14 +341,14 @@ test("[in_2741] two holes of one cut with depths of their own, one through both 
   assert.ok(opened.ok);
   if (!opened.ok) return;
   near(volume(opened.value), volume(s), "the file replays to the same body: the far wall over the second hole is whole");
-  // the tube made taller (the top wall is z 16 to 30): kept by its depths, as a mark from before `in_2741` is, the first hole ends inside the top wall at its 25 mm and the step says so; the second is as it was
+  // the tube made taller (the top wall is z 16 to 30): kept by its depths, as a mark from before `in_2801` is, the first hole ends inside the top wall at its 25 mm and the step says so; the second is as it was
   const tall = run(s, { type: "setStepParams", id: "s_block", params: { depth: 30 } }, { watchAll: true });
   assert.deepEqual(tall.outcome.errors, {});
   near(volume(raise(before, 30)) - volume(tall), AREA * (4 + 9) + AREA * 4, "the first hole through the bottom wall and 9 mm into the top wall, the second in the bottom wall only");
   assert.match(tall.outcome.notes?.s_two ?? "", /only to its own depth/, "the step says that it ends inside the wall beyond");
 });
 
-test("[in_2741] a cut that went through two parts of the body and ended in a gap before a third: with one of the two gone from under it, the next part along is not cut in its place, and the step says so", () => {
+test("[in_2801] a cut that went through two parts of the body and ended in a gap before a third: with one of the two gone from under it, the next part along is not cut in its place, and the step says so", () => {
   // bottom wall z 0 to 4, a gap to 20, top wall to 30; the hole is 16 deep and ends in the gap. The mark is that of a hole that came out of two portions before a gap (as when a flange stood at z 10 to 14
   // between the two and was taken away since): the top wall was never the cut's, and the cut's depth does not reach it.
   const { walls: before, cut } = channel(20, 4, 16);

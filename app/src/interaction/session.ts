@@ -518,7 +518,7 @@ function refreshed(s: Session): Session {
   // the answer for the last step has come and it could not be made: it is taken back (it was shown before the answer came), and the reason says why
   const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => now.outcome.errors[id] || now.outcome.skipped?.[id]) : undefined;
   // the change the answer is about is the thing last done. At the end of the history that is the last command of the list, or, after a number of an earlier step was changed by its pencil (the model is back at the
-  // end when the answer comes), a command in the middle of it (`History.order`, `in_2741` after review): `mid`. What is taken back or made again below is that command, not the last of the list.
+  // end when the answer comes), a command in the middle of it (`History.order`, `in_2801` after review): `mid`. What is taken back or made again below is that command, not the last of the list.
   const done = h.cursor === h.commands.length && !h.inserting ? lastDoneAt(h) : h.cursor - 1;
   const mid = done >= 0 && done < h.cursor - 1;
   const last = h.commands[mid ? done : h.cursor - 1];

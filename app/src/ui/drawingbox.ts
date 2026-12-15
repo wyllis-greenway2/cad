@@ -6,6 +6,7 @@ import { panelShell, noteBox, setNote, panelTitle, panelRow, choiceSelect, secti
 import { textButton, ROW_HOVER } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { C, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 
 export interface DrawingBoxHandlers {
   change(id: string, value: string | boolean): void;
@@ -39,6 +40,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
     if (r.kind === "text") {
       const input = document.createElement("input");
       input.type = "text";
+      plainField(input, "name");
       input.dataset.field = r.id;
       input.style.cssText = `width:170px;box-sizing:border-box;padding:6px 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:${fontOf("page", "strong")}`;
       input.addEventListener("focus", () => { input.style.borderColor = C.teal; });
@@ -80,7 +82,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
         name.addEventListener("dblclick", (e) => {
           e.stopPropagation();
           const input = document.createElement("input");
-          input.type = "text"; input.value = it.label;
+          input.type = "text"; input.value = it.label; plainField(input, "name");
           input.style.cssText = `width:100%;box-sizing:border-box;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("page", "strong")}`;
           let done = false;
           const keep = (put: boolean): void => { if (done) return; done = true; if (put && input.value.trim() && input.value.trim() !== it.label) h.change("name", input.value); else input.replaceWith(name); };
@@ -150,6 +152,8 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   };
 
   return {
+    /** The name of this drawing's row becomes a box with its words selected, as a double click on it does (`in_2762`). */
+    rename(id: string): void { const row = el.querySelector(`[data-sheet="${CSS.escape(id)}"]`); row?.firstElementChild?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); },
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
     /** `desc`: what to show (null hides the panel). */
     update(desc: PanelDesc | null): void {

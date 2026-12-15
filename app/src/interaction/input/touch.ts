@@ -15,7 +15,7 @@ const HANDLE_PX = 34; // how near the finger must be to the drag icon of the tou
 const TAP_HANDLE_PX = 28; // how near a tap must be to an arrow or ring of an operation to select it (any other tap while the helper is up is a right click: it applies, or puts the tool away)
 
 /** What a finger is offered (`in_283`, `in_284`, `in_288`), told by the screen each frame, in the view's own numbers. `figure`: a figure is being drawn: each icon drags a point (the held one stands in for hover). `handle`: an arrow or ring of an operation has been tapped: the icon drags it as a mouse would (`anchor` is a point on it). */
-export interface TouchIcon { /** the point or handle it moves, in the view's own numbers */ anchor: [number, number]; /** the icon */ icon: [number, number]; /** the placed point it moves (0 the first), or -1: the held cursor, or the arrow */ index: number }
+export interface TouchIcon { /** the point or handle it moves, in the view's own numbers */ anchor: [number, number]; /** the icon */ icon: [number, number]; /** the placed point it moves (0 the first), or -1: the held cursor, or the arrow */ index: number; /** a pad at the tip of a pull arrow or a ring (`in_2809`): `chosen`, its handle is the chosen one; a tap on a pad of another handle chooses it */ pad?: { chosen: boolean } }
 export interface TouchHelper { kind: "figure" | "handle"; /** one drag icon for each point of the figure being drawn (the ones set, and the one held), or the one for an arrow or ring */ icons: TouchIcon[]; /** every handle of the operation, as screen polylines: a tap near one selects it */ handles: [number, number][][]; /** something is open that a right click closes (an operation): a tap anywhere else is that right click; false: a tap anywhere else is an ordinary click */ closes: boolean }
 const nearLine = (p: readonly [number, number][], x: number, y: number): boolean => {
   for (let i = 0; i < Math.max(1, p.length - 1); i++) {
@@ -86,7 +86,11 @@ export function createTouch(I: typeof settings.input, countClick: ClickCounter, 
       const cur = g;
       if (touches.size === 0) g = null;
       else if (cur?.mode === "two") g = { mode: "done" };
-      if (cur?.mode === "handle" && cur.id === e.id) return cur.moved && helper?.kind === "handle" ? [{ type: "dragEnd" }] : []; // the icon only drags (the check beside it applies); a touch that is cancelled (a palm, a system gesture) ends the drag as a lift does, not leaving it in hand
+      if (cur?.mode === "handle" && cur.id === e.id) {
+        if (cur.moved) return helper?.kind === "handle" ? [{ type: "dragEnd" }] : [];
+        // a tap on the pad of an arrow that is not chosen is a click on the arrow: it is chosen, and its number is the one typed (`in_2809`); a tap on the chosen one does nothing (a click would hold or let go of it)
+        return e.kind === "up" && helper?.kind === "handle" && cur.ic.pad && !cur.ic.pad.chosen ? [{ type: "click", x: cur.ic.anchor[0], y: cur.ic.anchor[1], count: 1, shift: false }] : [];
+      } // the icon only drags (the check beside it applies); a touch that is cancelled (a palm, a system gesture) ends the drag as a lift does, not leaving it in hand
       if (cur?.mode === "one" && cur.moved && !cur.long && cur.id === e.id) return [{ type: "dragEnd" }];
       if (e.kind === "cancel" || !cur || cur.mode !== "one" || cur.moved || cur.long || cur.id !== e.id) return [];
       // a tap while the helper is up: on an arrow or ring of the operation it selects that (a click); anywhere else it is a right click: an operation is applied, a tool put away (`in_284`, corrected by `in_285`: apply, not cancel)

@@ -61,7 +61,7 @@ const centreOf = (face: { mesh?: readonly number[]; at: Vec3 }): Vec3 => {
 /** The step a kernel's lasting name (of a face, or of a body: `x_<step>`, `x_<step>.<n>`, `x_<step>:<role or rank>`) is of. */
 const stepOfName = (name: string | undefined): string | undefined => /^x_([^:.]+)/.exec(name ?? "")?.[1];
 /**
- * Whether a face in the plane where the extrusion `st` ends can be its end at all, by the way it faces (`in_2743`). `dn` is the face's outward normal along the sketch plane's, `depth` the figure's. The end of
+ * Whether a face in the plane where the extrusion `st` ends can be its end at all, by the way it faces (`in_2803`). `dn` is the face's outward normal along the sketch plane's, `depth` the figure's. The end of
  * a piece that is added looks the way the extrusion went; the floor of a cut looks back to where the cut came from. So the bottom of a block is not the end of the hole that was cut down to it, nor is the bottom
  * of a body that stands on the plane the cut ends in. A cut that is kept through (`dec_feature_through_cut`) came out of the body, and what lies in the plane its depth ends in is as a rule not its floor; but it
  * has one where a part of the body further along now stands in its way, which the kernel cuts only to the cut's own depth (`throughCut`), so there the face is its floor when the kernel names it as made by the
@@ -76,7 +76,7 @@ function facesAsEnd(scene: Scene, st: Step, depth: number, dn: number, face: Pla
   return adds || !keptThrough(st).fwd || stepOfName(face.stable) === st.id;
 }
 /**
- * Whether this face is another step's own and so not a face the step `step` made (`in_2743`). A lasting name of a face (`dec_stable_reference_mechanism`) is not proof of who made it: a name whose own face is
+ * Whether this face is another step's own and so not a face the step `step` made (`in_2803`). A lasting name of a face (`dec_stable_reference_mechanism`) is not proof of who made it: a name whose own face is
  * gone is given to the nearest face left on its plane, on whichever body, and two faces made one keep the older name. So a name is read only where the body says the same and the step cannot have worked on
  * that body: the face is on a body that another step made from a figure (an extrusion, revolve, loft or sweep that says it adds, or the first step of all; the body's name is `x_<that step>`), it bears that step's name, and
  * - that step stands after `step` in the history (the body was not there when `step` was made), or

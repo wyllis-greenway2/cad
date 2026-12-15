@@ -42,6 +42,9 @@ export interface Gizmo { handles: Handle[]; centre: Vec3 }
 /** A point that lies on the handle itself (its middle: an arrow's, the point half way round a ring): a finger that cannot reach a small handle drags a proxy that starts from here (`in_284`). */
 export const handleMiddle = (h: Handle): Vec3 => h.points.length === 2 ? [(h.points[0]![0] + h.points[1]![0]) / 2, (h.points[0]![1] + h.points[1]![1]) / 2, (h.points[0]![2] + h.points[1]![2]) / 2] : h.points[h.points.length >> 1]!;
 
+/** Where a finger's pad stands on a handle (`in_2808`, `in_2809`): an arrow's tip (the end of its last segment), a ring's arrowhead. */
+export const handleTip = (h: Handle): Vec3 => h.kind === "ring" ? h.points[Math.min(h.head ?? 0, h.points.length - 1)]! : h.points[h.points.length - 1]!;
+
 export const hasGizmo = (kind: Op["kind"]): boolean => kind !== "dimension";
 const AXES: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 const RING = 48;
@@ -391,8 +394,10 @@ export interface Drag {
   origin: Vec3;
   /** the unit direction of the line, or the axis turned about */
   dir: Vec3;
-  /** the parameter, angle (radians) or offset at the start */
+  /** the parameter, angle (radians) or offset at the start (a ratio arrow: the base the factor is counted against, not below a fraction of the arrow, `in_2809`) */
   start: number;
+  /** a ratio arrow: how far along the arrow, as a fraction of its length, it was taken */
+  press?: number;
   offset: Vec3 | null;
   /** an arrow seen nearly end-on: a small move of the pointer would be a big move along it, so the value follows the pointer across the screen instead, at a steady rate (`in_163`) */
   screen?: { x0: number; y0: number; ux: number; uy: number; pxPerMm: number };
@@ -406,7 +411,10 @@ export function startDrag(g: Gizmo, h: Handle, ray: Ray, cam: Camera): Drag | nu
     // the handle slides along the diagonal from the centre: how far along it the pointer is, relative to where you took hold, is the factor
     const dir = sub(h.points[1]!, h.points[0]!);
     const t = paramOnLine(h.points[0]!, normalize(dir), ray);
-    return t === null ? null : { id: h.id, kind: "arrow", ratio: true, axis: h.axis, origin: h.points[0]!, dir, start: Math.max(1e-6, t / Math.hypot(...dir)), offset: null };
+    if (t === null) return null;
+    // (`in_2809` item 2: a press near the pivot made the start almost 0 and the factor a huge or a zero number for a finger's width of drag. The factor starts at 1 where it was pressed, and one step of the arrow's length is counted against a base that is at least a fraction of the whole arrow: `press`, `start`)
+    const press = t / Math.hypot(...dir);
+    return { id: h.id, kind: "arrow", ratio: true, axis: h.axis, origin: h.points[0]!, dir, start: Math.max(settings.op.scaleBaseFraction, press), press, offset: null };
   }
   if (h.kind === "arrow") {
     const dir = normalize(sub(h.points[1]!, h.points[0]!));
@@ -443,7 +451,7 @@ const clean = (v: number) => Math.round(v * 1e6) / 1e6 + 0;
 export function dragTo(d: Drag, ray: Ray, pointer?: readonly [number, number]): { value: number } | { pivot: Vec3 } | null {
   if (d.kind === "arrow" && d.ratio) {
     const t = paramOnLine(d.origin, normalize(d.dir), ray);
-    return t === null ? null : { value: clean(Math.max(0.05, snap(t / Math.hypot(...d.dir) / d.start, 0.01))) };
+    return t === null ? null : { value: clean(Math.max(0.05, snap(1 + (t / Math.hypot(...d.dir) - (d.press ?? d.start)) / d.start, 0.01))) }; // (1 where it was taken; the same as the distance over the start where it was taken beyond the base)
   }
   if (d.kind === "arrow") {
     const step = d.step ?? settings.op.distanceStep;

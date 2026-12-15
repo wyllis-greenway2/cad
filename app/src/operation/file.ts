@@ -17,7 +17,7 @@ export interface ProjectFile {
   base: SceneJson;
   commands: Command[];
   cursor: number;
-  /** when each command was done, where that is not the order of the list (`History.order`, `in_2741`): a number for each command, so that Ctrl+Z after opening still takes back the thing last done. Not written
+  /** when each command was done, where that is not the order of the list (`History.order`, `in_2801`): a number for each command, so that Ctrl+Z after opening still takes back the thing last done. Not written
    *  while the list is in the order it was done, so a file with no change made in the middle is as it was; a file without it (every file saved before) is read as done in the order of its list. */
   order?: number[];
 }

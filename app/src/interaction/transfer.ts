@@ -29,12 +29,14 @@ export interface Field {
   note?: string;
   /** shown, not edited */
   readonly?: boolean;
+  /** a text of several lines (a message): a box that grows */
+  multiline?: boolean;
 }
 export interface Dialog { title: string; ok: string; fields: Field[] }
 
 // ---------- export ----------
 /** `project`: the model and its history as one file to open again, with what the page knew when it was saved (`in_1083`: a file to send when something is to be looked into). */
-export type ExportKind = ExportFormat | "svg" | "dxf" | "project";
+export type ExportKind = ExportFormat | "svg" | "dxf" | "project" | "backup";
 export interface ExportOptions { format: ExportKind; what: "all" | "selected"; units: Units; quality: Quality; perBody: boolean; /** a DXF with the pieces that meet joined into one path each */ joined: boolean; /** a STEP file's schema */ schema: StepSchema; /** an IGES file's faces as surfaces or solids */ iges: "surfaces" | "solids"; name: string }
 export const EXPORT_DEFAULTS: ExportOptions = { format: "project", what: "all", units: "mm", quality: "fine", perBody: false, joined: true, schema: "ap214", iges: "surfaces", name: "" };
 const FLAT_KINDS = new Set<ExportKind>(["svg", "dxf"]);
@@ -58,17 +60,20 @@ export function suggestedName(s: Session, o: ExportOptions, project = ""): strin
 /** The names of the bodies of the model. */
 const bodyIds = (s: Session): string[] => Object.values(sceneOf(s).parts).flatMap((p) => (p.kind === "body" && p.id ? [p.id] : []));
 
+/** Every project kept in this browser as one file (`dec_backup`, `in_2748`: it is a file going out, so it is a format of Save, not a row of Open). */
+export const BACKUP_CHOICE = (can = true): { value: string; label: string; disabled?: string } => ({ value: "backup", label: "All projects (zip): every project kept in this browser, as one file", ...(can ? {} : { disabled: "no project kept yet" }) });
+export const BACKUP_NOTE: Field = { id: "about", label: "What", type: "text", readonly: true, value: "Every project kept here", note: "one .zip with a file for each project (or the one file if there is only one), named with the date and time; the projects are not changed" };
 /** The options made to fit what there is: a format that has nothing to export is not kept, `selected` only with a selection, the file name has no path in it. */
 export function fitExport(s: Session, given: Partial<ExportOptions>): ExportOptions {
   const o: ExportOptions = { ...EXPORT_DEFAULTS, ...given }; // (what is not given, or was never kept, is the usual)
-  const ok = (k: ExportKind): boolean => (k === "project" ? true : FLAT_KINDS.has(k) ? canExportFlat(s) : canExport(s));
+  const ok = (k: ExportKind): boolean => (k === "project" || k === "backup" ? true : FLAT_KINDS.has(k) ? canExportFlat(s) : canExport(s));
   const format = ok(o.format) ? o.format : (["stl", "3mf", "obj", "step", "iges", "brep", "svg", "dxf", "project"] as const).find(ok) ?? o.format;
   const what = o.what === "selected" && selectedBodies(s) ? "selected" : "all";
   const count = what === "selected" ? selectedBodies(s)!.length : bodyIds(s).length;
-  return { ...o, format, what, perBody: o.perBody && count > 1 && !FLAT_KINDS.has(format) && format !== "project", name: o.name.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\.(stl|3mf|obj|step|stp|iges|igs|brep|svg|dxf|json|cad)$/i, "") }; // (only a file ending of ours is taken off: plate-1.5mm and bracket rev.B stay as typed, `files-06`)
+  return { ...o, format, what, perBody: o.perBody && count > 1 && !FLAT_KINDS.has(format) && format !== "project" && format !== "backup", name: o.name.trim().replace(/[\\/:*?"<>|]+/g, "-").replace(/\.(stl|3mf|obj|step|stp|iges|igs|brep|svg|dxf|json|cad)$/i, "") }; // (only a file ending of ours is taken off: plate-1.5mm and bracket rev.B stay as typed, `files-06`)
 }
 
-export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = ""): Dialog {
+export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "", can: { /** a project is kept here to back up */ backup?: boolean } = {}): Dialog {
   const o = fitExport(s, o0);
   const flat = FLAT_KINDS.has(o.format);
   const [can3d, canFlat] = [canExport(s), canExportFlat(s)];
@@ -85,8 +90,10 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
       { value: "brep", label: "BREP: exact, for FreeCAD and other OpenCASCADE programs", ...(can3d ? {} : { disabled: NOTHING_3D }) },
       { value: "svg", label: "SVG: a flat drawing, for laser and vinyl", ...(canFlat ? {} : { disabled: noFlat }) },
       { value: "dxf", label: "DXF: a flat drawing, for CAD and CNC", ...(canFlat ? {} : { disabled: noFlat }) },
+      BACKUP_CHOICE(can.backup),
     ] },
   ];
+  if (o.format === "backup") return { title: "Export", ok: "Export", fields: [...fields, BACKUP_NOTE] };
   if (o.format === "project") {
     fields.push({ id: "name", label: "File name", type: "text", value: o.name || suggestedName(s, o, project), note: ".cad.json is added. It holds the model's history and the state of the page (the view, the selection, what the kernel answered, the last things done), so a problem can be looked into from this one file" });
     return { title: "Export", ok: "Export", fields };

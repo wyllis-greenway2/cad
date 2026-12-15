@@ -238,8 +238,7 @@ test("[in_2704] the bubble beside selected lines: one icon, lit when they are co
   const { s, diagonal } = crossed();
   let st: AppState = { ...createState(s), cam: homeCamera() };
   const bar = barOf({ bodies: [], play: null, consFor: null, consOn: [], face: null, gear: null, construction: { on: false, at: [1, 2, 3] } }, null);
-  assert.deepEqual(bar?.icons.map((i) => [i.id, i.icon, i.on ?? false, i.title]), [["construction:toggle", "construction", false, CONSTRUCTION_WORDS.makeOn]]);
-  assert.deepEqual(bar?.at, [1, 2, 3]);
+  assert.ok(!(bar?.icons ?? []).some((i) => i.id === "construction:toggle"), "no bubble beside selected lines any more (`in_2771`)");
   assert.equal(barOf({ bodies: [], play: null, consFor: null, consOn: [], face: null, gear: null, construction: { on: true, at: [0, 0, 0] } }, null)?.icons[0]?.on, true);
   assert.equal(barOf({ bodies: [], play: null, consFor: null, consOn: [], face: null, gear: null }, null), null, "nothing of a drawing selected: no bubble");
   st = reduce(select(st, [diagonal]), { type: "runAction", id: "construction:toggle" }, env);
@@ -256,13 +255,10 @@ test("[in_2704] a drawing tool has the Construction switch on its bar; on, what 
   assert.ok(!optionsOf(st).some((o) => o.id === "construction"), "no tool: no switch");
   st = reduce(st, { type: "begin", name: "line" }, env);
   assert.equal(st.tool?.kind, "line");
-  const off = optionsOf(st).find((o) => o.id === "construction")!;
-  assert.deepEqual([off.group, off.label, off.on, off.radio], ["Draw", "Construction", false, false]);
-  assert.deepEqual(off.intent, { type: "runAction", id: "construction:toggle" });
-  st = reduce(st, off.intent, env);
+  assert.ok(!optionsOf(st).some((o) => o.id === "construction"), "no switch on the bar: the Construction tool of the ring switches what it is clicked on (`in_2771`)");
+  st = reduce(st, { type: "runAction", id: "construction:toggle" }, env); // (the key still sets it)
   assert.equal(st.tool?.kind, "line", "the tool stays on");
   assert.equal(st.tool?.construction, true);
-  assert.equal(optionsOf(st).find((o) => o.id === "construction")!.on, true);
   // a line is made with the switch on
   const tool = { ...st.tool!, plane: XY, points: [[0, 0, 0] as [number, number, number]], cursor: [10, 0, 0] as [number, number, number] };
   const drawn = commitFigure({ ...st, tool }, finish(scene(st.session), { ...tool, points: [[0, 0, 0], [10, 0, 0]] }));

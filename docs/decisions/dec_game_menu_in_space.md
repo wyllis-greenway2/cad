@@ -22,6 +22,8 @@ alternative_to:
 
 **Changed by `in_2696`, `in_2698` (`dec_game_mode_hold_space`, accepted; not built yet):** game mode is on while Space is held and ends when it is let go (or Space switches it on and off, by a choice in Settings); W A S D no longer begin it, they move the view while it is on. What this entry says of the menu inside game mode (the crosshair working the page, the view fixed and tilting) was not spoken of in those inputs and stays as it was, provisional. What the walkthrough of 2026-12-12 asked about it (question 23: the History, the "..." menu and the bottom bar cannot be clicked while the pointer is held at the middle) is answered there by letting Space go, which frees the pointer; no key bindings for those were decided.
 
+**Changed by `in_2808` (`dec_phone_sweep_2026_12_14`):** game mode is no longer an item of the View ring; it is begun from the keyboard only. What this entry says of the menu *inside* game mode is as it was.
+
 ## Rationale
 
 Recorded because production code needs an entry (`CLAUDE.md` rule 9); the form is the AI's reading and stays provisional.

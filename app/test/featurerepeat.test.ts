@@ -434,7 +434,7 @@ test("[in_2705] a repeat of a feature that asks for more than 200 copies says so
   assert.equal(g1.errors.s_rep, undefined, "one of it is no error: the feature itself and no copy");
 });
 
-test("[in_2741] a copy of a kept-through cut is told what the feature came out of only where that was all of the body along it", () => {
+test("[in_2801] a copy of a kept-through cut is told what the feature came out of only where that was all of the body along it", () => {
   // (the count of portions before a gap was judged on the body under the feature; under a copy the body can be another, so such a copy is made by its depth)
   const s = run(plate(5, 5), linear("s_rep", "s_hole", 3, 15));
   const sc = scene(s);

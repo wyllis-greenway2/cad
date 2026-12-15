@@ -1,7 +1,7 @@
 // Independent bodies (`dec_independent_bodies`, `in_270`): the final shape is a compound of solids; each solid that stands alone is a body, and a body keeps its name through the history. A body is found again after
 // each operation by a marker, a point inside it (the middle of its box, kept up to date): the solid that holds a body's marker is that body, a solid with no marker is a new body (named by the operation that made it), and a
 // marker with no solid of its own any more (two bodies joined, one cut away) is gone. A marker also says which solid it was given (`lump`, `key`): a step that names a body takes that solid, and where two solids are
-// equally near a marker (two bodies in the same place) the body is told by its solid, not by the order of the list (`in_2741`). Pure geometry on plain numbers and replicad shapes; nothing here leaves the kernel folder.
+// equally near a marker (two bodies in the same place) the body is told by its solid, not by the order of the list (`in_2801`). Pure geometry on plain numbers and replicad shapes; nothing here leaves the kernel folder.
 import { getOC } from "replicad";
 import { facesOf } from "./topo.mjs";
 
@@ -36,7 +36,7 @@ const centre = (b) => [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2);
 export const BOX_SLACK = 1e-3;
 const inside = (b, p, t = BOX_SLACK) => [0, 1, 2].every((i) => p[i] >= b.min[i] - t && p[i] <= b.max[i] + t);
 
-// What an operation says of the solids it made, for `trackBodies` to read when it is done (`in_2741`): the key of a solid made out of one body alone, and the key of the solid that body was. A cut of several bodies makes
+// What an operation says of the solids it made, for `trackBodies` to read when it is done (`in_2801`): the key of a solid made out of one body alone, and the key of the solid that body was. A cut of several bodies makes
 // each anew and lays them out in an order of its own (the untouched ones first, or the order they were chosen in), so of two bodies in the same place only the operation knows which is which. Emptied by `trackBodies`.
 const heirs = new Map();
 /** `made` (a solid, or a shape of several) is what an operation left of the one body `source`, a solid of the shape it worked on. */
@@ -84,7 +84,7 @@ export function moveMarkers(markers, tf) {
  * The bodies of `shape` after an operation made it: `prev` are the markers of what it was made from (already moved, for a move). Returns the markers of this shape in creation order, each with `lump`, the
  * index of its solid in `lumpsOf(shape)`, and `key`, what that very solid is known by (`solidKey`).
  *
- * Bodies that stand in the same place (`in_2741`; one slid exactly into another, one inside another with the same middle): their boxes hold each other's markers, and the point alone gave each name to the first solid
+ * Bodies that stand in the same place (`in_2801`; one slid exactly into another, one inside another with the same middle): their boxes hold each other's markers, and the point alone gave each name to the first solid
  * in the list, so the names changed hands and the next step that named one moved the other. So where several solids are equally near a marker (to within `BOX_SLACK`), and only there, the body is told by its solid
  * (`sameNear`): the very solid that had the name; else a solid the operation says it made of that body (`cameFrom`); never a solid that is another body's by either word; and for bodies moved all together, which have
  * no solid to be known by, the place in the list, which such a move keeps. Where one solid is nearer than the rest the name goes to it, as it always did: a file whose bodies share no middle is named as before.
@@ -157,7 +157,7 @@ function tracked(prev, shape, opId, pins) {
  * number, the smaller the better; null: it has not). A point on the top of a low plate under a cube standing on it is in both boxes and nearer the cube's middle, and the pull of the plate's top was done to the
  * cube (`in_2689`, `print-pushpull-hits-other-body`; `in_270`: a face pull changes its own body alone). None fits, or the point is in one box only: as before.
  *
- * `own` (`in_2743`; the place in `lumpsOf(shape)` of the body the step says its face is on, -1 when it says none): two bodies in the same place have the same face in the same place, and of such equals the first
+ * `own` (`in_2803`; the place in `lumpsOf(shape)` of the body the step says its face is on, -1 when it says none): two bodies in the same place have the same face in the same place, and of such equals the first
  * in the list was taken, whichever body the face was picked on. The step's own body is taken in place of the solid found as above when its box holds the point and it answers no worse (to within `BOX_SLACK`):
  * by the fit where the face was asked and found; else by `same` where the step can say whether a solid has what it names (`same(solid)`: a number as `fits`, null when it has not; the lines of a round, the first
  * face of a hollow), a solid that has it being no worse than one that has not; else by how near the middle of its box is. It never takes the step's body over a solid that answers better: a face nearer the point, a nearer box
@@ -189,7 +189,7 @@ export function lumpAt(shape, at, fits, own = -1, same = null, alike = null) {
 }
 /**
  * The place in `lumps` of the solid a marker was given when the bodies of this shape were told apart (`trackBodies`: `lump`, and `key`, the very solid), or -1 when the marker does not say or this is not that shape
- * any more. A body is its solid, not whatever solid holds its point: of two bodies in the same place the point found the first in the list for both names (`in_2741`).
+ * any more. A body is its solid, not whatever solid holds its point: of two bodies in the same place the point found the first in the list for both names (`in_2801`).
  */
 const ownLump = (lumps, m) => (m && m.key && Number.isInteger(m.lump) && lumps[m.lump] && solidKey(lumps[m.lump]) === m.key ? m.lump : -1);
 /** The solid of a body by its name (its marker: the solid it was given, else the one that holds its point), with the others. */

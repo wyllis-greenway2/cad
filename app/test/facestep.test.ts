@@ -119,19 +119,12 @@ test("[in_2703] with History open, one face selected marks the row of its step: 
   assert.ok(!frameOf(select(open, [body.ref]), size).panel!.rows.some((r) => r.made), "a whole body selected marks no step this way");
 });
 
-test("[in_2703] with the list closed, one face selected is offered \"Edit the step that made this\": an offer, and pressing it opens the step in History", () => {
-  const { s, step } = block();
+test("[in_2703] [in_2772] with the list closed, one face selected is not offered the step that made it: the line was said at every click", () => {
+  const { s } = block();
   const top = partsOf(s).find((p) => p.kind === "plane" && p.origin === "body" && faceEdit(scene(s), p.ref)?.kind === "depth")!;
   const st = select(createState(s), [top.ref]);
   assert.equal(st.panel, null);
-  const note = frameOf(st, size).notices.find((n) => n.kind === "status");
-  assert.ok(note && /^This face was made by the step /.test(note.text), note?.text ?? "no line");
-  assert.equal(note!.action?.label, "Edit the step that made this");
-  assert.deepEqual(note!.action?.intent, { type: "stepEdit", id: step, list: true });
-  assert.equal(st.stepEdit, null, "nothing is opened until the button is pressed");
-  const after = reduce(st, note!.action!.intent, env);
-  assert.equal(after.panel, "history", "the list is opened with the step");
-  assert.ok(after.stepSel === step || after.stepEdit === step || !!after.op, "the step is the one opened");
+  assert.ok(!frameOf(st, size).notices.some((n) => n.action?.label === "Edit the step that made this" || /was made by the step/.test(n.text)));
 });
 
 /**
@@ -161,7 +154,7 @@ function blockHoleAndBody(deep = 10): { s: Session; made: string; hole: string; 
 const normalOfFace = (f: Extract<Part, { kind: "plane" }>): number[] => normalOfPlane(f) as unknown as number[];
 const flatFaces = (s: Session): Extract<Part, { kind: "plane" }>[] => partsOf(s).filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !p.curved && !p.rounded);
 
-test("[in_2743] a face in the plane where a cut ends is not said to be made by the cut: the bottom of the block it was cut down to, and of a body beside it, are their own steps' faces", () => {
+test("[in_2803] a face in the plane where a cut ends is not said to be made by the cut: the bottom of the block it was cut down to, and of a body beside it, are their own steps' faces", () => {
   const { s, made, hole, other } = blockHoleAndBody(), sc = scene(s);
   assert.equal(partsOf(s).filter((p) => p.kind === "body").length, 2);
   const bottoms = flatFaces(s).filter((f) => f.stable?.endsWith(":start"));
@@ -181,7 +174,7 @@ test("[in_2743] a face in the plane where a cut ends is not said to be made by t
   assert.ok(flatFaces(s).every((f) => (faceEdit(sc, f.ref) as { step?: string } | null)?.step !== hole));
 });
 
-test("[in_2743] the History row of a hole lights the hole's wall, and not the faces that lie in the plane it ends in", () => {
+test("[in_2803] the History row of a hole lights the hole's wall, and not the faces that lie in the plane it ends in", () => {
   const { s, hole } = blockHoleAndBody();
   const st = reduce({ ...createState(s), panel: "history" }, { type: "panelRow", id: hole, act: "select" }, env);
   assert.equal(st.stepSel, hole);
@@ -190,7 +183,7 @@ test("[in_2743] the History row of a hole lights the hole's wall, and not the fa
   for (const p of lit) assert.ok(p.kind === "plane" && p.origin === "body" && !!p.curved && p.stable?.startsWith(`x_${hole}:side:`), `${p.ref} (${(p as { stable?: string }).stable}): only the round wall of the hole`);
 });
 
-test("[in_2743] the ends that are a step's own are told as before: the top of each body and the floor of a pocket change their step's depth, and a pocket's row lights its floor and its wall", () => {
+test("[in_2803] the ends that are a step's own are told as before: the top of each body and the floor of a pocket change their step's depth, and a pocket's row lights its floor and its wall", () => {
   const { s, made, hole, other } = blockHoleAndBody(3), sc = scene(s);
   const edits = Object.fromEntries(flatFaces(s).map((f) => [f.stable ?? f.ref, faceEdit(sc, f.ref)]));
   assert.deepEqual(edits[`x_${made}:end`], { kind: "depth", step: made, depth: 10, along: 1 });
@@ -204,7 +197,7 @@ test("[in_2743] the ends that are a step's own are told as before: the top of ea
   assert.deepEqual([...new Set(lit.map((n) => n?.replace(/#\d+$/, "")))].sort(), [`x_${hole}:end`, ...new Set(partsOf(s).filter((p) => p.kind === "plane" && !!p.curved && p.stable?.startsWith(`x_${hole}:side:`)).map((p) => (p as { stable: string }).stable.replace(/#\d+$/, "")))].sort());
 });
 
-test("[in_2743] a face is not another step's for carrying its name: the half of a block's top beside a slot is still the end of the block, and the split-off half's bottom is not the floor of the slot", () => {
+test("[in_2803] a face is not another step's for carrying its name: the half of a block's top beside a slot is still the end of the block, and the split-off half's bottom is not the floor of the slot", () => {
   let s = createSession(kernel);
   const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -236,7 +229,7 @@ test("[in_2743] a face is not another step's for carrying its name: the half of 
   }
 });
 
-test("[in_2743] the face of a body of its own that lies in the plane where an earlier extrusion ends, looking the same way, is that body's and not the extrusion's end", () => {
+test("[in_2803] the face of a body of its own that lies in the plane where an earlier extrusion ends, looking the same way, is that body's and not the extrusion's end", () => {
   let s = createSession(kernel);
   const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
@@ -259,7 +252,7 @@ test("[in_2743] the face of a body of its own that lies in the plane where an ea
   assert.equal(stepOfPart(sc, theirs.ref)?.step, other);
 });
 
-// After the reading of `e9c38672` (`in_2743`): three faces that were told as their step's end before that commit and were not after it.
+// After the reading of `e9c38672` (`in_2803`): three faces that were told as their step's end before that commit and were not after it.
 const sideways = (name: "XZ" | "YZ"): { plane: ReturnType<typeof worldRef>; way: number } => {
   const plane = worldRef(name), n = normalOfPlane(scene(createSession(kernel)).parts[plane] as Extract<Part, { kind: "plane" }>) as unknown as number[];
   return { plane, way: n[name === "XZ" ? 1 : 0]! }; // (+1 or -1: the way a positive depth goes along y, or along x)
@@ -271,7 +264,7 @@ const extruded = (s0: Session, plane: ReturnType<typeof worldRef>, a: number[], 
   return { s: run(drawn, { type: "addStep", step: { id, type: "extrude", parts: r.lines, params } }), id, lines: r.lines as string[] };
 };
 
-test("[in_2743] a cut that is kept through has a floor where a part of the body further along now stands in its way: that floor is the end of the cut, and a push of it changes the cut's depth", () => {
+test("[in_2803] a cut that is kept through has a floor where a part of the body further along now stands in its way: that floor is the end of the cut, and a push of it changes the cut's depth", () => {
   // a block 40 high with a window cut sideways through it (a top wall from z = 30 and a bottom wall up to z = 10), and a hole 15 deep from the top: it comes out of the top wall and is kept through
   const xz = sideways("XZ");
   const block = extruded(createSession(kernel), XY, [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0], { depth: 40 });
@@ -303,7 +296,7 @@ test("[in_2743] a cut that is kept through has a floor where a part of the body 
   for (const f of flatFaces(s).filter((x) => x !== floor)) assert.notEqual((faceEdit(sc, f.ref) as { step?: string } | null)?.step, hole, `${f.stable}`);
 });
 
-test("[in_2743] a name is not proof of who made a face: the top of a block that took the name of a part subtracted from it is still the end of the block", () => {
+test("[in_2803] a name is not proof of who made a face: the top of a block that took the name of a part subtracted from it is still the end of the block", () => {
   // a tool made first, sideways, with a flat top at z = 10; then a block of its own round it, 10 high
   const xz = sideways("XZ");
   const tool = extruded(createSession(kernel), xz.plane, [20, 0, 0], [40, 0, 10], [1, 0, 0], [0, 0, 1], { depth: 20 * xz.way });
@@ -329,7 +322,7 @@ test("[in_2743] a name is not proof of who made a face: the top of a block that 
   assert.deepEqual(editCommand(scene(s), faceEdit(scene(s), top[0]!.ref)!, 2), { type: "setStepParams", id: block.id, params: { depth: 12 } });
 });
 
-test("[in_2743] the end of a boss pulled flush with an older wall is one face with it under the older name, and is still the end of the boss: a pull changes the boss's depth, not the block's sketch", () => {
+test("[in_2803] the end of a boss pulled flush with an older wall is one face with it under the older name, and is still the end of the boss: a pull changes the boss's depth, not the block's sketch", () => {
   const yz = sideways("YZ");
   const block = extruded(createSession(kernel), XY, [0, 0, 0], [60, 40, 0], [1, 0, 0], [0, 1, 0], { depth: 10 });
   // a boss standing on the block's top, made along x from the plane x = 0 to x = 60: its end is flush with the block's wall there

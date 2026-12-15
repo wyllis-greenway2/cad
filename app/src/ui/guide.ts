@@ -45,6 +45,7 @@ export interface TagView {
   /** which step this is, of how many */ step: { n: number; total: number };
   /** the little stage is drawn (false: the gesture is drawn in the world) */ stage: boolean;
   /** the tag says it was done, for a moment, and goes */ thanks: boolean;
+  /** the Space bar of its picture is drawn red for a moment: Space was let go too soon (`in_2766`) */ warn?: boolean;
   /** where the person put it (null: the corner it begins in) */ at: { x: number; y: number } | null;
 }
 export interface BarView {
@@ -93,7 +94,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the tag ----
   const tag = document.createElement("div");
   tag.dataset.guide = "tag";
-  tag.style.cssText = `${FIXED};z-index:${LAYER.guideTag};left:${L.tagPad}px;bottom:${L.tagPad + 40}px;width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:${RADIUS.tag};background:${DARK};color:${TEXT};border:${EDGE};font:${fontOf("body", undefined, "hint")};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:${SPACE.close}`;
+  tag.style.cssText = `${FIXED};z-index:${LAYER.guideTag};left:${L.tagPad}px;bottom:calc(${L.tagPad + 40}px + var(--keypad-h, 0px));width:${L.tagWidthPx}px;box-sizing:border-box;padding:10px 12px 12px;border-radius:${RADIUS.tag};background:${DARK};color:${TEXT};border:${EDGE};font:${fontOf("body", undefined, "hint")};box-shadow:${SHADOW};opacity:0;pointer-events:none;transition:opacity ${L.fadeMs}ms,left 220ms ease-out,top 220ms ease-out;cursor:grab;touch-action:none;${NO_SELECT};${COLUMN};gap:${SPACE.close}`;
   const head = document.createElement("div"),
     title = document.createElement("div"),
     x = roundButton({ icon: "cross", size: 24, tone: "light", title: "Close" }),
@@ -170,9 +171,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     tip = document.createElement("div");
   const BTN = "width:156px;flex:none;box-sizing:border-box;";
   closeBtn.dataset.guide = "close";
-  closeBtn.textContent = "Close Tutorial";
+  closeBtn.innerHTML = `${iconSvg("cross")}<span>Close Tutorial</span>`;
   closeBtn.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
-  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong}`;
+  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong}`;
   closeBtn.addEventListener("click", () => on.close());
   playBtn.dataset.guide = "pause";
   playBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong};min-width:128px`;
@@ -189,6 +190,12 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   tip.style.cssText = `${FIXED};padding:3px 8px;border-radius:${RADIUS.box};background:${C.paper};border:${EDGE};color:${TEXT};box-shadow:${SHADOW};font:${fontOf("small")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip}`;
   track.append(rail, fillEl, handle);
   bar.append(closeBtn, playBtn, track, envBtn);
+  // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
+  bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
+  const narrow = document.createElement("style");
+  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="close"] > span, [data-guide="pause"] > span, [data-guide="env"] > span { display: none } [data-guide="pause"], [data-guide="env"], [data-guide="close"] { min-width: 0 !important; width: auto !important; padding: 5px 8px !important } }` +
+    `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}`;
+  document.head.appendChild(narrow);
   stop(bar);
   host.append(bar, tip);
   envBtn.addEventListener("click", () => on.changeEnv());
@@ -254,7 +261,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the card that asks how the person works ----
   const card = document.createElement("div");
   card.dataset.guide = "env-card";
-  card.style.cssText = `${FIXED};z-index:${LAYER.guideCard};left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};font:${fontOf("body", undefined, "note")};box-shadow:${SHADOWS.frame};border:${EDGE};display:none;${COLUMN};gap:${SPACE.loose};${NO_SELECT}`;
+  card.style.cssText = `${FIXED};z-index:${LAYER.guideCard};left:50%;top:36%;transform:translate(-50%,-50%);width:340px;box-sizing:border-box;padding:16px 16px 14px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};font:${fontOf("body", undefined, "note")};box-shadow:${SHADOWS.frame};border:${EDGE};${COLUMN};gap:${SPACE.loose};${NO_SELECT};display:none`; // (display:none last: ${COLUMN} sets display:flex, which showed this card empty and white while the page loaded, `in_2814`);
   stop(card);
   host.appendChild(card);
   let leaving = false;
@@ -277,7 +284,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   return {
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
-      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say)) {
+      if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say || !!shown.warn !== !!v.warn)) {
         stepEl.textContent = v.thanks || v.step.total < 2 ? "" : `Step ${v.step.n} of ${v.step.total}`;
         stepEl.style.display = v.thanks ? "none" : "block";
         if (v.thanks) title.innerHTML = `<span style="display:inline-block;color:${C.green};animation:guideGot ${L.thanksMs}ms ease-out">✓</span> Got it`;
@@ -316,7 +323,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       const w = performance.now();
       if (!shown || !shown.stage || tag.style.opacity === "0" || shown.thanks || w - lastPaint < 33) return;
       lastPaint = w;
-      stage.innerHTML = drawDemo(demoHost, shown.demo, now);
+      stage.innerHTML = drawDemo(demoHost, shown.demo, now, !!shown.warn);
     },
     /** the gesture drawn over the real model (an SVG; null: none) */
     world(svg: string | null): void {
@@ -369,7 +376,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     ask(show: boolean, guess: Env, current: Env | null, preset = false): void {
       if (leaving) return; // (the answer is flying to the button: let it)
       card.style.display = show ? "flex" : "none";
-      if (!show || card.dataset.shown === "1") return;
+      if (!show || (card.dataset.shown === "1" && card.childElementCount > 0)) return; // (a card with nothing in it is made again, not shown empty)
       card.dataset.shown = "1";
       const later = document.createElement("div");
       later.textContent = "Not now";

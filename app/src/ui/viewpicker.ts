@@ -58,6 +58,7 @@ function cube(dir: ViewDir, shown?: Preview, lit = false): SVGSVGElement {
 export function createViewPicker(host: HTMLElement) {
   const veil = document.createElement("div");
   veil.style.cssText = `position:fixed;inset:0;display:none;background:transparent;z-index:${LAYER.dialog};font:${fontOf("page")}`;
+  veil.dataset.veil = "1";
   const card = panelShell(veil, "viewpicker", () => close(null), veil);
   card.style.zIndex = LAYER.dialogCard;
   const armed = guardOpenClicks(veil);

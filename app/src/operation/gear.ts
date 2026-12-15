@@ -37,7 +37,7 @@ export interface GearSpec {
   /** a ring: the outline is the hole whose teeth point in (a wall of `rim` modules round it, 2 by default, is drawn as a circle by the caller) */
   internal?: boolean;
   rim?: number;
-  /** a ring's tooth tips shortened (`in_2745`, `ringTipHeight`): how far the tip circle is inside the pitch circle, in modules of the section across the gear (above 0, 1 at the most; none: 1, the standard tooth). A planetary set gives it to its ring
+  /** a ring's tooth tips shortened (`in_2805`, `ringTipHeight`): how far the tip circle is inside the pitch circle, in modules of the section across the gear (above 0, 1 at the most; none: 1, the standard tooth). A planetary set gives it to its ring
    * when a small planet would otherwise be cut into below its base circle, and to every helical set's ring (the normal module, `ringTipOf`); a ring made on its own has none */
   tipHeight?: number;
   /** diameter of a round hole through the middle of an external gear, mm (0 or absent: none) */
@@ -103,10 +103,10 @@ export interface GearOutline {
 const DEFAULT_ARCS = 4;
 /** the hair of room left between a ring's shortened tips and the furthest in they may reach (`ringTipHeight`), in modules of the section across the gear: 0.005 is 0.01 mm at module 2, above what the arcs of a flank are off the
  * involute, and it costs under 0.01 of the pair's contact ratio (the contact ends near where the line of action touches the base circle, where a little radius is a lot of path: 0.01 would cost 0.014 for 16 teeth and 12). The size is
- * the AI's own choice (`in_2745` approved the shortening) */
+ * the AI's own choice (`in_2805` approved the shortening) */
 export const RING_TIP_HAIR = 0.005;
 /**
- * How far inside its pitch circle the tips of a ring may reach before they run into the gear inside it (`in_2745`), in modules of the section across the gear (`alpha`: the pressure angle of that section, radians), less `RING_TIP_HAIR`
+ * How far inside its pitch circle the tips of a ring may reach before they run into the gear inside it (`in_2805`), in modules of the section across the gear (`alpha`: the pressure angle of that section, radians), less `RING_TIP_HAIR`
  * of room; undefined when the standard tooth (1 module) already ends at or outside that limit, so a ring that needs nothing is the ring it was. The contact of an inside pair runs along the line of action from the pitch point to where
  * that line touches the inner gear's base circle; the ring's tip circle through that point is the limit, `hypot(rb_ring, a sin(alpha))` with `a` the centre distance: a tip further in meets the inner gear's tooth below its base circle,
  * where there is no involute (a cut gear is undercut there, this one has a straight side), and cuts into it. (Never under the hair itself: a pair that leaves the ring no tooth is refused for its contact ratio before it is laid out.)
@@ -407,11 +407,11 @@ function outlineOf(spec: GearSpec): Result<GearOutline> {
   // an internal gear: the hole, going round counter-clockwise; at each tooth of the ring the side comes in from the gap's root circle to the tip circle, round the tip, and out again
   const rr = rp + m * (1 + c) + (spec.inset ?? 0);
   if (spec.tipHeight !== undefined && !(spec.tipHeight > 0 && spec.tipHeight <= 1)) return err("the height of a ring's tips must be above zero and one module at the most");
-  let rt = rp - m * (spec.tipHeight ?? 1) + (spec.inset ?? 0); // (the tips are a module inside the pitch circle, or less for a ring whose set has a small planet, `in_2745`)
+  let rt = rp - m * (spec.tipHeight ?? 1) + (spec.inset ?? 0); // (the tips are a module inside the pitch circle, or less for a ring whose set has a small planet, `in_2805`)
   if (rt <= rb) { rt = rb * 1.0005; warnings.push("few teeth for a ring: the tip circle is inside the base circle, so the tips are cut at it"); }
   // (an inset outline, `edgeOutlines`: the most an edge chamfer may be is judged from the standard tooth, one module, whatever the tip height: a ring with shortened tips takes every edge chamfer the standard ring takes. Its inset tip
   // circle may then lie outside the pitch circle, which is sound: it is still inside the root circle by the tooth's own height, and the shorter tooth is the thicker one at its tip. Judged from the shortened tip a set's ring refused
-  // an edge chamfer above its tip height, found in review of `in_2745`)
+  // an edge chamfer above its tip height, found in review of `in_2805`)
   if (rp - m + (spec.inset ?? 0) >= rp) return err("the tip circle would be outside the pitch circle: raise the tooth count");
   if (half(rr) >= pitch / 2 - 1e-4) return err("the teeth meet at the root: raise the tooth count");
   for (let k = 0; k < z; k++) {

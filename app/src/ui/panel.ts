@@ -5,16 +5,18 @@ import { COARSE, windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, R
 import { SUPPRESS_WORDS } from "../interaction/suppress.ts";
 import { REORDER_WORDS } from "../interaction/reorder.ts";
 import { settings } from "../shared/settings.ts";
+import { forDevice } from "../shared/words.ts";
 import { C, V, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 
-export interface PanelData { kind: string; title: string; rows: { /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
-export interface PanelHandlers { row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
+export interface PanelData { kind: string; title: string; /** the project's name, shown beside the corner's cross on the three lists, and edited by a click on it (`in_2752`) */ file?: string; rows: { /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
+export interface PanelHandlers { /** the project was given this name by a click on it in the corner (`in_2752`) */ renameFile(name: string): void; row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
 /** What the list is told about a place a dragged row is held over. */
 export interface RowMoveAsk { why: string | null; ids: string[]; same: boolean }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${2 * SLOT.left}px);max-height:${SLOT.maxHeight};` + WINDOW + `;z-index:${LAYER.window};user-select:none;-webkit-user-select:none`; // (every window on the left is this one, `in_2074`)
+  el.style.cssText = `position:fixed;left:${SLOT.left}px;top:${SLOT.top}px;display:none;width:${SLOT.width}px;max-width:calc(100vw - ${SLOT.left + SLOT.clear}px);max-height:${SLOT.maxHeight};` + WINDOW + `;z-index:${LAYER.window};user-select:none;-webkit-user-select:none`; // (every window on the left is this one, `in_2074`)
   host.appendChild(el);
   let sig = "";
   let madeWas = ""; // (the row last brought into view as the step that made the selected face or edge)
@@ -67,9 +69,31 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       el.style.boxSizing = "border-box";
       wasList = lists;
       if (!lists) head.appendChild(slotHeader(p.title)); // (the corner's cross closes it)
+      if (lists && p.file !== undefined) { // (the file's name stands to the right of the corner's cross; a click makes it a box to type in, Enter or leaving it keeps the name, Esc gives it up; the three buttons are under it, `in_2752`)
+        const name = document.createElement("div");
+        name.style.cssText = `box-sizing:border-box;height:${ICON_AT.size + 2}px;padding:0 12px 0 ${ICON_AT.size + 2}px;display:flex;align-items:center`;
+        const label = document.createElement("div");
+        label.textContent = p.file; label.title = "The project's name: click to change it";
+        label.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:text;padding:3px 6px;border-radius:${RADIUS.row};font-weight:${WEIGHT.strong}`;
+        label.addEventListener("pointerenter", () => (label.style.background = ROW_HOVER));
+        label.addEventListener("pointerleave", () => (label.style.background = ""));
+        label.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const box = document.createElement("input");
+          box.value = p.file!; box.style.cssText = `flex:1;min-width:0;box-sizing:border-box;font:inherit;font-weight:${WEIGHT.strong};padding:2px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.row}`;
+          let done = false;
+          const end = (keep: boolean): void => { if (done) return; done = true; const v = box.value.trim(); if (keep && v && v !== p.file) h.renameFile(v); else box.replaceWith(label); };
+          box.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") end(true); else if (k.key === "Escape") end(false); });
+          box.addEventListener("blur", () => end(true));
+          box.addEventListener("pointerdown", (k) => k.stopPropagation());
+          label.replaceWith(box); box.focus(); box.select();
+        });
+        name.appendChild(label);
+        head.appendChild(name);
+      }
       if (p.tabs?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists ? ICON_AT.size + 2 : 4}px`;
+        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists && p.file === undefined ? ICON_AT.size + 2 : 4}px`;
         for (const t of p.tabs) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
         head.appendChild(bar);
       }
@@ -105,7 +129,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         }
       };
       if (!listKind) drawSections();
-      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = p.note; note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
+      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = forDevice(p.note); note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");
@@ -292,7 +316,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           label.addEventListener("dblclick", (e) => {
             e.stopPropagation();
             const input = document.createElement("input");
-            input.type = "text"; input.value = r.label.split(" · ")[0]!;
+            input.type = "text"; input.value = r.label.split(" · ")[0]!; plainField(input, "name");
             input.style.cssText = `width:100%;box-sizing:border-box;padding:2px 6px;border:${lineOf(C.teal)};border-radius:${RADIUS.small};font:${fontOf("body")}`;
             let done = false;
             const began = input.value;
@@ -312,7 +336,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           if (r.detail) val.textContent += ` · ${r.detail}`;
           label.append(nm, val);
           const input = document.createElement("input");
-          input.type = "text"; input.value = r.param.expr; input.title = r.error ?? "the number, or a formula of other parameters";
+          input.type = "text"; input.value = r.param.expr; plainField(input, "text"); input.title = r.error ?? "the number, or a formula of other parameters";
           input.style.cssText = `width:92px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`;
           const commit = () => { const t = input.value.trim(); if (t && t !== r.param!.expr) h.param(r.param!.name, t); };
           input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } });
@@ -344,7 +368,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); b.dataset.guidePart = "numbers"; if (r.open) b.style.background = C.rowLit; put(1, b, r.open); }
         // the suppress icon (`dec_feature_history_rows`, `in_2704`): beside the pencil and the bin, shown as they are (on the row under the pointer or chosen); on a suppressed step it stays in view and lit, as a closed eye does, since it is what puts the step back
         if (r.suppress) { const b = btn(iconSvg("suppress"), r.suppressed ? SUPPRESS_WORDS.off : SUPPRESS_WORDS.on, () => h.row(r.id, "suppress")); b.dataset.guidePart = "suppress"; if (r.suppressed) { b.style.background = C.rowLit; b.onpointerleave = () => (b.style.background = C.rowLit); /* (it stays lit after the pointer has been over it) */ } put(2, b, !!r.suppressed); }
-        if (r.removable) put(3, btn(iconSvg(listKind ? "trash" : "cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" || (r.hidden !== undefined && !r.id.startsWith("sk:") && !r.fields) ? "Delete this body (with the steps and sketches that made it)" : r.id.startsWith("sk:") ? "Delete this sketch and what is drawn in it" : "Take this step out", () => h.row(r.id, "remove")));
+        if (r.removable) put(r.suppress || !listKind ? 3 : 2, btn(iconSvg(listKind ? "trash" : "cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" || (r.hidden !== undefined && !r.id.startsWith("sk:") && !r.fields) ? "Delete this body (with the steps and sketches that made it)" : r.id.startsWith("sk:") ? "Delete this sketch and what is drawn in it" : "Take this step out", () => h.row(r.id, "remove")));
         flush();
         if (p.kind === "bodies" || p.kind === "groups" || isBody) row.addEventListener("click", (ev) => h.row(r.id, "select", ev.shiftKey || ev.ctrlKey || ev.metaKey)); // (Shift or Ctrl on a body's row adds it to the selection, as in the view: each click replaced it, `in_2689`, `multi-bodies-list-no-multi-select`)
         if (p.kind === "parameters") row.style.cursor = "default";
@@ -367,7 +391,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             line.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note}`;
             const name = document.createElement("span"); name.textContent = f.label; name.style.flex = "1";
             const input = document.createElement("input");
-            input.type = "text"; input.value = f.expr ?? String(f.value); input.title = f.expr ? `a formula: now ${f.value}` : "a number, or a name or formula of parameters";
+            input.type = "text"; input.value = f.expr ?? String(f.value); plainField(input, "text"); input.title = f.expr ? `a formula: now ${f.value}` : "a number, or a name or formula of parameters";
             input.style.cssText = `width:84px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`;
             const commit = () => { const t = input.value.trim(); if (t === "" || t === (f.expr ?? String(f.value))) return; if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) h.set(r.id, f.key, Number(t)); else h.link(r.id, f.key, t); };
             input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } else if (e.key === "Escape") { input.value = f.expr ?? String(f.value); h.edit(r.id); } /* (Esc in the box gives the numbers up, as the pencil pressed again does: the box has the keys now, `in_2689`) */ });
@@ -386,8 +410,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (p.kind === "parameters") {
         const add = document.createElement("div");
         add.style.cssText = `display:flex;gap:${SPACE.tight};padding:6px 8px 4px;align-items:center`;
-        const mk = (ph: string, w: number) => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; i.style.cssText = `width:${w}px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`; i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
-        const nm = mk("name", 70), ex = mk("value or formula", 96);
+        const mk = (ph: string, w: number, kind: "name" | "text" = "text") => { const i = document.createElement("input"); i.type = "text"; i.placeholder = ph; plainField(i, kind); /* (a parameter's name: the phone's keyboard; its value or formula: the keypad with abc, `in_2817`) */ i.style.cssText = `width:${w}px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`; i.addEventListener("keydown", (e) => { e.stopPropagation(); }); return i; };
+        const nm = mk("name", 70, "name"), ex = mk("value or formula", 96);
         const go = () => { const n = nm.value.trim(), x = ex.value.trim(); if (n && x) { h.param(n, x); } };
         ex.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
         add.append(nm, ex, btn("+", "Add this parameter", go));

@@ -7,12 +7,13 @@ import { DECIMAL_CHOICES, decimalsToText, decimalsFromText } from "../shared/num
 import { PRESETS } from "../interaction/presets.ts";
 import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familySettingsChanges, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
 import { settings } from "../shared/settings.ts";
-import { textButton, guardOpenClicks, WINDOW } from "./look.ts";
+import { textButton, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { plainField } from "./plainfield.ts";
 
-export interface Prefs { units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
+export interface Prefs { /** the kernel's answers are kept between sessions (`dec_description_cache`): the Cache section has a button to forget them */ canClearCache: boolean; units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; /** usage statistics (`dec_feedback_and_friction`): on unless switched off; `usageLines` are the last events as they would be sent */ usage: boolean; usageLines: () => string[]; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
-  | { what: "units"; value: NumberSystem } | { what: "decimals"; value: number | null } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } 
+  | { what: "parameters" } | { what: "clearCache" } | { what: "units"; value: NumberSystem } | { what: "decimals"; value: number | null } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "usage"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } 
   // the key binding families (`dec_key_binding_families`, `in_2707`): a family is taken (the keys are set and nothing else), the other settings that go with a family of the app's own are set (only
   // by the button that offers them, `dec_first_setup_presets`), the keys as they are now are saved as a family under a name, a saved family is renamed, or deleted
   | { what: "family"; id: string } | { what: "familySettings"; id: string } | { what: "familySave"; name: string } | { what: "familyRename"; id: string; name: string } | { what: "familyDelete"; id: string };
@@ -25,17 +26,22 @@ export const FAMILY_HINT = "A family is a whole set of keys, and taking one chan
 export const FAMILY_SETTINGS_BUTTON = "Change these settings too";
 
 /** The words under the Decimals choice. */
+/** The words under the usage statistics choice (`dec_feedback_and_friction`, `in_2784`). */
+export const USAGE_HINT = "Which tools and keys are used, keys that do nothing, errors, and the kind of computer, browser and graphics card this runs on, so problems can be found and fixed. It is anonymous: it names no one, and holds no model, size, file name or typed text. It is tied to you only if you send a help request. Off stops it at once and forgets what was held.";
+
 export const DECIMALS_HINT = "How many decimal places lengths and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
 
 const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }, { v: 1, t: "Follows the fingers" }]; // (the last is the default: the view moves as far as the fingers do, as in other CAD programs and maps; the slower ones are kept, `in_2691` question 29)
 
-export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void) {
+export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void, /** whether the finger is the device now (`in_2809` item 5): the default is the screen's own kind; main.ts passes the last device used, so a laptop with a touch screen that was last used with the mouse keeps every section */ touch: () => boolean = () => COARSE) {
   const page = document.createElement("div");
   page.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.page};overflow-y:auto;font:${fontOf("page")};color:${C.ink}`;
   host.appendChild(page);
   const armed = guardOpenClicks(page); // (the press that opened the page must not click on it, `in_674`)
   let capturing: { action: string; index: number } | null = null;
   let note = "";
+  let showSent = false; // (the list of what would be sent, shown under the usage choice)
+  let showOther = false; // (on a touch screen: the mouse and keyboard sections are shown only after the one control at the end of the page is pressed, `in_2808`, `in_2809` item 5)
   let familyTaken: string | null = null; // (the family of the app's own just taken on this page: what it could not set is said under the chooser until the page is closed)
   // the question open over the page (`in_2707`): save the keys first (`then` is what was asked for: a family, or every key put back), save them as a family, rename a saved family, delete one
   type Asking = { kind: "saveFirst"; then: string | "usualKeys" } | { kind: "save" } | { kind: "rename"; id: string } | { kind: "delete"; id: string };
@@ -85,6 +91,9 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, "Settings"), textButton("Done", { tone: "primary", click: close }));
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
+    // the named numbers of the model and the kept answers have a section each (`in_2779`): they were rows of a list under Settings in the ⋯ menu
+    body.append(section("Parameters", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, "The named numbers of the model, which sizes can use. The list opens beside the model and this page closes."), textButton("Open the list of parameters", { click: () => { close(); change({ what: "parameters" }); } })));
+    body.append(section("Cache", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, p.canClearCache ? "The answers the kernel worked out are kept between visits so a model opens faster. Clearing them is safe: they are made again when needed." : "No answers are kept in this page."), ...(p.canClearCache ? [textButton("Clear cache", { click: () => { change({ what: "clearCache" }); draw(); } })] : [])));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),
       // how many decimal places are shown (`dec_feature_tolerances_decimals`, `in_2703`, `in_2704`): Standard is what the app showed before the choice existed
       choice("Decimals", DECIMAL_CHOICES.map((d) => ({ v: decimalsToText(d), t: d === null ? "Standard" : String(d) })), decimalsToText(p.decimals), (v) => { change({ what: "decimals", value: decimalsFromText(v) }); draw(); }, DECIMALS_HINT),
@@ -100,7 +109,17 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       ...AUTO_KINDS.map((k) => choice(k.label, [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.autoConstraints[k.id] ? "on" : "off", (v) => { change({ what: "autoConstraint", kind: k.id, value: v === "on" }); draw(); }, k.hint)),
     ));
     body.append(section("Saved files", choice("Include the log of what was done", [{ v: "on", t: "Include" }, { v: "off", t: "Leave out" }], p.keepHistory ? "on" : "off", (v) => { change({ what: "keepHistory", value: v === "on" }); draw(); }, "A saved project always holds the model and its steps. With this on it also holds the last few hundred things done (clicks, typed numbers, menu choices) so a problem can be looked into from the file; it makes the file larger.")));
-    body.append(section("Mouse and trackpad",
+    body.append(section("Usage statistics", choice("Help improve the app", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.usage ? "on" : "off", (v) => { change({ what: "usage", value: v === "on" }); draw(); }, USAGE_HINT),
+      ...(p.usage ? [el("div", `padding:6px 0 2px;border-top:${lineOf(C.rule)}`)] : []),
+    ));
+    if (p.usage) {
+      const box = body.lastElementChild!;
+      const lines = showSent ? p.usageLines() : [];
+      box.lastElementChild!.append(textButton(showSent ? "Hide what would be sent" : "Show what would be sent", { on: showSent, click: () => { showSent = !showSent; draw(); } }));
+      if (showSent) box.append(el("pre", `font:${fontOf("page")};font-size:${TEXT_SIZE.note};color:${C.textHint};white-space:pre-wrap;margin:8px 0 0;max-height:240px;overflow:auto`, lines.length ? lines.join("\n") : "Nothing yet."));
+    }
+    const other: HTMLElement[] = []; // (the sections that make no sense for a finger: scroll wheel, trackpad, middle button, the keys and Space)
+    other.push(section("Mouse and trackpad",
       el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."), // (the hold is kept and taught, `in_2691` question 28, `sw-box-select-needs-hold`)
       choice("Scrolling", [{ v: "auto", t: "Automatic" }, { v: "pan", t: "Pans" }, { v: "zoom", t: "Zooms" }], p.scrollMode, (v) => { change({ what: "scrollMode", value: v as Prefs["scrollMode"] }); draw(); }, "Automatic: a trackpad's two-finger scroll pans and a wheel zooms. A pinch always zooms."),
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
@@ -116,7 +135,18 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     for (const g of KEY_GROUPS) { k.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`, g)); const said = KEY_GROUP_NOTES[g]; if (said) k.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 4px`, said)); /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys" }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
     keys.append(k);
-    body.append(keys);
+    other.push(keys);
+    if (!touch()) body.append(...other); // (a mouse or a keyboard: the page is as it was)
+    else {
+      // one full width, finger sized row at the end opens the rest, so nothing is out of reach
+      const count = 5 + KEY_ACTIONS.length;
+      const more = el("button", `display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;min-height:${TOUCH_MIN}px;padding:10px 18px;margin:0 0 16px;border:${lineOf(C.lineSection)};border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};font:inherit;cursor:pointer;touch-action:manipulation`);
+      more.append(el("span", "", "Keyboard and mouse settings"), el("span", `color:${C.textHint}`, `${count} ${showOther ? "▾" : "▸"}`));
+      more.setAttribute("aria-expanded", String(showOther));
+      more.addEventListener("click", () => { showOther = !showOther; draw(); });
+      body.append(more);
+      if (showOther) body.append(...other);
+    }
     const top = page.scrollTop;
     const q = question(p);
     page.replaceChildren(body, ...(q ? [q] : []));
@@ -202,7 +232,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     if (a.kind !== "delete") {
       const label = el("label", `display:flex;align-items:center;gap:${SPACE.row};margin:0 0 6px`);
       const box = document.createElement("input");
-      box.type = "text"; box.value = askName; box.maxLength = settings.input.familyNameMax; box.autocomplete = "off";
+      box.type = "text"; box.value = askName; box.maxLength = settings.input.familyNameMax; plainField(box, "name"); // (a plain keyboard, `in_2811`)
       box.style.cssText = `flex:1;min-width:0;padding:9px 10px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px;box-sizing:border-box`;
       box.addEventListener("input", () => { askName = box.value; });
       label.append(el("span", "", "Name"), box);
@@ -245,7 +275,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     }
     if (e.key === "Escape") { e.preventDefault(); close(); }
   };
-  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; familyTaken = null; asking = null; askWhy = ""; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
+  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; familyTaken = null; asking = null; askWhy = ""; showOther = false; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
     open(): void { capturing = null; note = ""; asking = null; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },
