@@ -61,7 +61,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"]): 
     editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)
     cut: !!s.sketchOn && !s.sketchOn.off,
     coaxial,
-    pickedCircle: sel.some((p) => p!.kind === "circle" && p!.origin === "drawn"),
+    pickedCircle: sel.some((p) => (p!.kind === "circle" && p!.origin === "drawn") || (p!.kind === "line" && p!.origin === "body" && !!p!.circle)), // (the rim of the body that lies on the drawn circle is the same place: a click that cycled to it picks the circle too)
     joined: sc.relations.some((r) => (r.kind === "concentric" && r.parts.length >= 2 && r.parts.some((x) => drawn.some((c) => c.ref === x)) && r.parts.every((x) => drawn.some((c) => c.ref === x) || (() => { const q = sc.parts[x]; return q?.kind === "line" && q.origin === "body" && !!q.circle; })())) /* (the new circle's centre snapped to the rim of the body, which lies on the first circle: concentric with that rim is concentric with it) */ || (r.kind === "coincident" && r.parts.length === 2 && r.parts.every((x) => drawn.some((c) => c.center === x)))),
     diameters: diam.length,
     locked: diam.filter((r) => r.locked).length,

@@ -329,12 +329,15 @@ function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPr
     x0 = W / 2 - (n * kw + (n - 1) * gap) / 2,
     chord = press === undefined,
     y0 = bar ? (n ? 26 : 46) : 42,
-    cap = (label: string, x: number, y: number, w: number, h: number, down: boolean): string =>
-      `<g transform="translate(${f1(x)} ${f1(y + (down ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${down ? BLUE : V.paper}" stroke="${down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`,
+    flash = warn && Math.floor(ms / 400) % 2 === 0, // (the Space bar flashes red: let go too soon, or game mode has to begin again)
+    cap = (label: string, x: number, y: number, w: number, h: number, down: boolean): string => {
+      const red = flash && label === "Space";
+      return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${red ? "#fde8e8" : down ? BLUE : V.paper}" stroke="${red ? "#d92d20" : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${red ? "#b42318" : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`;
+    },
     anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
     did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)
   return `${row.map((k, i) => `${cap(k, x0 + i * (kw + gap), y0, kw, 40, keyDown(bar ? i + 1 : i, keys.length, t, press))}${chord && i < n - 1 ? `<text x="${f1(x0 + i * (kw + gap) + kw + gap / 2)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
-    ${bar && keys[0] !== undefined ? (warn ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, keyDown(0, keys.length, t, press))) : ""}
+    ${bar && keys[0] !== undefined ? (flash ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, keyDown(0, keys.length, t, press))) : ""}
     ${did && anyDown ? icon(did, 120, 106, INK) : ""}`;
 }
 function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {

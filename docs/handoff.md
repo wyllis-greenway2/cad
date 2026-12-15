@@ -8889,4 +8889,24 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 
 ## Handoff 2336
 
+`in_2847`: the touch and pen guides built by reusing the mouse lessons (`forHand` in `lessons.ts`: same order, `when`, `done` and targets; a finger's words from `touchWords`, a pen keeps the mouse words; the gestures that differ are said by `TOUCH` and `PEN`), `ENVS` made `built: true`, the ghost pointer of `ui/guideworld.ts` made a fingertip or a pen. Neither has the game mode section. The `guidegame` test that said both lists were empty brought up to date (not run). `npm run typecheck` clean (after `npm ci` in `app/`, which was not installed here), `check_docs` OK. **Touches** only the guide (`lessons.ts`, `guideworld.ts`); not seen in a page: the owner can ask for a targeted look.
+
+## Handoff 2337
+
+`in_2848`, `in_2849`, `in_2850`: six read-only diagnoses (agents), then the fixes. **Game mode steps:** the hold wording is explicit; `gameOn` stands whenever game mode is off (a finished flight's `held` hid it, which is why the bar dragged back over it showed nothing), and when Space was let go midway it comes back as a letting go (`letGo`, `gameAgain`) with the Space key flashing red in the world picture and the stage (`warn` on `WorldAnim`); the bar dragged and Start lesson drop an ended flight. **Exit sketch:** `LEAVE` / `LEAVE_SEQ` in `lessons.ts`, taken by `learn.ts` whenever a sketch is open, nothing is in hand and no step fits; a sketch that is open can no longer be hidden with its history eye (`modal.ts`). **Diameter pick:** the body's rim on the circle counts as the circle picked (`read.ts`), and `diaType` stays (`stay`). **Pulse clipped:** `toolchip.ts` padding holds the 4 px ring. **Bubble width:** the number input takes the width of its text (`bubbles.ts`). **Cut view sliver:** `newFaces` (`section.ts`) is empty in an edited sketch (a re-sized round face has a new name, so the exemption of `in_1385` freed the wall alone). Not seen in a page; the `guidegame` test is brought up to date and not run; `npm run typecheck` clean. Touches the cut view (`section.ts`) and the bubbles, which everything shares: a targeted look is the next thing to ask for.
+
+## Handoff 2338
+
+`in_2851`: the help window is "Get real human support", with Ask for help / Your messages chips; every request is kept as a case in the browser (`interaction/cases.ts`) and shown with its replies; replies are fetched from `<endpoint>/replies` when a server is set (the contract is the AI's proposal, no server exists: see `dec_feedback_and_friction`). Validation: message of at least 10 letters, email always needed and checked, errors in red under the field (`Field.error`, `fields.ts`); Enter in a multi-line box is a new line, Ctrl+Enter answers (`dialog.ts`). Icons: `chat` for Help, `gradcap` for the tutorial. `npm run typecheck` clean; no test written or run; not seen in a page. **Touches** `ui/fields.ts` and `ui/dialog.ts`, which every dialog uses: a testing session or a look at the Export dialog is the next thing to ask for.
+
+## Handoff 2339
+
+`in_2852`: the word button Exit sketch (breathing blue) is shown the whole time a sketch is open (`ui/toolchip.ts` `update`): with no tool in hand the bar showed only the sketch symbol and a bare cross (`in_2815`), which is how Edit sketch from the history and a dropped tool looked like "no Exit sketch". The cross is not shown in that state now (the button does its work); the guide points at the button. `npm run typecheck` clean; not seen in a page; no test run.
+
+## Handoff 2340
+
+Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/chamfer drag took the "more" direction from the first movement even when re-dragging an existing blend, so pulling back grew it. Now an existing blend (base ≠ 0) keeps its arrow's own direction as "more"; pulling back shrinks it and past zero it swaps kind (fillet↔chamfer) through the existing logic. Typecheck and check_docs only; not seen in a page (a testing session or targeted page check would cover it; the edge-arrow drag is shared by all edge blends).
+
+## Handoff 2341
+
 `in_2846`: the whole unit suite run once on the merged tree: 2659 tests, 2634 pass, 25 fail, 41 minutes. 19 of the 25 are the earlier pins (`chamfer2`, `hollowrolled`, `menupick`, `menutips` 3, `modelpanel`, `neighbours`, `pistonhonda`); 6 are new from the merged branch (`dolly`, `style` 3, `transfer`, `world`, one more `menutips`), which fail on that branch's own tip and pass here before the merge: not diagnosed. See the roadmap. `layers`, `manufacturing`, `unused` and page checks not run.

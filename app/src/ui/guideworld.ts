@@ -27,8 +27,18 @@ const BLUE = settings.learn.blue,
   lerp = (a: number, b: number, k: number) => a + (b - a) * k,
   f1 = (x: number) => Math.round(x * 10) / 10;
 
-const cursor = (x: number, y: number, down: boolean): string =>
+/** what is in the hand for the picture being drawn (`drawWorld` sets it): the ghost pointer is an arrow for a mouse or a trackpad, a fingertip for a finger, a pen for a pen */
+let inHand: Env = "mouse",
+  sideButton = false; // (a pen's side button is the one pressed: the right click)
+const arrow = (x: number, y: number, down: boolean): string =>
   `<g transform="translate(${f1(x)} ${f1(y)}) scale(${down ? 0.92 : 1})"><path d="M0 0 L0 17 L4.6 12.8 L7.8 20 L10.6 18.8 L7.4 11.8 L13 11.6 Z" fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="1.1" stroke-linejoin="round"/></g>`;
+/** a finger on the glass: a blue spot, a little larger and fuller while it presses (the trackpad's picture has the same spots) */
+const fingertip = (x: number, y: number, down: boolean): string =>
+  `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${down ? 13 : 11}" ry="${down ? 15 : 13}" fill="${BLUE}" fill-opacity="${down ? 0.6 : 0.3}" stroke="${BLUE}" stroke-width="2"/>`;
+/** a pen with its tip at the point: leaning up and to the right, the side button on the barrel (lit while it is the one pressed, `side`), the tip's contact shown by a small ring while it presses */
+const pen = (x: number, y: number, down: boolean, side = false): string =>
+  `<g transform="translate(${f1(x)} ${f1(y)})"><path d="M0 0 L22 -64" stroke="${V.paper}" stroke-width="10" stroke-linecap="round"/><path d="M0 0 L22 -64" stroke="${V.inkCursor}" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M0 0 L3.6 -10.4" stroke="${V.inkCursor}" stroke-width="10" stroke-linecap="round"/><rect x="10.8" y="-38" width="5" height="14" rx="2.5" transform="rotate(19 13.3 -31)" fill="${side ? BLUE : V.paper}" stroke="${side ? BLUE : V.inkCursor}" stroke-width="1.2"/>${down ? `<circle r="7" fill="none" stroke="${BLUE}" stroke-width="2.4"/>` : ""}</g>`;
+const cursor = (x: number, y: number, down: boolean): string => (inHand === "touch" ? fingertip(x, y, down) : inHand === "pen" ? pen(x, y, down, sideButton) : arrow(x, y, down));
 const ripple = (x: number, y: number, k: number, right = false): string =>
   k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 26 * k)}" fill="none" stroke="${right ? V.amberRing : BLUE}" stroke-width="3" opacity="${f1(1 - k)}"/>` : "";
 const trail = (pts: readonly P2[]): string =>
@@ -82,6 +92,18 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
   const [x, y] = [h.at[0] + 22, h.at[1] + 6],
     ink = `stroke="${INK}" stroke-width="1.8"`;
   if (a.kind === "keys") return "";
+  if (env === "touch" || env === "pen") {
+    // the ghost pointer (`cursor`) is the first finger or the pen; a second finger slides beside it for a pan, and a pinch is two fingers closing and opening (the one-finger pan and pinch of a pen are the screen's fingers: `inHand`)
+    const [px, py] = h.at;
+    if (a.kind === "pan") return fingertip(px + 42, py + 10, h.down);
+    if (a.kind === "zoom") {
+      const gap = lerp(52, 16, 0.5 - 0.5 * Math.cos(t * Math.PI * 2));
+      return fingertip(px - gap * 0.8, py - gap * 0.6, true) + fingertip(px + gap * 0.8, py + gap * 0.6, true);
+    }
+    // a press and hold is the right click of a finger: a ring fills round the finger while it stays down
+    if (env === "touch" && h.down && (a.kind === "rightclick" || a.kind === "ring")) return `<circle cx="${f1(px)}" cy="${f1(py)}" r="24" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${f1(2 * Math.PI * 24 * ease(h.press ?? 1))} 999" transform="rotate(-90 ${f1(px)} ${f1(py)})"/>`;
+    return "";
+  }
   if (env === "trackpad") {
     const two = a.kind === "pan" || a.kind === "zoom" || a.kind === "rightclick" || a.kind === "ring",
       pinch = a.kind === "zoom",
@@ -116,6 +138,8 @@ let wasDown = false,
   downAt = 0; // (when the pointer of the picture last went down: the press pops from there)
 /** the picture at `ms` of its loop (the same length as the stage's) */
 export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
+  inHand = fr.env === "pen" && (a.kind === "pan" || a.kind === "zoom") ? "touch" : fr.env; // (a pen pans and pinches with the fingers of the other hand)
+  sideButton = fr.env === "pen" && (a.kind === "rightclick" || a.kind === "ring");
   const t = (ms % settings.learn.demoMs) / settings.learn.demoMs,
     [cx, cy] = fr.center,
     R = clamp(fr.size * 0.5, 70, 180);
@@ -152,7 +176,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
             inn: P2 = [cx + Math.cos(d) * r, cy + Math.sin(d) * r];
           return `<path d="M${f1(out[0])} ${f1(out[1])}L${f1(inn[0])} ${f1(inn[1])}" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-opacity=".7"/>${head(out, inn)}`;
         });
-      svg = `${arrows.join("")}${cursor(cx + 4, cy + 4, false)}`;
+      svg = `${arrows.join("")}${inHand === "touch" || inHand === "pen" ? "" : cursor(cx + 4, cy + 4, false)}`; // (a finger and a pen pinch with two fingers, drawn with the picture of the hand)
       hand = { at: [cx + 4, cy + 4], down: false, k };
       break;
     }
@@ -259,8 +283,11 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         gap = 14,
         x0 = cx - (row.length * w + (row.length - 1) * gap) / 2,
         ky = a.press ? Math.min(fr.h - 110, cy + R + 40) : cy, // (the keys of game mode stand under the middle of the view, clear of the crosshair that is there while flying; a chord, pressed with the view at rest, stands on the middle as before)
-        cap = (label: string, x: number, y: number, kw: number, down: boolean): string =>
-          `<g transform="translate(${f1(x)} ${f1(y + (down ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${down ? BLUE : V.paper}" stroke="${BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`;
+        flash = !!a.warn && Math.floor(ms / 400) % 2 === 0, // (Space flashes red while game mode has to be begun again)
+        cap = (label: string, x: number, y: number, kw: number, down: boolean): string => {
+          const red = flash && label === "Space";
+          return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${red ? "#fde8e8" : down ? BLUE : V.paper}" stroke="${red ? "#d92d20" : BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${red ? "#b42318" : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${red ? (a.press ? "Hold Space" : "Press Space") : label}</text></g>`;
+        };
       svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) : "");
       break;
     }

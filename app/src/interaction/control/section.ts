@@ -136,7 +136,7 @@ const facesNow = (sc: Scene): Ref[] => Object.values(sc.parts).filter((p) => p.k
 /** The faces made since sketch mode began: they are not cut (`in_1385`), and with none known (a state kept from before) nothing is left out. */
 export function newFaces(s: AppState): Ref[] {
   const on = s.sketchOn;
-  if (!on || on.off || !on.known) return [];
+  if (!on || on.off || !on.known || on.edit) return []; // (a sketch opened again to be edited makes no new face: changing its figure, a diameter, re-makes the faces of the step it feeds under new names (a round face's name holds its radius), the same body reshaped, which stays cut)
   const known = new Set(on.known);
   return Object.values(sceneOf(s.session).parts).filter((p) => p.kind === "plane" && p.origin === "body" && !p.cap && !p.section && !known.has(p.ref)).map((p) => p.ref);
 }

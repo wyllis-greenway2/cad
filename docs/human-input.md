@@ -11507,3 +11507,59 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Run unit suite
 
 (answers "Run the full unit suite once in the background, about 30 minutes?" (options "Run unit suite" / "Trim the suite first"): authorises the whole `npm test` (unit, `app/`) once, in the background, on the merged tree.)
+
+## in_2847 — 2026-12-15 — directive
+
+> can you help me work on this app? We should be working directly on claude/exciting-ptolemy-rdfums. Can you help me make the two remaining tutorials? for mobile and stylo? Please look at how the originals where made, I dont want to reinvent anything we dont need to, I am sure you can reuse a lot of the tutorial code for a mobile and stylo tutorial
+
+(asks for the two guides still unwritten, a touch screen ("mobile") and a pen ("stylo"), made by reusing how the mouse and trackpad guides were made; work goes on the branch `claude/exciting-ptolemy-rdfums` itself.)
+
+## in_2848 — 2026-12-15 — directive
+
+> Okay lets work on the other tutorials and some bugs. The game mode part of the tutorial is not obvious, it needs to be more explicit about holding down the space bar, and recovering if you let up the space bar midway (flash space bar red and say hold). Also it seems like game mode step is entirely outside the progress bar? if you finish, then draw the progress bar back, it doesn't prompt to redo these lessons. 
+> 
+> Also there is a bug in the tutorial, when it asks be to click on the bigger circle, and I click on the bigger circle, it never recognizes and goes to the next step of setting its diameter. 
+> 
+> The exit sketch button pulses blue but that blue gets clipped off on the top and bottom.
+> 
+> When I click on a dimension bubble, it jumps in width and adds a bunch of white space to the left for no reason.
+> 
+> If I extrude a cylinder, then go to edit sketch, then cut to sketch, then adjust the size of a circle, then it renders a sliver wall even though it is supposed to be cut to sketch and it didn't make a new body and even if it had made a new body rendering just one wall is not valid.
+
+(with the screenshot of the cut view and the project file `model.cad_70.json`: a cylinder, its sketch edited with a second circle and a diameter changed from 30 to 40 while the cut view was on.)
+
+## in_2849 — 2026-12-15 — directive
+
+> Apply the fixes once they report back. Also look I found more problems. Some how this sketch got stuck in sketch mode with no pulsing blue button to exit sketch? This should never happen. Let me know if you can tell how it happened from the file information or if you need explicit steps to reproduce.
+
+(with the project file `model.cad_71.json`.)
+
+## in_2850 — 2026-12-15 — directive
+
+> Okay there should only be one sketch state tutorial, or entering in history, or anything, and it shuold always offer to exit the sketch
+
+(the owner's rule for an open sketch: whatever way it was entered, the tutorial always offers Exit sketch.)
+
+## in_2851 — 2026-12-15 — directive
+
+> In the help form, I think at the top it should say "Get real human support". Can we have it remember your cases you requested support for and have a messages section to click into them where it shows the messages and our responses. Also does it have good validation? Like for example it requires email if it doesn't have an input there? Also the icon in the ... menu should be a chat icon. Also the icon for the tutorial I think should be a graduation cap if we can.
+
+(asks for the help window to be titled "Get real human support", to keep the person's requests and show them, with our answers, in a messages section, for its validation to be good (an email is needed), the ⋯ menu's Help row to have a chat icon and the Tutorial row a graduation cap.)
+
+## in_2852 — 2026-12-15 — directive
+
+> Okay clicking on edit sketch from the history still doesn't open the sketch in normal mode with "exit sketch" button. What is the status? did we fix all the problems I reported so far? Actually maybe  there is an even bigger problem, it seems like the exit sketch button goes away right after you drop the sketch tool? For example you draw a circle, then right click to drop the tool then the sketch is still active but the exit sketch button vanishes.
+
+(reports that the Exit sketch button is missing after Edit sketch from the history and after a tool is put away; asks for the status of everything reported so far.)
+
+## in_2853 — 2026-12-15 — directive
+
+> Okay there is a bug with the chamfer tool, if you click an edge, then pull toward the model it fillets, then if you let go then click arrow and pull the opposite direction it just increases the size of the fillet. It should decrease the size of the fillet untill it goes negative at which point it swaps to a fillet.
+
+(reports that re-dragging an existing round/chamfer arrow the other way grows it instead of shrinking it and, past zero, swapping the kind.)
+
+## in_2854 — 2026-12-15 — directive
+
+> Also can we do some things to make it more obvious which sketches are the same sketch and which are not? I think if you click any portion of a sketch, then its sketch lines should stay dark and the lines of other sketches should fade. Also I think the edit sketch button should say edit "name", but the name would need to be trimmed on very long names so the button doesn't get too wide. Also do you think it would be wise and or make sense to allow users to join sketches? And what would the rule be? Would they need to be on the same plane exactly or not? And how would it work? you select the two sketches and a plus bubble offers to join them? Also there seem to be some odd behavior, if I move this circle of this one sketch, then hit ctrl Z, a red box flashes ? see video.
+
+(attached model.cad_72.json and a screencast; asks for sketch-identity cues, a named Edit sketch button, an opinion on joining sketches, and a bug where Ctrl+Z after moving a circle flashes a red box.)

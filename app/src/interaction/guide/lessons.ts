@@ -6,13 +6,14 @@ import type { ActionId, Facts } from "./facts.ts";
 import { settings } from "../../shared/settings.ts";
 import { FLY_ACTIONS } from "../keymap.ts";
 import { KEY_ACTIONS, specText } from "../preferences.ts";
+import { touchWords } from "../../shared/words.ts";
 
 export type Env = "mouse" | "trackpad" | "touch" | "pen";
 export const ENVS: readonly { id: Env; label: string; blurb: string; built: boolean }[] = [
   { id: "mouse", label: "Mouse", blurb: "a mouse with a wheel", built: true },
   { id: "trackpad", label: "Trackpad", blurb: "a laptop's trackpad", built: true },
-  { id: "touch", label: "Touch screen", blurb: "a phone or a tablet", built: false },
-  { id: "pen", label: "Pen or stylus", blurb: "a pen on a tablet or a screen", built: false },
+  { id: "touch", label: "Touch screen", blurb: "a phone or a tablet", built: true },
+  { id: "pen", label: "Pen or stylus", blurb: "a pen on a tablet or a screen", built: true },
 ];
 
 /** which real part of the page to pulse blue; the app's own resolver (`ui/guidetargets.ts`) finds where it is on the screen, and nothing is pulsed when it is not there */
@@ -38,7 +39,7 @@ export type Target = ScreenTarget | ModelTarget;
 export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn" }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true }
 /**
  * How the keys of a picture are pressed (left out: all together and let go, a chord such as Ctrl + Z). `held`: the first key is held down all through, drawn as a long bar under the others (Space under W A S D), and
  * the others are pressed one after another; `turns`: every key is pressed in its turn, none held; `released`: the first key, a bar, is down and then let go (`dec_game_mode_lesson`).
@@ -125,17 +126,17 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
   switch (id) {
     case "gameOn":
       return `${hold
-        ? "Press and HOLD the Space bar, and keep it held down (a tap is not enough). That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It ends when Space is let go."
+        ? "Press the Space bar and HOLD it down: keep your finger on it all the time, and do not let go (a tap is not enough). Game mode is on only while Space is down: a crosshair shows at the middle of the view, and the view flies as in a game. If you let go, game mode ends and this step comes back."
         : "Press the Space bar once. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It stays on until Space is pressed again."} In Settings, Keyboard, Space (game mode) can be set to ${hold ? "Toggle: Space then switches game mode on, and Space again switches it off" : "Hold: game mode is then on only while Space is held down"}. Game mode needs a keyboard: on a touch screen the view is moved with the fingers only.`;
     case "gameLook": {
       const how = env === "trackpad"
         ? "slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair. The arrow keys turn it too, and are the way if your laptop switches the trackpad off while a key is down."
         : "move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair. The arrow keys turn it too.";
-      return hold ? `Keep Space held and ${how}` : how[0]!.toUpperCase() + how.slice(1);
+      return hold ? `Keep the Space bar held down (do not let go) and ${how}` : how[0]!.toUpperCase() + how.slice(1);
     }
     case "gameFly": {
       const [f, l, b, r] = FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key");
-      return `${hold ? "Still holding Space, press" : "Press"} the flying keys: ${f} flies forward, ${b} back, ${l} left and ${r} right.${sharedKeySay(g.keys)}`;
+      return `${hold ? "Keep holding Space down and press" : "Press"} the flying keys: ${f} flies forward, ${b} back, ${l} left and ${r} right.${sharedKeySay(g.keys)}`;
     }
     case "gameEnd":
       return `${hold ? "Let Space go." : "Press Space again."} Game mode ends, and the letter keys are the tools' again.`;
@@ -143,6 +144,11 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
       return "";
   }
 }
+/** game mode was on in this section and is off now, before the flight was flown (Space let go too soon, or switched off): the first step comes back, red, to say how to begin again (`held` outlives a flight, `flight.ts`; a flown flight has learned the section, so never reaches here) */
+export const letGo = (f: Facts): boolean => !f.game.on && f.game.held;
+/** the sentence put before the first step's own when game mode was let go */
+export const gameAgain = (g: GameInput): string =>
+  g.spaceFly === "hold" ? "You let go of Space, so game mode ended. HOLD the Space bar down again, and keep it down. " : "Game mode is off. Press Space once to switch it on again. ";
 /** the keys of a game mode step's picture, and how they are pressed */
 export function gameKeys(id: string, g: GameInput): { keys: readonly string[]; press?: KeyPress; look?: boolean } {
   const hold = g.spaceFly === "hold",
@@ -195,7 +201,7 @@ export const MOUSE: readonly Lesson[] = [
   // game mode, right after the lessons on moving the view (`in_2707`). Each step is read from the page: game mode on or off, and what this flight has done (`facts.ts` `game`); the section is learned when a
   // flight in which the view was flown ends (`game.flown`), so Space tapped by accident does not pass it. Turning the view counts only while "Look around" is on show and flying only while "Fly with the keys"
   // is (`counts`), so each of the two is read before it is passed, and a flight no step asked for passes nothing: the section is shown to someone who already flies too, once.
-  gameStep("gameOn", "Game mode", "Game mode: fly through the model", ["game.held", "game.flown"], (f) => (idle(f) || f.game.on) && !f.game.held), // (done when Space has been held for a moment, not at the first touch: a tap starts game mode and ends it at once, `in_2766`)
+  gameStep("gameOn", "Game mode", "Game mode: fly through the model", ["game.held", "game.flown"], (f) => (f.game.on ? !f.game.held : idle(f))), // (off, the step stands whatever the last flight left behind: Space let go midway (`letGo`) or the bar dragged back over the section; `held` outlives a flight, `flight.ts`)  (done when Space has been held for a moment, not at the first touch: a tap starts game mode and ends it at once, `in_2766`)
   gameStep("gameLook", "Look around", "Look around", ["game.look", "game.flown"], (f) => f.game.on && !f.game.looked, "look"),
   gameStep("gameFly", "Fly", "Fly with the keys", ["game.fly", "game.flown"], (f) => f.game.on && f.game.looked && !f.game.flew, "fly"),
   gameStep("gameEnd", "End game mode", "End game mode", ["game.flown"], (f) => f.game.on && f.game.looked && f.game.flew),
@@ -480,6 +486,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Type the diameter",
     say: "Click the number in the box and type a size, then press Enter. Make it clearly bigger than the small circle, so there is room for a chamfer on its edge later.",
     done: ["diameter.set"],
+    stay: true, // (read from the model: a circle is picked. The box comes a picture after the pick; without this the step fell back to "Click the bigger circle's line" whenever the box was not on the page yet)
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.straight && f.diameters === 0 && f.pickedCircle,
     target: [{ dom: ['[data-guide-part="dimNumber"]'] }],
     demo: { track: [[0, 80, 100], [0.4, 150, 66], [1, 150, 66]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pill" } },
@@ -761,7 +768,67 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
   }
 });
 
-/** the lessons for a way of working (an empty list: the guide for it is not written yet) */
+// ---- a finger and a pen (`in_2847`) ----
+// Both are the mouse lessons again, made like the trackpad's: the same order, the same `when` and `done` (the app's intents are the same whatever made them), the words and the picture of the hand changed where the hands differ.
+// What the input really does is read from `input/touch.ts` (a finger) and `input/mouse.ts` (a pen is a mouse there: the tip is the left button, the pen's side button is the right one, and it hovers):
+//  - a finger: one finger drags to turn the view, two fingers slide to pan and pinch to zoom, a tap is a click, a press and hold is the ring (the right click); while a figure is drawn a tap sets a point and the next
+//    point has a drag handle, and a tap on empty space with an operation open applies it (a tool in hand is put away with the cross of the bar); the phone's Shift key beside Undo stands for the keyboard's.
+//  - a pen: the tip turns the view like the left button, the side button makes the right click, there is no wheel and no middle button, so two fingers (if the screen takes touch) or Space + the tip pan and two fingers pinch.
+// Game mode needs the keyboard and a held mouse (`dec_game_mode_lesson`): neither set has its section.
+interface HandWords { say?: string; title?: string; world?: WorldAnim; target?: readonly Target[]; demo?: Demo }
+const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
+const UNDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="undo"]'] }];
+const REDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="redo"]'] }];
+/** the mouse lessons for a hand with no mouse: a finger's lessons say it with `touchWords` first (tap for click, the check for Enter), then `words` (by lesson id) says what the hands do differently */
+function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>>): readonly Lesson[] {
+  return MOUSE.filter((l) => !GAME_STEPS.includes(l.id)).map((l): Lesson => {
+    const base = env === "touch" ? { ...l, say: touchWords(l.say), title: touchWords(l.title) } : l;
+    const w = words[l.id] ?? {};
+    return { ...base, ...w, demo: w.demo ?? flat(l.demo) };
+  });
+}
+const TOUCH: readonly Lesson[] = forHand("touch", {
+  orbit: { say: "Touch an empty spot with one finger and drag, without lifting." },
+  pan: { say: "Slide two fingers across the screen together: the view follows them." },
+  zoom: { say: "Pinch: bring two fingers together to go away, spread them apart to come closer." },
+  ring: { say: "Press and hold one finger on an empty spot, without moving it. Every tool is in the ring that opens." },
+  drawCircle: { say: "Tap where the middle goes. A second point appears with a handle: drag the handle to set the size, then tap anywhere to set it. You can also type the diameter." },
+  dropTool: { say: "The Circle tool is still in your hand. Tap the cross on the bar at the bottom to put it away." },
+  view3d: { say: "The view is flat on the sketch. Touch an empty spot with one finger and drag a little, to see the circle in 3D." },
+  extrude: { say: "Drag the arrow's handle away from the circle. The circle becomes a solid as you pull." },
+  apply: { say: "Tap an empty spot, away from the body, to drop the operation and apply the extrusion (the check does the same). The sketch tucks itself away." },
+  circle2: { say: "Press and hold on an empty spot for the ring, tap the pencil, then Circle. Tap on the middle of the first circle (the centre snaps, so both share a centre), drag the second point's handle in for a smaller size, and tap to set it." },
+  joinPick: { say: "The two circles do not share a centre, so nothing was suggested. Tap the Shift key beside Undo (it stays on), then tap one circle and the other." },
+  dropTool2: { say: "Tap the cross on the bar at the bottom to put the Circle tool away." },
+  view3dEdit: { say: "Touch an empty spot with one finger and drag a little, to see the two circles in 3D." },
+  view3dBack: { say: "Touch an empty spot with one finger and drag a little, to look at the sketch in 3D again." },
+  extrudeSmall: { say: "Tap inside the smaller circle (not the ring around it), then drag its arrow's handle up, and tap an empty spot to apply." },
+  diameter: { say: "Drag the arrow's handle out to make the cylinder wider, or in to make it narrower." },
+  rim: { say: "Drag the arrow's handle out for a round (fillet), or in for a chamfer." },
+  faceRing: { say: "With the side of the cylinder picked, press and hold on an empty spot. The ring opens." },
+  faceReopen: { say: "The sketch on the side is still open. Press and hold on an empty spot to open the ring again, then tap the pencil, then Circle." },
+  faceCircle: { say: "Tap where the middle goes, drag the second point's handle for the size, and tap to set it. It is drawn on the side of the cylinder." },
+  through: { say: "Tap inside the new circle, then drag its arrow's handle into the cylinder, past the other side." },
+  undo: { say: "Tap the Undo button to take the last thing back.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
+  redo: { say: "Tap the Redo button to bring it back.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
+  move: { say: "Tap the body to pick it. Drag one arrow's handle to slide along that axis." },
+});
+const PEN: readonly Lesson[] = forHand("pen", {
+  orbit: { say: "Press the pen's tip on an empty spot and drag, without lifting. (Held still for a moment first, the drag draws a box that selects instead.)" },
+  pan: { say: "Slide two fingers across the screen together, or hold the Space key and drag with the pen." },
+  zoom: { say: "Pinch: two fingers together or apart on the screen." },
+  ring: { say: "Press the pen's side button and tap an empty spot: that is the right click. Every tool is in the ring that opens. (No side button? Press and hold a finger on an empty spot.)" },
+  dropTool: { say: "The Circle tool is still in your hand. Press the pen's side button and tap an empty spot to put it away." },
+  apply: { say: "Press the pen's side button and tap an empty spot, away from the body, to drop the operation and apply the extrusion. The sketch tucks itself away." },
+  circle2: { say: "Press the side button and tap an empty spot, pick the pencil, then Circle. Click on the middle of the first circle (the centre snaps, so both share a centre), and click again for a smaller size." },
+  dropTool2: { say: "Press the pen's side button and tap an empty spot to put the Circle tool away." },
+  faceRing: { say: "With the side of the cylinder picked, press the pen's side button and tap an empty spot. The ring opens." },
+  faceReopen: { say: "The sketch on the side is still open. Press the side button and tap an empty spot to open the ring again, then the pencil, then Circle." },
+  undo: { say: "Tap the Undo button (or press Ctrl + Z on a keyboard) to take the last thing back.", target: UNDO_BUTTON, world: { kind: "click" } },
+  redo: { say: "Tap the Redo button (or press Ctrl + Y on a keyboard) to bring it back.", target: REDO_BUTTON, world: { kind: "click" } },
+});
+
+/** the lessons for a way of working */
 /**
  * A mouse lesson as the person's own settings have the mouse (`in_2691` question 26, `dec_first_setup_presets`): the middle button set to rotate (Ctrl or Shift with it pans, `input/mouse.ts`) and the
  * wheel turned round (`input/scroll.ts`) change what the hands do for Pan and Zoom, so the sentence and the little picture say that, not the app's usual way. The steps of game mode are said by how Space
@@ -774,7 +841,7 @@ export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { wo
   if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };
   return l;
 }
-export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : []);
+export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : env === "touch" ? TOUCH : PEN);
 
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
 export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean }
@@ -802,6 +869,15 @@ export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
   }
   return out;
 }
+/**
+ * The way out of a sketch, offered whenever a sketch is open and no step of the course fits what is on the page, however the sketch was entered (the ring, the history's pencil, a face) and whatever was done in it
+ * (`in_2849`, `in_2850`: the person was left in an open sketch with nothing pointing at Exit sketch). It is not part of the order of teaching: `learn.ts` takes it only when `pick` finds nothing.
+ */
+export const LEAVE: Lesson = {
+  id: "leaveSketch", name: "Leave the sketch", title: "Leave the sketch", say: "Click Exit sketch at the bottom when you have done what you came to do in this sketch. The sketch closes and the view goes back to the model.", done: ["sketch.exit"], when: (f) => f.sketching,
+  target: [{ dom: ['[data-guide-part="exitSketch"]'] }], world: { kind: "click" }, demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
+};
+export const LEAVE_SEQ: Sequence = { id: "leaveSketch", name: "Leave the sketch", steps: [LEAVE], done: ["sketch.exit"], after: [] };
 /** said when a sequence is broken off in a way no step fits (another tool is armed, a ring is open): the way back */
 export const BACKOUT: Lesson = { id: "backout", name: "Back out", title: "Put this away first", say: "Press Esc to put the tool or the menu away. The lesson then goes on from where you are.", done: [], when: () => false, world: { kind: "keys", keys: ["Esc"] }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Esc"] } } };
 
