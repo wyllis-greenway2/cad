@@ -11627,3 +11627,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Run page check
 
 (answers "Authorise one page check of the zoom from far away?": authorises one targeted page check of the wheel zoom over empty space from far away, after the `doZoom` mend; nothing wider.)
+
+## in_2868 — 2026-12-15 — directive
+
+> That's all
+
+(answers "Anything else to take, or run the rest of the checks (layers, unused)?": the owner ends the session; `layers`, `manufacturing` and `unused` are not run.)
