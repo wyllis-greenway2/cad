@@ -281,7 +281,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     input.type = "text"; // (a sum, a decimal comma and a unit are read: 40,5 and 20*2 and 2in; anything else is refused in view, `in_2578`)
     plainField(input, "text"); // (a name, a unit or a sum can be typed here, so the letter keyboard, plain: the number pad has no letters, `in_2811`)
     input.value = a.formula ?? boxNumber(a); // (a dimension that follows a formula opens with the formula, `dec_named_parameters`)
-    input.style.cssText = `width:64px;field-sizing:content;min-width:64px;font:${fontOf("body", "strong")};border:none;outline:none;background:transparent;text-align:right` + (COARSE ? ";height:100%;min-height:36px" : "");
+    input.style.cssText = `field-sizing:content;width:${Math.max(input.value.length, 2) + 1}ch;min-width:2ch;padding:0;margin:0;font:${fontOf("body", "strong")};border:none;outline:none;background:transparent;text-align:left` + (COARSE ? ";height:100%;min-height:36px" : "");
     num.replaceWith(input);
     input.focus();
     input.select();

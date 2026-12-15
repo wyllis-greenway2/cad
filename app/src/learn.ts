@@ -3,7 +3,7 @@
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, LEAVE, LEAVE_SEQ, gameAgain, letGo, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
@@ -229,6 +229,7 @@ export function createLearn(p: LearnParts) {
       },
       mark: (k) => {
         progress = setMark(progress, list(), k);
+        if (!flight.on) flight = GROUNDED; // (a flight that ended keeps what it did, `flight.ts`: the bar dragged over game mode starts it clean)
         const rq = list()[Math.round(k)];
         review = rq ? { q: rq, i: 0, at: -1 } : null;
         const nd = rq ? needOf(list().map((x) => x.id), rq.id) : undefined;
@@ -275,6 +276,7 @@ export function createLearn(p: LearnParts) {
   function play(open = false): void {
     closed = false;
     progress = { ...progress, on: true, paused: false };
+    if (!flight.on) flight = GROUNDED; // (an ended flight's record does not carry into a new run of the game mode section)
     const sc = scene(p.state().session),
       own = open && !p.inPractice() && (sc.steps.length > 0 || Object.values(sc.parts).some((q) => q.origin === "drawn"));
     const stage = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id) && q.after.every((a) => progress.learned.includes(a) || progress.skipped.includes(a))),
@@ -616,7 +618,7 @@ export function createLearn(p: LearnParts) {
         }
       }
       previewId = "";
-      const got = pick(progress, lessons, facts, ctx()),
+      const got = pick(progress, lessons, facts, ctx()) ?? (facts.sketching && facts.tool === null && !facts.ring.open && !facts.arrow ? { seq: LEAVE_SEQ, step: LEAVE } : null), // (an open sketch always has its way out offered: nothing else fits, `in_2849`, `in_2850`)
         want = got?.step ?? null;
       if (review && got?.seq.id === review.q.id) review = null; // (the page calls for a step of it: that is taught as always)
       if (review) { // a demonstration of what the model already shows done: each step's picture, a few seconds each, then on as usual
@@ -657,7 +659,9 @@ export function createLearn(p: LearnParts) {
         shownSeq = shown ? lessons.find((q) => q.steps.some((x) => x.id === shown.id)) ?? currentSeq : null;
       const inWorld = progress.view !== "stage" && !!shown?.world,
         onStage = progress.view !== "world" || !shown?.world;
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: (shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : "") + asSet(shown).say, ...(shown.id === "gameOn" && now < nudgeUntil ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      const regame = !!shown && !thanks && shown.id === "gameOn" && letGo(facts), // (game mode was let go midway: the first step is shown again, the Space bar flashing red, `dec_game_mode_lesson`)
+        warnGame = regame || (shown?.id === "gameOn" && now < nudgeUntil);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)
@@ -671,7 +675,7 @@ export function createLearn(p: LearnParts) {
         }
       const lost = !!current?.target?.length && !shapes.length; // (what it points at is not there at the moment: nothing is shown, rather than a click in free space)
       draw.pulse(now - shownAt > 350 ? shapes : [], strength(now));
-      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld(asSet(current).world ?? current.world, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
+      draw.world(current && !thanks && inWorld && current.world && !lost ? drawWorld({ ...(asSet(current).world ?? current.world), ...(warnGame && current.id === "gameOn" ? { warn: true as const } : {}) }, worldFrame(shapes, current.world.on === "drawn"), now - shownAt) : null);
     },
   };
 }

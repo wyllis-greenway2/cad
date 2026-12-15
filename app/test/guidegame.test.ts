@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { settings } from "../src/shared/settings.ts";
 import { ACTIONS, observe, type Facts } from "../src/interaction/guide/facts.ts";
 import { GROUNDED, flightDid, flightSet, type Counted } from "../src/interaction/guide/flight.ts";
-import { GAME_STEPS, gameKeys, gameSay, lessonAsSet, lessonsFor, sequencesFor, type GameInput } from "../src/interaction/guide/lessons.ts";
+import { GAME_STEPS, gameAgain, gameKeys, gameSay, letGo, lessonAsSet, lessonsFor, sequencesFor, type GameInput } from "../src/interaction/guide/lessons.ts";
 import { did, enter, fresh, isLearned, pick, type PickCtx } from "../src/interaction/guide/progress.ts";
 import { needOf } from "../src/interaction/guide/fixtures.ts";
 
@@ -183,6 +183,12 @@ test("[in_2707] the step on show is the one the page calls for: hold Space, look
   assert.equal(at({ on: true, held: true, looked: true, flew: true }), "gameEnd");
   // let go before the end: the section begins again from Space
   assert.equal(at({ on: false, looked: true }), "gameOn");
+  // Space let go midway, the flight's record kept (`held` outlives a flight): the first step comes back, and says it is a letting go
+  for (const g of [{ on: false, held: true }, { on: false, held: true, looked: true }]) { assert.equal(at(g), "gameOn", JSON.stringify(g)); assert.equal(letGo(facts(g)), true, JSON.stringify(g)); }
+  assert.equal(letGo(facts({ on: true, held: true })), false);
+  assert.equal(letGo(facts({})), false);
+  assert.match(gameAgain(USUAL), /HOLD the Space bar down again/);
+  assert.match(gameAgain(TOGGLE), /Press Space once/);
   // the first step is a basic one: it waits while a tool is in hand or the ring is open
   assert.equal(enter(game, { ...facts(), tool: "circle" }, ctx), null);
   assert.equal(enter(game, { ...facts(), ring: { open: true, level: "root" } }, ctx), null);

@@ -11513,3 +11513,29 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can you help me work on this app? We should be working directly on claude/exciting-ptolemy-rdfums. Can you help me make the two remaining tutorials? for mobile and stylo? Please look at how the originals where made, I dont want to reinvent anything we dont need to, I am sure you can reuse a lot of the tutorial code for a mobile and stylo tutorial
 
 (asks for the two guides still unwritten, a touch screen ("mobile") and a pen ("stylo"), made by reusing how the mouse and trackpad guides were made; work goes on the branch `claude/exciting-ptolemy-rdfums` itself.)
+
+## in_2848 — 2026-12-15 — directive
+
+> Okay lets work on the other tutorials and some bugs. The game mode part of the tutorial is not obvious, it needs to be more explicit about holding down the space bar, and recovering if you let up the space bar midway (flash space bar red and say hold). Also it seems like game mode step is entirely outside the progress bar? if you finish, then draw the progress bar back, it doesn't prompt to redo these lessons. 
+> 
+> Also there is a bug in the tutorial, when it asks be to click on the bigger circle, and I click on the bigger circle, it never recognizes and goes to the next step of setting its diameter. 
+> 
+> The exit sketch button pulses blue but that blue gets clipped off on the top and bottom.
+> 
+> When I click on a dimension bubble, it jumps in width and adds a bunch of white space to the left for no reason.
+> 
+> If I extrude a cylinder, then go to edit sketch, then cut to sketch, then adjust the size of a circle, then it renders a sliver wall even though it is supposed to be cut to sketch and it didn't make a new body and even if it had made a new body rendering just one wall is not valid.
+
+(with the screenshot of the cut view and the project file `model.cad_70.json`: a cylinder, its sketch edited with a second circle and a diameter changed from 30 to 40 while the cut view was on.)
+
+## in_2849 — 2026-12-15 — directive
+
+> Apply the fixes once they report back. Also look I found more problems. Some how this sketch got stuck in sketch mode with no pulsing blue button to exit sketch? This should never happen. Let me know if you can tell how it happened from the file information or if you need explicit steps to reproduce.
+
+(with the project file `model.cad_71.json`.)
+
+## in_2850 — 2026-12-15 — directive
+
+> Okay there should only be one sketch state tutorial, or entering in history, or anything, and it shuold always offer to exit the sketch
+
+(the owner's rule for an open sketch: whatever way it was entered, the tutorial always offers Exit sketch.)

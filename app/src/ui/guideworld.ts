@@ -283,8 +283,11 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         gap = 14,
         x0 = cx - (row.length * w + (row.length - 1) * gap) / 2,
         ky = a.press ? Math.min(fr.h - 110, cy + R + 40) : cy, // (the keys of game mode stand under the middle of the view, clear of the crosshair that is there while flying; a chord, pressed with the view at rest, stands on the middle as before)
-        cap = (label: string, x: number, y: number, kw: number, down: boolean): string =>
-          `<g transform="translate(${f1(x)} ${f1(y + (down ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${down ? BLUE : V.paper}" stroke="${BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`;
+        flash = !!a.warn && Math.floor(ms / 400) % 2 === 0, // (Space flashes red while game mode has to be begun again)
+        cap = (label: string, x: number, y: number, kw: number, down: boolean): string => {
+          const red = flash && label === "Space";
+          return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${red ? "#fde8e8" : down ? BLUE : V.paper}" stroke="${red ? "#d92d20" : BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${red ? "#b42318" : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${red ? (a.press ? "Hold Space" : "Press Space") : label}</text></g>`;
+        };
       svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) : "");
       break;
     }
