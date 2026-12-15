@@ -8805,3 +8805,7 @@ Testing session on the phone changes (`in_2818`): the targeted run. **Unit:** `c
 `in_2822` (a second merge of `origin/claude/exciting-ptolemy-phone-fixes`, now with its testing session, Handoffs 2274 and 2275). Typecheck and `check_docs` run; **no test, no page.**
 - Its new human inputs `in_2758`..`in_2760` are renumbered `in_2818`..`in_2820` (they would have met this branch's `in_2758`, `in_2759`), and the ids in the lines its new commits added likewise; this branch's merge request of Handoff 2314 is `in_2821`.
 - Conflicts: `interpreter.mjs` (it **removed** the hollow-names-its-body block of `in_2803`; taken as theirs), `toolchip.ts` (the name-box comment).
+
+## Handoff 2316
+
+`in_2823`: the bar's name. The open sketch's name (new or edited) and the name of a selected sketch or body were two pieces of code (an inline input in the centred group, and the left box); now one box, `nameBox` in `ui/toolchip.ts`, at the left, click to rename, the sketch's state beside it; the inline `sketchWords` input is gone, so the buttons stand centred. Typecheck clean. **Seen in a page (one screenshot check, desktop and 390 px phone):** name at left, buttons centred on desktop. **Not fixed / not seen:** on a 390 px phone a long name is cut to about 56 px ("Sk…"); the earlier `in_2819`/`in_2820` choice (name inline left of the buttons on a finger) is replaced by this; no edited-sketch (reopened) case was seen, nor typing a name.
