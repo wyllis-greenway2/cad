@@ -11489,3 +11489,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can you merge in claude/exciting-ptolemy-work ? It was branched off before you did your work, so basically all its new edits need to be merged in, but its old code that was the same as this old code before it was fixed shouldn't revert your fixes, and we dont want to reintroduce deliberetly discarded old code too.
 
 (asks to merge the branch `claude/exciting-ptolemy-work` into `claude/exciting-ptolemy-rdfums`: its new edits come in; its old code, the same as this branch's code before the fixes, must not revert them; code that was deliberately discarded (retired tests, the old-file support, `mateslow`) must not come back.)
+
+## in_2844 — 2026-12-15 — directive
+
+> Fix the pinned tests
+
+(answers "Run the full testing session on the merged tree now?" (options "Full testing session" / "Fix the pinned tests"): authorises fixing the tests pinned after the merge of `claude/exciting-ptolemy-work`: `assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1. The owner then asked whether `git checkout claude/exciting-ptolemy-rdfums` and `git pull` puts them on the latest code.)
