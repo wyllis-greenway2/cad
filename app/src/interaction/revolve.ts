@@ -96,9 +96,9 @@ export function revolveCommand(scene: Scene, op: Op, angle: number): Command | n
   };
   return figs.length > 1 ? { type: "batch", commands: figs.map(one) } : one(figs[0]!, 0);
 }
-/** The most turns a twist (a figure carried along its own normal while it turns) is made with: the kernel cuts the edges of the twisted surface into a line to draw, and what it needs for that grows faster than the turns (measured on a 6 by 2 bar: 5 turns 14 s, 10 turns 57 s, 15 turns 95 s and more than a gigabyte of the kernel's memory, 20 turns not finished in 10 minutes), `in_2758`. */
+/** The most turns a twist (a figure carried along its own normal while it turns) is made with: the kernel cuts the edges of the twisted surface into a line to draw, and what it needs for that grows faster than the turns (measured on a 6 by 2 bar: 5 turns 14 s, 10 turns 57 s, 15 turns 95 s and more than a gigabyte of the kernel's memory, 20 turns not finished in 10 minutes), `in_2835`. */
 export const MAX_TWIST_TURNS = 10;
-/** Why the twist cannot be made before the kernel is asked (`in_2758`): a turn about the figure's own normal of more turns than the kernel can make. Null for any other turn. */
+/** Why the twist cannot be made before the kernel is asked (`in_2835`): a turn about the figure's own normal of more turns than the kernel can make. Null for any other turn. */
 export function twistTooLong(op: Op): string | null {
   const a = axisOf(op);
   if (!a || !op.normal || Math.abs(Math.abs(dot(normalize(a.d), normalize(op.normal))) - 1) > 1e-6) return null; // (not about the figure's normal: a revolve or a spiral, made in other ways)
@@ -113,14 +113,14 @@ const drawnFaceOf = (scene: Scene, outer: Op["parts"]): Extract<Part, { kind: "f
 
 /**
  * What the kernel can make of a spiral whose turns lie on each other (a figure taller along the axis than the advance of one turn, as in a tight spring, `in_1344`). It is made in pieces of at most 180 degrees that are fused at
- * once, and the fuse costs what the pieces and the depth of the stack of turns cost together (`in_2765`). Measured on a figure 2 by 1.5 mm turned about a line 8 mm off it (each case in a process of its own; seconds, kernel memory):
+ * once, and the fuse costs what the pieces and the depth of the stack of turns cost together (`in_2842`). Measured on a figure 2 by 1.5 mm turned about a line 8 mm off it (each case in a process of its own; seconds, kernel memory):
  * a stack 2 deep took 25 s at 3600 degrees (20 pieces), 52 s at 7200; 3 deep 40 s; 4 deep 48 s; 5 deep 54 s and 790 MB at 3600 degrees, 80 s and 1.1 GB at 5400 degrees (30 pieces), 111 s and 1.4 GB at 7200 degrees (40 pieces); more than 5 deep
  * failed on that figure (5.5, 6 and 8 deep, from 720 degrees on: the fuse came out empty), though a figure 6 by 4 was made 8 deep and failed 12 deep. So at most 5 turns deep (safe on both figures) and at most 100 for the depth times the
  * pieces (a minute or less; 150 is 80 s and a gigabyte).
  */
 export const MAX_SPIRAL_STACK = 5;
 export const MAX_SPIRAL_WORK = 100;
-/** Why a spiral whose turns lie on each other cannot be made before the kernel is asked (`in_2765`): too deep a stack of turns, or too many pieces for that depth. Null for any other turn, and for a spiral whose turns do not overlap. */
+/** Why a spiral whose turns lie on each other cannot be made before the kernel is asked (`in_2842`): too deep a stack of turns, or too many pieces for that depth. Null for any other turn, and for a spiral whose turns do not overlap. */
 export function spiralTooHeavy(scene: Scene, op: Op): string | null {
   const a = axisOf(op);
   if (!a || !op.normal) return null;

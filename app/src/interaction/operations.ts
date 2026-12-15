@@ -908,7 +908,7 @@ export const sizeShown = (op: Op): number | null => (op.dim ? op.dim.base + op.d
 /** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
 export function nothingLeft(op: Op): string | null {
   if (op.kind !== "pushpull" || !op.dim || op.typed === "") return null;
-  if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2760`)
+  if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2837`)
   // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
   const shown = sizeShown(op);
   if (shown === null || shown > 1e-9) return null;

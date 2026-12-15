@@ -1,4 +1,4 @@
-// The cross section's orb works as every orb does (`in_1181`, `dec_unified_orb`): Shift on its arrows holds a drag to axes, the blue orb is dragged on its own as a body's is (`in_2179`, `in_2764`: the plane moves by its arrows or a click on a corner, edge or face), and a click on it lets a corner, an edge or a face put the plane there.
+// The cross section's orb works as every orb does (`in_1181`, `dec_unified_orb`): Shift on its arrows holds a drag to axes, the blue orb is dragged on its own as a body's is (`in_2179`, `in_2841`: the plane moves by its arrows or a click on a corner, edge or face), and a click on it lets a corner, an edge or a face put the plane there.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { worldRef } from "../src/shared/ref.ts";
@@ -58,7 +58,7 @@ test("the blue orb is dragged on its own, as a body's is: the view stays, the pl
   const o = orbAt(st0);
   const loose = drag(st0, o, add(o, [6, 4, 3]));
   assert.equal(JSON.stringify(loose.cam), camBefore, "the view did not turn");
-  assert.deepEqual(sectionNow(loose)!.centre, before, "the plane did not move: only the orb did (`in_2179`, `in_2764`)");
+  assert.deepEqual(sectionNow(loose)!.centre, before, "the plane did not move: only the orb did (`in_2179`, `in_2841`)");
   let held = click(st0, tip(st0, "move:x"), true);
   held = click(held, tip(held, "move:y"), true);
   assert.deepEqual(held.lockAxes, [0, 1]);

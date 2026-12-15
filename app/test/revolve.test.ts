@@ -498,7 +498,7 @@ test("a twist of many turns in a tiny advance is made as asked (the self-crossin
   }
 });
 
-// the kernel cannot cut the edges of a twist of more than ten turns in a bar's length of time or memory (`in_2757`, `in_2758`): it is said in words before it is asked
+// the kernel cannot cut the edges of a twist of more than ten turns in a bar's length of time or memory (`in_2834`, `in_2835`): it is said in words before it is asked
 test("a twist of more than ten turns is refused in words before the kernel is asked, and ten turns are made", () => {
   let s = createSession(kernel);
   const r = drawRectangle(scene(s), XY, [-3, -1, 0], [3, 1, 0], [1, 0, 0], [0, 1, 0]);
@@ -511,7 +511,7 @@ test("a twist of more than ten turns is refused in words before the kernel is as
   assert.equal(twistTooLong({ ...along(op, [0, 0, 0], [1, 0, 0]), value: 7200 }), null, "a turn about a line in the plane is not a twist");
 });
 
-// the kernel cannot fuse the pieces of a spiral whose turns lie on each other when they are stacked too deep or too many (`in_2765`): it is said in words before it is asked
+// the kernel cannot fuse the pieces of a spiral whose turns lie on each other when they are stacked too deep or too many (`in_2842`): it is said in words before it is asked
 test("a spiral whose turns lie 6 deep, or 5 deep over 15 turns, is refused in words before the kernel is asked; 5 deep over two turns is made", () => {
   const { s, face } = figure(); // (1.5 mm along the Z axis: an advance of 0.25 a turn is 6 deep, 0.3 is 5 deep)
   const op = Z(begin(s, face));

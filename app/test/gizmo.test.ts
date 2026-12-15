@@ -1524,7 +1524,7 @@ test("a fillet or chamfer face has its arrow back: it shows by itself, changes t
   const nv = Number(scene(smaller.session).steps.at(-1)!.params.value);
   assert.ok(Math.abs(Number(nv) - 3) > 0.5 && nv > 0, `the size changes by the pull (${nv})`);
   assert.equal(scene(smaller.session).steps.length, 2, "still one step for the round (`in_2139`)");
-  // typing 0 on the round's face takes the round away and the body stays (the owner, `in_2760`: "0 removes the round"; it narrows \`dec_nothing_taken_away_unasked\` point 1, which refused it)
+  // typing 0 on the round's face takes the round away and the body stays (the owner, `in_2837`: "0 removes the round"; it narrows \`dec_nothing_taken_away_unasked\` point 1, which refused it)
   const none = typeNumber(st, "0");
   assert.equal(none.session.message ?? null, null);
   assert.deepEqual(scene(none.session).steps.map((x) => x.type), ["extrude"]);

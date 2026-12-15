@@ -8364,71 +8364,71 @@ Testing session of 2026-12-14 (`docs/testing_brief_2026-12-13.md`). The checkout
 
 Second pass of the testing session (the owner said "yes, go ahead with the re-check page cases"; recorded in `docs/human-input.md`). Six of the re-check page cases of parts 1a to 1c were driven and passed (undo order after earlier changes, save / open / undo, a reopened move changed and undone, Esc on a reopened move, two bodies in the same place then Move of the named one, an old sketch edited without the bodies fading); the list of what was driven and what was not is in the roadmap bullet at the top of "Now". **Not driven:** the through-cut tube, both ways, the repeat's count, the same-face pulls and rounds, the planetary cases. Nothing mended, no code changed. Server stopped.
 
-## Handoff 2267
+## Handoff 2317
 
-Third pass of the testing session (`in_2748`, the owner: "test the tube through-cut and the same-face pulls next"). Driven in a page, passed: a one-wall hole in a tube kept when the tube is made taller; a round and a pull on two plates in the same place each change one body only, and stay on it when the move before them is changed (-89, -30, back) or suppressed. **Not driven:** the both-walls case (could not reach the "both ways" icon from a script), the drag of a step before the move, the other face cases of part 1b and the planetary cases. No code changed; the server is stopped.
+Third pass of the testing session (`in_2825`, the owner: "test the tube through-cut and the same-face pulls next"). Driven in a page, passed: a one-wall hole in a tube kept when the tube is made taller; a round and a pull on two plates in the same place each change one body only, and stay on it when the move before them is changed (-89, -30, back) or suppressed. **Not driven:** the both-walls case (could not reach the "both ways" icon from a script), the drag of a step before the move, the other face cases of part 1b and the planetary cases. No code changed; the server is stopped.
 
-## Handoff 2268
+## Handoff 2318
 
-`in_2749`: the two page findings of the testing session were looked into and **both were the scripts' fault, not the app's** (the roadmap pin is corrected): the first-visit card needs `?learn=on` on a scripted page (`learn.ts`), and Shift+1 to Shift+7 work on a real key press (Playwright's `press('Shift+1')` sends "1", not "!"). No code changed. The 26 unit failures not in the pins (kernel, mates, gears and the out-of-date tests) are still to be triaged; no triage was done in this entry.
+`in_2826`: the two page findings of the testing session were looked into and **both were the scripts' fault, not the app's** (the roadmap pin is corrected): the first-visit card needs `?learn=on` on a scripted page (`learn.ts`), and Shift+1 to Shift+7 work on a real key press (Playwright's `press('Shift+1')` sends "1", not "!"). No code changed. The 26 unit failures not in the pins (kernel, mates, gears and the out-of-date tests) are still to be triaged; no triage was done in this entry.
 
-## Handoff 2269
+## Handoff 2319
 
-`in_2750`: old saved files are no longer kept working (owner). The 26 unpinned unit failures were traced (read-only agents) and 17 test files brought up to date with the deciding input named in each (`facesketch`, `speedrules`, `toolpreview`, `kernel-conformance`, `exportmore`, `iges`, `transfer`, `droppedbubbles`, `alreadyapplied`, `typedconflict`, `relations-ui`, `awaiting`, `mate`, `mateconflict`, `matswap`, `guidemerge`, `bubbleplace`, `centredots`, `anchors` 9): each run alone and passing, `typecheck` clean; **no source file was changed.** Not done and pinned at the top of "Now": `cutmeshes` (a real fault in the rim relation's mesh), `arcsnap` (a tangent dropped as implied), `anchors` 16 and 21, `fixmotion` 12, `pistonmaker` and `revolve` (to be split, memory), `regions` 2, `sectionorb`, `mateslow` and `hidejoins` (old fixtures to regenerate), `zz_stab` (delete with the owner's word). The whole `npm test` was not run again.
+`in_2827`: old saved files are no longer kept working (owner). The 26 unpinned unit failures were traced (read-only agents) and 17 test files brought up to date with the deciding input named in each (`facesketch`, `speedrules`, `toolpreview`, `kernel-conformance`, `exportmore`, `iges`, `transfer`, `droppedbubbles`, `alreadyapplied`, `typedconflict`, `relations-ui`, `awaiting`, `mate`, `mateconflict`, `matswap`, `guidemerge`, `bubbleplace`, `centredots`, `anchors` 9): each run alone and passing, `typecheck` clean; **no source file was changed.** Not done and pinned at the top of "Now": `cutmeshes` (a real fault in the rim relation's mesh), `arcsnap` (a tangent dropped as implied), `anchors` 16 and 21, `fixmotion` 12, `pistonmaker` and `revolve` (to be split, memory), `regions` 2, `sectionorb`, `mateslow` and `hidejoins` (old fixtures to regenerate), `zz_stab` (delete with the owner's word). The whole `npm test` was not run again.
 
-## Handoff 2270
+## Handoff 2320
 
-`in_2751`: the solver's redundancy test no longer drops a tangent at exact tangency (`arcsnap` 2 and 5, diagnosed in `in_2750`'s pin): `analyse` in `solver.mjs` re-reads a tangent that looks redundant a little off that place and keeps it when it adds something there. Related test files run alone, all passing (list in the roadmap bullet); not the whole `npm test`; not seen in a page. **Touches what everything shares:** the solver, so a testing session or a page check of drawing an arc or circle tangent to another and then changing the circle is the next thing to ask for. Also this session: `cutmeshes` test 3's setup mended (a repeated closing corner), and its test 4 pinned as a real kernel order dependence.
+`in_2828`: the solver's redundancy test no longer drops a tangent at exact tangency (`arcsnap` 2 and 5, diagnosed in `in_2827`'s pin): `analyse` in `solver.mjs` re-reads a tangent that looks redundant a little off that place and keeps it when it adds something there. Related test files run alone, all passing (list in the roadmap bullet); not the whole `npm test`; not seen in a page. **Touches what everything shares:** the solver, so a testing session or a page check of drawing an arc or circle tangent to another and then changing the circle is the next thing to ask for. Also this session: `cutmeshes` test 3's setup mended (a repeated closing corner), and its test 4 pinned as a real kernel order dependence.
 
 
-## Handoff 2271
+## Handoff 2321
 
-`in_2752`: the kernel order dependence (`cutmeshes` 4) is mended in `cutChecked` (`interpreter.mjs`): a cut that leaves the body's volume unchanged though the tool overlaps it is redone with fuzzy 1e-4. Cause and what is left (graph.ts snapping determinism) are in the roadmap. Run alone and passing: `cutmeshes`, `kernel`, `extrudecut`, `cutboth`, `throughkernel`, `throughcut`, `cutoverlap`, `bodies`, `booleans`, `booleankeep`, `booleanall`, `partialboolean`, `combinedelete`, `featurerepeat`, `pushthrough`, `perbody`, `independent`, `samefacebodies`, `facestep`, `repeat`, `pattern`, `mirror`, `fasteners`, `movenames`, `hollow`, `separatebodies`, `extrudemode`, `sketchcut`, `sketchthrough`, `prismkept`. Not run: the whole `npm test`, any page check. The change touches the shared cut path, so a testing session is advised.
+`in_2829`: the kernel order dependence (`cutmeshes` 4) is mended in `cutChecked` (`interpreter.mjs`): a cut that leaves the body's volume unchanged though the tool overlaps it is redone with fuzzy 1e-4. Cause and what is left (graph.ts snapping determinism) are in the roadmap. Run alone and passing: `cutmeshes`, `kernel`, `extrudecut`, `cutboth`, `throughkernel`, `throughcut`, `cutoverlap`, `bodies`, `booleans`, `booleankeep`, `booleanall`, `partialboolean`, `combinedelete`, `featurerepeat`, `pushthrough`, `perbody`, `independent`, `samefacebodies`, `facestep`, `repeat`, `pattern`, `mirror`, `fasteners`, `movenames`, `hollow`, `separatebodies`, `extrudemode`, `sketchcut`, `sketchthrough`, `prismkept`. Not run: the whole `npm test`, any page check. The change touches the shared cut path, so a testing session is advised.
 
-## Handoff 2272
+## Handoff 2322
 
-Targeted testing session on the `in_2752` kernel change: 129 cut-related unit files, each alone. 13 files fail, each identically with the change reverted, so none is from it; 8 of them are new pins (see the roadmap). `pistonmaker` and `revolve` stay memory-bound. No page check or whole `npm test` run.
+Targeted testing session on the `in_2829` kernel change: 129 cut-related unit files, each alone. 13 files fail, each identically with the change reverted, so none is from it; 8 of them are new pins (see the roadmap). `pistonmaker` and `revolve` stay memory-bound. No page check or whole `npm test` run.
 
-## Handoff 2273
+## Handoff 2323
 
 The 8 new pins of the kernel-change testing session were diagnosed with read-only agents, nothing edited; see the roadmap bullet. 5 are tests out of date, 3 are code (`modeltool`, `pathholes`, `regionround` 10), `tools` is undiagnosed.
 
-## Handoff 2274
+## Handoff 2324
 
-`in_2753`: five out-of-date tests brought up to date (see the roadmap). Test files only, plus one fixture; no src change. Each run alone and passing, except `regionround` 10, which stays pinned.
+`in_2830`: five out-of-date tests brought up to date (see the roadmap). Test files only, plus one fixture; no src change. Each run alone and passing, except `regionround` 10, which stays pinned.
 
-## Handoff 2275
+## Handoff 2325
 
-`in_2754`: two code mends, `makeNextPart` in `modal.ts` (a note is not a refusal) and `cutReceiver` in `addpart.ts` (a near nut's pocket is drawn on its own plane). See the roadmap for the files run.
+`in_2831`: two code mends, `makeNextPart` in `modal.ts` (a note is not a refusal) and `cutReceiver` in `addpart.ts` (a near nut's pocket is drawn on its own plane). See the roadmap for the files run.
 
-## Handoff 2276
+## Handoff 2326
 
-`in_2755`: `tools` 13, 25 and 48 diagnosed (all tests out of date by named decisions) and the test file brought up to date; no src change. See the roadmap.
+`in_2832`: `tools` 13, 25 and 48 diagnosed (all tests out of date by named decisions) and the test file brought up to date; no src change. See the roadmap.
 
-## Handoff 2277
+## Handoff 2327
 
-`in_2756`: the open items that needed no owner call were fixed (see the roadmap bullet: code for `anchors` 16 and 21, `fixmotion` 12, `regions` 2, the kernel's shared kept prism; tests brought up to date for `gizmo`, `revolve`, `audit`, `apartfuse`, `hidejoins`; `pistonmaker` split into 28 files). A regression run of 157 kernel-touching files, each alone, passes except `regionround` 10. Left for the owner: `regionround` 10, `mateslow` 1, `revolve` 24, `gizmo` 61's meaning of 0, `sectionorb`, `zz_stab`. No whole `npm test`, no browser, no page check run: the changes touch the kernel's shared prism cache, `picking.ts`, `contact.ts` and `tools.ts`, so a testing session is advised.
+`in_2833`: the open items that needed no owner call were fixed (see the roadmap bullet: code for `anchors` 16 and 21, `fixmotion` 12, `regions` 2, the kernel's shared kept prism; tests brought up to date for `gizmo`, `revolve`, `audit`, `apartfuse`, `hidejoins`; `pistonmaker` split into 28 files). A regression run of 157 kernel-touching files, each alone, passes except `regionround` 10. Left for the owner: `regionround` 10, `mateslow` 1, `revolve` 24, `gizmo` 61's meaning of 0, `sectionorb`, `zz_stab`. No whole `npm test`, no browser, no page check run: the changes touch the kernel's shared prism cache, `picking.ts`, `contact.ts` and `tools.ts`, so a testing session is advised.
 
-## Handoff 2278
+## Handoff 2328
 
-`in_2757`: `mateslow` retired (test and fixture deleted, the owner's word); old files and models are not kept. `revolve` 24 is the one item left to design (owner asked for a recommendation: fuse in smaller groups and a guardrail), see the roadmap.
+`in_2834`: `mateslow` retired (test and fixture deleted, the owner's word); old files and models are not kept. `revolve` 24 is the one item left to design (owner asked for a recommendation: fuse in smaller groups and a guardrail), see the roadmap.
 
-## Handoff 2279
+## Handoff 2329
 
-`in_2758`: `revolve` 24 built. The real cost was the edge mesh of a twisted body, not the fuse: such a body's edges are cut at a coarser angle (`evaluate.mjs`), and a twist of more than 10 turns is refused in words (`revolve.ts`, `runop.ts`, `frame.ts`). `revolve.test.ts` 30/30, typecheck clean. The overlapping-spiral branch still has no guard (see the roadmap). No page check or whole `npm test` run.
+`in_2835`: `revolve` 24 built. The real cost was the edge mesh of a twisted body, not the fuse: such a body's edges are cut at a coarser angle (`evaluate.mjs`), and a twist of more than 10 turns is refused in words (`revolve.ts`, `runop.ts`, `frame.ts`). `revolve.test.ts` 30/30, typecheck clean. The overlapping-spiral branch still has no guard (see the roadmap). No page check or whole `npm test` run.
 
-## Handoff 2280
+## Handoff 2330
 
-`in_2759`, `in_2760`: the owner's calls on the open items. A typed 0 on a round's face now removes the round (`operations.ts` `nothingLeft`, `gizmo` 61 and `dec_nothing_taken_away_unasked` updated); `zz_stab` deleted; twist limit and `throughCut` tolerance kept. Still open: `regionround` 10, `sectionorb`, the overlapping-spiral guard. No page check or whole `npm test` run.
+`in_2836`, `in_2837`: the owner's calls on the open items. A typed 0 on a round's face now removes the round (`operations.ts` `nothingLeft`, `gizmo` 61 and `dec_nothing_taken_away_unasked` updated); `zz_stab` deleted; twist limit and `throughCut` tolerance kept. Still open: `regionround` 10, `sectionorb`, the overlapping-spiral guard. No page check or whole `npm test` run.
 
-## Handoff 2281
+## Handoff 2331
 
-`in_2761`: `regionround` 10 looked at: test out of date by `in_1340` (a concave round follows the outline of its faces), brought up to date; no src change. Open: `sectionorb`, the overlapping-spiral guard.
+`in_2838`: `regionround` 10 looked at: test out of date by `in_1340` (a concave round follows the outline of its faces), brought up to date; no src change. Open: `sectionorb`, the overlapping-spiral guard.
 
-## Handoff 2282
+## Handoff 2332
 
-`in_2763`, `in_2764`: `sectionorb` settled. Shift-click on the cut plane's arrows holds the drag to the axes again (`pointer.ts`: the plane's own arrow click no longer takes a Shift click); the blue orb's drag moves only the orb, the test says so. Only open item left: the overlapping-spiral guard. No page check or whole `npm test` run.
+`in_2840`, `in_2841`: `sectionorb` settled. Shift-click on the cut plane's arrows holds the drag to the axes again (`pointer.ts`: the plane's own arrow click no longer takes a Shift click); the blue orb's drag moves only the orb, the test says so. Only open item left: the overlapping-spiral guard. No page check or whole `npm test` run.
 
-## Handoff 2283
+## Handoff 2333
 
-`in_2765`: the overlapping-spiral guard built (`spiralTooHeavy` in `revolve.ts`: at most 5 turns deep and depth times pieces at most 100, refused in words before the kernel is asked, also while dragging) and the raw "not type, null" error of a failed spiral fuse turned into a clear message (`interpreter.mjs`). `revolve.test.ts` 31/31. The limits are measured on two figures (see the roadmap); owner may want a pitch limit or 150. No page check or whole `npm test` run.
+`in_2842`: the overlapping-spiral guard built (`spiralTooHeavy` in `revolve.ts`: at most 5 turns deep and depth times pieces at most 100, refused in words before the kernel is asked, also while dragging) and the raw "not type, null" error of a failed spiral fuse turned into a clear message (`interpreter.mjs`). `revolve.test.ts` 31/31. The limits are measured on two figures (see the roadmap); owner may want a pitch limit or 150. No page check or whole `npm test` run.

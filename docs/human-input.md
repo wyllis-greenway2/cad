@@ -10895,117 +10895,117 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (authorises the page cases of parts 1a to 1c of the testing brief, after the AI proposed them in preference to the whole list of step 7)
 
-## in_2748 — 2026-12-14 — directive
+## in_2825 — 2026-12-14 — directive
 
 > test the tube through-cut and the same-face pulls next
 
 (authorises those page cases of the testing brief)
 
-## in_2749 — 2026-12-14 — directive
+## in_2826 — 2026-12-14 — directive
 
 > yes, go ahead with those two
 
 (the AI had proposed: triage the kernel / mate unit failures by reading, and fix the first-visit card if the cause was small; the first-visit card and the Shift+digit views were investigated, the triage of the kernel and mate failures was not yet started)
 
-## in_2750 — 2026-12-14 — directive
+## in_2827 — 2026-12-14 — directive
 
 > yes, drop old file support,  and trace the rest, what is the face sketch problem?
 
 (answers the AI's question whether files saved before the current format may stop opening: yes, old files are no longer kept working; and asks to trace the remaining unit failures and to explain `facesketch`)
 
-## in_2751 — 2026-12-14 — directive
+## in_2828 — 2026-12-14 — directive
 
 > fix the solver tangent bug first
 
 (authorises the AI to change the solver (`app/src/compiler/solver/solver.mjs`) for the tangent that is flagged redundant at exact tangency, `arcsnap` 2 and 5, which the brief otherwise leaves to the owner)
 
-## in_2752 — 2026-12-14 — directive
+## in_2829 — 2026-12-14 — directive
 
 > fix the kernel order dependence
 
 (authorises the AI to change the kernel (`app/src/compiler/kernel/occt`) for the result of a cut that depends on what the kernel made before it, `cutmeshes` test 4, which the brief otherwise leaves to the owner)
 
 
-## in_2753 — 2026-12-14 — directive
+## in_2830 — 2026-12-14 — directive
 
 > Fix the 5 tests
 
 (answers the question "Fix the 5 out-of-date tests now?": authorises bringing `cutface` 4, `facenames` 7, `regionround` 9, `hollowchamfer` 1 and `gear` 16 up to date, each by the decision named in the roadmap: `in_2704`, `in_2617`, `in_2691`, `in_2590`.)
 
-## in_2754 — 2026-12-14 — directive
+## in_2831 — 2026-12-14 — directive
 
 > Fix code bugs
 
 (answers "Take the modeltool and pathholes code bugs next?": authorises changing `app/src/interaction/control/modal.ts` (`makeNextPart`) for `modeltool` 11 to 13 and `app/src/interaction/addpart.ts` (`cutReceiver`) for `pathholes` 19.)
 
-## in_2755 — 2026-12-14 — directive
+## in_2832 — 2026-12-14 — directive
 
 > Diagnose tools
 
 (answers "Diagnose the three `tools` failures next?": `tools` 13, 25, 48.)
 
-## in_2756 — 2026-12-14 — directive
+## in_2833 — 2026-12-14 — directive
 
 > can you fix all of these problems where you dont think it needs my call, I will take your recommendation, on things you think need my call we can handle after
 
 (answers the list of 12 open items: authorises fixing those the AI judges need no owner decision, tests and code alike, including the areas the brief reserved; the ones that need a decision (`regionround` 10, `sectionorb`, `zz_stab`, and any fix that would change designed behaviour) are left for later.)
 
-## in_2757 — 2026-12-15 — directive
+## in_2834 — 2026-12-15 — directive
 
 > needs my call mateslow, retire the test, also we dont care about maintaining old files and models. revolve, what do you recommend? Maybe we just piece it out so the kernel can handle it? Maybe in conjunction with guardrails against things the kernel can't handle.
 
 (answers the list of items that needed the owner's call: retire `mateslow` test 1, which stands on an old model; old files and models are not kept working; for `revolve` 24 the owner asks for a recommendation and suggests building it in pieces the kernel can take, with guardrails against what it cannot.)
 
-## in_2758 — 2026-12-15 — directive
+## in_2835 — 2026-12-15 — directive
 
 > Build it
 
 (answers "Build the grouped fuse and the guardrail for revolve 24?": authorises changing the spiral's fuse in `app/src/compiler/kernel/occt/interpreter.mjs` to fuse in smaller groups, with a guardrail that refuses, in words, a twist the kernel cannot take, and bringing `revolve` test 24 up to date by it.)
 
-## in_2759 — 2026-12-15 — directive
+## in_2836 — 2026-12-15 — directive
 
 > Owner items first
 
 (answers "Run a full testing session next, or settle the open owner items first?": the owner wants the open items that need their call settled before a full testing session: `regionround` 10, `gizmo` 61, `sectionorb`, `zz_stab`, the `throughCut` tolerance, the overlapping-spiral guard, the twist limit.)
 
-## in_2760 — 2026-12-15 — directive
+## in_2837 — 2026-12-15 — directive
 
 > 0 removes the round
 
 (answers "gizmo 61: typing 0 on a round's face is refused today. What should 0 do?", options "Keep refusing" / "0 removes the round". The same answers set: zz_stab: "Delete it (Recommended)"; twist limit: "Flat 10 (Recommended)"; throughCut tolerance: "Keep 1e-5 (Recommended)".)
 
-## in_2761 — 2026-12-15 — directive
+## in_2838 — 2026-12-15 — directive
 
 > regionround 10 first
 
 (answers "Start a full testing session now, or look at regionround 10 first?": the owner wants `regionround` test 10 (concave fill) looked at before a full testing session.)
 
-## in_2762 — 2026-12-15 — directive
+## in_2839 — 2026-12-15 — directive
 
 > Keep current fill
 
 (answers "Keep the current fill, or have it stop at r = 10?": the owner keeps the concave fill that follows the outline of the walls (`in_1340`, `dec_chamfer_region_reach`); the `regionround` 10 test stays as brought up to date.)
 
-## in_2763 — 2026-12-15 — directive
+## in_2840 — 2026-12-15 — directive
 
 > sectionorb first
 
 (answers "Run the full testing session now, or take sectionorb first?": the owner wants `sectionorb` (orb drag) looked at before a full testing session.)
 
-## in_2764 — 2026-12-15 — directive
+## in_2841 — 2026-12-15 — directive
 
 > Shift holds axes (Recommended)
 > Orb moves only itself (Recommended)
 
 (answers "sectionorb 1: ... What should Shift do?" ("Shift holds axes (Recommended)": a plain click on the cut plane's arrow lays the plane across it, Shift-click holds the drag to the chosen axes, as on every orb, `dec_unified_orb`) and "sectionorb 2: ... What should the drag do?" ("Orb moves only itself (Recommended)": the plane's blue orb drag moves only the orb, as a body's does; `in_2179`).)
 
-## in_2765 — 2026-12-15 — directive
+## in_2842 — 2026-12-15 — directive
 
 > Spiral guard first
 
 (answers "Run the full testing session now?" (options "Full testing session" / "Spiral guard first"): the owner wants the overlapping-spiral guard (a revolve about an in-plane axis with overlapping turns, `in_1344`/`in_2198`) built before a full testing session.)
 
-## in_2766 — 2026-12-15 — directive
+## in_2843 — 2026-12-15 — directive
 
 > can you merge in claude/exciting-ptolemy-work ? It was branched off before you did your work, so basically all its new edits need to be merged in, but its old code that was the same as this old code before it was fixed shouldn't revert your fixes, and we dont want to reintroduce deliberetly discarded old code too.
 

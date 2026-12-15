@@ -1164,7 +1164,7 @@ const OPS = {
           for (let k = 0; k < pieces; k++) layer.push(k === pieces - 1 ? placed(last, k) : placed(long, k));
           if (quickNow) { roughRevolve = true; return makeCompound(layer); } // (while a size is dragged the turns that overlap are left as pieces, drawn as they are: the fuse is most of the time, and it is made when the pointer is let go, `in_2198`)
           let all;
-          try { all = stage("spiral: the pieces fused", () => fuseMany(layer, { fuzzy: 1e-3, simplify: false })); } catch (e) { throw new Error("the overlapping turns of the spiral could not be joined into one body at this size"); } // (the kernel's own words for a fuse that came out empty are "This shape has not type, it is null": not for the person to read, `in_2765`)
+          try { all = stage("spiral: the pieces fused", () => fuseMany(layer, { fuzzy: 1e-3, simplify: false })); } catch (e) { throw new Error("the overlapping turns of the spiral could not be joined into one body at this size"); } // (the kernel's own words for a fuse that came out empty are "This shape has not type, it is null": not for the person to read, `in_2842`)
           if (!isValidSolid(all) || !(measureVolume(all) > 1e-9)) throw new Error("the overlapping turns of the spiral could not be joined into one body at this size");
           return all;
         };
@@ -2248,7 +2248,7 @@ function meshedCut(shape, tool) {
 /** A cut of an extruded figure: made as it is, and if a face of the result cannot be meshed, made again with the surfaces that lie on one another taken as one to within a ten thousandth of a mm. */
 function cutChecked(target, tool, fuzzy) {
   const first = cutFrom(target, tool.clone(), fuzzy);
-  // A cut that took nothing from a body the tool is inside of is as wrong as one that cannot be meshed: a tool whose faces lie a few millionths of a mm off the body's (the corners of a figure on a rim, rounded this time and exact the time before, so what is made depends on what was made before) can make the boolean answer with the body untouched, valid and meshing, and nothing says so (`in_2752`, `cutmeshes`). It is made again with the surfaces that lie on one another taken as one, and that answer is kept when it took something.
+  // A cut that took nothing from a body the tool is inside of is as wrong as one that cannot be meshed: a tool whose faces lie a few millionths of a mm off the body's (the corners of a figure on a rim, rounded this time and exact the time before, so what is made depends on what was made before) can make the boolean answer with the body untouched, valid and meshing, and nothing says so (`in_2829`, `cutmeshes`). It is made again with the surfaces that lie on one another taken as one, and that answer is kept when it took something.
   if (fuzzy) return first;
   if (allFacesMesh(first) && !tookNothing(target, tool, first)) return first;
   const again = cutFrom(target, tool.clone(), 1e-4);

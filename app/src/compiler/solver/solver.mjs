@@ -405,7 +405,7 @@ function analyse(cons, x, index, nvars) {
     }
     if (!added) redundant.push(c.id);
   }
-  // A tangent written as a distance that equals a sum of radii has a gradient that is dependent on the "on the circle" row exactly where it is satisfied (the unit vectors in its derivative are equal when the centres and the point are in line), so at exact tangency, which a snap makes, it reads as redundant though it is not: the other constraints do not make it true. For the tangents only, the rows are looked at again a little off that place, where they are generic: a tangent is redundant only if it still adds nothing there (`in_2751`, `arcsnap`).
+  // A tangent written as a distance that equals a sum of radii has a gradient that is dependent on the "on the circle" row exactly where it is satisfied (the unit vectors in its derivative are equal when the centres and the point are in line), so at exact tangency, which a snap makes, it reads as redundant though it is not: the other constraints do not make it true. For the tangents only, the rows are looked at again a little off that place, where they are generic: a tangent is redundant only if it still adds nothing there (`in_2828`, `arcsnap`).
   const tangents = redundant.filter((id) => cons.find((c) => c.id === id)?.type?.startsWith("tangent"));
   if (tangents.length) {
     const xp = Array.from(x, (v, i) => v + 1e-3 * Math.sin(1.7 * i + 1));
