@@ -39,7 +39,7 @@ import { linksOf } from "../operation/coupling.ts";
 import { animatedBodies } from "../operation/gearcouple.ts";
 import { pivotOfBody } from "../operation/pivot.ts";
 import { jointOf as jointOfMate } from "./mate.ts";
-import { axisAcross } from "./revolve.ts";
+import { turnRefused } from "./revolve.ts";
 import { cutGhosts } from "./cutghost.ts";
 import { wallBase, wallGhost, bodyOfFaces, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
 import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
@@ -487,7 +487,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   if (!op0) return null;
   const base = op0.made || (op0.kind === "loft" && takesOld(op0)) ? undone(s.session) : s.session; // a step already made for this operation is replaced by what is being dragged
   const op = (op0.kind === "pushpull" || op0.kind === "extrude" || op0.kind === "revolve") && sceneOf(base).hard?.length ? (() => { const l = limitedOp(sceneOf(base), op0); return l && "op" in l ? l.op : op0; })() : op0; // (a hard body's face is drawn pulled only as far as it can go, `in_475`)
-  if (op.kind === "revolve" && axisAcross(sceneOf(base), op)) { previewProblem = null; return null; } // (an axis across the figure is not drawn: what is there stays and the reason is said, `in_521`)
+  if (op.kind === "revolve" && turnRefused(sceneOf(base), op)) { previewProblem = null; return null; } // (an axis across the figure is not drawn: what is there stays and the reason is said, `in_521`)
   const cmd: Command | null = opCommand(sceneOf(base), op, { preview: true });
   if (!cmd) return null;
   const key = JSON.stringify([cmd, op0.made]);
@@ -811,7 +811,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? axisAcross(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
+    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
   };
 }
 

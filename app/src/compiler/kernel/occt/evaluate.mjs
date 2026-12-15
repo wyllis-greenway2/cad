@@ -104,6 +104,7 @@ function meshBounds(m, g) {
 function freeTriangles(shape) {
   try { getOC().BRepTools.Clean(shape.wrapped, true); } catch { /* nothing to free */ }
 }
+const DENSE_SURFACE_TRIANGLES = 5000; // (a body with freeform faces meshed into more triangles than this has its edges cut at a coarser angle, `in_2758`)
 function describeSolid(shape, tess0, lite, vol0) {
     // the finer the part, the finer the mesh: the deflection allowed is a small part of the part's own size (a 2 mm post must not be a 20-sided prism: `in_165`), never coarser than `tess.tolerance`
     const freeform = facesOf(shape).filter((f) => !ANALYTIC.has(f.geomType)).length;
@@ -262,7 +263,9 @@ function describeSolid(shape, tess0, lite, vol0) {
     }
     // edges as polylines, and their end points as vertices (for selecting lines and corners)
     // the edges are lines, a few points each, so they are cut much finer than the faces (the blue of a pick follows them, and a curved edge cut like its face showed long straight stretches, `in_2192`)
-    const edgeTess = tess0.draft ? tess : { tolerance: Math.min(tess.tolerance, Math.max(0.001, diag * 0.0005)), angular: Math.min(tess.angular, heavy ? 0.12 : 0.05) };
+    // (a twisted bar is one freeform surface the kernel cuts into thousands of triangles; its edges cut at 0.05 radian took 16 s and a gigabyte for one turn, and minutes for ten, where 0.2 takes a tenth of a second for one: the denser the surface, the coarser the angle, the tolerance still keeps the line within a hundredth of a mm of the edge, `in_2758`)
+    const dense = free && m.triangles.length / 3 > DENSE_SURFACE_TRIANGLES;
+    const edgeTess = tess0.draft ? tess : { tolerance: Math.min(tess.tolerance, Math.max(0.001, diag * 0.0005)), angular: Math.min(tess.angular, heavy ? 0.12 : dense ? 0.2 : 0.05) };
     const em = shape.meshEdges({ tolerance: edgeTess.tolerance, angularTolerance: edgeTess.angular });
     const byHash = new Map(edgesOf(shape).map((e) => [e.hashCode, e]));
     const r4 = (v) => Math.round(v * 1e4) / 1e4;

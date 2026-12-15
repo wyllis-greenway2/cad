@@ -8412,3 +8412,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2278
 
 `in_2757`: `mateslow` retired (test and fixture deleted, the owner's word); old files and models are not kept. `revolve` 24 is the one item left to design (owner asked for a recommendation: fuse in smaller groups and a guardrail), see the roadmap.
+
+## Handoff 2279
+
+`in_2758`: `revolve` 24 built. The real cost was the edge mesh of a twisted body, not the fuse: such a body's edges are cut at a coarser angle (`evaluate.mjs`), and a twist of more than 10 turns is refused in words (`revolve.ts`, `runop.ts`, `frame.ts`). `revolve.test.ts` 30/30, typecheck clean. The overlapping-spiral branch still has no guard (see the roadmap). No page check or whole `npm test` run.

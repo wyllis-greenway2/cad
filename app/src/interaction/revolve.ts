@@ -96,6 +96,19 @@ export function revolveCommand(scene: Scene, op: Op, angle: number): Command | n
   };
   return figs.length > 1 ? { type: "batch", commands: figs.map(one) } : one(figs[0]!, 0);
 }
+/** The most turns a twist (a figure carried along its own normal while it turns) is made with: the kernel cuts the edges of the twisted surface into a line to draw, and what it needs for that grows faster than the turns (measured on a 6 by 2 bar: 5 turns 14 s, 10 turns 57 s, 15 turns 95 s and more than a gigabyte of the kernel's memory, 20 turns not finished in 10 minutes), `in_2758`. */
+export const MAX_TWIST_TURNS = 10;
+/** Why the twist cannot be made before the kernel is asked (`in_2758`): a turn about the figure's own normal of more turns than the kernel can make. Null for any other turn. */
+export function twistTooLong(op: Op): string | null {
+  const a = axisOf(op);
+  if (!a || !op.normal || Math.abs(Math.abs(dot(normalize(a.d), normalize(op.normal))) - 1) > 1e-6) return null; // (not about the figure's normal: a revolve or a spiral, made in other ways)
+  const angle = typedNumber(op.typed) ?? op.value ?? 0;
+  const turns = Math.abs(angle) / 360;
+  if (turns <= MAX_TWIST_TURNS + 1e-9) return null;
+  return `a twist of ${Math.round(turns * 100) / 100} turns is more than the kernel can make: at most ${MAX_TWIST_TURNS} turns (${MAX_TWIST_TURNS * 360}\u00b0), or fewer turns`;
+}
+/** Why the turn cannot be made, before the kernel is asked: its axis across the figure, or a twist of too many turns. Null when neither. */
+export const turnRefused = (scene: Scene, op: Op): string | null => axisAcross(scene, op) ?? twistTooLong(op);
 /**
  * Why the turn cannot be made when its axis cuts across a figure (`in_520`): the axis lies in the figure's plane and the figure has parts on both sides of it, so it would turn into itself. Null when the axis is on the
  * figure's edge, outside it, across the plane (a twist) or not in the plane at all (the kernel judges those).

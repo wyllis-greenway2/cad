@@ -10,7 +10,7 @@ import { loopFaceRef, diskFaceRef } from "../src/operation/loops.ts";
 import { startOp } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
-import { axisAcross } from "../src/interaction/revolve.ts";
+import { axisAcross, twistTooLong } from "../src/interaction/revolve.ts";
 import type { Vec3 } from "../src/math/vec.ts";
 import { cross, normalize, dot } from "../src/math/vec.ts";
 
@@ -496,6 +496,19 @@ test("a twist of many turns in a tiny advance is made as asked (the self-crossin
     assert.deepEqual(made.session.outcome.errors, {});
     assert.ok(Math.abs(volume(made.session) - 12 * advance) < 0.05 * Math.max(1, advance), `${angle} in ${advance}: the bar's volume, ${volume(made.session)}`);
   }
+});
+
+// the kernel cannot cut the edges of a twist of more than ten turns in a bar's length of time or memory (`in_2757`, `in_2758`): it is said in words before it is asked
+test("a twist of more than ten turns is refused in words before the kernel is asked, and ten turns are made", () => {
+  let s = createSession(kernel);
+  const r = drawRectangle(scene(s), XY, [-3, -1, 0], [3, 1, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  const op = begin(s, loopFaceRef(r.lines));
+  const refused = runOp(s, { ...twistMid(op), value: -3960, advValue: 2 * (360 / 3960) })!;
+  assert.match(refused.session.message ?? "", /a twist of 11 turns is more than the kernel can make: at most 10 turns \(3600\u00b0\)/);
+  assert.equal(Object.values(scene(refused.session).parts).filter((p) => p.kind === "body").length, 0, "nothing was built");
+  assert.equal(twistTooLong({ ...twistMid(op), value: -3600 }), null, "ten turns are allowed");
+  assert.equal(twistTooLong({ ...along(op, [0, 0, 0], [1, 0, 0]), value: 7200 }), null, "a turn about a line in the plane is not a twist");
 });
 
 // ---- positioning the orb (`in_652`) ----
