@@ -8938,3 +8938,7 @@ Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/cham
 ## Handoff 2348
 
 Targeted sketch/body tests (`in_2862`, `dec_sketch_body_link`). Found: the figures of a record (gear, cam, bore, repeat, text: parts `d/…` but not `d/e_…`) now keep their extrude linked, so the body follows the record's numbers (`gear`, `gearroot`, `bore`, `cams`, `cycloidal`, `iso606`, `sprocket` pass again); a stretch re-takes the figures of an unlinked step (`stretch.ts`, `linkstate.ts`; `tools` passes). Brought up to date on purpose (`in_1384`): `audit` 1 makes its step linked, `gizmo` round-wall tests (`in_2036`) make their fixture steps unlinked. `arcwalls`, `audit`, `gizmo`, `tools` and the gear files pass. Not seen in a page. Still unbuilt: lasting names for round-wall pulls, relative pivots for rotate/scale, "change both or only this one" for a circle shared by two linked bodies.
+
+## Handoff 2349
+
+`in_2867`: one page check of the wheel zoom after the `dolly` mend, fixed tree against its parent: same eye path and the same pictures, no console errors, the camera's distance follows the model's depth as meant. The lost state of the unit test cannot be set from a page, so the clipping claim stays shown by the unit test only. See the roadmap. The dev servers I started were stopped.
