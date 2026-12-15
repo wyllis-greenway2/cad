@@ -11609,3 +11609,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Fix those four
 
 (answers "Fix the three stale tests and the style code now?": authorises bringing `transfer` 2, `world` 14 and `menutips` 3 up to date, and mending the colours and sizes typed outside `shared/style.ts` (`style` 1 to 3) by naming them there with no change of look.)
+
+## in_2865 — 2026-12-15 — directive
+
+> I am not worried about the word based ones, what is the dolly 1?
+
+(the owner is not worried about the word-based failures, `menutips` 1, 6 and 9; asks what `dolly` 1 is.)
