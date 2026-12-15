@@ -11709,3 +11709,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > I the app has zillions of meesages for everything, tool explanations in menus, tool tips, messages, tutorial messages, basically all over the place there is text explaining things. The problem is that this text is almost always entirely unnecessary because things are obvious from context, or more often it is just too verbose. So I want to audit it all and make it more succinct or get rid of it. Also perhaps we should build rule sets to keep things good moving forward like limits per specific sections etc.
 
 (asks for an audit of all the app's explaining text, to cut it or make it succinct, and for rules, such as limits per section, to keep it so.)
+
+## in_2881 — 2026-12-15 — directive
+
+> Start with tutorial
+
+(answers "Do the proposed limits and starting with the tutorial text suit you?" (options "Start with tutorial" / "Change the limits"): the audit begins with the tutorial's sentences; the limits are accepted as the working proposal.)

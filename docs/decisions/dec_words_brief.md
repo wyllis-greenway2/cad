@@ -3,7 +3,7 @@ id: dec_words_brief
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2880
+human_input: in_2880, in_2881
 date: 2026-12-15
 depends_on:
   - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one
@@ -28,6 +28,8 @@ About 800 sentences of 50 or more characters in all. The longest are in `panels.
 2. **Limits per kind** (words, checked as a rule, not by taste): tooltip 8; tool or menu row's line 12; status or notice 15 (a refusal may add its way through); tutorial sentence 20, one sentence; settings hint 25. A longer one needs a reason written next to it.
 3. **Order of the work:** one kind at a time, the owner shown a short before and after for each (a table, not a diff), nothing rewritten unseen; the standard terms of `dec_standard_terms` kept.
 4. **The rule kept by a check:** a read of the files (no run of the app), in the way of `tools/check_spec.py`, that lists strings over their kind's limit. Not built: it is code outside the record and waits for the owner's word.
+
+**Started (`in_2881`):** the tutorial first. The mouse set's 53 steps are drafted as a before-and-after table in `docs/reviews/tutorial_text_2026-12-15.md`, waiting for the owner to read it; no code is changed until then.
 
 ## Rationale
 

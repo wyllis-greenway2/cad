@@ -8986,3 +8986,7 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2360
 
 `in_2880`: asked for an audit of all explaining text and rules to keep it short. Only measured and proposed so far: `dec_words_brief` (provisional, the AI's limits are proposals). No text was changed, no check written. Next: the owner's word on the limits and the order, then one kind at a time.
+
+## Handoff 2361
+
+`in_2881`: tutorial first. Drafted the before-and-after of the mouse set's 53 steps in `docs/reviews/tutorial_text_2026-12-15.md` (about 45% fewer words; every sentence at most 20). No code changed: waiting for the owner to read the table. The dump of the real strings was a read-only `node --experimental-strip-types` script (not a test).
