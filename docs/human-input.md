@@ -11585,3 +11585,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2859 — 2026-12-15 — question
 
 > okay so fully married for shape would mean that changing the cylinder diameter would change the sketch, but moving either the sketch or the body wouldn't move the other party?
+
+## in_2860 — 2026-12-15 — question
+
+> also if it truly where recipe driven, then moving the sketch should change its birth place, then the body should extrude, then have its diameter change, then rotate etc, so basically the body orientation in space would only move relative, but not be just immedietly at the rextrusion place after sketch move like it is now? and also wouldn't this break lots of other things? for example what if the body has constraints to other bodies or other world stuff, and then modifying the sketch wants to change all of that?
