@@ -8420,3 +8420,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2280
 
 `in_2759`, `in_2760`: the owner's calls on the open items. A typed 0 on a round's face now removes the round (`operations.ts` `nothingLeft`, `gizmo` 61 and `dec_nothing_taken_away_unasked` updated); `zz_stab` deleted; twist limit and `throughCut` tolerance kept. Still open: `regionround` 10, `sectionorb`, the overlapping-spiral guard. No page check or whole `npm test` run.
+
+## Handoff 2281
+
+`in_2761`: `regionround` 10 looked at: test out of date by `in_1340` (a concave round follows the outline of its faces), brought up to date; no src change. Open: `sectionorb`, the overlapping-spiral guard.

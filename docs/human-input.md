@@ -10973,3 +10973,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > 0 removes the round
 
 (answers "gizmo 61: typing 0 on a round's face is refused today. What should 0 do?", options "Keep refusing" / "0 removes the round". The same answers set: zz_stab: "Delete it (Recommended)"; twist limit: "Flat 10 (Recommended)"; throughCut tolerance: "Keep 1e-5 (Recommended)".)
+
+## in_2761 — 2026-12-15 — directive
+
+> regionround 10 first
+
+(answers "Start a full testing session now, or look at regionround 10 first?": the owner wants `regionround` test 10 (concave fill) looked at before a full testing session.)
