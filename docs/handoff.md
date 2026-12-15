@@ -8926,3 +8926,7 @@ Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/cham
 ## Handoff 2345
 
 `in_2863`: the six new failures of the full unit run triaged, read only (see the roadmap): `transfer`, `world`, `menutips` 3 are tests out of date by the merged branch's decisions; `style` 1 to 3 are code (colours and sizes typed outside `shared/style.ts`); `menutips` 1, 6, 9 and `dolly` 1 need the owner's word. Nothing edited.
+
+## Handoff 2346
+
+`in_2864`: the four fixes of the triage: the colours and sizes typed outside `shared/style.ts` are named in it (`style` 1 to 3, no look changed), and `transfer`, `world`, `menutips` 3 brought up to date by the merged branch's decisions. `menutips` 1, 6, 9 and `dolly` 1 stay open for the owner. No whole `npm test` run again.

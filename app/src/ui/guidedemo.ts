@@ -317,8 +317,8 @@ function lookScene(t: number, press: KeyPress | undefined, warn: boolean): strin
 }
 /** the long Space bar, down or up, and red while it is let go too soon */
 function spaceBar(down: boolean, warn: boolean, y = 90, h = 30): string {
-  const col = warn ? "#d92d20" : down ? BLUE : V.lineSoft;
-  return `<g transform="translate(${f1(W / 2 - 75)} ${y + (down || warn ? 4 : 0)})"><rect width="150" height="${h}" rx="8" fill="${warn ? "#fde8e8" : down ? BLUE : V.paper}" stroke="${col}" stroke-width="2"/><text x="75" y="${h / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="${warn ? "#b42318" : down ? V.inkOnTeal : INK}">${warn ? "Hold Down" : "Space"}</text></g>`;
+  const col = warn ? V.guideRed : down ? BLUE : V.lineSoft;
+  return `<g transform="translate(${f1(W / 2 - 75)} ${y + (down || warn ? 4 : 0)})"><rect width="150" height="${h}" rx="8" fill="${warn ? V.dangerFill : down ? BLUE : V.paper}" stroke="${col}" stroke-width="2"/><text x="75" y="${h / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="${warn ? V.dangerInk : down ? V.inkOnTeal : INK}">${warn ? "Hold Down" : "Space"}</text></g>`;
 }
 function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPress, warn = false): string {
   const bar = keyBar(press),
@@ -332,7 +332,7 @@ function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPr
     flash = warn && Math.floor(ms / 400) % 2 === 0, // (the Space bar flashes red: let go too soon, or game mode has to begin again)
     cap = (label: string, x: number, y: number, w: number, h: number, down: boolean): string => {
       const red = flash && label === "Space";
-      return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${red ? "#fde8e8" : down ? BLUE : V.paper}" stroke="${red ? "#d92d20" : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${red ? "#b42318" : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`;
+      return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${red ? V.dangerFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`;
     },
     anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
     did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)

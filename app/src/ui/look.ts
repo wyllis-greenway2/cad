@@ -1,7 +1,7 @@
 // One look for the small controls that sit over the view (`in_300`): a dark pill, and choices in it that are teal when on and pale when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
-import { C, SHADOW, V, styleProperties, LAYER, RADIUS, SPACE, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
+import { C, SHADOW, V, MASK_ON, styleProperties, LAYER, RADIUS, SPACE, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
 import type { Palette } from "../shared/style.ts";
 /**
  * The page is given the colours of a table (`shared/style.ts`, the one place for them, `dec_feature_dark_theme`, `in_2704`): each becomes a custom property on the page (`--c-paper`, ...), which is what every `C.name` in a style
@@ -157,7 +157,7 @@ export function scrollCue(row: HTMLElement, fade = 18): () => void {
   const look = (): void => {
     const room = row.scrollWidth - row.clientWidth;
     const before = room > 1 && row.scrollLeft > 1, after = room > 1 && row.scrollLeft < room - 1;
-    const mask = !before && !after ? "none" : `linear-gradient(to right,${before ? "transparent" : "#000"} 0,#000 ${fade}px,#000 calc(100% - ${fade}px),${after ? "transparent" : "#000"} 100%)`;
+    const mask = !before && !after ? "none" : `linear-gradient(to right,${before ? "transparent" : MASK_ON} 0,${MASK_ON} ${fade}px,${MASK_ON} calc(100% - ${fade}px),${after ? "transparent" : MASK_ON} 100%)`;
     row.style.maskImage = mask;
     row.style.setProperty("-webkit-mask-image", mask);
   };

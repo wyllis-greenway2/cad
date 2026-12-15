@@ -6,7 +6,7 @@
 // WHAT HAS IT: the kinds `number`, `whole`, `signed` and `text` of `plainField` (`ui/plainfield.ts`), which stands in every place that makes a box. WHAT HAS NOT: `name` (a name, a file name, the Text tool's words, a rename
 // box, the title block of a drawing sheet): words on a number pad are no use, so they keep the phone's own plain keyboard. A box of the `text` kind (a dimension's box, the parameters) also has the letters of the units
 // the typed-number reader knows (`dec_typed_numbers_are_read`, `shared/units.ts`: mm cm m in "), the signs of a sum, and an `abc` key that gives that one box the phone's keyboard for anything else (a parameter's name).
-import { C, LAYER, RADIUS, SHADOW, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SHADOW, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
 import { iconSvg } from "./icons.ts";
 import { device } from "../shared/words.ts";
 import type { FieldKind } from "./plainfield.ts";
@@ -156,7 +156,7 @@ export function createKeypad(host: HTMLElement): Keypad {
     "789456123".split("").forEach((d, i) => grid.appendChild(key(d, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: d, press: () => put(d) })));
     grid.appendChild(key("0", { area: point ? at(4, 1, 3) : at(4, 1, 4), title: "0", press: () => put("0") }));
     if (point) grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
-    grid.appendChild(key({ html: `<span style="font-size:20px">⌫</span>` }, { area: at(1, 4), title: "Backspace", hold: true, press: back }));
+    grid.appendChild(key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { area: at(1, 4), title: "Backspace", hold: true, press: back }));
     if (sign !== "none") grid.appendChild(key(sign === "flip" ? "±" : "−", { area: at(2, 4), tone: "quiet", title: sign === "flip" ? "Change the sign" : "Minus", press: sign === "flip" ? flip : () => put("-") }));
     grid.appendChild(key(opts.next ? { html: `<span style="font:${fontOf("body", "strong")}">Next</span>` } : { html: iconSvg("check") }, { area: sign !== "none" ? at(3, 4, 5, 5) : at(2, 4, 5, 5), tone: "go", title: opts.next ? "Next box" : "Done", press: enter }));
     pad.replaceChildren(...rows, grid);
