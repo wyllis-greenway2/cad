@@ -11004,3 +11004,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Spiral guard first
 
 (answers "Run the full testing session now?" (options "Full testing session" / "Spiral guard first"): the owner wants the overlapping-spiral guard (a revolve about an in-plane axis with overlapping turns, `in_1344`/`in_2198`) built before a full testing session.)
+
+## in_2766 — 2026-12-15 — directive
+
+> can you merge in claude/exciting-ptolemy-work ? It was branched off before you did your work, so basically all its new edits need to be merged in, but its old code that was the same as this old code before it was fixed shouldn't revert your fixes, and we dont want to reintroduce deliberetly discarded old code too.
+
+(asks to merge the branch `claude/exciting-ptolemy-work` into `claude/exciting-ptolemy-rdfums`: its new edits come in; its old code, the same as this branch's code before the fixes, must not revert them; code that was deliberately discarded (retired tests, the old-file support, `mateslow`) must not come back.)
