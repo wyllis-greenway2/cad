@@ -10955,3 +10955,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > needs my call mateslow, retire the test, also we dont care about maintaining old files and models. revolve, what do you recommend? Maybe we just piece it out so the kernel can handle it? Maybe in conjunction with guardrails against things the kernel can't handle.
 
 (answers the list of items that needed the owner's call: retire `mateslow` test 1, which stands on an old model; old files and models are not kept working; for `revolve` 24 the owner asks for a recommendation and suggests building it in pieces the kernel can take, with guardrails against what it cannot.)
+
+## in_2758 — 2026-12-15 — directive
+
+> Build it
+
+(answers "Build the grouped fuse and the guardrail for revolve 24?": authorises changing the spiral's fuse in `app/src/compiler/kernel/occt/interpreter.mjs` to fuse in smaller groups, with a guardrail that refuses, in words, a twist the kernel cannot take, and bringing `revolve` test 24 up to date by it.)
