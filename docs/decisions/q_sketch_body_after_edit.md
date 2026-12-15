@@ -3,7 +3,7 @@ id: q_sketch_body_after_edit
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_2856, in_2035, in_2036
+human_input: in_2856, in_2857, in_2035, in_2036
 date: 2026-12-15
 depends_on:
   - dec_face_edit_by_step: the sketch is changed only by changing the sketch and a pull of a wall is a step after it (`in_2035`, `in_2036`); any change to that is a change here
@@ -15,6 +15,8 @@ alternative_to:
 The human sees (`in_2856`) the sketch and body half-divorced: a pull of the body's diameter or a move of the body does not touch the sketch (as approved, `in_2036`), yet a sketch edit rebuilds the body with the pull stacked on top, moving the sketch throws the stacked pulls away, and a locked body diameter is broken by a sketch edit. Also a bug: the lock icon on a body pull's number bubble cannot be clicked (it closes the bubble).
 
 AI's proposal, **not approved**: keep the stable sketch and the stacked modifications (what Fusion and Onshape do), but (1) a sketch edit keeps the stacked steps (they are named by stable faces; a moved sketch is a move of the whole body, not a rebuild that forgets them), (2) a lock on a body number is a constraint on the final result: a sketch edit that would break it is refused as a locked sketch length is (`in_208`), or the lock is shown broken, (3) a pull that is exactly the step's own number (the wall of an unmodified extruded circle, the end of an extrusion) may write through to the sketch's dimension, as SolidWorks' Instant3D does, so there is one place for that number. Which of these, if any, is for the human to decide.
+
+The human then asked (`in_2857`) whether the half-married state is wanted or only expected, and leaned to fully married or fully divorced. The two poles, AI's reading, not approved: **married** (every number lives in one place, the recipe; a pull of a feature's own number writes to it, other edits are visible steps in the list, locks live on the owner) or **divorced** (an extrude copies the sketch into the body and keeps it only as a reusable drawing; no recipe, no rebuild, no lock conflict, no history editing). The AI leans married, since the project is history-based CAD (`dec_scope_real_cad`).
 
 ## Rationale
 
