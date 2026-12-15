@@ -10949,3 +10949,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > can you fix all of these problems where you dont think it needs my call, I will take your recommendation, on things you think need my call we can handle after
 
 (answers the list of 12 open items: authorises fixing those the AI judges need no owner decision, tests and code alike, including the areas the brief reserved; the ones that need a decision (`regionround` 10, `sectionorb`, `zz_stab`, and any fix that would change designed behaviour) are left for later.)
+
+## in_2757 — 2026-12-15 — directive
+
+> needs my call mateslow, retire the test, also we dont care about maintaining old files and models. revolve, what do you recommend? Maybe we just piece it out so the kernel can handle it? Maybe in conjunction with guardrails against things the kernel can't handle.
+
+(answers the list of items that needed the owner's call: retire `mateslow` test 1, which stands on an old model; old files and models are not kept working; for `revolve` 24 the owner asks for a recommendation and suggests building it in pieces the kernel can take, with guardrails against what it cannot.)
