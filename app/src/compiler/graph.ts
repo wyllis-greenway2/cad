@@ -5,7 +5,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
-import { lookup, figuresOf, figureDepths, isSuppressed } from "../operation/scene.ts";
+import { lookup, figuresOf, figureDepths, isSuppressed, frozenOf } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
 import { sketchSide } from "../operation/exactside.ts";
@@ -176,7 +176,8 @@ function placedSketch(sk: KernelOp, id: string, pl: Place): KernelOp {
 }
 /** Why a step that works on one named body cannot be made while the step that made that body is suppressed (`dec_feature_history_rows`, `in_2704`). */
 export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
-export function buildGraph(scene: Scene): GraphResult {
+/** `capture`: for each extrusion made from the live sketch, the sketch operations and figures it was made of, as JSON, so they can be kept when it is unlinked (`dec_sketch_body_link`). */
+export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphResult {
   const get = lookup(scene);
   const getScene = get;
   // an edge of the body that a shape is made of, found again from its name when the body has no such edge now (`in_2079`): the name holds the two ends and the middle, so a step made of the body's edges, from before shapes were copied into the sketch, is made as it was drawn
@@ -319,7 +320,10 @@ export function buildGraph(scene: Scene): GraphResult {
         // each figure (the first, then siblings extruded together) is a sketch, and the figures drawn inside it are sketches that are cut out of it
         const made: { profile: string; holes: string[] }[] = [];
         let bad = "";
-        figuresOf(st).forEach((fig, n) => {
+        const fz = frozenOf(st); // (an unlinked extrusion is made of the figures it kept, not of the sketch as it is now)
+        const opsFrom = ops.length;
+        if (fz) { ops.push(...(fz.ops as KernelOp[])); made.push(...fz.made); }
+        else figuresOf(st).forEach((fig, n) => {
           if (bad) return;
           const sk = profile(st, fig.outer, n ? `s_${st.id}_f${n}` : `s_${st.id}`);
           if (typeof sk === "string") { bad = sk; return; }
@@ -332,6 +336,7 @@ export function buildGraph(scene: Scene): GraphResult {
           made.push({ profile: sk.id, holes });
         });
         if (bad) { errors[st.id] = bad; break; }
+        if (capture && !fz) capture.set(st.id, JSON.stringify({ ops: ops.slice(opsFrom), made }));
         if (!prev && st.params.mode === "cut") { errors[st.id] = "there is nothing to cut from (the body it cut is gone)"; break; }
         const both = Number(st.params.both ?? 0) === 1; // (`dec_cut_tools`: the tool goes the depth one way and the depth the other from the same plane, `in_1348`)
         // a cut that stays through (`dec_feature_through_cut`): the kernel is told, for each way the cut goes, that it is kept through or is to be judged; the figures of the other way are marked, so it can tell the two ways apart.

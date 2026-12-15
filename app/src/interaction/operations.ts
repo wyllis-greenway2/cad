@@ -599,8 +599,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const at: [number, number, number] = [...c.center];
       at[c.axis] = (c.lo + c.hi) / 2;
       at[e[0]!] = at[e[0]!]! + c.radius; // the surface point on the +e side; the arrow points out of it for a post and into the hole's axis for a hole
-      // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it)
-      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
+      // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it. But the wall of a body linked to its sketch is the sketch's circle: the diameter is written there, one home for the number and for its lock, `dec_sketch_body_link`, `in_2862`)
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, edit: inOrder(scene, roundPullOf(scene, c)) ?? linkedWall(scene, f.ref), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
     }
     const m = f.mesh;
     const pts: Vec3[] = [];
@@ -853,7 +853,7 @@ export function lockStepOf(scene: Scene, op: Op | null): string | null {
   const e = op?.edit as { kind?: string; step?: string } | undefined;
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
-export const isLocked = (scene: Scene, op: Op | null): boolean => { const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; };
+export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!w.diameter && scene.relations.some((r) => r.id === w.diameter && r.locked !== false); const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; };
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -967,6 +967,19 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   const ownBody = (x: Scene["steps"][number]): boolean => Object.values(scene.parts).some((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${x.id}` || p.id.startsWith(`x_${x.id}.`))); // (a step that made a body of its own did not build on this one)
   const builtOn = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type !== "move" && x.type !== "rotate" && x.type !== "edgeMod" && !ownBody(x)); // (moving and turning change no shape; a round or a chamfer follows its edge)
   return builtOn ? undefined : edit;
+}
+/** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */
+function linkedWall(scene: Scene, face: Ref): Op["edit"] {
+  const e = faceEdit(scene, face);
+  return e?.kind === "radius" && !e.arc ? e : undefined;
+}
+/** The lock by a wall's number is the lock of the sketch circle's diameter (`dec_sketch_body_link`): its relation, or the command that makes one (null when the operation is not a wall pulled through its sketch). */
+export function wallLockCommand(scene: Scene, op: Op | null): Command | null {
+  const e = op?.edit;
+  if (e?.kind !== "radius" || e.arc) return null;
+  const rel = e.diameter ? scene.relations.find((r) => r.id === e.diameter) : undefined;
+  if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * e.radius, locked: rel.locked === false };
+  return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [e.circle], value: 2 * e.radius, locked: true } };
 }
 /** The pull that last changed this round wall's radius (a `pushPull` step of a round face about the same axis that left it at this radius), as the edit of its distance: pulling the wall again changes that step, so the list does not grow with every pull (`in_2036`). */
 function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
@@ -1239,10 +1252,10 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const drawnFirst = (c: Command): Command => (copy ? { type: "batch", commands: [...copy.commands, c] } : c);
     const { holes: _h, also: _a, cut: _c, rim: _r, ...rest00 } = op.figs ?? {};
     const rest0 = copy && copy.used.length ? { ...rest00, used: joinRefs(copy.used) } : rest00;
-    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth: v, ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
+    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth: v, linked: 0, ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
     const rest = copy ? rest0 : (({ holes: _h2, also: _a2, ...r }) => r)(op.figs ?? {});
     const first = Number(id.slice(id.lastIndexOf("_") + 1));
-    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth: v, ...figureParams([f]), ...rest } } }));
+    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth: v, linked: 0, ...figureParams([f]), ...rest } } }));
     return { type: "batch", commands: [...(copy ? copy.commands : []), ...steps] };
   }
   if (op.kind === "pushpull" && op.faces && op.faces.length > 1) {

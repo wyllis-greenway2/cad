@@ -22,6 +22,14 @@ alternative_to:
 4. **Unlink** takes a copy of the sketch as it is now; the body does not change. **Link** rebuilds the body from the live sketch as it is now; the later steps are kept; one undoable step, and the bar says what will change. The copy taken at an earlier unlink is not kept: Undo is the way back to it.
 5. The placement of a body (move, turn) is never written to the sketch in either state.
 
+## Built (`in_2862`, typecheck only, not seen in a page)
+
+- Flag and figures: `isLinked`, `frozenOf` (`operation/scene.ts`); `params.linked` (0 = unlinked, absent = linked) and `params.frozen` (JSON of the kernel's sketch operations and figures); `compiler/graph.ts` builds an unlinked extrusion from `frozen` and never reads its sketch; `compiler/compile.ts` `frozenFigures` takes them.
+- New extrusions are unlinked: `operations.ts` writes `linked: 0` and `session.run` (`interaction/linkstate.ts` `freezeNew`) adds the figures in the same command, one history step. Link and Unlink are `setStepParams` (`linkCommand`), one step each; Unlink keeps the figures as they are now and the body does not change, Link makes the body from the sketch as it is now.
+- Linked write-back: the wall of an extruded circle writes its diameter to the sketch circle (`linkedWall`); the lock on a wall's number is that circle's diameter relation (`wallLockCommand`); an unlinked body's wall, side and figure-behind-a-face finders are skipped (`faceedit.ts`). The lock icon on a pull's number bubble no longer closes the bubble (`controller.ts`, the `op:lock` action no longer drops the arrow selection).
+- UI: a link icon on each extrusion's sketch row in the History list (`panels.ts`, `ui/panel.ts`), and the bar's note with the three texts and the Link / Unlink button (`linkNote`, `frame.ts`, `controller.ts`, `doLinkStep`).
+- **Not built:** a sketch edit still loses the pull stacked on a round wall of a linked body when the circle is moved (the wall is found by numbers, not by a lasting name; read as the cause, not reproduced); rotates and scales keep absolute pivots, so they do not replay relative to a moved sketch; constraints and mates win over a sketch edit only as they did; a sketch shared by two linked steps writes a wall pull to both; a face-attached sketch keeps its live link to the face when unlinked.
+
 ## Rationale
 
 The half-linked behaviour the human found (a body pull stacked on the sketch, lost when the sketch moved, a body lock broken by a sketch edit, `in_2856`) has no single rule; two clear states with a one-step switch do, and "new bodies start unlinked" follows the human's reading that a body bound to its sketch is a pain point for many users (`in_2862`).
