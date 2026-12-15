@@ -67,7 +67,7 @@ import { regionFor } from "./regions.ts";
 import type { Step } from "../operation/scene.ts";
 import { neighbourSurfaces, surfacePoint, type Surface, type FaceRecord } from "./neighbours.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf, consumed } from "../operation/ownership.ts";
-import type { Notice } from "./notice.ts";
+import type { Notice, NoticeAction } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
@@ -588,6 +588,15 @@ function continueNote(s: AppState, touch = false): Notice | null {
   { const away = isolatedNow(s).length; if (away && !s.sketchOn) return { kind: "status", text: `Isolated: ${away} other ${away === 1 ? "body is" : "bodies are"} hidden (the cross in the bar shows them again)` }; } // (the way back is the bar's cross now, `in_2815`)
   return null;
 }
+/** The Hide button of the bottom line: for whole bodies that are selected (all of the selection), or for the one sketch that is selected and not open (its eye is turned off). */
+function hideOffer(s: AppState, sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): NoticeAction | null {
+  if (!sel.length) return null;
+  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden bodies, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden bodies, brings them back)", intent: { type: "runAction", id: "view:hide" } };
+  if (s.sketchOn || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
+  const k = sketchOfSelection(sc, sel);
+  if (!k) return null;
+  return { label: "Hide", title: `Put this sketch away (${sketchLabel(k.id, sc)}): its eye in the History list shows it again`, intent: { type: "panelRow", id: `sk:${k.id}`, act: "sketch" } };
+}
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
@@ -599,7 +608,11 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
   const linkWords: Notice | null = s.op ? null
     : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
     : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) } : null;
-  return { ...f, notices: noticesOf(f, linkWords ?? continueNote(s, touch)) };
+  // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
+  const base = linkWords ?? continueNote(s, touch);
+  const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked);
+  const withHide: Notice | null = !hide ? base : base?.kind === "status" && !base.also && base.action && !base.action.icon ? { ...base, also: hide } : !base || (base.kind === "status" && !base.action && !base.text) ? { kind: "status", text: base?.text ?? "", action: hide } : base;
+  return { ...f, notices: noticesOf(f, withHide) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {
   const gpu = gpuMotion(s);

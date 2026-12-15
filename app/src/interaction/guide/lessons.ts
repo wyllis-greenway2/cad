@@ -139,7 +139,7 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
       return `${hold ? "Keep holding Space down and press" : "Press"} the flying keys: ${f} flies forward, ${b} back, ${l} left and ${r} right.${sharedKeySay(g.keys)}`;
     }
     case "gameEnd":
-      return `${hold ? "Let Space go." : "Press Space again."} Game mode ends, and the letter keys are the tools' again.`;
+      return `${hold ? "LET GO of the Space bar now: lift your finger off it." : "Press Space again."} Game mode ends, and the letter keys are the tools' again.`;
     default:
       return "";
   }
@@ -162,7 +162,7 @@ export const GAME_STEPS: readonly string[] = ["gameOn", "gameLook", "gameFly", "
 /** a game mode step with its words and its two pictures as the settings have game mode */
 function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, g: GameInput): T {
   const k = gameKeys(l.id, g);
-  return { ...l, say: gameSay(l.id, env, g), demo: { track: l.demo.track, scene: { kind: "keys", ...k } }, ...(l.world ? { world: { kind: "keys", keys: k.keys, ...(k.press ? { press: k.press } : {}) } } : {}) };
+  return { ...l, ...(l.id === "gameEnd" ? { title: g.spaceFly === "hold" ? "Let go of Space" : "Press Space again" } : {}), say: gameSay(l.id, env, g), demo: { track: l.demo.track, scene: { kind: "keys", ...k } }, ...(l.world ? { world: { kind: "keys", keys: k.keys, ...(k.press ? { press: k.press } : {}) } } : {}) };
 }
 const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean, counts?: "look" | "fly"): Lesson =>
   gameAsSet({ id, seq: "game", name, title, say: "", done, when, ...(counts ? { counts } : {}), world: { kind: "keys" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: [] } } }, "mouse", settings.input);
@@ -318,6 +318,78 @@ export const MOUSE: readonly Lesson[] = [
     done: ["op.applied"],
     when: (f) => f.pending && steps(f, "round") === 0 && steps(f, "push") === 0 && steps(f, "extrude") <= 1 && f.pick.edges === 0,
     demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "right" }], scene: { kind: "circle", fill: true } },
+  },
+  {
+    id: "sidePick",
+    seq: "side",
+    name: "Pick the side of the cylinder",
+    title: "Click the side of the cylinder",
+    say: "Click the curved side of the cylinder. It lights up, and its arrow appears.",
+    done: ["face.picked", "face.pulled"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching,
+    target: [{ face: "side" }],
+    world: { kind: "click" },
+    demo: { track: [[0, 80, 100], [0.4, 128, 70], [1, 128, 70]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "side" } },
+  },
+  {
+    id: "diameter",
+    seq: "side",
+    name: "Change the diameter",
+    title: "Change the diameter",
+    say: "Drag the arrow out to make the cylinder wider, or in to make it narrower.",
+    done: ["face.pulled"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.sketching,
+    target: [{ arrow: true }],
+    world: { kind: "pull" },
+    demo: { track: [[0, 130, 100], [0.2, 150, 66], [0.3, 150, 66], [0.75, 178, 66], [1, 178, 66]], hold: [{ from: 0.1, to: 0.18, button: "left" }, { from: 0.3, to: 0.75, button: "left" }], scene: { kind: "pull", what: "diameter" } },
+  },
+  {
+    id: "rimPick",
+    seq: "edge",
+    name: "Pick the top edge",
+    title: "Click the edge round the top",
+    say: "Click the circle round the top of the cylinder, where the top meets the side. It lights up, and an arrow appears.",
+    done: ["edge.picked", "rim.rounded"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && !f.sketching,
+    target: [{ rim: true }],
+    world: { kind: "click" },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [1, 120, 60]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "rim",
+    seq: "edge",
+    name: "Round or chamfer the edge",
+    title: "Round or chamfer the edge",
+    say: "Drag the arrow out for a round (fillet), or in for a chamfer.",
+    done: ["rim.rounded"],
+    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching,
+    target: [{ arrow: true }],
+    world: { kind: "pull" },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [0.55, 120, 60], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.45, button: "left" }, { from: 0.55, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "move",
+    world: { kind: "pull" },
+    name: "Move a body",
+    title: "Move the body",
+    say: "Click the body to pick it. Drag one arrow to slide along that axis. Shift-click two arrows, then drag, to slide in their plane.",
+    done: ["body.moved"],
+    when: (f) => f.bodies >= 1,
+    after: ["edge"],
+    target: [{ mover: "arrows" }],
+    demo: { track: [[0, 120, 66], [0.1, 120, 66], [0.4, 170, 66], [0.55, 150, 100], [1, 150, 100]], hold: [{ from: 0.1, to: 0.4, button: "left" }, { from: 0.65, to: 0.95, button: "left" }], scene: { kind: "mover", what: "one" } },
+  },
+  {
+    id: "turn",
+    world: { kind: "pull" },
+    name: "Rotate a body",
+    title: "Rotate the body",
+    say: "With the body picked, drag a curved arrow to turn it about that axis.",
+    done: ["body.turned"],
+    when: (f) => f.bodies >= 1,
+    after: ["move"],
+    target: [{ mover: "turns" }],
+    demo: { track: [[0, 150, 40], [0.15, 150, 40], [0.8, 190, 80], [1, 190, 80]], hold: [{ from: 0.15, to: 0.8, button: "left" }], scene: { kind: "mover", what: "turn" } },
   },
   {
     id: "history",
@@ -484,7 +556,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Type the diameter",
     title: "Type the diameter",
-    say: "Click the number in the box and type a size, then press Enter. Make it clearly bigger than the small circle, so there is room for a chamfer on its edge later.",
+    say: "Click the number in the box and type a size, then press Enter. Make it clearly bigger than the small circle, so there is room between the circles.",
     done: ["diameter.set"],
     stay: true, // (read from the model: a circle is picked. The box comes a picture after the pick; without this the step fell back to "Click the bigger circle's line" whenever the box was not on the page yet)
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.straight && f.diameters === 0 && f.pickedCircle,
@@ -537,54 +609,6 @@ export const MOUSE: readonly Lesson[] = [
     target: [{ region: true }, { arrow: true }],
     world: { kind: "pull" },
     demo: { track: [[0, 150, 100], [0.2, 150, 100], [0.7, 150, 42], [1, 150, 42]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "pull", what: "extrude" } },
-  },
-  {
-    id: "sidePick",
-    seq: "side",
-    name: "Pick the side of the cylinder",
-    title: "Click the side of the cylinder",
-    say: "Click the curved side of the cylinder. It lights up, and its arrow appears.",
-    done: ["face.picked", "face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching,
-    target: [{ face: "side" }],
-    world: { kind: "click" },
-    demo: { track: [[0, 80, 100], [0.4, 128, 70], [1, 128, 70]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "side" } },
-  },
-  {
-    id: "diameter",
-    seq: "side",
-    name: "Change the diameter",
-    title: "Change the diameter",
-    say: "Drag the arrow out to make the cylinder wider, or in to make it narrower.",
-    done: ["face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.sketching,
-    target: [{ arrow: true }],
-    world: { kind: "pull" },
-    demo: { track: [[0, 130, 100], [0.2, 150, 66], [0.3, 150, 66], [0.75, 178, 66], [1, 178, 66]], hold: [{ from: 0.1, to: 0.18, button: "left" }, { from: 0.3, to: 0.75, button: "left" }], scene: { kind: "pull", what: "diameter" } },
-  },
-  {
-    id: "rimPick",
-    seq: "edge",
-    name: "Pick the top edge",
-    title: "Click the edge round the top",
-    say: "Click the circle round the top of the cylinder, where the top meets the side. It lights up, and an arrow appears.",
-    done: ["edge.picked", "rim.rounded"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && !f.sketching,
-    target: [{ rim: true }],
-    world: { kind: "click" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [1, 120, 60]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
-  },
-  {
-    id: "rim",
-    seq: "edge",
-    name: "Round or chamfer the edge",
-    title: "Round or chamfer the edge",
-    say: "Drag the arrow out for a round (fillet), or in for a chamfer.",
-    done: ["rim.rounded"],
-    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching,
-    target: [{ arrow: true }],
-    world: { kind: "pull" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [0.55, 120, 60], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.45, button: "left" }, { from: 0.55, to: 0.9, button: "left" }], scene: { kind: "rim" } },
   },
   {
     id: "faceRing",
@@ -721,29 +745,6 @@ export const MOUSE: readonly Lesson[] = [
     after: ["undo"],
     demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Y"] } },
   },
-  {
-    id: "move",
-    world: { kind: "pull" },
-    name: "Move a body",
-    title: "Move the body",
-    say: "Click the body to pick it. Drag one arrow to slide along that axis. Shift-click two arrows, then drag, to slide in their plane.",
-    done: ["body.moved"],
-    when: (f) => f.bodies >= 1,
-    target: [{ mover: "arrows" }],
-    demo: { track: [[0, 120, 66], [0.1, 120, 66], [0.4, 170, 66], [0.55, 150, 100], [1, 150, 100]], hold: [{ from: 0.1, to: 0.4, button: "left" }, { from: 0.65, to: 0.95, button: "left" }], scene: { kind: "mover", what: "one" } },
-  },
-  {
-    id: "turn",
-    world: { kind: "pull" },
-    name: "Rotate a body",
-    title: "Rotate the body",
-    say: "With the body picked, drag a curved arrow to turn it about that axis.",
-    done: ["body.turned"],
-    when: (f) => f.bodies >= 1,
-    after: ["move"],
-    target: [{ mover: "turns" }],
-    demo: { track: [[0, 150, 40], [0.15, 150, 40], [0.8, 190, 80], [1, 190, 80]], hold: [{ from: 0.15, to: 0.8, button: "left" }], scene: { kind: "mover", what: "turn" } },
-  },
 ];
 
 /** the same lessons for a laptop's trackpad: what the hands do differs in the view (orbit, pan, zoom) and in the right click; the rest of the gestures are the same press and drag. The demonstrations have no mouse drawn. */
@@ -849,13 +850,13 @@ const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
   solid: { name: "Make it a solid", done: ["op.applied"] },
-  history: { name: "The history and its sketches", done: ["sketch.edit"], after: ["solid"] },
+  history: { name: "The history and its sketches", done: ["sketch.edit"], after: ["turn"] },
   coaxial: { name: "A circle on the same centre", done: ["edit.flat"], after: ["history"] },
   dimension: { name: "A dimension and its lock", done: ["diameter.locked"], after: ["coaxial"] },
   finish: { name: "Extrude the smaller circle", done: ["extrude.again"], after: ["dimension"] },
-  side: { name: "Change the diameter", done: ["face.pulled"], after: ["finish"] },
+  side: { name: "Change the diameter", done: ["face.pulled"], after: ["solid"] },
   edge: { name: "Round or chamfer the edge", done: ["rim.rounded"], after: ["side"] },
-  sideSketch: { name: "Sketch on the side", done: ["extrude.face"], after: ["edge"] },
+  sideSketch: { name: "Sketch on the side", done: ["extrude.face"], after: ["finish"] },
 };
 /** the sequences of a list of lessons, in the order of teaching */
 export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {

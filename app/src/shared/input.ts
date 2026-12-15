@@ -50,7 +50,7 @@ export type Intent =
   /** the arrow keys held, eased (`in_2697`, `in_2698`): the view turns by `right` and `up` radians (the right arrow and the up arrow are positive). `eye`: in game mode, the eye turns in place to look that way, as the mouse turns it there; else the view goes round what it looks at, as a press of an arrow did (`in_2672`) */
   | { type: "turn"; right: number; up: number; eye: boolean; /** the first of a held turn, from rest: what the view turns about is chosen here and kept until the next one (`in_2703`) */ start?: true }
   | { type: "zoom"; factor: number; x: number; y: number }
-  | { type: "look"; plane: LookPlane }
+  | { type: "look"; plane: LookPlane; /** from the X Y Z buttons: the view turns, whatever is open (the keys X, Y, Z choose the axis of an open Move or Rotate, `in_2879`) */ view?: true }
   /** a standard view (`in_2705`): the view turns to it and nothing else changes (nothing is selected, a sketch that is open stays open) */
   | { type: "standardView"; view: StandardView }
   /** the bar's button while sketching: the view is kept square to the plane, or let go (`in_1385`) */

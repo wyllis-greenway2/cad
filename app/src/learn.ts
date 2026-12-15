@@ -124,7 +124,7 @@ export function createLearn(p: LearnParts) {
     if (seen === "mouse" && progress.env === "trackpad" && !notched) return; // (a trackpad's press is a mouse's to the browser: the first drag the Trackpad lesson asks for put the question up again, over the view, `in_2689`, `laptop-tutorial-trackpad-chooser-reopens-on-first-drag`)
     if (seen === null || progress.env === null || seen === progress.env || asked.has(seen) || !progress.on) return;
     if (seen === "touch" || seen === "pen") { // (a finger or a pen: a small notice at the bar's button, once the hands are still, `in_2875`; it counts as asked when it is shown, not before)
-      if (presses[seen] >= OFFER_PRESSES) offer = seen;
+      if ((presses[seen] ?? 0) >= OFFER_PRESSES) offer = seen;
       return;
     }
     asked.add(seen);

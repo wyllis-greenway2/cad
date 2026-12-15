@@ -11693,3 +11693,13 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Can we make the tutorial position on the dragger position bar show on hover not on click and just use our normal tool tip styling.
 
 (the tip that names the lesson at the guide bar's dragger is to show when the pointer is over the line, not only while it is pressed, in the app's ordinary tooltip look.)
+
+## in_2879 — 2026-12-15 — directive
+
+> When bodies or sketches are selected, lets have a hide button in the lower full width bar thing. 
+> 
+> when you have an arrow selected of the mover orb it wont let you go into zyx ortho by clicking on the zyx things, and I think it shuold. I think you should always be able to orient to zyx views. 
+> 
+> Okay the game mode is a better tutorial now except it needs to say "Let go" of the space bar at the end to make it more obvious.On the step, lets make the tutorial better actually but not doing the sketch step where it is, instead lets go right into body modifications after extrude.
+
+(three requests: a Hide button in the bottom line; the X Y Z buttons always turn the view; game mode's last step says "let go" of Space, and the course goes from the extrusion straight into the body's modifications. Handoff 2359.)

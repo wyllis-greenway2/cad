@@ -121,7 +121,7 @@ export const doStandardView = (s: AppState, i: Extract<Intent, { type: "standard
 const worldView = (cam: AppState["cam"], pl: Plane): AppState["cam"] => (sideOf(cam, normalOfPlane(pl)) === 0 ? lookStraight(cam, normalOfPlane(pl), pl.u, 1) : planeView(cam, pl, true));
 function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): AppState {
   const get = lookup(sceneOf(s.session));
-  if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N") return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[i.plane] } };
+  if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N" && !i.view) return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[i.plane] } };
   if (i.plane === "N") {
     const pl = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
     return pl ? animateTo(s, planeView(s.cam, pl, true), env.now) : withSession(s, { ...s.session, message: "select something on a plane first" });
@@ -129,7 +129,7 @@ function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): A
   const ref = worldRef(WORLD_PLANE[i.plane]);
   // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`. From the side the eye is on, not the plane's front (`worldView`): a sketch on a
   // face that looks to +Y, squared up again with Y, went to the far side of its body and was seen mirrored)
-  if (s.sketchOn || s.tool || sectionNow(s)) return animateTo(s, planeView(s.cam, get(ref) as Plane, true), env.now);
+  if (s.sketchOn || s.tool || s.op || sectionNow(s)) return animateTo(s, planeView(s.cam, get(ref) as Plane, true), env.now);
   const selected: Session = { ...s.session, click: { ...initialClick(), selection: [ref] }, message: null };
   return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[i.plane] }, worldView(s.cam, get(ref) as Plane), env.now); // (the plane that is on changes with it, `in_190`)
 }

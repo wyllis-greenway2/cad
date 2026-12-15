@@ -204,12 +204,12 @@ test("[in_2707] with the view lessons learned, the game mode section is the next
 
 test("[in_2707] Space held: the words say hold, keep held, and let go; the picture is the Space bar held under the keys", () => {
   const on = gameSay("gameOn", "mouse", USUAL);
-  assert.match(on, /^Press and HOLD the Space bar, and keep it held down \(a tap is not enough\)\. That is game mode/);
-  assert.match(on, / It ends when Space is let go\. /);
+  assert.match(on, /^Press the Space bar and HOLD it down: keep your finger on it all the time, and do not let go \(a tap is not enough\)\. Game mode is on only while Space is down/);
+  assert.match(on, / If you let go, game mode ends and this step comes back\. /);
   assert.match(on, /In Settings, Keyboard, Space \(game mode\) can be set to Toggle: Space then switches game mode on, and Space again switches it off\./);
-  assert.match(gameSay("gameLook", "mouse", USUAL), /^Keep Space held and move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair\. The arrow keys turn it too\.$/);
-  assert.match(gameSay("gameFly", "mouse", USUAL), /^Still holding Space, press the flying keys: W flies forward, S back, A left and D right\./);
-  assert.equal(gameSay("gameEnd", "mouse", USUAL), "Let Space go. Game mode ends, and the letter keys are the tools' again.");
+  assert.match(gameSay("gameLook", "mouse", USUAL), /^Keep the Space bar held down \(do not let go\) and move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair\. The arrow keys turn it too\.$/);
+  assert.match(gameSay("gameFly", "mouse", USUAL), /^Keep holding Space down and press the flying keys: W flies forward, S back, A left and D right\./);
+  assert.equal(gameSay("gameEnd", "mouse", USUAL), "LET GO of the Space bar now: lift your finger off it. Game mode ends, and the letter keys are the tools' again.");
   assert.deepEqual(gameKeys("gameOn", USUAL), { keys: ["Space"], press: "held" });
   assert.deepEqual(gameKeys("gameLook", USUAL), { keys: ["Space"], press: "held", look: true }, "the picture of turning the view: a crosshair and a pointer, Space held under it (`in_2766`)");
   assert.deepEqual(gameKeys("gameFly", USUAL), { keys: ["Space", "W", "A", "S", "D"], press: "held" });
@@ -240,7 +240,7 @@ test("[in_2707] [in_2705] what must be told stands on the steps that wait for th
   for (const g of [USUAL, TOGGLE]) {
     const told = gameSay("gameOn", "mouse", g) + " " + gameSay("gameFly", "mouse", g),
       end = gameSay("gameEnd", "mouse", g);
-    for (const must of [/Space \(game mode\) can be set to/, /needs a keyboard/, /Dimension while it is off/, g.spaceFly === "hold" ? /ends when Space is let go/ : /until Space is pressed again/]) {
+    for (const must of [/Space \(game mode\) can be set to/, /needs a keyboard/, /Dimension while it is off/, g.spaceFly === "hold" ? /If you let go, game mode ends/ : /until Space is pressed again/]) {
       assert.match(told, must);
       assert.doesNotMatch(end, must);
     }
@@ -250,12 +250,12 @@ test("[in_2707] [in_2705] what must be told stands on the steps that wait for th
 
 test("[in_2707] the flying keys are said and drawn as the person has set them, and a flying with no key is said so", () => {
   const set: GameInput = { spaceFly: "hold", keys: { flyForward: ["i"], flyBack: ["k"], flyLeft: ["j"], flyRight: [] } };
-  assert.equal(gameSay("gameFly", "mouse", set), "Still holding Space, press the flying keys: I flies forward, K back, J left and no key right.");
+  assert.equal(gameSay("gameFly", "mouse", set), "Keep holding Space down and press the flying keys: I flies forward, K back, J left and no key right.");
   assert.deepEqual(gameKeys("gameFly", set), { keys: ["Space", "I", "J", "K"], press: "held" });
 });
 
 test("[in_2707] [in_2696] a trackpad is taught the arrow keys for looking around", () => {
-  assert.match(gameSay("gameLook", "trackpad", USUAL), /^Keep Space held and slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair\./);
+  assert.match(gameSay("gameLook", "trackpad", USUAL), /^Keep the Space bar held down \(do not let go\) and slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair\./);
   assert.match(gameSay("gameLook", "trackpad", TOGGLE), /^Slide a finger on the trackpad: /);
   const look = lessonsFor("trackpad").find((l) => l.id === "gameLook")!;
   assert.match(look.say, /The arrow keys turn it too/);
