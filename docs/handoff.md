@@ -8902,3 +8902,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2339
 
 `in_2852`: the word button Exit sketch (breathing blue) is shown the whole time a sketch is open (`ui/toolchip.ts` `update`): with no tool in hand the bar showed only the sketch symbol and a bare cross (`in_2815`), which is how Edit sketch from the history and a dropped tool looked like "no Exit sketch". The cross is not shown in that state now (the button does its work); the guide points at the button. `npm run typecheck` clean; not seen in a page; no test run.
+
+## Handoff 2340
+
+Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/chamfer drag took the "more" direction from the first movement even when re-dragging an existing blend, so pulling back grew it. Now an existing blend (base ≠ 0) keeps its arrow's own direction as "more"; pulling back shrinks it and past zero it swaps kind (fillet↔chamfer) through the existing logic. Typecheck and check_docs only; not seen in a page (a testing session or targeted page check would cover it; the edge-arrow drag is shared by all edge blends).

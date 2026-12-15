@@ -11551,3 +11551,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay clicking on edit sketch from the history still doesn't open the sketch in normal mode with "exit sketch" button. What is the status? did we fix all the problems I reported so far? Actually maybe  there is an even bigger problem, it seems like the exit sketch button goes away right after you drop the sketch tool? For example you draw a circle, then right click to drop the tool then the sketch is still active but the exit sketch button vanishes.
 
 (reports that the Exit sketch button is missing after Edit sketch from the history and after a tool is put away; asks for the status of everything reported so far.)
+
+## in_2853 — 2026-12-15 — directive
+
+> Okay there is a bug with the chamfer tool, if you click an edge, then pull toward the model it fillets, then if you let go then click arrow and pull the opposite direction it just increases the size of the fillet. It should decrease the size of the fillet untill it goes negative at which point it swaps to a fillet.
+
+(reports that re-dragging an existing round/chamfer arrow the other way grows it instead of shrinking it and, past zero, swapping the kind.)
