@@ -2527,8 +2527,8 @@ function throughCut(target, tool, want, sides, make, planeOf, fuzzy, behindPlane
     const shape = cutChecked(target, whole, fuzzy);
     if (!isValidSolid(shape)) throw new Error("the longer cut is not a valid solid");
     // what was taken is what the portions it reaches held: no less than the larger of the ways, and (when every way was made longer) no more than them all
-    const took = measureVolume(target) - measureVolume(shape), each = ways.map((x) => x.took ?? 0);
-    const tol = 1e-4 * Math.max(1, ...each) + 1e-6;
+    const vTarget = measureVolume(target), took = vTarget - measureVolume(shape), each = ways.map((x) => x.took ?? 0);
+    const tol = 1e-4 * Math.max(1, ...each) + 1e-5 * Math.abs(vTarget); // (a small cut out of a large body is a difference of two large volumes, each measured only to about 1e-6 of itself on curved faces, so the measuring noise is counted from the body's volume)
     if (took < Math.max(...each) - tol || (ways.every((x) => x.took !== undefined) && took > each.reduce((a, b) => a + b, 0) + tol)) throw new Error("the longer cut took something else than the portions it reaches");
     return { through: bits, ...said(), shape, tool: whole, reach, ...(poked ? { note: "this cut is kept through the part of the body it was made through; further along it ends inside another part of the body, which it cuts only to its own depth (make the cut deeper, or make a second cut, to go through that part too)" } : unsure ? { note: THROUGH_UNSURE[unsure] } : {}) };
   } catch {
