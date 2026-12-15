@@ -14,7 +14,6 @@ function made(kind, a, b, options = {}) {
     tools.Append(b.wrapped);
     builder.SetArguments(args);
     builder.SetTools(tools);
-    builder.SetNonDestructive(true); // (the kernel by default changes the shapes it is given: a clone shares them with the kept solid of a body, whose volume then changed under the next answer)
     if (options.fuzzy) builder.SetFuzzyValue(options.fuzzy); // (shapes that share a surface to within this: the turns of a spiral that overlap, `in_1344`)
     if (options.optimisation === "commonFace") builder.SetGlue(oc.BOPAlgo_GlueEnum.BOPAlgo_GlueShift);
     if (options.optimisation === "sameFace") builder.SetGlue(oc.BOPAlgo_GlueEnum.BOPAlgo_GlueFull);
@@ -42,7 +41,6 @@ export function fuseMany(shapes, options = {}) {
     for (const s of shapes.slice(1)) tools.Append(s.wrapped);
     builder.SetArguments(args);
     builder.SetTools(tools);
-    builder.SetNonDestructive(true); // (the kernel by default changes the shapes it is given: a clone shares them with the kept solid of a body, whose volume then changed under the next answer)
     if (options.fuzzy) builder.SetFuzzyValue(options.fuzzy);
     stage("fuse: the boolean (all pieces)", () => builder.Build());
     if (options.simplify !== false) stage("fuse: merging faces in one surface", () => builder.SimplifyResult(true, true, 0.001));
@@ -50,4 +48,9 @@ export function fuseMany(shapes, options = {}) {
     if (!isShape3D(shape)) throw new Error("Could not fuse as a 3d shape");
     return shape;
   } finally { args.delete(); tools.delete(); builder.delete(); }
+}
+
+/** A solid with a shape of its own (the kernel's copy, geometry and all): the library's `clone` shares the shape with the original, and the kernel's booleans change the shapes they are given, so a solid kept for later (a body's prism) is handed out as this, not as a clone. */
+export function deepCopy(shape) {
+  return shape.clone().translate([0, 0, 0]); // (the library's transform builds a copy, a translation by nothing included)
 }

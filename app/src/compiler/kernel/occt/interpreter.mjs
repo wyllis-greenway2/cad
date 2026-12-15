@@ -44,7 +44,7 @@ import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import { fuseMany } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { fuseMany, deepCopy } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { clearNameCaches, nameFaces, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
@@ -992,7 +992,7 @@ const OPS = {
         prisms.delete(ownKey); prisms.set(ownKey, kept);
         if (ctx.roleFigs) for (const [k, v] of kept.roles) if (!ctx.roleFigs.has(k)) ctx.roleFigs.set(k, v);
         kernelStats.prismsReused++;
-        return kept.solid;
+        return deepCopy(kept.solid); // (the kernel's booleans change the shapes they are given: a kept solid is handed out as a copy of its own)
       }
       kernelStats.prismsBuilt++;
       const had = new Set(ctx.roleFigs ? ctx.roleFigs.keys() : []);
