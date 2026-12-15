@@ -342,3 +342,25 @@ test("in the model: a pull of a round wall keeps to its wall when the circle beh
   assert.ok((s.outcome.kernel as { bbox: { min: number[] } }).bbox.min[0]! > 10, "the body moved with its circle");
   assert.ok(Math.abs(v1 - Math.PI * 49 * 10) < 0.5, `the pull followed the moved circle: ${v1}`);
 });
+
+// ---- a turn or a scale keeps its pivot relative to the body (`dec_sketch_body_link`, `in_2862`) ----
+test("in the model: a body turned or scaled about its own middle is turned or scaled about it still when its circle is moved", () => {
+  const build = (kind: "rotate" | "scale") => {
+    let s = createSession(kernel);
+    const c = drawCircle(scene(s), worldRef("XY"), [30, 0, 0], 5); s = run(s, c.command);
+    s = run(s, { type: "addStep", step: { id: "s_100", type: "extrude", parts: [c.circle], params: { depth: 10 } } } as never);
+    const body = Object.values(scene(s).parts).find((p) => p.kind === "body")!;
+    const r = startOp(scene(s), [body.ref], kind) as { ok: true; op: Parameters<typeof opCommand>[1] };
+    s = run(s, opCommand(scene(s), { ...r.op, value: kind === "scale" ? 2 : Math.PI / 2 })!);
+    const st = scene(s).steps.find((x) => x.type === kind)!;
+    assert.equal(st.params.rx, 0, JSON.stringify(st.params) + " the pivot is kept as its offset from the body's middle");
+    s = run(s, { type: "movePart", ref: (scene(s).parts[c.circle] as { center: string }).center, to: [50, 0, 0] } as never);
+    assert.deepEqual(s.outcome.errors, {}, JSON.stringify(s.outcome.errors));
+    return (s.outcome.kernel as { bbox: { min: number[]; max: number[] } }).bbox;
+  };
+  const turned = build("rotate");
+  assert.ok(Math.abs((turned.min[0]! + turned.max[0]!) / 2 - 50) < 1e-3, `turned about its own middle, which is at x=50 now: ${JSON.stringify(turned)}`);
+  const bigger = build("scale");
+  assert.ok(Math.abs((bigger.min[0]! + bigger.max[0]!) / 2 - 50) < 1e-3, `made bigger about its own middle: ${JSON.stringify(bigger)}`);
+  assert.ok(Math.abs(bigger.max[0]! - bigger.min[0]! - 20) < 1e-3, "twice as wide");
+});

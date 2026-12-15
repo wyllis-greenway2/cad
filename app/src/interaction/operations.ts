@@ -1134,13 +1134,28 @@ function figureCommand(scene: Scene, op: Op, turns: { axis: 0 | 1 | 2; angle: nu
 const rotTarget = (scene: Scene, op: Op): Angles => { const cur = turnAngles(scene, op); return cur.map((c, i) => (typedNumber(op.rot[i]!) ?? c)) as Angles; };
 
 /** A step of the move, turn or scale of one body of several: it names the body (`body`); the sketches of the step that made the body go with it (`carries`), the others stay. */
-function forBody(cmd: Command | null, id: string, carries: boolean): Command | null {
+function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null): Command | null {
   if (!cmd) return cmd;
-  if (cmd.type === "batch") { const kept = cmd.commands.filter((c) => carries || c.type === "addStep").map((c) => forBody(c, id, carries)!); return kept.length ? { type: "batch", commands: kept } : null; }
+  if (cmd.type === "batch") {
+    let first: string | undefined; // (the turns made together are all about the middle the body had before the first of them)
+    const kept = cmd.commands.filter((c) => carries || c.type === "addStep").map((c) => {
+      const one = forBody(c, id, carries, centre);
+      if (one?.type === "addStep" && one.step.params.rx !== undefined && (one.step.type === "rotate" || one.step.type === "scale")) {
+        first ??= one.step.id;
+        if (first !== one.step.id) return { ...one, step: { ...one.step, params: { ...one.step.params, rr: first } } };
+      }
+      return one!;
+    });
+    return kept.length ? { type: "batch", commands: kept } : null;
+  }
   if (cmd.type !== "addStep") return cmd;
   const { follow: _f, ...rest } = cmd.step.params;
-  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), body: id } } };
+  // a turn or a scale about a point: the point is kept as how far it is from the middle of the body's box (`rx`, `ry`, `rz`), so the step still turns about the same place of the body when the sketch that made it is moved (`dec_sketch_body_link`, `in_2862`)
+  const rel: Record<string, number> = centre && (cmd.step.type === "rotate" || cmd.step.type === "scale") && rest.px !== undefined
+    ? { rx: round6(Number(rest.px) - centre[0]), ry: round6(Number(rest.py) - centre[1]), rz: round6(Number(rest.pz) - centre[2]) } : {};
+  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...(id ? { body: id } : {}) } } };
 }
+const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 /** A preview of an extrusion is marked so that the kernel may draw it without the boolean (`in_1064`): the picture of a figure beside a body is the picture of it fused; the step made for good is not marked. */
 function markedPreview(c: Command | null): Command | null {
   if (c?.type !== "addStep" || c.step.type !== "extrude") return c;
@@ -1167,9 +1182,10 @@ function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the 
     return all.length ? { type: "batch", commands: all } : null;
   }
   const which = op.target === "body" && (op.kind === "move" || op.kind === "rotate" || op.kind === "scale") ? scene.parts[op.parts[0]!] : undefined;
-  if (which?.kind !== "body" || which.ref === BODY_OBJECT || !which.id) return opCommandOf(scene, op, opts);
+  if (which?.kind === "body" && (which.ref === BODY_OBJECT || !which.id)) return forBody(opCommandOf(scene, op, opts), null, true, bodyCentre(scene, which.ref)); // (the one body: no name, but its pivot is kept relative too)
+  if (which?.kind !== "body") return opCommandOf(scene, op, opts);
   // the sketches that made a body go with it, and what is drawn on its faces; the other bodies' stay
-  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id, true);
+  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref));
 }
 function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: boolean } = {}): Command | null {
   // the body dragged free: one move by a vector, with the sketches of the body carried by the same (`in_291`)

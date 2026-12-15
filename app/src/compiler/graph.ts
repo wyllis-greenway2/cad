@@ -200,6 +200,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
   const ops: KernelOp[] = [];
   const errors: Record<string, string> = {};
   let prev: string | null = null;
+  const before = new Map<string, string | null>(); // (the step -> the step it works on: a pivot kept relative is the middle of the body before the first of the turns made together)
   // consecutive fillets (or chamfers) of one kind: the body before the first of them and all of them so far, so that a fillet that cannot be made on its own (next to ones already made) can be tried together with them
   let hollowT: number | null = null; // (the wall of the last hollow: a round or chamfer made on the body after it gets a twin inside, `dec_hollow_remakes_rounds`)
   let chain: { base: string | null; mode: string; mods: { ref: unknown; value: number }[] } | null = null;
@@ -624,7 +625,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         { const gone = bodyOff(st); if (gone) { errors[st.id] = gone; break; } }
         const pivot = st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : undefined; // rotate about this point (default: the middle of the body)
-        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(st.params.body ? { body: String(st.params.body) } : {}) });
+        before.set(st.id, prev);
+        const relFrom = st.type !== "move" && st.params.rx !== undefined ? before.get(String(st.params.rr ?? st.id)) ?? prev : null;
+        ops.push({ id: xid, type: "transform", target: prev, mode: st.type, axis: Number(st.params.axis ?? 0), value: Number(st.params.value ?? 0), ...(st.type === "rotate" && st.params.dx !== undefined ? { dir: [Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)] } : {}), ...(st.type === "move" && st.params.vx !== undefined ? { vec: [Number(st.params.vx), Number(st.params.vy), Number(st.params.vz)] } : {}), ...(pivot ? { pivot } : {}), ...(relFrom ? { pivotFrom: { op: relFrom, offset: [Number(st.params.rx), Number(st.params.ry ?? 0), Number(st.params.rz ?? 0)] } } : {}), ...(st.params.body ? { body: String(st.params.body) } : {}) });
         prev = xid;
         break;
       }

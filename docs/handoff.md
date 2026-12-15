@@ -8950,3 +8950,7 @@ Lasting names for round-wall pulls (`dec_stable_reference_mechanism`, "Round wal
 ## Handoff 2351
 
 `in_2869`: the known fixes. Mended: the edge-visibility slack in `picking.ts` (a straight view), the sign of a move in the History (`panels.ts`), and the stale `modelpanel` 2 (`in_2689`). Not done: the undo message (not reproduced, needs what the owner saw) and the `graph.ts` order dependence (cause found; two candidate fixes, both change meshes or the kernel boundary, so the owner decides). K98 belongs to `next/`. No whole suite run.
+
+## Handoff 2352
+
+Relative pivots for rotate and scale (`dec_sketch_body_link`, "Relative pivots"): a body's turn or scale step keeps `rx, ry, rz` (its pivot's offset from the middle of the body's box before the step; `rr` for turns made together) beside the old `px, py, pz`; the graph passes `pivotFrom` and the kernel's `transform` works the pivot out from the body as it stands (kept key includes the reference step). One body or several, typed or dragged. New test in `facenames.test.ts` (fails without the kernel part): a body turned or scaled about its middle stays about its middle when its circle is moved. Targeted files pass (facenames, tools, gizmo, anchors, fixmotion, mate files, motion, pivot, scale files, sketchlink and others). The motion model (`motionOf`, carried sketches, mates) still reads the recorded absolute pivot. Not seen in a page. Still unbuilt: "change both or only this one?" for a circle shared by two linked bodies.
