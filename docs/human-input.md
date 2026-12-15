@@ -11603,3 +11603,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Triage the six
 
 (answers "Triage the six new failures from the merged branch?": the owner wants the six new unit failures of the full run (`dolly` 1, `style` 3, `transfer` 1, `world` 1, one more `menutips`) diagnosed: test out of date or code, with the deciding record; no fix asked.)
+
+## in_2864 — 2026-12-15 — directive
+
+> Fix those four
+
+(answers "Fix the three stale tests and the style code now?": authorises bringing `transfer` 2, `world` 14 and `menutips` 3 up to date, and mending the colours and sizes typed outside `shared/style.ts` (`style` 1 to 3) by naming them there with no change of look.)
