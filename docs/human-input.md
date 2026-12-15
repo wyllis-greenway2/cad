@@ -11639,3 +11639,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > no lets not run the full suite, why dont we just fix the stuff we already know we need to fix?
 
 (answers "Should I run the full unit suite plus layers, manufacturing and unused now?": the owner declines the full suite and asks to fix what is already known to need fixing: the order dependence in `graph.ts` (`atJoint`, `ontoRim`), the edge-visibility slack in `picking.ts`, History showing "Move 90 mm X" with the sign dropped, the undo message naming the new number, and the K98 row with no test.)
+
+## in_2870 — 2026-12-15 — directive
+
+> Seam-aware fix
+
+(answers "Which graph.ts fix do you want: seam-aware (bigger) or none for now?": authorises the seam-aware fix of the `atJoint`/`ontoRim` order dependence in `app/src/compiler/graph.ts`: the kernel's description of a circular rim carries its real seam, and a point is a joint only there; it may change the numbers sent for corners of already cut bodies, to be checked against the existing models.)
