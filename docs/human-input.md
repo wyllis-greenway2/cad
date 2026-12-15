@@ -10998,3 +10998,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Orb moves only itself (Recommended)
 
 (answers "sectionorb 1: ... What should Shift do?" ("Shift holds axes (Recommended)": a plain click on the cut plane's arrow lays the plane across it, Shift-click holds the drag to the chosen axes, as on every orb, `dec_unified_orb`) and "sectionorb 2: ... What should the drag do?" ("Orb moves only itself (Recommended)": the plane's blue orb drag moves only the orb, as a body's does; `in_2179`).)
+
+## in_2765 — 2026-12-15 — directive
+
+> Spiral guard first
+
+(answers "Run the full testing session now?" (options "Full testing session" / "Spiral guard first"): the owner wants the overlapping-spiral guard (a revolve about an in-plane axis with overlapping turns, `in_1344`/`in_2198`) built before a full testing session.)
