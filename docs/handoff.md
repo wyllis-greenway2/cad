@@ -8909,4 +8909,8 @@ Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/cham
 
 ## Handoff 2341
 
+`in_2854`: (1) Undo of a Move that had to give the figure a new carrier plane said "Undid: 1 plane" and flashed that plane as a red box; `interaction/undoghost.ts` now ignores carrier planes (`carried`) and a moved point reads "a move". (2) With no sketch open, selecting a part of one sketch (line, circle, arc, face) sets `sketchFocus` in `frame.ts` (`pickedSketch`), so the other sketches' lines fade through the existing open-sketch fade; two sketches selected = no fade, hover does not fade. (3) The Edit sketch button reads `Edit "name"` with the name cut at 16 letters (`clipName` in `panels.ts`), full name in the tooltip; `offsetplane.test.ts` updated, not run. (4) Joining sketches: only discussed (proposal: same plane exactly, "+ Join" bubble on two selected sketches, one undo step); nothing built, no decision recorded. Only typecheck and check_docs run; nothing seen in a page. The fade touches the shared frame (`frame.ts`), worth a testing session.
+
+## Handoff 2342
+
 `in_2846`: the whole unit suite run once on the merged tree: 2659 tests, 2634 pass, 25 fail, 41 minutes. 19 of the 25 are the earlier pins (`chamfer2`, `hollowrolled`, `menupick`, `menutips` 3, `modelpanel`, `neighbours`, `pistonhonda`); 6 are new from the merged branch (`dolly`, `style` 3, `transfer`, `world`, one more `menutips`), which fail on that branch's own tip and pass here before the merge: not diagnosed. See the roadmap. `layers`, `manufacturing`, `unused` and page checks not run.
