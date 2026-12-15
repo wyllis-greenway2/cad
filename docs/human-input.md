@@ -11495,3 +11495,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Fix the pinned tests
 
 (answers "Run the full testing session on the merged tree now?" (options "Full testing session" / "Fix the pinned tests"): authorises fixing the tests pinned after the merge of `claude/exciting-ptolemy-work`: `assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1. The owner then asked whether `git checkout claude/exciting-ptolemy-rdfums` and `git pull` puts them on the latest code.)
+
+## in_2845 — 2026-12-15 — directive
+
+> can you help me work on this app? We should be working directly on claude/exciting-ptolemy-rdfums. Can you help me make the two remaining tutorials? for mobile and stylo? Please look at how the originals where made, I dont want to reinvent anything we dont need to, I am sure you can reuse a lot of the tutorial code for a mobile and stylo tutorial
+
+(asks for the two guides still unwritten, a touch screen ("mobile") and a pen ("stylo"), made by reusing how the mouse and trackpad guides were made; work goes on the branch `claude/exciting-ptolemy-rdfums` itself.)

@@ -8882,3 +8882,7 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2334
 
 `in_2843`: `claude/exciting-ptolemy-work` merged in. Renumbered this branch's `in_2748`-`in_2766` to `in_2825`-`in_2843` and handoffs `2267`-`2283` to `2317`-`2333` first (both branches had used them). Three conflicts joined by hand (`cutChecked` keeps both mends, `frame.ts` message, `nothingLeft`). The checks that fail after the merge fail the same way on that branch alone (listed in the roadmap). No whole `npm test` run.
+
+## Handoff 2335
+
+`in_2845`: the touch and pen guides built by reusing the mouse lessons (`forHand` in `lessons.ts`: same order, `when`, `done` and targets; a finger's words from `touchWords`, a pen keeps the mouse words; the gestures that differ are said by `TOUCH` and `PEN`), `ENVS` made `built: true`, the ghost pointer of `ui/guideworld.ts` made a fingertip or a pen. Neither has the game mode section. The `guidegame` test that said both lists were empty brought up to date (not run). `npm run typecheck` clean (after `npm ci` in `app/`, which was not installed here), `check_docs` OK. **Touches** only the guide (`lessons.ts`, `guideworld.ts`); not seen in a page: the owner can ask for a targeted look.

@@ -38,9 +38,13 @@ test("[in_2707] the game mode section stands right after the lessons on moving t
   }
 });
 
-test("[in_2707] a touch screen and a pen have no game mode section: their guide is not written, and the section's first step says game mode needs a keyboard", () => {
-  assert.deepEqual(sequencesFor("touch"), []);
-  assert.deepEqual(sequencesFor("pen"), []);
+test("[in_2707] a touch screen and a pen have no game mode section (it needs a keyboard and a held mouse), and the section's first step says game mode needs a keyboard", () => {
+  for (const env of ["touch", "pen"] as const) {
+    const ids = sequencesFor(env).map((q) => q.id);
+    assert.deepEqual(ids.slice(0, 4), ["orbit", "pan", "zoom", "plane"], env);
+    assert.ok(!ids.includes("game"), env);
+    assert.equal(lessonsFor(env).filter((l) => l.seq === "game").length, 0, env);
+  }
   for (const g of [USUAL, TOGGLE]) assert.match(gameSay("gameOn", "mouse", g), /Game mode needs a keyboard: on a touch screen the view is moved with the fingers only\.$/);
 });
 

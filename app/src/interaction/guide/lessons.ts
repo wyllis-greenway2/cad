@@ -6,13 +6,14 @@ import type { ActionId, Facts } from "./facts.ts";
 import { settings } from "../../shared/settings.ts";
 import { FLY_ACTIONS } from "../keymap.ts";
 import { KEY_ACTIONS, specText } from "../preferences.ts";
+import { touchWords } from "../../shared/words.ts";
 
 export type Env = "mouse" | "trackpad" | "touch" | "pen";
 export const ENVS: readonly { id: Env; label: string; blurb: string; built: boolean }[] = [
   { id: "mouse", label: "Mouse", blurb: "a mouse with a wheel", built: true },
   { id: "trackpad", label: "Trackpad", blurb: "a laptop's trackpad", built: true },
-  { id: "touch", label: "Touch screen", blurb: "a phone or a tablet", built: false },
-  { id: "pen", label: "Pen or stylus", blurb: "a pen on a tablet or a screen", built: false },
+  { id: "touch", label: "Touch screen", blurb: "a phone or a tablet", built: true },
+  { id: "pen", label: "Pen or stylus", blurb: "a pen on a tablet or a screen", built: true },
 ];
 
 /** which real part of the page to pulse blue; the app's own resolver (`ui/guidetargets.ts`) finds where it is on the screen, and nothing is pulsed when it is not there */
@@ -761,7 +762,67 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
   }
 });
 
-/** the lessons for a way of working (an empty list: the guide for it is not written yet) */
+// ---- a finger and a pen (`in_2845`) ----
+// Both are the mouse lessons again, made like the trackpad's: the same order, the same `when` and `done` (the app's intents are the same whatever made them), the words and the picture of the hand changed where the hands differ.
+// What the input really does is read from `input/touch.ts` (a finger) and `input/mouse.ts` (a pen is a mouse there: the tip is the left button, the pen's side button is the right one, and it hovers):
+//  - a finger: one finger drags to turn the view, two fingers slide to pan and pinch to zoom, a tap is a click, a press and hold is the ring (the right click); while a figure is drawn a tap sets a point and the next
+//    point has a drag handle, and a tap on empty space with an operation open applies it (a tool in hand is put away with the cross of the bar); the phone's Shift key beside Undo stands for the keyboard's.
+//  - a pen: the tip turns the view like the left button, the side button makes the right click, there is no wheel and no middle button, so two fingers (if the screen takes touch) or Space + the tip pan and two fingers pinch.
+// Game mode needs the keyboard and a held mouse (`dec_game_mode_lesson`): neither set has its section.
+interface HandWords { say?: string; title?: string; world?: WorldAnim; target?: readonly Target[]; demo?: Demo }
+const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
+const UNDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="undo"]'] }];
+const REDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="redo"]'] }];
+/** the mouse lessons for a hand with no mouse: a finger's lessons say it with `touchWords` first (tap for click, the check for Enter), then `words` (by lesson id) says what the hands do differently */
+function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>>): readonly Lesson[] {
+  return MOUSE.filter((l) => !GAME_STEPS.includes(l.id)).map((l): Lesson => {
+    const base = env === "touch" ? { ...l, say: touchWords(l.say), title: touchWords(l.title) } : l;
+    const w = words[l.id] ?? {};
+    return { ...base, ...w, demo: w.demo ?? flat(l.demo) };
+  });
+}
+const TOUCH: readonly Lesson[] = forHand("touch", {
+  orbit: { say: "Touch an empty spot with one finger and drag, without lifting." },
+  pan: { say: "Slide two fingers across the screen together: the view follows them." },
+  zoom: { say: "Pinch: bring two fingers together to go away, spread them apart to come closer." },
+  ring: { say: "Press and hold one finger on an empty spot, without moving it. Every tool is in the ring that opens." },
+  drawCircle: { say: "Tap where the middle goes. A second point appears with a handle: drag the handle to set the size, then tap anywhere to set it. You can also type the diameter." },
+  dropTool: { say: "The Circle tool is still in your hand. Tap the cross on the bar at the bottom to put it away." },
+  view3d: { say: "The view is flat on the sketch. Touch an empty spot with one finger and drag a little, to see the circle in 3D." },
+  extrude: { say: "Drag the arrow's handle away from the circle. The circle becomes a solid as you pull." },
+  apply: { say: "Tap an empty spot, away from the body, to drop the operation and apply the extrusion (the check does the same). The sketch tucks itself away." },
+  circle2: { say: "Press and hold on an empty spot for the ring, tap the pencil, then Circle. Tap on the middle of the first circle (the centre snaps, so both share a centre), drag the second point's handle in for a smaller size, and tap to set it." },
+  joinPick: { say: "The two circles do not share a centre, so nothing was suggested. Tap the Shift key beside Undo (it stays on), then tap one circle and the other." },
+  dropTool2: { say: "Tap the cross on the bar at the bottom to put the Circle tool away." },
+  view3dEdit: { say: "Touch an empty spot with one finger and drag a little, to see the two circles in 3D." },
+  view3dBack: { say: "Touch an empty spot with one finger and drag a little, to look at the sketch in 3D again." },
+  extrudeSmall: { say: "Tap inside the smaller circle (not the ring around it), then drag its arrow's handle up, and tap an empty spot to apply." },
+  diameter: { say: "Drag the arrow's handle out to make the cylinder wider, or in to make it narrower." },
+  rim: { say: "Drag the arrow's handle out for a round (fillet), or in for a chamfer." },
+  faceRing: { say: "With the side of the cylinder picked, press and hold on an empty spot. The ring opens." },
+  faceReopen: { say: "The sketch on the side is still open. Press and hold on an empty spot to open the ring again, then tap the pencil, then Circle." },
+  faceCircle: { say: "Tap where the middle goes, drag the second point's handle for the size, and tap to set it. It is drawn on the side of the cylinder." },
+  through: { say: "Tap inside the new circle, then drag its arrow's handle into the cylinder, past the other side." },
+  undo: { say: "Tap the Undo button to take the last thing back.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
+  redo: { say: "Tap the Redo button to bring it back.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
+  move: { say: "Tap the body to pick it. Drag one arrow's handle to slide along that axis." },
+});
+const PEN: readonly Lesson[] = forHand("pen", {
+  orbit: { say: "Press the pen's tip on an empty spot and drag, without lifting. (Held still for a moment first, the drag draws a box that selects instead.)" },
+  pan: { say: "Slide two fingers across the screen together, or hold the Space key and drag with the pen." },
+  zoom: { say: "Pinch: two fingers together or apart on the screen." },
+  ring: { say: "Press the pen's side button and tap an empty spot: that is the right click. Every tool is in the ring that opens. (No side button? Press and hold a finger on an empty spot.)" },
+  dropTool: { say: "The Circle tool is still in your hand. Press the pen's side button and tap an empty spot to put it away." },
+  apply: { say: "Press the pen's side button and tap an empty spot, away from the body, to drop the operation and apply the extrusion. The sketch tucks itself away." },
+  circle2: { say: "Press the side button and tap an empty spot, pick the pencil, then Circle. Click on the middle of the first circle (the centre snaps, so both share a centre), and click again for a smaller size." },
+  dropTool2: { say: "Press the pen's side button and tap an empty spot to put the Circle tool away." },
+  faceRing: { say: "With the side of the cylinder picked, press the pen's side button and tap an empty spot. The ring opens." },
+  faceReopen: { say: "The sketch on the side is still open. Press the side button and tap an empty spot to open the ring again, then the pencil, then Circle." },
+  undo: { say: "Tap the Undo button (or press Ctrl + Z on a keyboard) to take the last thing back.", target: UNDO_BUTTON, world: { kind: "click" } },
+  redo: { say: "Tap the Redo button (or press Ctrl + Y on a keyboard) to bring it back.", target: REDO_BUTTON, world: { kind: "click" } },
+});
+
+/** the lessons for a way of working */
 /**
  * A mouse lesson as the person's own settings have the mouse (`in_2691` question 26, `dec_first_setup_presets`): the middle button set to rotate (Ctrl or Shift with it pans, `input/mouse.ts`) and the
  * wheel turned round (`input/scroll.ts`) change what the hands do for Pan and Zoom, so the sentence and the little picture say that, not the app's usual way. The steps of game mode are said by how Space
@@ -774,7 +835,7 @@ export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { wo
   if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };
   return l;
 }
-export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : []);
+export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : env === "touch" ? TOUCH : PEN);
 
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
 export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean }
