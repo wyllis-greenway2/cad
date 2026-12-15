@@ -11577,3 +11577,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2857 — 2026-12-15 — question
 
 > I don't know this seems pretty crazy, do cad users actually like this? or is this just how they expect things to work because they always work this way? it seems to me like it would be a lot better if things were either fully married or fully divorced?
+
+## in_2858 — 2026-12-15 — question
+
+> doesn't fully married have all kinds of problems? like how can you do the lock then? does that mean that if you increase the diameter of a circle body it also increases the diameter of the sketch part? so there is never a lock discrepency? And what if you rotate the cylinder 90 degrees in space, does the sketch rotate in space? what if you move it in xyz? does that move the sketch too? and only the sketch part that was extruded or the whole sketch? Because either way would have problems, if you had a large sketch, that extruded lots of parts, then all those parts would move and rotate together. Or if you only did one then the sketch would no longer be on a plane, because one piece of one sketch could rotate and the others not
