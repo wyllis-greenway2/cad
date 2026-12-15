@@ -11621,3 +11621,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Yes, fix the dolly zoom
 
 (answers "Should I make that change?": authorises mending the wheel zoom over empty space so the camera's target is put on the point under the cursor at the model's depth, as before `in_2761`'s change left it 0.3 mm deep, while it still zooms at the cursor; `dolly` 1 is the test.)
+
+## in_2867 — 2026-12-15 — directive
+
+> Run page check
+
+(answers "Authorise one page check of the zoom from far away?": authorises one targeted page check of the wheel zoom over empty space from far away, after the `doZoom` mend; nothing wider.)
