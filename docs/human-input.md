@@ -12196,3 +12196,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Can we swap the position of the undo and redo icons? Also when you select a sketch, it doesn't need the message sketch on x plane etc, also lets make it so that the also the sketching operation can be the one operation with an exception, instead of showing the pulsing operation icon which would normally be the pencil, instead it just shows the exit sketch pulsing button. Also lets make it so that the hide button that shows when bodies and sketches are selected is instead just an eye icon. Also it should immediately hide it even if it is still selected ( although generally selected things from the history menu or otherwise selected still show even if hidden ) but immediately after clicking the hide button it should hide always. I think we can just have a pencil icon button instead of the edit sketch button.
 
 (asks for: Undo and Redo swapped; no "on X plane" words for a selected sketch; the open sketch's bar showing only the pulsing Exit sketch; Hide as an eye icon that hides at once; Edit sketch as a pencil icon.)
+
+## in_2964 — 2026-12-16 — directive
+
+> Also when you start a new sketch, the name should just be numerical (which it seems to eventually go to anyway) Sketch 1 sketch 2 etc, instead when I start new sketch it seems to be called new sketch until I make a part of the sketch.
+
+(asks for a new sketch to carry its number, "Sketch N", from the start.)

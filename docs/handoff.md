@@ -9393,3 +9393,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **Hide at once:** a sketch's Hide runs `view:hideSketch:<id>` (`modal.ts`): the eye is set to off (not toggled) and the selection is cleared, so the selection no longer keeps it shown. Bodies already dropped the hidden ones from the selection (`doHideBodies`). The History's own eye is unchanged (a selected row still shows).
 - **Sketch bar:** with a sketch open and no tool, the pencil icon and the cross are gone; only the pulsing Exit sketch is there (inline-flex now). On a small screen the auto margin is on the first of Exit sketch / the operation's button that is shown, so it stands at the right edge.
 - Look in a page: the bar when a sketch is open with and without a tool; a notice with the pencil and eye side by side; Hide of a selected sketch and of a body, then the History list; the Undo/Redo order on the bar and in the + row; tests that name `Edit "..."` or "Hide" labels are not brought up to date.
+
+## Handoff 2437
+
+`in_2964`. Not seen in a page; `typecheck`, `check_docs` only. A sketch begun and not yet drawn in is named by `frame.ts` `nextSketchLabel`: the highest `k_NNN` on any part plus one, the same count `session.ts` `inSketch` uses when the first part is drawn, so the name does not change then. A typed name (`pending`) still wins. Not covered: two sketches begun in a row with nothing drawn show the same number, as they would get it.

@@ -597,6 +597,12 @@ function hideOffer(s: AppState, sc: ReturnType<typeof sceneOf>, sel: readonly Re
   if (!k) return null;
   return { label: "Hide", icon: "eye", title: `Hide this sketch (${sketchLabel(k.id, sc)}); History's eye shows it`, intent: { type: "runAction", id: `view:hideSketch:${k.id}` } };
 }
+/** The name a sketch just begun will have once something is drawn in it: the next number, as `inSketch` (`interaction/session.ts`) counts it, so the bar says "Sketch 3" from the first moment and not "New sketch" (`in_2964`). */
+function nextSketchLabel(sc: ReturnType<typeof sceneOf>): string {
+  let top = 0;
+  for (const p of Object.values(sc.parts)) { const m = p.sketch ? /^k_(\d+)$/.exec(p.sketch) : null; if (m) top = Math.max(top, Number(m[1])); }
+  return sketchLabel(`k_${String(top + 1).padStart(3, "0")}`, sc);
+}
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
@@ -794,7 +800,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
       const ids = new Set(sel.map((r) => { const p = sc.parts[r]; return p?.kind === "body" && typeof p.id === "string" ? p.id : ""; }));
       return ids.size === 1 && !ids.has("") ? { id: [...ids][0]!, name: bodyLabel(sc, sel[0]!) } : null;
     })(),
-    sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : s.sketchOn!.pending || "New sketch"))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
+    sketchName: s.sketchOn ? ((id) => (id ? sketchLabel(id, sc) : s.sketchOn!.pending || nextSketchLabel(sc)))(s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null) : null,
     sketchId: s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null, // (the bar's name box renames this one, `in_2816`)
     sketchState: detailedState ? (detailedState.status === "conflict" ? "Over-constrained" : detailedState.dof === 0 ? "Fully defined" : dofWords(detailedState.dof!)) : null,
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
