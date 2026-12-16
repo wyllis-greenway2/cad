@@ -86,7 +86,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         inputs = fields.map((f, i) => {
           const input = document.createElement("input");
           input.type = "text";
-          plainField(input, f.whole ? "whole" : "number", { sign: touch ? "none" : "flip", ...(fields.length > 1 ? { next: true } : {}) }); /* (the keypad: the bubble has its own ± on a finger, the keypad has one where it has not; Next goes to the other number, `in_2817`) */ // (a count has no point: the whole-number pad, `in_2808`; the short pad with no suggestions, `in_2811`)
+          plainField(input, f.whole ? "whole" : "number", { sign: f.whole ? "none" : "flip", ...(fields.length > 1 ? { next: true } : {}) }); /* (the keypad has the ±: the bubble has none of its own, `in_2949`; Next goes to the other number, `in_2817`) */ // (a count has no point: the whole-number pad, `in_2808`; the short pad with no suggestions, `in_2811`)
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; input.title = `${f.label}${u ? ` (${u})` : ""}: type a number${COARSE ? "" : " and press Enter"}`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
           input.addEventListener("focus", () => { input.select(); h.focus?.(true); });
@@ -103,16 +103,6 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           });
           input.dataset.chipField = "1";
           if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = `font-weight:${WEIGHT.heavy};opacity:.6`; el.appendChild(tag); }
-          if (touch && !f.whole) { // (a count is a whole number of at least 3, 1 or more: a minus means nothing, `in_2808`)
-            // a phone's number keyboard has no minus: a button flips the sign of the number in the field (an inward offset, a move back), `in_292`; it stands on the left so the lock on the right is clear of it (`in_384`)
-            const sign = document.createElement("span");
-            sign.textContent = "±";
-            sign.title = "Change the sign (a minus)";
-            sign.style.cssText = `display:inline-flex;align-items:center;justify-content:center;${COARSE ? `width:44px;height:38px;border-radius:${halfOf(38)};margin-left:-6px` : `width:26px;height:22px;border-radius:${halfOf(22)}`};` + `background:${C.fillPale};font:${fontOf("page", "heavy")};cursor:pointer;user-select:none;-webkit-user-select:none`;
-            sign.addEventListener("pointerdown", (ev) => ev.preventDefault()); // (the field keeps the focus and the keyboard)
-            sign.addEventListener("click", (ev) => { ev.stopPropagation(); const v = input.value; input.value = v.startsWith("-") ? v.slice(1) : `-${v}`; h.entry(f.index ?? i, input.value); input.focus(); });
-            el.appendChild(sign);
-          }
           el.appendChild(input);
           if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:${fontOf("body", "strong")};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)
           if (constraint || f.pullLock) {

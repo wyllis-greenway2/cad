@@ -393,6 +393,7 @@ export function createLearn(p: LearnParts) {
           const found = Array.from(document.querySelectorAll(q)).map(rectOf).filter((x): x is Shape => x !== null);
           if (found.length) return found;
         }
+        for (const q of sels) if (document.querySelector(`[data-spill] ${q}`)) { const m = document.querySelector('[data-guide-part="barMore"]'), r = m ? rectOf(m) : null; if (r) return [r]; } // (the button is behind the bar's "…": the pointer shows that one, then the row it opens, `dec_bar_overflow`)
         return [];
       },
       sc = scene(s.session),

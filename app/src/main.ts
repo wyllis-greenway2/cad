@@ -592,7 +592,7 @@ const resetView = createResetView(document.body, () => dispatch({ type: "resetVi
 onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2809` item 3)
 const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the bottom line: every wait uses it, `in_2814`, `in_2817`)
 const notices = createNotices(document.body, statusEl, (i) => dispatch(i), spinner.el); // (every message, refusal and help, `in_665`; the wait sign stands at the front of the bottom line, `in_2817`)
-const keypad = createKeypad(document.body); keypad.onChange(() => { dirty = true; }); // (the app's own keypad on a touch screen: the bottom bar, the buttons and the windows stand above it, the bubbles keep off it, `in_2817`)
+const keypad = createKeypad(document.body); keypad.onChange(() => { dirty = true; const up = !!keypad.rect(); controls.away(up); const bar = document.getElementById("bottombar"); if (bar) bar.style.display = up ? "none" : ""; }); // (the app's own keypad on a touch screen: the bottom bar, the buttons and the windows stand above it, the bubbles keep off it, `in_2817`)
 let kernelWait: Wait | null = null, kernelSoft = false, kernelGoneAt = 0;
 /**
  * The one decision of "the kernel is busy now" (`in_2817`): the frame says it is working a step out (`busy`, with its words and its Cancel) or the engine has jobs waiting (`pending`): one wait, the ring and the words in the bottom line, shown after
@@ -623,7 +623,8 @@ const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane, view: true }),
   step: (which) => stepHistory(which), // (Undo and Redo, either side of X Y Z, `in_2122`)
-  key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift and Ctrl keys beside them, `in_2815`)
+  key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
+  remove: () => dispatch({ type: "delete" }), // (the trash where Ctrl was, `in_2949`)
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });

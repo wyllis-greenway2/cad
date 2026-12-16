@@ -9281,3 +9281,15 @@ Two faults found and fixed (`lessons.ts`, `facts.ts`, `read.ts`; both hold for t
 - Redo needed a step left after the undo, so undoing the only step left Redo unoffered. New fact `redoable` (`canRedoOn`); Redo shows when it is true (or a step stands).
 
 Not seen: Undo/Redo after a real run of the whole course on touch (the model came from the practice fixture); pen env. Face pulls (diameter) add no history step, so only a round or move gives a second step. Test literals got `redoable: false`; no tests run. `check_docs`, `check_words`, `typecheck` (apart from the known `guidegame.test.ts` error) pass.
+
+## Handoff 2423
+
+`in_2949`, a long list; nothing run in a page (no page run was asked for): read and `typecheck` only, so none of it has been seen. Please ask for a page run of the bar and the keypad.
+
+- **Keypad up hides the bar and the row** (`main.ts` `keypad.onChange`, `controls.away`): `#bottombar` and X Y Z, Undo, Redo, Shift and the trash are hidden while it is up.
+- **Keypad pages** (`ui/keypad.ts`): a box of the `text` kind opens on the numbers (7 8 9 / 4 5 6 / 1 2 3 / − 0 .), the key at the upper right (`mm /`) swaps to the units and signs (mm cm m in " abc ( ) / + − ×; `123` swaps back), Backspace under it, the check or Next below. The other kinds keep their layout, with Backspace one row down. `÷` is now `/`.
+- **Trash where Ctrl was** (`ui/controls.ts`, `ControlHandlers.remove`, the `delete` intent). The Ctrl latch stays in the controller but has no key.
+- **No ± in the value bubble** (`ui/chip.ts`): the keypad's ± (`sign: "flip"`) is the one.
+- **The bar fits itself** (`ui/toolchip.ts`: `fit`, the `…` button `barMore`, the row above `data-spill`; the sketch name is now a control in the row, `rowRoom` is gone). Priorities and press counts: `ui/baruse.ts`, `dec_bar_overflow` (provisional). Counts are per device; "system-wide" needs a service that does not exist: asked of the owner in the reply. The guide (`learn.ts` `dom`) points at `…` for a control behind it.
+- Risks to look at first in a page: the bar re-fitting while a button is pressed (the control is moved between the bar and the row), the name box centred with the buttons (it stood at the lower left), the operation's words next to the buttons, the options row of a round (`scrollCue`) in the row above, a window-style operation (`toWindow`).
+- No tests written or run; `check_docs`, `check_words`, `typecheck` (the known `guidegame.test.ts` error only).

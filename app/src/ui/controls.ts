@@ -4,7 +4,7 @@ import { C, SHADOW, V, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "..
 const B40 = COARSE ? TOUCH_MIN : 40, B34 = BAR_BTN; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
-export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void; /** the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches the key on or off (`in_2815`) */ key(which: "shift" | "ctrl"): void }
+export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void; /** the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches the key on or off (`in_2815`) */ key(which: "shift"): void; /** the trash beside Redo: Delete, for the phone that has no Delete key (`in_2949`) */ remove(): void }
 
 export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = `position:fixed;z-index:${LAYER.control};user-select:none;-webkit-user-select:none;touch-action:manipulation;`;
@@ -64,30 +64,32 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
 
   // The phone's keys, Shift left of Undo and Ctrl right of Redo (`in_2815`): they stand in for the keyboard a phone has not. A tap latches the key (it stays pressed, in the teal, until it is tapped again);
   // Shift makes the taps and the rectangle add to the selection or take out, Ctrl makes the rectangle take out. They are shown only to a finger.
-  const keyWords = { shift: ["Shift", "Select several (Shift): while it is on, every tap adds to the selection or takes out what it hits"], ctrl: ["Ctrl", "Take out (Ctrl): while it is on, a dragged rectangle takes out what it covers"] } as const;
+  const keyWords = { shift: ["Shift", "Select several (Shift): while it is on, every tap adds to the selection or takes out what it hits"], ctrl: ["Delete", "Delete what is selected"] } as const;
   const keys = (["shift", "ctrl"] as const).map((which) => {
     const b = document.createElement("div");
-    b.textContent = keyWords[which][0];
+    if (which === "ctrl") b.innerHTML = iconSvg("trash"); else b.textContent = keyWords[which][0]; // (the key on the right was Ctrl, which only made the rectangle take out; Delete is the one a phone lacks most, `in_2949`)
     b.title = keyWords[which][1];
     b.setAttribute("role", "button"); b.setAttribute("aria-label", keyWords[which][1]); b.setAttribute("aria-pressed", "false");
     b.dataset.guidePart = `${which}Key`;
     b.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};box-sizing:border-box;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};font:${fontOf("note", "heavy")};cursor:pointer;box-shadow:${SHADOW.control}`;
-    b.addEventListener("click", (e) => { e.stopPropagation(); h.key(which); });
+    b.addEventListener("click", (e) => { e.stopPropagation(); if (which === "ctrl") h.remove(); else h.key("shift"); });
     host.appendChild(b);
     return b;
   });
 
-  let shown = true, keysOn = false;
+  let shown = true, keysOn = false, away = false;
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   return {
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
     looks(on: boolean) { shown = on; if (!on) buttons.forEach((b) => (b.style.display = "none")); },
     /** The box of the row Undo X Y Z Redo as it was last placed: the bubbles on the model keep clear of it (`in_2689`, `print-chips-overlap-view-bar`). */
     rect() { return row; },
+    /** The keypad is up: the whole row goes, there is no room for it (`in_2949`). */
+    away(on: boolean) { away = on; },
     /** The keys beside Undo and Redo are shown to a finger only (not on a sheet); the row grows by them (`in_2815`). */
     keysShown(on: boolean) { keysOn = on; if (!on) keys.forEach((b) => (b.style.display = "none")); },
     /** Which of the keys is latched: pressed in the teal, as the selected axis button is. */
-    keysHeld(shift: boolean, ctrl: boolean) { [shift, ctrl].forEach((on, i) => { const b = keys[i]!; b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? C.tealWash : C.paper; b.style.borderColor = on ? C.teal : C.line; b.style.color = on ? C.tealInk : C.ink; }); },
+    keysHeld(shift: boolean, _ctrl: boolean) { [shift, false].forEach((on, i) => { const b = keys[i]!; b.setAttribute("aria-pressed", on ? "true" : "false"); b.style.background = on ? C.tealWash : C.paper; b.style.borderColor = on ? C.teal : C.line; b.style.color = on ? C.tealInk : C.ink; }); },
     /** Undo and Redo are dimmed when there is nothing to undo or redo. */
     canStep(undo: boolean, redo: boolean) { [undo, redo].forEach((on, i) => { const b = steps[i]!; b.dataset.off = on ? "" : "1"; b.style.opacity = on ? "1" : "0.35"; b.style.cursor = on ? "pointer" : "default"; }); },
     /** The ⋯ button shows a cross while its menu is open, and stands above the menu so it can always be tapped to close it (`in_384`). */
@@ -141,6 +143,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     },
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
+      if (away) { row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
       const n = keysOn ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;

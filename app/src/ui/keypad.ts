@@ -142,24 +142,41 @@ export function createKeypad(host: HTMLElement): Keypad {
   };
   const row = (...keys: HTMLElement[]): HTMLElement => { const r = document.createElement("div"); r.style.cssText = `display:flex;gap:${GAP}px`; r.append(...keys); return r; };
 
+  /** the page of a `text` box that is shown: the numbers, or the units and signs (`in_2949`: the two top rows moved to a page of their own, as a phone's keyboard swaps abc and 123) */
+  let page: "numbers" | "symbols" = "numbers";
   const build = (kind: FieldKind, opts: KeypadOptions): void => {
     const words = kind === "text", point = kind !== "whole";
     const sign = opts.sign ?? (kind === "number" || kind === "whole" ? (kind === "number" ? "flip" : "none") : "minus");
-    const rows: HTMLElement[] = [];
-    if (words) { // (a length may have its unit after it, a number may be a sum: the letters and signs the typed-number reader knows)
-      rows.push(row(...["mm", "cm", "m", "in", '"'].map((u) => key(u, { title: u === '"' ? "inches" : u, press: () => put(u) })), key("abc", { title: "The phone's keyboard, for letters", onClick: true, press: abc })));
-      rows.push(row(...([["+", "+"], ["−", "-"], ["×", "*"], ["÷", "/"], ["(", "("], [")", ")"]] as const).map(([l, v]) => key(l, { title: v, press: () => put(v) }))));
-    }
     const grid = document.createElement("div");
     grid.style.cssText = `display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,${KEY}px);gap:${GAP}px`;
     const at = (r: number, c: number, c2 = c + 1, r2 = r + 1): string => `${r}/${c}/${r2}/${c2}`;
+    const done = (r: number): HTMLElement => key(opts.next ? { html: `<span style="font:${fontOf("body", "strong")}">Next</span>` } : { html: iconSvg("check") }, { area: at(r, 4, 5, 5), tone: "go", title: opts.next ? "Next box" : "Done", press: enter });
+    const bs = (r: number): HTMLElement => key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { area: at(r, 4), title: "Backspace", hold: true, press: back });
+    if (words && page === "symbols") { // (a length may have its unit after it, a number may be a sum or a fraction: the letters and signs the typed-number reader knows)
+      const keys: [string, string, string][] = [["mm", "mm", "mm"], ["cm", "cm", "cm"], ["m", "m", "m"], ["in", "in", "in"], ['"', '"', "inches"], ["abc", "", "The phone's keyboard, for letters"], ["(", "(", "("], [")", ")", ")"], ["/", "/", "divided by (a fraction)"], ["+", "+", "+"], ["−", "-", "minus"], ["×", "*", "times"]];
+      keys.forEach(([l, v, t], i) => grid.appendChild(key(l, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: t, ...(v ? { press: () => put(v) } : { onClick: true as const, press: abc }) })));
+      grid.appendChild(key("123", { area: at(1, 4), tone: "quiet", title: "The numbers", onClick: true, press: () => { page = "numbers"; build(kind, opts); } }));
+      grid.appendChild(bs(2));
+      grid.appendChild(done(3));
+      pad.replaceChildren(grid);
+      return;
+    }
     "789456123".split("").forEach((d, i) => grid.appendChild(key(d, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: d, press: () => put(d) })));
-    grid.appendChild(key("0", { area: point ? at(4, 1, 3) : at(4, 1, 4), title: "0", press: () => put("0") }));
-    if (point) grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
-    grid.appendChild(key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { area: at(1, 4), title: "Backspace", hold: true, press: back }));
-    if (sign !== "none") grid.appendChild(key(sign === "flip" ? "±" : "−", { area: at(2, 4), tone: "quiet", title: sign === "flip" ? "Change the sign" : "Minus", press: sign === "flip" ? flip : () => put("-") }));
-    grid.appendChild(key(opts.next ? { html: `<span style="font:${fontOf("body", "strong")}">Next</span>` } : { html: iconSvg("check") }, { area: sign !== "none" ? at(3, 4, 5, 5) : at(2, 4, 5, 5), tone: "go", title: opts.next ? "Next box" : "Done", press: enter }));
-    pad.replaceChildren(...rows, grid);
+    if (words) { // (the bottom row: minus, zero, point; the swap to the units and signs is at the upper right, the Backspace under it)
+      grid.appendChild(key("−", { area: at(4, 1), title: "Minus", press: () => put("-") }));
+      grid.appendChild(key("0", { area: at(4, 2), title: "0", press: () => put("0") }));
+      grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
+      grid.appendChild(key("mm /", { area: at(1, 4), tone: "quiet", title: "Units and signs: mm, in, /, ( )", onClick: true, press: () => { page = "symbols"; build(kind, opts); } }));
+      grid.appendChild(bs(2));
+      grid.appendChild(done(3));
+    } else {
+      grid.appendChild(key("0", { area: point ? at(4, 1, 3) : at(4, 1, 4), title: "0", press: () => put("0") }));
+      if (point) grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
+      grid.appendChild(bs(1));
+      if (sign !== "none") grid.appendChild(key(sign === "flip" ? "±" : "−", { area: at(2, 4), tone: "quiet", title: sign === "flip" ? "Change the sign" : "Minus", press: sign === "flip" ? flip : () => put("-") }));
+      grid.appendChild(done(sign !== "none" ? 3 : 2));
+    }
+    pad.replaceChildren(grid);
   };
 
   const height = (): number => (root.style.display === "none" ? 0 : root.offsetHeight);
@@ -174,7 +191,7 @@ export function createKeypad(host: HTMLElement): Keypad {
   };
   function close(): void {
     if (watch) { clearInterval(watch); watch = null; }
-    cur = null;
+    cur = null; page = "numbers";
     if (root.style.display === "none") return;
     root.style.display = "none";
     setLift(); changed();
@@ -183,9 +200,11 @@ export function createKeypad(host: HTMLElement): Keypad {
     open(input) {
       const e = entries.get(input);
       if (!e) return;
+      const fresh = cur !== input;
       cur = input;
-      const now = `${e.kind}|${e.opts.sign ?? ""}|${!!e.opts.next}`;
-      if (now !== sig) { sig = now; build(e.kind, e.opts); }
+      if (fresh) page = "numbers"; // (a box is begun on the numbers)
+      const now = `${e.kind}|${e.opts.sign ?? ""}|${!!e.opts.next}|${page}`;
+      if (fresh || now !== sig) { sig = now; build(e.kind, e.opts); }
       const was = root.style.display !== "none";
       root.style.display = "flex";
       setLift();

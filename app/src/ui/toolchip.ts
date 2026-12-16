@@ -6,11 +6,12 @@ import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
+import { pressed, priority } from "./baruse.ts";
 import { C, LAYER, PULSE_ROOM, RADIUS, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:5px 0;margin:-5px 0;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
+  chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px 0;margin:-5px 0;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;width:${BAR_BTN}px;height:${BAR_BTN}px`; // (the same size as every control of the bar, `in_2770`)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
@@ -51,17 +52,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);
   normalB.style.display = "none";
   normalB.dataset.guidePart = "normalTo";
-    chip.append(icon, tick, x, words, options, cutB, offsetB, normalB, leave);
   host.appendChild(chip);
-  // the bar's row stands empty under the words while a name is at its lower left and no button is on (a long message must not run under the name)
-  const rowRoom = document.createElement("div");
-  rowRoom.style.cssText = `display:none;height:${BAR_BTN}px;flex:none`;
-  host.appendChild(rowRoom);
-  const reserve = (): void => { rowRoom.style.display = named && chip.style.display === "none" ? "block" : "none"; };
   // the name of the sketch or body that is selected: at the lower left of the bar, where the buttons stand, and typed over when pressed (`in_2770`)
   const nameBox = document.createElement("div");
-  nameBox.style.cssText = `position:absolute;left:16px;bottom:6px;height:${BAR_BTN}px;display:none;align-items:center;max-width:max(56px,min(30vw,calc(50vw - 160px)));font:${fontOf("body", "strong")};color:${C.ink};user-select:none;-webkit-user-select:none`;
-  host.appendChild(nameBox);
+  nameBox.style.cssText = `flex:none;height:${BAR_BTN}px;display:none;align-items:center;max-width:150px;font:${fontOf("body", "strong")};color:${C.ink};user-select:none;-webkit-user-select:none`;
   // the one name box of the bar, at its left: the name of the open sketch (a new one as an edited one, with its state beside it, `dec_detailed_display`) or, with no sketch open, of what is selected (`in_2816`)
   type Named = { id: string; name: string; sketch?: boolean; state?: string };
   let named: Named | null = null, editing = false, selected: { id: string; name: string } | null = null, openSketch: Named | null = null;
@@ -73,7 +67,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     named = want; showName();
   };
   const showName = (): void => {
-    editing = false; reserve();
+    editing = false;
     nameBox.replaceChildren();
     if (!named) { nameBox.style.display = "none"; return; }
     nameBox.style.display = "flex";
@@ -100,6 +94,52 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     nameBox.append(w);
     if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:6px;white-space:nowrap;font:${fontOf("body")};color:${C.textMuted}`; nameBox.append(st); }
   };
+  // WHEN THERE IS NOT ROOM (`in_2949`, `dec_bar_overflow`): nothing runs off the page or is squeezed to nothing; what does not fit goes behind a "…" button that opens a row above the bar, the least wanted first
+  // (the starting priorities are guesses, lifted by how much each control is pressed, `ui/baruse.ts`: the name of the sketch and the check and the cross go first, a person has other ways to do those)
+  const spill = document.createElement("div");
+  spill.dataset.spill = "1";
+  spill.style.cssText = `display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:${SPACE.row};padding:5px 0;margin:-5px 0;color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+  host.insertBefore(spill, chip);
+  const more = roundButton({ icon: "more", size: BAR_BTN, tone: "light", title: "More: the rest of the buttons" });
+  more.dataset.guidePart = "barMore";
+  more.style.display = "none";
+  let moreOpen = false;
+  more.addEventListener("click", (e) => { e.stopPropagation(); moreOpen = !moreOpen; fitSig = ""; fit(); });
+  type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
+  const items: Item[] = [
+    { id: "name", el: nameBox, base: 20 }, { id: "tick", el: tick, base: 30, away: () => inWin }, { id: "cross", el: x, base: 30, away: () => inWin },
+    { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 }, { id: "offsetPlane", el: offsetB, base: 50 }, { id: "exitSketch", el: leave, base: 100 },
+  ];
+  for (const it of items) it.el.addEventListener("click", () => pressed(it.id), true);
+  /** every control back in the bar, in its order (the words stand between the cross and the options) */
+  const home = (): void => { chip.append(...[nameBox, icon, ...(inWin ? [] : [tick, x, words, options]), cutB, normalB, offsetB, leave, more]); }; // (an operation in its window keeps its check, words and options there)
+  let fitSig = "";
+  const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
+  function fit(): void {
+    const live = items.filter((it) => !it.away?.());
+    const sig = `${chip.clientWidth}|${moreOpen}|${chip.style.display}|${inWin}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${icon.style.display}`;
+    if (sig === fitSig) return;
+    if (chip.style.display === "none") { fitSig = sig; return; }
+    home();
+    spill.replaceChildren();
+    const room = chip.clientWidth, gap = parseFloat(getComputedStyle(chip).columnGap) || 0;
+    const want = live.filter((it) => shownNow(it.el));
+    const widthOf = (list: Item[], withMore: boolean): number => { const ws = list.map((it) => it.el.offsetWidth).concat(icon.style.display !== "none" ? [BAR_BTN] : []).concat(withMore ? [BAR_BTN] : []); return ws.reduce((a, b) => a + b, 0) + Math.max(0, ws.length - 1) * gap; };
+    const out: Item[] = [];
+    if (room > 0) {
+      let stay = want.slice();
+      const order = want.slice().sort((a, b) => priority(a.id, a.base) - priority(b.id, b.base));
+      for (const it of order) { if (widthOf(stay, out.length > 0) <= room) break; stay = stay.filter((q) => q !== it); out.push(it); }
+    }
+    for (const it of out) spill.append(it.el);
+    const spilled = out.length > 0;
+    more.style.display = spilled ? "flex" : "none";
+    if (!spilled) moreOpen = false;
+    spill.style.display = spilled && moreOpen ? "flex" : "none";
+    more.dataset.on = spilled && moreOpen ? "1" : "";
+    more.style.borderColor = moreOpen && spilled ? C.teal : "";
+    fitSig = sig;
+  }
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
   const flash = () => {
@@ -128,7 +168,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     } else {
       slot.leave("tool"); win.style.display = "none";
       words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = ""; options.style.paddingBlock = `${PULSE_ROOM}px`; options.style.marginBlock = `-${PULSE_ROOM}px`; // (back to the strip: the glow room of `scrollCue` again)
-        chip.append(icon, tick, x, words, options, cutB, offsetB, normalB, leave);
+        home();
     }
   };
   /** more than this many options, or this many letters in them, do not fit a strip: the operation is a window */
@@ -138,7 +178,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   let shown = "";
   let optionsShown = "";
   let madeSeen = 0;
-  return {
+  home();
+  const api = {
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
@@ -163,8 +204,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       offsetB.style.display = sketching ? "flex" : "none";
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
-      chip.style.display = on || sketching ? "flex" : "none";
-      reserve();
+      chip.style.display = on || sketching || named ? "flex" : "none";
       if (!on) {
         madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
         icon.style.display = bare ? "inline-flex" : "none"; x.style.display = "none"; // (an open sketch with no tool: its symbol and the Exit sketch button, which is the cross's work, `in_2815`, `in_2852`)
@@ -228,4 +268,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       return true;
     },
   };
+  const raw = api.update;
+  api.update = (...a: Parameters<typeof raw>): boolean => { const r = raw(...a); fit(); return r; };
+  return api;
 }
