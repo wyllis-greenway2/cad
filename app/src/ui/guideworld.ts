@@ -181,6 +181,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
       break;
     }
     case "click":
+    case "dblclick":
     case "rightclick": {
       // putting a tool away: the pointer goes from the model out to free space with the tool's icon on it, the right button is pressed there, and the icon is gone
       const free: P2 = ([[fr.w - 110, fr.h - 110], [110, fr.h - 110], [fr.w - 110, 140], [110, 140]] as P2[]).reduce((best, q) => (Math.hypot(q[0] - cx, q[1] - cy) > Math.hypot(best[0] - cx, best[1] - cy) ? q : best)), // (the corner of the screen farthest from the model: free space)
@@ -188,10 +189,10 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         from: P2 = a.drop || a.free ? [cx, cy] : startOf(to, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
-        down = t > 0.55 && t < 0.66,
+        down = a.kind === "dblclick" ? (t > 0.52 && t < 0.6) || (t > 0.66 && t < 0.74) : t > 0.55 && t < 0.66, // (a double click: two presses close together, a ripple at each)
         gone = ease(prog(t, 0.62, 0.8)),
         tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="${V.paper}" stroke="${V.lineSoft}"/><g transform="translate(-7.5 -7.5)" style="color:${V.ink}">${iconSvg(iconKey(a.drop))}</g></g>` : "";
-      svg = `${ripple(to[0], to[1], prog(t, 0.55, 0.8), a.kind === "rightclick")}${cursor(p[0], p[1], down)}${tool}`;
+      svg = `${ripple(to[0], to[1], prog(t, a.kind === "dblclick" ? 0.52 : 0.55, a.kind === "dblclick" ? 0.72 : 0.8), a.kind === "rightclick")}${a.kind === "dblclick" ? ripple(to[0], to[1], prog(t, 0.66, 0.86), false) : ""}${cursor(p[0], p[1], down)}${tool}`;
       hand = { at: p, down, k };
       break;
     }

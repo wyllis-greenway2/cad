@@ -200,6 +200,14 @@ function rimScene(t: number, ms: number): { svg: string; tip: [number, number] }
     tip,
   };
 }
+/** a body whose side is clicked twice: the side lights at the first click, the whole body at the second (a double click picks the whole body) */
+function pickBodyScene(t: number, ms: number): string {
+  const cx = 110, cy = 98, rx = 34, h = 52, ry = 11,
+    first = t >= 0.4, whole = t >= 0.54,
+    ring = (from: number): string => { const k = prog(t, from, from + 0.2); return k > 0 && k < 1 ? `<circle cx="112" cy="84" r="${f1(4 + 14 * k)}" fill="none" stroke="${BLUE}" stroke-width="2" opacity="${f1(1 - k)}"/>` : ""; };
+  const outline = `M${cx - rx} ${cy} V${cy - h} A${rx} ${ry} 0 0 1 ${cx + rx} ${cy - h} V${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy}Z`;
+  return `${cylinder(cx, cy, rx, h, first && !whole ? 1.4 : t < 0.35 ? 0.8 : 0, ms)}${whole ? `<path d="${outline}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${cx}" cy="${cy - h}" rx="${rx}" ry="${ry}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}${ring(0.4)}${ring(0.54)}`;
+}
 function historyScene(t: number, ms: number): string {
   const open = t >= 0.5;
   return `<g><circle cx="26" cy="24" r="14" fill="${V.paper}" stroke="${V.line}"/><g style="color:${V.ink}">${icon("history", 26, 24, V.ink)}</g>
@@ -408,6 +416,9 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       tip = s.what === "extrude" || s.what === "through" || (s.what === "diameter" && t >= 0.1) ? r.tip : null;
       break;
     }
+    case "pickBody":
+      body = pickBodyScene(t, ms);
+      break;
     case "rim": {
       const r = rimScene(t, ms);
       body = r.svg;

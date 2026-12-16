@@ -11825,3 +11825,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Okay the chamfer tutorial part still doesn't work, it doesn't recognize after you pull a arrow in one direction, and it should prompt you to pull the other direction, also the chamfer default. Also what happened here? if I select this edge multiple times, sometimes I get it to select only half the rim?
 
 (sent with a saved model, `model.cad_74.json`, and a picture of the top rim of a cylinder with only a half of it lit; reports that the round step of the tutorial still does not ask for the second way after the first is pulled, "also the chamfer default" (the first-way-is-fillet default, as `in_2897` asked), and that picking a rim again and again sometimes picks only half of it.)
+
+## in_2899 — 2026-12-16 — directive
+
+> Also the animation for double clicking the body is not obvious, it doesn't actually look like a double click. It should show a double click in the animation.Also the pick the body animation shows you pulling arrows, not actually double clicking on a body.
+
+(the Pick the body step's two pictures: the one in the world is to show two presses close together, and the one on the little stage is to show a body whose side is clicked twice and picked, not the mover's arrows pulled.)
