@@ -11775,3 +11775,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Build the check
 
 (answers "Shall I build the limits check next?": `tools/check_words.py` is built, a read of the source that keeps the app's text within its limits.)
+
+## in_2892 — 2026-12-16 — directive
+
+> Add to CLAUDE.md
+
+(answers "Shall I add the check to CLAUDE.md's checks list?": `tools/check_words.py` is named in the working agreement.)

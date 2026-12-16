@@ -9030,3 +9030,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2371
 
 `in_2891`: `tools/check_words.py` built (see `dec_words_brief`): limits per kind, a baseline of 73 strings that were already long (`tools/words_baseline.json`), `// words:ok <reason>` for a string that must be long. Run once to make the baseline and once on a made-up long string (it failed, the reason line passed, `--update` refused it; the test file was removed). Not added to CLAUDE.md or an `npm` script: the owner's call. The audit of text is done for the tutorial, messages and tooltips; settings hints, menu rows, dialogs and button labels were not looked at.
+
+## Handoff 2372
+
+`in_2892`: `CLAUDE.md` now names `tools/check_words.py`: allowed beside typecheck and `check_docs` when a string the person reads was written or changed, and in the testing session's list after `check_spec.py`.
