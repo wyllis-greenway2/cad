@@ -12250,3 +12250,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Clicking the plus symbol doesn't seem to do anything and also when there arent the trash can and shift the icons still float left not centered.
 
 (asks for: the + to open the row; the row centred with and without Shift and Delete.)
+
+## in_2973 — 2026-12-16 — directive
+
+> Also lets try having the exit sketch button be all the way at the bottom, not on top the regular icons, and lets have its pencil thing be all the way to the right in the button and have an x in the left of the button
+
+(asks for: Exit sketch as the last, bottom row of the bar, a cross at its left, its pencil at its right.)

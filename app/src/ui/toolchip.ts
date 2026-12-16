@@ -53,7 +53,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leave.setAttribute("role", "button");
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = `${pillCss("light", "bar")};display:none;width:100%;gap:10px`;
+  leave.style.cssText = `${pillCss("light", "bar")};display:none;width:100%;gap:10px;justify-content:space-between`;
   const leaveLabel = document.createElement("span");
   leaveLabel.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0";
   const leavePen = document.createElement("span");
@@ -61,7 +61,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leavePen.title = "Rename this sketch";
   leavePen.setAttribute("role", "button");
   leavePen.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;border-radius:50%;margin-right:-10px`;
-  leave.append(leaveLabel, leavePen);
+  const leaveX = document.createElement("span"); // (a cross at the left: this leaves)
+  leaveX.innerHTML = iconSvg("cross");
+  leaveX.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;margin-left:-10px`;
+  leaveLabel.style.flex = "1"; leaveLabel.style.textAlign = "center";
+  leave.append(leaveX, leaveLabel, leavePen);
   leavePen.addEventListener("click", (e) => { e.stopPropagation(); beginRename({ id: "", name: sketchNow ?? "", sketch: true }, true); });
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
@@ -155,7 +159,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
   ];
-  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.insertBefore(leave, chip); // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width under them, `in_2969`)
+  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
   let fitSig = "";
   let small = false;
   const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
@@ -205,7 +209,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       options.style.flexWrap = "wrap"; options.style.padding = "4px"; options.style.marginBlock = "0"; // (in the window the row does not scroll: its glow room and the margin that took it back go together, `in_2811`)
       words.style.maxWidth = "none"; win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
-      slot.leave("tool"); win.style.display = "none"; words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, leave);
+      slot.leave("tool"); win.style.display = "none"; words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip);
       words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = ""; options.style.paddingBlock = `${PULSE_ROOM}px`; options.style.marginBlock = `-${PULSE_ROOM}px`; // (back to the strip: the glow room of `scrollCue` again)
         fitSig = ""; fit();
     }

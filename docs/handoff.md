@@ -9452,3 +9452,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **+ did nothing:** the press only set a flag; the page draws the controls when something else asks it to, so nothing changed until the next unrelated frame. `controls.ts` now keeps the last `update` arguments and draws again at once on the press of the + and on the drag down (`again`).
 - **Not centred:** the row of five (Redo, X, Y, Z, Undo) was placed by the left edge of the X as if X were first, so it stood one step left; the offset is one step for five and two for seven now.
 - If the + still does nothing in a page, the cause is elsewhere (the press not reaching it, or `keysShown` flipping with the device): look at `lastDevice`.
+
+## Handoff 2445
+
+`in_2973`. Not seen in a page; `typecheck`, `check_words`, `check_docs` only. `toolchip.ts`: the Exit sketch button is the last child of the bar (under the row of controls), with a cross at its left, "Exit [name]" centred and the rename pencil at its right edge (`space-between`).
