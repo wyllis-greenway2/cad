@@ -11919,3 +11919,7 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Dear Claude, can you help me work on this project? I believe that this model just violated our wall pull rules where fillets and chamferes are supposed to just be edge decorations and follow the original edge and the wall that pulls it? See I pulled the outer diameter of this cylinder out, and it normally takes the fillet with it, but not in this case.
 
 (with a screenshot and the saved model `model.cad_78.json`: a cylinder with a fillet on its top edge, a whole-body Move after the fillet, then a pull of the outer wall: the wall went out and the fillet stayed at the old radius, a dome inside a flat ring. Asks to find why and make the fillet follow the wall as `dec_rounds_belong_to_edges` says.)
+
+## in_2915 — 2026-12-16 — directive
+
+> Yes to all of those things, except the fillet part, in the fillet step it keeps just asking be to pull the fillet arrow out over and over no matter how many times I pull the fillet arrow outward

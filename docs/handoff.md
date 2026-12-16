@@ -9126,7 +9126,10 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 
 `in_2914`: a pull of a round wall made after a fillet and a whole-body Move left the fillet at the old radius (the owner's `model.cad_78.json`: s_004 fillet, s_005 move, s_006 and s_007 pulls). Cause: the pull is marked `early` (made before the rounds, which are made again on it) only when the list *ends* in rounds, and the Move after the fillet broke that run, although `dec_rounds_belong_to_edges` stage 1 says "and moves". Fix: `roundsTail` in `operations.ts` (used by `opCommand`, `wallMoveCommand`, and `regionGraph` in `frame.ts`) lets whole-body move, turn and scale steps stand inside the run; `early()` in `compiler/graph.ts` puts those moves first, then the pull, then the rounds. `npm run typecheck` clean; nothing else run, no page check. **Touches what everything shares:** the graph's order for a pull, so a page check of this model (pull the wall again after the fillet and the Move) is the thing to ask for. The owner's saved file still has the old, unmarked steps `s_006` and `s_007`, so it keeps the dome until the pull is made again.
 
-## Handoff 2394
+## Handoff 2393
+
+`in_2915`: found by reading. A chamfer opened again (`reopenRound`, `roundedit.ts`) came back with `pick: "chamfer"`, so in the drag (`handles.ts`) pulling out on it made more chamfer and never a fillet: after the chamfer was done the step "pull out to round" could not be passed. It now opens with `pick: "fillet"` (out is a fillet, in a chamfer, as `in_2897`; a pull out shrinks a chamfer and past its size makes a fillet, as pulling in on a fillet shrinks it, `in_2853`). Two distances stay a chamfer. Typecheck only; not seen in a page. Tests of the reopened round's pull may name the old way.
+
+## Handoff 2395
 
 `in_2914` page check (authorised by the owner, one case): the owner's `model.cad_78.json` replayed in a headless page, the two pulls made old way (no mark) and new way (`early` set by hand on `s_006` and `s_007`). Old way reproduces the owner's screenshot (a dome inside a flat ring). The first try of the new way was wrong: `early()` left `prev` at the Move, so a later step skipped the fillet; mended (`prev` is now the last round, `compiler/graph.ts`). New way: radius 25 and the fillet follows the wall, volume 68191 against 63553. Not covered: that `opCommand` itself sets `early` after a Move in a real drag (read, not run). `npm run typecheck` clean for `app/src`; the `guidegame.test.ts` type error is from the merged branch.
-
