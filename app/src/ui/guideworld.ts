@@ -272,7 +272,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         tip: P2 = ln ? ln[ln.length - 1]! : base,
         prev: P2 = ln ? ln[Math.max(0, ln.length - 2)]! : [tip[0] - 30, tip[1] + 30],
         d = Math.hypot(tip[0] - prev[0], tip[1] - prev[1]) || 1,
-        u: P2 = [(tip[0] - prev[0]) / d, (tip[1] - prev[1]) / d],
+        sg = a.way === "in" ? -1 : 1, // (a chamfer: the pointer goes back along the arrow, in past the edge)
+        u: P2 = [sg * (tip[0] - prev[0]) / d, sg * (tip[1] - prev[1]) / d],
         k = ease(prog(t, 0.25, 0.75)),
         to: P2 = [Math.min(fr.w - 28, Math.max(28, tip[0] + u[0] * 90)), Math.min(fr.h - 28, Math.max(70, tip[1] + u[1] * 90))],
         p: P2 = [lerp(tip[0], to[0], k), lerp(tip[1], to[1], k)],

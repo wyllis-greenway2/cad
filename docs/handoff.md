@@ -9156,6 +9156,18 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 
 `in_2924`: two more items of the sketch-body link. The bar says, after a linked wall pull, that the same circle also makes N other linked bodies which change with it (`sharedCircleNote`); typecheck only, not seen. The wall reading radius locks needs no code: a full circle has only the diameter dimension, the radius dimension is for arcs. Left: the let-go body lock flashing red with a delete button, the two bubbles as one component, a test file for the grid. No test or page check run.
 
+
 ## Handoff 2401
+
+`in_2925`, `in_2926`: the tutorial followed in a headless page (authorised by the owner, once). On the latest code a fillet pull does move the lesson on to "Chamfer the edge". The owner's recording then showed the fault: the pointer shown over the model in the chamfer step pulled the arrow out along itself, so the fillet grew (a person copying it never chamfers). Mended: `WorldAnim` has `way: "in"` (`lessons.ts`), used by `rimIn`; `guideworld.ts` goes back along the arrow for it. `typecheck` clean for `src` (a type error in `test/guidegame.test.ts` is not from this), `check_words` and `check_docs` run; not seen in a page. Other problems the page run found are listed in the owner's chat, not mended: undo does not reset the edge lesson's memory; the lesson moves on while a pull is still unapplied; the "Round or chamfer" card shows only a chamfer.
+
+Targeted test of the round-order change (the owner asked for "a targeted test on just this fillet edge feature"): 24 unit files that touch rounds, pulls and hollows, each alone, compared with the old `graph.ts` where one failed. One real failure found and mended (`rotate`, `scale` no longer float); one left open and pinned in the roadmap (`hollowlimits` 2, a region round now after later cuts defeats the hollow's offset). Four fail the same without the change. No page check of a hollow, a sketch on a round's face or a cut across a round; `typecheck` clean.
+
+
+## Handoff 2402
+
+`in_2927`: two of the tutorial problems from the page run mended. (1) `learn.ts` `fnow`: with every round undone and none open, the ways a round was pulled (`rimSeen`) are forgotten, so the edge lesson asks for them again. (2) `lessons.ts` `rim`: its card shows the round (way `out`), as its words say, and the next card the chamfer. Not mended, with reasons: a pull "unapplied" is already a live step (the ✓ only confirms it), so nothing is lost; the extrude arrow hidden after an orbit and the tiny edge arrow are the view's and the handles' (not the tutorial's); a new game flight asking for the look step again is how `flight.ts` is built (per flight); "Pick the circle" passing by itself is the circle already being picked. `typecheck` clean for `src`, `check_words`, `check_docs`; not seen in a page.
+
+## Handoff 2403
 
 `in_2925`: Link refused through the standard refusal when a lock of the body on its wall differs from the circle: the pill names it and the sketch's size, the button deletes it and links (one undo step). Typecheck only, not seen. No red on the canvas: a body wall lock has no bubble when no pull is open (a standing bubble is the way to get one). The bar's Linked note is not set after the button. Touches `controller.ts` (`overrideRefusal`), `frame.ts`, `modal.ts`, `linkstate.ts`. No test or page check run.

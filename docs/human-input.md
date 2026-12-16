@@ -11968,3 +11968,18 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 ## in_2925 — 2026-12-16 — directive
 
 > Build red flash
+> Dear mr claude, can you please help me work on this app? I am interested in fixing the tutorial, which has a few problems. The first problem is that when I arrive at the step that teaches me how to make a chamfer and fillet by pulling the arrow out to make a fillet, then pulling the arrow in to make a chamfer, it never actually recognizes pulling the arrow out as success and it never moves to the next stage of pulling arrow in untill it chamfers
+
+(the tutorial's round and chamfer step; asked to fix it. Found on the latest code: the step does move on after a fillet; what was wrong was the demonstration of the chamfer step.)
+
+## in_2926 — 2026-12-16 — directive
+
+> Why dont you just run it in a browser, try to follow the tutorial and tell me all the problems you encounter.
+
+(authorises one page check: the tutorial followed in a headless browser, problems reported.)
+
+## in_2927 — 2026-12-16 — directive
+
+> fix the other tutorial problems you found
+
+(the other problems of the page run of the tutorial: undo not resetting what the edge lesson remembers; the lesson moving on with a pull unapplied; the "Round or chamfer" card showing the chamfer first.)

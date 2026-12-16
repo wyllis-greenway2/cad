@@ -167,6 +167,7 @@ export function createLearn(p: LearnParts) {
   let rimSeen: RimSeen = RIM_NONE; // (which ways the open fillet or chamfer was pulled, `rim.ts`)
   const fnow = () => {
     const st = p.state();
+    if (!scene(st.session).steps.some((x) => x.type === "edgeMod") && !(st.op && st.op.kind === "edge")) rimSeen = RIM_NONE; // (every round undone, and none open: the ways pulled are forgotten, so the lesson asks for them again)
     rimSeen = rimSet(rimSeen, st.op, st.drag && "handle" in st.drag && typeof st.drag.base === "number" ? st.drag.base : null);
     return factsOf(st, p.ring(), flying(), rimSeen);
   };
