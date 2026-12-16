@@ -108,7 +108,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   host.insertBefore(spill, chip);
   const left = document.createElement("div"), right = document.createElement("div");
   for (const g of [left, right]) g.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};min-width:0`;
-  const more = roundButton({ icon: "plus", size: BAR_BTN, tone: "light", title: "More: Undo, the views and the rest of the buttons" });
+  const more = roundButton({ icon: "plus", size: BAR_BTN, tone: "light", title: "More: Undo, views and the rest" });
   more.dataset.guidePart = "barMore";
   let moreOpen = false, dockWanted = false, heldKey = false;
   more.addEventListener("click", (e) => { e.stopPropagation(); moreOpen = !moreOpen; fitSig = ""; fit(); });
@@ -156,7 +156,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     if (!showMore) moreOpen = false;
     const open = showMore && moreOpen;
     more.innerHTML = iconSvg(open ? "minus" : "plus");
-    more.title = open ? "Less: close the extra buttons" : "More: Undo, the views and the rest of the buttons";
+    more.title = open ? "Less: close the extra buttons" : "More: Undo, views and the rest";
     more.style.borderColor = open || heldKey ? C.teal : ""; more.style.background = heldKey ? C.tealWash : "";
     dockRow.style.display = plus ? "flex" : "none";
     extras.style.display = out.length ? "flex" : "none";
