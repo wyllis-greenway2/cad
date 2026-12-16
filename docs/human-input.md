@@ -11805,3 +11805,17 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Apply as written
 
 (approves the second-pass draft of the trackpad, touch and pen tutorial words, `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md`.)
+
+## in_2897 — 2026-12-16 — directive
+
+> The game mode is not quite good enough yet, it accepts any one of the WASD keys as pressing all of them. So I think maybe we should give feed back where it animates the keys, and then pressed ones flash green with a checkmark and still prompts the remaining ones. 
+> 
+> It seems like the first direction you pull is always fillet and then the other direction is chamfer? Can we make it so that pullin toward the model always chamfers, and away fillets? Unless of course you click the chamfer fillet icon button on the bubble in which case it switches to whatever the icon says.
+> 
+> Also there are still stages in the tutorial where it just falls silent and doesn't tell you want to do next. For example the move the body step. if you dont have a surface selected, it doesn't prompt you to select the cylinder surface with a double click to select the whole object. Also if you select an edge, it prompts you to pull that to move the body, but you cannot because pulling an edge arrow does a chamfer or a fillet, so that is a bug in the tutorial. It needs to prompt you to double click the object to select the whole object before it asks you to.
+> 
+> Also if you drag back earlier to the chamfer step, it doesn't undo the chamfer and instead prompts you to select the edge of the chamfer edge and double chamfer. We are supposed to keep the model state synced with the tutorial drag position step, so it undoes steps if needed to go to the right tutorial step. 
+> 
+> Also the chamfer step doesn't has a few more problems. It keeps prompting to pull in the same direction even after I pull it in that direction, even though it should prompt to pull in both directions to get a fillet and a chamfer, and then when both are done it should just move on, it doesn't seem to move on till I touch in open space to exit the
+
+(five asks: each flying key of game mode counts by itself, shown on the keys' picture as green with a check while the rest are still asked for; a round's arrow pulled away from the body is a fillet and toward it a chamfer, unless the bubble's icon chose the other kind; the Move step (and so Rotate) first asks for a double click that picks the whole body, never asking to pull an edge's arrow to move; the bar dragged back to a step undoes the model's steps to that step's start; the chamfer step asks for each way in turn, then moves on without a click on an empty spot. The message ends mid-word as sent.)

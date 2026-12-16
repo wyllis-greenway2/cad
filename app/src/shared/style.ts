@@ -99,6 +99,7 @@ export const palette = {
   warnFill: "#fff4e5", // a note in Settings that something clashes
   warnInk: "#7a4b00",
   green: "#3fae6a", // what already held; "Got it"
+  greenFill: "#e3f5ea", // behind a key of the guide's pictures that was pressed for real
   greenGlow0: "rgba(63,174,106,0)",
   greenGlow70: "rgba(63,174,106,.7)",
   greenGlow90: "rgba(63,174,106,.9)",

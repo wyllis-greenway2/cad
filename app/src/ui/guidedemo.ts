@@ -17,6 +17,13 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const f1 = (x: number) => Math.round(x * 10) / 10;
 
+/** the keys of the picture that were pressed for real (`in_2897`): drawn green with a check, still in the picture so the rest are asked for; said by `learn.ts` each picture */
+let ticked: ReadonlySet<string> = new Set();
+export const setKeyTicks = (labels: readonly string[]): void => { if (labels.length !== ticked.size || labels.some((l) => !ticked.has(l))) ticked = new Set(labels); };
+export const isTicked = (label: string): boolean => ticked.has(label);
+/** a key cap drawn green with a check mark at its corner, for a key that was pressed */
+export const tickMark = (w: number, r = 9): string => `<circle cx="${f1(w - 4)}" cy="4" r="${r}" fill="${V.green}" stroke="${V.paper}" stroke-width="1.5"/><path d="M${f1(w - 8)} 4 l3 3 l5.5 -6" fill="none" stroke="${V.paper}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
 export interface DemoHost {
   /** the items of the ring at a level (`root`, or a group's id), as the page's ring has them */
   ring(level: string): RingItem[];
@@ -331,8 +338,8 @@ function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPr
     y0 = bar ? (n ? 26 : 46) : 42,
     flash = warn && Math.floor(ms / 400) % 2 === 0, // (the Space bar flashes red: let go too soon, or game mode has to begin again)
     cap = (label: string, x: number, y: number, w: number, h: number, down: boolean): string => {
-      const red = flash && label === "Space";
-      return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${red ? V.dangerFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`;
+      const red = flash && label === "Space", ok = isTicked(label);
+      return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${red ? V.dangerFill : ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : ok ? V.green : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text>${ok ? tickMark(w, 8) : ""}</g>`;
     },
     anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
     did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)

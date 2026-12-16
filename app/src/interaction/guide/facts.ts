@@ -53,7 +53,9 @@ export interface Facts {
   /** a number is being typed, or a handle is being dragged: nothing is put in front of the hands */
   busy: boolean;
   /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys, each counted while the step that asks for it was on show; after a flight the two stay as it left them until the next begins (`flight.ts`) */
-  game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; flew: boolean };
+  game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; /** each of the four flying keys (forward, left, back, right) has moved the view */ keys: readonly [boolean, boolean, boolean, boolean]; flew: boolean };
+  /** the open fillet or chamfer has been pulled out (a fillet) and in (a chamfer) since it was opened: each way is counted when it is pulled, whatever way comes next (`rim.ts`) */
+  rim: { fillet: boolean; chamfer: boolean };
 }
 
 /** every thing a lesson can wait for; `observed` ones are found by `observe`, `emitted` ones are said by the one place that knows them (the note says where) */
@@ -82,6 +84,7 @@ export const ACTIONS = {
   "extrude.made": { how: "observed", where: "an Extrude step is added" },
   "extrude.face": { how: "observed", where: "an Extrude step is added while a circle stands on a sketch on a body's face" },
   "face.pulled": { how: "observed", where: "a Push / pull step is added (a face or wall dragged)" },
+  "rim.both": { how: "observed", where: "the open round has been pulled both ways, out for a fillet and in for a chamfer" },
   "rim.rounded": { how: "observed", where: "a Round step is added (a fillet or a chamfer)" },
   "face.sketch": { how: "observed", where: "a sketch plane is begun on a body's face" },
   "face.circle": { how: "observed", where: "a circle is added to a drawing on a body's face" },
@@ -145,6 +148,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
   if (up(count(prev, "push"), count(cur, "push"))) out.push("face.pulled");
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
+  if (!(prev.rim.fillet && prev.rim.chamfer) && cur.rim.fillet && cur.rim.chamfer) out.push("rim.both");
   if (up(prev.facePlanes, cur.facePlanes)) out.push("face.sketch");
   if (!prev.history && cur.history) out.push("history.open");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && count(cur, "extrude") >= 2) out.push("extrude.again");

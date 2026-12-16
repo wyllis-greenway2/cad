@@ -103,7 +103,7 @@ const still = (x: number, y: number): Demo["track"] => [[0, x, y], [1, x, y]];
 // the action that has a flying key while game mode is off (D: Dimension, `in_2702`). What stands in the list below is the same made from the settings as they are when this file is read (the app's usual ones).
 // What a person must be told stands on the steps that wait for the person: the first (it stands until Space goes down) says how game mode begins and ends, where Hold and Toggle are set, and that it needs a
 // keyboard; the third (it stands until the keys have flown the view) says what a flying key is outside game mode. The last step only says to let go: it goes the moment that is done, so nothing else is on it.
-export type GameInput = { spaceFly: "hold" | "toggle"; keys: Record<string, string[]> };
+export type GameInput = { spaceFly: "hold" | "toggle"; keys: Record<string, string[]>; /** which of the flying keys (forward, left, back, right) have moved the view in this flight: the step asks for the rest (`in_2897`) */ flown?: readonly boolean[] };
 const SPACE = "Space";
 const ARROWS: readonly string[] = ["←", "↑", "↓", "→"];
 /** the first key of an action as the Settings page writes it ("W", "Shift+W"), or null when it has none */
@@ -132,9 +132,12 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
       return hold ? `${what} while holding Space.` : `${what} to look around.`;
     }
     case "gameFly": {
-      const ks = FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key"),
-        list = `${ks.slice(0, -1).join(", ")} or ${ks[ks.length - 1]}`;
-      return `Press ${list} ${hold ? "while holding Space" : "to move"}.${sharedKeySay(g.keys)}`;
+      const all = FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key"),
+        rest = all.filter((_, k) => !g.flown?.[k]),
+        left = rest.length ? rest : all,
+        none = left.length === all.length,
+        list = left.length === 1 ? left[0]! : `${left.slice(0, -1).join(", ")} and ${left[left.length - 1]}`; // (each key is asked for by itself, `in_2897`: what is left to press is said as the keys are used)
+      return `Press ${none ? "each of " : ""}${list}${none ? "" : " too"} ${hold ? "while holding Space" : "to move"}.${sharedKeySay(g.keys)}`;
     }
     case "gameEnd":
       return hold ? "Let go of Space." : "Press Space again.";
@@ -156,6 +159,8 @@ export function gameKeys(id: string, g: GameInput): { keys: readonly string[]; p
   if (id === "gameLook") return hold ? { keys: [SPACE], press: "held", look: true } : { keys: [], look: true };
   return hold ? { keys: [SPACE, ...others], press: "held" } : { keys: others, press: "turns" };
 }
+/** the labels of the flying keys as the picture has them, in the order of the flight's `keys`: the ones the flight has used are ticked (`in_2897`) */
+export const flyLabels = (g: GameInput): string[] => FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key");
 export const GAME_STEPS: readonly string[] = ["gameOn", "gameLook", "gameFly", "gameEnd"];
 /** a game mode step with its words and its two pictures as the settings have game mode */
 function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, g: GameInput): T {
@@ -357,35 +362,72 @@ export const MOUSE: readonly Lesson[] = [
     id: "rim",
     seq: "edge",
     name: "Round or chamfer the edge",
-    title: "Round or chamfer the edge",
-    say: "Drag the arrow out to round, in to chamfer.",
+    title: "Round the edge",
+    say: "Drag the arrow out to round.",
     done: ["rim.rounded"],
-    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching,
+    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && !f.rim.fillet,
     target: [{ arrow: true }],
     world: { kind: "pull" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [0.55, 120, 60], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.45, button: "left" }, { from: 0.55, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "rimIn",
+    seq: "edge",
+    name: "Chamfer the edge",
+    title: "Chamfer the edge",
+    say: "Drag the arrow in to chamfer.",
+    done: ["rim.rounded"],
+    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && f.rim.fillet && !f.rim.chamfer,
+    target: [{ arrow: true }],
+    world: { kind: "pull" },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 120, 60], [1, 120, 60]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "movePick",
+    seq: "move",
+    world: { kind: "click" },
+    name: "Pick the whole body",
+    title: "Pick the body",
+    say: "Double-click the side to pick the whole body.",
+    done: ["body.picked", "body.moved"],
+    when: (f) => f.bodies >= 1 && !f.pick.whole,
+    after: ["edge"],
+    target: [{ face: "side" }],
+    demo: { track: [[0, 120, 66], [0.4, 150, 70], [1, 150, 70]], hold: [{ from: 0.4, to: 0.46, button: "left" }, { from: 0.55, to: 0.61, button: "left" }], scene: { kind: "mover", what: "one" } },
   },
   {
     id: "move",
+    seq: "move",
     world: { kind: "pull" },
     name: "Move a body",
     title: "Move the body",
-    say: "Click the body, then drag an arrow.",
+    say: "Drag an arrow.",
     done: ["body.moved"],
-    when: (f) => f.bodies >= 1,
-    after: ["edge"],
+    when: (f) => f.bodies >= 1 && f.pick.whole,
     target: [{ mover: "arrows" }],
     demo: { track: [[0, 120, 66], [0.1, 120, 66], [0.4, 170, 66], [0.55, 150, 100], [1, 150, 100]], hold: [{ from: 0.1, to: 0.4, button: "left" }, { from: 0.65, to: 0.95, button: "left" }], scene: { kind: "mover", what: "one" } },
   },
   {
+    id: "turnPick",
+    seq: "turn",
+    world: { kind: "click" },
+    name: "Pick the whole body",
+    title: "Pick the body",
+    say: "Double-click the side to pick the whole body.",
+    done: ["body.picked", "body.turned"],
+    when: (f) => f.bodies >= 1 && !f.pick.whole,
+    target: [{ face: "side" }],
+    demo: { track: [[0, 120, 66], [0.4, 150, 70], [1, 150, 70]], hold: [{ from: 0.4, to: 0.46, button: "left" }, { from: 0.55, to: 0.61, button: "left" }], scene: { kind: "mover", what: "turn" } },
+  },
+  {
     id: "turn",
+    seq: "turn",
     world: { kind: "pull" },
     name: "Rotate a body",
     title: "Rotate the body",
     say: "Drag a curved arrow.",
     done: ["body.turned"],
-    when: (f) => f.bodies >= 1,
-    after: ["move"],
+    when: (f) => f.bodies >= 1 && f.pick.whole,
     target: [{ mover: "turns" }],
     demo: { track: [[0, 150, 40], [0.15, 150, 40], [0.8, 190, 80], [1, 190, 80]], hold: [{ from: 0.15, to: 0.8, button: "left" }], scene: { kind: "mover", what: "turn" } },
   },
@@ -804,14 +846,15 @@ const TOUCH: readonly Lesson[] = forHand("touch", {
   view3dBack: { say: "Drag one finger on the view." },
   extrudeSmall: { say: "Tap inside it, drag its handle up, then tap an empty spot." },
   diameter: { say: "Drag the arrow's handle." },
-  rim: { say: "Drag the handle out to round, in to chamfer." },
+  rim: { say: "Drag the handle out to round." },
+  rimIn: { say: "Drag the handle in to chamfer." },
   faceRing: { say: "Press and hold an empty spot." },
   faceReopen: { say: "Press and hold, then the pencil, then Circle." },
   faceCircle: { say: "Tap the centre, then drag the handle for the size." },
   through: { say: "Tap inside the circle, then drag its handle through." },
   undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
   redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
-  move: { say: "Tap the body, then drag an arrow's handle." },
+  move: { say: "Drag an arrow's handle." },
 });
 const PEN: readonly Lesson[] = forHand("pen", {
   orbit: { say: "Drag the pen on the view." },
@@ -838,7 +881,7 @@ const PEN: readonly Lesson[] = forHand("pen", {
  * is set (held or switched) and by the flying keys as they are set (`gameAsSet`). Every other lesson is given back as it is.
  */
 export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean } & Partial<GameInput>): T {
-  if (GAME_STEPS.includes(l.id) && input.spaceFly && input.keys) return gameAsSet(l, env, { spaceFly: input.spaceFly, keys: input.keys }); // (game mode's steps, for a mouse and a trackpad alike: Space held or switched, and the keys as they are set, `dec_game_mode_lesson`)
+  if (GAME_STEPS.includes(l.id) && input.spaceFly && input.keys) return gameAsSet(l, env, { spaceFly: input.spaceFly, keys: input.keys, ...(input.flown ? { flown: input.flown } : {}) }); // (game mode's steps, for a mouse and a trackpad alike: Space held or switched, and the keys as they are set, `dec_game_mode_lesson`)
   if (env !== "mouse") return l;
   if (l.id === "pan" && input.middleButton === "orbit") return { ...l, say: "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys." };
   if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };
@@ -857,7 +900,9 @@ const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?
   dimension: { name: "A dimension and its lock", done: ["diameter.locked"], after: ["coaxial"] },
   finish: { name: "Extrude the smaller circle", done: ["extrude.again"], after: ["dimension"] },
   side: { name: "Change the diameter", done: ["face.pulled"], after: ["solid"] },
-  edge: { name: "Round or chamfer the edge", done: ["rim.rounded"], after: ["side"] },
+  edge: { name: "Round or chamfer the edge", done: ["rim.rounded", "rim.both"], after: ["side"] },
+  move: { name: "Move the body", done: ["body.moved"], after: ["edge"] },
+  turn: { name: "Rotate the body", done: ["body.turned"], after: ["move"] },
   sideSketch: { name: "Sketch on the side", done: ["extrude.face"], after: ["finish"] },
 };
 /** the sequences of a list of lessons, in the order of teaching */

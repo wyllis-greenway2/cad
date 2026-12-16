@@ -9054,3 +9054,13 @@ Drafted the second-pass words for the trackpad, touch and pen sets: `docs/review
 ## Handoff 2377
 
 `in_2896`: applied the trackpad, touch and pen second pass as written (`lessons.ts`). Also: the trackpad's Look around now teaches the arrow keys (`gameSay`), the pen's three "Turn the view into 3D" steps say "Drag the pen on the view.", and the middle-button-set-to-rotate Pan sentence no longer claims Shift + right button (now "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys."). Typecheck (only the missing `node` types), `check_docs`, `check_words` pass; nothing run in a page. Tests naming the old wording are out of date until a testing session.
+
+## Handoff 2378
+
+`in_2897`, five changes, none run in a page (typecheck clean apart from the missing `node` types; `check_words` passes):
+1. **Game mode flying keys count one by one** (`flight.ts`: `keys`, `keySec`; `flew` only when all four have moved the view for `flySec`). The Fly step names what is left ("Press each of W, A, S and D...", then "Press S and D too..."), and the keys of its picture, on the stage and in the world, go green with a check (`ui/guidedemo.ts` `setKeyTicks`, `tickMark`; `V.greenFill`).
+2. **Round direction** (`control/handles.ts`): the arrow pulled away from the body is the chosen kind (fillet unless the bubble's icon says Chamfer), toward it the other; the "first way pulled" rule (`drag.side`) is gone. Check by hand: that out is really away from the body on a curved rim and on a flat edge, and that an existing round pulled back still shrinks (`in_2853`).
+3. **Move and Rotate** each begin with a "Double-click the side to pick the whole body" step (`movePick`, `turnPick`), then the arrow step shows only with the whole body picked. The world picture for the double click is a single click's.
+4. **Bar dragged back** now undoes steps: `fixtures.ts` `exact(..., strict)`: a solid with a round, a push or a move on it is not the start of a step that stands on the solid (strict only when the bar is dragged; Start lesson still keeps the person's model).
+5. **Round step** is two steps, `rim` (out to round) and `rimIn` (in to chamfer), by which ways the open round was pulled (`guide/rim.ts`, `Facts.rim`); both ways done is the action `rim.both`, which ends the sequence without a click on an empty spot.
+Tests that name the old wording or build `Facts` are out of date until a testing session.
