@@ -97,7 +97,7 @@ export function revolveCommand(scene: Scene, op: Op, angle: number): Command | n
   return figs.length > 1 ? { type: "batch", commands: figs.map(one) } : one(figs[0]!, 0);
 }
 /** The most turns a twist (a figure carried along its own normal while it turns) is made with: the kernel cuts the edges of the twisted surface into a line to draw, and what it needs for that grows faster than the turns (measured on a 6 by 2 bar: 5 turns 14 s, 10 turns 57 s, 15 turns 95 s and more than a gigabyte of the kernel's memory, 20 turns not finished in 10 minutes), `in_2835`. */
-export const MAX_TWIST_TURNS = 10;
+const MAX_TWIST_TURNS = 10;
 /** Why the twist cannot be made before the kernel is asked (`in_2835`): a turn about the figure's own normal of more turns than the kernel can make. Null for any other turn. */
 export function twistTooLong(op: Op): string | null {
   const a = axisOf(op);
@@ -119,7 +119,7 @@ const drawnFaceOf = (scene: Scene, outer: Op["parts"]): Extract<Part, { kind: "f
  * pieces (a minute or less; 150 is 80 s and a gigabyte).
  */
 export const MAX_SPIRAL_STACK = 5;
-export const MAX_SPIRAL_WORK = 100;
+const MAX_SPIRAL_WORK = 100;
 /** Why a spiral whose turns lie on each other cannot be made before the kernel is asked (`in_2842`): too deep a stack of turns, or too many pieces for that depth. Null for any other turn, and for a spiral whose turns do not overlap. */
 export function spiralTooHeavy(scene: Scene, op: Op): string | null {
   const a = axisOf(op);

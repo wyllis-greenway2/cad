@@ -8990,3 +8990,7 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2361
 
 `in_2881`: tutorial first. Drafted the before-and-after of the mouse set's 53 steps in `docs/reviews/tutorial_text_2026-12-15.md` (about 45% fewer words; every sentence at most 20). No code changed: waiting for the owner to read the table. The dump of the real strings was a read-only `node --experimental-strip-types` script (not a test).
+
+## Handoff 2362
+
+`in_2882`: ran `layers` (10 problems), `manufacturing` (ok) and `unused` (44 findings); stopped exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` (`revolve.ts`); the rest pinned in `docs/roadmap.md`. Typecheck clean. Nothing else run.
