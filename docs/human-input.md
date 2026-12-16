@@ -11923,3 +11923,16 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 ## in_2915 — 2026-12-16 — directive
 
 > Yes to all of those things, except the fillet part, in the fillet step it keeps just asking be to pull the fillet arrow out over and over no matter how many times I pull the fillet arrow outward
+
+## in_2916 — 2026-12-16 — directive
+
+> Wouldn't it make more sense to have the fillet step actually insert itself in the history as a decoration of the wall edge? so basically the fillet always just goes away and re-applies based of whatever the new edge is? and it of course needs to follow the order at which the original fillet was applied because not all edges may have been filleted at the same time
+
+(asked after the fix for a wall pull past a Move; the AI answered that this is stage 2 of `dec_rounds_belong_to_edges`, rounds taken out of the sequence and re-applied after the shape steps in the order they were made, with what depends on a round made after it.)
+
+## in_2917 — 2026-12-16 — approval
+
+> Yes, build it that way
+
+(answers "Do you want me to build it that way?": approves building stage 2 of `dec_rounds_belong_to_edges` as described: rounds out of the sequence, re-applied after the shape steps in creation order, a step that needs the rounded shape made after the round.)
+

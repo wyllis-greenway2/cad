@@ -305,6 +305,38 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
     return name && off.some((x) => name === x || name.startsWith(`${x}.`)) ? BODY_SUPPRESSED : null;
   };
   const APART = new Set(["extrude", "revolve", "loft", "sweep"]), ON_ITS_OWN = new Set(["combine", "sewBodies", "chamferBody", "chamferEnds", "toothChamfer"]);
+  // A fillet or a chamfer belongs to its edge (`dec_rounds_belong_to_edges`, stage 2, `in_2038`, `in_2040`): a step that shapes the body is made on the body before the rounds that end the list, and the rounds are
+  // made again on the result, in the order they were made, each finding its edge by its lasting name. A step that needs the rounded shape (it names a face a round made, or is of the body's own edges) is made
+  // after the round, where it stands; so is every step that is not listed in `FLOATS`. A round that cannot be made on the new body is left out and said (`lenient`), not a failure of the step.
+  const roundIds: string[] = [];
+  const FLOATS = new Set(["extrude", "revolve", "loft", "sweep", "pushPull", "move", "rotate", "scale"]);
+  const dependsOnRound = (st: Step): boolean => {
+    if (!roundIds.length) return false;
+    const faces = st.parts.flatMap((r) => { const pl = getScene(r)?.plane; const f = pl ? (getScene(pl) as { face?: string } | undefined)?.face : undefined; return f ? [f] : []; });
+    const text = JSON.stringify([st.parts, st.params, faces]);
+    return roundIds.some((id) => text.includes(`x_${id}:`) || text.includes(`x_${id}.`) || text.includes(`x_${id}_`));
+  };
+  const retarget = (v: unknown, from: string, to: string | null): void => {
+    if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { if (v[i] === from) v[i] = to; else retarget(v[i], from, to); } return; }
+    if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) { const o = v as Record<string, unknown>; for (const k of Object.keys(o)) { if (o[k] === from) o[k] = to; else retarget(o[k], from, to); } }
+  };
+  const floatRounds = (st: Step, n0: number, prev0: string | null): void => {
+    if (!prev0) return;
+    if (st.type === "pushPull" && st.params.fname === undefined && st.params.cax === undefined) return; // (a flat face with no lasting name: found where it was drawn, so after the rounds)
+    if (st.type !== "pushPull" && st.type !== "move" && st.type !== "rotate" && st.type !== "scale" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
+    let first = n0;
+    while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target)) first--;
+    if (first === n0 || dependsOnRound(st)) return;
+    const run = ops.slice(first, n0) as unknown as { id: string; target: string | null; together?: { base: string | null }; lenient?: true }[];
+    const fresh = ops.slice(n0);
+    const base = run[0]!.target, end = prev!;
+    for (const o of fresh) retarget(o, prev0, base);
+    for (const r of run) { r.lenient = true; if (r.together && r.together.base === base) r.together = { ...r.together, base: end }; }
+    run[0]!.target = end;
+    if (chain && chain.base === base) chain = { ...chain, base: end };
+    ops.splice(first, ops.length - first, ...fresh, ...(run as unknown as typeof ops));
+    prev = run[run.length - 1]!.id; // (the body after this step is the last round's, as it was before the step was put in front of them)
+  };
   for (const st of scene.steps) {
     // a suppressed step is left out (`dec_feature_history_rows`, `in_2704`): nothing is asked of the kernel for it and the body goes on as it was before it, the way it does past a step that could not be made
     // (`errors[st.id]` below: no operation, `prev` as it was). A later step that needs what it made is refused by the kernel, or just below here, in the words a failed step has; unsuppressed, they are all made again.
@@ -314,6 +346,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
     const apart = !!gear && !joined.has(gear) && ((APART.has(st.type) && st.params.mode === "new") || (ON_ITS_OWN.has(st.type) && island.has(gear)));
     if (!apart) flush(); // (a step that is not a gear's own chain is made after all the chains are joined)
     const outer: string | null = prev;
+    const n0 = ops.length, prev0: string | null = prev;
     if (apart) prev = island.get(gear!) ?? null;
     switch (st.type) {
       case "extrude": {
@@ -487,33 +520,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
         // push or pull a flat face of the body along its normal: out adds material, in cuts it (the same helper arrow as an extrude)
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
-        // A pull marked `early` is made before the rounds and chamfers just before it, which are made again on the body as pulled (`dec_rounds_belong_to_edges`, stage 1): the op just pushed goes in front of
-        // the run of `edgeMod` ops that ends the list (each made on the one before), takes what the first of them was made on, and the first is made on it; rounds made together from that body are made
-        // together from the pulled one. The body after this step is still the last round's. Without the mark (every file made before): made where it stands.
-        const early = (): void => {
-          const mine = ops[ops.length - 1]!;
-          let first = ops.length - 1;
-          // (the run: rounds and chamfers, and between them whole-body moves, turns and scales, each made on the one before; the pull's face is named where the body stands after them)
-          const inRun = (o: (typeof ops)[number]): boolean => o.type === "edgeMod" || o.type === "transform";
-          if (Number(p.early) === 1) while (first > 0 && inRun(ops[first - 1]!) && ops[first - 1]!.id === (first === ops.length - 1 ? prev : (ops[first] as { target?: string }).target)) first--;
-          while (first < ops.length - 1 && ops[first]!.type === "transform") first++; // (a move with no round before it stays where it is)
-          if (first === ops.length - 1) { prev = xid; return; }
-          const all = ops.slice(first, ops.length - 1) as unknown as { id: string; type: string; target: string | null; together?: { base: string | null }; lenient?: true }[];
-          // moves first, then the pull on the moved body, then the rounds, which find their edges by their lasting names
-          const moves = all.filter((r) => r.type === "transform"), run = all.filter((r) => r.type !== "transform");
-          if (!run.length) { prev = xid; return; }
-          for (const r of run) r.lenient = true; // (a round that cannot be made on the pulled body is left out and said, and the pull stays, `in_2050`, `in_2053`: the kernel hands on the body it was to be made on)
-          const base = all[0]!.target;
-          let from = base;
-          for (const m of moves) { m.target = from; from = m.id; }
-          (mine as unknown as { target: string | null }).target = from;
-          run[0]!.target = xid;
-          for (let k = 1; k < run.length; k++) run[k]!.target = run[k - 1]!.id;
-          for (const r of run) if (r.together && r.together.base === base) r.together = { ...r.together, base: xid };
-          if (chain && chain.base === base) chain = { ...chain, base: xid };
-          ops.splice(first, ops.length - first, ...(moves as unknown as typeof ops), mine, ...(run as unknown as typeof ops));
-          prev = run[run.length - 1]!.id; // (the body after this step is the last round's, as it was before the moves were put in front of it)
-        };
+        // A pull of a face that the body has before its rounds (by a lasting name, or a whole round wall) is made before them: the rounds float to the end of the list, `floatRounds` below
+        // (`dec_rounds_belong_to_edges`, stage 2). Here the body after the step is just the pull's.
+        const early = (): void => { prev = xid; };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
           ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname && p.cdx === undefined ? { name: String(p.fname) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
@@ -718,6 +727,8 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
         break;
       }
     }
+    if (st.type === "edgeMod" && ops.length > n0) roundIds.push(st.id);
+    else if (!apart && !gear && FLOATS.has(st.type) && ops.length > n0 && !errors[st.id] && prev && prev !== prev0) floatRounds(st, n0, prev0);
     if (apart) { // (the step is in its gear's chain; the main chain is as it was)
       if (prev && prev !== island.get(gear!)) island.set(gear!, prev);
       prev = outer;

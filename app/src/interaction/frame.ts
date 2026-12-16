@@ -1320,7 +1320,9 @@ function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["m
   let keep = scene.steps.length;
   if (Number(cmd.step.params.early) === 1) keep -= roundsTail(scene.steps).length;
   const g = graphOf({ ...scene, steps: [...scene.steps.slice(0, keep), step] });
-  return (g.ops[g.ops.length - 1] as { region?: boolean } | undefined)?.region ? g : null;
+  // (the compiler puts a pull before the rounds that end the list, `floatRounds`: the graph for the region is what stands up to the pull)
+  const at = g.ops.findIndex((o) => (o as { region?: boolean }).region);
+  return at >= 0 ? { ...g, ops: g.ops.slice(0, at + 1) } : null;
 }
 
 let prismMemo: { tris: object; mesh: object | null; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null; surfaces: Surface[][] | null } | null = null;
