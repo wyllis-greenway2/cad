@@ -2378,7 +2378,6 @@ function frame(now: number) {
       withLesson = (l: Notice[]): Notice[] => { const st = l.find((n) => n.kind === "status"); return lessonLine && !(st && (/^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text))) ? [{ kind: "status", text: lessonLine.text, whole: true }, ...l.filter((n) => n.kind !== "status")] : l; };
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());
     notices.update(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
-    toolChip.place(); // (the + stands by the bar as the words just set made it, `in_2959`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
@@ -2467,7 +2466,7 @@ function frame(now: number) {
     if (waiting && staleSince === null) staleSince = tFrame;
     else if (!waiting && staleSince !== null) { timing.add("edit: waiting for the kernel until its answer is drawn", tEnd - staleSince); staleSince = null; }
     if (state.building && !waiting) { dispatch({ type: "buildNext" }); dirty = true; } // (a model made a part at a time: the part that was made is drawn, now the next, `dec_gear_models`)
-    controls.keysShown(lastDevice === "touch" && !dctx.open); controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.dock(toolChip.dock(lastDevice === "touch" || innerWidth <= 600)); toolChip.held(f.keys.shift); // (a small screen: the row of Shift, Undo, X Y Z, Redo and Delete stands behind the bar's + button, `in_2950`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
+    controls.keysShown(lastDevice === "touch" && !dctx.open); controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
     dirty = panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse

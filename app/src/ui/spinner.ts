@@ -48,7 +48,7 @@ export function createSpinner(onChange: () => void = () => {}) { // (`onChange`:
     const offer = now.offer && now.cancel ? now.title : "";
     if (now !== drawn || offer !== drawnOffer) {
       drawn = now; drawnOffer = offer;
-      if (offer) { const w = now; choiceRow(cancelRow, [{ id: "cancel", text: "Cancel", title: offer, on: true }], () => w.cancel?.()); cancelRow.style.display = "inline-flex"; }
+      if (offer) { const w = now; choiceRow(cancelRow, [{ id: "cancel", text: "Cancel", title: offer, on: false }], () => w.cancel?.()); cancelRow.style.display = "inline-flex"; }
       else { cancelRow.replaceChildren(); cancelRow.style.display = "none"; }
     }
   };

@@ -103,7 +103,7 @@ export function onPress(el: HTMLElement, fn: () => void): void {
 export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => `display:flex;align-items:center;gap:${SPACE.bubble};height:${COARSE ? 40 : 26}px;box-sizing:border-box;padding:0 ${COARSE ? 10 : 7}px;border-radius:${halfOf(COARSE ? 40 : 26)};background:${C.paper};border:${lineOf(border)};box-shadow:${SHADOW.bubble};font:${fontOf("body")};color:${C.ink};white-space:nowrap;${extra}`;
 /** A button with words, for pages and dialogs (not over the view): plain, `primary` (filled teal: what goes on) or `on` (a choice that is chosen). */
 export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: boolean; click?: () => void } = {}): HTMLButtonElement {
-  const fill = o.tone === "primary" || o.on;
+  const fill = !!o.on; // (blue is for a choice that is on, not for a button that is only pressed: every plain button is white, `in_2968`)
   const b = document.createElement("button");
   b.textContent = label;
   b.style.cssText = `${pillCss(fill ? "accent" : "light", "bar")};min-height:${BAR_BTN}px`; // (the one button with words, `in_2962`)

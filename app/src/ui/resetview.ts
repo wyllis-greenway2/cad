@@ -9,6 +9,6 @@ export function createResetView(host: HTMLElement, reset: () => void) {
   const choice = document.createElement("span");
   pill.append(label, choice);
   host.appendChild(pill);
-  choiceRow(choice, [{ id: "reset", text: "Reset camera", title: "Go back to the last thing that was in view", on: true }], reset);
+  choiceRow(choice, [{ id: "reset", text: "Reset camera", title: "Go back to the last thing that was in view", on: false }], reset);
   return { update(on: boolean) { pill.style.display = on ? "flex" : "none"; } };
 }

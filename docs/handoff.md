@@ -9412,3 +9412,15 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **Green flash:** `ghost()` is now a round element in the row at the end (where the button was), kept by `fit` for 1.1 s and faded, so the next button does not slide under it; the chip stays shown for it.
 - **Check mark:** the operation's button has a small teal check breathing in its middle (`tickMark`); Exit sketch has none.
 - Look in a page: an operation applied from the pulsing button with another control beside it, the shadow of the left-most and right-most buttons, Hide then Show of a body and of a sketch, then a click on something else.
+
+## Handoff 2440
+
+`in_2968`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only. The biggest change of the series: look at all of it in a page.
+- **+ removed:** `toolchip.ts` has no `more`, spill, dock row, evicting `fit` or `place`; `fit` only puts the shown items in `row`, which wraps (flex-wrap, centred); the operation's pulsing button or Exit sketch has the auto margin to the right of its line on a small screen. `main.ts` no longer docks the controls. The ranks (`base`) are kept only as item data (nothing sorts by them now).
+- **Controls in the view:** `controls.ts` `dock` is gone; the row stands above the bar as on a desktop. With a finger (`keysShown`) the row has a grip (swipe up shows, swipe down puts away, a tap toggles; a swipe suppresses the click of the button it began on), and Shift and Delete show only when `controls.selected(...)` (the selection is not empty). Shift is a latch as before (tap on, tap off; teal while on, white off).
+- **Words above:** the operation's words (`words`, the long hint) are a child of the bar above the row, not an item of it; also in the window mode they go back above the row when it closes.
+- **Name:** no name box while a sketch is open (`openSketch` is always null); a selected sketch or body still has it.
+- **Tutorial:** the touch plane step says "Tap Z."; the `barMore` fallback in `learn.ts` is removed.
+- **Icon:** `dragSelect` (the pointing hand in a dashed square) is the Drag select item of the Select menu.
+- **Blue:** `textButton` is blue only with `on`; the notices' buttons, Reset camera, Cancel of the spinner and all `primary` buttons are white now.
+- Risks: the status strip has `padding: 0 130px` left from the +; the bar with words and a wrapped row may be tall (max-height 40vh); `--status-h` (where the row stands) is read from the notices' pass, a frame late when the words change; the tests that name the + or the docked row are not brought up to date.

@@ -109,7 +109,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
             for (const a of [act, ...(also?.icon ? [also] : [])]) { const b = roundButton({ icon: a.icon!, title: a.title }); onPress(b, () => fire(a)); b.style.marginLeft = row.childElementCount ? "8px" : "0"; row.append(b); }
             row.style.marginLeft = words ? "14px" : "0";
           } else {
-            choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also && !also.icon ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
+            choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: false }, ...(also && !also.icon ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])], (id) => fire(id === "also" && also ? also : act));
             if (also?.icon) { const b = roundButton({ icon: also.icon, title: also.title }); onPress(b, () => fire(also)); b.style.marginLeft = "8px"; row.append(b); } // (the eye of Hide beside the words' button, `in_2963`)
           }
           status.append(row);
@@ -136,7 +136,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           refusal.style.display = "flex";
           rHint.set(r.text, ctx.touch || COARSE);
           rText.style.display = r.text ? "" : "none"; // (a refusal with no words is the button alone, beside the constraint that flashes, `in_1199`)
-          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : []), { id: "go", text: act.label, title: act.title, on: also ? false : true }] : [], (id) => fire(id === "also" && also ? also : act!));
+          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : []), { id: "go", text: act.label, title: act.title, on: false }] : [], (id) => fire(id === "also" && also ? also : act!));
         }
       }
       // done
@@ -163,7 +163,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           doneShown = sig;
           done.style.display = "flex";
           dText.textContent = forDevice(d.text); // (the words of the device in use, `in_2809` item 4)
-          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: true }] : [], () => fire(act!));
+          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }] : [], () => fire(act!));
           const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)
             const box = done.getBoundingClientRect();

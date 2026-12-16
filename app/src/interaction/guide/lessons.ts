@@ -861,8 +861,7 @@ function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>
 const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers on the view." }, // (no Zoom step on a finger: a pinch is known, and a slide always zooms a little, so two steps could never both pass, `in_2962`)
-  // (the X, Y and Z buttons wait behind the + of the bar: the pointer goes to the + while they are shut, then to Z, so the person finds the + and turns the view square to a plane in one go, `in_2959`)
-  plane: { say: "Tap the +, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }], world: { kind: "click" } },
+  plane: { say: "Tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }], world: { kind: "click" } }, // (the Z button looks square at the plane, `in_2968`)
   ring: { say: "Press and hold an empty spot." },
   drawCircle: { say: "Tap the centre of the circle." },
   dropTool: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },

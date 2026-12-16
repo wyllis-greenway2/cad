@@ -178,7 +178,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "select:edges", label: "All edges", icon: "seledges", select: "edges" },
   { id: "select:vertices", label: "All vertices", icon: "selvertices", select: "vertices" },
   { id: "select:bodies", label: "All bodies", icon: "selbodies", select: "bodies" },
-  { id: "select:drag", label: "Drag select", icon: "pointer", select: "drag" }, // (for a finger: the next drag draws a rectangle instead of turning the view, `in_1281`)
+  { id: "select:drag", label: "Drag select", icon: "dragSelect", select: "drag" }, // (for a finger: the next drag draws a rectangle instead of turning the view, `in_1281`)
   { id: "select:group", label: "Group", icon: "group", select: "group" },
   { id: "select:ungroup", label: "Ungroup", icon: "ungroup", select: "ungroup" },
 ];

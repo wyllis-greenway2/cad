@@ -122,24 +122,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     nameBox.append(w);
     if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:6px;white-space:nowrap;font:${fontOf("body")};color:${C.textMuted}`; nameBox.append(st); }
   };
-  // THE + BUTTON AND WHAT DOES NOT FIT (`in_2950`, `in_2952`, `dec_bar_overflow`): a small screen has a + in its lower right corner, as far from the edges as the History and ⋯ icons are from theirs (a − while it is open). The white bar
-  // is there only while it has something to hold (words, the operation's controls, the row behind the +); the + opens a row above it that holds what every operation uses (Shift, Undo, X, Y, Z, Redo, Delete: outside the
-  // ranking, `dock`) and any control of the operation that has no room. When the controls do not fit, the lowest ranked go behind the + (the ranks are fixed, `in_2967`)
-  const spill = document.createElement("div");
-  spill.dataset.spill = "1";
-  spill.style.cssText = `display:none;flex-direction:column;align-items:center;gap:${SPACE.row};padding:5px;margin:-5px;color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
-  const dockRow = document.createElement("div"); // (Shift, Undo, X Y Z, Redo, Delete: the controls puts them here)
-  dockRow.style.cssText = "display:none;width:100%;justify-content:center;align-items:center;gap:4px";
-  const extras = document.createElement("div"); // (what the operation has no room for)
-  extras.style.cssText = `display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:${SPACE.row}`;
-  spill.append(dockRow, extras);
-  host.insertBefore(spill, chip);
+  // THE ROW OF CONTROLS (`in_2968`, `dec_bar_overflow`): no + and no hidden row any more. The white bar holds what the operation has to press, in one row that wraps (in the order of the items), across the full width; the words of
+  // the operation are a message of their own above it, under the notices. Shift, Undo, X Y Z, Redo and Delete stand in the view, above the bar, as on a desktop (`ui/controls.ts`).
   const row = document.createElement("div"); // (the operation's controls, in their order)
-  row.style.cssText = `display:flex;align-items:center;justify-content:center;gap:${SPACE.row};min-width:0;max-width:100%`;
-  const more = roundButton({ icon: "plus", size: BAR_BTN, tone: "light", title: "More: Undo, views and the rest" });
-  more.dataset.guidePart = "barMore";
-  more.style.cssText += `;position:fixed;right:calc(${ICON_AT.side}px + env(safe-area-inset-right, 0px));bottom:calc(${ICON_AT.top}px + var(--keypad-h, 0px) + env(safe-area-inset-bottom, 0px));z-index:${LAYER.topButton};box-shadow:${SHADOW.control};display:none`;
-  document.body.appendChild(more);
+  row.style.cssText = `display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:${SPACE.row};min-width:0;width:100%`;
   // a message folded away (`in_2952`): its round button stands in the row, a dot on it when other words came while it was folded
   const noteB = round("note", "Show the message", () => noteOpen());
   noteB.style.display = "none"; noteB.style.position = "relative"; noteB.dataset.guidePart = "barNote";
@@ -147,71 +133,36 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   noteDot.style.cssText = `position:absolute;right:-1px;top:-1px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:${C.teal};border:2px solid ${C.paper};display:none`;
   noteB.appendChild(noteDot);
   let noteOpen: () => void = () => {}, noteWanted = false;
-  let moreOpen = false, dockWanted = false, heldKey = false, awayNow = false, wantChip = false, chipEmpty = false;
-  more.addEventListener("click", (e) => { e.stopPropagation(); moreOpen = !moreOpen; fitSig = ""; fit(); });
+  let awayNow = false, wantChip = false, chipEmpty = false;
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
   const items: Item[] = [
     { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, { id: "cross", el: x, base: 30, away: () => inWin },
-    { id: "words", el: words, base: 90, away: () => inWin }, { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
+    { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "exitSketch", el: leave, base: 100 }, { id: "note", el: noteB, base: 85 },
     { id: "tick", el: tick, base: 95, away: () => inWin }, // (last: the right most of the row, where a thumb reaches it, `in_2962`)
   ];
-  words.style.maxWidth = "170px";
+  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); // (the words of the operation: a message of their own, above the row of controls, `in_2968`)
   let fitSig = "";
   let small = false;
   const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
   function fit(): void {
     if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
+    small = COARSE || innerWidth <= 600;
     const live = items.filter((it) => !it.away?.());
-    const sig = `${chip.clientWidth}|${host.clientWidth}|${moreOpen}|${dockWanted}|${heldKey}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${words.textContent}|${noteWanted}`;
-    let showMore = more.style.display !== "none";
+    const sig = `${small}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
     if (sig !== fitSig) {
       fitSig = sig;
-      // everything back in one place to be measured, in its order (the bar is shown for it: it is put away again below, before anything is drawn)
-      host.style.display = awayNow ? "none" : "";
-      chip.style.display = "flex";
-      row.style.width = small ? "100%" : "";
-      row.append(...live.map((it) => it.el));
-      chip.replaceChildren(row);
-      const room = chip.clientWidth - 10, gap = parseFloat(getComputedStyle(row).columnGap) || 0;
-      const plus = dockWanted;
-      let stay = live.filter((it) => shownNow(it.el));
-      const wide = new Map(stay.map((it) => [it, it.el.offsetWidth] as const));
-      const total = (l: Item[]): number => l.reduce((a, it) => a + wide.get(it)!, 0) + Math.max(0, l.length - 1) * gap;
-      const out: Item[] = [];
-      if (room > 0) {
-        const order = stay.slice().sort((a, b) => a.base - b.base); // (the fixed ranks: the lowest goes behind the + first, `in_2967`)
-        for (const it of order) { if (total(stay) <= room || it.base >= 1000) break; stay = stay.filter((q) => q !== it); out.push(it); }
-      }
-      showMore = plus || out.length > 0;
+      const stay = live.filter((it) => shownNow(it.el));
       row.replaceChildren(...stay.map((it) => it.el), ...(ghostEl ? [ghostEl] : []));
-      { const right = stay.find((it) => it.el === leave || it.el === tick)?.el; for (const el of [leave, tick]) el.style.marginLeft = small && el === right ? "auto" : ""; } // (on a small screen the pulsing button, Exit sketch or the operation's, stands at the right edge of the bar where a thumb reaches it, `in_2962`, `in_2963`)
-      extras.replaceChildren(...out.map((it) => it.el));
+      { const right = stay.find((it) => it.el === leave || it.el === tick)?.el; for (const el of [leave, tick]) el.style.marginLeft = small && el === right ? "auto" : ""; } // (on a small screen the pulsing button, Exit sketch or the operation's, stands at the right edge of its line, where a thumb reaches it, `in_2962`, `in_2963`)
       chipEmpty = stay.length === 0 && !ghostEl;
-      if (!showMore) moreOpen = false;
-      const open = showMore && moreOpen;
-      more.innerHTML = iconSvg(open ? "minus" : "plus");
-      more.title = open ? "Less: close the extra buttons" : "More: Undo, views and the rest";
-      more.style.borderColor = open || heldKey ? C.teal : C.lineSoft; more.style.background = heldKey ? C.tealWash : C.paper; // (a solid body, as the History and ⋯ icons have: the model must not show through, `in_2954`)
-      dockRow.style.display = plus ? "flex" : "none";
-      extras.style.display = out.length ? "flex" : "none";
-      spill.style.display = open ? "flex" : "none";
-      more.dataset.shown = showMore ? "1" : "";
     }
-    showMore = more.dataset.shown === "1";
     chip.style.display = (wantChip || ghostEl) && !chipEmpty ? "flex" : "none";
-    more.style.display = showMore && !awayNow ? "flex" : "none";
-    // the white bar: only on a small screen is it there just while it holds something. The + stands above it, at the right, as far from the edge as the History and ⋯ icons are from theirs, and goes up as the bar grows (`in_2956`)
+    // the white bar: only on a small screen is it there just while it holds something
     if (small) {
       const needed = Array.from(host.children).some((c) => getComputedStyle(c).display !== "none");
       host.style.display = awayNow || !needed ? "none" : "";
     } else host.style.display = awayNow ? "none" : "";
-    place();
-  }
-  /** The + stands ICON_AT.top above the top edge of the white bar as it is drawn now (its measured top, not a height added to the keypad's), or above the bottom of the window with no bar. Said again after the bar's words are set (`api.place`), so it is not a frame behind (`in_2959`). */
-  function place(): void {
-    const bar = host.style.display === "none" ? null : host.getBoundingClientRect();
-    more.style.bottom = bar && bar.height > 0 ? `${Math.max(0, Math.round(document.documentElement.clientHeight - bar.top + ICON_AT.top))}px` : `calc(${ICON_AT.top}px + var(--keypad-h, 0px) + env(safe-area-inset-bottom, 0px))`;
   }
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
@@ -234,12 +185,12 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     if (on) {
       const { head, body } = windowFrame(win);
       head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
-        words.style.flex = "1";
+        words.style.flex = "1"; words.style.width = ""; words.style.textAlign = "";
         head.append(tick, words, fold); body.append(options);
       options.style.flexWrap = "wrap"; options.style.padding = "4px"; options.style.marginBlock = "0"; // (in the window the row does not scroll: its glow room and the margin that took it back go together, `in_2811`)
       words.style.maxWidth = "none"; win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
-      slot.leave("tool"); win.style.display = "none"; words.style.maxWidth = "170px";
+      slot.leave("tool"); win.style.display = "none"; words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip);
       words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = ""; options.style.paddingBlock = `${PULSE_ROOM}px`; options.style.marginBlock = `-${PULSE_ROOM}px`; // (back to the strip: the glow room of `scrollCue` again)
         fitSig = ""; fit();
     }
@@ -253,19 +204,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let madeSeen = 0;
   chip.replaceChildren(row);
   const api = {
-    place: (): void => place(),
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
     },
-    /** A small screen: the + is always in the bar's middle and the controls' row stands behind it (returns the row's box for them to be put in); false: the + shows only when something has no room. */
-    dock(on: boolean): HTMLElement | null { dockWanted = on; small = on; return on ? dockRow : null; },
     /** The keypad is up: the bar and the + are gone. */
     away(on: boolean): void { awayNow = on; },
     /** A message folded away stands in the row as a round button (`dot`: other words came meanwhile); pressing it calls `open`. */
     note(on: boolean, dot: boolean, open: () => void): void { noteWanted = on; noteOpen = open; noteB.style.display = on ? "flex" : "none"; noteDot.style.display = on && dot ? "block" : "none"; },
-    /** The Shift key is latched: the + says so while the row is shut. */
-    held(on: boolean): void { heldKey = on; },
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
@@ -279,7 +225,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       delete x.dataset.guidePart;
       x.dataset.mode = bare ? "exitSketch" : "";
       x.dataset.action = confirm?.leaveAction ?? "";
-      openSketch = sketching ? { id: "", name: sketchName ?? "", sketch: true, ...(sketchStateText ? { state: sketchStateText } : {}) } : null;
+      openSketch = null; // (no name box while a sketch is open: it is named by choosing it after Exit sketch, `in_2968`)
       refresh();
       cutB.style.display = sketching ? "flex" : "none";
       normalB.style.display = sketching ? "flex" : "none";
