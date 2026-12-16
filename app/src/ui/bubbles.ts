@@ -17,7 +17,7 @@ import { placeBubbles, stackOffset } from "../interaction/bubbleplace.ts";
 import type { Memory } from "../interaction/bubbleplace.ts";
 import { C, alpha, mix, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
-import { paintLock } from "./lockmark.ts";
+import { paintLock, lockTitle } from "./lockmark.ts";
 
 const ink = settings.theme.sketch;
 
@@ -250,7 +250,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       if (a.kind === "tape" || a.kind.startsWith("mate:")) { lock.innerHTML = iconSvg(a.kind === "tape" ? "tape" : iconKey(a.kind)); lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`; } // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`; a mate shows what it is, not a padlock, `in_338`)
       else paintLock(lock, !!a.locked, !!a.editable); // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)
       if (a.value !== null) lock.dataset.guidePart = "dimLock";
-      lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.locked ? "Locked: click to unlock (keep it as a measurement)" : a.readOnly ? "A measurement of the body: it cannot be locked" : "Measurement only: click to lock at this number";
+      lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.readOnly ? (a.locked ? lockTitle(true) : "A measurement of the body: it cannot be locked") : lockTitle(!!a.locked);
       if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, a.measureId); });
       el.appendChild(lock);
     } else {

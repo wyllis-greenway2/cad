@@ -12080,3 +12080,21 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Okay the mobile needs some work, because the mobile interaction is actually slightly different, for example sketching offers little pull tabs on sketching parts and the sequence of clicks and what exactly you have to click on is different. Can you run the mobile tutorial to see if we can make a slightly modified version to be in sync with how mobile actually works? Remember in the real world view it needs to actually point at real artifacts like the mobile pull tabs and prompt to pull them etc. Also the mobile animate box message should be in the real full width message bar area, it appears to be in its own message box which lives over the xyz and other buttons that need to be clicked.
 
 (asks for a touch version of the tutorial that points at the pull tabs, and the lesson message in the real bottom message bar.)
+
+## in_2945 — 2026-12-16 — approval
+
+> Run testing session
+
+(answers "Run a testing session on the kernel and compile changes?": the full testing session, no narrowing word: `check_docs`, `check_spec`, `check_words`, `typecheck`, `npm test`, and the dev checks `app/` has.)
+
+## in_2946 — 2026-12-16 — approval
+
+> Run wall-pull checks
+
+(answers "Run the new wall-pull tests and one page check on your file?": authorises the wall-pull unit files and one page check of `model.cad_80.json`, nothing wider.)
+
+## in_2947 — 2026-12-16 — directive
+
+> maybe retry the tests on the broken ones? I had another claude fix something related
+
+(answers "Should I diagnose and fix the four regressions, starting with `scaling`?": rerun the four files that failed with the floating, `scaling`, `extrudecut`, `apartfuse`, `pieces`, in case another session's fix has landed.)
