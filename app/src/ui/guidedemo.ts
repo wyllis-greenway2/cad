@@ -142,7 +142,7 @@ function cylinder(cx: number, cy: number, rx: number, h: number, wall: number, m
     <path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="${BLUE}" fill-opacity="${f1(wall * glow(ms) * 1.2)}"/>
     <ellipse cx="${f1(cx)}" cy="${f1(cy - h)}" rx="${f1(rx)}" ry="${ry}" fill="${V.demoBodyTop}" stroke="${INK}" stroke-width="1.4"/>`;
 }
-function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
+function pull(what: "extrude" | "diameter" | "through" | "side" | "top", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
   const h0 = d.hold?.[d.hold.length - 1],
     p = h0 ? ease(prog(t, h0.from, h0.to)) : 0;
   if (what === "extrude") {
@@ -172,16 +172,25 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
       tip: null,
     };
   }
-  // through: a section of the body seen from the side, a circle on its right face, the arrow into the body
-  const xr = 170,
-    xl = 58,
-    x = lerp(xr, xl - 10, p);
+  if (what === "top") {
+    const clicked = t >= 0.5;
+    return {
+      svg: `${cylinder(120, 98, 34, 52, 0.8, ms)}${clicked ? `<ellipse cx="120" cy="46" rx="34" ry="11" fill="${BLUE}" fill-opacity="0.45" stroke="${INK}" stroke-width="1.8"/>${arrow(120, 46, 0, -1, 24, BLUE, 1)}` : ""}`,
+      tip: null,
+    };
+  }
+  // through: a section of the body seen from the side, a circle on its top face, the arrow down into the body
+  const xl = 76,
+    xr = 164,
+    yt = 44,
+    yb = 100,
+    y = lerp(yt, yb + 6, p);
   return {
-    svg: `<rect x="${xl}" y="38" width="${xr - xl}" height="56" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.4"/>
-      ${p > 0 ? `<rect x="${f1(Math.max(xl, x))}" y="58" width="${f1(xr - Math.max(xl, x))}" height="16" fill="${V.fillStage}"/>` : ""}
-      <ellipse cx="${xr}" cy="66" rx="5" ry="8" fill="${p > 0 ? "none" : BLUE}" fill-opacity="${glow(ms)}" stroke="${INK}" stroke-width="1.8"/>
-      ${arrow(x + 22, 66, -1, 0, 26, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
-    tip: [x - 4, 66],
+    svg: `<rect x="${xl}" y="${yt}" width="${xr - xl}" height="${yb - yt}" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.4"/>
+      ${p > 0 ? `<rect x="106" y="${yt}" width="28" height="${f1(Math.min(yb, y) - yt)}" fill="${V.fillStage}"/>` : ""}
+      <ellipse cx="120" cy="${yt}" rx="14" ry="4.5" fill="${p > 0 ? "none" : BLUE}" fill-opacity="${glow(ms)}" stroke="${INK}" stroke-width="1.8"/>
+      ${arrow(120, y - 22, 0, 1, 26, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
+    tip: [120, y + 4],
   };
 }
 function rimScene(t: number, ms: number, way?: "pick" | "in" | "out"): { svg: string; tip: [number, number] } {
