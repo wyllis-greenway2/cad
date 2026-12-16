@@ -45,6 +45,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   // a plane at a distance from the sketch plane, to sketch on instead (`in_2143`): the ring's Offset plane, started from the bar
   const offsetB = round("offsetplane", "Offset plane: sketch on a plane at a distance from this one", offsetPlane);
   offsetB.style.display = "none";
+  offsetB.dataset.guidePart = "offsetPlane"; // (the guide points at it)
   const ON_ICON = C.tealInk;
   // Normal to (`in_2183`): the one operation that turns the view square to a plane, the same as the circle menu's
   const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);

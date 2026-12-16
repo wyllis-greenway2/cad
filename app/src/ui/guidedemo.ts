@@ -236,7 +236,7 @@ function historyScene(t: number, ms: number): string {
 }
 const GRID = Array.from({ length: 6 }, (_, i) => Array.from({ length: 11 }, (_, j) => `<circle cx="${20 + j * 20}" cy="${16 + i * 20}" r="1" fill="${DIM}"/>`).join("")).join("");
 /** the sketch bar's round buttons and Exit sketch; the one the step is about is lit, pressed and changes what is seen (the body cut open, the plane turned square) */
-function barScene(s: { button: "cut" | "normalTo"; on: boolean }, t: number, ms: number): { svg: string; tip: [number, number] } {
+function barScene(s: { button: "cut" | "offset" | "normalTo"; on: boolean }, t: number, ms: number): { svg: string; tip: [number, number] } {
   const pressed = t >= 0.5,
     state = s.on !== pressed, // (what the button says after the press)
     at: Record<string, number> = { cut: 46, offset: 78, normalTo: 110 },
@@ -251,6 +251,9 @@ function barScene(s: { button: "cut" | "normalTo"; on: boolean }, t: number, ms:
   if (s.button === "cut") {
     const cx = 120, cy = 66, rx = 30, h = 34;
     pic = cylinder(cx, cy, rx, h, 0, ms) + (state ? `<path d="M${cx - rx} ${cy} V${cy - h} A${rx} 11 0 0 1 ${cx} ${cy - h - 11} V${cy + 11} A${rx} 11 0 0 1 ${cx - rx} ${cy}Z" fill="${V.fillStage}" stroke="${INK}" stroke-width="1.4"/><circle cx="${cx}" cy="${cy - h / 2}" r="7" fill="none" stroke="${BLUE}" stroke-width="1.8" opacity="0.85"/>` : "");
+  } else if (s.button === "offset") {
+    const cx = 120, cy = 66, rx = 30, h = 34;
+    pic = cylinder(cx, cy, rx, h, 0, ms) + (state ? `<ellipse cx="${cx}" cy="${cy - h - 16}" rx="${rx + 14}" ry="14" fill="${V.fillPale}" fill-opacity="0.6" stroke="${BLUE}" stroke-width="1.4"/>` : "");
   } else {
     const k = state ? ease(prog(t, 0.55, 0.85)) : 1 - ease(prog(t, 0.55, 0.85)), // (the plane's four corners, from a slanted view to a square one)
       sq = (a: [number, number], b: [number, number]): string => `${f1(lerp(a[0], b[0], k))},${f1(lerp(a[1], b[1], k))}`;
@@ -338,10 +341,15 @@ export function keyDown(i: number, n: number, t: number, press?: KeyPress): bool
 }
 /** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
 export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
-/** a finger on a key (`in_2902`, softened `in_2906`): it comes in slanted from below, a nail at the tip, and a ring spreads under it where it presses; lifted it hangs a little above with the ring gone */
+/** A little pointing hand, black and white like the pointer: the fist with the index finger out, its tip at (0, 0), the hand below and slanted a little. Drawn at `size` times its own measure (the tip stays on the point). */
+export const pointingHand = (size: number): string => {
+  const ink = `fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="${f1(1.5 / size)}" stroke-linejoin="round"`;
+  return `<g transform="scale(${size})"><path d="M-4.5 30 V4.5 a4.5 4.5 0 0 1 9 0 V30Z" ${ink}/><rect x="4.5" y="17" width="7.5" height="14" rx="3.75" ${ink}/><rect x="10.5" y="19.5" width="7.5" height="14" rx="3.75" ${ink}/><rect x="16.5" y="22.5" width="7" height="13" rx="3.5" ${ink}/><path d="M-11 31 a8 8 0 0 1 8-8 h20 a8 8 0 0 1 8 8 v7 a10 10 0 0 1-10 10 h-16 a10 10 0 0 1-10-10Z" ${ink}/><rect x="-16" y="28" width="9" height="16" rx="4.5" transform="rotate(14 -11 36)" ${ink}/></g>`;
+};
+/** a finger on a key (`in_2902`, `in_2906`; a hand in black and white, `in_2928`): the hand comes in slanted from below with its index finger on the key, and a ring spreads under the tip where it presses; lifted it hangs a little above with the ring gone */
 function finger(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 14;
-  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="9" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(${f1(4)} ${f1(dy)}) rotate(-20)"><path d="M-5 30 V6 a5 5 0 0 1 10 0 V30Z" fill="#f4d7bd" stroke="#b98a64" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3 4 a3 3 0 0 1 6 0 v5 h-6Z" fill="#fff" fill-opacity=".55"/></g></g>`;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="9" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(${f1(4)} ${f1(dy)}) rotate(-20)">${pointingHand(0.8)}</g></g>`;
 }
 /** whether the Space bar's finger is down at `t`: on it while it is held, and lifting off it when it is let go (`released`) */
 const fingerDown = (t: number, press?: KeyPress): boolean => (press === "released" ? t < 0.45 : keyDown(0, 1, t, "held"));

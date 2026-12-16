@@ -858,7 +858,7 @@ export function doDragEnd(s: AppState, env?: Env): AppState {
   if (!once) return s.op.auto ? { ...cleared, op: null } : cleared;
   const next = once.session;
   if (next.message && next.history === s.session.history) return { ...cleared, session: next, op: s.op.auto ? null : { ...s.op, value: null, typed: "", rot: ["", "", ""], free: undefined } }; // (refused: the arrow or ring goes back to where it was, the degrees do not stay, `in_436`)
-  return { ...cleared, session: next, op: s.op.auto ? null : sizesAfterStep(sceneOf(next), { ...s.op, value: null, typed: "" }), spread: null, hoverPoint: null }; // (a scale that stays open: the body's lengths are measured again, so a size typed next is the size it gets, `in_2705` point 8)
+  return { ...cleared, session: next, op: s.op.auto ? null : { ...sizesAfterStep(sceneOf(next), { ...s.op, value: null, typed: "" }), stepped: true }, spread: null, hoverPoint: null }; // (a scale that stays open: the body's lengths are measured again, so a size typed next is the size it gets, `in_2705` point 8)
 }
 
 /** The distance along a face that its arrow starts a drag from (`in_2134`): the typed one, else the pulled value; the second is the first until it is set. */

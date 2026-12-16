@@ -83,6 +83,8 @@ export interface Op {
   normal: Vec3 | null;
   /** push / pull, extrude, fillet / chamfer: a step has been made for this operation (more drags and typed numbers replace it, so the value is the total since the operation began) */
   made: boolean;
+  /** a move, turn or scale that stays open after its step was made by a drag (its steps are not replaced by the next drag, so `made` stays false): the first undo takes that step back, it does not only put the open tool away (`in_2929`) */
+  stepped?: boolean;
   /** push / pull and extrude: the size the bubble shows and takes is `base + scale * value` (the thickness of the body along the face and typing the size you want; a round face shows its diameter) */
   dim?: { base: number; scale: number };
   /** what the number of a pulled flat face measures (`in_2045`): from the spot on the face (where it was clicked, else its middle) straight back through the body to where the body ends */
