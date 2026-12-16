@@ -12031,3 +12031,10 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Look at the outward offset of the hollow
 
 (answers "look into the outward offset of the hollow, or the "-1" mark?": the owner wants the kernel's outward wall of `model_65` (a hollow of -2.3 mm with the top face open) looked at: it comes back as a part of the offset on the body without its rounds, and fails with the rounds last.)
+
+## in_2937 — 2026-12-16 — directive
+
+> Look at why the region fillet defeats the offset
+
+(answers "look at why the "region" fillet defeats the offset, so the workaround can go, or the "-1" mark?": the owner wants the cause found of the kernel's offset failing on `model_65` once its rim round, made as a region, comes after the later cuts, so that rounds can float past a hollow.)
+
