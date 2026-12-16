@@ -3,7 +3,7 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2968, in_2967, in_2949, in_2950, in_2952
+human_input: in_2969, in_2968, in_2967, in_2949, in_2950, in_2952
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
@@ -42,3 +42,7 @@ The press counts (`ui/baruse.ts`) are gone: the controls that do not fit go behi
 ## The + is gone (`in_2968`)
 
 The + and the row behind it are removed, and so is the ranking that moved controls behind it. The white bar is a row of the operation's controls that wraps at the full width, in the order of the items, with the words of the operation as a message of its own above it, under the notices. Shift, Undo, Redo, X Y Z and Delete are back in the view above the bar as on a desktop; with a finger Shift and Delete show only while something is selected, and a swipe up or down on the row (or a tap on the grip that stays) shows or puts away the row. No name box in an open sketch: a sketch is renamed by choosing it after Exit sketch. Blue is for what is on or chosen; a plain button is white.
+
+## One layout for every mode (`in_2969`)
+
+The bar's row of controls is the chamfer's layout for everything: a cross that stays at the left, the pulsing apply button that stays at the right, and between them what the mode offers (its icon, options, the sketch's cut, Normal to and Offset plane), scrolling. A sketch tool has the same ends. Exit sketch is its own full-width button above that row (under the words), reads "Exit [name]", and has a pencil at its right that renames the sketch where it stands without leaving it.

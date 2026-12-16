@@ -10,7 +10,7 @@ import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, SPACE, fontOf, halfOf, lineOf } f
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mode: string) => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px;margin:-5px;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
+  chip.style.cssText = `display:none;align-items:center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px;margin:-5px;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;background:${C.paper};border:${lineOf(C.lineSoft)};color:${C.ink}`; // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
@@ -45,16 +45,24 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   words.style.display = "none"; words.style.font = fontOf("body", "strong");
   const options = document.createElement("span");
   options.style.cssText = `display:none;gap:${SPACE.close};align-items:center`;
-  scrollCue(options); // (the choices run past the screen on a small one: the row scrolls and a fade says so, `in_2808`)
   // undo and redo, for a finger: they are in the bar, which is at the bottom, where a thumb reaches (`in_664`)
   const round = (name: string, title: string, fire: () => void): HTMLElement => { const b = roundButton({ icon: name, size: BAR_BTN, tone: "light", title }); onPress(b, fire); return b; };
   // Exit sketch (`in_1375`): while the view is cut along the plane being sketched on, this leaves it (the cut goes with the tool)
-  const leave = document.createElement("button");
-  leave.type = "button";
-  leave.textContent = "Exit sketch";
+  let sketchNow: string | null = null; // (the name of the open sketch, for the pencil of Exit sketch)
+  const leave = document.createElement("div"); // (the sketch's own button, full width on top of the bar: "Exit [name]" and a pencil that renames, `in_2969`)
+  leave.setAttribute("role", "button");
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = `${pillCss("light", "bar")};display:none;min-width:112px`; // (the one button with words, `in_2962`)
+  leave.style.cssText = `${pillCss("light", "bar")};display:none;width:100%;gap:10px`;
+  const leaveLabel = document.createElement("span");
+  leaveLabel.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0";
+  const leavePen = document.createElement("span");
+  leavePen.innerHTML = iconSvg("pencil");
+  leavePen.title = "Rename this sketch";
+  leavePen.setAttribute("role", "button");
+  leavePen.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;border-radius:50%;margin-right:-10px`;
+  leave.append(leaveLabel, leavePen);
+  leavePen.addEventListener("click", (e) => { e.stopPropagation(); beginRename({ id: "", name: sketchNow ?? "", sketch: true }, true); });
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
   pulsePill(leave);
@@ -97,13 +105,17 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     w.addEventListener("pointerenter", () => { w.style.borderColor = C.teal; w.style.background = C.tealHoverFill; });
     w.addEventListener("pointerleave", () => { w.style.borderColor = C.lineSoft; w.style.background = C.paper; });
     w.addEventListener("pointerdown", (e) => e.stopPropagation());
-    w.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (!named) return;
-      const target = named, input = plainField(document.createElement("input"), "name");
+    w.addEventListener("click", (e) => { e.stopPropagation(); if (named) beginRename(named); });
+    nameBox.append(w);
+    if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:6px;white-space:nowrap;font:${fontOf("body")};color:${C.textMuted}`; nameBox.append(st); }
+  };
+  /** The name typed over where it stands: in the bar for a name of what is selected, floating above the keypad on a finger; the open sketch's name (the pencil of Exit sketch) always floats, for the bar has no box for it (`in_2969`). */
+  const beginRename = (target: Named, forceFloat = false): void => {
+    {
+      const input = plainField(document.createElement("input"), "name");
       input.type = "text"; input.maxLength = 60; input.value = target.name; editing = true;
       // on a finger the box floats above the keypad (the bar is out of sight while the keypad is up, and a box in it would be under the keys; moving the bar's own box lost the focus, `in_2955`)
-      const floating = COARSE || small;
+      const floating = COARSE || small || forceFloat;
       input.style.cssText = floating ? `box-sizing:border-box;height:${BAR_BTN}px;flex:1;min-width:0;padding:0 12px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")}` : `box-sizing:border-box;height:${BAR_BTN}px;width:180px;padding:0 10px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
       let editor: HTMLElement | null = null;
       let done = false;
@@ -118,14 +130,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
         document.body.appendChild(editor);
       } else nameBox.replaceChildren(input);
       input.focus(); input.select();
-    });
-    nameBox.append(w);
-    if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:6px;white-space:nowrap;font:${fontOf("body")};color:${C.textMuted}`; nameBox.append(st); }
+    }
   };
   // THE ROW OF CONTROLS (`in_2968`, `dec_bar_overflow`): no + and no hidden row any more. The white bar holds what the operation has to press, in one row that wraps (in the order of the items), across the full width; the words of
   // the operation are a message of their own above it, under the notices. Shift, Undo, X Y Z, Redo and Delete stand in the view, above the bar, as on a desktop (`ui/controls.ts`).
   const row = document.createElement("div"); // (the operation's controls, in their order)
-  row.style.cssText = `display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:${SPACE.row};min-width:0;width:100%`;
+  row.style.cssText = `display:flex;flex:1 1 0;align-items:center;justify-content:safe center;gap:${SPACE.row};min-width:0`;
+  scrollCue(row); // (the middle of the bar: what the mode offers, scrolling between the cross that stays at the left and the apply button that stays at the right, `in_2969`)
   // a message folded away (`in_2952`): its round button stands in the row, a dot on it when other words came while it was folded
   const noteB = round("note", "Show the message", () => noteOpen());
   noteB.style.display = "none"; noteB.style.position = "relative"; noteB.dataset.guidePart = "barNote";
@@ -136,12 +147,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let awayNow = false, wantChip = false, chipEmpty = false;
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
   const items: Item[] = [
-    { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, { id: "cross", el: x, base: 30, away: () => inWin },
+    { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, 
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
-    { id: "offsetPlane", el: offsetB, base: 50 }, { id: "exitSketch", el: leave, base: 100 }, { id: "note", el: noteB, base: 85 },
-    { id: "tick", el: tick, base: 95, away: () => inWin }, // (last: the right most of the row, where a thumb reaches it, `in_2962`)
+    { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
   ];
-  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); // (the words of the operation: a message of their own, above the row of controls, `in_2968`)
+  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.insertBefore(leave, chip); // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width under them, `in_2969`)
   let fitSig = "";
   let small = false;
   const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
@@ -149,13 +159,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
     small = COARSE || innerWidth <= 600;
     const live = items.filter((it) => !it.away?.());
-    const sig = `${small}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
+    const sig = `${small}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
     if (sig !== fitSig) {
       fitSig = sig;
       const stay = live.filter((it) => shownNow(it.el));
-      row.replaceChildren(...stay.map((it) => it.el), ...(ghostEl ? [ghostEl] : []));
-      { const right = stay.find((it) => it.el === leave || it.el === tick)?.el; for (const el of [leave, tick]) el.style.marginLeft = small && el === right ? "auto" : ""; } // (on a small screen the pulsing button, Exit sketch or the operation's, stands at the right edge of its line, where a thumb reaches it, `in_2962`, `in_2963`)
-      chipEmpty = stay.length === 0 && !ghostEl;
+      row.replaceChildren(...stay.map((it) => it.el));
+      for (const el of [x, tick]) el.style.flex = "none";
+      chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
+      chipEmpty = !ghostEl && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
     chip.style.display = (wantChip || ghostEl) && !chipEmpty ? "flex" : "none";
     // the white bar: only on a small screen is it there just while it holds something
@@ -190,7 +201,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       options.style.flexWrap = "wrap"; options.style.padding = "4px"; options.style.marginBlock = "0"; // (in the window the row does not scroll: its glow room and the margin that took it back go together, `in_2811`)
       words.style.maxWidth = "none"; win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
-      slot.leave("tool"); win.style.display = "none"; words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip);
+      slot.leave("tool"); win.style.display = "none"; words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, leave);
       words.style.flex = "0 1 auto"; options.style.flexWrap = ""; options.style.padding = ""; options.style.paddingBlock = `${PULSE_ROOM}px`; options.style.marginBlock = `-${PULSE_ROOM}px`; // (back to the strip: the glow room of `scrollCue` again)
         fitSig = ""; fit();
     }
@@ -202,7 +213,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let shown = "";
   let optionsShown = "";
   let madeSeen = 0;
-  chip.replaceChildren(row);
+  chip.replaceChildren(x, row, tick);
   const api = {
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
@@ -221,6 +232,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       const bare = sketching && !on;
       // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
       leave.style.display = sketching ? "inline-flex" : "none";
+      sketchNow = sketchName;
+      { const w = `Exit ${sketchName ?? "sketch"}`; if (leaveLabel.textContent !== w) leaveLabel.textContent = w; leave.title = `Exit ${sketchName ?? "sketch"}: the pencil renames it`; }
       if (sketching) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart; // (the guide points at it, `dec_learn_guide`)
       delete x.dataset.guidePart;
       x.dataset.mode = bare ? "exitSketch" : "";

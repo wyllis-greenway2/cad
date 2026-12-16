@@ -9424,3 +9424,10 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **Icon:** `dragSelect` (the pointing hand in a dashed square) is the Drag select item of the Select menu.
 - **Blue:** `textButton` is blue only with `on`; the notices' buttons, Reset camera, Cancel of the spinner and all `primary` buttons are white now.
 - Risks: the status strip has `padding: 0 130px` left from the +; the bar with words and a wrapped row may be tall (max-height 40vh); `--status-h` (where the row stands) is read from the notices' pass, a frame late when the words change; the tests that name the + or the docked row are not brought up to date.
+
+## Handoff 2441
+
+`in_2969`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+- **Layout:** `toolchip.ts` `chip` is now `[cross] [row, scrolling] [apply]` (`fit` rebuilds the chip's children; the ends are `flex:none`, the green flash stands after the row where the apply button was; in the window mode the ends are in the window as before). `row` holds the icon, the name of what is selected, the options, and the sketch's Cut, Normal to, Offset plane and the folded-message button, with `scrollCue` (the options no longer scroll by themselves).
+- **Exit sketch:** a full-width div above the row, under the words (`host.insertBefore(leave, chip)`), "Exit [name]", pulsing, with a pencil that opens the floating name editor (`beginRename`, extracted from the name box) and renames without exiting.
+- **Not done / to look at:** the apply button no longer has the auto-margin rule (it is at the end by layout); a very narrow screen shows the row's scrolling fade only when its content overflows; tests that look for Exit sketch as a bar item or a text "Exit sketch" are not brought up to date.
