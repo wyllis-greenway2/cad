@@ -12019,3 +12019,10 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Page-check the sketch-on-fillet and cut-across-fillet cases
 
 (answers "page-check the sketch-on-a-round-face and cut-across-a-round cases first?": authorises a page check of those two cases of the round-order change, nothing else.)
+
+## in_2935 — 2026-12-16 — directive
+
+> Look at the outward offset of the hollow
+
+(answers "look into the outward offset of the hollow, or the "-1" mark?": the owner wants the kernel's outward wall of `model_65` (a hollow of -2.3 mm with the top face open) looked at: it comes back as a part of the offset on the body without its rounds, and fails with the rounds last.)
+

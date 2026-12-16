@@ -2093,8 +2093,36 @@ const OPS = {
 };
 
 /** The wall of a body with no face open: the offset solid alone is the kernel's shell with nothing removed, so the wall is what lies between that and the body (an outward offset of some bodies comes back turned inside out, a negative volume: turned right again before it is used). */
+/** Whether `o` (turned right way round) is a valid solid that stands wholly outside `t`'s box on every side: what an outward offset must be. */
+function enclosesBody(o, t) {
+  try {
+    if (!isValidSolid(o)) return false;
+    const ob = bounds(o), tb = bounds(t);
+    return Math.abs(measureVolume(o)) > measureVolume(t) && [0, 1, 2].every((i) => ob.min[i] <= tb.min[i] + 1e-3 && ob.max[i] >= tb.max[i] - 1e-3);
+  } catch { return false; }
+}
+const rightWayRound = (o) => (measureVolume(o) < 0 ? cast(o.wrapped.Reversed()) : o);
+/**
+ * An outward offset made in steps of at most 1 mm, each from the one before: the kernel's offset of a body with a step in it (a crescent-shaped floor between a flat and a round wall, the owner's `model_65`)
+ * comes back as a part of the body's offset, or throws, from some size on, and is made at a smaller one; the offset faces of one step are the faces the next starts from. Null when a step fails.
+ */
+function outwardInSteps(t, th) {
+  const n = Math.ceil(Math.abs(th) / 1.0 - 1e-9);
+  if (n < 2 || n > 12) return null;
+  let cur = t;
+  for (let i = 0; i < n; i++) {
+    let next = null;
+    try { next = rightWayRound(thickSolidChecked(cur, [], th / n)); } catch { return null; }
+    if (!enclosesBody(next, cur)) return null;
+    cur = next;
+  }
+  return cur;
+}
 function closedWall(t, th) {
-  const offset = thickSolidChecked(t, [], th);
+  let offset = null;
+  try { offset = thickSolidChecked(t, [], th); } catch (e) { if (th > 0) throw e; }
+  // (an outward offset that does not stand round the whole body is a part of it: made again in smaller steps)
+  if (th < 0 && !(offset && enclosesBody(rightWayRound(offset), t))) { const steps = outwardInSteps(t, th); if (steps) offset = steps; else if (!offset) throw new Error("the wall could not be made at this thickness"); }
   const grown = measureVolume(offset) < 0 ? cast(offset.wrapped.Reversed()) : offset;
   const [outer, inner] = th > 0 ? [t, grown] : [grown, t];
   const expected = measureVolume(outer) - measureVolume(inner);
