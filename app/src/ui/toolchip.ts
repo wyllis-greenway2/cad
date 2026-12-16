@@ -160,7 +160,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       // everything back in one place to be measured, in its order (the bar is shown for it: it is put away again below, before anything is drawn)
       host.style.display = awayNow ? "none" : "";
       chip.style.display = "flex";
-      row.style.width = small ? "100%" : ""; tick.style.marginLeft = small ? "auto" : ""; // (on a small screen the operation's button stands at the right edge of the bar, `in_2962`)
+      row.style.width = small ? "100%" : "";
       row.append(...live.map((it) => it.el));
       chip.replaceChildren(row);
       const room = chip.clientWidth, gap = parseFloat(getComputedStyle(row).columnGap) || 0;
@@ -175,6 +175,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       }
       showMore = plus || out.length > 0;
       row.replaceChildren(...stay.map((it) => it.el));
+      { const right = stay.find((it) => it.el === leave || it.el === tick)?.el; for (const el of [leave, tick]) el.style.marginLeft = small && el === right ? "auto" : ""; } // (on a small screen the pulsing button, Exit sketch or the operation's, stands at the right edge of the bar where a thumb reaches it, `in_2962`, `in_2963`)
       extras.replaceChildren(...out.map((it) => it.el));
       chipEmpty = stay.length === 0;
       if (!showMore) moreOpen = false;
@@ -263,7 +264,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
       // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
-      leave.style.display = sketching ? "inline-block" : "none";
+      leave.style.display = sketching ? "inline-flex" : "none";
       if (sketching) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart; // (the guide points at it, `dec_learn_guide`)
       delete x.dataset.guidePart;
       x.dataset.mode = bare ? "exitSketch" : "";
@@ -278,8 +279,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       wantChip = !!(on || sketching || named || noteWanted); chip.style.display = wantChip ? "flex" : "none";
       if (!on) {
         madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
-        icon.style.display = bare ? "inline-flex" : "none"; x.style.display = "none"; // (an open sketch with no tool: its symbol and the Exit sketch button, which is the cross's work, `in_2815`, `in_2852`)
-        if (bare && shown !== "bare") icon.innerHTML = iconSvg("sketch");
+        icon.style.display = "none"; x.style.display = "none"; // (an open sketch with no tool: the Exit sketch button alone, pulsing, in place of the pencil's icon and the cross, `in_2815`, `in_2852`, `in_2963`)
         shown = bare ? "bare" : "";
         return false;
       }

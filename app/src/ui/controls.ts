@@ -79,7 +79,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
 
   let shown = true, keysOn = false, away = false, docked = false;
   /** every control of the row, left to right: Shift, Undo, X, Y, Z, Redo, the trash */
-  const rowEls = (): HTMLElement[] => [keys[0]!, steps[0]!, ...buttons, steps[1]!, keys[1]!];
+  const rowEls = (): HTMLElement[] => [keys[0]!, steps[1]!, ...buttons, steps[0]!, keys[1]!];
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   return {
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
@@ -182,10 +182,10 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         b.style.left = `${left + i * step}px`;
         b.style.top = top;
       });
-      steps.forEach((b, i) => { // (Undo on the left of X, Redo on the right of Z)
+      steps.forEach((b, i) => { // (Redo on the left of X, Undo on the right of Z, `in_2963`)
         b.style.display = "flex";
         b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button);
-        b.style.left = `${i === 0 ? left - step : left + 3 * step}px`;
+        b.style.left = `${i === 0 ? left + 3 * step : left - step}px`;
         b.style.top = top;
       });
     },

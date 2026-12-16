@@ -567,7 +567,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
     // (with a finger there is no field to type in until the arrow is tapped, and no keys without one: the words say how to get it, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)
     const type = touch ? ", or tap the arrow to type a number," : " or type a number";
     const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow${type} to make a solid of ${sel.length === 1 ? "it" : "them"}, or ${verb("click", touch)} inside the one you want first` : `. Pull its arrow${type} to make a solid`;
-    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: `Edit "${clipName(sketchLabel(chosen.id, sc))}"`, title: `${s.sketchOn ? "Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open)" : "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it"} (${sketchLabel(chosen.id, sc)})`, intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+    return { kind: "status", text: figures ? `${sketchLabel(chosen.id, sc)}${solid}` : "", action: { label: `Edit "${clipName(sketchLabel(chosen.id, sc))}"`, icon: "pencil", title: `${s.sketchOn ? "Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open)" : "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it"} (${sketchLabel(chosen.id, sc)})`, intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // one face or edge of a body is selected and the History list is not open (`dec_feature_face_to_step`, `in_2703`): the bottom line names the step that made it and offers to edit that step. An offer: nothing
   // is opened until the button is pressed. With the list open the step's row is marked there and has its own pencil, so the line is left empty.
@@ -591,11 +591,11 @@ function continueNote(s: AppState, touch = false): Notice | null {
 /** The Hide button of the bottom line: for whole bodies that are selected (all of the selection), or for the one sketch that is selected and not open (its eye is turned off). */
 function hideOffer(s: AppState, sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): NoticeAction | null {
   if (!sel.length) return null;
-  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden, brings them back)", intent: { type: "runAction", id: "view:hide" } };
+  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", icon: "eye", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden, brings them back)", intent: { type: "runAction", id: "view:hide" } };
   if (s.sketchOn || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
   const k = sketchOfSelection(sc, sel);
   if (!k) return null;
-  return { label: "Hide", title: `Hide this sketch (${sketchLabel(k.id, sc)}); History's eye shows it`, intent: { type: "panelRow", id: `sk:${k.id}`, act: "sketch" } };
+  return { label: "Hide", icon: "eye", title: `Hide this sketch (${sketchLabel(k.id, sc)}); History's eye shows it`, intent: { type: "runAction", id: `view:hideSketch:${k.id}` } };
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
@@ -611,7 +611,7 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
   // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
   const base = linkWords ?? continueNote(s, touch);
   const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked);
-  const withHide: Notice | null = !hide ? base : base?.kind === "status" && !base.also && base.action && !base.action.icon ? { ...base, also: hide } : !base || (base.kind === "status" && !base.action && !base.text) ? { kind: "status", text: base?.text ?? "", action: hide } : base;
+  const withHide: Notice | null = !hide ? base : base?.kind === "status" && !base.also && base.action ? { ...base, also: hide } : !base || (base.kind === "status" && !base.action && !base.text) ? { kind: "status", text: base?.text ?? "", action: hide } : base;
   return { ...f, notices: noticesOf(f, withHide) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {

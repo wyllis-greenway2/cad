@@ -105,8 +105,13 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const act = st.action, row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
           const also = st.also; // (a second button after the first: a cross section plane's "Sketch on this plane" beside its cut switch, `in_2704`)
-          if (act.icon) { const b = roundButton({ icon: act.icon, title: act.title }); onPress(b, () => fire(act)); row.append(b); row.style.marginLeft = words ? "14px" : "0"; } // (an icon alone, no words: a cross section plane's way to a sketch on it, `in_2816`)
-          else choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
+          if (act.icon) { // (an icon alone, no words: a cross section plane's way to a sketch on it, `in_2816`; a second one beside it is the same: a pencil and an eye, `in_2963`)
+            for (const a of [act, ...(also?.icon ? [also] : [])]) { const b = roundButton({ icon: a.icon!, title: a.title }); onPress(b, () => fire(a)); b.style.marginLeft = row.childElementCount ? "8px" : "0"; row.append(b); }
+            row.style.marginLeft = words ? "14px" : "0";
+          } else {
+            choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: true }, ...(also && !also.icon ? [{ id: "also", text: also.label, title: also.title, on: true }] : [])], (id) => fire(id === "also" && also ? also : act));
+            if (also?.icon) { const b = roundButton({ icon: also.icon, title: also.title }); onPress(b, () => fire(also)); b.style.marginLeft = "8px"; row.append(b); } // (the eye of Hide beside the words' button, `in_2963`)
+          }
           status.append(row);
         }
       } else if (!st && Array.from(status.childNodes).some((n) => n !== lead)) { status.textContent = ""; if (lead) status.append(lead); } // (the words of an old message go; the wait sign stays, `in_2817`)

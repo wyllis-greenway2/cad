@@ -1104,6 +1104,10 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id.startsWith("body:sketch:")) { const st = id.slice(12); return { ...closed, showSketch: s.showSketch === st ? null : st }; } // (the pencil on a body: the sketch it was made from is shown, or put away again, `in_1954`)
   if (id.startsWith("body:eye:")) return doBodyEye(closed, id.slice(9) as Ref); // (the eye on a body, `dec_hidden_bodies`)
   if (id === "view:showhidden") return doBodiesAction(closed, "bodies:show");
+  if (id.startsWith("view:hideSketch:")) { // the Hide eye of the bottom line, for a sketch that is selected: hidden at once, and let go of, or its selection would show it still (`in_2963`)
+    const hid = withSession({ ...closed, showSketch: null, peekSketch: null }, { ...run(s.session, { type: "sketchEyes", set: { [id.slice(16)]: false } }), message: null });
+    return withSession(hid, clearSelection(hid.session));
+  }
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);
     const refs = selectedBodies(sc, selectionOf(s.session));
