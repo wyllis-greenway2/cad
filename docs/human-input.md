@@ -11964,3 +11964,7 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 ## in_2924 — 2026-12-16 — directive
 
 > Build next item
+
+## in_2925 — 2026-12-16 — directive
+
+> Build red flash

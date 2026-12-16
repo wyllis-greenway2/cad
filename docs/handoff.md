@@ -9155,3 +9155,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2400
 
 `in_2924`: two more items of the sketch-body link. The bar says, after a linked wall pull, that the same circle also makes N other linked bodies which change with it (`sharedCircleNote`); typecheck only, not seen. The wall reading radius locks needs no code: a full circle has only the diameter dimension, the radius dimension is for arcs. Left: the let-go body lock flashing red with a delete button, the two bubbles as one component, a test file for the grid. No test or page check run.
+
+## Handoff 2401
+
+`in_2925`: Link refused through the standard refusal when a lock of the body on its wall differs from the circle: the pill names it and the sketch's size, the button deletes it and links (one undo step). Typecheck only, not seen. No red on the canvas: a body wall lock has no bubble when no pull is open (a standing bubble is the way to get one). The bar's Linked note is not set after the button. Touches `controller.ts` (`overrideRefusal`), `frame.ts`, `modal.ts`, `linkstate.ts`. No test or page check run.

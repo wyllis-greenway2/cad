@@ -7,7 +7,7 @@ import { snapAligned, settleAligned } from "./align.ts";
 import { planeCutOf, planeOfTool } from "./control/section.ts";
 import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
-import { figureRefs, isLinked } from "../operation/scene.ts";
+import { figureRefs, isLinked, wallLocksOf } from "../operation/scene.ts";
 import { LINK_WORDS } from "./linkstate.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
@@ -355,6 +355,13 @@ function overrideRefusal(s: AppState): AppState {
   const there = new Set(sceneOf(s.session).relations.map((r) => r.id));
   const drop: Command[] = f.victims.filter((id) => there.has(id)).map((id): Command => ({ type: "removeRelation", id }));
   const sc = sceneOf(s.session);
+  for (const v of f.victims) { // (a lock a body keeps on its wall is a constraint of its extrusion, `wallLocks`: deleted by taking it out of the step, `in_2925`)
+    const m = /^wall:([^:]+):(.+)$/.exec(v), step = m ? sc.steps.find((x) => x.id === m[1]) : undefined;
+    if (!m || !step) continue;
+    const left = wallLocksOf(step);
+    for (const w of f.victims) { const q = /^wall:([^:]+):(.+)$/.exec(w); if (q && q[1] === m[1]) delete left[q[2]!]; }
+    drop.push({ type: "setStepParams", id: step.id, params: { wallLocks: Object.keys(left).length ? JSON.stringify(left) : "" } });
+  }
   for (const b of f.soften ?? []) { // (the hardness that stopped it is the constraint: a hard and a fixed body are each made soft)
     if (sc.hard?.includes(b)) drop.push({ type: "setHard", body: b, on: false });
     if (sc.fixed?.includes(b)) drop.push({ type: "setFixed", body: b, on: false });
