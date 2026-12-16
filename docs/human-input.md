@@ -11871,3 +11871,9 @@ Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?
 > Look the link unlink is buggy. I linked, then increase the circle size, it increased the circle size, but when I unlinked it didn't go back, and then when I tried to decrease the cylinder size in an unlinked state it seems to have black circles that got smaller but the actual rendered body didn't?
 
 (With a saved model `model.cad_76.json` and a picture; kept as `app/test/fixtures/tilted-wall-rounded-in_2905.cad.json`.)
+
+## in_2905 — 2026-12-16 — directive
+
+> The finger pressing down the space bar is really silly looking. Can we make it look less silly? Can we make the arrow symbols large in the left right up down.
+
+The click the edge stage doesn't animate clicking the stage in the animation box, it shows chamferring. The chamffering should come after the edge is selected. Unbelievably, it still, even still, does not recognize when I pull the chamfer fillet arrow in a direction and say good and then switch to the other direction and saw good when it flips from chamfer to fillet or vis versa.

@@ -6,11 +6,14 @@ export interface RimSeen { fillet: boolean; chamfer: boolean }
 export const NONE: RimSeen = { fillet: false, chamfer: false };
 /** the least pull (mm) that counts as pulled that way */
 export const RIM_MIN = 0.5;
-export function rimSet(r: RimSeen, op: Pick<Op, "kind" | "value"> | null | undefined, base: number | null = null): RimSeen {
+export function rimSet(r: RimSeen, op: Pick<Op, "kind" | "value" | "mode"> | null | undefined, base: number | null = null): RimSeen {
   if (!op || op.kind !== "edge") return r;
   const v = op.value ?? 0,
     by = base === null ? 0 : v - base; // (how far the arrow is pulled from where this drag took it: in on a round that is open already shrinks it before it turns into a chamfer, `in_2853`, and is a pull in all the same, `in_2902`)
   let o = r;
+  const kind = op.mode ?? (v < 0 ? "chamfer" : "fillet"); // (the kind the round is now, as the drag sets it: its number may be kept positive or negative, so both are read, `in_2905`)
+  if (Math.abs(v) >= RIM_MIN && kind === "chamfer" && !o.chamfer) o = { ...o, chamfer: true };
+  if (Math.abs(v) >= RIM_MIN && kind === "fillet" && !o.fillet) o = { ...o, fillet: true };
   if ((v >= RIM_MIN || by >= RIM_MIN) && !o.fillet) o = { ...o, fillet: true };
   if ((v <= -RIM_MIN || by <= -RIM_MIN) && !o.chamfer) o = { ...o, chamfer: true };
   return o;
