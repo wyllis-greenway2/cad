@@ -12098,3 +12098,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > maybe retry the tests on the broken ones? I had another claude fix something related
 
 (answers "Should I diagnose and fix the four regressions, starting with `scaling`?": rerun the four files that failed with the floating, `scaling`, `extrudecut`, `apartfuse`, `pieces`, in case another session's fix has landed.)
+
+## in_2948 — 2026-12-16 — directive
+
+> Page-run the undo and redo steps on mobile
+
+(authorises a page run of the touch Undo and Redo steps only.)

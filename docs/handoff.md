@@ -9271,3 +9271,13 @@ Mobile (touch) tutorial brought in line with how touch works; the human authoris
 
 `in_2913`, "go ahead" on the merged bubble. Read both: `ui/bubbles.ts` (a sketch dimension is a display that opens a box on click, with formulas and parameter names, sums, units and a refusal in view, `in_2578`) and `ui/chip.ts` (an operation's number is a live box, a keypad, a sign button, Tab round the boxes, Enter applies the whole operation). They are two different interactions on the same look; one component would mean redoing the sketch's click-to-edit as live typing or the reverse, which changes how every sketch dimension is typed. Not done: that. Done (typecheck and `check_words` only, not seen in a page): the padlock's words in one place (`lockTitle`, `ui/lockmark.ts`), so the body's pull lock and the sketch's dimension lock say the same ("Locked: click to unlock (keep it as a measurement)" / "Measurement only: click to lock at this number"), on top of the one padlock drawing (`paintLock`) from before. The owner decides whether the deeper merge is wanted.
 `in_2947`: the four files that failed with the floating (`scaling`, `extrudecut`, `apartfuse`, `pieces`) run again alone on the branch as it stands after a fetch (nothing newer than the last push: no fix from another session had landed here). Same result: each still fails 1 test. No code changed. If the other session's fix is on another branch, it has to be merged here first.
+
+## Handoff 2422
+
+`in_2948`: page run of the Undo and Redo steps on touch (headless 390x844). Seen: Undo's pointer on the bar's Undo button and the line "Undo: Tap Undo."; after the tap, "Redo: Tap Redo." with the pointer on Redo; the tap marks both learned.
+
+Two faults found and fixed (`lessons.ts`, `facts.ts`, `read.ts`; both hold for the mouse too):
+- Undo waited for 2 steps, but jumping the bar to it (or restarting) walks the practice model back to the one-step solid, so no step showed and the line stayed empty. Undo now needs 1 step.
+- Redo needed a step left after the undo, so undoing the only step left Redo unoffered. New fact `redoable` (`canRedoOn`); Redo shows when it is true (or a step stands).
+
+Not seen: Undo/Redo after a real run of the whole course on touch (the model came from the practice fixture); pen env. Face pulls (diameter) add no history step, so only a round or move gives a second step. Test literals got `redoable: false`; no tests run. `check_docs`, `check_words`, `typecheck` (apart from the known `guidegame.test.ts` error) pass.
