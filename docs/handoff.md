@@ -9180,3 +9180,7 @@ Targeted test of the round-order change (the owner asked for "a targeted test on
 ## Handoff 2405
 
 `in_2927`: "Fix the hollow offset first". Not mended in the kernel (what was tried is in the roadmap bullet: no faces to join, fuzzy retries, an enclosing check, a hollow made before the rounds: that last broke `wallround` 2 and `hollowlimits` 1 and is dropped). Worked around in `compiler/graph.ts`: a step before a hollow floats rounds only if it is a pull marked `early`, so `model_65` is made as before; ten hollow and round test files run alone, all passing. The outward offset of that body (no later hollow in the way) is still the open kernel problem. `typecheck` clean; no page check.
+
+## Handoff 2406
+
+`in_2929` to `in_2933`: a talk, no code. The owner holds that a locked diameter is a constraint like any other and the one violated-constraint flow should serve it; the body wall lock built in `in_2923`/`in_2925` (a step parameter and a pill of its own) is to become a locked diameter relation on the body's wall edge, and a uniform scale keeps the locks at their scaled values while another scale is refused through the normal flow. Written as provisional rules 14 to 16 of `dec_sketch_body_link`; the owner has not yet said to build it, and the solver/pull side is unread.
