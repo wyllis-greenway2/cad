@@ -12062,3 +12062,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Yes, record it and look at the slow answer, also maybe you should just try on your own part?
 
 (answers "do you want me to record it and to look at the transient 16.5 s answer?": record the page check, look at the slow answer; "try on your own part" is taken as: go on with the checks that bear on that slow answer without asking at each one.)
+
+## in_2942 — 2026-12-16 — approval
+
+> Run testing session
+
+(answers "Run a testing session on the kernel and compile changes?": the full testing session, no narrowing word: `check_docs`, `check_spec`, `check_words`, `typecheck`, `npm test`, and the dev checks `app/` has.)
