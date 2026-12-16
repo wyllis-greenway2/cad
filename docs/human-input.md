@@ -11871,3 +11871,9 @@ Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?
 > Look the link unlink is buggy. I linked, then increase the circle size, it increased the circle size, but when I unlinked it didn't go back, and then when I tried to decrease the cylinder size in an unlinked state it seems to have black circles that got smaller but the actual rendered body didn't?
 
 (With a saved model `model.cad_76.json` and a picture; kept as `app/test/fixtures/tilted-wall-rounded-in_2905.cad.json`.)
+
+## in_2906 — 2026-12-16 — directive
+
+> Also it still goes to prompt to select the edge of the chamfer, it should either go to a squar edge if it is trying to show the chamfer fillet process from scratch, or if it is trying to show half (fillet from chamfer or chamfer from fillet) and the user somehow got out of the process, then it should prompt to get back in my clicking on the chamfer fillet surface itself, to modify the chamfer or fillet
+
+(With a picture: step 1 of 4 "Pick the top edge" on a body already rounded.)

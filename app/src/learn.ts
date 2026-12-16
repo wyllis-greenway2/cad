@@ -480,6 +480,27 @@ export function createLearn(p: LearnParts) {
       const { rim } = column();
       return rim ? edge(circleAt(rim.center, rim.normal, rim.radius)) : [];
     }
+    if ("round" in t) {
+      // the face of a fillet or chamfer as the eye sees it: the corner of its mesh nearest the eye and the corners about it, outlined
+      const rounds = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!(q as { rounded?: string }).rounded && !q.curved && !!(q as { mesh?: number[] }).mesh?.length),
+        face = rounds[rounds.length - 1];
+      if (!face) return [];
+      const m = (face as unknown as { mesh: number[] }).mesh,
+        v: Vec3[] = Array.from({ length: Math.floor(m.length / 3) }, (_, i) => [m[3 * i]!, m[3 * i + 1]!, m[3 * i + 2]!] as Vec3),
+        dist = (q: Vec3) => Math.hypot(q[0] - pj.eye[0], q[1] - pj.eye[1], q[2] - pj.eye[2]),
+        near = v.reduce((a, b) => (dist(b) < dist(a) ? b : a), v[0]!),
+        reach = Math.max(...v.map((q) => Math.hypot(q[0] - near[0], q[1] - near[1], q[2] - near[2]))) / 3,
+        pts = v.filter((q) => Math.hypot(q[0] - near[0], q[1] - near[1], q[2] - near[2]) <= reach).map(toScreen).filter((q): q is P2 => !!q);
+      if (pts.length < 3) return [];
+      const cross = (o: P2, a: P2, b: P2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]),
+        sorted = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]),
+        hull: P2[] = [];
+      for (const q of [...sorted, ...[...sorted].reverse()]) { // (the outline of those corners on the screen)
+        while (hull.length >= 2 && cross(hull[hull.length - 2]!, hull[hull.length - 1]!, q) <= 0) hull.pop();
+        hull.push(q);
+      }
+      return hull.length > 2 ? [{ kind: "poly", pts: [hull] }] : [];
+    }
     if ("mover" in t) {
       const g = gizmoOf(s);
       if (!g) return [];

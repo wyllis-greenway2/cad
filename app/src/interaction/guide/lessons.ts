@@ -33,6 +33,7 @@ export type ModelTarget =
   | { face: "side" | "top" } // a face of the body
   | { circleEdge: "big" | "small" } // the line of the biggest (or smallest) drawn circle, at a point on it
   | { rim: true } // the edge round the top of the body
+  | { round: true } // the face of a fillet or chamfer already on the body
   | { mover: "arrows" | "turns" }; // the mover orb's straight or curved arrows
 export type Target = ScreenTarget | ModelTarget;
 /** a target of the page (not of the model) */
@@ -360,10 +361,22 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick the top edge",
     say: "Click the circle round the top.",
     done: ["edge.picked", "rim.rounded"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && !f.sketching,
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && steps(f, "round") === 0 && f.facePlanes === 0 && f.pick.edges === 0 && !f.sketching, // (a square edge to start from: once the body has a round, the next step asks for the round itself)
     target: [{ rim: true }],
     world: { kind: "click" },
     demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [1, 120, 60]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "roundPick",
+    seq: "edge",
+    name: "Pick the rounded edge",
+    title: "Pick the round",
+    say: "Click the rounded edge itself, to change it.",
+    done: ["edge.picked", "face.picked", "rim.rounded"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && steps(f, "round") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && f.pick.faces === 0 && !f.sketching,
+    target: [{ round: true }],
+    world: { kind: "click" },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 130, 52], [1, 130, 52]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
   },
   {
     id: "rim",
@@ -372,7 +385,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Round or chamfer",
     say: "Drag the arrow out to round, or in to chamfer.",
     done: ["rim.fillet", "rim.chamfer"],
-    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && !f.rim.fillet && !f.rim.chamfer,
+    when: (f) => f.bodies >= 1 && (f.pick.edges >= 1 || (f.pick.faces >= 1 && steps(f, "round") >= 1)) && steps(f, "extrude") >= 1 && !f.sketching && !f.rim.fillet && !f.rim.chamfer,
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
@@ -385,7 +398,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Chamfer the edge",
     say: "Now drag the arrow in, past the edge, to chamfer.",
     done: ["rim.chamfer"],
-    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && f.rim.fillet && !f.rim.chamfer,
+    when: (f) => f.bodies >= 1 && (f.pick.edges >= 1 || (f.pick.faces >= 1 && steps(f, "round") >= 1)) && steps(f, "extrude") >= 1 && !f.sketching && f.rim.fillet && !f.rim.chamfer,
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
@@ -398,7 +411,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Round the edge",
     say: "Now drag the arrow out to round.",
     done: ["rim.fillet"],
-    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && f.rim.chamfer && !f.rim.fillet,
+    when: (f) => f.bodies >= 1 && (f.pick.edges >= 1 || (f.pick.faces >= 1 && steps(f, "round") >= 1)) && steps(f, "extrude") >= 1 && !f.sketching && f.rim.chamfer && !f.rim.fillet,
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
