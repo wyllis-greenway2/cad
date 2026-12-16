@@ -9006,3 +9006,7 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2365
 
 `in_2885`: the hands' table applied (`lessons.ts`: 41 literals changed, the trackpad's game look sentence, a new `rename` entry in `TOUCH`; 23 follow from the mouse words). Read back with the same dump: all 66 as proposed, 795 words. Typecheck: only the missing `node` types (environment). Tests that name the old words are out of date until a testing session. Next in `dec_words_brief`: another kind (tooltips, messages, settings hints) or the titles.
+
+## Handoff 2366
+
+New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled cylinder, a turned cylinder and a turned ring is sent exact with and without a cut before it. All three pass with the seam fix and fail (corners 4e-8 off the rim) with the old `atJoint`. Sphere and torus rims not covered (a revolve of a rectangle gives cylinders only). Not run beyond this file.
