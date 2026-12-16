@@ -689,6 +689,182 @@ function wallBlends(t, exact, axis) {
 }
 
 /**
+ * The numbers of a round wall carried on to the faces it ends on (`carriedWallRing`, `in_2942`), each with its reason.
+ */
+const WALL_CARRY = {
+  /** the cosine below which (or within which of 1) a neighbour's direction counts as square to the wall's axis or along it: the same hair `findCylinder` allows a wall's own axis */
+  aligned: 1e-6,
+  /** how far a face of the same wall may be off the wall's radius or axis, in mm: `findCylinder`'s own tolerance for the wall it finds */
+  same: 1e-3,
+  /** below this sine of the turn across an edge the two faces meet smoothly, and there is no corner to say which side the material is on */
+  smooth: 1e-6,
+  /** two corners are the same point within this, in mm (the kernel's own points of one vertex agree to far less) */
+  point: 1e-6,
+  /** the ring is made this many body diagonals longer than the wall at each end, so a face that slants away is met before the ring ends (as `faceExtend`'s slab reaches twice the body) */
+  reach: 2,
+  /** mm added to that reach, so a body of no size still has a ring longer than its wall (as `faceExtend`'s slab) */
+  margin: 50,
+  /** a neighbour's surface is carried on this many times the ring's length past the face it came from, so no part of the ring is beyond it for want of size */
+  wide: 4,
+  /** a ring that comes within this of its own far end, in mm, was not ended by any face: the end could not be carried on */
+  open: 1e-3,
+  /** a cone's two ends differ in width by more than this, in mm, and the surface is carried towards the cone's point to within this part of the face's own length (at the point itself it has no width, and the kernel no face); also the kernel's own tolerance for the face made of a surface */
+  cone: 1e-7,
+  /** how far behind a face the point is taken that tells the kernel which side of the surface the material is on, in mm: the same hair as the ring's overlap with the old wall */
+  probe: 1e-3,
+};
+const unit3 = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-12 ? [v[0] / l, v[1] / l, v[2] / l] : null; };
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross3v = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const xyz = (p) => [p.x, p.y, p.z];
+
+/**
+ * How two faces of a solid meet at the edge `eb` (the edge as the face `fb` has it, with its direction in that face): "convex" (the material is inside the corner: `fb` falls away behind `fa`), "concave" (`fb`
+ * rises in front of `fa`) or "smooth" (no corner). The direction into `fb` from the edge is its outward normal crossed with the edge's direction in it; the corner is convex when that goes behind `fa`.
+ */
+function cornerAt(fa, fb, eb) {
+  const P = eb.pointAt(0.5);
+  const T0 = unit3(xyz(eb.tangentAt(0.5))), na = unit3(xyz(fa.normalAt(P))), nb = unit3(xyz(fb.normalAt(P)));
+  if (!T0 || !na || !nb) return "smooth";
+  const T = eb.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED ? T0.map((v) => -v) : T0;
+  const s = dot3(na, cross3v(nb, T));
+  return s < -WALL_CARRY.smooth ? "convex" : s > WALL_CARRY.smooth ? "concave" : "smooth";
+}
+
+/**
+ * All that is on the material's side of a face's whole surface, as a solid with no end (the kernel's half-space): a flat face, a straight round face (its cylinder) and a cone (a chamfer round a circle, a taper,
+ * a countersink), each made `size` larger than the face is (a cylinder and a cone all the way round). Null for any other surface.
+ * It is made of the face's own surface, not of one worked out to be the same: a ring kept to one side of it then has a face that is the body's very surface, which the kernel joins without a seam. (A cone and
+ * a cylinder made again from their numbers, fused to the body they came from, gave a solid the kernel calls invalid: `in_2373`, and the cone of the owner's file, `in_2942`.)
+ */
+function sideSolid(f, size) {
+  const kind = f.geomType === "PLANE" ? "flat" : /^CYLINDR/.test(f.geomType) ? "cylinder" : f.geomType === "CONE" ? "cone" : null;
+  if (!kind) return null;
+  const oc = getOC();
+  const ub = f.UVBounds;
+  let [u1, u2, v1, v2] = [ub.uMin, ub.uMax, ub.vMin - size, ub.vMax + size];
+  if (kind === "flat") [u1, u2] = [u1 - size, u2 + size];
+  else [u1, u2] = [0, 2 * Math.PI];
+  const p = f.pointOnSurface(0.5, 0.5), n = unit3(xyz(f.normalAt(p)));
+  if (!n) return null;
+  if (kind === "cone") {
+    // a cone ends at its point: the surface is carried on towards it only as far as it is still a hair wide. Where that is along the surface is read from how fast the surface closes in between the face's two ends.
+    const ax = f.pointOnSurface(0, 0), bx = f.pointOnSurface(0, 1), ao = f.pointOnSurface(0.5, 0), bo = f.pointOnSurface(0.5, 1);
+    const wide = (q, r) => Math.hypot(q.x - r.x, q.y - r.y, q.z - r.z); // (across the cone between two points half a turn apart, or as near to that as the face goes: it is in proportion to the distance from the point)
+    const [wa, wb] = [wide(ax, ao), wide(bx, bo)];
+    if (!(Math.abs(wa - wb) > WALL_CARRY.cone) || !(ub.vMax - ub.vMin > WALL_CARRY.cone)) return null;
+    const apex = ub.vMin - (wa * (ub.vMax - ub.vMin)) / (wb - wa);
+    const stop = WALL_CARRY.cone * Math.max(1, Math.abs(ub.vMax - ub.vMin));
+    if (apex < ub.vMin) v1 = Math.max(v1, apex + stop); else v2 = Math.min(v2, apex - stop);
+  }
+  const [r, gc] = localGC();
+  try {
+    const face = r(r(new oc.BRepBuilderAPI_MakeFace(r(oc.BRep_Tool.Surface(f.wrapped)), u1, u2, v1, v2, WALL_CARRY.cone)).Face());
+    const inside = r(new oc.gp_Pnt(p.x - n[0] * WALL_CARRY.probe, p.y - n[1] * WALL_CARRY.probe, p.z - n[2] * WALL_CARRY.probe)); // (a point just behind the face: in the material)
+    return cast(r(new oc.BRepPrimAPI_MakeHalfSpace(face, inside)).Solid());
+  } finally { gc(); }
+}
+
+/**
+ * The faces next to a round wall, for carrying them on (`in_2942`). The wall is every face of the same cylinder that joins on to `face` (a wall the kernel keeps as two halves, or one above another); a neighbour
+ * is any other face that shares an edge with it. For each: `corner`, how it meets the wall ("convex": it lies behind the wall, as the face a hole is drilled into and the top of a post; "concave": it stands
+ * in front of it, as the floor of a blind hole and the plate a post stands on; null when it meets it smoothly or both ways), and `slant`: whether it is anything but a flat face square to the axis at one
+ * of the wall's two ends, or a flat or straight round face along the axis (between those the plain ring from end to end is what the wall sweeps, and is made as it always was).
+ */
+function wallNeighbours(t, face, exact, axis) {
+  const all = facesOf(t);
+  const sameWall = (f) => {
+    if (!/^CYLINDR/.test(f.geomType)) return false;
+    const cy = f._geomAdaptor().Cylinder(), d = cy.Axis().Direction(), l = cy.Axis().Location();
+    const [dd, ll] = [[d.X(), d.Y(), d.Z()], [l.X(), l.Y(), l.Z()]];
+    return Math.abs(Math.abs(dd[axis]) - 1) <= WALL_CARRY.aligned && Math.abs(cy.Radius() - exact.radius) <= WALL_CARRY.same && [0, 1, 2].every((i) => i === axis || Math.abs(ll[i] - exact.center[i]) <= WALL_CARRY.same);
+  };
+  const wall = [face], inWall = new Set([face.hashCode]), owner = new Map();
+  for (const e of edgesOf(face)) owner.set(e.hashCode, face);
+  const rest = all.filter((f) => f.hashCode !== face.hashCode && sameWall(f));
+  for (let grew = true; grew;) {
+    grew = false;
+    for (const f of rest) {
+      if (inWall.has(f.hashCode)) continue;
+      const es = edgesOf(f);
+      if (!es.some((e) => owner.has(e.hashCode))) continue;
+      inWall.add(f.hashCode); wall.push(f); grew = true;
+      for (const e of es) if (!owner.has(e.hashCode)) owner.set(e.hashCode, f);
+    }
+  }
+  const corners = wall.flatMap((w) => edgesOf(w).flatMap((e) => [xyz(e.startPoint), xyz(e.endPoint)]));
+  const onWall = (p) => corners.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) <= WALL_CARRY.point);
+  const next = [];
+  for (const f of all) {
+    if (inWall.has(f.hashCode)) continue;
+    const es = edgesOf(f), shared = es.filter((e) => owner.has(e.hashCode));
+    if (!shared.length) continue;
+    const ways = new Set(shared.map((e) => cornerAt(owner.get(e.hashCode), f, e)));
+    ways.delete("smooth");
+    let slant = true;
+    if (f.geomType === "PLANE") {
+      const m = unit3(xyz(f.normalAt())), c = m ? Math.abs(m[axis]) : NaN, at = xyz(f.center)[axis];
+      const atAnEnd = Math.abs(at - exact.lo) <= WALL_CARRY.same || Math.abs(at - exact.hi) <= WALL_CARRY.same; // (a flat face square to the axis part of the way up the wall is a step across it: the plain ring would stand out over the lower side)
+      slant = !((c >= 1 - WALL_CARRY.aligned && atAnEnd) || c <= WALL_CARRY.aligned);
+    }
+    else if (/^CYLINDR/.test(f.geomType)) { const d = f._geomAdaptor().Cylinder().Axis().Direction(); slant = !(Math.abs([d.X(), d.Y(), d.Z()][axis]) >= 1 - WALL_CARRY.aligned); }
+    next.push({ f, corner: ways.size === 1 ? [...ways][0] : null, slant, edges: es.filter((e) => !owner.has(e.hashCode) && (onWall(xyz(e.startPoint)) || onWall(xyz(e.endPoint)))) });
+  }
+  return next;
+}
+
+/**
+ * The ring a round wall sweeps from one radius to another, ended by the faces the wall ends on carried on as surfaces (`in_2942`, `dec_surfaces_by_geometry` point 4: "bounded by the neighbours"): what is
+ * fused to the body (a hole made smaller, a post grown) or cut from it (a hole made larger, a post shrunk), so that the body is what a hole or a post of the new radius would have been. The plain ring between
+ * the wall's lowest and highest point is exact only between flat ends square to the axis; on a slanted end it stood out past the face as a pipe, or left a lip under it.
+ * The ring is made far longer than the wall, and kept to one side of each neighbour's surface: the material's side of a face the wall falls away from (a convex corner), the air's side of one that stands in
+ * front of the wall (a concave corner). Neighbours that meet each other in a corner the other way about (a step across the end) are taken together: the ring is kept where either of them keeps it.
+ * Returns { ring }, or { why } when an end cannot be carried on: a kind of surface with no side to make (a ball, a ring, a free-form face), a face that meets the wall smoothly, or an end no face closes.
+ */
+function carriedWallRing(t, next, exact, axis, inner, outer) {
+  const b = bounds(t);
+  const reach = Math.hypot(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]) * WALL_CARRY.reach + (outer - inner) + WALL_CARRY.margin;
+  const from = exact.lo - reach, to = exact.hi + reach, size = WALL_CARRY.wide * (to - from);
+  const sides = [];
+  for (const nb of next) {
+    if (!nb.corner) return { why: "a face next to it runs on from the wall with no corner between them" };
+    const s = sideSolid(nb.f, size);
+    if (!s) return { why: "a face it ends on is a kind of surface that cannot be carried on (a ball, a ring, a round or a free-form surface)" };
+    sides.push({ ...nb, solid: s, keep: nb.corner === "convex" }); // (kept on the material's side of a face behind the wall, on the air's side of one in front of it)
+  }
+  // neighbours taken together: two that meet, where they reach the wall, in a corner the other way about than each makes with the wall (two faces behind the wall with a concave corner between them, a step;
+  // two in front of it with a convex one)
+  const group = sides.map((_, i) => i);
+  const find = (i) => (group[i] === i ? i : (group[i] = find(group[i])));
+  for (let i = 0; i < sides.length; i++) for (let j = i + 1; j < sides.length; j++) {
+    if (sides[i].corner !== sides[j].corner) continue;
+    const mine = new Map(sides[i].edges.map((e) => [e.hashCode, e]));
+    const ways = new Set(sides[j].edges.filter((e) => mine.has(e.hashCode)).map((e) => cornerAt(sides[i].f, sides[j].f, e)));
+    ways.delete("smooth");
+    if (ways.size > 1) return { why: "two faces it ends on meet each other in more than one way" };
+    if (ways.size === 1 && [...ways][0] !== sides[i].corner) group[find(i)] = find(j);
+  }
+  const at = [...exact.center];
+  at[axis] = from;
+  let ring = revolved([[inner, 0], [outer, 0], [outer, to - from], [inner, to - from]], axis, at);
+  const kept = (shape, s) => (s.keep ? deepCopy(shape).intersect(s.solid) : deepCopy(shape).cut(s.solid));
+  const empty = (shape) => !(measureVolume(shape) > 1e-9);
+  for (const g of new Set(sides.map((_, i) => find(i)))) {
+    const members = sides.filter((_, i) => find(i) === g);
+    if (members.length === 1) ring = kept(ring, members[0]);
+    else {
+      const parts = members.map((s) => kept(ring, s)).filter((p) => !empty(p));
+      if (!parts.length) return { why: "nothing of the wall's ring is left between the faces it ends on" };
+      ring = parts.length === 1 ? parts[0] : fuseMany(parts, {});
+    }
+    if (empty(ring)) return { why: "nothing of the wall's ring is left between the faces it ends on" };
+  }
+  const rb = bounds(ring);
+  if (rb.min[axis] <= from + WALL_CARRY.open || rb.max[axis] >= to - WALL_CARRY.open) return { why: "no face closes one end of the wall" };
+  return { ring };
+}
+
+/**
  * The inner twin of a round or chamfer on the outside of a hollow (`dec_hollow_remakes_rounds`): the hollow is made on the body without them, and each is made again on the edge it belongs to and, so that the wall keeps
  * its thickness the way a shell's does, on the edge that edge becomes inside. `op.inner` = { ref: the outer edges (on the body it is made on), t: the wall (inward when positive) }. The inner edge is where the two offset faces
  * meet, found from the normals beside the outer edge; its size is the outer one moved by the wall: a round's radius less (a convex edge) or more (a concave one) than the wall, a chamfer's leg by the wall times tan(half / 2) / cos(half),
@@ -1631,7 +1807,7 @@ const OPS = {
     return inAxisFrame(ctx.get(op.target, "solid").shape, op.ref, (t, ref) => OPS.cylRadiusOn(t, { ...op, ref }, ctx));
   },
   cylRadiusOn(t, op, ctx) {
-    const { convex, exact } = findCylinder(t, op.ref);
+    const { convex, exact, face } = findCylinder(t, op.ref);
     const R = exact.radius;
     // `delta`: how far the face moves along its own outward normal (a post grows, a hole shrinks): positive adds material either way
     const R2 = op.delta !== undefined ? (convex ? R + resolve(op.delta, ctx.params) : R - resolve(op.delta, ctx.params)) : resolve(op.radius, ctx.params);
@@ -1674,8 +1850,24 @@ const OPS = {
       // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
       const eps = 1e-3;
       const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
-      ring = revolved([[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+      const plain = () => revolved([[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+      // An end that is not flat and square to the axis (`in_2942`): the faces the wall ends on are carried on as surfaces to the wall's new place, so a hole made smaller is the same hole (no pipe standing out
+      // past a slanted face) and one made larger leaves no lip under it. Between square ends (and beside faces that run along the axis) the plain ring is already that, and is made as it always was. A wall
+      // with a rounded end keeps the plain ring too (the round is not carried on).
+      let next = [];
+      if (!rounded) { try { next = wallNeighbours(t, face, exact, op.ref.axis); } catch { next = []; } }
+      let carried = null;
+      if (next.some((n) => n.slant)) { try { carried = carriedWallRing(t, next, exact, op.ref.axis, inner, outer); } catch { carried = { why: "the kernel could not make the faces it ends on meet the wall at its new place" }; } }
+      if (carried?.ring) {
+        // (the body is copied: if what comes of it is no solid, the plain ring is made of the body as it was, and the step says so)
+        let made = null;
+        try { made = add ? deepCopy(t).fuse(carried.ring) : deepCopy(t).cut(carried.ring); } catch { made = null; }
+        if (made && isValidSolid(made) && measureVolume(made) > 1e-9) return { kind: "solid", shape: made, pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } };
+        carried = { why: "the kernel could not join the wall at its new place to the faces it ends on" };
+      }
+      ring = plain();
       if (rounded) note = "the rounded corner at the end of the wall does not fit at its new place: the corner is square";
+      else if (carried) note = `the faces this wall ends on could not be carried on to its new place (${carried.why}), so the wall was moved between its own two ends only: where an end is slanted it can stand out past the face, or leave a step under it`;
     }
     const shape = add ? t.fuse(ring) : t.cut(ring);
     return { kind: "solid", shape, ...(note ? { note } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
