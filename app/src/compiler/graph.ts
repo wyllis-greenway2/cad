@@ -512,6 +512,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
           for (const r of run) if (r.together && r.together.base === base) r.together = { ...r.together, base: xid };
           if (chain && chain.base === base) chain = { ...chain, base: xid };
           ops.splice(first, ops.length - first, ...(moves as unknown as typeof ops), mine, ...(run as unknown as typeof ops));
+          prev = run[run.length - 1]!.id; // (the body after this step is the last round's, as it was before the moves were put in front of it)
         };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
