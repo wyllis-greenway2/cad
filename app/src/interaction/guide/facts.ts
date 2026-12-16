@@ -84,6 +84,8 @@ export const ACTIONS = {
   "extrude.made": { how: "observed", where: "an Extrude step is added" },
   "extrude.face": { how: "observed", where: "an Extrude step is added while a circle stands on a sketch on a body's face" },
   "face.pulled": { how: "observed", where: "a Push / pull step is added (a face or wall dragged)" },
+  "rim.fillet": { how: "observed", where: "a round has been pulled out, away from the body (a fillet)" },
+  "rim.chamfer": { how: "observed", where: "a round has been pulled in past nothing (a chamfer)" },
   "rim.both": { how: "observed", where: "the open round has been pulled both ways, out for a fillet and in for a chamfer" },
   "rim.rounded": { how: "observed", where: "a Round step is added (a fillet or a chamfer)" },
   "face.sketch": { how: "observed", where: "a sketch plane is begun on a body's face" },
@@ -148,6 +150,8 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
   if (up(count(prev, "push"), count(cur, "push"))) out.push("face.pulled");
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
+  if (!prev.rim.fillet && cur.rim.fillet) out.push("rim.fillet");
+  if (!prev.rim.chamfer && cur.rim.chamfer) out.push("rim.chamfer");
   if (!(prev.rim.fillet && prev.rim.chamfer) && cur.rim.fillet && cur.rim.chamfer) out.push("rim.both");
   if (up(prev.facePlanes, cur.facePlanes)) out.push("face.sketch");
   if (!prev.history && cur.history) out.push("history.open");

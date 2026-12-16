@@ -402,11 +402,17 @@ function moverTurned(sc: Scene, c: { ref: Ref } | undefined): [Vec3, Vec3, Vec3]
 }
 
 /** A rim made of two half circles is one edge to the person: picking a half picks both, letting go of one lets go of both. */
-function withTwins(sc: Scene, before: readonly Ref[], now: readonly Ref[]): Ref[] {
+function withTwins(sc: Scene, before: readonly Ref[], now: readonly Ref[], shift = false): Ref[] {
   const twinOf = (r: Ref): Ref | undefined => { const p = sc.parts[r]; return p?.kind === "line" ? p.twin : undefined; };
   const out = [...now];
-  for (const r of before) { const t = twinOf(r); if (!now.includes(r) && t) { const k = out.indexOf(t); if (k >= 0) out.splice(k, 1); } }
-  for (const r of now) { const t = twinOf(r); if (t && !out.includes(t) && t in sc.parts) out.splice(out.indexOf(r) + 1, 0, t); }
+  for (const r of before) {
+    const t = twinOf(r);
+    if (!now.includes(r) && t && (shift || !now.includes(t))) { // (a half let go lets go of its twin; but not when the twin is what was clicked, without Shift: clicked again, one half is under the click and the other is not, and the other's going took this one with it, leaving half the rim, `in_2898`)
+      const k = out.indexOf(t);
+      if (k >= 0) out.splice(k, 1);
+    }
+  }
+  for (const r of [...out]) { const t = twinOf(r); if (t && !out.includes(t) && t in sc.parts && !(shift && before.includes(t) && !now.includes(t))) out.splice(out.indexOf(r) + 1, 0, t); }
   return out;
 }
 
@@ -1049,7 +1055,7 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const whole = i.shift && selectionOf(sess).length > 0 && selectionOf(sess).every((r) => sc.parts[r]?.kind === "body");
   const asBody = whole ? selectable.filter((r) => sc.parts[r]?.origin === "body").slice(0, 1).map((r) => objectOf(sc, r)) : [];
   const picked = clickOn(sess, asBody.length ? asBody : selectable, i.shift);
-  const next: Session = { ...picked, click: { ...picked.click, selection: withTwins(sc, selectionOf(sess), selectionOf(picked)) } };
+  const next: Session = { ...picked, click: { ...picked.click, selection: withTwins(sc, selectionOf(sess), selectionOf(picked), i.shift) } };
   const top = selectionOf(next).at(-1);
   // (a rim of two half circles: the half that was clicked brings its twin, which comes last in the selection and is not under the click; what was clicked is the last of the selection that is, `in_1953`)
   const hit = cands.find((c) => c.ref === top) ?? [...selectionOf(next)].reverse().map((r) => cands.find((c) => c.ref === r)).find((c) => !!c);

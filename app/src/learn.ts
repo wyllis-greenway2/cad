@@ -218,6 +218,7 @@ export function createLearn(p: LearnParts) {
     current = null;
     thanks = null;
     backSince = null;
+    rimSeen = RIM_NONE;
     lastActivity = performance.now();
   }
   const draw = createGuide(
@@ -258,6 +259,7 @@ export function createLearn(p: LearnParts) {
         if (!flight.on) flight = GROUNDED; // (a flight that ended keeps what it did, `flight.ts`: the bar dragged over game mode starts it clean)
         const rq = list()[Math.round(k)];
         review = rq ? { q: rq, i: 0, at: -1 } : null;
+        rimSeen = RIM_NONE; // (the bar dragged: the ways a round was pulled begin again)
         const nd = rq ? needOf(list().map((x) => x.id), rq.id) : undefined;
         if (rq && nd && (!exact(nd.fixture, fnow(), true) || (nd.reopen && !fnow().editing))) doSetup(rq, false, true); // (the bar says where the person wants to be: the model is put where that step begins)
         current = null;

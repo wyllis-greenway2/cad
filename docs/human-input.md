@@ -11819,3 +11819,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also the chamfer step doesn't has a few more problems. It keeps prompting to pull in the same direction even after I pull it in that direction, even though it should prompt to pull in both directions to get a fillet and a chamfer, and then when both are done it should just move on, it doesn't seem to move on till I touch in open space to exit the
 
 (five asks: each flying key of game mode counts by itself, shown on the keys' picture as green with a check while the rest are still asked for; a round's arrow pulled away from the body is a fillet and toward it a chamfer, unless the bubble's icon chose the other kind; the Move step (and so Rotate) first asks for a double click that picks the whole body, never asking to pull an edge's arrow to move; the bar dragged back to a step undoes the model's steps to that step's start; the chamfer step asks for each way in turn, then moves on without a click on an empty spot. The message ends mid-word as sent.)
+
+## in_2898 — 2026-12-16 — directive
+
+> Okay the chamfer tutorial part still doesn't work, it doesn't recognize after you pull a arrow in one direction, and it should prompt you to pull the other direction, also the chamfer default. Also what happened here? if I select this edge multiple times, sometimes I get it to select only half the rim?
+
+(sent with a saved model, `model.cad_74.json`, and a picture of the top rim of a cylinder with only a half of it lit; reports that the round step of the tutorial still does not ask for the second way after the first is pulled, "also the chamfer default" (the first-way-is-fillet default, as `in_2897` asked), and that picking a rim again and again sometimes picks only half of it.)
