@@ -309,10 +309,3 @@ export function withDerived(s0: Scene): Scene {
   for (const f of faces) parts[f.ref] = f;
   return { ...s, parts };
 }
-
-/** The locks an unlinked body keeps on its walls, by the wall's lasting name, with the diameter each holds (`wallLocks` of the step; made at Unlink from the sketch's locked diameters, `in_2913`). */
-export function wallLocksOf(st: Step): Record<string, number> {
-  const raw = st.params.wallLocks;
-  if (typeof raw !== "string" || !raw) return {};
-  try { const v = JSON.parse(raw) as Record<string, unknown>; return Object.fromEntries(Object.entries(v).filter(([, d]) => typeof d === "number")) as Record<string, number>; } catch { return {}; }
-}
