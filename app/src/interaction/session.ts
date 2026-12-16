@@ -278,6 +278,19 @@ function heldBy(before: Scene, c: Command, after: Scene): string[] {
   }
   return after.relations.filter((r) => r.locked !== false && r.kind !== "arcEnds" && r.parts.some((x) => near.has(x)) && r.parts.some((x) => !goes.has(x))).map((r) => r.id);
 }
+/** A circle's new radius that the solver put back (a locked diameter or radius holds it): the constraints that hold it, so it is refused as a held move is, and does not stay in the history as a step that did nothing (`in_2913`, the page check of the linked wall's lock). */
+function heldRadius(before: Scene, c: Command, after: Scene): string[] {
+  const list = c.type === "batch" ? c.commands : [c];
+  if (list.some((x) => x.type === "addRelation" || x.type === "removeRelation" || x.type === "setRelationValue")) return [];
+  const held = new Set<string>();
+  for (const x of list) {
+    if (x.type !== "setRadius") continue;
+    const was = before.parts[x.ref], got = after.parts[x.ref];
+    if (was?.kind !== "circle" || got?.kind !== "circle" || Math.abs(was.radius - x.radius) < 1e-9 || Math.abs(got.radius - x.radius) < 1e-3) continue;
+    for (const r of after.relations) if (r.locked !== false && (r.kind === "diameter" || r.kind === "radius") && r.parts.length === 1 && r.parts[0] === x.ref) held.add(r.id); // (only a locked size of that circle: other constraints may move a radius on purpose)
+  }
+  return [...held];
+}
 /**
  * The sketch of what a command draws (`dec_normal_cad_sketches` stage 1, `in_1960`): every corner, line and circle a command adds to a plane is marked with the sketch that is open on that plane; if none is, or the
  * open one is on another plane, a new sketch begins there. The mark is put in the command itself, so the history, undo and a saved file hold it. Parts made another way (a gear's outline, a repeat's copies) have none.
@@ -448,7 +461,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     return { ...s, message: `that cannot be done without breaking other constraints${victims.length ? `: ${wordsOf(s.history.scene, victims)} ${victims.length === 1 ? "holds" : "hold"} what it would move` : ""}`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}) } };
   }
   // a move the solver quietly undid (a corner or circle held where it was by a constraint to something that stays) is refused the same way (`in_366`)
-  const held = opts.ownHold ? [] : heldBy(s.history.scene, c, next.history.scene);
+  const held = opts.ownHold ? [] : [...heldBy(s.history.scene, c, next.history.scene), ...heldRadius(s.history.scene, c, next.history.scene)];
   if (held.length) return { ...s, message: `that would break ${held.length === 1 ? "a constraint" : "constraints"} (${held.join(", ")}): delete ${held.length === 1 ? "it" : "them"} to go on`, conflict: { culprits: [], victims: held, retry: c } };
   // a constraint to an edge of the body that the change took away, with no edge that looks like it: said, and the constraint flashes; the change stays (`in_309`)
   // (not one of a sketch the step used up, to a corner the step itself took away: a corner drawn on the body's corner is tied to it, `in_310`, and the cut made from it then flashed that tie red, `in_2031`; it holds nothing and says nothing)

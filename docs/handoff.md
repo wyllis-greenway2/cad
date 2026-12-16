@@ -9137,3 +9137,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2396
 
 `in_2913`: one targeted page check, on the owner's model (script in the scratchpad, not kept). Seen: Unlink then Link drops the 3 stacked wall pulls with the bar saying so; the wall pull is the circle's; the body bubble's lock (a real click) toggles the circle's diameter relation and the bubble stays open, with the shared padlock look. Found, not fixed: a command that sets a locked circle's radius is held by the solver with no message and stays in the history (see the roadmap). The rim drag, typing in the bubble and the two-bubble merge were not tried. A dev server was started for the check and stopped.
+
+## Handoff 2397
+
+`in_2913`: the silent refusal found by the page check is mended in reading and typecheck only: `heldRadius` (`interaction/session.ts`) refuses a `setRadius` that a locked diameter or radius of that circle put back, with the usual message, red flash and delete button, and keeps nothing in the history. Not seen in a page (a new check needs the owner's word), no test run. It touches `run`, which everything shares, so a testing session is advised.
