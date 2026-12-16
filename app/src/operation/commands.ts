@@ -99,7 +99,7 @@ export type Command =
   /** nothing to do and why: what an action that cannot make its command hands over, so the refusal is said and shown, not swallowed as an empty step (`in_1109`); `soften`: hard or fixed bodies whose hardness stopped it, `into` the bodies it ran into, `retry` the command once their hardness is gone */
   /** nothing to do, because constraints that are there already make it true: they are named and flash green (`in_1111`) */
   | { type: "held"; ids: string[] }
-  | { type: "refuse"; why: string; soften?: string[]; into?: string[]; retry?: Command }
+  | { type: "refuse"; why: string; soften?: string[]; into?: string[]; retry?: Command; /** constraints (relation ids) the change would break: they flash, and a button deletes them and goes on with `retry` (`in_2936`) */ victims?: string[] }
   | { type: "setHard"; body: string; on: boolean }
   | { type: "setFixed"; body: string; on: boolean }
   /** what a body is made of (`in_565`): `body` is the name it keeps through the history, `material` a material id (empty takes the tag off) */

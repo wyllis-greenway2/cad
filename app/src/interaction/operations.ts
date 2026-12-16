@@ -26,7 +26,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { isLinked, wallLocksOf, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
+import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { planeFigure, derivedPlanes, planeWithDerived } from "../operation/tied.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
@@ -853,7 +853,7 @@ export function lockStepOf(scene: Scene, op: Op | null): string | null {
   const e = op?.edit as { kind?: string; step?: string } | undefined;
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
-export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); if (bodyWallLock(scene, op)?.held) return true; const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
+export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); if (wallRelation(scene, op)) return true; const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -978,18 +978,20 @@ function linkedWall(scene: Scene, face: Ref): Op["edit"] {
 }
 /** The lock by a wall's number is the lock of the sketch circle's diameter (`dec_sketch_body_link`): its relation, or the command that makes one (null when the operation is not a wall pulled through its sketch). */
 /**
- * The lock a body that is not linked keeps on a wall of its own (`wallLocks` of the extrusion that made it, `in_2913`): whether it is held, and the command that holds or lets it go. Null for what is not the round wall
- * of an unlinked extrusion (a linked wall is the sketch's circle, `wallDiameter`).
+ * The diameter a body keeps on a round wall of its own, as the one kind of constraint there is (`in_2936`): a diameter relation whose part is the wall (named by its lasting name, so it is found again after the body
+ * changes). Its bubble, its flash and its delete button are those of every relation. Undefined for what is not the round wall of a body, or when the wall is a linked circle's (that lock is the sketch's, `wallDiameter`).
  */
-export function bodyWallLock(scene: Scene, op: Op | null): { held: boolean; toggle: Command } | null {
-  if (op?.kind !== "pushpull" || !op.curved || !op.stable || op.edit?.kind === "radius") return null;
-  const m = /^x_(.+?):side:/.exec(op.stable);
-  const step = m ? scene.steps.find((x) => x.id === m[1] && x.type === "extrude") : undefined;
-  if (!step || isLinked(step)) return null;
-  const locks = wallLocksOf(step), held = op.stable in locks;
-  if (held) delete locks[op.stable];
-  else locks[op.stable] = Math.round(2 * op.curved.radius * 1e6) / 1e6;
-  return { held, toggle: { type: "setStepParams", id: step.id, params: { wallLocks: Object.keys(locks).length ? JSON.stringify(locks) : "" } } };
+export function wallRelation(scene: Scene, op: Op | null, anyLock = false): Relation | undefined {
+  if (op?.kind !== "pushpull" || !op.curved || op.edit?.kind === "radius") return undefined;
+  const wall = op.parts[0];
+  return scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && (anyLock || r.locked !== false) && (r.parts[0] === wall || (op.stable !== undefined && r.anchors?.[r.parts[0]!]?.name === op.stable)));
+}
+/** The press of the lock by a body's wall number: its relation locked or let go, or a locked one made at the size now. Null when this is not a round wall of a body. */
+export function wallRelationLock(scene: Scene, op: Op | null): Command | null {
+  if (op?.kind !== "pushpull" || !op.curved || op.edit?.kind === "radius" || !op.parts[0]) return null;
+  const rel = wallRelation(scene, op, true);
+  if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * op.curved.radius, locked: rel.locked === false };
+  return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [op.parts[0]], value: Math.round(2 * op.curved.radius * 1e6) / 1e6, locked: true } };
 }
 /** The locked diameter of the circle a linked wall belongs to, if there is one: the same relation the sketch shows (`dec_sketch_body_link`). */
 function wallDiameter(scene: Scene, e: { circle: Ref; diameter?: string }): Relation | undefined {
@@ -1357,7 +1359,10 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     if (op.target === "shape") return op.pivot ? { type: "stretch", factors: f, pivot: op.pivot, parts: op.parts } : null; // (a drawn figure alone)
     const pivot = op.pivot ?? bodyCentre(scene, op.parts[0]);
     const body = bp?.kind === "body" && bp.ref !== BODY_OBJECT && bp.id ? { body: bp.id } : {}; // (one body of several: only it is stretched)
-    return pivot ? { type: "stretch", factors: f, pivot, ...body } : null;
+    if (!pivot) return null;
+    const stretch: Command = { type: "stretch", factors: f, pivot, ...body };
+    const breaks = stretchBreaks(scene, op.parts[0]!, f);
+    return breaks.length ? { type: "refuse", why: `that stretch would change ${breaks.length === 1 ? "a locked dimension" : "locked dimensions"}: only scaling all sizes together keeps them`, victims: breaks, retry: stretch } : stretch;
   }
   if (op.kind === "scale") {
     if (v <= 0) return null;
@@ -1365,7 +1370,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const pivot = op.pivot ?? bodyCentre(scene, op.parts[0]);
     if (!pivot) return { type: "addStep", step: { id, type: "scale", parts: op.parts, params: { axis: 0, value: v } } };
     const step: Command = { type: "addStep", step: { id, type: "scale", parts: op.parts, params: { axis: 0, value: v, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1 } } };
-    const carry = carrySketches(scene, [], [0, 0, 0], pivot, v, op.carryOnly);
+    const carry = [...carrySketches(scene, [], [0, 0, 0], pivot, v, op.carryOnly), ...bodyLocksScaled(scene, op.parts[0]!, v)];
     return carry.length ? { type: "batch", commands: [step, ...carry] } : step;
   }
   if (op.target === "sheet") { // a cross section plane moved along an axis of its mover (`in_2186`)
@@ -1443,6 +1448,27 @@ export const axisVec = (op: Op): Vec3 => op.frame ? op.frame[op.axis] : ([[1, 0,
 /** A turn about any axis as the turns about X, Y, Z one after another that make it (what a drawn figure is turned by). */
 const eulerTurns = (dir: Vec3, angle: number): { axis: 0 | 1 | 2; angle: number }[] => anglesOf(aboutDir(dir, angle)).map((a, k) => ({ axis: k as 0 | 1 | 2, angle: a })).filter((t) => Math.abs(t.angle) > 1e-9);
 
+/** The dimensions locked on the edges and walls of one body (`in_2936`): relations with a number whose parts are all of that body. */
+function bodyDimensions(scene: Scene, body: Ref): Relation[] {
+  const of = objectOf(scene, body);
+  return scene.relations.filter((r) => r.value !== undefined && r.locked !== false && r.parts.length > 0 && r.parts.every((q) => scene.parts[q]?.origin === "body" && objectOf(scene, q) === of));
+}
+/** A scale of the whole body by `v` makes the numbers locked on its edges and walls as many times bigger, so they keep holding it at its new size (`in_2936`, as the locked sizes of a carried sketch are). */
+function bodyLocksScaled(scene: Scene, body: Ref, v: number): Command[] {
+  if (v === 1) return [];
+  return bodyDimensions(scene, body).filter((r) => ["diameter", "radius", "length", "distance"].includes(r.kind)).map((r): Command => ({ type: "setRelationValue", id: r.id, value: r.value! * v, locked: true }));
+}
+/** The locked dimensions of a body that a scale along some axes only (`factors`) would change: a diameter of a round wall changes unless both factors across its axis are 1; any other number, unless all are (`in_2936`). */
+function stretchBreaks(scene: Scene, body: Ref, factors: readonly number[]): string[] {
+  const same = (k: number): boolean => Math.abs(k - 1) < 1e-9;
+  return bodyDimensions(scene, body).filter((r) => {
+    if (r.kind === "diameter") {
+      const ax = r.anchors?.[r.parts[0]!]?.axis;
+      if (ax) { const a = [0, 1, 2].reduce((m, i) => (Math.abs(ax[i]!) > Math.abs(ax[m]!) ? i : m), 0); return !factors.every((k, i) => i === a || same(k)); }
+    }
+    return !factors.every(same);
+  }).map((r) => r.id);
+}
 export function carrySketches(scene: Scene, turns: { axis: 0 | 1 | 2; angle: number }[], translate: Vec3, pivot: Vec3, bigger = 1, only?: string): Command[] {
   // A sketch stays where it was drawn (`dec_normal_cad_sketches` stage 2, `in_1960`): a move, a turn or a scale of a body is a step on top of what the sketch made, and moves no sketch a body was made from. One
   // sketch can make several bodies, and none of them drags it (`in_1956`). Only what is drawn on a face of the body is tied to that face and goes with it.

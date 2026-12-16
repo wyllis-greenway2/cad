@@ -12022,7 +12022,12 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 ## in_2935 — 2026-12-16 — directive
 
+> Read code first
+
+## in_2936 — 2026-12-16 — directive
+
+> Build it
+
 > Look at the outward offset of the hollow
 
 (answers "look into the outward offset of the hollow, or the "-1" mark?": the owner wants the kernel's outward wall of `model_65` (a hollow of -2.3 mm with the top face open) looked at: it comes back as a part of the offset on the body without its rounds, and fails with the rounds last.)
-
