@@ -323,6 +323,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
   const floatRounds = (st: Step, n0: number, prev0: string | null): void => {
     if (!prev0) return;
     if (st.type === "pushPull" && st.params.fname === undefined && st.params.cax === undefined) return; // (a flat face with no lasting name: found where it was drawn, so after the rounds)
+    // A hollow made after this step needs the rounded body, and the kernel's offset of the wall cannot always be made on a body whose rounds were made last (the owner's `model_65`, `hollowlimits` 2): where a hollow
+    // follows, only a pull marked `early` (made after rounds that end the list, the way it was before the rounds floated) goes before them.
+    if (!(st.type === "pushPull" && Number(st.params.early) === 1) && scene.steps.some((x, i) => i > scene.steps.indexOf(st) && x.type === "hollow" && !isSuppressed(x))) return;
     if (st.type !== "pushPull" && st.type !== "move" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
     let first = n0;
     while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target)) first--;

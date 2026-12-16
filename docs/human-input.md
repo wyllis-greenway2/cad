@@ -11976,3 +11976,10 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Why dont you just run it in a browser, try to follow the tutorial and tell me all the problems you encounter.
 
 (authorises one page check: the tutorial followed in a headless browser, problems reported.)
+
+## in_2927 — 2026-12-16 — directive
+
+> Fix the hollow offset first
+
+(answers "Do you want me to look at the hollow offset first, or page-check the other three cases?": the owner wants the hollow's offset mended so that `hollowlimits` 2 (the outward hollow of `model_65`, whose fillet now comes after the later cuts) works again, before the page checks.)
+
