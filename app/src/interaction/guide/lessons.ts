@@ -389,7 +389,7 @@ export const MOUSE: readonly Lesson[] = [
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim", way: "out" } },
   },
   {
     id: "rimIn",

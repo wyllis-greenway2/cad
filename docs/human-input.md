@@ -11976,3 +11976,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Why dont you just run it in a browser, try to follow the tutorial and tell me all the problems you encounter.
 
 (authorises one page check: the tutorial followed in a headless browser, problems reported.)
+
+## in_2927 — 2026-12-16 — directive
+
+> fix the other tutorial problems you found
+
+(the other problems of the page run of the tutorial: undo not resetting what the edge lesson remembers; the lesson moving on with a pull unapplied; the "Round or chamfer" card showing the chamfer first.)
