@@ -12256,3 +12256,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Also lets try having the exit sketch button be all the way at the bottom, not on top the regular icons, and lets have its pencil thing be all the way to the right in the button and have an x in the left of the button
 
 (asks for: Exit sketch as the last, bottom row of the bar, a cross at its left, its pencil at its right.)
+
+## in_2974 — 2026-12-16 — directive
+
+> The buttons on the tutorial bar get more narrow than tall, is this duplicate code, is it really using the same buttons? And shouldn't the icons and the buttons use the same but the icons are just made to be the same width as height. Also I cannot swipe down the xyz and friends icons after openeing
+
+(asks whether the tutorial bar's buttons share the one definition and why they get narrower than tall; icons and buttons on one definition; the row to swipe away.)

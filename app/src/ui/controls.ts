@@ -99,7 +99,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     el.addEventListener("pointerup", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; if (dy >= 24) { swipedAt = performance.now(); collapsed = true; again(); } });
     el.addEventListener("pointercancel", () => { y0 = null; });
   };
-  for (const b of rowEls()) swipe(b);
+  for (const b of rowEls()) { swipe(b); b.style.touchAction = "none"; } // (a drag down must reach the page as pointer events: with the browser's own pan allowed it ends the touch, and the row could not be swiped away)
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   const api = {
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */

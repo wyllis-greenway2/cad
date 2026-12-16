@@ -2,7 +2,7 @@
 // what has been learned, a mark that can be dragged), and the card that asks how the person works. It draws what `learn.ts` says and decides nothing: a press is reported, and the wire changes the record.
 import { drawDemo, type DemoHost } from "./guidedemo.ts";
 import { iconSvg } from "./icons.ts";
-import { roundButton, ICON_AT, PILL, pillCss } from "./look.ts";
+import { roundButton, ICON_AT, PILL, pillCss, BAR_BTN } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
@@ -212,7 +212,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
   bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
   const narrow = document.createElement("style");
-  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="close"] > span, [data-guide="pause"] > span, [data-guide="env"] > span { display: none } [data-guide="pause"], [data-guide="env"], [data-guide="close"] { min-width: 0 !important; width: auto !important; padding: 5px 8px !important } }` +
+  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="close"] > span, [data-guide="pause"] > span, [data-guide="env"] > span { display: none } [data-guide="pause"], [data-guide="env"], [data-guide="close"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
     `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}`;
   document.head.appendChild(narrow);
   stop(bar);

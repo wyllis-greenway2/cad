@@ -9456,3 +9456,10 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2445
 
 `in_2973`. Not seen in a page; `typecheck`, `check_words`, `check_docs` only. `toolchip.ts`: the Exit sketch button is the last child of the bar (under the row of controls), with a cross at its left, "Exit [name]" centred and the rename pencil at its right edge (`space-between`).
+
+## Handoff 2446
+
+`in_2974`. Not seen in a page; `typecheck`, `check_words`, `check_docs` only.
+- **Tutorial buttons:** they were made with `pillCss`, but a second rule in `guide.ts` (the narrow-bar `@container` style) overrode it with `min-width:0; width:auto; padding:5px 8px` when the bar is under 720 px, which is the duplicate that made them narrower than tall. It now makes them `BAR_BTN` wide with no padding (an icon: the same height and width).
+- **One definition:** `roundButton` is now built from `pillCss` (then width = height, round, its tone's colours), so an icon is the button made square; the old separate `cssText` is gone. Tones `dark`, `danger` and `accent` still set their own colours.
+- **Swipe down:** the buttons had `touch-action:manipulation`, which lets the browser take a vertical drag as a pan and cancel the pointer events; the row's buttons are `touch-action:none` now so the drag reaches the swipe.

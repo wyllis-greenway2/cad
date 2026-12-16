@@ -87,7 +87,8 @@ export function roundButton(o: { icon?: string; size?: number; tone?: Tone; titl
   if (o.icon) b.innerHTML = iconSvg(o.icon);
   if (o.title) b.title = o.title;
   const edge = o.edge ?? t.border;
-  b.style.cssText = `box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:none;width:${size}px;height:${size}px;border-radius:${RADIUS.circle};background:${t.bg};border:${lineOf(edge)};color:${t.color};cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.38};user-select:none;-webkit-user-select:none;touch-action:manipulation${tone === "dark" ? "" : `;box-shadow:${SHADOW.button}`}`;
+  // (an icon is the button of the same pill, made as wide as it is tall: one definition, `in_2974`)
+  b.style.cssText = `${pillCss("light", "bar", live)};display:flex;flex:none;width:${size}px;height:${size}px;min-width:0;padding:0;border-radius:${RADIUS.circle};background:${t.bg};border:${lineOf(edge)};color:${t.color};opacity:${live ? 1 : 0.38}${tone === "dark" ? "" : `;box-shadow:${SHADOW.button}`}`;
   if (live && tone === "light") { // (pointing at one lights its edge, the same everywhere)
     b.addEventListener("pointerenter", () => { b.style.borderColor = C.teal; b.style.background = C.tealHoverFill; });
     b.addEventListener("pointerleave", () => { b.style.borderColor = edge; b.style.background = t.bg; });
