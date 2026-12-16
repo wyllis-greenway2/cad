@@ -64,6 +64,8 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)
     cut: !!s.sketchOn && !s.sketchOn.off,
     faceSketching: !!s.sketchOn && (() => { const q = sc.parts[s.sketchOn.ref]; return q?.kind === "plane" && (q.origin === "body" || !!q.face); })(),
+    eyes: 0,
+    tabs: 0, // (the page counts them: `learn.ts`)
     shown: !!s.showSketch || sc.steps.some((st) => sketchesOfStep(sc, st).some((k) => sketchShown(sc, k))), // (a sketch's eye is open: through a step, or the person's own eye on its row)
     offsets: parts.filter((p) => p.kind === "plane" && p.origin === "drawn" && !p.face && !p.section).length,
     coaxial,

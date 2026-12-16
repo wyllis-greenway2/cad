@@ -6,6 +6,7 @@ import { isTicked, keyBar, keyDown, pointingHand, tickMark } from "./guidedemo.t
 import { iconKey, iconSvg } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
 import { FONT, V } from "../shared/style.ts";
+import { forDevice } from "../shared/words.ts";
 
 type P2 = readonly [number, number];
 export interface WorldFrame {
@@ -198,7 +199,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         down = a.kind === "dblclick" ? (t > 0.52 && t < 0.6) || (t > 0.66 && t < 0.74) : t > 0.55 && t < 0.66, // (a double click: two presses close together, a ripple at each)
         gone = ease(prog(t, 0.62, 0.8)),
         tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="${V.paper}" stroke="${V.lineSoft}"/><g transform="translate(-7.5 -7.5)" style="color:${V.ink}">${iconSvg(iconKey(a.drop))}</g></g>` : "";
-      svg = `${ripple(to[0], to[1], prog(t, a.kind === "dblclick" ? 0.52 : 0.55, a.kind === "dblclick" ? 0.72 : 0.8), a.kind === "rightclick")}${a.kind === "dblclick" ? ripple(to[0], to[1], prog(t, 0.66, 0.86), false) : ""}${a.kind === "dblclick" && t > 0.4 && t < 0.92 ? `<g transform="translate(${f1(to[0])} ${f1(to[1] - 44)})"><rect x="-52" y="-14" width="104" height="26" rx="13" fill="${V.paper}" stroke="${BLUE}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Double click</text></g>` : ""}${cursor(p[0], p[1], down)}${tool}`;
+      svg = `${ripple(to[0], to[1], prog(t, a.kind === "dblclick" ? 0.52 : 0.55, a.kind === "dblclick" ? 0.72 : 0.8), a.kind === "rightclick")}${a.kind === "dblclick" ? ripple(to[0], to[1], prog(t, 0.66, 0.86), false) : ""}${a.kind === "dblclick" && t > 0.4 && t < 0.92 ? `<g transform="translate(${f1(to[0])} ${f1(to[1] - 44)})"><rect x="-52" y="-14" width="104" height="26" rx="13" fill="${V.paper}" stroke="${BLUE}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">${forDevice("Double click")}</text></g>` : ""}${cursor(p[0], p[1], down)}${tool}`;
       hand = { at: p, down, k };
       break;
     }

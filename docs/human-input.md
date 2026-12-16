@@ -12063,7 +12063,25 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "do you want me to record it and to look at the transient 16.5 s answer?": record the page check, look at the slow answer; "try on your own part" is taken as: go on with the checks that bear on that slow answer without asking at each one.)
 
-## in_2942 — 2026-12-16 — approval
+## in_2942 — 2026-12-16 — directive
+
+> Please get the latest on this branch because lots of other claudes pushed to it. Why am I seeing so many regressions? Look the pull wall code is not working, it is supposed to bring the geometry in, now it just makes up its own shapes. See when I pull the wall of this shape in, instead of bringing the shape in, it just makes a pipe?
+
+(with a screencast of 2026-12-16 13:47 and `model.cad_80.json`: a wall pulled inward gives a pipe in place of the body's own shape brought in; the owner wants the cause found and asks why regressions keep appearing.)
+
+## in_2943 — 2026-12-16 — directive
+
+> fix the card pictures for pick the top, and yes fix the normal to step please
+
+(answers "want the Normal to step forced after the offset, or the two card pictures fixed first?": both.)
+
+## in_2944 — 2026-12-16 — directive
+
+> Okay the mobile needs some work, because the mobile interaction is actually slightly different, for example sketching offers little pull tabs on sketching parts and the sequence of clicks and what exactly you have to click on is different. Can you run the mobile tutorial to see if we can make a slightly modified version to be in sync with how mobile actually works? Remember in the real world view it needs to actually point at real artifacts like the mobile pull tabs and prompt to pull them etc. Also the mobile animate box message should be in the real full width message bar area, it appears to be in its own message box which lives over the xyz and other buttons that need to be clicked.
+
+(asks for a touch version of the tutorial that points at the pull tabs, and the lesson message in the real bottom message bar.)
+
+## in_2945 — 2026-12-16 — approval
 
 > Run testing session
 
