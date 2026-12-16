@@ -8990,3 +8990,7 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2361
 
 `in_2881`: tutorial first. Drafted the before-and-after of the mouse set's 53 steps in `docs/reviews/tutorial_text_2026-12-15.md` (about 45% fewer words; every sentence at most 20). No code changed: waiting for the owner to read the table. The dump of the real strings was a read-only `node --experimental-strip-types` script (not a test).
+
+## Handoff 2362
+
+`in_2882`: the tutorial table applied to `interaction/guide/lessons.ts` (mouse set 1,086 -> 593 words; `gameSay`, `gameAgain`, `BACKOUT`, `leaveSketch` too). Typecheck: only the missing `node` types (environment). Out of date until a testing session: tests that name the old words (`guidegame` and others, not looked for). Not done: the trackpad, touch and pen sets' own sentences. The tag's title and the bar's tips unchanged. Not seen in a page.

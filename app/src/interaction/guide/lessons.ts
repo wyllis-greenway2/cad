@@ -116,7 +116,7 @@ function sharedKeySay(keys: Record<string, string[]>): string {
   for (const fly of [...FLY_ORDER].reverse()) // (Fly right first: D and Dimension are the pair the app has from the start)
     for (const spec of keys[fly] ?? []) {
       const other = Object.keys(keys).find((a) => !FLY_ACTIONS.includes(a) && (keys[a] ?? []).includes(spec));
-      if (other) return ` ${specText(spec)} is ${labelOf(fly)} while game mode is on and ${labelOf(other)} while it is off.`;
+      if (other) return ` (${specText(spec)} is ${labelOf(other)} outside game mode.)`;
     }
   return "";
 }
@@ -125,21 +125,19 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
   const hold = g.spaceFly === "hold";
   switch (id) {
     case "gameOn":
-      return `${hold
-        ? "Press the Space bar and HOLD it down: keep your finger on it all the time, and do not let go (a tap is not enough). Game mode is on only while Space is down: a crosshair shows at the middle of the view, and the view flies as in a game. If you let go, game mode ends and this step comes back."
-        : "Press the Space bar once. That is game mode: a crosshair shows at the middle of the view, and the view flies as in a game. It stays on until Space is pressed again."} In Settings, Keyboard, Space (game mode) can be set to ${hold ? "Toggle: Space then switches game mode on, and Space again switches it off" : "Hold: game mode is then on only while Space is held down"}. Game mode needs a keyboard: on a touch screen the view is moved with the fingers only.`;
+      return hold ? "Hold Space down: the view flies like in a game while it is held. A tap is not enough." : "Press Space once. The view flies like in a game until Space is pressed again.";
     case "gameLook": {
       const how = env === "trackpad"
-        ? "slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair. The arrow keys turn it too, and are the way if your laptop switches the trackpad off while a key is down."
-        : "move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair. The arrow keys turn it too.";
-      return hold ? `Keep the Space bar held down (do not let go) and ${how}` : how[0]!.toUpperCase() + how.slice(1);
+        ? "slide a finger on the trackpad to turn the view. The arrow keys turn it too, and work if your laptop switches the trackpad off while a key is down."
+        : "move the mouse to turn the view. The arrow keys turn it too.";
+      return hold ? `Keep holding Space and ${how}` : how[0]!.toUpperCase() + how.slice(1);
     }
     case "gameFly": {
       const [f, l, b, r] = FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key");
-      return `${hold ? "Keep holding Space down and press" : "Press"} the flying keys: ${f} flies forward, ${b} back, ${l} left and ${r} right.${sharedKeySay(g.keys)}`;
+      return `${hold ? "Keep holding Space:" : "Fly with"} ${f} ${hold ? "flies " : ""}forward, ${b} back, ${l} left, ${r} right.${sharedKeySay(g.keys)}`;
     }
     case "gameEnd":
-      return `${hold ? "LET GO of the Space bar now: lift your finger off it." : "Press Space again."} Game mode ends, and the letter keys are the tools' again.`;
+      return hold ? "Let go of Space. Game mode ends." : "Press Space again. Game mode ends.";
     default:
       return "";
   }
@@ -148,7 +146,7 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
 export const letGo = (f: Facts): boolean => !f.game.on && f.game.held;
 /** the sentence put before the first step's own when game mode was let go */
 export const gameAgain = (g: GameInput): string =>
-  g.spaceFly === "hold" ? "You let go of Space, so game mode ended. HOLD the Space bar down again, and keep it down. " : "Game mode is off. Press Space once to switch it on again. ";
+  g.spaceFly === "hold" ? "You let go of Space, so game mode ended. Hold it down again. " : "Game mode is off. Press Space once to switch it on. ";
 /** the keys of a game mode step's picture, and how they are pressed */
 export function gameKeys(id: string, g: GameInput): { keys: readonly string[]; press?: KeyPress; look?: boolean } {
   const hold = g.spaceFly === "hold",
@@ -173,7 +171,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "orbit" },
     name: "Rotate the view",
     title: "Rotate the view",
-    say: "Hold the left button on an empty spot and drag. (Held still for a moment first, the drag draws a box that selects instead.)", // (the hold of a box select was said nowhere, `in_2691` question 28, `in_2689`, `sw-box-select-needs-hold`)
+    say: "Left-drag on an empty spot. Pause first, and it box-selects instead.", // (the hold of a box select was said nowhere, `in_2691` question 28, `in_2689`, `sw-box-select-needs-hold`)
     done: ["view.orbit"],
     when: idle,
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
@@ -183,7 +181,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "pan" },
     name: "Pan the view",
     title: "Pan the view",
-    say: "Hold the middle button (the wheel) and drag. Shift + the right button does the same.",
+    say: "Drag with the middle button (the wheel). Shift + right button does the same.",
     done: ["view.pan"],
     when: idle,
     demo: { track: [[0, 90, 80], [0.15, 90, 80], [0.75, 150, 60], [1, 150, 60]], hold: [{ from: 0.15, to: 0.75, button: "middle" }], scene: { kind: "cube", move: "pan" } },
@@ -193,7 +191,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "zoom" },
     name: "Zoom the view",
     title: "Zoom",
-    say: "Roll the mouse wheel: forward to come closer, back to go away.",
+    say: "Roll the wheel: forward to come closer, back to go away.",
     done: ["view.zoom"],
     when: idle,
     demo: { track: still(120, 70), wheel: [{ from: 0.15, to: 0.45, dir: -1 }, { from: 0.55, to: 0.85, dir: 1 }], scene: { kind: "cube", move: "zoom" } },
@@ -210,7 +208,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Choose a sketch plane",
     title: "Choose a plane to sketch on",
-    say: "Click one of the little panes by the origin. The view turns square to it.",
+    say: "Click a pane by the origin. The view turns square to it.",
     done: ["plane.chosen", "tool.circle", "circle.drawn"],
     when: idle,
     target: [{ pane: 2 }],
@@ -222,7 +220,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "ring" },
     name: "Open the circle menu",
     title: "Open the circle menu",
-    say: "Right-click on an empty spot. Every tool is in the ring that opens.",
+    say: "Right-click an empty spot. Every tool is in the ring.",
     done: ["ring.open", "ring.sketch", "tool.circle", "circle.drawn"],
     when: (f) => idle(f) && f.circles === 0,
     demo: { track: still(120, 66), hold: [{ from: 0.15, to: 0.3, button: "right" }], scene: { kind: "ring", level: "root", open: 0.3 } },
@@ -233,7 +231,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Open Sketch",
     title: "Open Sketch",
-    say: "In the ring, click the pencil.",
+    say: "Click the pencil.",
     done: ["ring.sketch", "tool.circle", "circle.drawn"],
     when: (f) => f.tool === null && !f.arrow && !f.region && f.ring.open && f.ring.level === "root" && f.circles === 0,
     target: [{ ringItem: "sketch" }],
@@ -257,7 +255,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "circle" },
     name: "Draw a circle",
     title: "Draw a circle",
-    say: "Click where the middle goes, move out, and click again to set the size. You can also type the diameter.",
+    say: "Click the centre, move out, click again for the size. Or type the diameter.",
     done: ["circle.drawn"],
     when: (f) => f.tool === "circle" && f.circles === 0,
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 140, 66], [1, 140, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
@@ -268,7 +266,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "rightclick", drop: "circle" },
     name: "Put the tool away",
     title: "Put the Circle tool away",
-    say: "The Circle tool is still in your hand. Click the right button on an empty spot to put it away.",
+    say: "Right-click an empty spot to put the tool away.",
     done: ["tool.dropped"],
     when: (f) => f.tool === "circle" && f.circles >= 1 && f.faceCircles === 0 && steps(f, "extrude") === 0,
     demo: { track: [[0, 100, 66], [0.4, 36, 108], [1, 36, 108]], hold: [{ from: 0.5, to: 0.62, button: "right" }], scene: { kind: "circle" } }, // (the pointer leaves the circle for an empty corner, and the right button is pressed there)
@@ -278,7 +276,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "solid",
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
-    say: "The view is flat on the sketch. Hold the left button on an empty spot and drag a little, to see the circle in 3D.",
+    say: "Drag a little on an empty spot to see it in 3D.",
     done: ["view.free", "view.orbit", "region.picked", "extrude.made"],
     when: (f) => f.circles >= 1 && f.faceCircles === 0 && f.straight && steps(f, "extrude") === 0 && !f.pending,
     world: { kind: "orbit" },
@@ -290,7 +288,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Pick the inside of a sketch",
     title: "Pick the circle",
-    say: "Click inside the circle. It lights up, and an arrow appears.",
+    say: "Click inside the circle. An arrow appears.",
     done: ["region.picked", "extrude.made"],
     when: (f) => f.circles >= 1 && f.faceCircles === 0 && !f.region && !f.arrow && steps(f, "extrude") === 0 && !f.pending,
     target: [{ region: true }],
@@ -302,7 +300,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "pull" },
     name: "Extrude",
     title: "Pull it into a solid",
-    say: "Drag the arrow away from the circle. The circle becomes a solid as you pull.",
+    say: "Drag the arrow away from the circle.",
     done: ["extrude.pulled", "extrude.made"],
     when: (f) => f.arrow && steps(f, "extrude") === 0 && !f.pending,
     target: [{ arrow: true }],
@@ -314,7 +312,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "rightclick", free: true },
     name: "Apply the extrusion",
     title: "Click out to apply it",
-    say: "Click the right button on an empty spot, away from the body, to drop the operation and apply the extrusion. The sketch tucks itself away.",
+    say: "Right-click an empty spot, away from the body, to apply.",
     done: ["op.applied"],
     when: (f) => f.pending && steps(f, "round") === 0 && steps(f, "push") === 0 && steps(f, "extrude") <= 1 && f.pick.edges === 0,
     demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "right" }], scene: { kind: "circle", fill: true } },
@@ -324,7 +322,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "side",
     name: "Pick the side of the cylinder",
     title: "Click the side of the cylinder",
-    say: "Click the curved side of the cylinder. It lights up, and its arrow appears.",
+    say: "Click the curved side. An arrow appears.",
     done: ["face.picked", "face.pulled"],
     when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching,
     target: [{ face: "side" }],
@@ -336,7 +334,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "side",
     name: "Change the diameter",
     title: "Change the diameter",
-    say: "Drag the arrow out to make the cylinder wider, or in to make it narrower.",
+    say: "Drag the arrow out to widen, in to narrow.",
     done: ["face.pulled"],
     when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.sketching,
     target: [{ arrow: true }],
@@ -348,7 +346,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "edge",
     name: "Pick the top edge",
     title: "Click the edge round the top",
-    say: "Click the circle round the top of the cylinder, where the top meets the side. It lights up, and an arrow appears.",
+    say: "Click the circle where the top meets the side.",
     done: ["edge.picked", "rim.rounded"],
     when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && !f.sketching,
     target: [{ rim: true }],
@@ -360,7 +358,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "edge",
     name: "Round or chamfer the edge",
     title: "Round or chamfer the edge",
-    say: "Drag the arrow out for a round (fillet), or in for a chamfer.",
+    say: "Drag the arrow out for a round (fillet), in for a chamfer.",
     done: ["rim.rounded"],
     when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching,
     target: [{ arrow: true }],
@@ -372,7 +370,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "pull" },
     name: "Move a body",
     title: "Move the body",
-    say: "Click the body to pick it. Drag one arrow to slide along that axis. Shift-click two arrows, then drag, to slide in their plane.",
+    say: "Click the body, then drag an arrow to slide along that axis. Shift-click two arrows to slide in their plane.",
     done: ["body.moved"],
     when: (f) => f.bodies >= 1,
     after: ["edge"],
@@ -384,7 +382,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "pull" },
     name: "Rotate a body",
     title: "Rotate the body",
-    say: "With the body picked, drag a curved arrow to turn it about that axis.",
+    say: "Drag a curved arrow to turn the picked body about that axis.",
     done: ["body.turned"],
     when: (f) => f.bodies >= 1,
     after: ["move"],
@@ -397,7 +395,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Open the history",
     title: "Open the history",
-    say: "Click the History icon at the upper left. Every step you made is listed there, and the sketch that went away is in it.",
+    say: "Click the History icon at the upper left. It lists every step, even sketches that went away.",
     done: ["history.open"],
     when: (f) => steps(f, "extrude") >= 1 && !f.pending && !f.sketching && !f.history && f.bodies >= 1 && f.panel === null,
     target: [{ dom: ['[data-guide-part="history"]'] }],
@@ -409,7 +407,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Open the sketches",
     title: "Click Sketches",
-    say: "At the top of the list are three buttons. Click Sketches to see the sketches you drew.",
+    say: "Click Sketches at the top of the list.",
     done: ["sketches.open"],
     when: (f) => f.history && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="tab:sketches"]'] }],
@@ -421,7 +419,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Edit the sketch",
     title: "Edit your sketch",
-    say: "Click the pencil on your sketch's row. The view goes to its plane, and you can draw in it again.",
+    say: "Click the pencil on your sketch's row to draw in it again.",
     done: ["sketch.edit"],
     when: (f) => f.panel === "sketches" && !f.sketching && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEdit"]'] }],
@@ -433,7 +431,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "circle", on: "drawn" },
     name: "Draw a circle on the same centre",
     title: "Draw one more circle inside",
-    say: "Right-click, pick the pencil, then Circle. Click on the middle of the first circle (the centre snaps, so both share a centre), and click again for a smaller size.",
+    say: "Right-click, pick the pencil, then Circle. Click the first circle's middle (it snaps), then click for a smaller size.",
     done: ["circle.drawn"],
     when: (f) => f.editing && f.sketching && f.circles < 2 && steps(f, "extrude") >= 1,
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 118, 66], [1, 118, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
@@ -444,7 +442,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Apply the suggested constraint",
     title: "Click the suggested constraint",
-    say: "Snapping to the centre only suggests a constraint: the amber icon. Nothing is held until you click it. Click it to make the two circles concentric. (If it has gone, put the tool away and click the bigger circle's line, and it comes back.)",
+    say: "Click the amber icon to make them concentric. Gone? Put the tool away and click the bigger circle's line.",
     done: ["circle.joined"],
     stay: true, // (read from the model: the circle tool is still armed and the two share a centre; the bubble stands as long as the sketch is open (`in_2675`), so the pointer's click lands on it)
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === "circle" && f.coaxial && !f.joined,
@@ -457,7 +455,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "rightclick", drop: "circle" },
     name: "Put the tool away",
     title: "Put the Circle tool away",
-    say: "Click the right button on an empty spot to put the Circle tool away.",
+    say: "Right-click an empty spot to put the tool away.",
     done: ["edit.dropped"],
     when: (f) => f.editing && f.sketching && f.tool === "circle" && f.circles >= 2 && f.diameters === 0 && (f.joined || !f.coaxial),
     demo: { track: [[0, 100, 66], [0.4, 36, 108], [1, 36, 108]], hold: [{ from: 0.5, to: 0.62, button: "right" }], scene: { kind: "circle" } },
@@ -469,7 +467,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Click the suggested constraint",
     title: "Click the suggested constraint",
-    say: "Click the amber icon to make the two circles concentric. If it has gone, click the line of the bigger circle: it comes back (or the chip that says how many more fit: the list has Concentric).",
+    say: "Click the amber icon to make them concentric. Gone? Click the bigger circle's line to bring it back.",
     done: ["circle.joined"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === null && f.coaxial && !f.joined,
     target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]', '[data-guide-part="offer"][data-guide-offer="offers:all"]'] }, { circleEdge: "big" }],
@@ -482,7 +480,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "pick2" },
     name: "Pick both circles",
     title: "Pick both circles",
-    say: "The two circles do not share a centre, so nothing was suggested. Click one circle, hold Shift and click the other.",
+    say: "No suggestion appeared. Click one circle, then Shift-click the other.",
     done: ["circle.joined"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked < 2,
     target: [{ circleEdge: "big" }, { circleEdge: "small" }],
@@ -495,7 +493,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Choose Concentric",
     title: "Choose Concentric",
-    say: "Click Concentric, the two rings, and the two circles move to one centre. If it is not on show, click the chip that says how many more fit: the whole list comes out.",
+    say: "Click Concentric, the two rings. Not shown? Click the chip that says how many more fit.",
     done: ["circle.joined"],
     stay: true,
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.coaxial && !f.joined && f.circlesPicked >= 2,
@@ -508,7 +506,7 @@ export const MOUSE: readonly Lesson[] = [
     once: true,
     name: "Look at it in 3D",
     title: "Turn the view into 3D",
-    say: "Press on an empty spot and drag a little, to see the two circles in 3D.",
+    say: "Drag a little on an empty spot to see both circles in 3D.",
     done: ["edit.free"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === null && f.straight && f.diameters === 0,
     world: { kind: "orbit" },
@@ -519,7 +517,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "coaxial",
     name: "Cut view",
     title: "Switch on the cut view",
-    say: "Click the Cross section button in the sketch bar at the bottom. The body is cut along the sketch plane, so you can see the sketch inside it.",
+    say: "Click Cross section in the sketch bar to see the sketch inside the body.",
     done: ["cut.on"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.straight && !f.cut && f.diameters === 0,
     target: [{ dom: ['[data-guide-part="cut"]'] }],
@@ -531,7 +529,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "coaxial",
     name: "Back to the plane",
     title: "Look straight at the plane",
-    say: "Click the Normal to button in the sketch bar. The view turns square to the sketch plane again, so the numbers are easy to set.",
+    say: "Click Normal to in the sketch bar to look straight at the plane again.",
     done: ["edit.flat"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && !f.straight && f.cut && f.diameters === 0,
     target: [{ dom: ['[data-guide-part="normalTo"]'] }],
@@ -544,7 +542,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Pick the bigger circle",
     title: "Click the bigger circle's line",
-    say: "Click the line of the bigger circle, at the spot lit. It is picked, and its diameter appears in a box.",
+    say: "Click the bigger circle's line at the lit spot. Its diameter appears in a box.",
     done: ["circle.picked"],
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.tool === null && f.straight && f.diameters === 0 && !f.pickedCircle,
     target: [{ circleEdge: "big" }],
@@ -556,7 +554,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Type the diameter",
     title: "Type the diameter",
-    say: "Click the number in the box and type a size, then press Enter. Make it clearly bigger than the small circle, so there is room between the circles.",
+    say: "Click the number, type a size clearly bigger than the small circle, press Enter.",
     done: ["diameter.set"],
     stay: true, // (read from the model: a circle is picked. The box comes a picture after the pick; without this the step fell back to "Click the bigger circle's line" whenever the box was not on the page yet)
     when: (f) => f.editing && f.sketching && f.circles >= 2 && f.straight && f.diameters === 0 && f.pickedCircle,
@@ -568,7 +566,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "dimension",
     name: "Lock the dimension",
     title: "Lock the dimension",
-    say: "Click the little lock beside the number. A locked dimension holds its size while you work on the rest.",
+    say: "Click the lock beside the number to hold that size.",
     done: ["diameter.locked"],
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && f.locked === 0,
     target: [{ dom: ['[data-guide-part="dimLock"]'] }],
@@ -580,7 +578,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "finish",
     name: "Back to 3D",
     title: "Turn the view into 3D again",
-    say: "Press on an empty spot and drag a little, to look at the sketch in 3D again.",
+    say: "Drag a little on an empty spot to look in 3D again.",
     done: ["edit.back"],
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && f.straight,
     world: { kind: "orbit" },
@@ -591,7 +589,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "finish",
     name: "Cut view off",
     title: "Switch off the cut view",
-    say: "Click the Cross section button again to put the whole body back.",
+    say: "Click Cross section again.",
     done: ["cut.off"],
     when: (f) => f.editing && f.sketching && f.diameters >= 1 && !f.straight && f.cut,
     target: [{ dom: ['[data-guide-part="cut"]'] }],
@@ -603,7 +601,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "finish",
     name: "Extrude the smaller circle",
     title: "Pull the smaller circle up",
-    say: "Click inside the smaller circle (not the ring around it), then drag its arrow up, and click on an empty spot to apply.",
+    say: "Click inside the smaller circle (not the ring), drag its arrow up, then click an empty spot to apply.",
     done: ["extrude.again"],
     when: (f) => f.editing && f.diameters >= 1 && !f.straight && !f.cut && steps(f, "extrude") < 2,
     target: [{ region: true }, { arrow: true }],
@@ -615,7 +613,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "sideSketch",
     name: "Open the circle menu on the side",
     title: "Open the circle menu",
-    say: "With the side of the cylinder picked, right-click on an empty spot. The ring opens.",
+    say: "Right-click an empty spot with the side picked.",
     done: ["face.ring", "face.pencil", "face.sketch"],
     when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.ring.open && f.tool === null && !f.sketching,
     world: { kind: "ring" },
@@ -626,7 +624,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "sideSketch",
     name: "Open Sketch on the side",
     title: "Open Sketch",
-    say: "Click the pencil. A sketch begins on the side of the cylinder.",
+    say: "Click the pencil to begin a sketch on the side.",
     done: ["face.pencil", "face.sketch"],
     when: (f) => f.pick.faces >= 1 && f.facePlanes === 0 && f.ring.open && f.ring.level === "root",
     target: [{ ringItem: "sketch" }],
@@ -638,7 +636,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "sideSketch",
     name: "Open the circle menu again",
     title: "Open the circle menu",
-    say: "The sketch on the side is still open. Right-click on an empty spot to open the ring again, then the pencil, then Circle.",
+    say: "The side's sketch is still open. Right-click, then the pencil, then Circle.",
     done: ["ring.open", "face.circle"],
     when: (f) => f.facePlanes >= 1 && f.faceCircles === 0 && f.sketching && !f.ring.open && f.tool === null,
     world: { kind: "ring" },
@@ -673,7 +671,7 @@ export const MOUSE: readonly Lesson[] = [
     seq: "sideSketch",
     name: "Draw on the side",
     title: "Draw another circle",
-    say: "Click where the middle goes, then click again to set the size. It is drawn on the side of the cylinder.",
+    say: "Click the centre, then click again for the size.",
     done: ["face.circle"],
     when: (f) => f.facePlanes >= 1 && f.faceCircles === 0 && f.tool === "circle",
     world: { kind: "circle" },
@@ -697,7 +695,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "pull" },
     name: "Extrude through",
     title: "Extrude it through the side",
-    say: "Click inside the new circle, then drag its arrow into the cylinder, past the other side.",
+    say: "Click inside the new circle, then drag its arrow through the cylinder.",
     done: ["extrude.face"],
     when: (f) => f.faceCircles >= 1 && !f.sketching && steps(f, "extrude") < 2,
     target: [{ region: true }, { arrow: true }],
@@ -708,7 +706,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Rename a step",
     title: "Rename the sketch",
-    say: "Double-click the name of a sketch or a body in the history and type a new one.",
+    say: "Double-click a name in the history and type a new one.",
     done: ["history.rename"],
     when: (f) => f.history,
     demo: { track: [[0, 80, 100], [0.4, 100, 74], [1, 100, 74]], hold: [{ from: 0.2, to: 0.27, button: "left" }, { from: 0.32, to: 0.39, button: "left" }], scene: { kind: "rename" } },
@@ -718,7 +716,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "click" },
     name: "Edit a sketch",
     title: "Change the sketch's size",
-    say: "Click the pencil on a step in the history, type a bigger number and press Enter. The body follows.",
+    say: "Click a step's pencil in the history, type a bigger number, press Enter.",
     done: ["history.number"],
     when: (f) => f.history && f.steps.length >= 1,
     target: [{ dom: ['[data-guide-part="numbers"]'] }],
@@ -729,7 +727,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "keys", keys: ["Ctrl", "Z"] },
     name: "Undo",
     title: "Undo",
-    say: "Press Ctrl + Z to take the last thing back.",
+    say: "Press Ctrl + Z.",
     done: ["undo.used"],
     when: (f) => f.steps.length >= 2,
     demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Z"] } },
@@ -739,7 +737,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "keys", keys: ["Ctrl", "Y"] },
     name: "Redo",
     title: "Redo",
-    say: "Press Ctrl + Y to bring it back.",
+    say: "Press Ctrl + Y.",
     done: ["redo.used"],
     when: (f) => f.steps.length >= 1,
     after: ["undo"],
@@ -875,11 +873,11 @@ export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
  * (`in_2849`, `in_2850`: the person was left in an open sketch with nothing pointing at Exit sketch). It is not part of the order of teaching: `learn.ts` takes it only when `pick` finds nothing.
  */
 export const LEAVE: Lesson = {
-  id: "leaveSketch", name: "Leave the sketch", title: "Leave the sketch", say: "Click Exit sketch at the bottom when you have done what you came to do in this sketch. The sketch closes and the view goes back to the model.", done: ["sketch.exit"], when: (f) => f.sketching,
+  id: "leaveSketch", name: "Leave the sketch", title: "Leave the sketch", say: "Click Exit sketch at the bottom.", done: ["sketch.exit"], when: (f) => f.sketching,
   target: [{ dom: ['[data-guide-part="exitSketch"]'] }], world: { kind: "click" }, demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
 };
 export const LEAVE_SEQ: Sequence = { id: "leaveSketch", name: "Leave the sketch", steps: [LEAVE], done: ["sketch.exit"], after: [] };
 /** said when a sequence is broken off in a way no step fits (another tool is armed, a ring is open): the way back */
-export const BACKOUT: Lesson = { id: "backout", name: "Back out", title: "Put this away first", say: "Press Esc to put the tool or the menu away. The lesson then goes on from where you are.", done: [], when: () => false, world: { kind: "keys", keys: ["Esc"] }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Esc"] } } };
+export const BACKOUT: Lesson = { id: "backout", name: "Back out", title: "Put this away first", say: "Press Esc to put the tool or menu away; the lesson then continues.", done: [], when: () => false, world: { kind: "keys", keys: ["Esc"] }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Esc"] } } };
 
 export const sequencesFor = (env: Env): Sequence[] => sequencesOf(lessonsFor(env));

@@ -3,7 +3,7 @@ id: dec_words_brief
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2880, in_2881
+human_input: in_2880, in_2881, in_2882
 date: 2026-12-15
 depends_on:
   - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one
@@ -30,6 +30,8 @@ About 800 sentences of 50 or more characters in all. The longest are in `panels.
 4. **The rule kept by a check:** a read of the files (no run of the app), in the way of `tools/check_spec.py`, that lists strings over their kind's limit. Not built: it is code outside the record and waits for the owner's word.
 
 **Started (`in_2881`):** the tutorial first. The mouse set's 53 steps are drafted as a before-and-after table in `docs/reviews/tutorial_text_2026-12-15.md`, waiting for the owner to read it; no code is changed until then.
+
+**Applied (`in_2882`):** the mouse set's table is in `interaction/guide/lessons.ts` (the steps' sentences, `gameSay`, `gameAgain`, `BACKOUT`, `leaveSketch`): 1,086 words became 593. Not done: the trackpad, touch and pen sets have sentences of their own (`TRACKPAD`, `TOUCH`, `PEN`; about 2,100 words in all, 20 steps over 20 words), which still need their own table. Tests that name the old words are out of date until a testing session brings them up to date (`in_1384`).
 
 ## Rationale
 
