@@ -976,7 +976,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   }
   if (id === "op:lock" && s.op) { // the lock by an operation's number (`in_2066`): its step keeps the number, or lets it go
     const wall = wallLockCommand(sceneOf(s.session), s.op); // (a wall pulled through its sketch: the lock is the circle's diameter, `dec_sketch_body_link`)
-    if (wall) return withSession(s, run(s.session, wall));
+    if (wall) return withSession(s, run(s.session, wall, { watchAll: true })); // (the same way the sketch's bubble locks and sets its dimension: a step made from the sketch that cannot take it refuses, `in_2913`)
     const sc = sceneOf(s.session), step = lockStepOf(sc, s.op);
     if (!step) return { ...s, session: { ...s.session, message: "make the step first, then its number can be locked" } };
     return withSession(s, run(s.session, { type: "setStepParams", id: step, params: { locked: isLocked(sc, s.op) ? 0 : 1 } }));

@@ -9119,3 +9119,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2391
 
 `in_2912`, `in_2913`: the lock bug of the owner's model found by reading: the circle had no relation; the wall's lock was a lock on a stacked pull step, and the body wall was not the circle's, so the linked wall was never found. The owner approved the design (rules 6 to 13 of `dec_sketch_body_link`: one dimension with two bubbles that share one piece of code, Link drops the pulls stacked on the sketch's wall, Unlink gives the body the sketch's constraints, the sketch wins at Link with the standard violation flow). Built, typecheck only: `linkCommand` drops them and the bar says how many, a linked wall is looked for before a stacked pull, a wall's lock is found by its circle each time. The rest is pinned in the roadmap. No test or page check run; `npm ci` was run to get a typecheck. The change touches `operations.ts` and `modal.ts`, so a testing session is advised.
+
+## Handoff 2392
+
+`in_2913`: the padlock of the two number bubbles is one piece of code now (`ui/lockmark.ts`, used by `bubbles.ts` and `chip.ts`), and a wall's lock click runs as the sketch bubble's does (`watchAll`). Typecheck only; not seen in a page, so whether the body bubble's lock now locks and unlocks is not known. The two bubbles are still two components: merging them is pinned in the roadmap and needs a look in the page.

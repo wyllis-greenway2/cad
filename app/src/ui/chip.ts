@@ -4,6 +4,7 @@ import { standClear } from "../interaction/bubbleplace.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
 import { C, LAYER, SPACE, WEIGHT, fontOf, halfOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
+import { paintLock } from "./lockmark.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
@@ -126,9 +127,8 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       fields.forEach((f, i) => {
         const input = inputs[i]!;
         const lock = el.querySelector(`[data-lock="${i}"]`) as HTMLElement | null;
-        if (lock) { const key = f.typed ? "lock" : "unlock"; if (lock.dataset.k !== key) { lock.dataset.k = key; lock.innerHTML = iconSvg(key); } lock.style.color = f.typed ? C.tealHover : C.lockIdle; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
+        if (lock) { paintLock(lock, !!f.typed, !!f.pullLock); lock.style.pointerEvents = f.pullLock ? "auto" : "none"; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
         if (lock && f.pullLock) { // (the lock of a pull's number can be pressed: it keeps the number in the step, `in_2066`)
-          lock.style.pointerEvents = "auto"; lock.style.cursor = "pointer";
           if (COARSE) { lock.style.padding = "11px 12px"; lock.style.marginRight = "-8px"; } // (a lock that is pressed has the bubble's height round it for a finger; one that only shows keeps its size, `in_2689`, `laptop-touch-small-targets-remain`)
           lock.title = f.typed ? "Locked: this number is kept (press to let it go)" : "Press to keep this number: the arrow and typing leave it as it is";
           if (!lock.dataset.bound) { lock.dataset.bound = "1"; lock.addEventListener("pointerdown", (ev) => ev.preventDefault()); lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.opLock(); }); }
