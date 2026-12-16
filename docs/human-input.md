@@ -11983,3 +11983,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > fix the other tutorial problems you found
 
 (the other problems of the page run of the tutorial: undo not resetting what the edge lesson remembers; the lesson moving on with a pull unapplied; the "Round or chamfer" card showing the chamfer first.)
+
+## in_2928 — 2026-12-16 — directive
+
+> Okay when it animates the arrow pull in the world view, it should animate from the outer tip outward which it does, then it should animate from the inner tip inward which it doesn't do. Also the second step needs to be completed when they pull enough to flip the type, for example flip it from fillet to chamfer. Right not it immediately accepts on any pull amount which initially just reduces the radius of the fillet
+
+(the pointer of the chamfer step starts at the arrow's inner tip and goes inward; the chamfer step, and by the same rule the round step, is done only when the round has turned into the other kind, not at any pull the other way.)

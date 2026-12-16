@@ -168,7 +168,7 @@ export function createLearn(p: LearnParts) {
   const fnow = () => {
     const st = p.state();
     if (!scene(st.session).steps.some((x) => x.type === "edgeMod") && !(st.op && st.op.kind === "edge")) rimSeen = RIM_NONE; // (every round undone, and none open: the ways pulled are forgotten, so the lesson asks for them again)
-    rimSeen = rimSet(rimSeen, st.op, st.drag && "handle" in st.drag && typeof st.drag.base === "number" ? st.drag.base : null);
+    rimSeen = rimSet(rimSeen, st.op);
     return factsOf(st, p.ring(), flying(), rimSeen);
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */

@@ -9171,3 +9171,8 @@ Targeted test of the round-order change (the owner asked for "a targeted test on
 ## Handoff 2403
 
 `in_2925`: Link refused through the standard refusal when a lock of the body on its wall differs from the circle: the pill names it and the sketch's size, the button deletes it and links (one undo step). Typecheck only, not seen. No red on the canvas: a body wall lock has no bubble when no pull is open (a standing bubble is the way to get one). The bar's Linked note is not set after the button. Touches `controller.ts` (`overrideRefusal`), `frame.ts`, `modal.ts`, `linkstate.ts`. No test or page check run.
+
+
+## Handoff 2404
+
+`in_2928`: (1) `guideworld.ts` `pull`: with `way: "in"` the pointer starts at the arrow's inner tip (the first point of its line) and goes on inward; out still starts at the outer tip. (2) `rim.ts` `rimSet`: the pull-by-distance rule (`in_2853`/`in_2902` reading) is removed, so a pull counts as the other kind only when the round's number or mode has flipped (`handles.ts` flips `mode` at zero); `learn.ts` no longer passes the drag base. Same rule for `rimOut`. `typecheck` clean for `src`; not seen in a page.
