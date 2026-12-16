@@ -187,7 +187,7 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
 function rimScene(t: number, ms: number, way?: "pick" | "in" | "out"): { svg: string; tip: [number, number] } {
   const cornerX = 170,
     cornerY = 40;
-  if (way === "pick") { // the click on the edge: the pointer goes to the corner of the body, presses, and the edge lights (`in_2905`: the picture of this step showed the round)
+  if (way === "pick") { // the click on the edge: the pointer goes to the corner of the body, presses, and the edge lights (`in_2906`: the picture of this step showed the round)
     const k = ease(prog(t, 0.1, 0.5)),
       lit = t >= 0.52,
       rp = prog(t, 0.5, 0.8),
@@ -338,7 +338,7 @@ export function keyDown(i: number, n: number, t: number, press?: KeyPress): bool
 }
 /** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
 export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
-/** a finger on a key (`in_2902`, softened `in_2905`): it comes in slanted from below, a nail at the tip, and a ring spreads under it where it presses; lifted it hangs a little above with the ring gone */
+/** a finger on a key (`in_2902`, softened `in_2906`): it comes in slanted from below, a nail at the tip, and a ring spreads under it where it presses; lifted it hangs a little above with the ring gone */
 function finger(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 14;
   return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="9" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(${f1(4)} ${f1(dy)}) rotate(-20)"><path d="M-5 30 V6 a5 5 0 0 1 10 0 V30Z" fill="#f4d7bd" stroke="#b98a64" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3 4 a3 3 0 0 1 6 0 v5 h-6Z" fill="#fff" fill-opacity=".55"/></g></g>`;

@@ -11872,7 +11872,7 @@ Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?
 
 (With a saved model `model.cad_76.json` and a picture; kept as `app/test/fixtures/tilted-wall-rounded-in_2905.cad.json`.)
 
-## in_2905 — 2026-12-16 — directive
+## in_2906 — 2026-12-16 — directive
 
 > The finger pressing down the space bar is really silly looking. Can we make it look less silly? Can we make the arrow symbols large in the left right up down.
 

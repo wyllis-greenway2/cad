@@ -3,7 +3,7 @@ id: dec_words_brief
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887, in_2888, in_2889, in_2890, in_2891, in_2892, in_2893, in_2894, in_2895, in_2896, in_2897, in_2898, in_2899, in_2900, in_2901, in_2902, in_2903, in_2904, in_2905
+human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887, in_2888, in_2889, in_2890, in_2891, in_2892, in_2893, in_2894, in_2895, in_2896, in_2897, in_2898, in_2899, in_2900, in_2901, in_2902, in_2903, in_2904, in_2906
 date: 2026-12-15
 depends_on:
   - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one

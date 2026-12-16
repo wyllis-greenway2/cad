@@ -61,7 +61,7 @@ export type Scene =
   | { kind: "ring"; level: string; pick?: string; open: number }
   | { kind: "circle"; fill?: true }
   | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" }
-  | { kind: "rim"; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2905`) */ way?: "pick" | "in" | "out" }
+  | { kind: "rim"; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
   | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
   | { kind: "pickBody" } // a body, its side clicked twice, the whole body picked
   | { kind: "history" }
