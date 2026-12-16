@@ -99,14 +99,6 @@ export function createKeypad(host: HTMLElement): Keypad {
     input.setRangeText("", a === b ? a - 1 : a, b, "end");
     fire(input, null);
   };
-  const flip = (): void => {
-    const input = cur; if (!input) return;
-    const v = input.value, at = input.selectionStart ?? v.length, neg = v.startsWith("-");
-    input.value = neg ? v.slice(1) : `-${v}`;
-    const p = Math.max(0, at + (neg ? -1 : 1));
-    input.setSelectionRange(p, p);
-    fire(input, neg ? null : "-");
-  };
   const enter = (): void => {
     const input = cur; if (!input) return;
     const e = entries.get(input);
@@ -145,8 +137,7 @@ export function createKeypad(host: HTMLElement): Keypad {
   /** the page of a `text` box that is shown: the numbers, or the units and signs (`in_2949`: the two top rows moved to a page of their own, as a phone's keyboard swaps abc and 123) */
   let page: "numbers" | "symbols" = "numbers";
   const build = (kind: FieldKind, opts: KeypadOptions): void => {
-    const words = kind === "text", point = kind !== "whole";
-    const sign = opts.sign ?? (kind === "number" || kind === "whole" ? (kind === "number" ? "flip" : "none") : "minus");
+    const words = kind === "text";
     const grid = document.createElement("div");
     grid.style.cssText = `display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,${KEY}px);gap:${GAP}px`;
     const at = (r: number, c: number, c2 = c + 1, r2 = r + 1): string => `${r}/${c}/${r2}/${c2}`;
@@ -162,20 +153,16 @@ export function createKeypad(host: HTMLElement): Keypad {
       return;
     }
     "789456123".split("").forEach((d, i) => grid.appendChild(key(d, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: d, press: () => put(d) })));
-    if (words) { // (the bottom row: minus, zero, point; the swap to the units and signs is at the upper right, the Backspace under it)
+    // one keypad for every box (`in_2953`): the numbers, a minus, 0 and a point at the bottom, Backspace under the upper right key, the check below it; a box that takes units and sums has the swap to them at the upper right
+    if (kind === "whole") grid.appendChild(key("0", { area: at(4, 1, 4), title: "0", press: () => put("0") })); // (a count: no minus, no point)
+    else {
       grid.appendChild(key("−", { area: at(4, 1), title: "Minus", press: () => put("-") }));
       grid.appendChild(key("0", { area: at(4, 2), title: "0", press: () => put("0") }));
       grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
-      grid.appendChild(key("mm /", { area: at(1, 4), tone: "quiet", title: "Units and signs: mm, in, /, ( )", onClick: true, press: () => { page = "symbols"; build(kind, opts); } }));
-      grid.appendChild(bs(2));
-      grid.appendChild(done(3));
-    } else {
-      grid.appendChild(key("0", { area: point ? at(4, 1, 3) : at(4, 1, 4), title: "0", press: () => put("0") }));
-      if (point) grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
-      grid.appendChild(bs(1));
-      if (sign !== "none") grid.appendChild(key(sign === "flip" ? "±" : "−", { area: at(2, 4), tone: "quiet", title: sign === "flip" ? "Change the sign" : "Minus", press: sign === "flip" ? flip : () => put("-") }));
-      grid.appendChild(done(sign !== "none" ? 3 : 2));
     }
+    if (words) grid.appendChild(key("mm /", { area: at(1, 4), tone: "quiet", title: "Units and signs: mm, in, /, ( )", onClick: true, press: () => { page = "symbols"; build(kind, opts); } }));
+    grid.appendChild(bs(2));
+    grid.appendChild(done(3));
     pad.replaceChildren(grid);
   };
 

@@ -12130,3 +12130,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Can we do the little plus icon a little differently? can we have it so that it lives in the lower right corner with the same distance from the window edges as the history icon and the ... icon. Then I think the full width white bar thing doesn't exist at all unless there is content and then it does, and the plus symbol adds or expands it to fit its icons. This would only be for small screens.
 
 (answers "build it as described, with the tutorial line foldable?": yes. Also: the done notice's arrow drawn further under its body; on a small screen the + in the lower right corner, the white bar there only while it has content.)
+
+## in_2953 — 2026-12-16 — directive
+
+> You didn't modify the keyboard as requested to include the button to swap to the other symbols? Should we still do that? Oh no I see that you did, but apparently there are two keyboards? if I first draw a circle, and click its dimension before completing draw operation, I get the wrong keyboard, then if I click the sketch again after the operation and click the dimension field, I get the keyboard I asked for. This seems like duplication, lets have only one keyboard.
+
+(asks for one keypad: the value bubble shown while drawing and the dimension bubble afterwards must give the same keyboard.)

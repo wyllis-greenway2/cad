@@ -9311,3 +9311,7 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 - **Folding** (`ui/notices.ts`): ✕ after a status message that has no button and is not error-worded; `folded()`, `unfold()`, `onChange`; `main.ts` passes it to `toolChip.note(on, dot, open)`: a round `note` button in the row (rank 85, `barNote`). Fold state: per run of foldable messages (see `dec_bar_overflow`). The tutorial's line folds too.
 - **The arrow of a done notice** (`notices.ts`): 11 px thick instead of 8, so its base goes 4 px in under the pill (tip where it was).
 - Keypad: `toolChip.away` hides the bar and the +, replacing `main.ts` setting the bar's display.
+
+## Handoff 2426
+
+`in_2953`: two keypads were found by the owner (drawing a circle and pressing its dimension gave the old one, the same box after the operation the new one). Cause: `ui/chip.ts` made its boxes of kind `number`; `ui/bubbles.ts` of kind `text`. Now the chip's boxes are `text` (a count stays `whole`) and `ui/keypad.ts` builds one layout for every kind (`number`/`signed` boxes get the same keys without the swap; the old ± path is removed). The chip's entry already reads units, sums and fractions (`doEntry`, `typingText`/`withoutUnit`), so the units page works there. Boxes that are `type=number` of the page (`keepType`, `signed`) have no swap and keep their parse. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
