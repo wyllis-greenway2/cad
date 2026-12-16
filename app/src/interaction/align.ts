@@ -34,7 +34,7 @@ function freeStepId(scene: Scene): string {
 /** The two parts, the row and the motion of an alignment, or why it cannot be. */
 function resolve(scene: Scene, rowId: string, mover: Ref, target: Ref, gap: number | null, plain = false, held: readonly Aligned[] = []): { a: AlignPart & { body: Ref }; b: AlignPart; row: AlignRow; rigid: Rigid } | { why: string } {
   const [a, b] = [alignPartOf(scene, mover), alignPartOf(scene, target)];
-  if (!a || !b) return { why: "choose a corner, a straight edge, a round face or a flat face of a body, then one of another body (or a plane, an axis or the origin of the world)" };
+  if (!a || !b) return { why: "pick a corner, edge or face, then its target on another body, plane or axis" };
   const body = a.body;
   if (!body) return { why: "the world does not move: choose the part of the body that moves first" };
   if (body === b.body) return { why: "the two are of one body: choose a part of each of two bodies" };
@@ -124,7 +124,7 @@ export function poseCommand(scene: Scene, body: Ref, rigid: Rigid, pivot: Vec3, 
  */
 export function alignBodiesCommand(scene: Scene, rowId: string, bodies: readonly Ref[], ignoreHard = false): { command: Command } | { why: string; into?: Ref[] } {
   const row = bodyRows(Infinity).find((r) => r.id === rowId);
-  if (!row) return { why: "select a part of the body that moves, then (with Shift) a part of what it goes to" };
+  if (!row) return { why: "select a part of the moving body, then Shift-select a part of what it goes to" };
   if (bodies.length < row.least) return { why: `"${row.label}" needs ${row.least === 1 ? "a body" : row.least === 2 ? "two bodies" : "three bodies or more"} selected` };
   const parts = bodies.map((ref) => bodyPart(scene, ref));
   const boxes = bodies.map((ref) => bodyBox(scene, ref));

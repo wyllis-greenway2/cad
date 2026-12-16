@@ -7,14 +7,16 @@ import type { Intent } from "../../shared/input.ts";
 export interface Flight {
   /** game mode is on */ on: boolean;
   /** Space has been held for a moment in this flight (a tap is not a hold), or game mode is switched on: said by the page, which has the clock */ held: boolean;
-  /** in this flight the view was turned from where the eye is */ looked: boolean;
-  /** in this flight the view was moved by the flying keys */ flew: boolean;
+  /** in this flight the view was turned from where the eye is: by the pointer, or by every one of the four arrow keys (`arrows`: left, up, down, right) */ looked: boolean;
+  arrows: readonly [boolean, boolean, boolean, boolean]; arrowPx: readonly [number, number, number, number];
+  /** in this flight the view was moved by each of the four flying keys (forward, left, back, right: the order of `FLY_ORDER`), and for how long (s) */ keys: readonly [boolean, boolean, boolean, boolean]; keySec: readonly [number, number, number, number];
+  /** in this flight the view was moved by every one of the flying keys */ flew: boolean;
   /** how far it was turned so far, as pointer travel (px), and how long it was flown (s) */ turnPx: number;
   flySec: number;
 }
 /** what of a flight is counted now: turning the view while the step that asks for it ("Look around") is on show, flying while its step ("Fly with the keys") is; with neither on show nothing is counted */
-export interface Counted { look: boolean; fly: boolean }
-export const GROUNDED: Flight = { on: false, held: false, looked: false, flew: false, turnPx: 0, flySec: 0 };
+export interface Counted { look: boolean; fly: boolean; /** the pointer turns the view (a mouse: not a trackpad, whose finger is often dead while a key is down; there the arrow keys are what is asked, `in_2696`) */ pointer?: boolean }
+export const GROUNDED: Flight = { on: false, held: false, looked: false, arrows: [false, false, false, false], arrowPx: [0, 0, 0, 0], keys: [false, false, false, false], keySec: [0, 0, 0, 0], flew: false, turnPx: 0, flySec: 0 };
 
 /** Game mode begins or ends. A flight that begins starts clean; one that ends keeps what was done in it until the next begins, so the picture after it can still say what the flight was. */
 export function flightSet(f: Flight, on: boolean): Flight {
@@ -29,15 +31,25 @@ export function flightSet(f: Flight, on: boolean): Flight {
 export function flightDid(f: Flight, i: Intent, min: { turnPx: number; radPerPx: number; flySec: number }, count: Counted): Flight {
   if (!f.on) return f;
   if (i.type === "swivel" || (i.type === "turn" && i.eye)) {
-    if (!count.look) return f;
-    const by = i.type === "swivel" ? Math.hypot(i.dx, i.dy) : Math.hypot(i.right, i.up) / min.radPerPx,
-      turnPx = f.turnPx + by;
-    return f.looked ? f : { ...f, turnPx, looked: turnPx > min.turnPx };
+    if (!count.look || f.looked) return f;
+    if (i.type === "swivel") {
+      if (count.pointer === false) return f;
+      const turnPx = f.turnPx + Math.hypot(i.dx, i.dy);
+      return { ...f, turnPx, looked: turnPx > min.turnPx };
+    }
+    // each arrow key is counted by itself (`in_2902`), on the pointer's scale, as much as a quarter of what the pointer must travel
+    const px = [Math.max(0, -i.right), Math.max(0, i.up), Math.max(0, -i.up), Math.max(0, i.right)].map((r) => r / min.radPerPx),
+      arrowPx = f.arrowPx.map((v, k) => v + px[k]!) as unknown as Flight["arrowPx"],
+      arrows = arrowPx.map((v) => v > min.turnPx * 0.4) as unknown as Flight["arrows"];
+    return { ...f, arrowPx, arrows, looked: arrows.every(Boolean) };
   }
   if (i.type === "walk" && (i.forward !== 0 || i.right !== 0)) {
-    if (!count.fly) return f;
-    const flySec = f.flySec + Math.max(0, i.dt);
-    return f.flew ? f : { ...f, flySec, flew: flySec > min.flySec };
+    if (!count.fly || f.flew) return f;
+    // each flying key is counted by itself (`in_2897`: any one of the four used to count as all of them); the eased speeds are 0 to 1, so past a third is the key being down
+    const dirs = [i.forward > 0.3, i.right < -0.3, i.forward < -0.3, i.right > 0.3],
+      keySec = f.keySec.map((s, k) => s + (dirs[k] ? Math.max(0, i.dt) : 0)) as unknown as Flight["keySec"],
+      keys = keySec.map((s) => s > min.flySec) as unknown as Flight["keys"];
+    return { ...f, keySec, keys, flySec: f.flySec + Math.max(0, i.dt), flew: keys.every(Boolean) };
   }
   return f;
 }

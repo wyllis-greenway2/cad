@@ -190,7 +190,7 @@ function faceToFigure(s: AppState): AppState | { why: string } | null {
   const face = parts.length === 1 ? parts[0]! : null;
   if (!face || face.kind !== "plane" || face.origin !== "body") return null;
   const cmd = faceSketchCommand(sc, parts);
-  if (!cmd) return { why: "this face cannot be turned: it must be flat, with edges that are lines and arcs" };
+  if (!cmd) return { why: "this face cannot be turned: it must be flat, with straight or arc edges" };
   const next = run(s.session, cmd);
   if (next.message) return { why: next.message };
   const made = Object.values(sceneOf(next).parts).filter((p) => p.kind === "face" && p.origin === "drawn" && !(p.ref in sc.parts)).map((p) => p.ref);
@@ -324,8 +324,8 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
     if (s.tool?.kind === "model") { const fx = modelFix(sceneOf(s.session), s.tool); if (fx) return { ...s, tool: { ...fx.tool, model: { ...fx.tool.model!, bad: { field: fx.field, at: performance.now() } } }, session: { ...s.session, message: fx.message } }; } // (the number that spoils the model is taken back to one that works, and flashes, `in_1240`)
     // (a size typed above 0 and under the least a figure can be: said as that, not as "a size is above 0", which 0.001 is, `in_2689`, `precise-min-size-and-hidden-reason`)
     const tl = s.tool, tiny = !!tl && (tl.kind === "rect" || tl.kind === "circle") && tl.typed.slice(0, tl.kind === "rect" ? 2 : 1).some((x) => { const v = x === "" ? null : typedLength(x); return v !== null && v > 0 && v < (tl.kind === "circle" ? 2 : 1) * MIN_FIGURE; });
-    if (!why && tiny) return { ...s, session: { ...s.session, message: `nothing is made: that is under ${lengthSetText((tl!.kind === "circle" ? 2 : 1) * MIN_FIGURE)} ${unitName("mm")}, the least a ${tl!.kind === "circle" ? "circle's diameter" : "rectangle's side"} can be: type a larger size` } };
-    return why ? { ...s, session: { ...s.session, message: why } } : s.tool && ["rect", "circle", "line", "polygon"].includes(s.tool.kind) ? { ...s, session: { ...s.session, message: "nothing is made: a size is above 0 (a rectangle needs a width and a height, a circle a radius, a line a length); type one or click the second point" } } : s; // (said, not silent, `sketch-invalid-number-silent`)
+    if (!why && tiny) return { ...s, session: { ...s.session, message: `nothing is made: under ${lengthSetText((tl!.kind === "circle" ? 2 : 1) * MIN_FIGURE)} ${unitName("mm")}, the least a ${tl!.kind === "circle" ? "circle's diameter" : "rectangle's side"} can be. Type a larger size` } };
+    return why ? { ...s, session: { ...s.session, message: why } } : s.tool && ["rect", "circle", "line", "polygon"].includes(s.tool.kind) ? { ...s, session: { ...s.session, message: "nothing is made: the size must be above 0. Type one or click the second point" } } : s; // (said, not silent, `sketch-invalid-number-silent`)
   }
   if (s.tool?.kind === "model") return startBuilding(s);
   const construction = !!s.tool?.construction && drawsConstruction(s.tool.kind); // (the tool's Construction switch is on: the figure is made of construction lines, `dec_feature_construction_geometry`)
@@ -406,7 +406,7 @@ export function commitOp(s0: AppState): AppState {
   const through = s.op.typed === "" ? pushedThrough(sceneOf(s.session), s.op) : null;
   if (through) {
     const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
-    if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: "the push goes all the way through: nothing of the body is left, so it is erased (Ctrl+Z brings it back)" } }; }
+    if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)" } }; }
   }
   const nothing = nothingLeft(s.op);
   if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
@@ -415,7 +415,7 @@ export function commitOp(s0: AppState): AppState {
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
-  if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing of the figure: it reaches past the middle, so type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
+  if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing: it passes the middle. Type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
     const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0"
@@ -429,7 +429,7 @@ export function commitOp(s0: AppState): AppState {
   // a fillet or chamfer typed above the most its edges can take is made at that limit (`in_2015`), and it is said (`dec_history_inspect_2026_12_12` item 4: limits are said; `in_2689`,
   // `change-typed-number-on-edge-silently-becomes-another-size`: -10 typed on a rim made "Chamfer 1.413 mm" with nothing said). A message of the step's own stays.
   const lim = made0.message ? null : limitedBy(s.op);
-  const next = lim ? { ...made0, message: `Limit of ${lengthSetText(lim.limit)} ${unitName("mm")} before invalid geometry: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at that size, the most the faces beside this edge can take` } : made0;
+  const next = lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
@@ -572,7 +572,7 @@ function typedGap(s: AppState, key: string): AppState | null {
     // (at the second stage, its padlock clicked: the number is the lock's own, the mate made again that far apart. A plain move of the body was solved against the mate, which holds the faces together, and was
     // refused with "Delete constraint to proceed", review of `in_2689`. A mate's gap is not below 0, as on its own bubble, `setMateValue`.)
     const lock = lockMate(sc, e), m = lock ? mateStatus(sc).find((x) => x.id === lock) : undefined;
-    if (m?.mover && m.other && n < 0) return { ...s, session: { ...s.session, message: `"${label}" is locked: its gap is 0 or more (delete the lock to put the faces past each other)` } };
+    if (m?.mover && m.other && n < 0) return { ...s, session: { ...s.session, message: `"${label}" is locked to a gap of 0 or more; delete the lock to overlap` } };
     const made = m?.mover && m.other ? mateCommand(sc, m.mode, m.mover.ref, m.other.ref, n, m.id, true, !!m.standing, false, [m.mover.body, m.other.body]) : alignCommand(sc, e.row, e.a.ref, e.b.ref, n, false, true);
     if ("why" in made) return { ...s, alignGap: undefined, session: { ...s.session, message: made.why } };
     const held = m?.mover && canonBody(sc, m.mover.body) !== e.mover ? null : alignedAfter(sc, s.aligned, e.row, e.a.ref, e.b.ref, n, true); // (the mate may move the other body of the two: what is held is then found again where the bodies stand)
@@ -613,7 +613,7 @@ function typedOrRefused(s: AppState, key: string): AppState {
   if (!/^[A-Za-z"]$/.test(key)) return typedKey(s, key);
   // a letter: the unit after a length (mm, cm, m, in, "), or a parameter's name in the pencil of a step; any other is refused in words, the number stays as it is (`dec_typed_numbers_are_read`: read, or refused in view)
   const out = typedKey(s, key);
-  return typedTexts(out) === typedTexts(s) && out.session.message === s.session.message ? { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets, and after a length its unit (mm, cm, m, in): that letter was not taken" } } : out;
+  return typedTexts(out) === typedTexts(s) && out.session.message === s.session.message ? { ...s, session: { ...s.session, message: "that key is not allowed in a number box (digits, + - * /, brackets, a unit)" } } : out;
 }
 function typedKey(s: AppState, key: string): AppState {
   { const f = typedFormula(s, key); if (f) return f; }
@@ -631,7 +631,7 @@ function typedKey(s: AppState, key: string): AppState {
   // still takes what is typed as that number (`dec_typing_standard`), with a body's edge as what it is measured from too, and a section plane its move: the panel stays open after the tape is put away, and in a sketch
   // the typed length of a selected line was refused (`in_2689`, after review).
   const ofBodyOnly = (): boolean => { const sc = sceneOf(s.session), sel = selectionOf(s.session); const of = (r: Ref, o: string): boolean => sc.parts[r]?.origin === o; return sel.some((r) => sc.parts[r]?.kind === "body" || of(r, "body")) && !sel.some((r) => of(r, "drawn")); };
-  if ((s.panel === "measure" || s.tape) && !s.op && !s.tool && !s.picking && !s.repeat && !s.awaiting && /^[0-9.,\-(]$/.test(key) && ofBodyOnly()) return { ...s, session: { ...s.session, message: "Measure is open: it only reads the model, so the number was not taken. Close Measure to change the part" } };
+  if ((s.panel === "measure" || s.tape) && !s.op && !s.tool && !s.picking && !s.repeat && !s.awaiting && /^[0-9.,\-(]$/.test(key) && ofBodyOnly()) return { ...s, session: { ...s.session, message: "Measure only reads the model, so the number was not taken. Close Measure to edit" } };
   if (!s.op && !s.tool && !s.picking && !s.repeat && (!s.awaiting || dimWaits) && /^[0-9.,\-(]$/.test(key)) { // (not while an operation waits for what to select: a number typed then is not for the body that happens to be selected, `in_2582`)
     // one standard for typing with something selected (`dec_typing_standard`, `in_235`): a drawn part that has a number of its own (a side: its length; a circle: its diameter; an arc: its radius; two
     // sides: the angle; a corner and another corner or a side: the distance) takes what is typed as that number, and Enter locks it; the figure itself, a face or the body has its handle (extrude, push
@@ -658,13 +658,13 @@ function typedKey(s: AppState, key: string): AppState {
       if (pull) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: discs }, message: null }, op: typeOp({ ...pull, auto: false }, key) };
     }
     // (a minus typed with a circle's line selected is no diameter: it was taken as the diameter without its sign, and Enter then made nothing, `in_2689`, `change-small-hole-disc-cannot-be-picked-typed-depth-lost`)
-    if (dim?.ok && !dimWaits && key === "-" && sel.every((r) => sc.parts[r]?.kind === "circle")) return { ...s, session: { ...s.session, message: "a diameter is above 0: to cut a hole, click inside the circle, off its line, and type the depth" } };
+    if (dim?.ok && !dimWaits && key === "-" && sel.every((r) => sc.parts[r]?.kind === "circle")) return { ...s, session: { ...s.session, message: "diameter must be above 0. For a hole, click inside the circle and type the depth" } };
     if (dim?.ok) return { ...s, awaiting: null, op: typeOp(dim.op, key) };
     if (dimWaits) return s;
     // a handle is showing for the selection: typing a number is the same as dragging it that far
     const a = withPose(s, autoOp(sceneOf(s.session), selectionOf(s.session)));
     // (not a fillet of the body from inside an open sketch: an edge of the body there is something to measure from, and a number typed with only it selected rounded the solid, `in_2689`, `change-dimension-tool-then-number-fillets-the-solid`)
-    if (a?.kind === "edge" && s.sketchOn) return { ...s, session: { ...s.session, message: "that number has nothing to go to: an edge of the body is selected while a sketch is open (select what is drawn to give it a size, or Exit sketch to round the edge)" } };
+    if (a?.kind === "edge" && s.sketchOn) return { ...s, session: { ...s.session, message: "nothing to size here: select a drawn part, or Exit sketch to round the edge" } };
     if (!a && ownNumber && dim && !dim.ok && !sel.every(own)) return { ...s, session: { ...s.session, message: `that number has nothing to go to: ${dim.why}` } }; // (said, not dropped)
     if (a) return { ...s, op: typeOp(a.kind === "move" ? { ...a, axis: arrowAxis(s) ?? a.axis } : { ...a, auto: false }, key) }; // (a move arrow that was clicked is the axis the number is for, `in_2582`, `bodies-02`)
     // something is selected and the number is for none of it: it is said, not dropped without a word (`in_2689`, `onshape-circle-centre-outranks-disc-silent`, `precise-sketch-drawn-through-solid`,
@@ -755,7 +755,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   // a name or a formula typed straight into the box of an operation whose number a parameter can drive (`dec_named_parameters`, `in_2691` question 12 a): kept as text, and Enter reads it (`typedFormula`); a move's box is its arrow's
   if (s.op && !s.moverSphere && formulaKey(s.op) && /^\s*[A-Za-z_=]/.test(text) && !isLocked(sceneOf(s.session), s.op) && (s.op.kind === "move" ? field >= 0 && field < 3 : field === 0 || !(s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary)))
     return { ...s, op: { ...s.op, ...(s.op.kind === "move" ? { axis: field as 0 | 1 | 2, typedBase: undefined } : {}), ...(s.op.kind === "edge" && s.op.varField !== undefined ? { varField: 0 } : {}), typed: text, value: null } };
-  if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "a number box takes digits, a point or comma, + - * / and brackets: that was not taken" } };
+  if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "that key is not allowed in a number box (digits, + - * /, brackets)" } };
   if (s.op && isLocked(sceneOf(s.session), s.op)) return { ...s, session: { ...s.session, message: "its number is locked: let go of the lock by the number to change it" } }; // (`in_2066`)
   const mo = s.moverSphere ? moverOp(s) : null;
   if (mo && mo.kind === "scale" && field >= 3) return s; // (the orb of a scale is placed, never turned: it has no angles to type)
@@ -993,7 +993,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "section:sketch" || (id === "sketch:open" && !s.op && !s.repeat && sectionToSketchOn(s))) { // Sketch with a cross section plane chosen (the bar's button, or the ring's pencil): the sketch is on that plane (`in_2704`)
     if (s.op || s.repeat) return { ...s, session: { ...s.session, message: "finish or cancel what is open first" } };
     const on = onSectionSketchPlane({ ...s, tool: null });
-    if (!on) return { ...s, session: { ...s.session, message: "click the edge of a cross section plane to choose it, then Sketch on this plane" } };
+    if (!on) return { ...s, session: { ...s.session, message: "click a cross section plane's edge, then Sketch on this plane" } };
     return doRunAction(on, "sketch:open", now);
   }
   if (id === "sketch:open") {
@@ -1001,7 +1001,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const into = !s.op && !s.repeat ? otherSketch(s) : null;
     if (into) { const opened = doSketchEdit({ ...s, menu: null, tool: null }, into.id, now); if (opened.sketchOn?.edit) return { ...opened, menu: s.menu }; } // (part of one sketch selected: the pencil goes into that sketch, as a drawing tool does, `in_2021`)
     const sketchIds = new Set(selectionOf(s.session).map((r) => sceneOf(s.session).parts[r]).filter((p) => p?.origin === "drawn" && p.sketch).map((p) => p!.sketch));
-    if (sketchIds.size > 1) return { ...s, session: { ...s.session, message: "the selection is in more than one sketch: select parts of one sketch to edit it" } };
+    if (sketchIds.size > 1) return { ...s, session: { ...s.session, message: "the selection spans several sketches: select one sketch's parts to edit" } };
     const sel = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
     // a plane that is selected (the Offset plane just made) is the one sketched on, as for a sketch tool chosen from the ring (`sketchPlane`): the surface the right click was on is only the choice when no plane is selected (`in_2201`: the sketch went on the face behind the plane that had just been made)
     // (a selected world plane gives way to the face of a body or the drawn plane the right click was on, as in `sketchPlane`, `in_2689`, `change-z-view-key-leaves-ground-plane-selected-sketch-lands-on-it`)
@@ -1010,7 +1010,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     // a sketch that is open, with nothing selected, stays the sketch: the ring's Sketch goes on in it wherever the right click landed (`in_2691`, question 4 a; `in_2689`, `sw-ring-sketch-closes-open-sketch`,
     // `precise-ring-offbody-closes-sketch`: it was closed for a new one on the ground plane, and a circle landed 6 mm under the face). A plane selected on purpose still leaves it.
     if (s.sketchOn && !selectionOf(s.session).length && !s.op && !s.repeat) return s;
-    if (s.sketchOn?.edit && !s.op && !s.repeat && (!pl || pl.ref === s.sketchOn.ref)) return s; // (a sketch opened again is open already: the pencil goes on in it, the ring staying open on the tools; it was made a new sketch of the plane, which put the opened one away and hid the figures an extrusion had used, `in_2640`)
+    if (s.sketchOn?.edit && !s.op && !s.repeat && (!pl || pl.ref === s.sketchOn.ref || !sel || sel.ref === s.sketchOn.ref)) return s; // (`in_2901`: with a plane chosen only by where the right click landed (a face of the body behind the sketch) and what is selected on the sketch's own plane or nothing of a plane, the pencil still goes on in the sketch that is open: it was made a new sketch on that face, which left the opened sketch's figures dashed and without their bubbles) // (a sketch opened again is open already: the pencil goes on in it, the ring staying open on the tools; it was made a new sketch of the plane, which put the opened one away and hid the figures an extrusion had used, `in_2640`)
     if (!pl) return { ...s, session: { ...s.session, message: "select a plane or a face, or right-click on one, to sketch on" } };
     const on = turnToPlane({ ...s, session: { ...s.session, click: { ...s.session.click, selection: [pl.ref] }, message: null } }, pl, false, now);
     return on; // (the view is cut only when the cut icon has been turned on, `in_2143`)
@@ -1068,7 +1068,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const next = steps.find((v) => v > now + 1e-9) ?? 0;
     const ran = run(closed.session, { type: "setClearance", value: next });
     const shown = lengthSetWithUnit(next); // (a value the app sets: never coarser than Standard, or three presses would all say "clearance 0 mm" with Decimals at 0)
-    return { ...closed, session: { ...ran, message: `clearance ${shown}: the gap kept between parts that fit one another (press again for the next step)` } };
+    return { ...closed, session: { ...ran, message: `clearance ${shown}: the gap kept between fitted parts (press again to step it)` } };
   }
   if (id === "combine:parts") return doCutBegin(closed);
   if (id === "combine:subtract") return startSubtract(closed);
@@ -1077,7 +1077,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "mover:orient") { // the icon on the orb, from turning: the mover itself is oriented, as a click on the orb began it (`in_2020`)
     const mover = s.op ?? activeOp(s);
     if (!mover || !hasOrb(mover.kind) || (mover.kind === "scale" && !scalesBody(mover))) return s; // (a drawn figure's scale has no orb: it is about the figure's middle)
-    if (mover.target === "sheet") return { ...s, menu: null, op: null, moverSphere: true, handleSel: null, lockAxes: [], session: { ...s.session, message: "click a corner, an edge or a face to put the plane there (the sphere again to stop)" } }; // (a cross section plane: the plane is put on what is clicked, `in_2368`)
+    if (mover.target === "sheet") return { ...s, menu: null, op: null, moverSphere: true, handleSel: null, lockAxes: [], session: { ...s.session, message: "click a corner, edge or face to put the plane there (the sphere again to stop)" } }; // (a cross section plane: the plane is put on what is clicked, `in_2368`)
     const op0: Op = s.op ?? { ...mover, auto: false };
     if (s.moverSphere && op0.kind === "scale") return { ...orientApply(s), menu: null, handleSel: null }; // (the bar's "Picked point" pressed while a point is being picked: the point stays as placed, as a click on the orb does)
     return { ...s, menu: null, moverSphere: true, moverWas: { pivot: op0.pivot, ...(op0.frame ? { frame: op0.frame } : {}), ...(op0.frameKept ? { frameKept: op0.frameKept } : {}) }, op: op0, handleSel: null, lockAxes: [], ...(op0.kind === "scale" ? { session: { ...s.session, message: SCALE_POINT_WORDS.picking } } : {}) };
@@ -1210,7 +1210,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const sc = sceneOf(s.session);
     const rec = selectionOf(s.session).map((r) => gearOfSelection(sc, r)).find((g) => !!g);
     if (!rec) return { ...closed, session: { ...s.session, message: "select a gear first" } };
-    if (!canHelix(rec.spec)) return { ...closed, session: { ...s.session, message: "a helix can be put on a plain gear (not yet on a pulley, a sprocket, a clock gear or a worm)" } };
+    if (!canHelix(rec.spec)) return { ...closed, session: { ...s.session, message: "a helix goes on a plain gear only, not a pulley, sprocket, clock gear or worm" } };
     const open = editGearTool(rec, "helix");
     const at = gearFields(open.gear!).findIndex((f) => f.key === "helix");
     return { ...closed, tool: rec.spec.helix === undefined && at >= 0 ? gearTyped(open, at, "15") : open, op: null }; // (a gear with no helix is given 15 degrees at once, and the box opens on the number, `in_771`)
@@ -1276,7 +1276,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     }
     if (!commands.length) return { ...closed, session: { ...s.session, message: `${entry.label}: that is already true of everything selected, so nothing was added` } };
     const made = run(s.session, commands.length === 1 ? commands[0]! : { type: "batch", commands });
-    return { ...withSession(s, made.message || !left ? made : { ...made, message: `${entry.label} made on ${commands.length} of the ${commands.length + left} selected: the rest already were, or could not be` }), menu: null };
+    return { ...withSession(s, made.message || !left ? made : { ...made, message: `${entry.label} made on ${commands.length} of ${commands.length + left}: the rest already were or could not be` }), menu: null };
   }
   if (!a || !a.enabled) return closed;
   const done = run(s.session, a.run());
@@ -1291,7 +1291,7 @@ function alignSelected(sc: ReturnType<typeof sceneOf>, sel0: readonly Ref[], row
   const made = (r: { command: Command } | { why: string; into?: Ref[] }, again: () => { command: Command } | { why: string }): Command => ("command" in r ? r.command : refusal(sc, r, again));
   if (sel0.length && sel0.every((r) => sc.parts[r]?.kind === "body")) return made(alignBodiesCommand(sc, row, sel0), () => alignBodiesCommand(sc, row, sel0, true));
   const pair = alignPair(sc, sel0);
-  if (!pair) return { type: "refuse", why: "select a part of the body that moves, then (with Shift) a part of what it goes to" };
+  if (!pair) return { type: "refuse", why: "select a part of the moving body, then Shift-select a part of what it goes to" };
   const [mover, target] = pair;
   return made(alignCommand(sc, row, mover, target, undefined, false, false, held), () => alignCommand(sc, row, mover, target, undefined, true, false, held));
 }
@@ -1315,7 +1315,7 @@ export function doDelete(s: AppState): AppState {
   if (s.tool || s.op || s.repeat) return s;
   if (s.panel === "history" && s.stepSel && s.session.history.scene.steps.some((x) => x.id === s.stepSel)) return doPanelRow(s, s.stepSel, "remove"); // (a step lit in the History list: Delete takes it out, as its cross does, asking once when later steps use it, `in_2670`)
   // an edge, a face or a corner of a body is no thing of its own: Delete on it takes nothing away (and never the body with its steps); the body is selected to be deleted (`in_2578`, `inspect-delete-edge-destroys-body`)
-  { const sc = sceneOf(s.session), sel = selectionOf(s.session); if (sel.length && sel.every((r) => sc.parts[r]?.origin === "body" && sc.parts[r]?.kind !== "body")) return { ...s, session: { ...s.session, message: "an edge or a face of a body cannot be deleted: select the body to delete it, or change its steps in History" } }; }
+  { const sc = sceneOf(s.session), sel = selectionOf(s.session); if (sel.length && sel.every((r) => sc.parts[r]?.origin === "body" && sc.parts[r]?.kind !== "body")) return { ...s, session: { ...s.session, message: "an edge or face cannot be deleted: select the body, or change its steps in History" } }; }
   const a = actionsFor(sceneOf(s.session), selectionOf(s.session)).find((x) => x.id === "delete");
   if (a && !a.enabled && a.why) {
     const both = actionsFor(sceneOf(s.session), selectionOf(s.session)).find((x) => x.id === "delete-copies"); // (the body has linked copies: Delete asks once, and a second Delete takes them too, `in_2686`)
@@ -1326,7 +1326,7 @@ export function doDelete(s: AppState): AppState {
   if (!a) return s;
   const cmd = a.run();
   // (a delete that would take nothing away is said, not recorded as a change that does nothing, `in_2689`, `multi-independent-repeat-copy-cannot-be-deleted`)
-  if (cmd.type === "batch" && !cmd.commands.length) return { ...s, menu: null, session: { ...s.session, message: "nothing was deleted: this body has no step of its own to take out (it was made with others in one step); hide it in History, Bodies, or take its step out in History" } };
+  if (cmd.type === "batch" && !cmd.commands.length) return { ...s, menu: null, session: { ...s.session, message: "nothing deleted: it shares its step with other bodies; hide it in History instead" } };
   return { ...withSession(s, run(s.session, cmd)), menu: null };
 }
 /** The pivot parts of a circular repeat (a point at the middle, the pivot point and the line between) that are in the scene while no repeat is open: they are only there for the setting up, so history that lands on them goes on past (`in_384`: undoing an applied repeat left the line). */
@@ -1511,7 +1511,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     const sc = sceneOf(s.session);
     // a step that could not be made says why when its row is chosen, in the same words as its row (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`; `dec_broken_and_rolled_back_say_so` point 2)
     const name = sc.names?.[id] ?? stepLabel(sc.steps.find((x) => x.id === id)!), bad = plainError(s.session.outcome.errors[id]), out = s.session.outcome.skipped?.[id];
-    if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. The suppress icon on its row unsuppresses it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
+    if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. Its row's icon restores it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
     return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: partsOfStep(sc, id) }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
   }
   if (act === "link") return doLinkStep(s, id);
@@ -1522,7 +1522,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "edit") return doRepeatEditStep(s, id); // (a step that is a repeat of the body: its numbers are set again, `in_257`)
   if (act === "sketch" && id.startsWith("sk:")) { // (the eye of a sketch's row, `in_2079`: every sketch has one, whether or not a step took it; it is the person's, kept with the model; a sketch shown through its step is kept shown, then this one is turned)
     const sc = sceneOf(s.session), k = id.slice(3), via = s.showSketch ? sc.steps.find((x) => x.id === s.showSketch) : undefined;
-    if (s.sketchOn && k === (s.sketchOn.edit?.id ?? s.session.sketchNow?.id)) return { ...s, session: { ...s.session, message: "That sketch is open, so it stays shown. Exit sketch closes it; then its eye can hide it" } }; // (a hidden sketch that is open left the person in a sketch with nothing to draw on, `in_2849`, `in_2850`)
+    if (s.sketchOn && k === (s.sketchOn.edit?.id ?? s.session.sketchNow?.id)) return { ...s, session: { ...s.session, message: "That sketch is open, so it stays shown. Exit sketch, then hide it" } }; // (a hidden sketch that is open left the person in a sketch with nothing to draw on, `in_2849`, `in_2850`)
     const rev = via ? sketchesOfStep(sc, via) : [];
     const on = rev.includes(k) || sketchShown(sc, k);
     const set: Record<string, boolean> = { ...Object.fromEntries(rev.map((r) => [r, true])), [k]: !on };
@@ -1540,7 +1540,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (at >= 0 && s.deleteAsk !== id) {
     const u = usersOfStep(sc, id, at);
     const what = [u.steps ? `${u.steps} later step${u.steps === 1 ? "" : "s"}` : "", u.sketches ? `${u.sketches} sketch${u.sketches === 1 ? "" : "es"}` : ""].filter((w) => w).join(" and ");
-    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "uses" : "use"} what this step made and will not work, or will not follow the body, without it: press delete again to take it out anyway` } };
+    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "depends" : "depend"} on this step: press delete again to remove it anyway` } };
   }
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
 }

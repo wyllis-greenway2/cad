@@ -437,7 +437,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (c.type === "addRelation" && !opts.trial) {
     const redundantNow = next.outcome.solve.planes.flatMap((p) => p.redundant);
     const redundantBefore = s.outcome.solve.planes.flatMap((p) => p.redundant);
-    if (redundantNow.includes(c.relation.id) && !redundantBefore.includes(c.relation.id) && !after.planes.length) return { ...s, message: `that is already true of this sketch (the other constraints make it so), so it was not added: it would only get in the way of the next change`, already: undefined, conflict: null };
+    if (redundantNow.includes(c.relation.id) && !redundantBefore.includes(c.relation.id) && !after.planes.length) return { ...s, message: `already true of this sketch (other constraints make it so), so it was not added`, already: undefined, conflict: null };
   }
   const fresh = after.planes.filter((p) => !before.planes.includes(p));
   if (fresh.length) {

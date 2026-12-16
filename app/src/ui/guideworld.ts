@@ -2,7 +2,7 @@
 // `learn.ts` says where things are on the screen this picture (`WorldFrame`); this draws one SVG from that and the time. The picture of the input (a mouse with the button that is down lit, or a trackpad with its fingers) follows the pointer; no words are drawn here, they are on the tag.
 import { settings, type Env, type WorldAnim } from "../interaction/api.ts";
 import type { Shape } from "./guide.ts";
-import { keyBar, keyDown } from "./guidedemo.ts";
+import { isTicked, keyBar, keyDown, tickMark } from "./guidedemo.ts";
 import { iconKey, iconSvg } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
 import { FONT, V } from "../shared/style.ts";
@@ -105,7 +105,7 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
     return "";
   }
   if (env === "trackpad") {
-    const two = a.kind === "pan" || a.kind === "zoom" || a.kind === "rightclick" || a.kind === "ring",
+    const two = a.kind === "zoom" || a.kind === "rightclick" || a.kind === "ring",
       pinch = a.kind === "zoom",
       slide = a.kind === "pan" ? h.k : a.kind === "orbit" || a.kind === "pull" ? h.k : 0,
       gap = pinch ? lerp(30, 14, 0.5 + 0.5 * Math.cos(t * Math.PI * 2)) : 20,
@@ -137,6 +137,11 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
 let wasDown = false,
   downAt = 0; // (when the pointer of the picture last went down: the press pops from there)
 /** the picture at `ms` of its loop (the same length as the stage's) */
+/** a fingertip on a key from above, or hovering a little over it with an arrow showing it lifts: the Space bar held and let go (`in_2902`) */
+function fingerOn(x: number, y: number, down: boolean): string {
+  const dy = down ? 0 : -16;
+  return `<g transform="translate(${f1(x)} ${f1(y + dy)})"><rect x="-8" y="-38" width="16" height="40" rx="8" fill="#f3d2b3" stroke="#b98a64" stroke-width="2"/>${down ? "" : `<path d="M0 14v-6M-4 10l4 -4l4 4" stroke="${BLUE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`}</g>`;
+}
 export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
   inHand = fr.env === "pen" && (a.kind === "pan" || a.kind === "zoom") ? "touch" : fr.env; // (a pen pans and pinches with the fingers of the other hand)
   sideButton = fr.env === "pen" && (a.kind === "rightclick" || a.kind === "ring");
@@ -181,6 +186,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
       break;
     }
     case "click":
+    case "dblclick":
     case "rightclick": {
       // putting a tool away: the pointer goes from the model out to free space with the tool's icon on it, the right button is pressed there, and the icon is gone
       const free: P2 = ([[fr.w - 110, fr.h - 110], [110, fr.h - 110], [fr.w - 110, 140], [110, 140]] as P2[]).reduce((best, q) => (Math.hypot(q[0] - cx, q[1] - cy) > Math.hypot(best[0] - cx, best[1] - cy) ? q : best)), // (the corner of the screen farthest from the model: free space)
@@ -188,10 +194,10 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         from: P2 = a.drop || a.free ? [cx, cy] : startOf(to, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
-        down = t > 0.55 && t < 0.66,
+        down = a.kind === "dblclick" ? (t > 0.52 && t < 0.6) || (t > 0.66 && t < 0.74) : t > 0.55 && t < 0.66, // (a double click: two presses close together, a ripple at each)
         gone = ease(prog(t, 0.62, 0.8)),
         tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="${V.paper}" stroke="${V.lineSoft}"/><g transform="translate(-7.5 -7.5)" style="color:${V.ink}">${iconSvg(iconKey(a.drop))}</g></g>` : "";
-      svg = `${ripple(to[0], to[1], prog(t, 0.55, 0.8), a.kind === "rightclick")}${cursor(p[0], p[1], down)}${tool}`;
+      svg = `${ripple(to[0], to[1], prog(t, a.kind === "dblclick" ? 0.52 : 0.55, a.kind === "dblclick" ? 0.72 : 0.8), a.kind === "rightclick")}${a.kind === "dblclick" ? ripple(to[0], to[1], prog(t, 0.66, 0.86), false) : ""}${a.kind === "dblclick" && t > 0.4 && t < 0.92 ? `<g transform="translate(${f1(to[0])} ${f1(to[1] - 44)})"><rect x="-52" y="-14" width="104" height="26" rx="13" fill="${V.paper}" stroke="${BLUE}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Double click</text></g>` : ""}${cursor(p[0], p[1], down)}${tool}`;
       hand = { at: p, down, k };
       break;
     }
@@ -285,10 +291,10 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         ky = a.press ? Math.min(fr.h - 110, cy + R + 40) : cy, // (the keys of game mode stand under the middle of the view, clear of the crosshair that is there while flying; a chord, pressed with the view at rest, stands on the middle as before)
         flash = !!a.warn && Math.floor(ms / 400) % 2 === 0, // (Space flashes red while game mode has to be begun again)
         cap = (label: string, x: number, y: number, kw: number, down: boolean): string => {
-          const red = flash && label === "Space";
-          return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${red ? V.dangerFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${red ? (a.press ? "Hold Space" : "Press Space") : label}</text></g>`;
+          const red = flash && label === "Space", ok = isTicked(label); // (a key this flight has pressed: green with a check, `in_2897`)
+          return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${red ? V.dangerFill : ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : ok ? V.green : BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${red ? (a.press ? "Hold Space" : "Press Space") : label}</text>${ok ? tickMark(kw, 10) : ""}</g>`;
         };
-      svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) : "");
+      svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) + fingerOn(cx + 1.2 * w, ky - 24 + (row.length ? 30 : 0) + 22, keyDown(0, keys.length, t, a.press)) : "");
       break;
     }
   }

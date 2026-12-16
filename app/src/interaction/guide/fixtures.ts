@@ -26,9 +26,13 @@ export const NEEDS: Record<string, Need> = {
   sideSketch: { fixture: "body", what: "the solid you made" },
 };
 
-/** the model stands exactly where the sequence begins */
-export function exact(fx: Fixture, f: Facts): boolean {
-  return fx === "empty" ? f.circles === 0 && f.bodies === 0 : fx === "circle" ? f.circles === 1 && f.bodies === 0 : fx === "body" ? f.bodies >= 1 && f.circles <= 1 : f.bodies >= 1 && f.circles === 2;
+/**
+ * the model stands exactly where the sequence begins. `strict`: also with nothing done to it beyond what the practice part has (a solid with a round or a move on it is not the solid the sequence begins with), as when the bar is dragged back to a step
+ * and the model has to go with it (`in_2897`: dragged back to the chamfer step it left the chamfer on the solid)
+ */
+export function exact(fx: Fixture, f: Facts, strict = false): boolean {
+  const base = fx === "empty" ? f.circles === 0 && f.bodies === 0 : fx === "circle" ? f.circles === 1 && f.bodies === 0 : fx === "body" ? f.bodies >= 1 && f.circles <= 1 : f.bodies >= 1 && f.circles === 2;
+  return base && (!strict || f.steps.length <= (fx === "body" || fx === "pair" ? 1 : 0));
 }
 
 const XY = "w/XY" as Ref;

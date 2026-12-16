@@ -6,6 +6,7 @@ import { LAYER } from "../shared/style.ts";
 type Go = "move" | "rotate" | "orient" | "linear" | "circular" | "invert";
 export function createModeSwitch(host: HTMLElement, go: (to: Go) => void) {
   const el = roundButton({ size: 30 });
+  el.dataset.guidePart = "modeSwitch"; // (the guide points at it, `dec_learn_guide`)
   el.style.cssText += `;position:fixed;left:0;top:0;display:none;z-index:${LAYER.bubble}`;
   let to: Go = "rotate";
   let shown = "";

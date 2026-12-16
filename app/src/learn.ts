@@ -3,10 +3,11 @@
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, LEAVE, LEAVE_SEQ, gameAgain, letGo, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, LEAVE, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
+import { NONE as RIM_NONE, rimSet, type RimSeen } from "./interaction/guide/rim.ts";
 import { GROUNDED, flightDid, flightSet, type Flight } from "./interaction/guide/flight.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
@@ -17,6 +18,7 @@ import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved, Circle } from "./operation/part.ts";
 import { createGuide, phoneWide, type Shape } from "./ui/guide.ts";
 import type { PresetId } from "./interaction/presets.ts";
+import { setKeyTicks } from "./ui/guidedemo.ts";
 import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
 import type { RingItem } from "./ui/ring.ts";
 import { settings } from "./shared/settings.ts";
@@ -110,7 +112,7 @@ export function createLearn(p: LearnParts) {
   const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.learnPanel};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
   const list = (): readonly Sequence[] => sequencesFor(progress.env ?? "mouse");
   /** a lesson's words and picture as the person's settings have the mouse (the middle button, the wheel's direction: Settings or a preset, `dec_first_setup_presets`) */
-  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo" | "world">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", settings.input);
+  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo" | "world">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", { ...settings.input, flown: flight.keys, arrowed: flight.arrows });
   for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, (e) => { if (!(e instanceof KeyboardEvent && e.repeat)) lastActivity = performance.now(); }, { capture: true, passive: true }); // (a key held down repeats: that is one press, not the hands busy, or no tag could come while Space is held to fly, `dec_game_mode_lesson`)
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
@@ -160,9 +162,16 @@ export function createLearn(p: LearnParts) {
   addEventListener("keyup", (e) => { const t = performance.now(); if (e.code === "Space" && settings.input.spaceFly === "hold" && current?.id === "gameOn" && !flight.held && t - spaceDownAt < L.holdMs) nudgeUntil = t + 1800; }, { capture: true, passive: true });
   let flight: Flight = GROUNDED; // (game mode and what this flight has done: said by the page and by the intents of the hands, `flight.ts`)
   const flying = (): Flight => (flight = flightSet(flight, p.game()));
-  const fnow = () => factsOf(p.state(), p.ring(), flying());
+  /** the flying keys of the picture that this flight has used: ticked green in it (`in_2897`) */
+  const ticks = (look: boolean): string[] => { if (look) return flight.on || flight.looked ? ARROW_LABELS.filter((_, k) => flight.arrows[k]) : []; const ls = flyLabels(settings.input); return flight.on || flight.flew ? ls.filter((_, k) => flight.keys[k]) : []; };
+  let rimSeen: RimSeen = RIM_NONE; // (which ways the open fillet or chamfer was pulled, `rim.ts`)
+  const fnow = () => {
+    const st = p.state();
+    rimSeen = rimSet(rimSeen, st.op, st.drag && "handle" in st.drag && typeof st.drag.base === "number" ? st.drag.base : null);
+    return factsOf(st, p.ring(), flying(), rimSeen);
+  };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
-  function doSetup(q: Sequence, fresh = false): void {
+  function doSetup(q: Sequence, fresh = false, strict = false): void {
     const need = needOf(list().map((x) => x.id), q.id);
     if (!need) return;
     const act = (i: Intent): void => {
@@ -179,19 +188,19 @@ export function createLearn(p: LearnParts) {
       const walk = (way: "undo" | "redo"): boolean => {
         let n = 0,
           at = p.state().session.history.cursor;
-        while (!exact(need.fixture, fnow()) && n < 15) {
+        while (!exact(need.fixture, fnow(), strict) && n < 15) {
           act({ type: way });
           const c = p.state().session.history.cursor;
           if (c === at) break;
           at = c;
           n++;
         }
-        if (exact(need.fixture, fnow())) return true;
+        if (exact(need.fixture, fnow(), strict)) return true;
         for (let k = 0; k < n; k++) act({ type: way === "undo" ? "redo" : "undo" });
         return false;
       };
       // (in the person's own project only a redo: a step they undid is put back; nothing of theirs is undone)
-      ok = !fresh && (exact(need.fixture, fnow()) || (p.inPractice() && walk("undo")) || walk("redo")); // (a reset builds the part again, whatever stands)
+      ok = !fresh && (exact(need.fixture, fnow(), strict) || (p.inPractice() && walk("undo")) || walk("redo")); // (a reset builds the part again, whatever stands)
     }
     if (!ok) {
       quiet = true;
@@ -209,6 +218,7 @@ export function createLearn(p: LearnParts) {
     current = null;
     thanks = null;
     backSince = null;
+    rimSeen = RIM_NONE;
     lastActivity = performance.now();
   }
   const draw = createGuide(
@@ -249,8 +259,9 @@ export function createLearn(p: LearnParts) {
         if (!flight.on) flight = GROUNDED; // (a flight that ended keeps what it did, `flight.ts`: the bar dragged over game mode starts it clean)
         const rq = list()[Math.round(k)];
         review = rq ? { q: rq, i: 0, at: -1 } : null;
+        rimSeen = RIM_NONE; // (the bar dragged: the ways a round was pulled begin again)
         const nd = rq ? needOf(list().map((x) => x.id), rq.id) : undefined;
-        if (rq && nd && (!exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(rq); // (the bar says where the person wants to be: the model is put where that step begins)
+        if (rq && nd && (!exact(nd.fixture, fnow(), true) || (nd.reopen && !fnow().editing))) doSetup(rq, false, true); // (the bar says where the person wants to be: the model is put where that step begins)
         current = null;
         thanks = null;
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
@@ -320,7 +331,7 @@ export function createLearn(p: LearnParts) {
     progress = { ...progress, env, paused: !built };
     if (built && entering && progress.on) play(true); // (a first visit, its way of working just said: the lessons begin, in the practice project if a model is already open)
     entering = false;
-    if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse in the bar to see the mouse tips.`);
+    if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse to see the mouse tips.`);
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
   const did = (a: ActionId): void => {
@@ -566,7 +577,7 @@ export function createLearn(p: LearnParts) {
       else if (i.type === "redo") did("redo.used");
       else if (i.type === "rename") did("history.rename");
       else if (i.type === "stepSet") did("history.number");
-      else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }, { look: !thanks && current?.counts === "look", fly: !thanks && current?.counts === "fly" }); // (game mode's looking and flying: each counted only while the step that asks for it is on show, so neither is passed in the second between Space going down and its tag coming; read as facts by the next picture, `dec_game_mode_lesson`)
+      else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }, { look: !thanks && current?.counts === "look", pointer: progress.env === "mouse" || progress.env === undefined, fly: !thanks && current?.counts === "fly" }); // (game mode's looking and flying: each counted only while the step that asks for it is on show, so neither is passed in the second between Space going down and its tag coming; read as facts by the next picture, `dec_game_mode_lesson`)
     },
     /** each picture */
     frame(now: number): void {
@@ -698,6 +709,7 @@ export function createLearn(p: LearnParts) {
       const regame = !!shown && !thanks && shown.id === "gameOn" && letGo(facts), // (game mode was let go midway: the first step is shown again, the Space bar flashing red, `dec_game_mode_lesson`)
         warnGame = regame || (shown?.id === "gameOn" && now < nudgeUntil);
       draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      setKeyTicks(thanks ? [] : shown?.id === "gameFly" ? ticks(false) : shown?.id === "gameLook" ? ticks(true) : []);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)

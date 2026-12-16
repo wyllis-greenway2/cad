@@ -291,7 +291,7 @@ export function limitedOp(scene: Scene, op: Op): { op: Op; /** the bodies it ran
   if (!lim) return null;
   const names = lim.hit.map((r) => { const p = scene.parts[r]; return p?.kind === "body" && p.id ? p.id : r; }).join(", ");
   const typed = op.typed !== "" || op.rot.some((x) => x !== "");
-  if (typed) return { why: `it would run into ${names || "another hard body"}: hard bodies do not go into each other (or take the clearance, ${scene.clearance ?? 0} mm, from it)`, hit: lim.hit };
+  if (typed) return { why: `it would run into ${names || "another hard body"}: hard bodies cannot overlap (or keep the ${scene.clearance ?? 0} mm clearance)`, hit: lim.hit };
   // (a drag is never refused: it goes as far as it can and slides, and against a wall it simply stays, `in_484`)
   const k = Math.round(lim.t * 1e6) / 1e6;
   const scaled: Op = op.kind === "move" && op.free && lim.shift ? { ...op, free: lim.shift.map((v) => Math.round(v * 1e3) / 1e3) as unknown as Vec3 } : op.kind === "move" && op.free ? { ...op, free: op.free.map((v) => Math.round(v * k * 1e3) / 1e3) as unknown as Vec3 } : { ...op, ...(op.value !== null && op.value !== undefined ? { value: Math.round(op.value * k * 1e4) / 1e4 } : {}) };

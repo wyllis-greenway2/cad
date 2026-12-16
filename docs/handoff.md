@@ -8982,3 +8982,116 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2359
 
 `in_2879`. (1) Bottom line: a **Hide** button for whole bodies selected (`view:hide`) and for one sketch selected (its eye, `panelRow sk:… sketch`), beside Edit / Link / Unlink (`hideOffer`, `frame.ts`); not while a tool, operation or drag is on. (2) The X Y Z **buttons** (`look` with `view: true`) now always turn the view, also while a Move or Rotate is open and with an arrow selected (the op stays open and keeps its axis); the keys X, Y, Z still choose the axis of an open Move or Rotate. (3) Game mode's last step says "LET GO of the Space bar now: lift your finger off it." (title "Let go of Space"); the course (`guide/lessons.ts`) now goes Solid → Change the diameter → Round the edge → Move → Rotate → History and sketch editing → Sketch on the side (`after` links changed; the words about a chamfer "later" in the dimension step changed). The four `guidegame` tests brought up to date by the wording of the earlier hold-Space change (`in_1384`); new `hidebar.test.ts`; `learn.ts:127` typecheck error of the merged branch mended (`?? 0`). Targeted files pass (`hidebar`, `guidegame`, `guidemerge`, `guideconstraints`, `world`, `feel`, `tools`, `gizmo`, `alreadyapplied`); not seen in a page, and the new course order not walked through by hand.
+
+## Handoff 2360
+
+`in_2880`: asked for an audit of all explaining text and rules to keep it short. Only measured and proposed so far: `dec_words_brief` (provisional, the AI's limits are proposals). No text was changed, no check written. Next: the owner's word on the limits and the order, then one kind at a time.
+
+## Handoff 2361
+
+`in_2881`: tutorial first. Drafted the before-and-after of the mouse set's 53 steps in `docs/reviews/tutorial_text_2026-12-15.md` (about 45% fewer words; every sentence at most 20). No code changed: waiting for the owner to read the table. The dump of the real strings was a read-only `node --experimental-strip-types` script (not a test).
+
+## Handoff 2362
+
+`in_2882`: the tutorial table applied to `interaction/guide/lessons.ts` (mouse set 1,086 -> 593 words; `gameSay`, `gameAgain`, `BACKOUT`, `leaveSketch` too). Typecheck: only the missing `node` types (environment). Out of date until a testing session: tests that name the old words (`guidegame` and others, not looked for). Not done: the trackpad, touch and pen sets' own sentences. The tag's title and the bar's tips unchanged. Not seen in a page.
+
+## Handoff 2363
+
+`in_2883`: ran `layers` (10 problems), `manufacturing` (ok) and `unused` (44 findings); stopped exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` (`revolve.ts`); the rest pinned in `docs/roadmap.md`. Typecheck clean. Nothing else run.
+
+## Handoff 2364
+
+`in_2884`: drafted the before-and-after of the trackpad, touch and pen sentences in `docs/reviews/tutorial_text_hands_2026-12-16.md` (66 sentences, 1,157 -> 795 words, none over 20). Code unchanged; waiting for the owner to read it.
+
+## Handoff 2365
+
+`in_2885`: the hands' table applied (`lessons.ts`: 41 literals changed, the trackpad's game look sentence, a new `rename` entry in `TOUCH`; 23 follow from the mouse words). Read back with the same dump: all 66 as proposed, 795 words. Typecheck: only the missing `node` types (environment). Tests that name the old words are out of date until a testing session. Next in `dec_words_brief`: another kind (tooltips, messages, settings hints) or the titles.
+
+## Handoff 2366
+
+New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled cylinder, a turned cylinder and a turned ring is sent exact with and without a cut before it. All three pass with the seam fix and fail (corners 4e-8 off the rim) with the old `atJoint`. Sphere and torus rims not covered (a revolve of a rectangle gives cylinders only). Not run beyond this file.
+
+## Handoff 2367
+
+`in_2886`: drafted the before-and-after of the notices, refusals and messages over 15 words in `docs/reviews/messages_text_2026-12-16.md` (141 found, 132 rewritten, about 35% fewer words; 51 still over 15 where they list things or give a way through). Code unchanged: waiting for the owner. When applied, the strings with `${...}` pieces need care (the table writes them short). The `KEY_LEFT_OUT` reasons and `snapmap` notes are developer notes, left alone.
+
+## Handoff 2368
+
+`in_2887`: the messages table applied: 136 edits in 35 files of `app/src` (strings of `modal.ts`, `main.ts`, `operations.ts`, `preferences.ts`, `transfer.ts`, `planetary.ts` and others), the code's `${...}` expressions untouched. Typecheck: only the missing `node` types (environment). `unused` not run (`nameOf` is still used in `fixmotion.ts`). Out of date until a testing session: tests that name the old wording (not looked for). Not seen in a page. Left: tooltips (`title`), and a check of the limits (not built).
+
+## Handoff 2369
+
+`in_2888`, `in_2889`: tooltips drafted in `docs/reviews/tooltips_text_2026-12-16.md` (35 over 8 words, 672 -> 245; plus 5 ring names over 2 words). The owner's rule: the circle menu's tooltips of 2 words or fewer are not changed. Code unchanged, waiting for the owner. Found a development reference (`in_2222`) in the text of one tooltip (`similar.ts`). The first extraction run was interrupted by the owner and left nothing in the tree.
+
+## Handoff 2370
+
+`in_2890`: the tooltips table applied: 40 edits in 9 files (`options.ts`, `loft.ts`, `sweep.ts`, `similar.ts`, `frame.ts`, `main.ts`, `panels.ts`, `notice.ts`, and the ring names in `control/pointer.ts`). "Show hidden bodies" is now "Show hidden" in the three messages that name the ring item. Typecheck: only the missing `node` types. Not run: tests. Out of date until a testing session: `tools.test.ts` and `keywaymesh.test.ts` name old ring labels (found by a text search only). Left in `dec_words_brief`: the check of the limits, not built.
+
+## Handoff 2371
+
+`in_2891`: `tools/check_words.py` built (see `dec_words_brief`): limits per kind, a baseline of 73 strings that were already long (`tools/words_baseline.json`), `// words:ok <reason>` for a string that must be long. Run once to make the baseline and once on a made-up long string (it failed, the reason line passed, `--update` refused it; the test file was removed). Not added to CLAUDE.md or an `npm` script: the owner's call. The audit of text is done for the tutorial, messages and tooltips; settings hints, menu rows, dialogs and button labels were not looked at.
+
+## Handoff 2372
+
+`in_2892`: `CLAUDE.md` now names `tools/check_words.py`: allowed beside typecheck and `check_docs` when a string the person reads was written or changed, and in the testing session's list after `check_spec.py`.
+
+## Handoff 2373
+
+`in_2893`: asked whether the tutorial text is true. Read the input path for the Pan step's "Shift + right button" claim: code and `recognizer.test.ts` say it pans, the owner says it does not: pinned in the roadmap, not reproduced (no page was started). Also read: redo is Ctrl+Shift+Z or Ctrl+Y (the text says Ctrl + Y, on a Mac it is Cmd), the Cross section and Normal to buttons exist, rename is a double click in the history. The rest of the 53 + 66 sentences are not yet checked against the code.
+
+## Handoff 2374
+
+`in_2894`: (1) built Alt/Option + arrow keys pan (`dec_alt_arrow_pan`, `recognizer.ts`, `dom-input.ts`, `settings.input.arrowPanPxPerSec`); typecheck clean apart from the missing `node` types; not tried in a page, no test written or run; direction and speed are mine to check. (2) Second pass of the mouse tutorial words drafted in `docs/reviews/tutorial_text_pass2_2026-12-16.md` (593 -> 290 words), not applied; waiting for the owner's reaction.
+
+## Handoff 2375
+
+`in_2895`: applied the second pass of the mouse tutorial as written (`lessons.ts`: 49 steps' titles and sentences, `gameSay`, `gameAgain` now "Game mode ended. "; a step's bar name changed only where it was the same as the old title). Game mode: Hold reads "Hold Space down to enter game mode." / "Move the mouse while holding Space." / "Press W, A, S or D while holding Space."; Toggle reads "Press Space to enter game mode." / "... to look around." / "... to move." Typecheck (only the missing `node` types), `check_docs` and `check_words` pass; nothing run in a page. The trackpad, touch and pen overrides are still the first pass (no mouse wording leaks into them in the dump) and want their own second-pass table. Tests that name the old wording (`guidegame`, `tools.test.ts`, `keywaymesh.test.ts` at least) are out of date until a testing session.
+
+## Handoff 2376
+
+Drafted the second-pass words for the trackpad, touch and pen sets: `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md` (trackpad 85 -> 38 words, touch 301 -> 173, pen 158 -> 81 in the steps that change). Not applied; the code is unchanged. It lists the choices to confirm (trackpad Look around teaches the arrow keys, the pen's Shift, the Pan sentence of a middle button set to rotate that still says Shift + right button).
+
+## Handoff 2377
+
+`in_2896`: applied the trackpad, touch and pen second pass as written (`lessons.ts`). Also: the trackpad's Look around now teaches the arrow keys (`gameSay`), the pen's three "Turn the view into 3D" steps say "Drag the pen on the view.", and the middle-button-set-to-rotate Pan sentence no longer claims Shift + right button (now "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys."). Typecheck (only the missing `node` types), `check_docs`, `check_words` pass; nothing run in a page. Tests naming the old wording are out of date until a testing session.
+
+## Handoff 2378
+
+`in_2897`, five changes, none run in a page (typecheck clean apart from the missing `node` types; `check_words` passes):
+1. **Game mode flying keys count one by one** (`flight.ts`: `keys`, `keySec`; `flew` only when all four have moved the view for `flySec`). The Fly step names what is left ("Press each of W, A, S and D...", then "Press S and D too..."), and the keys of its picture, on the stage and in the world, go green with a check (`ui/guidedemo.ts` `setKeyTicks`, `tickMark`; `V.greenFill`).
+2. **Round direction** (`control/handles.ts`): the arrow pulled away from the body is the chosen kind (fillet unless the bubble's icon says Chamfer), toward it the other; the "first way pulled" rule (`drag.side`) is gone. Check by hand: that out is really away from the body on a curved rim and on a flat edge, and that an existing round pulled back still shrinks (`in_2853`).
+3. **Move and Rotate** each begin with a "Double-click the side to pick the whole body" step (`movePick`, `turnPick`), then the arrow step shows only with the whole body picked. The world picture for the double click is a single click's.
+4. **Bar dragged back** now undoes steps: `fixtures.ts` `exact(..., strict)`: a solid with a round, a push or a move on it is not the start of a step that stands on the solid (strict only when the bar is dragged; Start lesson still keeps the person's model).
+5. **Round step** is two steps, `rim` (out to round) and `rimIn` (in to chamfer), by which ways the open round was pulled (`guide/rim.ts`, `Facts.rim`); both ways done is the action `rim.both`, which ends the sequence without a click on an empty spot.
+Tests that name the old wording or build `Facts` are out of date until a testing session.
+
+## Handoff 2379
+
+`in_2898`, found by reading (no page run; typecheck clean apart from the missing `node` types):
+- **Half a rim picked** (`control/pointer.ts` `withTwins`): a rim of two half circles; clicked again, the half under the click was kept but the other half (not under the click) was let go, and letting it go also let go of its twin, which was the half clicked: a half was left. Now a twin that is itself picked stays, except with Shift (a Shift-click on a half lets go of both). The saved model's selection is one arc, 0 to 180 degrees round the top rim.
+- **Tutorial round step**: the first pull already makes the step (an edge round is `isLive`: each drag's end runs it), so the sequence ended on `rim.rounded` and never asked for the other way. The sequence now ends on `rim.both` only; the steps end on `rim.fillet` and `rim.chamfer`; the record of ways pulled (`rim.ts`) is kept when the round is closed and cleared when the bar is dragged or the model set up. The chamfer step says "in, past the edge" (pulling in first shrinks a fillet, `in_2853`). Both steps are `stay`, so a moment with no arrow does not bring the step before back.
+- **Not found**: why the chamfer direction still seemed wrong after `in_2897` ("the chamfer default"): the code now says out is fillet, in is chamfer unless the bubble's icon chose otherwise; if pulling toward the body still fillets, a snapshot taken right after that pull (the `op` in it) would show which. Also not seen: that the rim arrow of the practice solid points out of the body.
+
+## Handoff 2380
+
+`in_2899`: the Pick the body steps (`movePick`, `turnPick`) now have their own pictures. In the world: a new `dblclick` (`ui/guideworld.ts`): two presses and two ripples close together. On the stage: a new scene `pickBody` (`ui/guidedemo.ts`): a cylinder, the side lit at the first press, the whole body outlined at the second; the pointer track and the two holds match. Typecheck clean apart from the missing `node` types; not looked at in a page, so the timing of the two presses is a guess.
+
+## Handoff 2381
+
+`in_2900`: the Move and Rotate steps now follow the mover on the page, not the selection: a new fact `mover` (`none`, `move`, `rotate`; `read.ts`, from the open or brought-up op of a body that has an orb). Move: `movePick` (no mover: double-click the side), `moveBack` (it is in turn mode: "Press M"; touch: tap the icon on the orb), `move` (drag an arrow). Rotate: `turnPick` (no mover), `turnMode` ("Click the icon on the orb", pointing at the real round icon, now `data-guide-part="modeSwitch"` in `ui/modeswitch.ts`; its stage picture is the new scene `orbIcon`: the orb's icon clicked, nothing turning), `turn` (drag a curved arrow, only once the mover is in turn mode). Typecheck clean apart from the missing `node` types; nothing seen in a page. Not known: why `turnPick` showed after the Move step before (my guess: the selection was no longer a whole body then; the mover fact makes that case read the page instead).
+
+## Handoff 2382
+
+`in_2901`: not reproduced (no page run); found by reading. A figure is dashed and has no bubbles when its sketch is not the open one (`ui/view/content.ts` focus, `foreignSelection` in `control/state.ts`), and both of the owner's signs say that. Likeliest way in: with the opened sketch's figures selected (more than one part) the ring's pencil took the face under the right click as the plane and began a NEW sketch there (`control/modal.ts` `sketch:open`: its guard for an opened sketch only held when there was no plane or the plane was the sketch's own). Changed: an opened sketch stays the sketch when the plane comes only from where the right click landed and what is selected is on its plane or has none. Also `interaction/snapshot.ts` now says which sketch is open and which sketch each drawn part is of (`sketch` in a snapshot), so a snapshot taken when the circle is dashed shows it. Not known if this is the cause: a snapshot taken then settles it. Typecheck clean apart from the missing `node` types.
+
+## Handoff 2383
+
+`in_2902`, by reading only (typecheck, `check_words`; no page run). (1) Trackpad pan says one finger with Alt/Option held, and its world picture draws one finger. (2) Game mode "Look around": its pictures (stage and world) show ← ↑ ↓ → beside the Space bar, each green with a check once pressed (`Flight.arrows`/`arrowPx`, each arrow counted by itself on the pointer's scale, `flight.ts`; `Facts.game.arrows`); the sentence says what is left, for a mouse "Move the mouse or press the arrow keys", for a trackpad the arrows only (the pointer does not count there: `Counted.pointer`). The step passes on the pointer or all four arrows. (3) A fingertip presses and holds the Space bar in the held pictures and lifts off it at "Let go of Space" (`finger` in `guidedemo.ts`, `fingerOn` in `guideworld.ts`). (4) The diameter stage draws its arrow from the start and pulls it out and back. (5) The round: `rimSet` also counts how far the arrow moved in this drag (`drag.base`), so a pull in on an open fillet counts as the chamfer way even before the number crosses zero; the steps are now `rim` (either way, "out to round, or in to chamfer"), then `rimIn` or `rimOut` for the way left. Not seen in a page; tests naming the old game-mode or round wording (and `Facts` literals without `arrows`) are out of date until a testing session.
+
+## Handoff 2384
+
+`in_2903`: found by reading the saved model (no page run). Its state ends with a sketch open on XY whose `edit` and `sketchNow` are both null while every figure is of `k_001`: the focus is then none, so the sketch's own figures count as another sketch's (dashed, no bubbles, `in_2816`). The way there that the log shows is the bar's Normal-to (`normalTo` → `turnToPlane`, `section.ts`), which made the open sketch a fresh `sketchOn` without its `edit`. `turnToPlane` now keeps `edit` and `pending` when the plane is the open sketch's own. The earlier `in_2901` guard in `modal.ts` was for another way in (the ring's pencil) and stays. Not seen in a page: if the dashes come again, the snapshot's `sketch.edit` / `sketch.now` say which way.
+
+## Handoff 2385
+
+`in_2904`: the world picture of a double click shows a label "Double click" over the pointer while the two presses are made (`guideworld.ts`, `dblclick`). Undo and Redo now come right after Rotate the body (`after: ["turn"]` on `undo`; the history sequence is after `redo`). Typecheck and `check_words` only; not seen in a page.

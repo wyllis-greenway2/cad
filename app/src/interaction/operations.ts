@@ -353,7 +353,7 @@ export function surfaceAxes(scene: Scene, part: Part | undefined): [Vec3, Vec3, 
 /** The mover put on one flat face or plane has an arrow normal to it (`in_419`). */
 export function startOp(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null, /** a Repeat tool begun by hand: it may be of one feature (`dec_feature_feature_repeat`); null for every other caller, which gets what it always got */ feature: FeatureAsk | null = null): StartResult {
   // the cut face of a sheet is a face of the cut view (`in_681`): it is looked at, picked and sketched on; the body is changed through its own faces
-  if (selection.some((r) => { const p = scene.parts[r]; return p?.kind === "plane" && !!p.cap; })) return { ok: false, why: "the cut face is only a view of the cut: sketch on it or look at it; put the cutting sheet away to work on the body" };
+  if (selection.some((r) => { const p = scene.parts[r]; return p?.kind === "plane" && !!p.cap; })) return { ok: false, why: "the cut face is only a view: sketch on it, or remove the sheet to edit the body" };
   const r = startOpMoved(scene, selection, kind, view, feature);
   if (!r.ok || (kind !== "move" && kind !== "rotate") || selection.length !== 1 || (r.op.target !== "body" && r.op.target !== "plane" && r.op.target !== "part")) return r;
   const f = surfaceAxes(scene, scene.parts[selection[0]!]);
@@ -390,7 +390,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   const parts = selection.map((r) => get(r)).filter((p): p is Part => !!p);
   // a piece of a figure that lines cut up shares its sides with the other pieces: it can be extruded (or offset nowhere), but moved, turned, scaled or repeated only by selecting the lines and points themselves
   // (an offset only reads the piece's outline and draws a new figure beside it, so a piece can be offset, `in_232`)
-  if (["move", "rotate", "scale", "linear", "circular", "copy"].includes(kind) && parts.some((p) => p.kind === "face" && p.pieces)) return { ok: false, why: "this is one piece of a shape cut by lines, and it shares its sides with the other pieces: select the lines and points to move, turn, scale or repeat them (or extrude the piece)" };
+  if (["move", "rotate", "scale", "linear", "circular", "copy"].includes(kind) && parts.some((p) => p.kind === "face" && p.pieces)) return { ok: false, why: "this piece shares its sides with others: select the lines and points to edit them, or extrude the piece" };
   const base: Omit<Op, "parts"> = { kind, typed: "", value: null, axis: kind === "rotate" ? view?.normal ?? 2 : kind === "move" ? view?.right ?? 0 : 0, origin: null, normal: null, pivot: null, target: "body", plane: null, auto: false, made: false, rot: ["", "", ""], pat: [] };
   if (kind === "hollow") {
     // the body made hollow (`in_391`, `in_393`): the faces selected are the open ones (`in_394`: as first made) and every other face is a wall; a body selected with no face is hollowed with no opening; the arrow goes into the body for a wall
@@ -403,7 +403,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       return { ok: true, op: { ...base, parts: [bodyPart.ref], origin: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2]], normal: [0, 0, -1], hollowMode: "closed", openFaces: "" } };
     }
     const flats = parts.filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !!p.mesh && p.mesh.length >= 9 && !p.rounded && !p.curved);
-    if (!flats.length || flats.length !== parts.length) return { ok: false, why: "select the whole body to hollow it closed, or the flat faces to leave open (the others are the walls)" };
+    if (!flats.length || flats.length !== parts.length) return { ok: false, why: "select the body to hollow it closed, or flat faces to leave open" };
     const info = flats.map((f) => {
       const pts: Vec3[] = [];
       for (let i = 0; i + 2 < f.mesh!.length; i += 3) pts.push([f.mesh![i]!, f.mesh![i + 1]!, f.mesh![i + 2]!]);
@@ -425,7 +425,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   }
   if (kind === "offset") {
     const off = offsetSource(scene, parts);
-    if (!off) return { ok: false, why: "select a closed figure (straight sides or arcs), a circle, a line or a chain of sides, or the edges (or the face) of a flat face of the body, to offset" };
+    if (!off) return { ok: false, why: "select a figure, circle, line or chain, or a flat face or its edges, to offset" };
     return { ok: true, op: { ...base, parts: parts.map((p) => p.ref), origin: off.origin, normal: off.normal, off } };
   }
   if (kind === "extrude") {
@@ -482,7 +482,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   if (kind === "loft") {
     // two or more closed sketches, on planes of their own, joined side to side in the order picked (`dec_loft_sketches`)
     const faces = parts.map((p) => drawnFace(scene, [p]));
-    if (parts.length < 2 || faces.some((f) => !f)) return { ok: false, why: "select two or more closed sketches (figures drawn on planes) to loft through, in the order they are to be joined" };
+    if (parts.length < 2 || faces.some((f) => !f)) return { ok: false, why: "select two or more closed sketches, in the order to join them" };
     const figs = (faces as Extract<Part, { kind: "face" }>[]).filter((f, i, all) => all.indexOf(f) === i && !all.some((g) => g !== f && (g.holes ?? []).includes(f.ref))).map((f) => figureOf(scene, f));
     if (figs.length < 2) return { ok: false, why: "select two or more closed sketches to loft through" };
     return { ok: true, op: { ...base, parts: figs[0]!.outer, loftFigs: figs, loftShift: figs.map(() => 0), loftRev: figs.map(() => false) } };
@@ -491,7 +491,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     // one closed sketch and, with it, the lines and arcs of the path it is carried along (`dec_sweep`)
     const shapes = parts.filter((p) => !!drawnFace(scene, [p]));
     const lines = parts.filter((p) => p.kind === "line" && !drawnFace(scene, [p]));
-    if (shapes.length !== 1 || !lines.length || shapes.length + lines.length !== parts.length) return { ok: false, why: "select one closed sketch and the lines and arcs of the path to carry it along" };
+    if (shapes.length !== 1 || !lines.length || shapes.length + lines.length !== parts.length) return { ok: false, why: "select a closed sketch and the path's lines and arcs" };
     const path = walkPath(lookup(scene), lines.map((l) => l.ref));
     if (!path.ok) return { ok: false, why: path.why };
     const fig = figureOf(scene, drawnFace(scene, [shapes[0]!])!);
@@ -504,7 +504,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const all = drawnFaces(scene, parts.filter((p) => p.kind !== "line"));
     const faces = all.filter((f) => !all.some((g) => g !== f && (g.holes ?? []).includes(f.ref)));
     const face = faces[0];
-    if (!face) return { ok: false, why: "select a closed figure first (and a line in its plane to turn it about, if you like)" };
+    if (!face) return { ok: false, why: "select a closed figure, and optionally a line in its plane as the axis" };
     const pl = face.plane ? get(face.plane) : undefined;
     if (!pl || pl.kind !== "plane") return { ok: false, why: "the figure is not on a plane" };
     const start = revolveStart(scene, faces, lines);
@@ -689,7 +689,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   if (kind === "dimension") {
     // measure, then lock: the chip shows the current value of the pair; typing a number locks it (`dec_relations_standard`)
     const a = measureAction(actionsFor(scene, selection), (x) => x.enabled); // (the same number the bubble offers: an arc's radius before its chord, `in_235`)
-    if (!a || !a.unit) return { ok: false, why: "select two parts that can be measured (two corners, a corner and a line, two lines)" };
+    if (!a || !a.unit) return { ok: false, why: "select two parts to measure (corners or lines)" };
     return { ok: true, op: { ...base, parts: a.parts, value: a.measure(), field: a.label, unit: a.unit } };
   }
   // a cross section plane: moved by the mover as a body is; its position along each axis is the number the bubbles show (`in_2186`)
@@ -701,7 +701,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   const one = kind === "move" && parts.length === 1 && parts[0]!.kind === "plane" && parts[0]!.origin === "body" ? parts[0]! : null;
   const wholeBody = !!one && one.kind === "plane" && (!(one.curved || one.round || one.rounded || one.sphere || one.cone) || !!stands?.mated);
   if (!wholeBody && (kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
-    if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!, scene)) return { ok: false, why: "a round wall turned about its own axis is the same wall: move it sideways, push or pull it to change its diameter, or turn the whole body" };
+    if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!, scene)) return { ok: false, why: "turning a round wall about its axis changes nothing: move it, push or pull it, or turn the body" };
     const wall = kind === "move" && parts.length === 1 ? wholeWall(parts[0]!, scene) : null;
     if (wall) {
       // a whole round wall with no sketch figure behind it is moved by its own surface (`dec_surfaces_by_geometry`, `in_2395`): the arrows are on the wall's middle, the step moves it sideways

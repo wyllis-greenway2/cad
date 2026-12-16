@@ -34,7 +34,7 @@ export function materialDialog(session: Session, v: { material: string }): Dialo
   return {
     title: n === 1 ? "Material of the body" : `Material of ${n} bodies`,
     ok: "Set",
-    fields: [{ id: "material", label: "Material", type: "text", value: v.material, note: `${mixed ? "They have different materials now. " : ""}The name of what it is made of, for example PLA or birch plywood 3 mm; empty takes the tag off. Up to ${MATERIAL_MAX} letters.` }],
+    fields: [{ id: "material", label: "Material", type: "text", value: v.material, note: `${mixed ? "They have different materials now. " : ""}What it is made of, e.g. PLA or birch plywood 3 mm; empty clears it. Up to ${MATERIAL_MAX} letters.` }],
   };
 }
 /** The command that tags every selected body with the answer (empty takes the tag off); one step to undo. */

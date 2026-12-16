@@ -100,7 +100,7 @@ export function prepare(part: PartSnapshot, s: Settings, machineSheet: { w: numb
     if (loop.layer !== "cut") { paths[loop.layer].push({ points: itemPoints(exactItems, loop.closed), closed: loop.closed, depth: 0, items: exactItems, layer: loop.layer }); return; }
     const depth = depths[cutIdx.indexOf(i)]!;
     if (!loop.closed) {
-      problems.push({ kind: "open", at: poly[poly.length - 1]!, message: "A line to cut does not close, so the piece will not come out: it is cut as drawn" });
+      problems.push({ kind: "open", at: poly[poly.length - 1]!, message: "A cut line does not close, so the piece will not come out" });
       paths.cut.push({ points: itemPoints(exactItems, false), closed: false, depth, items: exactItems, layer: "cut" });
       return;
     }
@@ -110,12 +110,12 @@ export function prepare(part: PartSnapshot, s: Settings, machineSheet: { w: numb
     if (kerf > 0) {
       const off = offsetPolygon(poly, isOutside ? kerf / 2 : -kerf / 2);
       if (off) pts = off;
-      else problems.push({ kind: "kerf", at: poly[0]!, message: `A feature is too small for a ${kerf} mm kerf: it is cut on its drawn line` });
+      else problems.push({ kind: "kerf", at: poly[0]!, message: `A feature is too small for a ${kerf} mm kerf: cut on its drawn line` });
     }
     if (tabs > 0 && isOutside) {
       const runs = runsWithTabs(pts, tabs, tabWidth);
       if (runs) { for (const r of runs) paths.cut.push({ points: r.map(moved), closed: false, depth, layer: "cut" }); return; }
-      problems.push({ kind: "tab", at: pts[0]!, message: `${tabs} tab${tabs === 1 ? "" : "s"} of ${tabWidth} mm do not fit an outline ${lengthOf(pts, true).toFixed(1)} mm long: it is cut with no tabs` });
+      problems.push({ kind: "tab", at: pts[0]!, message: `${tabs} tab${tabs === 1 ? "" : "s"} of ${tabWidth} mm do not fit an outline ${lengthOf(pts, true).toFixed(1)} mm long: cut without tabs` });
     }
     const exact = pts === poly; // (no kerf worked on it: lines and arcs stay lines and arcs)
     paths.cut.push(exact ? { points: itemPoints(exactItems, true), closed: true, depth, items: exactItems, layer: "cut" } : { points: pts.map(moved), closed: true, depth, layer: "cut" });
@@ -134,7 +134,7 @@ export function prepare(part: PartSnapshot, s: Settings, machineSheet: { w: numb
 
   // the layout: parts that did not fit, copies that were not made, parts outside the sheet, parts that overlap or are closer than the gap
   const copiesAsked = Math.round(num(s, "copies", 1));
-  if (layout.unplaced) problems.push({ kind: "unplaced", message: `${layout.unplaced} part${layout.unplaced === 1 ? "" : "s"} did not fit on the ${sheet!.w} × ${sheet!.h} mm sheet and ${layout.unplaced === 1 ? "was" : "were"} left out` });
+  if (layout.unplaced) problems.push({ kind: "unplaced", message: `${layout.unplaced} part${layout.unplaced === 1 ? "" : "s"} did not fit on the ${sheet!.w} × ${sheet!.h} mm sheet` });
   if (copiesAsked > 1 && !layout.packed) problems.push({ kind: "copies", message: s.nest === "pack" ? "Copies need a sheet size to pack onto: none was made" : "Copies are made only when nesting is on: one of each part is cut" });
   const parts = groupParts(loops, polys).filter((g) => g.some((i) => loops[i]!.layer === "cut" && loops[i]!.closed));
   const outerOf = (g: number[]): number => g.find((i) => loops[i]!.layer === "cut" && loops[i]!.closed && !g.some((j) => j !== i && loops[j]!.layer === "cut" && loops[j]!.closed && containedIn(polys[i]!, polys[j]!)))!;

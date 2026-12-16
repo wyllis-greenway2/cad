@@ -35,7 +35,7 @@ export function linkCommand(scene: Scene, id: string, on: boolean): { cmd: Comma
   if (on === isLinked(st)) return { why: on ? "it is linked already" : "it is not linked already" };
   if (on) {
     const missing = st.parts.some((r) => !scene.parts[r]);
-    return missing ? { why: "the sketch it was made from is gone, so there is nothing to link it to" } : { cmd: { type: "setStepParams", id, params: { linked: 1, frozen: "" } } };
+    return missing ? { why: "its sketch is gone, so there is nothing to link" } : { cmd: { type: "setStepParams", id, params: { linked: 1, frozen: "" } } };
   }
   const kept = frozenFigures(scene, [id])[id];
   return kept ? { cmd: { type: "setStepParams", id, params: { linked: 0, frozen: kept } } } : { why: "the step cannot be made now, so its figures cannot be kept" };

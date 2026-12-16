@@ -543,12 +543,12 @@ function continueNote(s: AppState, touch = false): Notice | null {
     const sc0 = sceneOf(s.session);
     const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
     const last = here.at(-1);
-    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in the sketch already on this plane, not in a new one (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
+    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in this plane's existing sketch (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
   }
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
   const secNow = sectionNow(s), secPart = secNow ? sc.parts[secNow.ref] : undefined;
-  if (secNow && secPart?.kind === "plane") return { kind: "status", text: "", action: { label: "Sketch on this plane", icon: "sketch", title: "Sketch on this plane: it stays on the plane and goes with it when the plane is moved or turned", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane chosen has one icon in the bar, the way to a sketch on it, and nothing else: no words, no cut button, `in_2816`)
+  if (secNow && secPart?.kind === "plane") return { kind: "status", text: "", action: { label: "Sketch on this plane", icon: "sketch", title: "Sketch that follows the plane when it moves", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane chosen has one icon in the bar, the way to a sketch on it, and nothing else: no words, no cut button, `in_2816`)
   const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
   const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
   // (an enclosed region has no sketch of its own: when the sides of it are all of one sketch, that is the one offered, `in_2164`)
@@ -575,7 +575,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   // kind of screw) is said in place of the offer. An offer: nothing moves until the button is pressed. (It takes two or more selected, so it never stands in place of the offer below, which is for one face or edge.)
   if (!s.sketchOn && sel.length >= 2) {
     const both = screwAndHole(sc, sel);
-    if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Move and turn the screw so that it sits in this hole (one step to undo; the screw is placed, not held)", intent: { type: "runAction", id: SCREW_ID } } };
+    if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Seat the screw in this hole", intent: { type: "runAction", id: SCREW_ID } } };
     if (both.both) return { kind: "status", text: `A screw and a fastener hole are selected, and ${both.why}` };
   }
   // (no offer of the step that made a selected face or edge: it was said at every click; the History list has each step with its pencil, `in_2772`)
@@ -591,11 +591,11 @@ function continueNote(s: AppState, touch = false): Notice | null {
 /** The Hide button of the bottom line: for whole bodies that are selected (all of the selection), or for the one sketch that is selected and not open (its eye is turned off). */
 function hideOffer(s: AppState, sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): NoticeAction | null {
   if (!sel.length) return null;
-  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden bodies, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden bodies, brings them back)", intent: { type: "runAction", id: "view:hide" } };
+  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden, brings them back)", intent: { type: "runAction", id: "view:hide" } };
   if (s.sketchOn || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
   const k = sketchOfSelection(sc, sel);
   if (!k) return null;
-  return { label: "Hide", title: `Put this sketch away (${sketchLabel(k.id, sc)}): its eye in the History list shows it again`, intent: { type: "panelRow", id: `sk:${k.id}`, act: "sketch" } };
+  return { label: "Hide", title: `Hide this sketch (${sketchLabel(k.id, sc)}); History's eye shows it`, intent: { type: "panelRow", id: `sk:${k.id}`, act: "sketch" } };
 }
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
@@ -768,7 +768,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
-    done: s.sketchHid && !listOpen && !s.op ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Open the History list and show this sketch again", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
+    done: s.sketchHid && !listOpen && !s.op ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Show this sketch again in History", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
     busy: (!!s.session.outcome.kernel?.stale && !(shown && s.op && previewNow?.ghost)) || !!s.building,
     ...(shown && s.op && outcome.kernel?.stale && !previewNow?.ghost ? { refining: true, ...(outcome.kernel.totalMs > SLOW_ANSWER_MS ? { slow: true } : {}) } : {}),
     ...(s.building ? { busyText: buildingText(s.building) } : s.session.outcome.kernel?.partial ? { busyText: `Building ${s.session.outcome.kernel.partial.done} of ${s.session.outcome.kernel.partial.total} parts…` } : {}),

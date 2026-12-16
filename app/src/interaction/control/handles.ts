@@ -406,11 +406,11 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     const hit = snapOfMove(s, scale(a, v), [a], env);
     return { ...s, bodySnap: hit ? hit.snaps : s.bodySnap.length ? [] : s.bodySnap, op: { ...s.op, value: hit ? Math.round(dot(hit.free, a) * 1e6) / 1e6 : v /* (the place of the snap, not rounded to the drag's step: the two parts are found in one place once the step is made) */, typed: "", rot: ["", "", ""] as [string, string, string], axis: k } };
   }
-  if ("value" in r && s.op.kind === "edge") { // the first way the arrow is pulled makes the kind that was chosen (Fillet unless Chamfer was), the other way the other kind (`in_2133`, `in_2138`)
-    const side: 1 | -1 = s.drag.side ?? (Math.abs(s.drag.base) > 1e-6 ? 1 : Math.abs(r.value) < 1e-6 ? 1 : r.value > 0 ? 1 : -1), pick = s.op.pick ?? "fillet";
-    const pull = Math.round((s.drag.base + side * r.value) * 1e6) / 1e6; // (an existing blend keeps its arrow's own way as "more" (`in_2853`: pulling back shrinks it, past nothing it turns into the other kind); a new one takes the first way you pull as "more" of the chosen kind; back past nothing is the other kind)
+  if ("value" in r && s.op.kind === "edge") { // pulled away from the body is the kind that was chosen (a fillet unless the bubble's icon says Chamfer), pulled toward it the other kind (`in_2133`, `in_2897`: the first way pulled used to make the chosen kind, whichever way it was)
+    const pick = s.op.pick ?? "fillet",
+      pull = Math.round((s.drag.base + r.value) * 1e6) / 1e6; // (the arrow points out of the body: out is more of the chosen kind, in is less of it, and past nothing it is the other kind, `in_2853`)
     const kind = pull < 0 ? (pick === "fillet" ? "chamfer" : "fillet") : pick;
-    return { ...s, drag: { ...s.drag, ...(s.drag.side === undefined && Math.abs(r.value) >= 1e-6 ? { side } : {}) }, op: { ...s.op, value: Math.abs(pull) * (kind === "chamfer" ? -1 : 1), ...(pull !== 0 ? { mode: kind } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
+    return { ...s, op: { ...s.op, value: Math.abs(pull) * (kind === "chamfer" ? -1 : 1), ...(pull !== 0 ? { mode: kind } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   }
   if ("value" in r) return { ...s, op: { ...s.op, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, ...(s.op.kind === "edge" && s.drag.base + r.value !== 0 ? { mode: s.drag.base + r.value < 0 ? "chamfer" as const : "fillet" as const } : {}), typed: "", rot: ["", "", ""] as [string, string, string], ...(s.drag.handle.axis !== null ? { axis: s.drag.handle.axis } : {}) } };
   if (s.drag.handle.kind === "pane" && s.op.kind === "scale" && s.drag.handle.offset) { // a pane of the scale: both its axes by the same factor, how many times as far from the middle as where it was taken

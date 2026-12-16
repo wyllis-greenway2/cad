@@ -18,11 +18,11 @@ export interface Notice { kind: NoticeKind; text: string; /** a `done` notice th
 export const SLOW_ANSWER_MS = 400;
 export function noticesOf(f: { message: string; refusal: { text: string; button: string; beside: string; second?: string } | null; helper: { at: Vec3; text: string } | null; busy: boolean; refining?: boolean; slow?: boolean; /** what the app did by itself, and the button that takes it back */ done?: Notice | null; /** what the working sign says (a model made in pieces says how far it is) */ busyText?: string }, cont: Notice | null = null): Notice[] {
   const out: Notice[] = [];
-  if (f.refusal) out.push({ kind: "refusal", text: f.refusal.text, beside: f.refusal.beside, action: { label: f.refusal.button, title: "Delete the constraints that stopped it, and make the change (one undo takes both back)", intent: { type: "overrideRefusal" }, hold: { type: "holdFlash" } }, ...(f.refusal.second ? { also: { label: f.refusal.second, title: "Make the same move of this body and of every body mated to it, together: the mates stay (one undo takes it back)", intent: { type: "moveMated" }, hold: { type: "holdFlash" } } } : {}) });
+  if (f.refusal) out.push({ kind: "refusal", text: f.refusal.text, beside: f.refusal.beside, action: { label: f.refusal.button, title: "Delete the blocking constraints and make the change", intent: { type: "overrideRefusal" }, hold: { type: "holdFlash" } }, ...(f.refusal.second ? { also: { label: f.refusal.second, title: "Move mated bodies together; the mates stay", intent: { type: "moveMated" }, hold: { type: "holdFlash" } } } : {}) });
   else if (f.message) out.push({ kind: "status", text: f.message });
   else if (cont) out.push(cont); // (a sketch is selected: the bottom line says which and offers to go on in it, `in_2143`)
   if (f.done) out.push(f.done);
   if (f.helper) out.push({ kind: "help", text: f.helper.text, at: f.helper.at });
-  if (f.busy) out.push({ kind: "busy", text: f.busyText ?? "Working…", action: { label: "Cancel", title: "Stop working this out and take back what was begun (Esc does the same)", intent: { type: "cancelWork" } }, ...(f.refining && !f.busyText ? { soon: true, ...(f.slow ? { slow: true } : {}) } : {}) });
+  if (f.busy) out.push({ kind: "busy", text: f.busyText ?? "Working…", action: { label: "Cancel", title: "Stop and take it back (Esc)", intent: { type: "cancelWork" } }, ...(f.refining && !f.busyText ? { soon: true, ...(f.slow ? { slow: true } : {}) } : {}) });
   return out;
 }

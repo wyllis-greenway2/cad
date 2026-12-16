@@ -104,7 +104,7 @@ export function projectSources(scene: Scene, sel: readonly Ref[], what: ProjectW
       if (e) edges.push(e);
     }
   }
-  if (!faces.length && !edges.length) return { why: "Project: with Faces and edges chosen, click faces or edges of the body (or choose Body outline for the whole body)" };
+  if (!faces.length && !edges.length) return { why: "Project: click faces or edges of the body, or choose Body outline for all" };
   return { sources: [{ ...(faces.length ? { faces } : {}), ...(edges.length ? { edges } : {}) }] };
 }
 
