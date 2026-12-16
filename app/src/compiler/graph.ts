@@ -25,7 +25,7 @@ import { featureOf, whyNotFeature, placesOf, tooManyCopies, placeOfPath, placePo
 import type { Place } from "../operation/featurerepeat.ts";
 export { loopOf };
 
-export interface GraphResult { graph: KernelGraph; errors: Record<string, string> }
+export interface GraphResult { graph: KernelGraph; errors: Record<string, string>; /** some step was made before rounds that the list has before it (`floatRounds`): `plain` asks for the graph with the rounds where they stood */ floated?: true }
 
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 // (the frame is read back through the moves that came after it, which gives the same numbers to about 1e-14 whichever moves they are: rounded, so that the kernel's memory of what it made from it can tell it is the same sketch, `in_252`)
@@ -178,7 +178,7 @@ function placedSketch(sk: KernelOp, id: string, pl: Place): KernelOp {
 /** Why a step that works on one named body cannot be made while the step that made that body is suppressed (`dec_feature_history_rows`, `in_2704`). */
 export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
 /** `capture`: for each extrusion made from the live sketch, the sketch operations and figures it was made of, as JSON, so they can be kept when it is unlinked (`dec_sketch_body_link`). */
-export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphResult {
+export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false): GraphResult {
   const get = lookup(scene);
   const getScene = get;
   // an edge of the body that a shape is made of, found again from its name when the body has no such edge now (`in_2079`): the name holds the two ends and the middle, so a step made of the body's edges, from before shapes were copied into the sketch, is made as it was drawn
@@ -308,6 +308,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
   // A fillet or a chamfer belongs to its edge (`dec_rounds_belong_to_edges`, stage 2, `in_2038`, `in_2040`): a step that shapes the body is made on the body before the rounds that end the list, and the rounds are
   // made again on the result, in the order they were made, each finding its edge by its lasting name. A step that needs the rounded shape (it names a face a round made, or is of the body's own edges) is made
   // after the round, where it stands; so is every step that is not listed in `FLOATS`. A round that cannot be made on the new body is left out and said (`lenient`), not a failure of the step.
+  let floated = false;
   const roundIds: string[] = [];
   const FLOATS = new Set(["extrude", "revolve", "loft", "sweep", "pushPull", "move"]);
   const dependsOnRound = (st: Step): boolean => {
@@ -323,9 +324,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
   const floatRounds = (st: Step, n0: number, prev0: string | null): void => {
     if (!prev0) return;
     if (st.type === "pushPull" && st.params.fname === undefined && st.params.cax === undefined) return; // (a flat face with no lasting name: found where it was drawn, so after the rounds)
-    // A hollow made after this step needs the rounded body, and the kernel's offset of the wall cannot always be made on a body whose rounds were made last (the owner's `model_65`, `hollowlimits` 2): where a hollow
-    // follows, only a pull marked `early` (made after rounds that end the list, the way it was before the rounds floated) goes before them.
-    if (!(st.type === "pushPull" && Number(st.params.early) === 1) && scene.steps.some((x, i) => i > scene.steps.indexOf(st) && x.type === "hollow" && !isSuppressed(x))) return;
+    // The second try (`dec_rounds_belong_to_edges`): `plain` is the graph with the rounds where they stood, asked for when the kernel could not make the model with them floated (a round that a later cut breaks the edge of,
+    // a hollow that cannot be offset round it). Only a move and a pull made after the rounds (`early`) still go before them, as before the rounds floated.
+    if (plain && !(st.type === "move" || (st.type === "pushPull" && Number(st.params.early) === 1))) return;
     if (st.type !== "pushPull" && st.type !== "move" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
     let first = n0;
     while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target)) first--;
@@ -338,6 +339,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
     run[0]!.target = end;
     if (chain && chain.base === base) chain = { ...chain, base: end };
     ops.splice(first, ops.length - first, ...fresh, ...(run as unknown as typeof ops));
+    floated = true;
     prev = run[run.length - 1]!.id; // (the body after this step is the last round's, as it was before the step was put in front of them)
   };
   for (const st of scene.steps) {
@@ -739,7 +741,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
     }
   }
   flush();
-  return { graph: { params: {}, ops, names: true }, errors };
+  return { graph: { params: {}, ops, names: true }, errors, ...(floated ? { floated: true as const } : {}) };
 }
 
 /**

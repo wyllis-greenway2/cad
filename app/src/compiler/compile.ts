@@ -53,6 +53,8 @@ export interface CompileOutcome {
  * (`refresh`, after every undo and redo in the browser), would solve every plane again to move nothing, which for a sketch with a hundred constraints is most of a tenth of a second (`in_248`).
  */
 const settled = new WeakMap<Scene, SolveOutcome>();
+/** The scenes whose model the kernel could only make with the rounds where they stood (`dec_rounds_belong_to_edges`, the second try in `compile`): the graph for a file or a mesh of them is made the same way. */
+const plainRounds = new WeakSet<Scene>();
 
 /** Where the time of each compile went (ms), the last few and the total since the page began: what a snapshot says when a change is slow (`in_448`). */
 const recent: { at: number; solveMs: number; graphMs: number; kernelMs: number; placeMs: number; totalMs: number; ops: number }[] = [];
@@ -89,21 +91,36 @@ function bodyPartsOf(result: KernelResult, sheets: Sheet[], gears: GearShape[]):
 const outcomes = new WeakMap<Scene, CompileOutcome>();
 export const registerOutcome = (o: CompileOutcome): void => { outcomes.set(o.scene, o); };
 export const outcomeOfScene = (s: Scene): CompileOutcome | undefined => outcomes.get(s);
+/** How many steps of the kernel's answer failed or were left out (a round that could not be made on the body a later step left). */
+const troubles = (r: KernelResult): number => r.ops.filter((o) => !!o.error || !!o.skipped).length;
 export function compile(scene: Scene, kernel: Kernel, second = false): CompileOutcome {
   const T0 = performance.now();
   const known = settled.get(scene);
   const solved = known ? { ...known, scene, moves: [] } : solveScene(scene);
   const T1 = performance.now();
-  const { graph: graph0, errors } = buildGraph(withDerived(solved.scene));
+  const built = buildGraph(withDerived(solved.scene));
+  let errors = built.errors;
   const sheets0 = cuttingSheets(solved.scene);
   const asked = projectionRequests(solved.scene); // (what the reference projections of the sketches see of the body is asked with the model, so they follow it, `dec_feature_project_edges`)
-  const graph1: KernelGraph = asked.length ? { ...graph0, projections: asked } : graph0;
-  const graph: KernelGraph = sheets0.length ? { ...graph1, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number], ...(h.bodies ? { bodies: h.bodies } : {}) })) } : graph1; // (the kernel cuts the body at the sheets itself, for faces that lie on the true surface, `in_2240`) // (a step may name a piece of a cut figure, which exists only once the faces are derived from the solved drawing)
+  const asking = (g0: KernelGraph): KernelGraph => {
+    const g1: KernelGraph = asked.length ? { ...g0, projections: asked } : g0;
+    return sheets0.length ? { ...g1, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number], ...(h.bodies ? { bodies: h.bodies } : {}) })) } : g1;
+  };
+  let graph: KernelGraph = asking(built.graph);
   const T2 = performance.now();
   // (a model with nothing for the kernel asks it nothing; what the kernel drew last is put away by the page when such a model is what is drawn, `in_951`, not here: the picture of a size being dragged takes the step back to work
   // out each size, and that emptied what was drawn between the kernel's answers, so the body went and came back all through the drag, `in_1942`)
   if (!graph.ops.length) return remembered({ scene: withSketchNames(withDerived(withBody(solved.scene, []))), solve: solved, kernel: null, errors });
-  const result = kernel.evaluate(graph);
+  let result = kernel.evaluate(graph);
+  // The second try (`dec_rounds_belong_to_edges`): rounds are made last, past the steps that came after them; when the kernel's answer for that has a step that failed or was left out, the model is asked again with the
+  // rounds where they stood, and the answer with fewer such steps is the one used (the first when they are equal). While the second answer is awaited it is the one that is waited for, so the page asks again when it comes.
+  let plain = false;
+  if (built.floated && !result.stale && troubles(result) > 0) {
+    const again = buildGraph(withDerived(solved.scene), undefined, true);
+    const graph2 = asking(again.graph);
+    const result2 = kernel.evaluate(graph2);
+    if (result2.stale || troubles(result2) < troubles(result)) { graph = graph2; result = result2; errors = again.errors; plain = true; }
+  }
   const T3 = performance.now();
   const problems: Record<string, Ref[]> = {};
   const notes: Record<string, string> = {};
@@ -139,7 +156,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
   if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true);
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
-  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }));
+  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain));
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is
@@ -193,15 +210,16 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
   }
   return { scene: parts ? { ...scene, parts } : scene, adrift };
 }
-function remembered(o: CompileOutcome): CompileOutcome {
+function remembered(o: CompileOutcome, plain = false): CompileOutcome {
   settled.set(o.scene, { ...o.solve, scene: o.scene, moves: [] });
+  if (plain) plainRounds.add(o.scene);
   return o;
 }
 
 /** The graph the kernel is given for a scene (the same as `compile` builds): for asking it something else of the same model, such as a mesh for a file. */
 export function graphOf(scene: Scene): KernelGraph {
   const known = settled.get(scene);
-  return buildGraph(withDerived((known ? { ...known, scene } : solveScene(scene)).scene)).graph;
+  return buildGraph(withDerived((known ? { ...known, scene } : solveScene(scene)).scene), undefined, plainRounds.has(scene)).graph;
 }
 
 /** The sketch figures each of the given extrusions is made of now, as the text an unlinked step keeps (`dec_sketch_body_link`): the same as the graph asks the kernel, taken before anything else is changed. Steps that cannot be made are left out. */

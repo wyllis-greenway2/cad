@@ -12038,3 +12038,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "look at why the "region" fillet defeats the offset, so the workaround can go, or the "-1" mark?": the owner wants the cause found of the kernel's offset failing on `model_65` once its rim round, made as a region, comes after the later cuts, so that rounds can float past a hollow.)
 
+## in_2938 — 2026-12-16 — approval
+
+> Build the second try for the floated round
+
+(answers "build the second try (floated round falls back to where it stood), or check the "-1" mark first?": approves building it: a round that cannot be made smooth after floating is made again where it stood, on the kernel's answer.)
+
