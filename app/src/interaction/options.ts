@@ -41,18 +41,18 @@ export function sizeKinds(s: AppState): SizeKind[] | null {
   const at = op.roundStep ? steps.findIndex((st) => st.id === op.roundStep) : steps.length;
   const wall = at < 0 ? undefined : steps.slice(0, at).reverse().find((st) => st.type === "hollow");
   const hollowed = !on && !op.twoDist && !!wall && Math.abs(Number(wall.params.thickness ?? 0)) > 1e-9;
-  const even: SizeKind[] = hollowed ? [{ id: "evenWall", label: "Even wall", title: "The body is hollow: where the edge has an inside, that is rounded or bevelled too, so the wall keeps its thickness there. Off: only the edge picked is changed, and the inside stays as it is", on: op.evenWall !== false }] : [];
+  const even: SizeKind[] = hollowed ? [{ id: "evenWall", label: "Even wall", title: "Round or bevel the hollow's inside too", on: op.evenWall !== false }] : [];
   if (!op.round.vary) return even.length ? even : null; // (edges that are not all straight or all whole rims: no choice of kind or of a changing size, only the switch)
   return [
     // the setting of the bar (`in_2130`): a typed number is of the kind that is on; pulling the arrow still turns it from one to the other
-    { id: "fillet", label: "Fillet", title: "A round: a number typed makes a fillet of that size (pulling the arrow out does too)", on: !chamfer },
-    { id: "chamfer", label: "Chamfer", title: "A bevel: a number typed makes a chamfer of that size (pulling the arrow in does too)", on: chamfer },
+    { id: "fillet", label: "Fillet", title: "Round: a typed number makes a fillet", on: !chamfer },
+    { id: "chamfer", label: "Chamfer", title: "Bevel: a typed number makes a chamfer", on: chamfer },
     { id: "constant", label: "Constant", title: "The same size all along the edge", on: !on && !op.twoDist },
-    { id: "variable", label: "Variable", title: "A size that changes along the edge: it is cut into sections, with an arrow and a size at each cut (Tab goes between them); the round grows or shrinks along the edge", on },
-    ...(op.round?.twoDistances ? [{ id: "twoDistances" as const, label: "Two distances", title: "A chamfer with a distance along each face: the first along the face that is lit, the second along the other (Tab goes between them)", on: !!op.twoDist }] : []),
+    { id: "variable", label: "Variable", title: "Size that varies along the edge", on },
+    ...(op.round?.twoDistances ? [{ id: "twoDistances" as const, label: "Two distances", title: "Two-distance chamfer (Tab switches)", on: !!op.twoDist }] : []),
     ...(op.round?.swap && op.twoDist ? [{ id: "swap" as const, label: "Swap faces", title: "Measure the first distance along the other face", on: false }] : []),
     ...even,
-    ...(on && !op.twoDist ? [{ id: "sections" as const, label: `Sections: ${sectionsOf(op)}`, title: "How many equal parts the edge is cut into (1 to 8): each press adds one, and it starts again after 8; a digit typed on the Sections number sets it", on: false }] : []),
+    ...(on && !op.twoDist ? [{ id: "sections" as const, label: `Sections: ${sectionsOf(op)}`, title: "Sections: 1 to 8, one more per press", on: false }] : []),
   ];
 }
 
@@ -111,8 +111,8 @@ export function optionsOf(s: AppState): Option[] {
     const what = featureChoice(sceneOf(s.session), s.repeat.op);
     list = s.repeat.op.feat?.on ? what : [
       ...what,
-      { group: "Copies", id: "repeat:linked", label: "Linked", title: "The copies follow the body: change the body or the numbers and they change (they cannot be edited on their own)", on: !ind, radio: true, intent: { type: "repeatLink", independent: false } },
-      { group: "Copies", id: "repeat:independent", label: "Independent", title: "Each copy is the exact shape of the body as it is now, with all its holes and rounds, and stands alone: later changes to the body do not reach it", on: ind, radio: true, intent: { type: "repeatLink", independent: true } },
+      { group: "Copies", id: "repeat:linked", label: "Linked", title: "Copies follow the body; not editable alone", on: !ind, radio: true, intent: { type: "repeatLink", independent: false } },
+      { group: "Copies", id: "repeat:independent", label: "Independent", title: "Independent copies of the body as it is", on: ind, radio: true, intent: { type: "repeatLink", independent: true } },
     ];
   } else if (s.awaiting?.project && !s.tool && !s.repeat && !s.picking && !s.cut) { // Project (`dec_feature_project_edges`): what is projected, and what the lines are to be: none of the three is on until the person chooses
     const p = s.awaiting.project, W = PROJECT_WORDS;
@@ -130,7 +130,7 @@ export function optionsOf(s: AppState): Option[] {
     if (whole) list = parts.map((p) => ({ group: BOOLEAN_LABEL[whole.mode], id: `cut:${p.mask}`, label: `${wholeName(sceneOf(s.session), bodies[Math.round(Math.log2(p.mask))]!)} ${p.kept ? KEEP_WORDS.on : KEEP_WORDS.off}`, title: p.title ?? "", on: p.kept, radio: false, intent: { type: "cut", act: "toggle", mask: p.mask } as Intent }));
     else list = [
       ...parts.map((p) => ({ group: "Cut", id: `cut:${p.mask}`, label: `${p.label} ${p.kept ? "kept" : "tossed"}`, title: p.tip, on: p.kept, radio: false, intent: { type: "cut", act: "toggle", mask: p.mask } as Intent })),
-      ...(parts.length ? [{ group: "Cut", id: "cut:join", label: s.cut.join ? "Joined" : "Separate", title: "Kept parts that touch become one body, or stay as the separate bodies they are", on: s.cut.join, radio: false, intent: { type: "cut", act: "join" } as Intent }] : []),
+      ...(parts.length ? [{ group: "Cut", id: "cut:join", label: s.cut.join ? "Joined" : "Separate", title: "Join touching parts into one body", on: s.cut.join, radio: false, intent: { type: "cut", act: "join" } as Intent }] : []),
     ];
   } else if (!s.tool && !s.repeat && !s.picking) {
     const sim = similarOf(s);
@@ -138,7 +138,7 @@ export function optionsOf(s: AppState): Option[] {
   }
   if (!(s.tool && !op && drawsConstruction(s.tool.kind)) && ((s.moverSphere && moverOp(s)) || s.op?.kind === "revolve")) { // (not on a drawing tool's bar, which has its own switch and never showed these) // the orb's numbers: from the origin, or from a point of its own (`in_2247`)
     list = [...list, { group: "Orb", id: "orb:ref", label: s.orbRef ? "Relative" : "Absolute", title: s.orbRef ? "The orb's numbers are from the point set as 0: press for numbers from the origin" : "The orb's numbers are from the origin (0, 0, 0): press for numbers from a point of your own, where the orb stands now", on: !!s.orbRef, radio: false, action: true, intent: { type: "orbRef", act: "swap" } },
-      ...(s.orbRef ? [{ group: "Orb", id: "orb:zero", label: "0 here", title: "Make where the orb stands now the 0, 0, 0 of the relative numbers", on: false, radio: false, action: true as const, intent: { type: "orbRef", act: "zero" } as Intent }] : [])];
+      ...(s.orbRef ? [{ group: "Orb", id: "orb:zero", label: "0 here", title: "Set the orb here as 0, 0, 0", on: false, radio: false, action: true as const, intent: { type: "orbRef", act: "zero" } as Intent }] : [])];
   }
   const sig = list.map((o) => o.id).join(",");
   const at = s.optionAt && s.optionAt.sig === sig ? s.optionAt.index : -1; // (a place kept for another set of options is not this one's)

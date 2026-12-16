@@ -89,7 +89,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "tool:disc:harmonic", label: "Harmonic", icon: "cam", tool: "cam" },
   { id: "tool:disc:parabolic", label: "Parabolic", icon: "cam", tool: "cam" },
   { id: "tool:trim", label: "Trim", icon: "scissors", tool: "trim" },
-  { id: "tool:construction", label: "Construction: click a line, arc or circle to make it construction, or ordinary again", icon: "construction", tool: "construction" }, // (next to the scissors: a click on a curve switches it, `in_2771`)
+  { id: "tool:construction", label: "Construction", icon: "construction", tool: "construction" }, // (next to the scissors: a click on a curve switches it, `in_2771`)
   { id: "tool:gear", label: "Spur gear", icon: "gear", tool: "gear" },
   { id: "tool:bevel", label: "Bevel", icon: "bevelgear", tool: "gear" },
   { id: "tool:crown", label: "Crown gear", icon: "crowngear", tool: "gear" },
@@ -159,9 +159,9 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "model:wheel", label: "Wheel", icon: "wheel" }, // (hub, spokes and rim: alone, or filling a selected round object, `dec_hub_spoke`)
   { id: "model:keyhole", label: "Keyed hole", icon: "keyhole" }, // (a key, a flat or a spline cut into the hole of a round body, `dec_keyway_maker`)
   { id: "model:keyshaft", label: "Keyed shaft", icon: "keyshaft" },
-  { id: "keyway:meshshaft", label: "Mesh shaft to bore", icon: "keyshaft" }, // (select a keyed bore: the shaft that fits it, `in_1279`, `in_2115`)
-  { id: "keyway:meshbore", label: "Mesh bore to shaft", icon: "keyhole" }, // (select a keyed shaft: the bore, a hub, that fits it)
-  { id: "keyway:key", label: "Make the key", icon: "keyshaft" }, // (the key of a keyed hole or shaft, as a body of its own, `in_1305`)
+  { id: "keyway:meshshaft", label: "Shaft to bore", icon: "keyshaft" }, // (select a keyed bore: the shaft that fits it, `in_1279`, `in_2115`)
+  { id: "keyway:meshbore", label: "Bore to shaft", icon: "keyhole" }, // (select a keyed shaft: the bore, a hub, that fits it)
+  { id: "keyway:key", label: "Make key", icon: "keyshaft" }, // (the key of a keyed hole or shaft, as a body of its own, `in_1305`)
   { id: "model:wheelcut", label: "Cut spokes", icon: "wheelcut" }, // (the wheel cut into a round body that is selected: its bore and outside edge kept, `dec_hub_spoke`)
   { id: "model:cycloidal", label: "Cycloidal drive", icon: "cycloidal" }, // (a cycloidal reducer)
   { id: "fab:material", label: "Material", icon: "models" }, // (Shape, Fabricate: what a body is made of, `in_1083`; it was a row of the ⋯ list)
@@ -329,7 +329,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
-      ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden bodies", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
+      ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
       { id: "view:detailed", label: settings.display.detailed ? "Simple display" : "Detailed display", icon: "hdistance", enabled: true, why: null }, // (the one switch of `dec_detailed_display`, `in_2692`, `in_2694`: it only changes what is drawn; also in Settings, where it says what it shows)

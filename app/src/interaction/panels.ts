@@ -121,7 +121,7 @@ function bodiesPanel(scene: Scene, selection: readonly Ref[]): Panel {
     title: "Bodies",
     rows: bodies.map((b) => bodyRow(scene, b.ref, selection, hidden)),
     // (Unglue, in the list, for the glued bodies that are selected, `in_2691` question 19 a, `dec_glue`)
-    ...(selection.some((r) => { const b = scene.parts[r]; return b?.kind === "body" && !!b.id && !!glueOf(scene, b.id); }) ? { actions: [{ id: "motion:unglue", label: "Unglue", title: "Take the selected bodies out of their glue: they no longer move with the others" }] } : {}),
+    ...(selection.some((r) => { const b = scene.parts[r]; return b?.kind === "body" && !!b.id && !!glueOf(scene, b.id); }) ? { actions: [{ id: "motion:unglue", label: "Unglue", title: "Take the selected bodies out of their glue" }] } : {}),
   };
 }
 /**

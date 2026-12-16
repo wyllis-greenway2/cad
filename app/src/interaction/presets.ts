@@ -97,7 +97,7 @@ export const PRESETS: Preset[] = [
       "Shift with the middle button rotates in Fusion; here it pans. A right drag, or a left drag on an empty spot, rotates.",
       "The wheel is turned round for this preset (a notch forward zooms out). Which way Fusion's goes as installed could not be confirmed: Wheel forward, under Mouse and trackpad, turns it back.",
       "O is Offset and X is Construction, as in Fusion, so here Shift+O opens the ring menu and Shift+X looks along X. A right click opens the ring menu too.",
-      "H opens the Fastener tool (the holes are made there) and V hides the selected body; Show hidden bodies, in the ring's View, brings it back.",
+      "H opens the Fastener tool (the holes are made there) and V hides the selected body; Show hidden, in the ring's View, brings it back.",
       "J (Joint), A (Appearance) and Ctrl+X (Cut) are not set: the app has no command of that kind. 1, 2 and 3 are not selection modes: numbers are typed.",
       "S opens the toolbox in Fusion; here it has no action outside game mode.",
       "Only Horizontal, Vertical, Parallel and Perpendicular are made automatically (for the other kinds no source checked says what Fusion does): each can be switched on under Constraints made automatically.",

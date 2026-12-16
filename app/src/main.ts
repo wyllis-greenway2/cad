@@ -544,15 +544,15 @@ async function checkBackup(): Promise<void> {
     return;
   }
   const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download a file of every project yourself, so you are sure of it", run: () => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); } };
+  const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download every project as a file", run: () => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); } };
   if (!offline) backupLast = null;
   if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`, action: yours } : null;
   else {
     const n = due.length, words = `${n} project${n === 1 ? " has" : "s have"} changes that are only in this browser`;
-    if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Back up to Downloads automatically while this lasts?`, action: { label: "Allow", title: "A backup file is put in Downloads now and after later changes (one project as a file, several as a zip of only the changed ones)", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If the browser asks, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
-    else if (backup.auto === "declined") backupNote = { kind: "status", text: `No connection: ${words}.`, action: { label: "Save backup", title: "Put the changed projects in a file (a zip when there are several)", run: () => { void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); void checkBackup(); }); } } };
+    if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Back up to Downloads automatically while this lasts?`, action: { label: "Allow", title: "Back up to Downloads now and after changes", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If the browser asks, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
+    else if (backup.auto === "declined") backupNote = { kind: "status", text: `No connection: ${words}.`, action: { label: "Save backup", title: "Download changed projects (a zip if several)", run: () => { void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); void checkBackup(); }); } } };
     else { // (allowed: a backup a little after the last change, and not more often than once in a minute)
-      backupNote = { kind: "status", text: `No connection: ${words}. A backup is going to Downloads; the browser may block it`, action: { label: "Save now", title: "Download a file of the changed projects yourself, so you are sure of it", run: () => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } };
+      backupNote = { kind: "status", text: `No connection: ${words}. A backup is going to Downloads; the browser may block it`, action: { label: "Save now", title: "Download a file of the changed projects", run: () => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } };
       if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) backupLast = { at: Date.now(), n: k }; if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
     }
   }
@@ -2061,7 +2061,7 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   // asked in the bar at the bottom, with its two buttons (`in_2725`): it stays there until one is pressed
   const about = `${called ? `${called}: ` : ""}${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`;
   const yes = await new Promise<boolean>((resolve) => {
-    offer = { kind: "status", text: stopped?.step ? `The page stopped last time while it was working out step ${stopped.step}${called ? ` of ${called}` : ""}. Open the project without that step? Everything before it is kept` : `Work from last time was not kept in a project: ${about}. Restore it?`, action: { label: stopped?.step ? "Open without it" : "Restore", title: stopped?.step ? "Open the project as it was before that step: the step is left out, so that it does not stop the page again" : "Open the copy that was kept", run: () => resolve(true) }, also: { label: "Not now", title: "Leave the copy for the next time the page is opened", run: () => resolve(false) } };
+    offer = { kind: "status", text: stopped?.step ? `The page stopped last time while it was working out step ${stopped.step}${called ? ` of ${called}` : ""}. Open the project without that step? Everything before it is kept` : `Work from last time was not kept in a project: ${about}. Restore it?`, action: { label: stopped?.step ? "Open without it" : "Restore", title: stopped?.step ? "Open the project as it was before that step: the step is left out, so that it does not stop the page again" : "Open the copy that was kept", run: () => resolve(true) }, also: { label: "Not now", title: "Keep the copy for next time", run: () => resolve(false) } };
     dirty = true;
   });
   offer = null; dirty = true;
@@ -2331,7 +2331,7 @@ function frame(now: number) {
     // on the screen, by where it was clicked; a part that fills the screen leaves no such place, and the row then stands at the edge of the screen nearest under it. Each can be dragged off, as any bubble can.
     const acts = actAnnotations([
       ...(f.bar?.icons ?? []),
-      ...(f.bar?.gear ? [{ id: "gear", icon: "gear", title: "This is a gear: edit it or make one that meshes with it", menu: f.bar.gear }] : []),
+      ...(f.bar?.gear ? [{ id: "gear", icon: "gear", title: "Gear: edit it or add a meshing one", menu: f.bar.gear }] : []),
       ...(f.suggest ? f.suggest.items.map((o) => ({ id: o.id, icon: o.id === "fixed" ? "unlock" : iconKey(o.id), title: o.id === "mate:horizontal" || o.id === "mate:vertical" ? `Keep this ${o.label.toLowerCase()}: click to lock it so (an offer for what is selected; nothing holds it yet)` : o.id.startsWith("mate:") ? `${o.label}: click to make this constraint (an offer for what is selected; nothing holds it yet)` : o.label, amber: true as const })) : []),
     ], f.suggest?.at ?? f.bar?.at ?? [0, 0, 0]);
     const actRow = ((): [number, number] | null => { // (the left and the top of the row, on the page)
