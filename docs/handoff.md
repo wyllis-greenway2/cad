@@ -9346,3 +9346,10 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 
 - **Room above the icons** (`index.html`): the phone rule `#bottombar { padding-top: 22px }` was there to keep the bar clear of the save word, which is not drawn over the page any more (it is the ⋯ list's Save row). Removed: the bar is 6 px above and below its row, which has the same glow room at both ends.
 - **The box for nothing** (`main.ts` `valueBubbles`): a sketch tool that is armed (the circle tool stays on after a circle) has an entry for its next figure; with a finger there is no pointer to put it by (`tool.cursor` is null once the view is turned), so it was drawn at the bottom middle. A finger with a tool armed, no operation and no place for the box now shows none. A mouse is as before. Look in a page for the same box coming from an operation with no place.
+
+## Handoff 2431
+
+`in_2958`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+
+- **Cause:** the button sent Enter for an operation or a half-drawn figure, which finishes it but leaves a sketch tool armed (only a right click, `doMenu`, puts a tool away). `toolChip` now passes the button's mode (`apply`: an operation or a mode with a confirm; `drawing`: a figure half drawn; `done`: a tool with figures made) to `apply(mode)`; `main.ts` handles it: `apply` is Enter as before; `drawing` sends Enter (the figure is made) and then the right click (`menu`, `touch: true`) until the tool is gone (a spline with two points is made by the first right click, the second drops the tool); `done` sends the right click. A sheet (`dctx.open`) is as before.
+- Look in a page: Tape, Drag select and Align (they are `apply` mode, so Enter as before), a circle drawn then the button (tool gone, the button plain again), a line chain half drawn, a spline.

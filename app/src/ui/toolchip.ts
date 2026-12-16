@@ -9,7 +9,7 @@ import type { Option } from "../interaction/options.ts";
 import { pressed, priority } from "./baruse.ts";
 import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
-export function createToolChip(host: HTMLElement, cancel: () => void, apply: () => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
+export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mode: string) => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
   const chip = document.createElement("div");
   chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px 0;margin:-5px 0;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
@@ -28,7 +28,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     requestAnimationFrame(() => { g.style.opacity = "0"; });
     setTimeout(() => g.remove(), 1200);
   };
-  tick.addEventListener("click", (e) => { e.stopPropagation(); ghost(); if (tick.dataset.mode === "done") cancel(); else apply(); });
+  tick.addEventListener("click", (e) => { e.stopPropagation(); ghost(); apply(tick.dataset.mode ?? ""); });
   const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2809` item 3)
   const words = hint.el;
   words.style.display = "none"; words.style.font = fontOf("body", "strong");
@@ -284,7 +284,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         const rest = !confirm && !!tool?.rest; // (a sheet's Measure when nothing else is in hand: the icon says what a click does, there is no cross to press, `in_2741`)
         const drawing = !confirm && !!tool?.drawing; // (a figure is half drawn: the spline's points, a line's chain, a polygon's centre: the check finishes it like Enter and the cross gives it up like Esc, so a finger never needs a key)
         tick.style.display = (confirm && !confirm.cancelOnly) || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
-        tick.dataset.mode = confirm || drawing ? "apply" : "done";
+        tick.dataset.mode = confirm ? "apply" : drawing ? "drawing" : "done";
         tick.dataset.guidePart = "barCheck"; // (the guide points at it on a finger)
         icon.style.display = tick.style.display === "none" ? "inline-flex" : "none"; // (the operation's icon is the button while there is something to apply)
         x.style.display = !rest && (confirm || !done || drawing) ? "inline-flex" : "none"; // (a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`; an operation: apply or cancel; a tool: the check once there is something done, else the cross)

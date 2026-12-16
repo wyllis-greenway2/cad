@@ -12160,3 +12160,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > When there is a white bar, there is much more space above the icons then blow, the space above should be the same as that below so that it looks like the icons are centered in height. Also right after drawing a circle ( and possibly other sketches) and then rotating into 3d, it puts a dimension box for apparently nothing? and it puts it right in the middle of the full width bar covering the other icons.
 
 (asks for: equal room above and below the bar's icons; no dimension box for nothing after a circle is drawn and the view turned, and none over the bar.)
+
+## in_2958 — 2026-12-16 — directive
+
+> Also the pulsing blue operation icon doesn't really seem to work like a right click in space or a long press on mobile. It is supposed to apply and let go of the tool. It seems to apply but the tool is still armed.
+
+(asks for the pulsing button to apply and let go of the tool, as a right click or a long press does.)
