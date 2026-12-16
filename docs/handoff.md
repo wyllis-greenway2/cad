@@ -9361,3 +9361,11 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - Zoom: a pinch also moves the middle of the fingers, so its slide counted as a pan and the one pinch passed Pan and Zoom together (the zoom step flashed by). `learn.ts` `tap` ignores pan intents within 300 ms of a zoom.
 - Plane: on touch the step says "Tap the +, then tap Z." with target `lookZ`; `learn.ts` `dom()` points at the + while the row is shut.
 - Not seen in a page: whether `pulled` is true while the tab is held (the `tool.cursor` moves with it), whether the pulsing button makes the circle after a pull, whether a pan-then-zoom frame order lets a little pan through. A targeted page run of the touch circle and view steps would settle these. Test literals got `pulled: false` (not run).
+
+## Handoff 2433
+
+`in_2960`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+- **Dots:** the tutorial's finger spot (`guideworld.ts` `fingertip`) and the trackpad's two spots were deliberate ellipses (rx 11, ry 13; 5.5, 6.5). Now circles.
+- **+ too high:** the cause was not found by reading. The + is now placed from the bar's measured top (`toolchip.ts` `place()`: window height − bar top + 12) instead of the bar's offsetHeight added to the keypad's height, and `main.ts` calls `toolChip.place()` after `notices.update`, so it is no longer a frame behind the words. If it is still high, the likely cause is the status text's `padding: 0 130px` making the bar tall on a phone; look at that next.
+- **Name:** the name in the bar is a bordered, paper-filled round button with the hover of the other bar buttons, and pointer cursor.
+- **Pull tabs:** two rules existed. A point of a figure was redrawn from its anchor each frame (live); an arrow's pad, the orb's icon were frozen under the place the finger took them (`lastPads`, `lastIcon`). Now one rule: while an icon is dragged, it is its base position plus the finger's travel (`touch.ts` `held()`, via `recognizer.touchHeld`), for pads and the orb's icon alike; the bases are kept only while no drag is going. Check in a page: an extrude arrow's pad, a ring's, the orb's icon, the circle's tab, and that the dotted line follows the tip.

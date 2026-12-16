@@ -2378,6 +2378,7 @@ function frame(now: number) {
       withLesson = (l: Notice[]): Notice[] => { const st = l.find((n) => n.kind === "status"); return lessonLine && !(st && (/^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text))) ? [{ kind: "status", text: lessonLine.text, whole: true }, ...l.filter((n) => n.kind !== "status")] : l; };
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());
     notices.update(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    toolChip.place(); // (the + stands by the bar as the words just set made it, `in_2959`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
@@ -2405,7 +2406,12 @@ function frame(now: number) {
     const PAD_APART = 50; // (the pad is 48 wide)
     const padAt = new Map<number, [number, number]>();
     const padKs = anchors.flatMap((a, k) => (a.pad ? [k] : []));
-    if (state.drag && "handle" in state.drag && lastPads.length === padKs.length) padKs.forEach((k, n) => padAt.set(k, lastPads[n]!));
+    const handleDrag = !!state.drag && "handle" in state.drag;
+    const held = handleDrag ? recognizer.touchHeld() : null; // (the icon the finger holds goes where the finger goes, whatever kind of icon it is: one rule for the tab of an arrow, of a ring, of the orb and of a point of a figure, `in_2959`)
+    if (handleDrag && lastPads.length === padKs.length) {
+      const own = held ? lastPads.reduce((best, c, n) => (Math.hypot(c[0] - held.icon[0], c[1] - held.icon[1]) < Math.hypot(lastPads[best]![0] - held.icon[0], lastPads[best]![1] - held.icon[1]) ? n : best), 0) : -1;
+      padKs.forEach((k, n) => padAt.set(k, n === own && held ? [lastPads[n]![0] + held.dx, lastPads[n]![1] + held.dy] : lastPads[n]!));
+    }
     else {
       const placed: [number, number][] = [];
       for (const k of padKs) {
@@ -2426,11 +2432,11 @@ function frame(now: number) {
         padAt.set(k, c);
       }
     }
-    lastPads = padKs.map((k) => padAt.get(k)!);
+    if (!handleDrag) lastPads = padKs.map((k) => padAt.get(k)!); // (the base the held one is moved from)
     const icons = anchors.map((a, k) => {
       if (a.pad) return { ...a, icon: padAt.get(k)! };
       if (th!.kind === "handle") {
-        if (state.drag && "handle" in state.drag && lastIcon) return { ...a, icon: lastIcon }; // (the icon stays where the finger took it while an arrow is being dragged)
+        if (handleDrag && lastIcon) return { ...a, icon: held ? [lastIcon[0] + held.dx, lastIcon[1] + held.dy] as [number, number] : lastIcon }; // (the icon goes with the finger while an arrow is being dragged)
         const below = clampTo([a.anchor[0], a.anchor[1] + 76]);
         return { ...a, icon: below[1] - a.anchor[1] < 40 ? clampTo([a.anchor[0], a.anchor[1] - 76]) : below }; // (below the arrow, or above it where there is no room)
       }
@@ -2441,7 +2447,7 @@ function frame(now: number) {
       const len = Math.hypot(dx, dy) || 1;
       return { ...a, icon: clampTo([a.anchor[0] + (dx / len) * 66, a.anchor[1] + (dy / len) * 66]) };
     });
-    lastIcon = th?.kind === "handle" && icons[0] && !icons[0].pad ? icons[0].icon : null;
+    if (!handleDrag || !th) lastIcon = th?.kind === "handle" && icons[0] && !icons[0].pad ? icons[0].icon : null;
     recognizer.setTouchHelper(th ? { kind: th.kind, icons: icons.map((c) => ({ anchor: c.anchor, icon: c.icon, index: c.index, ...(c.pad ? { pad: c.pad } : {}) })), closes: th.kind === "handle" && th.applies, handles: th.handles.map((p) => p.map((q) => { const r = project(q); return [r[0], r[1]] as [number, number]; })) } : null);
     const rects = icons.map((c) => new DOMRect(c.icon[0] + page.left - 26, c.icon[1] + page.top - 26, 52, 52));
     const touchMoved = JSON.stringify(rects) !== JSON.stringify(touchRects); // (the bubbles and suggestions are laid out again round them next frame)

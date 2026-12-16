@@ -85,9 +85,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     nameBox.style.display = "flex";
     const w = document.createElement("span");
     w.textContent = named.name; w.title = named.sketch ? "Sketch name: press to rename" : "Press to rename"; w.setAttribute("aria-label", named.sketch ? "Sketch name" : "Name");
-    w.style.cssText = `cursor:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 10px;height:${BAR_BTN}px;line-height:${BAR_BTN}px;border-radius:${halfOf(BAR_BTN)};border:${lineOf("transparent")}`;
-    w.addEventListener("pointerenter", () => { w.style.borderColor = C.teal; });
-    w.addEventListener("pointerleave", () => { w.style.borderColor = "transparent"; });
+    w.style.cssText = `box-sizing:border-box;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 14px;height:${BAR_BTN}px;line-height:${BAR_BTN - 2}px;border-radius:${halfOf(BAR_BTN)};border:${lineOf(C.lineSoft)};background:${C.paper};touch-action:manipulation`; // (a button like the others of the bar: pressing it opens the name for typing, `in_2959`)
+    w.addEventListener("pointerenter", () => { w.style.borderColor = C.teal; w.style.background = C.tealHoverFill; });
+    w.addEventListener("pointerleave", () => { w.style.borderColor = C.lineSoft; w.style.background = C.paper; });
     w.addEventListener("pointerdown", (e) => e.stopPropagation());
     w.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -196,8 +196,12 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       const needed = Array.from(host.children).some((c) => getComputedStyle(c).display !== "none");
       host.style.display = awayNow || !needed ? "none" : "";
     } else host.style.display = awayNow ? "none" : "";
-    const barH = host.style.display === "none" ? 0 : host.offsetHeight;
-    more.style.bottom = barH ? `calc(${ICON_AT.top}px + ${barH}px + var(--keypad-h, 0px))` : `calc(${ICON_AT.top}px + var(--keypad-h, 0px) + env(safe-area-inset-bottom, 0px))`;
+    place();
+  }
+  /** The + stands ICON_AT.top above the top edge of the white bar as it is drawn now (its measured top, not a height added to the keypad's), or above the bottom of the window with no bar. Said again after the bar's words are set (`api.place`), so it is not a frame behind (`in_2959`). */
+  function place(): void {
+    const bar = host.style.display === "none" ? null : host.getBoundingClientRect();
+    more.style.bottom = bar && bar.height > 0 ? `${Math.max(0, Math.round(document.documentElement.clientHeight - bar.top + ICON_AT.top))}px` : `calc(${ICON_AT.top}px + var(--keypad-h, 0px) + env(safe-area-inset-bottom, 0px))`;
   }
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
@@ -239,6 +243,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let madeSeen = 0;
   chip.replaceChildren(row);
   const api = {
+    place: (): void => place(),
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();

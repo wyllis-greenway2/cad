@@ -152,5 +152,5 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
       }
     }
   }
-  return { feed, get game() { return game; }, setDrawing: (on: boolean, flat = false) => { drawing = on; straight = flat; }, setMenu: (on: boolean) => { menuOn = on; }, setTouchHelper: touch.setHelper, setScrollMode: scroll.setMode, get scrollMode() { return scroll.mode; } };
+  return { feed, get game() { return game; }, setDrawing: (on: boolean, flat = false) => { drawing = on; straight = flat; }, setMenu: (on: boolean) => { menuOn = on; }, setTouchHelper: touch.setHelper, touchHeld: touch.held, setScrollMode: scroll.setMode, get scrollMode() { return scroll.mode; } };
 }

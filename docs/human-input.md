@@ -12172,3 +12172,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > The mobile tutorial has a small bug where the animation doesn't recognize after you pulled the circle tab to change diameter like it asks. It seems to just keep prompting the user to pull in the animation forever. Also there is no mobile instruction to zoom in the first few steps that should establish world view stuff.  Also for mobile, can we have the tutorial prompt to go into the plus symbol then hit the z button instead of tapping the world view plane, because in this state it is collapsed so it will both show them that there are extra things available and show them how to orient to the plane at the same time. Two birds with one stone.
 
 (asks for: the circle-size step to end once the tab is pulled; a zoom instruction in the first view steps on a phone; the plane step on a phone to point at the + and then Z.)
+
+## in_2960 — 2026-12-16 — directive
+
+> Also the little animated blue dots in the mobile tutorial arent actually circles? they seem oval? maybe they are just stretched on my screen or something? Also now the plus icon seems to be floating too high above the full width white bar? It seems to be at least a row too high. Also can we make the sketch name input look like a regular button thing? Also some of the pull tabs move live with the finger drag, like for example the pull tags on the circle sketch, but others dont, like for example the pull tag on the xyz body mover orb, this smells like duplicate code. Can we have all the pull tabs operate the same? they should all move live with the finger
+
+(asks for: round blue touch dots in the tutorial; the + standing right above the white bar; the sketch name drawn as a button; every pull tab following the finger live.)

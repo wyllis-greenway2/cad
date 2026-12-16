@@ -100,6 +100,12 @@ export function createTouch(I: typeof settings.input, countClick: ClickCounter, 
       return [{ type: "click", x: e.x, y: e.y, count: countClick(e.x, e.y, e.t, true), shift: false }];
     },
     setHelper(h: TouchHelper | null) { helper = h; },
+    /** The drag icon the finger holds and how far the finger has come from where it took it: the icon stands under the finger as it moves, for every kind of icon alike (`in_2959`). Null when no icon is being dragged. */
+    held(): { icon: [number, number]; dx: number; dy: number } | null {
+      if (!g || g.mode !== "handle" || !g.moved) return null;
+      const f = touches.get(g.id);
+      return f ? { icon: g.ic.icon, dx: f.x - g.x0, dy: f.y - g.y0 } : null;
+    },
     /** Time passing while a finger is down: a press that has not moved for long enough is the menu. */
     tick(t: number): Intent[] {
       if (g?.mode === "one" && !g.moved && !g.long && t - g.t0 >= I.longPressMs) {

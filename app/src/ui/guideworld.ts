@@ -35,7 +35,7 @@ const arrow = (x: number, y: number, down: boolean): string =>
   `<g transform="translate(${f1(x)} ${f1(y)}) scale(${down ? 0.92 : 1})"><path d="M0 0 L0 17 L4.6 12.8 L7.8 20 L10.6 18.8 L7.4 11.8 L13 11.6 Z" fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="1.1" stroke-linejoin="round"/></g>`;
 /** a finger on the glass: a blue spot, a little larger and fuller while it presses (the trackpad's picture has the same spots) */
 const fingertip = (x: number, y: number, down: boolean): string =>
-  `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${down ? 13 : 11}" ry="${down ? 15 : 13}" fill="${BLUE}" fill-opacity="${down ? 0.6 : 0.3}" stroke="${BLUE}" stroke-width="2"/>`;
+  `<circle cx="${f1(x)}" cy="${f1(y)}" r="${down ? 14 : 12}" fill="${BLUE}" fill-opacity="${down ? 0.6 : 0.3}" stroke="${BLUE}" stroke-width="2"/>`;
 /** a pen with its tip at the point: leaning up and to the right, the side button on the barrel (lit while it is the one pressed, `side`), the tip's contact shown by a small ring while it presses */
 const pen = (x: number, y: number, down: boolean, side = false): string =>
   `<g transform="translate(${f1(x)} ${f1(y)})"><path d="M0 0 L22 -64" stroke="${V.paper}" stroke-width="10" stroke-linecap="round"/><path d="M0 0 L22 -64" stroke="${V.inkCursor}" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M0 0 L3.6 -10.4" stroke="${V.inkCursor}" stroke-width="10" stroke-linecap="round"/><rect x="10.8" y="-38" width="5" height="14" rx="2.5" transform="rotate(19 13.3 -31)" fill="${side ? BLUE : V.paper}" stroke="${side ? BLUE : V.inkCursor}" stroke-width="1.2"/>${down ? `<circle r="7" fill="none" stroke="${BLUE}" stroke-width="2.4"/>` : ""}</g>`;
@@ -116,7 +116,7 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
     // the touches (blue spots, no fingers; a line across the bottom and one down it make the two buttons of a trackpad, `in_2769`; the spot is lit blue where it touches; the contact swells as it lands), and for a pan the Alt key held under the pad (`in_2640`)
     const swell = h.down ? 1 + 0.45 * (1 - ease(h.press ?? 1)) : 1,
       lit = h.down || pinch || a.kind === "pan",
-      finger = (dx: number, dy: number): string => `<ellipse cx="${f1(dx)}" cy="${f1(dy)}" rx="${f1(5.5 * swell)}" ry="${f1(6.5 * swell)}" fill="${BLUE}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${BLUE}"/>`,
+      finger = (dx: number, dy: number): string => `<circle cx="${f1(dx)}" cy="${f1(dy)}" r="${f1(6 * swell)}" fill="${BLUE}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${BLUE}"/>`,
       space = a.kind === "pan" ? `<g transform="translate(6 60)"><rect width="60" height="20" rx="6" fill="${BLUE}" stroke="${BLUE}"/><text x="30" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="${V.paper}" font-family="${FONT}">Alt</text></g>` : "";
     return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="${V.paper}" ${ink}/><path d="M0 42H72M36 42V52" fill="none" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}${space}</g>`;
   }
