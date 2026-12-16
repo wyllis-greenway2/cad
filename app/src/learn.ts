@@ -441,6 +441,7 @@ export function createLearn(p: LearnParts) {
       return [...line(a.points), ...(tip ? ([{ kind: "dot", x: tip[0], y: tip[1], r: 9 }] as Shape[]) : [])];
     }
     if ("face" in t) {
+      if (t.face === "top") { const { rim } = column(); return rim ? poly(circleAt(rim.center, rim.normal, rim.radius)) : []; } // (the flat top: the circle of the rim, outlined)
       if (t.face !== "side") return [];
       // the curved side as the eye sees it: the half of the top circle and of the bottom circle that faces the eye, joined (a band)
       const { side } = column(),

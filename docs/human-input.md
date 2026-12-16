@@ -12044,3 +12044,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "build the second try (floated round falls back to where it stood), or check the "-1" mark first?": approves building it: a round that cannot be made smooth after floating is made again where it stood, on the kernel's answer.)
 
+
+## in_2939 — 2026-12-16 — directive
+
+> okay now can we make the finger on the space bar be black and white finger? not colored. Also Can we make it a whole little click hand with an extended finger? Also when you first load the program it says "your projects are kept in this browser....." etc that is not needed, can we just get rid of that message? Also there seems to be a bug where ctrl-z doesn't actually undo the operation after a rotate, it seems like it just undoes the rotate orb selection? Also can we change our tutorial a little bit? Lets change the steps and order a bit. So right after extrude, can we have a few steps to show how sketching works? so after extrude it should show the user how to go to history, go to sketches, click few sketch on, then view sketch off, then click on edit sketch, Then go to 3d, cut to plane on then off, set plane offset distance, then ortho back to plane. Then exit sketch, then it should prompt all the normal steps we have now after extrude, then finally after rotate , it should prompt to select the circle surface of the cylinder, then start sketch with circle tool, then draws a circle, then makes concentric , rotate into 3d, then negative extrude through the part, finally it should show and undo redo and then the tutorial should be done.
+
+(answers the offered batch: the Space-bar finger as a black-and-white pointing hand, the "projects are kept" message removed, Ctrl+Z after a rotate, and the tutorial's new order.)

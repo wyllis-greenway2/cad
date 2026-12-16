@@ -43,6 +43,10 @@ export interface Facts {
   editing: boolean;
   /** the cut view is on while sketching (the body is cut along the sketch plane) */
   cut: boolean;
+  /** a sketch of the History's list is shown in the view (its eye is open) */
+  shown: boolean;
+  /** planes made at a distance from another (the Offset plane button of the sketch bar) */
+  offsets: number;
   /** two drawn circles of one sketch share a middle (the second was snapped to the first's centre) */
   coaxial: boolean;
   /** the line of a drawn circle is picked */
@@ -97,6 +101,9 @@ export const ACTIONS = {
   "sketches.open": { how: "observed", where: "the Sketches list is shown" },
   "sketch.edit": { how: "observed", where: "a sketch made before is opened again to be drawn in" },
   "circle.coaxial": { how: "observed", where: "a second circle is drawn with its middle on the first's" },
+  "sketch.shown": { how: "observed", where: "a sketch is shown from the History's Sketches list (its eye opened)" },
+  "sketch.hidden": { how: "observed", where: "a shown sketch is put away again (its eye closed)" },
+  "plane.offset": { how: "observed", where: "a plane at a distance is made (the Offset plane button, applied)" },
   "cut.on": { how: "observed", where: "the cut view is switched on while sketching" },
   "cut.off": { how: "observed", where: "the cut view is switched off while sketching" },
   "diameter.set": { how: "observed", where: "a diameter dimension is added to a circle" },
@@ -159,7 +166,10 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.history && cur.history) out.push("history.open");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && count(cur, "extrude") >= 2) out.push("extrude.again");
   if (prev.editing && cur.editing && prev.straight && !cur.straight) out.push(cur.diameters === 0 ? "edit.free" : "edit.back");
-  if (prev.editing && cur.editing && cur.circles >= 2 && !prev.straight && cur.straight) out.push("edit.flat");
+  if (prev.editing && cur.editing && !prev.straight && cur.straight) out.push("edit.flat");
+  if (!prev.shown && cur.shown) out.push("sketch.shown");
+  if (prev.shown && !cur.shown) out.push("sketch.hidden");
+  if (up(prev.offsets, cur.offsets)) out.push("plane.offset");
   if (!prev.pending && cur.pending) out.push("extrude.pulled");
   if (prev.pending && !cur.pending) out.push("op.applied");
   if (prev.panel !== "sketches" && cur.panel === "sketches") out.push("sketches.open");

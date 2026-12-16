@@ -1346,12 +1346,12 @@ export const doUndo = (s: AppState): AppState => {
   // prompt; on a step opened again by its pencil it is Esc, and the model goes back to the end of the history. It undid the step before with the bubbles still up, and left the model rolled back.
   if (s.cut?.whole && !s.op && !s.tool) { const left: AppState = { ...s, menu: null, cut: null, session: { ...s.session, message: null } }; return s.cut.whole.edit ? doStepEnd(left) : left; }
   // an operation that is open and has made nothing yet (an arrow was dragged, nothing was applied, or it was refused) is not on the history: the first undo puts it away, it does not undo the step before (`in_229`)
-  if (s.op && !s.op.made && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
+  if (s.op && !s.op.made && !s.op.stepped && !s.op.auto) return { ...s, menu: null, op: null, drag: null, gizmoHover: null, session: { ...s.session, message: null, conflict: null } };
   // a figure half drawn (its first point is placed): the first undo takes that point back, not the figure that was finished before it, `sketch-undo-mid-figure`
   if (s.tool && s.tool.points.length && ["rect", "circle", "line", "arc", "spline", "polygon"].includes(s.tool.kind)) { const points = s.tool.points.slice(0, -1); return { ...s, menu: null, tool: { ...s.tool, points, cursor: points.at(-1) ?? s.tool.cursor, typed: ["", ""], ends: s.tool.ends?.slice(0, points.length) }, session: { ...s.session, message: null, conflict: null } }; }
   // in sketch mode undo goes back through what was done in the sketch session only: the steps before it are undone after leaving it (`in_2670`)
   if (s.sketchOn?.from !== undefined && s.session.history.cursor <= s.sketchOn.from) return { ...s, menu: null, session: { ...s.session, message: "nothing more to undo in this sketch: leave it (Esc) to undo what came before" } };
-  return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, undoUser);
+  return settle({ ...withSession(s, undoUser(s.session)), menu: null, op: s.op?.made || s.op?.stepped ? null : s.op }, undoUser);
 };
 // (a Subtract or Intersect step opened again by its pencil stands at the step it changes: Redo would move the model on under its bubbles, so it is asked to be applied or left first, as a repeat is, `in_2705` after review)
 export const doRedo = (s: AppState): AppState => s.cut?.whole?.edit ? { ...s, menu: null, session: { ...s.session, message: `${BOOLEAN_LABEL[s.cut.whole.mode]}: apply it (Enter) or leave it (Esc) before Redo` } } : s.repeat ? { ...s, menu: null, session: { ...s.session, message: "apply or cancel the repeat that is open first" } } : settle({ ...withSession(s, redoUser(s.session)), menu: null, op: s.op?.made ? null : s.op }, redoUser);

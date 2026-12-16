@@ -2,7 +2,7 @@
 // `learn.ts` says where things are on the screen this picture (`WorldFrame`); this draws one SVG from that and the time. The picture of the input (a mouse with the button that is down lit, or a trackpad with its fingers) follows the pointer; no words are drawn here, they are on the tag.
 import { settings, type Env, type WorldAnim } from "../interaction/api.ts";
 import type { Shape } from "./guide.ts";
-import { isTicked, keyBar, keyDown, tickMark } from "./guidedemo.ts";
+import { isTicked, keyBar, keyDown, pointingHand, tickMark } from "./guidedemo.ts";
 import { iconKey, iconSvg } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
 import { FONT, V } from "../shared/style.ts";
@@ -138,10 +138,10 @@ let wasDown = false,
   downAt = 0; // (when the pointer of the picture last went down: the press pops from there)
 /** the picture at `ms` of its loop (the same length as the stage's) */
 const arrowKey = (label: string): boolean => /^[←↑↓→]$/.test(label);
-/** a finger on a key: slanted, a nail at the tip, a ring where it presses; lifted it hangs a little above with no ring (`in_2906`) */
+/** a hand on a key, black and white, its index finger on it: slanted, a ring where it presses; lifted it hangs a little above with no ring (`in_2906`, `in_2928`) */
 function fingerOn(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 22;
-  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="14" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}<g transform="translate(6 ${f1(dy)}) rotate(-20)"><path d="M-8 46 V10 a8 8 0 0 1 16 0 V46Z" fill="#f4d7bd" stroke="#b98a64" stroke-width="2" stroke-linejoin="round"/><path d="M-5 8 a5 5 0 0 1 10 0 v8 h-10Z" fill="#fff" fill-opacity=".55"/></g></g>`;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="14" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}<g transform="translate(6 ${f1(dy)}) rotate(-20)">${pointingHand(1.25)}</g></g>`;
 }
 export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
   inHand = fr.env === "pen" && (a.kind === "pan" || a.kind === "zoom") ? "touch" : fr.env; // (a pen pans and pinches with the fingers of the other hand)
