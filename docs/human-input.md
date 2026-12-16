@@ -11837,3 +11837,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also apparently there is a double click to select whole body after the step asking to pull the mover arrow which only would happen after you already double clicked to select the body? That makes no sense, also the animation in the box is a rotating body, again makes no sense. Also apparently that step wants you to click on the center icon of the orb to switch to rotate mode, which again would be the actual right step here but none of the messaging really supports that. It shouldn't even have a rotate animation yet because it is just about switching to rotate mode by clicking on the orb center. The real world animation needs to actually animate clicking on the real orb center icon. It needs to handle if the user deselects the product and prompting them to click on the body to setup the orb to click on the icon.
 
 (the Rotate steps: what is asked must follow what is on the page: a body to pick if there is no orb, then the icon on the orb to switch to turning, then the curved arrows; the picture of the icon's step is a click on the orb's icon, not a body turning, and in the world it points at the real icon.)
+
+## in_2901 — 2026-12-16 — directive
+
+> Also there appears to be some serious issues with the stage that comes after rotate where it asks you to draw a circle in another circle. It dashes the large circle? It is only supposed to dash lines of sketches that dont belong to the active sketch, but we got here by clicking on the edit icon on the sketch which is exactly supposed to enter the same sketch. Also after I apply the concentric constraint, then click on the large circle, it doesn't even offer a bubble for inputting the diameter.
+
+(the "A circle on the same centre" stage: the first circle is dashed and has no diameter bubble, as if it were another sketch's, after the sketch was opened again with its pencil.)
