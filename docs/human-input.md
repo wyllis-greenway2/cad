@@ -12068,3 +12068,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Please get the latest on this branch because lots of other claudes pushed to it. Why am I seeing so many regressions? Look the pull wall code is not working, it is supposed to bring the geometry in, now it just makes up its own shapes. See when I pull the wall of this shape in, instead of bringing the shape in, it just makes a pipe?
 
 (with a screencast of 2026-12-16 13:47 and `model.cad_80.json`: a wall pulled inward gives a pipe in place of the body's own shape brought in; the owner wants the cause found and asks why regressions keep appearing.)
+
+## in_2943 — 2026-12-16 — directive
+
+> fix the card pictures for pick the top, and yes fix the normal to step please
+
+(answers "want the Normal to step forced after the offset, or the two card pictures fixed first?": both.)

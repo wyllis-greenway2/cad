@@ -61,7 +61,7 @@ export type Scene =
   | { kind: "panes" }
   | { kind: "ring"; level: string; pick?: string; open: number }
   | { kind: "circle"; fill?: true }
-  | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" }
+  | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" | "top" }
   | { kind: "rim"; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
   | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
   | { kind: "pickBody" } // a body, its side clicked twice, the whole body picked
@@ -454,6 +454,18 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 60, 40], [0.45, 78, 108], [1, 78, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "offset", on: false } },
   },
   {
+    id: "view3dAgain",
+    seq: "history",
+    once: true,
+    name: "Look at it in 3D again",
+    title: "Turn the view round again",
+    say: "Click and drag the view.",
+    done: ["edit.free"],
+    when: (f) => f.editing && f.sketching && f.straight && f.offsets >= 1,
+    world: { kind: "orbit" },
+    demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
+  },
+  {
     id: "orthoBack",
     seq: "history",
     name: "Back to the plane",
@@ -645,7 +657,7 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching && !f.ring.open && f.tool === null,
     target: [{ face: "top" }],
     world: { kind: "click" },
-    demo: { track: [[0, 80, 100], [0.4, 128, 40], [1, 128, 40]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "side" } },
+    demo: { track: [[0, 80, 100], [0.4, 120, 46], [1, 120, 46]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "top" } },
   },
   {
     id: "faceRing",
@@ -774,7 +786,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["extrude.face"],
     when: (f) => f.faceCircles >= 1 && !f.sketching && steps(f, "extrude") < 2,
     target: [{ region: true }, { arrow: true }],
-    demo: { track: [[0, 190, 70], [0.2, 190, 70], [0.8, 110, 70], [1, 110, 70]], hold: [{ from: 0.2, to: 0.8, button: "left" }], scene: { kind: "pull", what: "through" } },
+    demo: { track: [[0, 120, 20], [0.2, 120, 20], [0.8, 120, 90], [1, 120, 90]], hold: [{ from: 0.2, to: 0.8, button: "left" }], scene: { kind: "pull", what: "through" } },
   },
   {
     id: "undo",
