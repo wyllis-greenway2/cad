@@ -9042,3 +9042,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2374
 
 `in_2894`: (1) built Alt/Option + arrow keys pan (`dec_alt_arrow_pan`, `recognizer.ts`, `dom-input.ts`, `settings.input.arrowPanPxPerSec`); typecheck clean apart from the missing `node` types; not tried in a page, no test written or run; direction and speed are mine to check. (2) Second pass of the mouse tutorial words drafted in `docs/reviews/tutorial_text_pass2_2026-12-16.md` (593 -> 290 words), not applied; waiting for the owner's reaction.
+
+## Handoff 2375
+
+`in_2895`: applied the second pass of the mouse tutorial as written (`lessons.ts`: 49 steps' titles and sentences, `gameSay`, `gameAgain` now "Game mode ended. "; a step's bar name changed only where it was the same as the old title). Game mode: Hold reads "Hold Space down to enter game mode." / "Move the mouse while holding Space." / "Press W, A, S or D while holding Space."; Toggle reads "Press Space to enter game mode." / "... to look around." / "... to move." Typecheck (only the missing `node` types), `check_docs` and `check_words` pass; nothing run in a page. The trackpad, touch and pen overrides are still the first pass (no mouse wording leaks into them in the dump) and want their own second-pass table. Tests that name the old wording (`guidegame`, `tools.test.ts`, `keywaymesh.test.ts` at least) are out of date until a testing session.
