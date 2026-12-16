@@ -8882,3 +8882,8 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 ## Handoff 2334
 
 `in_2843`: `claude/exciting-ptolemy-work` merged in. Renumbered this branch's `in_2748`-`in_2766` to `in_2825`-`in_2843` and handoffs `2267`-`2283` to `2317`-`2333` first (both branches had used them). Three conflicts joined by hand (`cutChecked` keeps both mends, `frame.ts` message, `nothingLeft`). The checks that fail after the merge fail the same way on that branch alone (listed in the roadmap). No whole `npm test` run.
+
+## Handoff 2335
+
+`in_2845`: a pull of a round wall made after a fillet and a whole-body Move left the fillet at the old radius (the owner's `model.cad_78.json`: s_004 fillet, s_005 move, s_006 and s_007 pulls). Cause: the pull is marked `early` (made before the rounds, which are made again on it) only when the list *ends* in rounds, and the Move after the fillet broke that run, although `dec_rounds_belong_to_edges` stage 1 says "and moves". Fix: `roundsTail` in `operations.ts` (used by `opCommand`, `wallMoveCommand`, and `regionGraph` in `frame.ts`) lets whole-body move, turn and scale steps stand inside the run; `early()` in `compiler/graph.ts` puts those moves first, then the pull, then the rounds. `npm run typecheck` clean; nothing else run, no page check. **Touches what everything shares:** the graph's order for a pull, so a page check of this model (pull the wall again after the fillet and the Move) is the thing to ask for. The owner's saved file still has the old, unmarked steps `s_006` and `s_007`, so it keeps the dome until the pull is made again.
+

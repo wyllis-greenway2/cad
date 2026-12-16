@@ -11495,3 +11495,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Fix the pinned tests
 
 (answers "Run the full testing session on the merged tree now?" (options "Full testing session" / "Fix the pinned tests"): authorises fixing the tests pinned after the merge of `claude/exciting-ptolemy-work`: `assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1. The owner then asked whether `git checkout claude/exciting-ptolemy-rdfums` and `git pull` puts them on the latest code.)
+
+## in_2845 — 2026-12-16 — directive
+
+> Dear Claude, can you help me work on this project? I believe that this model just violated our wall pull rules where fillets and chamferes are supposed to just be edge decorations and follow the original edge and the wall that pulls it? See I pulled the outer diameter of this cylinder out, and it normally takes the fillet with it, but not in this case.
+
+(with a screenshot and the saved model `model.cad_78.json`: a cylinder with a fillet on its top edge, a whole-body Move after the fillet, then a pull of the outer wall: the wall went out and the fillet stayed at the old radius, a dome inside a flat ring. Asks to find why and make the fillet follow the wall as `dec_rounds_belong_to_edges` says.)

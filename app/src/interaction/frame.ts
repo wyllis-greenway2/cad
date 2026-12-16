@@ -71,7 +71,7 @@ import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
 import { SCALE_POINT_WORDS, scalesBody, sizeTypedNow } from "./scalepoint.ts";
 import { mirrorPlane } from "./mirror.ts";
-import { takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap } from "./operations.ts";
+import { roundsTail, takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap } from "./operations.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
@@ -1294,7 +1294,7 @@ function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["m
   const { early: _e, locked: _l, ...rest } = cmd.step.params;
   const step: Step = { ...cmd.step, id: "s_region", params: { ...rest, depth: reach, region: 1 } };
   let keep = scene.steps.length;
-  if (Number(cmd.step.params.early) === 1) while (keep > 0 && (scene.steps[keep - 1]!.type === "edgeMod" || ((scene.steps[keep - 1]!.type === "pushPull" || scene.steps[keep - 1]!.type === "hollow") && Number(scene.steps[keep - 1]!.params.early) === 1))) keep--;
+  if (Number(cmd.step.params.early) === 1) keep -= roundsTail(scene.steps).length;
   const g = graphOf({ ...scene, steps: [...scene.steps.slice(0, keep), step] });
   return (g.ops[g.ops.length - 1] as { region?: boolean } | undefined)?.region ? g : null;
 }
