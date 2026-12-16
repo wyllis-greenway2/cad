@@ -1,7 +1,7 @@
 // The window that adds views to a drawing (`in_2733`): a picture of each view that could be added, as the side of a box seen from the front; any of them can be chosen together, and they are made lined up with each other (`dec_drawings`). It knows nothing of how a view is made: it draws what `interaction/drawingtools.ts` offers and gives back the directions chosen, or null when it is cancelled.
 import type { ViewDir } from "../interaction/drawings.ts";
 import type { ViewTile } from "../interaction/drawingtools.ts";
-import { guardOpenClicks } from "./look.ts";
+import { guardOpenClicks, pillCss } from "./look.ts";
 import { panelShell, panelTitle, panelButtons } from "./panelkit.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
 
@@ -86,7 +86,7 @@ export function createViewPicker(host: HTMLElement) {
       b.type = "button";
       b.textContent = s.label;
       b.disabled = !ok;
-      b.style.cssText = `font:${fontOf("note")};padding:${SPACE.bubble} ${SPACE.row};border-radius:${RADIUS.wordButton};border:${lineOf(on ? C.tealDark : C.line)};background:${on ? C.tealChoiceFill : C.paper};color:${ok ? C.ink : C.textOff};cursor:${ok ? "pointer" : "default"}`;
+      b.style.cssText = `${pillCss(on ? "accent" : "light", undefined, ok)};${ok ? "" : `color:${C.textOff}`}`; // (the one button with words, `in_2965`)
       b.addEventListener("click", () => { chosen.clear(); for (const d of fit) chosen.add(d); draw(); });
       presets.appendChild(b);
     }

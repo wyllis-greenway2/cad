@@ -9397,3 +9397,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2437
 
 `in_2964`. Not seen in a page; `typecheck`, `check_docs` only. A sketch begun and not yet drawn in is named by `frame.ts` `nextSketchLabel`: the highest `k_NNN` on any part plus one, the same count `session.ts` `inSketch` uses when the first part is drawn, so the name does not change then. A typed name (`pending`) still wins. Not covered: two sketches begun in a row with nothing drawn show the same number, as they would get it.
+
+## Handoff 2438
+
+`in_2965`. Not seen in a page; `typecheck`, `check_docs` only. `look.ts` `pillCss` now has one size (the bar's, 34 / 44 with a finger, padding 18) and two tones, `light` and `accent`; the `dark` tone and the `small` size are gone, so the tutorial bar's three buttons, the notices' buttons and Reset camera, Exit sketch and the page buttons are the same height, font, border and white. The off choices on the dark notice pill are white now (they were dark grey). The view picker's word buttons and the feedback form's word choices use it too. Cards, icon buttons and the fold chevron keep their own look. Look in a page: the tutorial bar at 48 px, a notice with Link, a dialog's buttons, the ⋯ menu's Reset camera.

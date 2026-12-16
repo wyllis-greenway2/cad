@@ -3,7 +3,7 @@ id: dec_ui_unification
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2962, in_977, in_976, in_975, in_974, in_973, in_972, in_971, in_674, in_673, in_672, in_671, in_670, in_669, in_668, in_667, in_666, in_665, in_664, in_663, in_662
+human_input: in_2965, in_2962, in_977, in_976, in_975, in_974, in_973, in_972, in_971, in_674, in_673, in_672, in_671, in_670, in_669, in_668, in_667, in_666, in_665, in_664, in_663, in_662
 date: 2026-11-16
 depends_on:
 alternative_to:
@@ -64,3 +64,5 @@ The tool's icon, words, options, check and cross (and, while sketching, Exit ske
 ## Buttons with words: one shape (`in_2962`)
 
 Every button that has words is the long round button of "Exit sketch" (`ui/look.ts` `pillCss`): tones `light` (plain), `accent` (filled teal: what goes on, a choice that is on, Link) and `dark` (on a dark pill), sizes `bar` and `small`, and `pulsePill` for the slow blue breathing. `textButton`, the choices of `choiceRow` (notices, Reset camera), Exit sketch and the tutorial bar's three buttons are made from it. Not yet moved to it: the buttons of `viewpicker`, `slot`, `longhint`, `fields` and the sheet's `drawingstage`, which still carry their own look.
+
+Then (`in_2965`): the tutorial bar's buttons still read differently from Exit sketch (a smaller size, a darker choice tone), so the sizes and the dark tone are gone: one size, two colours (`light`, the white one, and `accent`, the blue one) and `pulsePill`. The choices of the view picker and the feedback form that are words (not pictures) are made from it too. Left with their own look: the picture cards, the round icon buttons, the window fold chevron, the "more" text link.

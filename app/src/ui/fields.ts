@@ -5,6 +5,7 @@ import { panelRow, choiceSelect } from "./panelkit.ts";
 import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 import { attachKeypad } from "./keypad.ts";
+import { pillCss } from "./look.ts";
 
 export type Values = Record<string, FieldValue>;
 export const line = (text: string, css: string): HTMLElement => { const d = document.createElement("div"); d.textContent = text; d.style.cssText = css; return d; };
@@ -33,7 +34,8 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
       b.disabled = !!c.disabled;
       if (c.disabled) b.title = c.disabled;
       b.setAttribute("aria-pressed", String(on));
-      b.style.cssText = `font:inherit;cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1};border:${on ? lineOf(C.tealDark, "bold") : lineOf(C.line)};background:${on ? C.tealChoiceFill : C.paper};border-radius:${cards ? RADIUS.card : RADIUS.tag};padding:${cards ? "6px 6px 8px" : "4px 12px"};display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};color:${C.inkDeep}`;
+      const card = `font:inherit;cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1};border:${on ? lineOf(C.tealDark, "bold") : lineOf(C.line)};background:${on ? C.tealChoiceFill : C.paper};border-radius:${cards ? RADIUS.card : RADIUS.tag};padding:${cards ? "6px 6px 8px" : "4px 12px"};display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};color:${C.inkDeep}`;
+      b.style.cssText = cards ? card : pillCss(on ? "accent" : "light", undefined, !c.disabled); // (a choice with words is the one button with words; a card with a picture keeps its own look, `in_2965`)
       if (cards && c.image) { const im = document.createElement("div"); im.innerHTML = c.image; b.appendChild(im); }
       const t = document.createElement("div");
       t.textContent = c.label;

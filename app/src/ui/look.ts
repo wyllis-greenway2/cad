@@ -33,14 +33,13 @@ export const BAR_BTN = COARSE ? TOUCH_MIN : 34;
 /** The dark pill that holds a label and its choices. */
 export const PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.pill};color:${C.onDark};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
 /**
- * THE BUTTON WITH WORDS (`in_2962`, `dec_ui_unification`): one shape, the long round button of "Exit sketch", for every button that has words, in two sizes and three tones. `light`: a pale body with a line (the plain button);
- * `accent`: filled teal (what goes on, a choice that is on, Link); `dark`: on a dark pill. `bar`: as tall as the bar's round buttons; `small`: a compact one, for inside a strip or a notice. It can also pulse (`pulsePill`).
+ * THE BUTTON WITH WORDS (`in_2962`, `in_2965`, `dec_ui_unification`): one shape, the long round button of "Exit sketch", for every button that has words, at one size, in two colours: `light` (the white one) and
+ * `accent` (the blue one: what goes on, a choice that is on, Link), and `pulsePill` makes either breathe blue. The tutorial bar, the notices, the pages and the sketch bar all draw it from here.
  */
-export type PillTone = "light" | "accent" | "dark";
-export const pillCss = (tone: PillTone = "light", size: "bar" | "small" = "bar", live = true): string => {
-  const [bg, fg, edge] = tone === "accent" ? [C.teal, C.inkOnTeal, C.teal] : tone === "dark" ? [C.choiceOffDark, C.onDark, "transparent"] : [C.fillPale, C.ink, C.line];
-  const h = size === "bar" ? BAR_BTN : COARSE && live ? TOUCH_MIN : 26;
-  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.bubble};height:${h}px;padding:0 ${size === "bar" ? 20 : COARSE ? 14 : 12}px;border-radius:${halfOf(h)};border:${lineOf(edge)};background:${bg};color:${fg};font:${fontOf("body", "strong")};white-space:nowrap;cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.45};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+export type PillTone = "light" | "accent";
+export const pillCss = (tone: PillTone = "light", _size?: unknown, live = true): string => {
+  const [bg, fg, edge] = tone === "accent" ? [C.teal, C.inkOnTeal, C.teal] : [C.fillPale, C.ink, C.line];
+  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.bubble};height:${BAR_BTN}px;padding:0 18px;border-radius:${halfOf(BAR_BTN)};border:${lineOf(edge)};background:${bg};color:${fg};font:${fontOf("body", "strong")};white-space:nowrap;cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.45};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
 };
 let breathes = false;
 /** Makes a button breathe blue, slowly, as the Exit sketch button does while a mode is open (`in_2397`). */
@@ -54,7 +53,7 @@ export function pulsePill(el: HTMLElement): void {
   el.style.animation = "sketchBreath 2.6s ease-in-out infinite";
 }
 /** One choice in a pill: teal when on, pale when off. */
-const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:${lineOf(light ? C.ink : C.onDark, "bold")};outline-offset:1px;` : ""}${pillCss(on ? "accent" : light ? "light" : "dark", "small", live)}`;
+const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:${lineOf(light ? C.ink : C.onDark, "bold")};outline-offset:1px;` : ""}${pillCss(on ? "accent" : "light", undefined, live)}`;
 /** A pill that is a row of choices: `onPick` is told which was clicked. Taps and presses on it do not reach the view. */
 export function choiceRow(parent: HTMLElement, choices: { id: string; text: string; title: string; on: boolean; live?: boolean; /** the one the keyboard is on (Tab, `in_664`) */ focus?: boolean }[], onPick: (id: string) => void, light = false): void {
   parent.replaceChildren(...choices.map((c) => {

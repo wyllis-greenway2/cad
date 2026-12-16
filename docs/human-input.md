@@ -12202,3 +12202,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Also when you start a new sketch, the name should just be numerical (which it seems to eventually go to anyway) Sketch 1 sketch 2 etc, instead when I start new sketch it seems to be called new sketch until I make a part of the sketch.
 
 (asks for a new sketch to carry its number, "Sketch N", from the start.)
+
+## in_2965 — 2026-12-16 — directive
+
+> It doesn't really look like there is one button definition. For example the tutorial bar buttons look different from the exit sketch buttons etc. They have darker background and seem like different size or font type and different border. Can we make them all more similar? Maybe just our white version, and our blue version and the pulsing version.
+
+(asks for buttons with words to be one: white, blue, and pulsing.)
