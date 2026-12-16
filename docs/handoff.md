@@ -9046,3 +9046,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2375
 
 `in_2895`: applied the second pass of the mouse tutorial as written (`lessons.ts`: 49 steps' titles and sentences, `gameSay`, `gameAgain` now "Game mode ended. "; a step's bar name changed only where it was the same as the old title). Game mode: Hold reads "Hold Space down to enter game mode." / "Move the mouse while holding Space." / "Press W, A, S or D while holding Space."; Toggle reads "Press Space to enter game mode." / "... to look around." / "... to move." Typecheck (only the missing `node` types), `check_docs` and `check_words` pass; nothing run in a page. The trackpad, touch and pen overrides are still the first pass (no mouse wording leaks into them in the dump) and want their own second-pass table. Tests that name the old wording (`guidegame`, `tools.test.ts`, `keywaymesh.test.ts` at least) are out of date until a testing session.
+
+## Handoff 2376
+
+Drafted the second-pass words for the trackpad, touch and pen sets: `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md` (trackpad 85 -> 38 words, touch 301 -> 173, pen 158 -> 81 in the steps that change). Not applied; the code is unchanged. It lists the choices to confirm (trackpad Look around teaches the arrow keys, the pen's Shift, the Pan sentence of a middle button set to rotate that still says Shift + right button).
