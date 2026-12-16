@@ -862,6 +862,8 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers." },
   zoom: { say: "Pinch two fingers." },
+  // (the X, Y and Z buttons wait behind the + of the bar: the pointer goes to the + while they are shut, then to Z, so the person finds the + and turns the view square to a plane in one go, `in_2959`)
+  plane: { say: "Tap the +, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }], world: { kind: "click" } },
   ring: { say: "Press and hold an empty spot." },
   drawCircle: { say: "Tap the centre of the circle." },
   dropTool: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
@@ -889,10 +891,14 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   turn: { say: "Drag a curved arrow's tab.", target: [{ tab: "handle" }, { mover: "turns" }] },
 });
 /** the circle's size is a tab to pull once the centre is tapped: a step of its own, shown when the tab is on the page */
-const touchTabStep = (l: Lesson, id: string, name: string, say: string): Lesson => ({ ...l, id, name, title: l.title, say, world: { kind: "pull" }, target: [{ tab: "figure" }], when: (f) => l.when(f) && f.tabs >= 1 });
+const touchTabStep = (l: Lesson, id: string, name: string, say: string): Lesson[] => [
+  { ...l, id, name, title: l.title, say, world: { kind: "pull" }, target: [{ tab: "figure" }], when: (f) => l.when(f) && f.tabs >= 1 && !f.pulled },
+  // once the tab has been pulled the size is set: the pointer leaves the tab for the pulsing button that makes the circle (`in_2959`)
+  { ...l, id: `${id}Made`, name, title: l.title, say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }], when: (f) => l.when(f) && f.tabs >= 1 && f.pulled },
+];
 const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
-  if (l.id === "drawCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "drawCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "drawCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
-  if (l.id === "faceCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "faceCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "faceCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
+  if (l.id === "drawCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "drawCircle")!.when(f) && f.tabs === 0 }, ...touchTabStep(l, "drawCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
+  if (l.id === "faceCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "faceCircle")!.when(f) && f.tabs === 0 }, ...touchTabStep(l, "faceCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
   // a row of the Sketches list shows its eye and pencil only when it is the chosen one (a finger has no pointer to rest on it): the row is tapped first
   if (l.id === "sketchShow") {
     const row: Lesson = { ...l, id: "sketchRow", once: undefined as never, name: "Choose the sketch", title: "Choose the sketch", say: "Tap the sketch's row.", done: ["sketch.row"], target: [{ dom: ['[data-guide-part="sketchRow"]'] }], world: { kind: "click" }, when: (f) => f.panel === "sketches" && !f.sketching && f.eyes === 0 && steps(f, "extrude") >= 1 };

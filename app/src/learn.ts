@@ -336,6 +336,7 @@ export function createLearn(p: LearnParts) {
     if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse to see the mouse tips.`);
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
+  let zoomedAt = -1e9;
   const did = (a: ActionId): void => {
     acted.add(a);
     if (current?.once && current.done.includes(a as never)) ran.add(current.id);
@@ -615,10 +616,11 @@ export function createLearn(p: LearnParts) {
         if (orbit > L.scrollPx && (!d || "camera" in d)) did("view.orbit");
       } else if (i.type === "pan") {
         viewMovedAt = performance.now();
-        pan += Math.hypot(i.dx, i.dy);
+        if (performance.now() - zoomedAt > 300) pan += Math.hypot(i.dx, i.dy); // (a pinch moves the middle of the two fingers too: its slide is not a pan, or the Pan and the Zoom steps would be done by the one pinch, `in_2959`)
         if (pan > L.scrollPx) did("view.pan");
       } else if (i.type === "zoom") {
         viewMovedAt = performance.now();
+        zoomedAt = performance.now();
         zoom += Math.abs(Math.log(i.factor));
         if (zoom > L.zoomLog) did("view.zoom");
       } else if (i.type === "undo") did("undo.used");

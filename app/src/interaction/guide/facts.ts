@@ -47,6 +47,8 @@ export interface Facts {
   faceSketching: boolean;
   /** a step was taken back and can be put back (Redo has something to do) */
   redoable: boolean;
+  /** the first point of a figure is set and the held one has been pulled away from it (a finger's pull tab for the size, before it is made) */
+  pulled: boolean;
   /** a finger's pull tabs stand on the page (`ui/touchcursor.ts`): how many; always 0 with a mouse */
   tabs: number;
   /** the eye of a sketch row can be seen (a row's icons show only on the row that is chosen or under the pointer; a finger has no pointer) */

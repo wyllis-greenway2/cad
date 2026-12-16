@@ -66,6 +66,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     cut: !!s.sketchOn && !s.sketchOn.off,
     faceSketching: !!s.sketchOn && (() => { const q = sc.parts[s.sketchOn.ref]; return q?.kind === "plane" && (q.origin === "body" || !!q.face); })(),
     redoable: canRedoOn(s.session.history),
+    pulled: !!s.tool && s.tool.points.length === 1 && !!s.tool.cursor && Math.hypot(s.tool.cursor[0] - s.tool.points[0]![0], s.tool.cursor[1] - s.tool.points[0]![1], s.tool.cursor[2] - s.tool.points[0]![2]) > 1, // (a figure's size is being pulled out from its first point, a finger's pull tab: the circle is made by the tap or the pulsing button after)
     eyes: 0,
     tabs: 0, // (the page counts them: `learn.ts`)
     shown: !!s.showSketch || sc.steps.some((st) => sketchesOfStep(sc, st).some((k) => sketchShown(sc, k))), // (a sketch's eye is open: through a step, or the person's own eye on its row)
