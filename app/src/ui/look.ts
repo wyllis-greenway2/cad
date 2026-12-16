@@ -38,8 +38,8 @@ export const PILL = `position:fixed;z-index:${LAYER.control};display:none;align-
  */
 export type PillTone = "light" | "accent";
 export const pillCss = (tone: PillTone = "light", _size?: unknown, live = true): string => {
-  const [bg, fg, edge] = tone === "accent" ? [C.teal, C.inkOnTeal, C.teal] : [C.fillPale, C.ink, C.line];
-  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.bubble};height:${BAR_BTN}px;padding:0 18px;border-radius:${halfOf(BAR_BTN)};border:${lineOf(edge)};background:${bg};color:${fg};font:${fontOf("body", "strong")};white-space:nowrap;cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.45};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+  const [bg, fg, edge] = tone === "accent" ? [C.teal, C.inkOnTeal, C.teal] : [C.paper, C.ink, C.line];
+  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.bubble};height:${BAR_BTN}px;min-width:${BAR_BTN}px;padding:0 18px;border-radius:${halfOf(BAR_BTN)};border:${lineOf(edge)};background:${bg};color:${fg};font:${fontOf("body", "strong")};white-space:nowrap;cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.45};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
 };
 let breathes = false;
 /** Makes a button breathe blue, slowly, as the Exit sketch button does while a mode is open (`in_2397`). */
@@ -47,7 +47,7 @@ export function pulsePill(el: HTMLElement): void {
   if (!breathes && typeof document !== "undefined") {
     breathes = true;
     const st = document.createElement("style");
-    st.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.fillPale}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
+    st.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.paper}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
     document.head.appendChild(st);
   }
   el.style.animation = "sketchBreath 2.6s ease-in-out infinite";
@@ -72,7 +72,7 @@ export function choiceRow(parent: HTMLElement, choices: { id: string; text: stri
 /** How a round button reads: `light` on the view (white), `dark` on a dark pill, `danger` for a way out (red), `accent` for a mark that is not pressed (teal edge). */
 export type Tone = "light" | "dark" | "danger" | "accent";
 const TONE: Record<Tone, { bg: string; border: string; color: string }> = {
-  light: { bg: C.paper, border: C.lineSoft, color: C.ink },
+  light: { bg: C.paper, border: C.line, color: C.ink },
   dark: { bg: C.buttonOnDark, border: "transparent", color: "inherit" },
   danger: { bg: C.paper, border: C.danger, color: C.danger },
   accent: { bg: C.paper, border: C.teal, color: C.ink },
@@ -80,7 +80,7 @@ const TONE: Record<Tone, { bg: string; border: string; color: string }> = {
 /** A round button with an icon: the one look of every round control (the ring's bubbles, the suggestions, the sheet's controls, the mode switch, the bar's check and cross). It draws; `onPress` makes it press. A button that is not `live` is faded and does nothing. */
 export function roundButton(o: { icon?: string; size?: number; tone?: Tone; title?: string; live?: boolean; /** a darker edge, for a control that stands on the model */ edge?: string; /** a mark that is shown, not pressed: keeps its size under a finger */ mark?: boolean }): HTMLDivElement {
   const { live = true } = o;
-  const size = COARSE && live && !o.mark ? Math.max(o.size ?? 30, TOUCH_MIN) : o.size ?? 30;
+  const size = COARSE && live && !o.mark ? Math.max(o.size ?? BAR_BTN, TOUCH_MIN) : o.size ?? BAR_BTN; // (a button and an icon are one thing: the same height, an icon the same width, `in_2971`)
   const { tone = "light" } = o;
   const t = TONE[tone];
   const b = document.createElement("div");

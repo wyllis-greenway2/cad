@@ -9438,3 +9438,10 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **+:** `controls.ts` has no grip or swipe up; with a finger the row starts put away (`collapsed`), a + (`barMore`) in the middle opens it, a drag down of 24 px on any button of the row puts it away (and is not a press of that button). Shift and Delete still only with a selection. The tutorial's plane step is "Tap the +, then tap Z." again (targets: Z, else the +).
 - **Inline icons:** `notices.inline()` hands out the round icon buttons of the status (a sketch's pencil and eye; the eye beside a words button too); the status line no longer draws them; `toolChip.inline(...)` shows them in the row after the name (called in `main.ts` after `notices.update`).
 - **Look in a page:** the + and the drag down; a selected sketch's row (name, pencil, eye in one line); a selected body (Link words plus the eye); that the status line has no leftover gap when its words are empty.
+
+## Handoff 2443
+
+`in_2971`. Not seen in a page; `typecheck`, `check_words`, `check_docs` only.
+- **Apply from the start:** `toolchip.ts`: the operation's pulsing button shows for any tool in hand (not a sheet's resting tool) from the moment it is chosen; pressing it with nothing drawn is the "done" mode, a right click that puts the tool away. The cross stays beside it.
+- **One look:** `pillCss` light is white (`C.paper`) with the line colour of the round buttons (`C.line`, which `roundButton` light uses now, it was the softer line), `min-width` = the height, so a button with a short label is a circle at its narrowest; `roundButton` defaults to the bar's height (34 / 44) instead of 30; the breathing keyframes start from white. The tutorial bar's buttons are white now.
+- **Look in a page:** things that used `roundButton` with no size (rings, suggestion bubbles, the sheet's controls) are 34 px now instead of 30; a ring crowded by that is a sign to pass its size.

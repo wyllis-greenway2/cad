@@ -272,7 +272,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       const done = !confirm && !!tool?.done; // (the interaction layer says: a figure is made and nothing is half drawn, so the tool can be put away with the check)
         const rest = !confirm && !!tool?.rest; // (a sheet's Measure when nothing else is in hand: the icon says what a click does, there is no cross to press, `in_2741`)
         const drawing = !confirm && !!tool?.drawing; // (a figure is half drawn: the spline's points, a line's chain, a polygon's centre: the check finishes it like Enter and the cross gives it up like Esc, so a finger never needs a key)
-        tick.style.display = (confirm && !confirm.cancelOnly) || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
+        tick.style.display = (confirm && !confirm.cancelOnly) || (tool && !rest) || done || drawing ? "inline-flex" : "none"; // (a tool is applied from the moment it is chosen: the button pulses at once, and pressing it with nothing drawn puts the tool away, `in_2971`) // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
         tick.dataset.mode = confirm ? "apply" : drawing ? "drawing" : "done";
         tick.dataset.guidePart = "barCheck"; // (the guide points at it on a finger)
         icon.style.display = tick.style.display === "none" ? "inline-flex" : "none"; // (the operation's icon is the button while there is something to apply)

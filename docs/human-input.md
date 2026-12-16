@@ -12238,3 +12238,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > I think that having the it was a mistake to make the xyz and other icons swipe up and down, it is really hard to actually do that. Why don't we try a slight variation. So how about there is a little central plus icon, when pressed it opens all the icons and vanishes. then if you tap and drag down one of the icons itself, it hides then all again and goes back to just a plus symbol? Also all those icons should always be centered. Also I thought we were going to have all the icons and buttons of the full width bar thing always be inline? Like for example when I click a sketch, it shows the sketch name under the pencil and eye icon.
 
 (asks for: a central + that opens the row and goes, a drag down on an icon putting it away; the row always centred; every icon button of the bar inline in one row, the pencil and eye with the name.)
+
+## in_2971 — 2026-12-16 — directive
+
+> Also the pulsing blue apply operation thing should start on operation selection. Right now for example if I select a circle to sketch, it doesn't start pulsing blue till I click to start the circle. Also the buttons still don't quite seem the same. For example the tutorial buttons still arent white. I think that buttons and icons should basically be the same except that icons are same width and height. I think that buttons should not be able to get more narrow then they are tall, so basically they turn into icons at their most narrow width.
+
+(asks for: the apply button pulsing from the moment a tool is chosen; buttons and icons the same look, white, a button never narrower than it is tall.)
