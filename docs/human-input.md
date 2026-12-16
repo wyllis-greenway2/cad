@@ -11993,3 +11993,10 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Fix the hollow offset first
 
 (answers "Do you want me to look at the hollow offset first, or page-check the other three cases?": the owner wants the hollow's offset mended so that `hollowlimits` 2 (the outward hollow of `model_65`, whose fillet now comes after the later cuts) works again, before the page checks.)
+
+## in_2929 — 2026-12-16 — directive
+
+> Page-check the sketch-on-fillet and cut-across-fillet cases
+
+(answers "page-check the sketch-on-a-round-face and cut-across-a-round cases first?": authorises a page check of those two cases of the round-order change, nothing else.)
+
