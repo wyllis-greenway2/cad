@@ -9238,3 +9238,15 @@ Targeted test of the round-order change (the owner asked for "a targeted test on
 ## Handoff 2418
 
 `in_2936`, a fourth targeted page check on the owner's model. Seen: after Unlink, the body's constraints icon (`body:constraints:b/body/o`) lists both bubbles, the sketch circle's `r_900` and the wall's `r_901`, each 27.1 and locked (so with only the body selected none shows, by design: constraints of a body are asked for with the icon). After a refused Link and "Delete constraint to proceed": linked, and the note "Linked. Edits to body or sketch inform each other" with the Unlink button is set. Built before it, typecheck only: `stretchBreaks` takes a round wall's axis from the anchor's facing when it has no `axis`, so a stretch along the cylinder's length no longer counts as changing its diameter (the check saw anchors with a name and no axis). Not seen in a page: the stretch refusal and the first pull of a wall with no step (no scripted intent reaches them: the stretch needs the scale arrow dragged); the red flash on the canvas; the sketch circle not carried by an unlinked body's scale (not looked into).
+
+## Handoff 2419
+
+Mobile (touch) tutorial brought in line with how touch works; the human authorised a page run of it (headless 390x844 touch browser).
+
+- **Message bar.** On a phone the floating guide card is hidden; its text (`n/total title: say`) goes into the real bottom status line, shown whole (`Notice.whole`). It no longer covers X/Y/Z. An error-looking status still wins. A spacer (`rowRoom` in `toolchip.ts`) keeps the line clear of the sketch name box.
+- **Pull tabs.** New target `{tab:"handle"|"figure", in?}`; tabs carry `data-guide-part="pullTab"`. Touch lessons for extrude, offset, diameter, rim, move, turn and through point at the tab and say to pull it.
+- **New touch-only steps:** `drawCircleSize`, `faceCircleSize` (drag the tab, then the check), `sketchRow` (tap the row; icons are hidden until then), `roundApply` (check mark applies an open round). Parts added: `barCheck`, `sketchRow`, `sketchEye`. Facts `tabs`, `eyes`; actions `sketch.row`, `sketch.left`.
+- **Bug fixed (mouse too):** `history` was marked learned when extrude left the sketch; it now needs `sketch.left`.
+- **Seen in the page:** ring, circle + tab + check, extrude tab, sketches list, eye on/off, cut plane, offset plane + tab, Normal to, exit, side diameter tab, round op, move orb, top-face sketch through "Cut it through".
+- **Not seen:** Undo/Redo touch steps, `roundApply` in a full flow, pen env (`PEN` has stale ids). Known: the touch double-tap pointer lands on the arrow's start, where a double tap picks a face, not the body.
+- Tests naming removed lessons are not brought up to date; no tests run. `check_words` and `check_docs` pass.

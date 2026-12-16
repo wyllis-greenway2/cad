@@ -53,6 +53,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   normalB.dataset.guidePart = "normalTo";
     chip.append(icon, tick, x, words, options, cutB, offsetB, normalB, leave);
   host.appendChild(chip);
+  // the bar's row stands empty under the words while a name is at its lower left and no button is on (a long message must not run under the name)
+  const rowRoom = document.createElement("div");
+  rowRoom.style.cssText = `display:none;height:${BAR_BTN}px;flex:none`;
+  host.appendChild(rowRoom);
+  const reserve = (): void => { rowRoom.style.display = named && chip.style.display === "none" ? "block" : "none"; };
   // the name of the sketch or body that is selected: at the lower left of the bar, where the buttons stand, and typed over when pressed (`in_2770`)
   const nameBox = document.createElement("div");
   nameBox.style.cssText = `position:absolute;left:16px;bottom:6px;height:${BAR_BTN}px;display:none;align-items:center;max-width:max(56px,min(30vw,calc(50vw - 160px)));font:${fontOf("body", "strong")};color:${C.ink};user-select:none;-webkit-user-select:none`;
@@ -68,7 +73,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     named = want; showName();
   };
   const showName = (): void => {
-    editing = false;
+    editing = false; reserve();
     nameBox.replaceChildren();
     if (!named) { nameBox.style.display = "none"; return; }
     nameBox.style.display = "flex";
@@ -159,6 +164,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       chip.style.display = on || sketching ? "flex" : "none";
+      reserve();
       if (!on) {
         madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
         icon.style.display = bare ? "inline-flex" : "none"; x.style.display = "none"; // (an open sketch with no tool: its symbol and the Exit sketch button, which is the cross's work, `in_2815`, `in_2852`)
@@ -172,6 +178,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         const drawing = !confirm && !!tool?.drawing; // (a figure is half drawn: the spline's points, a line's chain, a polygon's centre: the check finishes it like Enter and the cross gives it up like Esc, so a finger never needs a key)
         tick.style.display = (confirm && !confirm.cancelOnly) || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
         tick.dataset.mode = confirm || drawing ? "apply" : "done";
+        tick.dataset.guidePart = "barCheck"; // (the guide points at it on a finger)
         x.style.display = !rest && (confirm || !done || drawing) ? "inline-flex" : "none"; // (a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`; an operation: apply or cancel; a tool: the check once there is something done, else the cross)
       if (!confirm && tool && (tool.made ?? 0) > madeSeen) flash();
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));

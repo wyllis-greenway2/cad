@@ -153,7 +153,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   };
   tag.addEventListener("pointerup", release);
   tag.addEventListener("pointercancel", release);
-  let phoneSet: boolean | null = null;
+  let phoneSet: boolean | null = null,
+    lineNow: { text: string; thanks: boolean } | null = null;
   /** the tag as a full-width bar above the keypad and the status line, or as the card it is elsewhere */
   const phoneLook = (ph: boolean): void => {
     if (ph === phoneSet) return;
@@ -303,10 +304,16 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
 
 
   return {
+    /** on a phone: the words of the step, for the page's bottom line (null: none, or not a phone) */
+    line: (): { text: string; thanks: boolean } | null => lineNow,
     /** the tag now (null: none), after `fade` of it is to be seen */
     tag(v: TagView | null, visible: boolean): void {
       const ph = phoneWide();
       phoneLook(ph);
+      // a phone: the words are said in the page's own bottom line (`line()`, put there by `main.ts`), not in a card of their own over the X Y Z buttons
+      lineNow = ph && v && visible ? { text: v.thanks ? "✓ Got it" : `${v.step.total > 1 ? `${v.step.n}/${v.step.total} ` : ""}${v.title}: ${v.say}`, thanks: v.thanks } : null;
+      tag.style.display = ph ? "none" : "";
+      if (ph) { shown = v; return; }
       if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say || !!shown.warn !== !!v.warn)) {
         stepEl.textContent = v.thanks || v.step.total < 2 ? "" : `Step ${v.step.n} of ${v.step.total}`;
         stepEl.style.display = v.thanks ? "none" : "block";

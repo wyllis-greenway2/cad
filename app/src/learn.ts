@@ -169,7 +169,8 @@ export function createLearn(p: LearnParts) {
     const st = p.state();
     if (!scene(st.session).steps.some((x) => x.type === "edgeMod") && !(st.op && st.op.kind === "edge")) rimSeen = RIM_NONE; // (every round undone, and none open: the ways pulled are forgotten, so the lesson asks for them again)
     rimSeen = rimSet(rimSeen, st.op);
-    return factsOf(st, p.ring(), flying(), rimSeen);
+    const f = factsOf(st, p.ring(), flying(), rimSeen);
+    return { ...f, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
   function doSetup(q: Sequence, fresh = false, strict = false): void {
@@ -416,6 +417,26 @@ export function createLearn(p: LearnParts) {
       };
     if ("dom" in t) return dom(t.dom);
     if ("ringItem" in t) return dom([`[data-menu-item="${t.ringItem}"]`]);
+    if ("tab" in t) {
+      // a finger's pull tab: the pointer stands on it and goes the way it is pulled (along the arrow for an arrow's tab, away from the figure's other points for a point's)
+      const els = (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none" && e.dataset.guideKind === t.tab),
+        el = t.tab === "handle" ? els[0] : els.find((e) => e.dataset.guideLast === "1");
+      if (!el) return [];
+      const r = el.getBoundingClientRect(),
+        c: P2 = [r.x + r.width / 2, r.y + r.height / 2];
+      let dx = c[0] - Number(el.dataset.guideAx), dy = c[1] - Number(el.dataset.guideAy);
+      if (t.tab === "handle") {
+        const a = gizmoOf(s)?.handles.find((x) => x.kind === "arrow"),
+          p0 = a ? toScreen(a.points[Math.max(0, a.points.length - 2)]!) : null,
+          p1 = a ? toScreen(a.points[a.points.length - 1]!) : null;
+        if (p0 && p1) { dx = p1[0] - p0[0]; dy = p1[1] - p0[1]; }
+      }
+      const d = Math.hypot(dx, dy) || 1,
+        u: P2 = [dx / d, dy / d],
+        far: P2 = [c[0] + u[0] * 44, c[1] + u[1] * 44],
+        near: P2 = [c[0] - u[0] * 44, c[1] - u[1] * 44];
+      return [{ kind: "line", pts: [t.in ? [c, far] : [near, c]] }, { kind: "dot", x: c[0], y: c[1], r: 9 }];
+    }
     if ("pane" in t) {
       if (s.cam.straight || s.worldHidden) return dom([`[data-guide-part="lookZ"]`]); // (the panes are gone in a straight view: the X, Y and Z buttons do the same)
       const name = (["YZ", "XZ", "XY"] as WorldName[])[t.pane]!;
@@ -555,13 +576,16 @@ export function createLearn(p: LearnParts) {
     return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: drawnC && dRing ? drawnC.radius : 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, snap: drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
+  let lineWas = ""; // (the words of the step in a phone's bottom line: a frame is drawn when they change)
   return {
     on: (): boolean => progress.on,
+    /** a phone: the words of the step, said in the page's bottom line (null: none) */
+    line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
     suspend: (on: boolean): void => { suspended = on; },
     /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
     notice: (): Notice | null => offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: "Tutorial closed", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
-    live: (): boolean => { const f = stickerFlip || offerFlip; stickerFlip = offerFlip = false; return stickerShown || offerShown || f; },
+    live: (): boolean => { const f = stickerFlip || offerFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = false; const lineMoved = l !== lineWas; lineWas = l; return stickerShown || offerShown || f || lineMoved; },
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; if (offerSince !== null) offerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */

@@ -303,6 +303,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         row.style.cssText = `display:flex;align-items:center;gap:${SPACE.close};box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current || r.made ? ROW_LIT : ""};${r.made && !r.active ? `box-shadow:${MADE_MARK};` : ""}opacity:${r.future ? ".45" : "1"}`;
         if (r.made) { madeRow = row; madeId = r.id; }
         if (listKind && !(r.active || r.current || r.made)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
+        if (r.id.startsWith("sk:")) row.dataset.guidePart = "sketchRow"; // (the guide points at it on a finger: the row is tapped before its icons show)
         const label = document.createElement("span");
         label.textContent = r.label;
         label.style.flex = "1";

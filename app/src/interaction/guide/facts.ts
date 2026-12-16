@@ -45,6 +45,10 @@ export interface Facts {
   cut: boolean;
   /** the sketch open is on a body's face (its plane may be the face itself until a tool is chosen) */
   faceSketching: boolean;
+  /** a finger's pull tabs stand on the page (`ui/touchcursor.ts`): how many; always 0 with a mouse */
+  tabs: number;
+  /** the eye of a sketch row can be seen (a row's icons show only on the row that is chosen or under the pointer; a finger has no pointer) */
+  eyes: number;
   /** a sketch of the History's list is shown in the view (its eye is open) */
   shown: boolean;
   /** planes made at a distance from another (the Offset plane button of the sketch bar) */
@@ -77,6 +81,8 @@ export const ACTIONS = {
   "game.fly": { how: "observed", where: "the view is moved in game mode by the flying keys, for more than a tap" },
   "game.flown": { how: "observed", where: "game mode ends after the view was flown in it (Space let go, or pressed again)" },
   "sketch.exit": { how: "observed", where: "sketch mode is left (Exit sketch)" },
+  "sketch.row": { how: "observed", where: "a row of the Sketches list is chosen, so its eye and pencil show (a finger)" },
+  "sketch.left": { how: "observed", where: "a sketch opened again (from the History) is left (Exit sketch)" },
   "face.picked": { how: "observed", where: "a face of a body is picked" },
   "edge.picked": { how: "observed", where: "an edge of a body is picked" },
   "face.ring": { how: "observed", where: "the ring opens while a face is picked" },
@@ -146,6 +152,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.straight && cur.straight) out.push("plane.chosen");
   if (prev.straight && !cur.straight) out.push("view.free");
   if (prev.sketching && !cur.sketching) out.push("sketch.exit");
+  if (prev.sketching && !cur.sketching && prev.editing && prev.offsets >= 1) out.push("sketch.left");
   if (cur.pick.faces > prev.pick.faces) out.push("face.picked");
   if (cur.pick.edges > prev.pick.edges) out.push("edge.picked");
   if (!prev.ring.open && cur.ring.open && cur.pick.faces > 0) out.push("face.ring");
@@ -169,6 +176,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (up(count(prev, "extrude"), count(cur, "extrude")) && count(cur, "extrude") >= 2) out.push("extrude.again");
   if (prev.editing && cur.editing && prev.straight && !cur.straight) out.push(cur.diameters === 0 ? "edit.free" : "edit.back");
   if (prev.editing && cur.editing && !prev.straight && cur.straight) out.push("edit.flat");
+  if (prev.eyes === 0 && cur.eyes > 0) out.push("sketch.row");
   if (!prev.shown && cur.shown) out.push("sketch.shown");
   if (prev.shown && !cur.shown) out.push("sketch.hidden");
   if (up(prev.offsets, cur.offsets)) out.push("plane.offset");
