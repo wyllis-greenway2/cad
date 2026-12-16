@@ -146,8 +146,12 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let noteOpen: () => void = () => {}, noteWanted = false;
   let awayNow = false, wantChip = false, chipEmpty = false;
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
+  // the round buttons of the bottom line's status (a selected sketch's pencil and eye) stand in this row with the rest, after the name (`in_2970`)
+  const inlineBox = document.createElement("span");
+  inlineBox.style.cssText = `display:none;flex:none;align-items:center;gap:${SPACE.row}`;
+  let inlineSig = "", inlineRuns: (() => void)[] = [];
   const items: Item[] = [
-    { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, 
+    { id: "name", el: nameBox, base: 20 }, { id: "inline", el: inlineBox, base: 70 }, { id: "icon", el: icon, base: 1000 }, 
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
   ];
@@ -168,7 +172,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
       chipEmpty = !ghostEl && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
-    chip.style.display = (wantChip || ghostEl) && !chipEmpty ? "flex" : "none";
+    chip.style.display = (wantChip || ghostEl || inlineRuns.length) && !chipEmpty ? "flex" : "none";
     // the white bar: only on a small screen is it there just while it holds something
     if (small) {
       const needed = Array.from(host.children).some((c) => getComputedStyle(c).display !== "none");
@@ -218,6 +222,18 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
+    },
+    /** The round buttons the status line has (pencil, eye): drawn here, in the row of the bar's controls (`in_2970`). */
+    inline(list: readonly { icon: string; title: string; run: () => void }[]): void {
+      const sig = JSON.stringify(list.map((a) => [a.icon, a.title]));
+      inlineRuns = list.map((a) => a.run);
+      if (sig !== inlineSig) {
+        inlineSig = sig;
+        inlineBox.replaceChildren(...list.map((a, k) => { const b = roundButton({ icon: a.icon, size: BAR_BTN, tone: "light", title: a.title }); onPress(b, () => inlineRuns[k]?.()); return b; }));
+        inlineBox.style.display = list.length ? "inline-flex" : "none";
+        fitSig = "";
+      }
+      fit();
     },
     /** The keypad is up: the bar and the + are gone. */
     away(on: boolean): void { awayNow = on; },

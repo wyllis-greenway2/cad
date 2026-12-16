@@ -77,32 +77,28 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
-  let shown = true, keysOn = false, away = false, hasSel = false, collapsed = false;
+  let shown = true, keysOn = false, away = false, hasSel = false, collapsed = true;
   /** every control of the row, left to right: Shift, Undo, X, Y, Z, Redo, the trash */
   const rowEls = (): HTMLElement[] => [keys[0]!, steps[1]!, ...buttons, steps[0]!, keys[1]!];
-  // A finger swipes the row away and back (`in_2968`): up shows it, down puts it away, leaving a small grip to swipe up from (or tap). A swipe is no press of the button it began on.
+  // THE + (`in_2970`): with a finger the row is put away to begin with, and a little + stands in its middle; pressing it opens the row and it goes; a drag down on any button of the row (a swipe is no press of the button it began on) puts the
+  // row away again and the + comes back. The row is always centred.
   let swipedAt = -1e9;
-  const grip = document.createElement("div");
-  grip.title = "Swipe up to show, down to hide";
-  grip.style.cssText = css + `display:none;width:64px;height:22px;align-items:center;justify-content:center;touch-action:none;cursor:pointer`;
-  const bar = document.createElement("div");
-  bar.style.cssText = `width:40px;height:5px;border-radius:3px;background:${C.line}`;
-  grip.appendChild(bar);
-  host.appendChild(grip);
-  const swipe = (el: HTMLElement, tap?: () => void): void => {
+  const plus = document.createElement("div");
+  plus.innerHTML = iconSvg("plus");
+  plus.title = "Show the buttons";
+  plus.dataset.guidePart = "barMore"; // (the guide points at it)
+  plus.setAttribute("role", "button");
+  plus.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};box-sizing:border-box;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
+  plus.addEventListener("click", (e) => { e.stopPropagation(); collapsed = false; });
+  host.appendChild(plus);
+  const swipe = (el: HTMLElement): void => {
     let y0: number | null = null;
     el.addEventListener("click", (e) => { if (performance.now() - swipedAt < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     el.addEventListener("pointerdown", (e) => { if (!keysOn) return; y0 = e.clientY; try { el.setPointerCapture(e.pointerId); } catch { /* (a pointer that is gone) */ } });
-    el.addEventListener("pointerup", (e) => {
-      if (y0 === null) return;
-      const dy = e.clientY - y0; y0 = null;
-      if (Math.abs(dy) >= 24) { swipedAt = performance.now(); collapsed = dy > 0; }
-      else if (tap) tap();
-    });
+    el.addEventListener("pointerup", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; if (dy >= 24) { swipedAt = performance.now(); collapsed = true; } });
     el.addEventListener("pointercancel", () => { y0 = null; });
   };
-  for (const b of [...rowEls()]) swipe(b);
-  swipe(grip, () => { collapsed = !collapsed; });
+  for (const b of rowEls()) swipe(b);
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   return {
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
@@ -112,7 +108,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** The keypad is up: the whole row goes, there is no room for it (`in_2949`). */
     away(on: boolean) { away = on; },
     /** The keys beside Undo and Redo are shown to a finger only (not on a sheet); the row grows by them (`in_2815`). */
-    keysShown(on: boolean) { keysOn = on; if (!on) { collapsed = false; keys.forEach((b) => (b.style.display = "none")); grip.style.display = "none"; } },
+    keysShown(on: boolean) { if (on && !keysOn) collapsed = true; keysOn = on; if (!on) { collapsed = false; keys.forEach((b) => (b.style.display = "none")); plus.style.display = "none"; } },
     /** Something is selected: only then are Shift and Delete shown, for there is nothing for them to do otherwise (`in_2968`). */
     selected(on: boolean) { hasSel = on; },
     /** Which of the keys is latched: pressed in the teal, as the selected axis button is. */
@@ -170,17 +166,15 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     },
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
-      if (away) { row = null; grip.style.display = "none"; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
+      if (away) { row = null; plus.style.display = "none"; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
       const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
       const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 * step : 0);
       button = size;
       const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
-      if (keysOn) { // (the grip: above the row while it is shown, in its place while it is put away)
-        grip.style.display = "flex"; grip.style.left = `${Math.round(pageW / 2 - 32)}px`; grip.style.top = `${collapsed ? topPx + button - 20 : topPx - 20}px`;
-        if (collapsed) { row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
-      }
+      plus.style.display = keysOn && collapsed ? "flex" : "none";
+      if (keysOn && collapsed) { plus.style.left = `${Math.round(pageW / 2 - B34 / 2)}px`; plus.style.top = top; row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       row = { left: left - (kv ? 2 : 1) * step, top: topPx, right: left + (kv ? 4 : 3) * step + button, bottom: topPx + button };
       keys.forEach((b, i) => { // (Shift on the left of Undo, Ctrl on the right of Redo)
         b.style.display = kv ? "flex" : "none";

@@ -9431,3 +9431,10 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **Layout:** `toolchip.ts` `chip` is now `[cross] [row, scrolling] [apply]` (`fit` rebuilds the chip's children; the ends are `flex:none`, the green flash stands after the row where the apply button was; in the window mode the ends are in the window as before). `row` holds the icon, the name of what is selected, the options, and the sketch's Cut, Normal to, Offset plane and the folded-message button, with `scrollCue` (the options no longer scroll by themselves).
 - **Exit sketch:** a full-width div above the row, under the words (`host.insertBefore(leave, chip)`), "Exit [name]", pulsing, with a pencil that opens the floating name editor (`beginRename`, extracted from the name box) and renames without exiting.
 - **Not done / to look at:** the apply button no longer has the auto-margin rule (it is at the end by layout); a very narrow screen shows the row's scrolling fade only when its content overflows; tests that look for Exit sketch as a bar item or a text "Exit sketch" are not brought up to date.
+
+## Handoff 2442
+
+`in_2970`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+- **+:** `controls.ts` has no grip or swipe up; with a finger the row starts put away (`collapsed`), a + (`barMore`) in the middle opens it, a drag down of 24 px on any button of the row puts it away (and is not a press of that button). Shift and Delete still only with a selection. The tutorial's plane step is "Tap the +, then tap Z." again (targets: Z, else the +).
+- **Inline icons:** `notices.inline()` hands out the round icon buttons of the status (a sketch's pencil and eye; the eye beside a words button too); the status line no longer draws them; `toolChip.inline(...)` shows them in the row after the name (called in `main.ts` after `notices.update`).
+- **Look in a page:** the + and the drag down; a selected sketch's row (name, pencil, eye in one line); a selected body (Link words plus the eye); that the status line has no leftover gap when its words are empty.

@@ -22,6 +22,7 @@ const ERROR_WORDS = /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|
 export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, lead?: HTMLElement) {
   /** a button's press: it runs what it holds, or sends its intent */
   const fire = (a: NoticeAction): void => { if (a.run) a.run(); else if (a.intent) send(a.intent); };
+  let inlineNow: NoticeAction[] = [];
   Object.assign(status.style, { paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (the bottom line scrolls when it is tall, which cuts what is drawn outside its box: a button in it that flashes keeps its whole glow, nothing moves, `in_2811`)
   if (lead) status.append(lead); // (the wait sign is in the line from the start, so the first load shows it before any words do, `in_2817`)
   // the refusal: a pill with its words and the button that goes through
@@ -78,6 +79,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     onChange(cb: () => void): void { onChange = cb; },
     /** A message is folded away: its button is in the bar's row (`dot`: other words came since). */
     folded(): { on: boolean; dot: boolean } { return { on: folded, dot: foldDot }; },
+    /** The round icon buttons of the bottom line's status (the pencil and the eye of a selected sketch): they stand in the row of the bar's controls with the others, not in the words' line (`in_2970`). */
+    inline(): { icon: string; title: string; run: () => void }[] { return inlineNow.map((a) => ({ icon: a.icon!, title: a.title, run: () => fire(a) })); },
     /** The folded message is shown again. */
     unfold(): void { folded = false; foldDot = false; statusShown = ""; onChange(); },
     say(text: string): void { status.textContent = forDevice(text); if (lead) status.prepend(lead); /* (the loading ring stands before the words, `in_2814`) */ },
@@ -93,6 +96,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       else if (folded && st!.text !== foldedText) { foldedText = st!.text; foldDot = true; }
       lastText = st?.text ?? "";
       const hidden = foldable && folded;
+      inlineNow = st?.action?.icon ? [st.action, ...(st.also?.icon ? [st.also] : [])] : st?.also?.icon ? [st.also] : [];
       const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", st?.also?.label ?? "", ctx.touch || COARSE, foldable]);
       if (stSig !== statusShown) {
         statusShown = stSig;
@@ -101,17 +105,11 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2814`)
         if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
-        if (st?.action) {
+        if (st?.action && !st.action.icon) {
           const act = st.action, row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
-          const also = st.also; // (a second button after the first: a cross section plane's "Sketch on this plane" beside its cut switch, `in_2704`)
-          if (act.icon) { // (an icon alone, no words: a cross section plane's way to a sketch on it, `in_2816`; a second one beside it is the same: a pencil and an eye, `in_2963`)
-            for (const a of [act, ...(also?.icon ? [also] : [])]) { const b = roundButton({ icon: a.icon!, title: a.title }); onPress(b, () => fire(a)); b.style.marginLeft = row.childElementCount ? "8px" : "0"; row.append(b); }
-            row.style.marginLeft = words ? "14px" : "0";
-          } else {
-            choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: false }, ...(also && !also.icon ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])], (id) => fire(id === "also" && also ? also : act));
-            if (also?.icon) { const b = roundButton({ icon: also.icon, title: also.title }); onPress(b, () => fire(also)); b.style.marginLeft = "8px"; row.append(b); } // (the eye of Hide beside the words' button, `in_2963`)
-          }
+          const also = st.also; // (a second button after the first: a cross section plane's "Sketch on this plane" beside its cut switch, `in_2704`; an icon one stands in the bar's row, `in_2970`)
+          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: false }, ...(also && !also.icon ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])], (id) => fire(id === "also" && also ? also : act));
           status.append(row);
         }
       } else if (!st && Array.from(status.childNodes).some((n) => n !== lead)) { status.textContent = ""; if (lead) status.append(lead); } // (the words of an old message go; the wait sign stays, `in_2817`)

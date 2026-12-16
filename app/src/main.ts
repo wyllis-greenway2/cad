@@ -2378,6 +2378,7 @@ function frame(now: number) {
       withLesson = (l: Notice[]): Notice[] => { const st = l.find((n) => n.kind === "status"); return lessonLine && !(st && (/^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text))) ? [{ kind: "status", text: lessonLine.text, whole: true }, ...l.filter((n) => n.kind !== "status")] : l; };
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());
     notices.update(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    toolChip.inline(notices.inline()); // (a sketch's pencil and eye stand in the bar's row, not in the words' line, `in_2970`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);
     { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
