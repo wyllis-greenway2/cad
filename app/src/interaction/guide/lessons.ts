@@ -816,6 +816,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "Press Ctrl + Z.",
     done: ["undo.used"],
     when: (f) => f.steps.length >= 2,
+    after: ["turn"], // (right after the Rotate step, `in_2904`)
     demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Z"] } },
   },
   {
@@ -942,7 +943,7 @@ const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
   solid: { name: "Make it a solid", done: ["op.applied"] },
-  history: { name: "The history and its sketches", done: ["sketch.edit"], after: ["turn"] },
+  history: { name: "The history and its sketches", done: ["sketch.edit"], after: ["redo"] },
   coaxial: { name: "A circle on the same centre", done: ["edit.flat"], after: ["history"] },
   dimension: { name: "A dimension and its lock", done: ["diameter.locked"], after: ["coaxial"] },
   finish: { name: "Extrude the smaller circle", done: ["extrude.again"], after: ["dimension"] },

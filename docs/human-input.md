@@ -11859,3 +11859,9 @@ Last time I checked pulling the arrow in the chamfer mode still doesn't trigger 
 > Look it just did the thing again where it dashed its own sketch. Look there is only one sketch in existence. Also when I click the large circle it still doesn't offer normal bubbles
 
 (With a saved model `model.cad_75.json` and a picture: the inner circle dashed, no bubbles on the large circle, one sketch only.)
+
+## in_2904 — 2026-12-16 — directive
+
+> When it comes to a double click, can we have text on the real world animation that shows the words Double Click to make it more obvious?
+
+Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?

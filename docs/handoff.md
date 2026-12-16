@@ -9091,3 +9091,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2384
 
 `in_2903`: found by reading the saved model (no page run). Its state ends with a sketch open on XY whose `edit` and `sketchNow` are both null while every figure is of `k_001`: the focus is then none, so the sketch's own figures count as another sketch's (dashed, no bubbles, `in_2816`). The way there that the log shows is the bar's Normal-to (`normalTo` → `turnToPlane`, `section.ts`), which made the open sketch a fresh `sketchOn` without its `edit`. `turnToPlane` now keeps `edit` and `pending` when the plane is the open sketch's own. The earlier `in_2901` guard in `modal.ts` was for another way in (the ring's pencil) and stays. Not seen in a page: if the dashes come again, the snapshot's `sketch.edit` / `sketch.now` say which way.
+
+## Handoff 2385
+
+`in_2904`: the world picture of a double click shows a label "Double click" over the pointer while the two presses are made (`guideworld.ts`, `dblclick`). Undo and Redo now come right after Rotate the body (`after: ["turn"]` on `undo`; the history sequence is after `redo`). Typecheck and `check_words` only; not seen in a page.
