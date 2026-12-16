@@ -796,7 +796,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Undo",
     say: "Press Ctrl + Z.",
     done: ["undo.used"],
-    when: (f) => f.steps.length >= 2,
+    when: (f) => f.steps.length >= 1,
     after: ["sideSketch"], // (the last lesson but Redo: after the cut through the top, `in_2930`)
     demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Z"] } },
   },
@@ -807,7 +807,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Redo",
     say: "Press Ctrl + Y.",
     done: ["redo.used"],
-    when: (f) => f.steps.length >= 1,
+    when: (f) => f.redoable || f.steps.length >= 1,
     after: ["undo"],
     demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Y"] } },
   },

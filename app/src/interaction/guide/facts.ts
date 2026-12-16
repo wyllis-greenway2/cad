@@ -45,6 +45,8 @@ export interface Facts {
   cut: boolean;
   /** the sketch open is on a body's face (its plane may be the face itself until a tool is chosen) */
   faceSketching: boolean;
+  /** a step was taken back and can be put back (Redo has something to do) */
+  redoable: boolean;
   /** a finger's pull tabs stand on the page (`ui/touchcursor.ts`): how many; always 0 with a mouse */
   tabs: number;
   /** the eye of a sketch row can be seen (a row's icons show only on the row that is chosen or under the pointer; a finger has no pointer) */
