@@ -591,8 +591,8 @@ const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
 onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2809` item 3)
 const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the bottom line: every wait uses it, `in_2814`, `in_2817`)
-const notices = createNotices(document.body, statusEl, (i) => dispatch(i), spinner.el); // (every message, refusal and help, `in_665`; the wait sign stands at the front of the bottom line, `in_2817`)
-const keypad = createKeypad(document.body); keypad.onChange(() => { dirty = true; const up = !!keypad.rect(); controls.away(up); const bar = document.getElementById("bottombar"); if (bar) bar.style.display = up ? "none" : ""; }); // (the app's own keypad on a touch screen: the bottom bar, the buttons and the windows stand above it, the bubbles keep off it, `in_2817`)
+const notices = createNotices(document.body, statusEl, (i) => dispatch(i), spinner.el); notices.onChange(() => { dirty = true; }); // (every message, refusal and help, `in_665`; the wait sign stands at the front of the bottom line, `in_2817`)
+const keypad = createKeypad(document.body); keypad.onChange(() => { dirty = true; const up = !!keypad.rect(); controls.away(up); toolChip.away(up); }); // (the app's own keypad on a touch screen: the bottom bar, the buttons and the windows stand above it, the bubbles keep off it, `in_2817`)
 let kernelWait: Wait | null = null, kernelSoft = false, kernelGoneAt = 0;
 /**
  * The one decision of "the kernel is busy now" (`in_2817`): the frame says it is working a step out (`busy`, with its words and its Cancel) or the engine has jobs waiting (`pending`): one wait, the ring and the words in the bottom line, shown after
@@ -2376,6 +2376,7 @@ function frame(now: number) {
     const shownNotices = f.notices.filter((n) => n.kind !== "busy");
     const lessonLine = learn.line(), // (a phone: the step's words go in the bottom line, over a message that only informs, not over one that refuses)
       withLesson = (l: Notice[]): Notice[] => { const st = l.find((n) => n.kind === "status"); return lessonLine && !(st && (/^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text))) ? [{ kind: "status", text: lessonLine.text, whole: true }, ...l.filter((n) => n.kind !== "status")] : l; };
+    toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());
     notices.update(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch"), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);

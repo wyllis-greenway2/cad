@@ -12122,3 +12122,11 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > look at the four regressions the other session pinned
 
 (the four of Handoff 2416: `apartfuse`, `extrudecut`, `pieces`, `scaling`, which fail only with the floated rounds; taken as: find the cause of each and report, running those four test files as needed, mending nothing in another session's code without the owner's word.)
+
+## in_2952 — 2026-12-16 — directive
+
+> Yes, build it, and let the tutorial line fold too, I think the little arrow on the tag message that can float to the history or the ... icon need to have its little dark triangle part drawn further under the main black tab body because sometimes it can appear detatched slightly. 
+> 
+> Can we do the little plus icon a little differently? can we have it so that it lives in the lower right corner with the same distance from the window edges as the history icon and the ... icon. Then I think the full width white bar thing doesn't exist at all unless there is content and then it does, and the plus symbol adds or expands it to fit its icons. This would only be for small screens.
+
+(answers "build it as described, with the tutorial line foldable?": yes. Also: the done notice's arrow drawn further under its body; on a small screen the + in the lower right corner, the white bar there only while it has content.)

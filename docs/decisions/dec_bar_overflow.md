@@ -3,7 +3,7 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2949, in_2950
+human_input: in_2949, in_2950, in_2952
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
@@ -24,3 +24,7 @@ The bar at the bottom of the page (`ui/toolchip.ts`) never runs off the page and
 ## Rationale
 
 The bar held a name, a tool's controls, the operation's options and Exit sketch in one row on a 390 px screen: the name was clipped to a letter, the tool's controls were drawn over it and Exit sketch ran off the page. Hiding a control behind one button, least wanted first, keeps the page whole at any width, and press counts settle the order by use rather than by the AI's guess.
+
+**The + in the corner, the bar only with content, folded messages (`in_2952`).** The + is not in the bar: it stands in the lower right corner of the page, as far from the edges as the History and ⋯ icons are from theirs. On a small screen the white bar is there only while it holds something (words, the operation's controls, a folded message's button, the row behind the +); with nothing to hold it is gone and the + stands alone on the model. The bar keeps clear of the + (it is padded at the right) and its row stands level with it. The + opens the row of Shift, Undo, X, Y, Z, Redo, Delete and what has no room, above the bar, and the bar is made for it.
+
+A message of the bottom line that only informs (no button, not a refusal, not worded as something that did not happen, which includes the tutorial's line) has a ✕ at its end: it folds the message into a round button in the bar's row (high rank, `note`), which brings it back. Folded, it stays folded while other such messages come (a dot on the button says words came) and is shown again when there is none. Refusals, messages with a button, "done" notices (Show, Undo), the wait sign and error-worded messages are never folded. This holds at every screen size. The arrow of a "done" notice is drawn 4 px under the notice's body so no seam can show.

@@ -9302,3 +9302,12 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 - `ui/controls.ts`: `dock(into)` puts the seven buttons into that row (round, share its width, up to 44 px) or back to floating; `update` only says what shows while docked. `main.ts` calls it every frame.
 - The guide's pointer goes to the + for any control behind it (`learn.ts` `dom`): Undo, Redo and X Y Z are behind it on a small screen now, so the touch Undo/Redo, X/Y/Z and Shift lessons point at the + first, then at the button; the lesson words do not say so yet.
 - Look first in a page: the bar at 390 px with a round open (the options beside the +, or behind it), a sketch open (name, Exit sketch, cut, offset), the row of seven at 320 px, the guide's pointer on the + then the button, the keypad hiding the bar.
+
+## Handoff 2425
+
+`in_2952`. Nothing run in a page (none asked for): `typecheck`, `check_docs`, `check_words` only.
+
+- **The + is in the corner** (`ui/toolchip.ts`: `more` is fixed to the page, `ICON_AT.side` from the right and `ICON_AT.top` from the bottom, above the keypad's lift). The bar is `display:none` on a small screen while no child of it shows (`fit` checks the computed display of each) and has right padding and a minimum height for the +; the operation's controls are one centred row (the split round the + is gone). Look first: the bar appearing and going as words come and go (it can flash for one frame: `notices.update` runs before `fit`), the row of the bar level with the +, the open + row, a sketch at 390 px.
+- **Folding** (`ui/notices.ts`): ✕ after a status message that has no button and is not error-worded; `folded()`, `unfold()`, `onChange`; `main.ts` passes it to `toolChip.note(on, dot, open)`: a round `note` button in the row (rank 85, `barNote`). Fold state: per run of foldable messages (see `dec_bar_overflow`). The tutorial's line folds too.
+- **The arrow of a done notice** (`notices.ts`): 11 px thick instead of 8, so its base goes 4 px in under the pill (tip where it was).
+- Keypad: `toolChip.away` hides the bar and the +, replacing `main.ts` setting the bar's display.

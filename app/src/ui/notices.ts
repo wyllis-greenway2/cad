@@ -1,6 +1,7 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
 import { PILL, ICON_AT, COARSE, TOUCH_MIN, choiceRow, roundButton, onPress } from "./look.ts";
+import { iconSvg } from "./icons.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
@@ -40,7 +41,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const done = document.createElement("div");
   done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal`; // (the words wrap, never cut off, `in_2809` item 3)
   const dArrow = document.createElement("div");
-  dArrow.style.cssText = `position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:8px solid ${C.pill}`; // (to the right of the icon, pointing at it, `in_2003`)
+  dArrow.style.cssText = `position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid ${C.pill}`; // (to the right of the icon, pointing at it, `in_2003`; the base goes 4 px in under the pill's body, `in_2952`: at 8 px it could show a seam)
   const dText = document.createElement("span");
   const dButtons = document.createElement("span");
   done.append(dArrow, dText, dButtons);
@@ -56,12 +57,29 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(help);
   // (the old "Working…" bubble is gone, `in_2817`: every wait is the ring and its words in the bottom line, `ui/spinner.ts`; `main.ts` decides when one is on)
   const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2809` item 3)
+  // A message that only informs can be folded into a round button in the bar's row (`in_2952`, `dec_bar_overflow`): the ✕ at its end does it, the button brings it back. A refusal, a message with a button, a
+  // message that says something did not happen, the wait sign and what the app did by itself (`done`) are never folded: a person may need to see them. Folded, it stays folded while other such messages come (a dot
+  // on the button says so) and unfolds when there is none left.
+  let folded = false, foldedText = "", foldDot = false, onChange: () => void = () => {};
+  const fold = document.createElement("span");
+  fold.title = "Fold this message away"; fold.setAttribute("role", "button"); fold.setAttribute("aria-label", "Fold this message away");
+  fold.innerHTML = iconSvg("cross");
+  fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px 4px;cursor:pointer;color:${C.textMuted};opacity:.8`;
+  fold.addEventListener("pointerdown", (e) => e.preventDefault());
+  let lastText = "";
+  fold.addEventListener("click", (e) => { e.stopPropagation(); folded = true; foldedText = lastText; foldDot = false; statusShown = ""; onChange(); });
   let refusalShown = "";
   let statusShown = "";
   let helpShown = "";
 
   return {
     /** The words of the bottom line when nothing else is to say (the page's own: while it loads). */
+    /** the page draws again when a message is folded */
+    onChange(cb: () => void): void { onChange = cb; },
+    /** A message is folded away: its button is in the bar's row (`dot`: other words came since). */
+    folded(): { on: boolean; dot: boolean } { return { on: folded, dot: foldDot }; },
+    /** The folded message is shown again. */
+    unfold(): void { folded = false; foldDot = false; statusShown = ""; onChange(); },
     say(text: string): void { status.textContent = forDevice(text); if (lead) status.prepend(lead); /* (the loading ring stands before the words, `in_2814`) */ },
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
@@ -70,13 +88,18 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const stSig = JSON.stringify([st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", st?.also?.label ?? "", ctx.touch || COARSE]);
+      const foldable = !!st && !st.action && !st.also && !ERROR_WORDS.test(st.text) && !!st.text;
+      if (!foldable) { folded = false; foldDot = false; }
+      else if (folded && st!.text !== foldedText) { foldedText = st!.text; foldDot = true; }
+      lastText = st?.text ?? "";
+      const hidden = foldable && folded;
+      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", st?.also?.label ?? "", ctx.touch || COARSE, foldable]);
       if (stSig !== statusShown) {
         statusShown = stSig;
-        const words = st?.text ?? "";
+        const words = hidden ? "" : st?.text ?? "";
         status.textContent = "";
         if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2814`)
-        if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
+        if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
         if (st?.action) {
           const act = st.action, row = document.createElement("span");
@@ -127,9 +150,9 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           done.style.top = `${Math.round(envRect.bottom + 10)}px`;
           done.style.left = "auto";
           done.style.right = `${Math.max(4, Math.round(innerWidth - envRect.right))}px`;
-          Object.assign(dArrow.style, { top: "-8px", left: "auto", right: `${Math.max(6, Math.round(envRect.width / 2 - 7))}px`, borderTop: "0", borderBottom: `8px solid ${C.pill}`, borderLeft: "7px solid transparent", borderRight: "7px solid transparent" });
-        } else if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `8px solid ${C.pill}` }); }
-        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `8px solid ${C.pill}` }); }
+          Object.assign(dArrow.style, { top: "-8px", left: "auto", right: `${Math.max(6, Math.round(envRect.width / 2 - 7))}px`, borderTop: "0", borderBottom: `11px solid ${C.pill}`, borderLeft: "7px solid transparent", borderRight: "7px solid transparent" });
+        } else if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `11px solid ${C.pill}` }); }
+        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `11px solid ${C.pill}` }); }
         const sig = JSON.stringify([d.text, act?.label, d.side ?? ""]);
         if (sig !== doneShown) {
           doneShown = sig;
