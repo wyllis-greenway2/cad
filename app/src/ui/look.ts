@@ -32,8 +32,29 @@ export const TOUCH_MIN = 44;
 export const BAR_BTN = COARSE ? TOUCH_MIN : 34;
 /** The dark pill that holds a label and its choices. */
 export const PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.pill};color:${C.onDark};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+/**
+ * THE BUTTON WITH WORDS (`in_2962`, `dec_ui_unification`): one shape, the long round button of "Exit sketch", for every button that has words, in two sizes and three tones. `light`: a pale body with a line (the plain button);
+ * `accent`: filled teal (what goes on, a choice that is on, Link); `dark`: on a dark pill. `bar`: as tall as the bar's round buttons; `small`: a compact one, for inside a strip or a notice. It can also pulse (`pulsePill`).
+ */
+export type PillTone = "light" | "accent" | "dark";
+export const pillCss = (tone: PillTone = "light", size: "bar" | "small" = "bar", live = true): string => {
+  const [bg, fg, edge] = tone === "accent" ? [C.teal, C.inkOnTeal, C.teal] : tone === "dark" ? [C.choiceOffDark, C.onDark, "transparent"] : [C.fillPale, C.ink, C.line];
+  const h = size === "bar" ? BAR_BTN : COARSE && live ? TOUCH_MIN : 26;
+  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.bubble};height:${h}px;padding:0 ${size === "bar" ? 20 : COARSE ? 14 : 12}px;border-radius:${halfOf(h)};border:${lineOf(edge)};background:${bg};color:${fg};font:${fontOf("body", "strong")};white-space:nowrap;cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.45};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+};
+let breathes = false;
+/** Makes a button breathe blue, slowly, as the Exit sketch button does while a mode is open (`in_2397`). */
+export function pulsePill(el: HTMLElement): void {
+  if (!breathes && typeof document !== "undefined") {
+    breathes = true;
+    const st = document.createElement("style");
+    st.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.fillPale}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
+    document.head.appendChild(st);
+  }
+  el.style.animation = "sketchBreath 2.6s ease-in-out infinite";
+}
 /** One choice in a pill: teal when on, pale when off. */
-const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:${lineOf(light ? C.ink : C.onDark, "bold")};outline-offset:1px;` : ""}display:inline-flex;align-items:center;gap:${SPACE.bubble};cursor:${live ? "pointer" : "default"};padding:${COARSE && live ? "11px 12px" : "3px 8px"};border-radius:${RADIUS.chip};opacity:${live ? 1 : 0.45};background:${on ? C.teal : light ? C.fillPale : C.choiceOffDark};color:${on ? C.inkOnTeal : light ? C.ink : C.onDark}`;
+const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:${lineOf(light ? C.ink : C.onDark, "bold")};outline-offset:1px;` : ""}${pillCss(on ? "accent" : light ? "light" : "dark", "small", live)}`;
 /** A pill that is a row of choices: `onPick` is told which was clicked. Taps and presses on it do not reach the view. */
 export function choiceRow(parent: HTMLElement, choices: { id: string; text: string; title: string; on: boolean; live?: boolean; /** the one the keyboard is on (Tab, `in_664`) */ focus?: boolean }[], onPick: (id: string) => void, light = false): void {
   parent.replaceChildren(...choices.map((c) => {
@@ -86,7 +107,7 @@ export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: 
   const fill = o.tone === "primary" || o.on;
   const b = document.createElement("button");
   b.textContent = label;
-  b.style.cssText = `padding:9px 16px;border-radius:${RADIUS.box};border:${lineOf(fill ? C.tealDeep : C.line)};background:${fill ? (o.tone === "primary" ? C.tealDeep : C.teal) : C.paper};color:${fill ? C.onDark : C.inkDeep};font:inherit;cursor:pointer;min-height:40px`;
+  b.style.cssText = `${pillCss(fill ? "accent" : "light", "bar")};min-height:${BAR_BTN}px`; // (the one button with words, `in_2962`)
   if (o.click) b.addEventListener("click", o.click);
   return b;
 }

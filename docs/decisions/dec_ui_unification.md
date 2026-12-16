@@ -3,7 +3,7 @@ id: dec_ui_unification
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_977, in_976, in_975, in_974, in_973, in_972, in_971, in_674, in_673, in_672, in_671, in_670, in_669, in_668, in_667, in_666, in_665, in_664, in_663, in_662
+human_input: in_2962, in_977, in_976, in_975, in_974, in_973, in_972, in_971, in_674, in_673, in_672, in_671, in_670, in_669, in_668, in_667, in_666, in_665, in_664, in_663, in_662
 date: 2026-11-16
 depends_on:
 alternative_to:
@@ -61,3 +61,6 @@ The interface had grown one way of doing each thing per feature (nine ways to sh
 ## The operation bar is the strip at the bottom (`in_2125`)
 The tool's icon, words, options, check and cross (and, while sketching, Exit sketch, Cut view, Keep square) stand in a full-width white strip at the very bottom, on every device; the status line stands on it and the X Y Z row (with Undo and Redo) on both (`--bar-h`, `--status-h`). The black pill at the top is gone, and so are the Undo and Redo of the touch bar (the round ones beside X Y Z serve every device). **The rule for too big:** an operation with more than 6 options, or more than 60 letters in them, is shown as a window of the History kind, as the gear creator is (`ui/toolchip.ts` `TOO_BIG`): the words and the check at its top, the options under, the corner's cross cancels. The number chips by the geometry stay where they are.
 
+## Buttons with words: one shape (`in_2962`)
+
+Every button that has words is the long round button of "Exit sketch" (`ui/look.ts` `pillCss`): tones `light` (plain), `accent` (filled teal: what goes on, a choice that is on, Link) and `dark` (on a dark pill), sizes `bar` and `small`, and `pulsePill` for the slow blue breathing. `textButton`, the choices of `choiceRow` (notices, Reset camera), Exit sketch and the tutorial bar's three buttons are made from it. Not yet moved to it: the buttons of `viewpicker`, `slot`, `longhint`, `fields` and the sheet's `drawingstage`, which still carry their own look.

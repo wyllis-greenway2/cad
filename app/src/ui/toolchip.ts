@@ -1,7 +1,7 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, scrollCue, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
+import { choiceRow, pillCss, pulsePill, scrollCue, roundButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
@@ -43,14 +43,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leave.textContent = "Exit sketch";
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = `display:none;box-sizing:border-box;height:${BAR_BTN}px;min-width:112px;text-align:center;border:0;border-radius:${halfOf(BAR_BTN)};padding:0 20px;font:${fontOf("body", "strong")};background:${C.fillPale};color:${C.ink};border:${lineOf(C.line)};cursor:pointer;white-space:nowrap`; // (44 px with a finger, `in_2689`, `laptop-touch-small-targets-remain`)
+  leave.style.cssText = `${pillCss("light", "bar")};display:none;min-width:112px`; // (the one button with words, `in_2962`)
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
-  const pulse = document.createElement("style");
-  pulse.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.fillPale}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
-  document.head.appendChild(pulse);
-  leave.style.animation = "sketchBreath 2.6s ease-in-out infinite";
-  tick.style.animation = "sketchBreath 2.6s ease-in-out infinite";
+  pulsePill(leave);
+  pulsePill(tick);
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
@@ -143,9 +140,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   more.addEventListener("click", (e) => { e.stopPropagation(); moreOpen = !moreOpen; fitSig = ""; fit(); });
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
   const items: Item[] = [
-    { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, { id: "tick", el: tick, base: 95, away: () => inWin }, { id: "cross", el: x, base: 30, away: () => inWin },
+    { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, { id: "cross", el: x, base: 30, away: () => inWin },
     { id: "words", el: words, base: 90, away: () => inWin }, { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "exitSketch", el: leave, base: 100 }, { id: "note", el: noteB, base: 85 },
+    { id: "tick", el: tick, base: 95, away: () => inWin }, // (last: the right most of the row, where a thumb reaches it, `in_2962`)
   ];
   for (const it of items) it.el.addEventListener("click", () => pressed(it.id), true);
   words.style.maxWidth = "170px";
@@ -162,6 +160,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       // everything back in one place to be measured, in its order (the bar is shown for it: it is put away again below, before anything is drawn)
       host.style.display = awayNow ? "none" : "";
       chip.style.display = "flex";
+      row.style.width = small ? "100%" : ""; tick.style.marginLeft = small ? "auto" : ""; // (on a small screen the operation's button stands at the right edge of the bar, `in_2962`)
       row.append(...live.map((it) => it.el));
       chip.replaceChildren(row);
       const room = chip.clientWidth, gap = parseFloat(getComputedStyle(row).columnGap) || 0;

@@ -2,7 +2,7 @@
 // what has been learned, a mark that can be dragged), and the card that asks how the person works. It draws what `learn.ts` says and decides nothing: a press is reported, and the wire changes the record.
 import { drawDemo, type DemoHost } from "./guidedemo.ts";
 import { iconSvg } from "./icons.ts";
-import { roundButton, ICON_AT, PILL } from "./look.ts";
+import { roundButton, ICON_AT, PILL, pillCss } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
@@ -192,13 +192,13 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   closeBtn.dataset.guide = "close";
   closeBtn.innerHTML = `${iconSvg("cross")}<span>Close Tutorial</span>`;
   closeBtn.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
-  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong}`;
+  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${pillCss("light", "small")}`;
   closeBtn.addEventListener("click", () => on.close());
   playBtn.dataset.guide = "pause";
-  playBtn.style.cssText = `flex:none;box-sizing:border-box;${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 12px;border-radius:${RADIUS.chip};background:${PALE};font-weight:${WEIGHT.strong};min-width:128px`;
+  playBtn.style.cssText = `flex:none;box-sizing:border-box;${pillCss("light", "small")};min-width:128px`;
   playBtn.addEventListener("click", () => on.pause());
   envBtn.dataset.guide = "env";
-  envBtn.style.cssText = `${BTN}${ROW};justify-content:center;gap:${SPACE.close};cursor:pointer;white-space:nowrap;padding:5px 9px;border-radius:${RADIUS.chip};background:${PALE}`;
+  envBtn.style.cssText = `${BTN}${pillCss("light", "small")}`;
   envBtn.title = "How you work with the app: change it";
   track.dataset.guide = "track";
   track.style.cssText = `position:relative;flex:1;min-width:60px;height:24px;cursor:pointer;touch-action:none`;

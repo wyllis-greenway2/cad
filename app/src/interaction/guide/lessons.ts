@@ -848,7 +848,7 @@ const UNDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="undo"]'] }];
 const REDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="redo"]'] }];
 /** the mouse lessons for a hand with no mouse: a finger's lessons say it with `touchWords` first (tap for click, the check for Enter), then `words` (by lesson id) says what the hands do differently */
 function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>>): readonly Lesson[] {
-  return MOUSE.filter((l) => !GAME_STEPS.includes(l.id)).map((l): Lesson => {
+  return MOUSE.filter((l) => !GAME_STEPS.includes(l.id) && !(env === "touch" && l.id === "zoom")).map((l): Lesson => {
     const base = env === "touch" ? { ...l, say: touchWords(l.say), title: touchWords(l.title) } : l;
     const w = words[l.id] ?? {};
     return { ...base, ...w, demo: w.demo ?? flat(l.demo) };
@@ -860,8 +860,7 @@ function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>
  */
 const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
-  pan: { say: "Slide two fingers." },
-  zoom: { say: "Pinch two fingers." },
+  pan: { say: "Slide two fingers on the view." }, // (no Zoom step on a finger: a pinch is known, and a slide always zooms a little, so two steps could never both pass, `in_2962`)
   // (the X, Y and Z buttons wait behind the + of the bar: the pointer goes to the + while they are shut, then to Z, so the person finds the + and turns the view square to a plane in one go, `in_2959`)
   plane: { say: "Tap the +, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }], world: { kind: "click" } },
   ring: { say: "Press and hold an empty spot." },
