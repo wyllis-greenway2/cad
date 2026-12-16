@@ -281,7 +281,7 @@ window.addEventListener("error", (e) => { lastErrors.push(clean(e.message ?? "",
 window.addEventListener("error", (e) => usage.record({ kind: "error", where: "window", foreign: foreign(e.error?.stack) || foreign(e.filename) }));
 window.addEventListener("unhandledrejection", (e) => usage.record({ kind: "error", where: "promise", foreign: foreign((e.reason as { stack?: unknown } | null)?.stack) }));
 // said once, the first time: it is on, and where it is switched off (the words are open for the human's say, `dec_feedback_and_friction`)
-if (usage.on && webStore.get(USAGE_NOTICE_KEY) !== "1") { webStore.set(USAGE_NOTICE_KEY, "1"); setTimeout(() => say("Usage statistics are on: which tools and keys are used and what computer this runs on, with no names, models or typed text. Switch them off in Settings"), 4000); }
+if (usage.on && webStore.get(USAGE_NOTICE_KEY) !== "1") { webStore.set(USAGE_NOTICE_KEY, "1"); setTimeout(() => say("Usage statistics are on: tools, keys and computer type only, no names or models. Switch off in Settings"), 4000); }
 const HISTORY_KEY = "cad.keepHistory";
 let keepHistory = webStore.get(HISTORY_KEY) !== "0"; // (the log of what was done goes into a saved file unless the settings say not, `in_2204`)
 const KEYS_KEY = "cad.keys";
@@ -464,7 +464,7 @@ const learn = createLearn({
   notify: (m) => say(m),
   dispatch: (i) => dispatch(i),
   inPractice: () => projects.id === PRACTICE_ID,
-  practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is set up in its own project, \"Learning practice\". Your own project is kept: ⋯ then Open opens it again."); },
+  practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open."); },
   storage: webStore,
   // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
@@ -539,20 +539,20 @@ async function checkBackup(): Promise<void> {
   saveDue = dueNow;
   if (offlineSave && !dueNow) { backupNote = null; if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true; return; }
   if (offlineSave) { // (the browser would not keep the work: a file now, whatever the connection, `in_2730`)
-    backupNote = { kind: "status", text: "This browser could not keep your work (its storage is full, off or private). Save a file now so it is not lost", action: { label: "Save file", title: "Download this project as a file", run: () => { webFiles.save(`${projectFileName() || "project"}.cad.json`, projectText()); fileSavedSteps = state.session.history.commands.length; fileSavedAt = Date.now(); say("saved as a file; the next reminder comes after more changes"); void checkBackup(); } } };
+    backupNote = { kind: "status", text: "This browser could not keep your work (storage full, off or private). Save a file now", action: { label: "Save file", title: "Download this project as a file", run: () => { webFiles.save(`${projectFileName() || "project"}.cad.json`, projectText()); fileSavedSteps = state.session.history.commands.length; fileSavedAt = Date.now(); say("saved as a file; the next reminder comes after more changes"); void checkBackup(); } } };
     if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
     return;
   }
   const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download a file of every project yourself, so you are sure of it", run: () => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); } };
   if (!offline) backupLast = null;
-  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. The page cannot tell whether your browser allowed it: look in Downloads, or save a copy yourself`, action: yours } : null;
+  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`, action: yours } : null;
   else {
     const n = due.length, words = `${n} project${n === 1 ? " has" : "s have"} changes that are only in this browser`;
-    if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Let the app put a backup in your Downloads folder by itself while this lasts?`, action: { label: "Allow", title: "A backup file is put in Downloads now and after later changes (one project as a file, several as a zip of only the changed ones)", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If your browser asks to allow several downloads, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
+    if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Back up to Downloads automatically while this lasts?`, action: { label: "Allow", title: "A backup file is put in Downloads now and after later changes (one project as a file, several as a zip of only the changed ones)", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If the browser asks, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
     else if (backup.auto === "declined") backupNote = { kind: "status", text: `No connection: ${words}.`, action: { label: "Save backup", title: "Put the changed projects in a file (a zip when there are several)", run: () => { void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); void checkBackup(); }); } } };
     else { // (allowed: a backup a little after the last change, and not more often than once in a minute)
-      backupNote = { kind: "status", text: `No connection: ${words}. A backup goes to your Downloads folder in a moment; the page cannot tell whether your browser allows it`, action: { label: "Save now", title: "Download a file of the changed projects yourself, so you are sure of it", run: () => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } };
+      backupNote = { kind: "status", text: `No connection: ${words}. A backup is going to Downloads; the browser may block it`, action: { label: "Save now", title: "Download a file of the changed projects yourself, so you are sure of it", run: () => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } };
       if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) backupLast = { at: Date.now(), n: k }; if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
     }
   }
@@ -564,7 +564,7 @@ async function storageCheck(): Promise<void> {
   const st = typeof navigator === "undefined" ? undefined : navigator.storage;
   if (!st) return;
   if (!askedPersist && projects.status().kind === "saved") { askedPersist = true; try { await st.persist?.(); } catch { /* (not allowed) */ } }
-  if (!warnedFull && st.estimate) { try { const e = await st.estimate(); if (e.quota && e.usage !== undefined && e.usage / e.quota > 0.8) { warnedFull = true; say("This browser's storage for projects is nearly full: delete projects you do not need (⋯ then Open then Delete a project) or save files of them"); } } catch { /* (no estimate) */ } }
+  if (!warnedFull && st.estimate) { try { const e = await st.estimate(); if (e.quota && e.usage !== undefined && e.usage / e.quota > 0.8) { warnedFull = true; say("Project storage is nearly full: delete projects (⋯, Open, Delete a project) or save files of them"); } } catch { /* (no estimate) */ } }
 }
 projects.onChange(() => { void checkBackup(); void storageCheck(); });
 addEventListener("online", () => void checkBackup());
@@ -1392,7 +1392,7 @@ function holesPoints(): void {
   state = { ...state, session: r.value };
   holesKey = "";
   dirty = true;
-  say("points made at the holes: move them with the move tools, and the holes follow them");
+  say("points made at the holes: move them and the holes follow");
 }
 /** The bubble of the distance the hole picked is moved by hand from where the rules put it, like the one on a diameter (`in_1075`): its number can be typed over, and the hole then stands that far from its origin in the way it was moved. */
 function holeNotes(): Annotation[] {
@@ -1583,7 +1583,7 @@ async function laserLayersFlow() {
 /** The person's laser table (`in_573`): the rows of numbers they have kept, and a way to take one out. Rows are added from the laser dialog. */
 async function laserTableFlow() {
   let lib = parseLibrary(webStore.get(LIB_KEY)).library;
-  if (!lib.settings.length) return say("your table has no rows yet: keep one from the laser cut dialog (\"Save these numbers as material\")");
+  if (!lib.settings.length) return say("your table has no rows yet: save one from the laser cut dialog");
   const a = await dialog.open((v) => tableDialog(lib.settings, v as unknown as { row: string; remove: boolean }), { row: lib.settings[0]!.id, remove: false } as unknown as Values);
   if (!a || !a.remove) return;
   lib = removeSettings(lib, String(a.row));
@@ -1640,7 +1640,7 @@ async function projectDelete(pid: string) {
   const kept = await spinner.wrap("Reading the project", projects.load(pid));
   if (!kept) return say("that project is not in this browser any more");
   if (pid === projects.id) return say("this is the project open now: open another one first");
-  const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps} step${kept.meta.steps === 1 ? "" : "s"}`, note: "It is taken out of this browser for good. A file exported from it before is not touched." }] }), {});
+  const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps} step${kept.meta.steps === 1 ? "" : "s"}`, note: "It is removed from this browser for good. Files exported from it are unaffected." }] }), {});
   if (!ok) return;
   await spinner.wrap("Deleting the project", projects.remove(pid));
   autosave.forget(pid); // (the copies kept of it for a crash, this session's and the one before's, are not offered back after it was deleted on purpose)
@@ -1730,9 +1730,9 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
-  if (!isProject && dctx.open) return say("a model file comes in to the 3D model: leave the drawing first (⋯ then 3D modeling); a project can be opened here"); // (a drawing takes no import, `in_2717`)
+  if (!isProject && dctx.open) return say("a model file goes into the 3D model: leave the drawing first (⋯ then 3D modeling)"); // (a drawing takes no import, `in_2717`)
   const name = isProject ? picked.name : await spinner.wrap("Reading the file", nameFor(picked.name, picked.bytes, KIND_OF)); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
-  if (!isProject && !KIND_OF(name)) return say(`${picked.name} is not a file the app reads: it imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF, and projects (.json)`);
+  if (!isProject && !KIND_OF(name)) return say(`${picked.name} is not a file the app reads. It imports STEP, IGES, BREP, FreeCAD, STL, 3MF, OBJ, SVG, DXF and projects (.json)`);
   // every file that comes in goes through the one question (`in_2664`): what the file says its units are, and what to do with what is there already: add to it, or replace it
   const there = hasModel(state.session);
   const ctx: ImportContext = { detected: isProject ? null : unitsOf(name, picked.bytes), hasModel: there, kinds: importedKinds(scene(state.session)) };
@@ -1740,10 +1740,10 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   let answers: unknown = {};
   if (isProject) { // a project cannot be merged into another: with something there it is asked whether to open it (the project now open is kept in Projects), with nothing there it just opens
     if (there) {
-      const ok = await dialog.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as a project of its own (the project now open is kept in Recents)" }, { value: "add", label: "Add its model to this one (its bodies come in as they are; its steps do not)" }] }] }), { existing: "replace" } as unknown as Values);
+      const ok = await dialog.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as its own project (the open one stays in Recents)" }, { value: "add", label: "Add its bodies to this model (its steps do not come)" }] }] }), { existing: "replace" } as unknown as Values);
       if (!ok) return;
       if ((ok as { existing?: string }).existing === "add") { // (`in_2767`: a part from another project into this model: its final bodies are made as an exact solid file and come in through the import question, where they go and in what units)
-        if (dctx.open) return say("a model comes in to the 3D model: leave the drawing first (⋯ then 3D modeling)");
+        if (dctx.open) return say("a model goes into the 3D model: leave the drawing first (⋯ then 3D modeling)");
         const other = await openProjectText(new TextDecoder().decode(picked.bytes));
         if (!other.ok) return say(other.error);
         const made = await exportFile(other.value, engine, "step", undefined, "part.step");
@@ -1768,7 +1768,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
     if (existing === "replace" && there) answers = { ...(answers as ImportOptions), place: "floor" }; // (into a new, empty project there is nothing to click on: it stands on the XY plane, centred, and the import says so)
     else { // it waits for the click that places it; nothing is read into the model until then
       const no = taken();
-      if (no) return say(`${name} was not inserted. ${no[0]!.toUpperCase()}${no.slice(1)}: a file is placed by the next click in the view`);
+      if (no) return say(`${name} was not inserted. ${no[0]!.toUpperCase()}${no.slice(1)}: click in the view to place a file`);
       pendingInsert = { name, bytes: picked.bytes, answers: answers as ImportOptions }; // (the bottom line says that it waits, for as long as it does: `withWaitingFile`)
       return say("");
     }
@@ -2107,7 +2107,7 @@ async function boot() {
   const demo = new URLSearchParams(location.search).get("demo") === "box";
   { const other = autosave.owner(); const mine = !(other && other !== TAB_ID && (await spinner.wrap("Starting", tabOpen(other)))); if (demo) demoTake = mine; else if (mine) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below; the demo's page leaves the copy where it is until the demo is changed)
   let session = createSession(engine);
-  if (inPage) session = { ...session, message: "The geometry kernel could not start in its own thread, so it runs in this page: a long operation cannot be cancelled here and the page waits for it. Reloading the page is the way out" };
+  if (inPage) session = { ...session, message: "The kernel runs in this page, not its own thread: long operations cannot be cancelled. Reload to retry" };
   if (new URLSearchParams(location.search).get("preview") === "tool") { settings.preview.kernelOnly = false; settings.preview.carry = false; } // (the way before `in_2550`: the tool worked out in the page and the region; the address ends with ?preview=tool)
   if (demo) {
     const r = drawRectangle(scene(session), "w/XY" as Ref, [-20, -10, 0], [20, 10, 0], [1, 0, 0], [0, 1, 0]);

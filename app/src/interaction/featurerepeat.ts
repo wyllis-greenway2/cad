@@ -80,7 +80,7 @@ function ofStep(scene: Scene, step: string, face: Part | null, hint: Ref | null)
   const why = whyNotFeature(scene, step);
   if (why) return fromRow ? { kind: "refused", why: `${featureName(scene, step)}: ${why}` } : { kind: "body", note: `This face was made by ${featureName(scene, step)}, and ${why}. The whole body is being repeated` };
   const body = face ? objectOf(scene, face.ref) : bodyOfFeature(scene, st) ?? hint;
-  if (!body || scene.parts[body]?.kind !== "body") return fromRow ? { kind: "refused", why: `select a face of ${featureName(scene, step)} to repeat it: there are several bodies and its row does not say which one it is on` } : null;
+  if (!body || scene.parts[body]?.kind !== "body") return fromRow ? { kind: "refused", why: `select a face of ${featureName(scene, step)} to repeat it: its row does not say which body` } : null;
   return { kind: "feature", step, body, box: featureBox(scene, st), ...(fromRow ? { byRow: true as const } : {}) };
 }
 
@@ -103,7 +103,7 @@ export function featureAsked(scene: Scene, parts: readonly Part[], ask: FeatureA
   const made = faces.map((f) => stepOfPart(scene, f.ref));
   if (made.some((m) => !m || m.by !== "part")) return null; // (a face that only finds the step of its body)
   const ids = new Set(made.map((m) => m!.step));
-  if (ids.size !== 1) return { kind: "body", note: "The faces selected were made by more than one step: the whole body is being repeated. Select faces of one feature to repeat only that" };
+  if (ids.size !== 1) return { kind: "body", note: "The faces are from several steps, so the whole body repeats. Select one feature's faces instead" };
   return ofStep(scene, [...ids][0]!, faces[0]!, null);
 }
 

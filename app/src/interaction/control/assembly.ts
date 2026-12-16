@@ -40,7 +40,7 @@ export function doExplode(s: AppState): AppState {
   if (s.exploded !== null) return { ...s, menu: null, exploded: null, session: { ...s.session, message: null } };
   const why = s.op || s.tool || s.repeat || s.sketchOn || s.motion ? "finish what is open first: the exploded view is for looking at the model as it is" : whyNoExplode(sceneOf(s.session));
   if (why) return { ...s, menu: null, session: { ...s.session, message: why } };
-  return { ...s, menu: null, exploded: settings.assembly.explodeStart, awaiting: null, session: { ...hoverOn(s.session, undefined), click: { ...s.session.click, selection: [] }, message: "exploded view: the model is not changed. The slider sets how far apart; the cross on its bar, or Esc, goes back" } };
+  return { ...s, menu: null, exploded: settings.assembly.explodeStart, awaiting: null, session: { ...hoverOn(s.session, undefined), click: { ...s.session.click, selection: [] }, message: "exploded view (the model is unchanged): the slider sets the spread, Esc closes it" } };
 }
 
 /** The slider of the exploded view. */

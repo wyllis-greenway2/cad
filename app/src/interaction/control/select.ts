@@ -138,7 +138,7 @@ export function doCutBegin(s: AppState): AppState {
   const bodies = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
   const start = startCut(bodies);
   const cut = { ...start, keep: cutParts(sc, start).map((p) => p.mask) }; // (it starts as an add: every part kept and joined; a part tapped is tossed, `in_298`)
-  return { ...s, menu: null, op: null, tool: null, cut, session: { ...s.session, message: "every part is kept (+); click one to toss it (−); Enter or a right click makes it, Esc gives it up" } };
+  return { ...s, menu: null, op: null, tool: null, cut, session: { ...s.session, message: "every part is kept (+); click one to drop it (−); Enter or right-click confirms, Esc cancels" } };
 }
 /** Add, subtract or intersect: the first body chosen is the one that stays; the others are used up (`in_1320`). */
 /** The bodies a boolean works on: the ones selected when there are two or more, else every body of the model (`in_1337`). */

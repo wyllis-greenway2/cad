@@ -82,7 +82,7 @@ export function machineDialog(choices: readonly MachineChoice[], values: { machi
     ok: values.remove ? "Take it out" : "Next",
     fields: [
       { id: "machine", label: "Machine", type: "choice", choices: choices.map((c) => ({ value: c.id, label: c.label })), value: values.machine },
-      ...(chosen?.from === "library" ? [{ id: "remove", label: "Take this machine out of my library", type: "check" as const, value: values.remove, note: "Take this machine out of my library instead of cutting. Projects that used it keep their copy." }] : []),
+      ...(chosen?.from === "library" ? [{ id: "remove", label: "Take this machine out of my library", type: "check" as const, value: values.remove, note: "Remove this machine from my library. Projects that used it keep their copy." }] : []),
     ],
   };
 }
@@ -173,7 +173,7 @@ export function tableDialog(rows: readonly SettingsDefinition[], values: { row: 
     ok: values.remove ? "Take it out" : "Done",
     fields: [
       { id: "row", label: "Row", type: "choice", choices: rows.map((d) => ({ value: d.id, label: rowLabel(d) })), value: values.row, note: undefined },
-      { id: "remove", label: "Take this row out of my table", type: "check", value: values.remove, note: "Take this row out of my table. The rows are your own numbers from your own tests: none come with the app." },
+      { id: "remove", label: "Take this row out of my table", type: "check", value: values.remove, note: "Remove this row from my table. The rows are only your own numbers." },
     ],
   };
 }
@@ -213,14 +213,14 @@ export function laserDialog(values: LaserValues, rows: readonly SettingsDefiniti
     ok: "Make the file",
     fields: [
       ...(layers ? [{ id: "layers", label: "Layers", type: "text" as const, readonly: true, value: layers, note: undefined }] : []),
-      { id: "machineName", label: "Machine name", type: "text", value: values.machineName ?? MACHINE_DEFAULTS.machineName, note: `Up to ${NAME_MAX} letters. A machine kept under a name is offered the next time, here and in other drawings; a changed one becomes the next version.` },
+      { id: "machineName", label: "Machine name", type: "text", value: values.machineName ?? MACHINE_DEFAULTS.machineName, note: `Up to ${NAME_MAX} letters. A kept machine is offered next time; changes make a new version.` },
       { id: "bedWidth", label: "Work area width (mm)", type: "number", value: values.bedWidth ?? MACHINE_DEFAULTS.bedWidth, note: "Your machine's travel in x. The drawing is checked against it." },
       { id: "bedHeight", label: "Work area height (mm)", type: "number", value: values.bedHeight ?? MACHINE_DEFAULTS.bedHeight },
-      { id: "powerMax", label: "Power scale (S)", type: "number", value: values.powerMax ?? MACHINE_DEFAULTS.powerMax, note: "The number your controller takes for full power (1000 for GRBL's usual setting). The file is plain GRBL-style G-code: read its first lines against your controller's manual before the first cut." },
+      { id: "powerMax", label: "Power scale (S)", type: "number", value: values.powerMax ?? MACHINE_DEFAULTS.powerMax, note: "Your controller's full-power number (GRBL: 1000). The file is plain GRBL G-code: check it before cutting." },
       { id: "rapid", label: "Rapid speed (mm/min)", type: "number", value: values.rapid ?? MACHINE_DEFAULTS.rapid, note: "How fast the head travels with the beam off (used for the time estimate)." },
       ...route.params.map((p) => fieldOf(p, values[p.id] ?? p.default)),
-      ...(rows.length ? [{ id: "tableRow", label: "Numbers from your table", type: "choice" as const, choices: [{ value: NO_ROW, label: "The numbers above" }, ...rows.map((d) => ({ value: d.id, label: rowLabel(d) }))], value: values.tableRow ?? NO_ROW, note: "A row of your own table takes the place of the kerf, power, speed and passes above." }] : []),
-      { id: "saveMaterial", label: "Save these numbers as material", type: "text", value: values.saveMaterial ?? "", note: "Leave empty to save nothing. Otherwise the kerf, power, speed and passes above are kept in your table under this material and the thickness below, for next time: use numbers that you have tried on a scrap." },
+      ...(rows.length ? [{ id: "tableRow", label: "Numbers from your table", type: "choice" as const, choices: [{ value: NO_ROW, label: "The numbers above" }, ...rows.map((d) => ({ value: d.id, label: rowLabel(d) }))], value: values.tableRow ?? NO_ROW, note: "A row of your table replaces the kerf, power, speed and passes above." }] : []),
+      { id: "saveMaterial", label: "Save these numbers as material", type: "text", value: values.saveMaterial ?? "", note: "Empty saves nothing. Otherwise the numbers above are kept for this material and thickness: use ones tried on scrap." },
       { id: "saveThickness", label: "Thickness (mm)", type: "number", value: values.saveThickness ?? 3 },
       { id: "saveNote", label: "Note", type: "text", value: values.saveNote ?? "", note: "Optional: what you used, what it did." },
       { id: "saveForMachine", label: "Only for this machine", type: "check", value: values.saveForMachine !== false, note: "Only for this machine" },

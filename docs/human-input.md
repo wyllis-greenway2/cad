@@ -11745,3 +11745,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Notices and messages
 
 (answers "Which kind of text should I draft next?" (options "Notices and messages" / "Tooltips"): the before-and-after is drafted for the app's notices, refusals and messages.)
+
+## in_2887 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the messages table to the code as it stands?": the notices and messages rewrite of `docs/reviews/messages_text_2026-12-16.md` goes into the code.)

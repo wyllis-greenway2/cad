@@ -226,7 +226,7 @@ function parametersPanel(scene: Scene): Panel {
   return {
     kind: "parameters", title: "Parameters",
     rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? `${ties(n)} number${ties(n) === 1 ? "" : "s"} tied to it` : "" })),
-    note: "A name for a number, or a formula of other names (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Tie a number to one by typing the name or the formula in place of the number: in a new Extrude, Fillet or Chamfer, Hollow or Move, in a step's pencil in History, or in the box of a sketch dimension.", // (`in_2691` question 12 a) // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
+    note: "A name for a number, or a formula (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Type it in place of any number.", // (`in_2691` question 12 a) // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
   };
 }
 /** The selection groups as a tree (`in_257`): a row for each group, the ones inside it under it, so any group (the outer one or one inside) can be selected or broken without picking it in the picture. */
@@ -314,7 +314,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   return { kind: "history", title: "History", rows, ...(atEnd ? {} : { note: inserting ? "The model as it was at the marked step. What you make now goes in here, and the faded steps after it are made again." : "The faded steps were undone: redo brings them back, and making something new drops them." }) };
 };
 /** The row of a move of steps that could not be made again after an earlier change (`dec_feature_history_rows`, after review). */
-export const MOVE_LOST = { label: "A move of a step in the list", why: "could not be made again after an earlier change, so the steps stand in the order they had before it" } as const;
+export const MOVE_LOST = { label: "A move of a step in the list", why: "could not be rebuilt after an earlier change, so the steps keep their old order" } as const;
 /** How many steps come after the point the model is shown at (`in_2689`, `f360-rollback-mark-late-and-miscounted`): the rows the History list fades, which is what the mark on its icon counts (it counted commands, so a locked dimension or a rename was a "step back"). */
 export function stepsBehind(h: History): number {
   if (h.cursor >= h.commands.length) return 0;
@@ -339,7 +339,7 @@ function sketchesPanel(scene: Scene, shown: string | null, open: string | null, 
   const shownSketches = new Set(shownStep ? sketchesOfStep(scene, shownStep) : []);
   const all = [...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : [])))].sort();
   const bounding = regionSketches(scene, selection); // (a region is no sketch and has no row of its own: the sketches that bound it are lit, `in_2150`)
-  return { kind: "sketches", title: "Sketches", rows: [...all.flatMap((k) => [sketchRowOf(scene, k, shownSketches.has(k) || sketchShown(scene, k), used.has(k), open === k, errors[`sk:${k}`], k === chosen || bounding.has(k))])], ...(all.length ? {} : { note: "Nothing is drawn yet. A sketch begins when you draw on a plane or on a face of a body." }) };
+  return { kind: "sketches", title: "Sketches", rows: [...all.flatMap((k) => [sketchRowOf(scene, k, shownSketches.has(k) || sketchShown(scene, k), used.has(k), open === k, errors[`sk:${k}`], k === chosen || bounding.has(k))])], ...(all.length ? {} : { note: "Nothing is drawn yet. Draw on a plane or a face to begin a sketch." }) };
 }
 const panelOf0 = (kind: PanelKind | null, scene: Scene, selection: readonly Ref[], errors: Record<string, string> = {}, shownSketch: string | null = null, history?: History, editing: string | null = null, open: string | null = null): Panel | null => (kind === "bodies" ? bodiesPanel(scene, selection) : kind === "history" ? historyPanel(history ?? ({ commands: [], cursor: 0, snapshots: [scene], scene } as unknown as History), errors, shownSketch, editing, selection, open) : kind === "sketches" ? sketchesPanel(scene, shownSketch, open, errors, selection) : kind === "groups" ? groupsPanel(scene, selection) : null);
 /** The panel for a kind, the three lists of the Model panel with its tabs (`dec_model_panel`). */

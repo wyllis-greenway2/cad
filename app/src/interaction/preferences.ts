@@ -123,7 +123,7 @@ export function chordOf(key: string, mods: Mods, code?: string): { ok: true; spe
   const held = `${mods.ctrl ? "mod+" : ""}${mods.shift ? "shift+" : ""}${mods.alt ? "alt+" : ""}`;
   const digit = digitOf(key, code);
   if (digit !== null && held) {
-    if (code && /^[0-9]$/.test(key) && !mods.ctrl && !mods.alt) return { ok: false, why: "on this keyboard Shift with that key types a number, and numbers are typed into the number boxes: hold Ctrl or Alt with it" };
+    if (code && /^[0-9]$/.test(key) && !mods.ctrl && !mods.alt) return { ok: false, why: "Shift with that key types a number here; hold Ctrl or Alt with it" };
     return { ok: true, spec: `${held}${digit}` };
   }
   if (RESERVED.test(key)) return { ok: false, why: /^[0-9]$/.test(key) ? "a number alone is typed into the number boxes: hold Ctrl, Shift or Alt with it" : /^[.\-]$/.test(key) ? "numbers are typed into the number boxes" : /^(Shift|Control|Alt|Meta)$/.test(key) ? "press a key with it" : "that key is kept for typing and moving the view" };
@@ -202,16 +202,16 @@ export const AUTO_KINDS: { id: AutoKind; label: string; hint: string }[] = [
   { id: "onLine", label: "On line", hint: "A point put on a line or an edge stays on it." },
   { id: "onCircle", label: "Coincident with circle", hint: "A point put on a circle, an arc or a round edge stays on it." },
   { id: "midpoint", label: "At the middle", hint: "A point put at the middle of a line stays there." },
-  { id: "concentric", label: "Concentric", hint: "A circle whose centre was taken to another circle's centre, or a round edge's, keeps that centre." },
+  { id: "concentric", label: "Concentric", hint: "A circle moved to another circle's or round edge's centre keeps that centre." },
   { id: "horizontal", label: "Horizontal", hint: "A line drawn level stays level." },
   { id: "vertical", label: "Vertical", hint: "A line drawn upright stays upright." },
   { id: "parallel", label: "Parallel", hint: "A line drawn parallel to another stays parallel to it." },
   { id: "perpendicular", label: "Perpendicular", hint: "A line drawn square to another stays square to it." },
-  { id: "tangent", label: "Tangent", hint: "A line, an arc or a circle taken to where it touches a circle stays touching it." },
+  { id: "tangent", label: "Tangent", hint: "A line, arc or circle put touching a circle stays touching." },
   { id: "equalLength", label: "Equal length", hint: "A line drawn as long as another stays as long as it." },
   // (the two guides, `in_2706`: "yes add the two toggles"; the names are those of their bubbles and of the constraints table, `rows.ts`)
   { id: "sameHeight", label: "Same height", hint: "A point put level with another point, on the dashed guide, stays level with it." },
-  { id: "sameAcross", label: "Same position across", hint: "A point put straight above or below another point, on the dashed guide, stays in line with it." },
+  { id: "sameAcross", label: "Same position across", hint: "A point placed on the dashed guide above or below another stays in line." },
 ];
 /** What is kept: the kinds that are on, as a list (none on: an empty list). */
 export const autoToText = (auto: Auto): string => JSON.stringify(AUTO_KINDS.filter((k) => auto[k.id]).map((k) => k.id));

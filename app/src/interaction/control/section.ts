@@ -303,9 +303,9 @@ export function doSectionArrow(s: AppState, k: 0 | 1 | 2): AppState {
   const flip = along && !!p.cut ? !p.flip : false; // (already across this axis and cutting: the other half; else the half the arrow points to)
   const g = frameTaken(p, now.centre, along ? now.n : (AXES[k] as Vec3), now.extent); // (turned the short way from where it is, so a sketch on it goes with it, `in_2704`)
   if (!p.cut) {
-    if (along) return { ...s, session: { ...s.session, message: "the plane lies across this arrow already. It is not cutting: Cut the view, in the bar below, turns its cut on" } };
+    if (along) return { ...s, session: { ...s.session, message: "the plane lies across this arrow but is not cutting: use Cut the view below" } };
     const moved = run(s.session, { type: "placePlane", ref: now.ref, ...g, flip });
-    return { ...s, session: { ...moved, message: "the plane lies across this arrow. It is not cutting: Cut the view, in the bar below, turns its cut on" } };
+    return { ...s, session: { ...moved, message: "the plane lies across this arrow but is not cutting: use Cut the view below" } };
   }
   const session = run(s.session, { type: "placePlane", ref: now.ref, ...g, flip });
   return { ...s, session: { ...session, message: flip ? "the other half is cut away (click the arrow again to turn it back)" : "the plane lies across this arrow, the half it points to is cut away (click it again to turn the cut round)" } };

@@ -199,7 +199,7 @@ export function similarTo(scene: Scene, selection: readonly Ref[], rules: readon
   const examples = selection.map((q) => scene.parts[q]).filter((p): p is Part => !!p);
   if (!examples.length) return { ok: false, why: "select an edge, a face, a body or a sketch line first" };
   const eProps = examples.map((p) => propsOf(scene, p, faces));
-  if (eProps.some((p) => !p)) return { ok: false, why: "select edges or faces of the body, or lines and circles of a sketch (not a mix with anything else)" };
+  if (eProps.some((p) => !p)) return { ok: false, why: "select edges or faces of the body, or lines and circles of a sketch, not a mix" };
   const cats = new Set(eProps.map((p) => p!.category));
   if (cats.size !== 1) return { ok: false, why: "select things of one kind: edges, faces, or the parts of one sketch" };
   const cat = [...cats][0]!;

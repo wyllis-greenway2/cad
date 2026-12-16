@@ -85,17 +85,17 @@ export function problemsOf(s: PlanetarySpec): Problem[] {
   if (!(s.width > 0)) out.push({ fatal: true, text: "the gears need a width above zero" });
   if (s.sun < 3 || s.planet < 3) out.push({ fatal: true, text: "a gear needs 3 or more teeth" });
   const nearest = s.spacing === 1;
-  if (!nearest && (s.sun + ring) % s.planets !== 0) out.push({ fatal: true, text: `(sun + ring) / planets = ${((s.sun + ring) / s.planets).toFixed(2)} is not whole: ${s.planets} planets cannot be spaced evenly and all mesh (change a tooth count or the number of planets, or set Spacing to 1 for the nearest meshing positions)` });
+  if (!nearest && (s.sun + ring) % s.planets !== 0) out.push({ fatal: true, text: `(sun + ring) / planets = ${((s.sun + ring) / s.planets).toFixed(2)} is not whole: change a tooth or planet count, or set Spacing to 1` });
   const steps = planetSteps(s);
   if (nearest && s.planets > s.sun + ring) out.push({ fatal: true, text: "more planets than meshing positions" });
   if (nearest && steps.some((t, i) => i > 0 && t === steps[i - 1])) out.push({ fatal: true, text: "two planets would stand in one place" });
-  if (nearest && (s.sun + ring) % s.planets !== 0) out.push({ fatal: false, text: "the planets are not evenly spaced (each is a whole number of tooth steps from the first, so they all mesh), so the load on them is not balanced" });
+  if (nearest && (s.sun + ring) % s.planets !== 0) out.push({ fatal: false, text: "the planets are not evenly spaced, so the load on them is unbalanced" });
   if (s.planets > 1) { // neighbouring planets: centres 2 a sin(angle / 2) apart for the nearest pair, a = (zs + zp) m / 2; a planet's tips reach zp m + 2 mn across
     const total = s.sun + ring;
     const closest = Math.min(...steps.map((t, i) => (i === 0 ? total - steps[steps.length - 1]! + t : t - steps[i - 1]!)));
     const apart = (s.sun + s.planet) * mt(s) * Math.sin((Math.PI * closest) / total);
     const across = s.planet * mt(s) + 2 * s.module;
-    if (apart <= across + 1e-9) out.push({ fatal: true, text: `neighbouring planets would touch: ${apart.toFixed(2)} mm apart, their tips need ${across.toFixed(2)} mm (fewer planets, or fewer teeth on the planets)` });
+    if (apart <= across + 1e-9) out.push({ fatal: true, text: `neighbouring planets would touch: ${apart.toFixed(2)} mm apart, tips need ${across.toFixed(2)} mm. Use fewer planets or teeth` });
   }
   if (out.every((p) => !p.fatal) && s.sun >= 3 && s.planet >= 3) { // the contact ratio (`in_870`): under 1 the teeth lose contact between one pair and the next (the drive judders and can jam): not a set; under 1.2 only a warning (the usual advice: 1.2 at least, and about 1.4 for power transmission: Machinery's Handbook)
     const c = contactRatios(s);
@@ -103,11 +103,11 @@ export function problemsOf(s: PlanetarySpec): Problem[] {
       // (what to do about it: as a rule more teeth or a smaller pressure angle; but where the ring's tips end at the planet's foot, `in_2805`, the contact is the planet's own tooth above its base circle, sqrt(ra^2 - rb^2) over the base pitch,
       // whatever the sun: only more teeth on the planet or a larger pressure angle make it longer: under 1 for a planet of up to 7 teeth at 14.5 degrees, 6 at 20, 5 at 25, 4 at 30)
       const cure = name === "planet and ring" && footLimit(s) !== undefined ? "more teeth on the planet, or a larger pressure angle" : "more teeth, or a smaller pressure angle";
-      if (v < 1) out.push({ fatal: true, text: `the contact ratio of the ${name} is ${v.toFixed(2)}, under 1: one pair of teeth lets go before the next takes up (${cure}${s.helix ? "" : ", or a helix"})` });
-      else if (v < 1.2) out.push({ fatal: false, text: `the contact ratio of the ${name} is ${v.toFixed(2)}: under 1.2 the drive is rough and loud (about 1.4 is advised for power transmission)` });
+      if (v < 1) out.push({ fatal: true, text: `the ${name}'s contact ratio is ${v.toFixed(2)}, under 1: teeth lose contact (${cure}${s.helix ? "" : ", or a helix"})` });
+      else if (v < 1.2) out.push({ fatal: false, text: `the ${name}'s contact ratio is ${v.toFixed(2)}: under 1.2 runs rough and loud (aim for 1.4)` });
     }
     const g = gcd(s.sun, s.planet);
-    if (g > 1) out.push({ fatal: false, text: `the sun's ${s.sun} and the planet's ${s.planet} teeth share a factor of ${g}: the same pairs of teeth meet again every ${s.sun / g} turns of the planet, so wear is uneven and the mesh hums; no common factor (a "hunting tooth") spreads it` });
+    if (g > 1) out.push({ fatal: false, text: `the sun's ${s.sun} and planet's ${s.planet} teeth share a factor of ${g}: wear is uneven. Use no common factor` });
   }
   const below = Math.ceil(2 / Math.sin(((s.pressure ?? 20) * Math.PI) / 180) ** 2);
   for (const [n, z] of [["sun", s.sun], ["planet", s.planet]] as const) if (z < below && !s.helix) out.push({ fatal: false, text: `the ${n} has ${z} teeth: under ${below} undercuts at ${s.pressure ?? 20} degrees` });

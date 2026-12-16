@@ -675,11 +675,11 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   }
   if ((t.kind === "rect" || t.kind === "circle" || t.kind === "line") && !t.typed.some((x) => x !== "")) { // (a double click: the second click is on the first and made a figure no one could see, 0.005 mm wide, `sketch-double-click-junk`)
     const [fx, fy] = projector(base.cam, env.w, env.h).project(t.points[0]!);
-    if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "the second point is on the first: move away from it and click again (or type the size)" } };
+    if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "second point is on the first: move away and click, or type the size" } };
   }
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
   const fin = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
-  if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the two points are in one place or in one line (zoom in, or put the second point elsewhere)` } }; // (a figure that could not be made said nothing, `in_1351`)
+  if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the points coincide or are in line. Put the second point elsewhere` } }; // (a figure that could not be made said nothing, `in_1351`)
   // everything the click makes: the figure and the constraints of the kinds that are switched on. `guides`: the constraints of the level and upright guides (`in_2706`), put into the figure's own command.
   const settle = (guides: readonly Command[]): AppState => {
     let done = t.kind === "line" && !fin ? base : commitFigure(base, fin, true, guides);

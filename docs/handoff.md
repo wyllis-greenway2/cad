@@ -9014,3 +9014,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2367
 
 `in_2886`: drafted the before-and-after of the notices, refusals and messages over 15 words in `docs/reviews/messages_text_2026-12-16.md` (141 found, 132 rewritten, about 35% fewer words; 51 still over 15 where they list things or give a way through). Code unchanged: waiting for the owner. When applied, the strings with `${...}` pieces need care (the table writes them short). The `KEY_LEFT_OUT` reasons and `snapmap` notes are developer notes, left alone.
+
+## Handoff 2368
+
+`in_2887`: the messages table applied: 136 edits in 35 files of `app/src` (strings of `modal.ts`, `main.ts`, `operations.ts`, `preferences.ts`, `transfer.ts`, `planetary.ts` and others), the code's `${...}` expressions untouched. Typecheck: only the missing `node` types (environment). `unused` not run (`nameOf` is still used in `fixmotion.ts`). Out of date until a testing session: tests that name the old wording (not looked for). Not seen in a page. Left: tooltips (`title`), and a check of the limits (not built).

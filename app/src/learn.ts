@@ -320,7 +320,7 @@ export function createLearn(p: LearnParts) {
     progress = { ...progress, env, paused: !built };
     if (built && entering && progress.on) play(true); // (a first visit, its way of working just said: the lessons begin, in the practice project if a model is already open)
     entering = false;
-    if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse in the bar to see the mouse tips.`);
+    if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse to see the mouse tips.`);
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
   const did = (a: ActionId): void => {

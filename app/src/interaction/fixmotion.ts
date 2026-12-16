@@ -64,7 +64,7 @@ export function fitJoint(samples: Sample[], middle: Vec3, across: Vec3): Joint {
       err = Math.max(err, Math.hypot(tu - ((1 - c) * q[0] + sn * q[1]), tv - (-sn * q[0] + (1 - c) * q[1])), Math.abs(dot(s.t, n)));
       along += dot(s.t, n) / samples.length;
     }
-    if (err > FIT_MM) return { kind: "none", why: `it does not turn about one axis (it is off by ${roughLength(err)} at worst): it slides and turns by what it meets` };
+    if (err > FIT_MM) return { kind: "none", why: `it does not turn about one axis (off by ${roughLength(err)}): it moves by what it meets` };
     const point: Vec3 = [middle[0] + u[0] * q[0] + v[0] * q[1] + n[0] * along, middle[1] + u[1] * q[0] + v[1] * q[1] + n[1] * along, middle[2] + u[2] * q[0] + v[2] * q[1] + n[2] * along];
     return { kind: "turn", point, dir: n, err, ...ratioOf((s) => s.spin) };
   }
@@ -135,15 +135,15 @@ export function planFixes(scene: Scene, outcome: CompileOutcome | undefined, m: 
     if (j.kind !== "turn") { // the push's own path is not one axis (it slides and turns by what it meets), but the model may still say what holds it: a hole of the body on a pin of another
       const on = holeAndPin(scene, p.body);
       const rides = !!on && (on.on === m.body || m.follows.some((f) => f.body === on.on) || c.pushables.some((q) => q.body === on.on)); // (the pin is on a body that moves in this motion: its axis goes round with it)
-      if (on && rides && !carriedByMotion(m, on.on)) { left.push({ body: p.body, name, why: `${name} hangs on a pin of ${nameOf(scene, on.on)}, which is carried by something that is itself moved (a planet, a cam, a table): no joint is made for it; it stays with the push` }); return; }
+      if (on && rides && !carriedByMotion(m, on.on)) { left.push({ body: p.body, name, why: `${name} hangs on a moving part's pin: no joint is made, it stays with the push` }); return; }
       if (on) { fixes.push({ body: p.body, name, joint: { kind: "turn", point: on.center, dir: on.axis, err: 0, ratio: null, ratioErr: 0 }, how: "mate", expect, select: [on.hole, on.pin], focus: { centre: on.center, radius: Math.max(on.radius * 4, 10) }, ...(rides ? { carried: true as const } : {}), text: rides ? `${name} hangs on a pin of ${nameOf(scene, on.on)}, which goes round: mate its hole to the pin, coaxial (the pin carries it round and it turns on the pin only where something stops it)` : `${name} is on a pin of ${nameOf(scene, on.on)}: mate its hole to the pin, coaxial (the push also slid it${j.kind === "none" ? "" : " along a line"}, which the mate will not)` }); return; }
-      left.push({ body: p.body, name, why: j.kind === "none" ? j.why : `${name} slides along one line, but a slider needs a rod to slide on: make a rod, or leave it to the push` });
+      left.push({ body: p.body, name, why: j.kind === "none" ? j.why : `${name} slides along a line but has no rod: make one, or leave it to the push` });
       return;
     }
     const found = holeAndPin(scene, p.body, j.point, j.dir);
     fixes.push(found
-      ? { body: p.body, name, joint: j, how: "mate", expect, select: [found.hole, found.pin], focus: { centre: found.center, radius: Math.max(found.radius * 4, 10) }, text: `${name} turns about one axis (it fits within ${fmt(j.err)}): mate its hole to the pin, coaxial (the pin is the axis; the hole moves to it)` }
-      : { body: p.body, name, joint: j, how: "pivot", expect, select: [p.body], focus: bodyFocus(scene, p.body, j.point), text: `${name} turns about one axis (it fits within ${fmt(j.err)}): make it a pivot about that axis` });
+      ? { body: p.body, name, joint: j, how: "mate", expect, select: [found.hole, found.pin], focus: { centre: found.center, radius: Math.max(found.radius * 4, 10) }, text: `${name} turns about one axis (within ${fmt(j.err)}): mate its hole to the pin, coaxial` }
+      : { body: p.body, name, joint: j, how: "pivot", expect, select: [p.body], focus: bodyFocus(scene, p.body, j.point), text: `${name} turns about one axis (within ${fmt(j.err)}): make it a pivot` });
   });
   return any ? { fixes, left, steps: top } : null;
 }
