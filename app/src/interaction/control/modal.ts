@@ -14,7 +14,7 @@ import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
 import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
-import { linkCommand, LINK_WORDS } from "../linkstate.ts";
+import { linkCommand, LINK_WORDS, linkedWords } from "../linkstate.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
@@ -1563,7 +1563,7 @@ function doLinkStep(s: AppState, id: string): AppState {
   const next = run(s.session, made.cmd);
   const now = sceneOf(next).steps.find((x) => x.id === id);
   if (!now || isLinked(now) === was) return withSession(s, next); // (refused: what `run` said is said)
-  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : LINK_WORDS.linked, to: was ? "link" : "unlink" } }, next);
+  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : linkedWords(made.dropped ?? 0), to: was ? "link" : "unlink" } }, next);
 }
 export function doSuppress(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);

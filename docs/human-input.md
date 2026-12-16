@@ -11901,3 +11901,15 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 ## in_2911 — 2026-12-16 — directive
 
 > okay but in reality the UI needs to have a diameter bubble on a cylinder body, and sometimes things are unlinked and then it certainly needs these two diameters, so wouldn't it make more sense to have them go into reference or somehow sync them when in linked? not literally delete one? Conflict at link time I think would always be that body constraints are broken to match sketch constraints right? and in those cases I think we should let our normal voilate constraint code handle it. The voilate constraint code is supposed to flash red all the constraints that would be voilated if an action happend, then offer button to delete those constraints. That is our standard ui interface for conveying what is happening to which constraints where
+
+## in_2912 — 2026-12-16 — question
+
+> Yes the diameter is locked in the model, it is linked, yet I can still drag the sketch diameter to change the model, see this file here.
+
+(With a saved model `model.cad_78.json`; kept as `app/test/fixtures/linked-wall-lock-in_2912.cad.json`.)
+
+## in_2913 — 2026-12-16 — directive
+
+> 1 yes, I want it to look the same where the sketch and the body can both input dimensions and be locked etc, it is just that their values are synced as if the user is actually always modifying the sketch. (also the body bubble input locks dont work, cicking them doesn't actually lock or unlock the value like sketch bubbles, it just closes the bubble, which smells an aweful lot like duplicate code, they should probably use the same bubble code) 2 I think if a user wants bodies to update from the sketch, then the whole point is that the sketch exactly matches the bodies output? right? only a user who doesn't want them linked would want body pulls stacked on top of original extrusion size? What do you think? 3 yes if you mean that the body inherits constraints from the sketch at unlink time. 4 yes, 5 I think yes? you may know better then me here, I will take your recommendation, 6 yes but not prompt for permission just explains in the full width message area, 7 I will take your recommendation
+
+(Answering the seven-item list of what needs to change: 1 one home for a linked wall's number, 2 what Link does with stacked wall pulls, 3 Unlink gives the body a diameter constraint, 4 Link merges and the sketch wins, 5 a sketch edit keeps pulls stacked on a linked wall, 6 a shared sketch warns, 7 the wall recognises more lock kinds.)

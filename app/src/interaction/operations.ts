@@ -24,7 +24,7 @@ import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import { gearOfPart } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
-import type { Scene } from "../operation/scene.ts";
+import type { Scene, Relation } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
@@ -600,7 +600,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       at[c.axis] = (c.lo + c.hi) / 2;
       at[e[0]!] = at[e[0]!]! + c.radius; // the surface point on the +e side; the arrow points out of it for a post and into the hole's axis for a hole
       // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it. But the wall of a body linked to its sketch is the sketch's circle: the diameter is written there, one home for the number and for its lock, `dec_sketch_body_link`, `in_2862`)
-      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, ...(f.stable && !c.dir ? { stable: f.stable } : {}), edit: inOrder(scene, roundPullOf(scene, c)) ?? linkedWall(scene, f.ref), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, ...(f.stable && !c.dir ? { stable: f.stable } : {}), edit: linkedWall(scene, f.ref) ?? inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
     }
     const m = f.mesh;
     const pts: Vec3[] = [];
@@ -853,7 +853,7 @@ export function lockStepOf(scene: Scene, op: Op | null): string | null {
   const e = op?.edit as { kind?: string; step?: string } | undefined;
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
-export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!w.diameter && scene.relations.some((r) => r.id === w.diameter && r.locked !== false); const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; };
+export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -977,10 +977,14 @@ function linkedWall(scene: Scene, face: Ref): Op["edit"] {
   return e?.kind === "radius" && !e.arc ? e : undefined;
 }
 /** The lock by a wall's number is the lock of the sketch circle's diameter (`dec_sketch_body_link`): its relation, or the command that makes one (null when the operation is not a wall pulled through its sketch). */
+/** The locked diameter of the circle a linked wall belongs to, if there is one: the same relation the sketch shows (`dec_sketch_body_link`). */
+function wallDiameter(scene: Scene, e: { circle: Ref; diameter?: string }): Relation | undefined {
+  return scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === e.circle && r.locked !== false) ?? scene.relations.find((r) => r.id === e.diameter && r.locked !== false);
+}
 export function wallLockCommand(scene: Scene, op: Op | null): Command | null {
   const e = op?.edit;
   if (e?.kind !== "radius" || e.arc) return null;
-  const rel = e.diameter ? scene.relations.find((r) => r.id === e.diameter) : undefined;
+  const rel = scene.relations.find((r) => r.id === e.diameter) ?? scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === e.circle);
   if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * e.radius, locked: rel.locked === false };
   return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [e.circle], value: 2 * e.radius, locked: true } };
 }

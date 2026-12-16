@@ -29,14 +29,27 @@ export function freezeNew(scene: Scene, c: Command): Command {
 }
 
 /** Unlink: the figures the body is made of now are kept, and the body does not change. Link: the body is made from the sketch as it is now (the steps after it are kept). Null when it cannot be done, with why. */
-export function linkCommand(scene: Scene, id: string, on: boolean): { cmd: Command } | { why: string } {
+export function linkCommand(scene: Scene, id: string, on: boolean): { cmd: Command; dropped?: number } | { why: string } {
   const st: Step | undefined = scene.steps.find((x) => x.id === id);
   if (!st || st.type !== "extrude") return { why: "that is not an extrusion" };
   if (on === isLinked(st)) return { why: on ? "it is linked already" : "it is not linked already" };
   if (on) {
     const missing = st.parts.some((r) => !scene.parts[r]);
-    return missing ? { why: "its sketch is gone, so there is nothing to link" } : { cmd: { type: "setStepParams", id, params: { linked: 1, frozen: "" } } };
+    if (missing) return { why: "its sketch is gone, so there is nothing to link" };
+    // the sketch wins (`in_2913`): a linked body is exactly what its sketch says, so the pulls of its round wall that were stacked on the extrusion while it was not linked are taken out; the wall is then the circle's, and its number has one home
+    const stacked = stackedWallPulls(scene, id);
+    const link: Command = { type: "setStepParams", id, params: { linked: 1, frozen: "" } };
+    return stacked.length ? { cmd: { type: "batch", commands: [link, ...stacked.map((x): Command => ({ type: "removeStep", id: x.id }))] }, dropped: stacked.length } : { cmd: link };
   }
   const kept = frozenFigures(scene, [id])[id];
   return kept ? { cmd: { type: "setStepParams", id, params: { linked: 0, frozen: kept } } } : { why: "the step cannot be made now, so its figures cannot be kept" };
 }
+
+/** The pulls of a round wall of this extrusion that stand as steps of their own on top of it (a `pushPull` of the wall the extrusion's circle made, found by the wall's lasting name): what a body that is not linked to its sketch has instead of the sketch's number. */
+export function stackedWallPulls(scene: Scene, id: string): Step[] {
+  const mine = `x_${id}:side:`;
+  return scene.steps.filter((x) => x.type === "pushPull" && x.params.cax !== undefined && typeof x.params.fname === "string" && x.params.fname.startsWith(mine));
+}
+
+/** The bar's words after a Link: the standing words, and what was dropped for the body to match its sketch. */
+export const linkedWords = (dropped: number): string => (dropped ? `${LINK_WORDS.linked}. The body now follows the sketch: ${dropped} wall pull${dropped === 1 ? "" : "s"} stacked on it ${dropped === 1 ? "was" : "were"} dropped (Undo brings ${dropped === 1 ? "it" : "them"} back)` : LINK_WORDS.linked);
