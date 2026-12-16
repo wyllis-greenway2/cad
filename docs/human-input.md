@@ -12262,3 +12262,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > The buttons on the tutorial bar get more narrow than tall, is this duplicate code, is it really using the same buttons? And shouldn't the icons and the buttons use the same but the icons are just made to be the same width as height. Also I cannot swipe down the xyz and friends icons after openeing
 
 (asks whether the tutorial bar's buttons share the one definition and why they get narrower than tall; icons and buttons on one definition; the row to swipe away.)
+
+## in_2975 — 2026-12-16 — directive
+
+> Can we make the tutorial step success be more obvious? Maybe flash green with a check-mark in the center of the screen which blurs for a moment then goes to the next step?
+
+(asks for a bigger success mark between tutorial steps)

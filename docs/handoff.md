@@ -9463,3 +9463,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **Tutorial buttons:** they were made with `pillCss`, but a second rule in `guide.ts` (the narrow-bar `@container` style) overrode it with `min-width:0; width:auto; padding:5px 8px` when the bar is under 720 px, which is the duplicate that made them narrower than tall. It now makes them `BAR_BTN` wide with no padding (an icon: the same height and width).
 - **One definition:** `roundButton` is now built from `pillCss` (then width = height, round, its tone's colours), so an icon is the button made square; the old separate `cssText` is gone. Tones `dark`, `danger` and `accent` still set their own colours.
 - **Swipe down:** the buttons had `touch-action:manipulation`, which lets the browser take a vertical drag as a pan and cancel the pointer events; the row's buttons are `touch-action:none` now so the drag reaches the swipe.
+
+## Handoff 2447
+
+`in_2975`: when a tutorial step is done, a green circle with a white check swells in the middle of the screen, then blurs and fades over `thanksMs` while the step changes (`ui/guide.ts`, `flash()` and `guideFlash`; it runs on phones too). Not seen in a page; only typecheck (known `guidegame.test.ts` error) and `check_docs` were run. Open: the "Got it" tag stays as well; tune size/length once seen.
