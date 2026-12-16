@@ -1665,7 +1665,7 @@ const OPS = {
         return out;
       };
       // the old wall's profile reaches a hair past it, into the air where the ring cuts and into the material where it fuses, so the ring's face is never on the wall's own (a boolean of two cylinder faces that coincide
-      // within a rounding left a turned body unchanged, with no word: `in_2880`)
+      // within a rounding left a turned body unchanged, with no word: `in_2905`)
       const eps = 1e-3, old = R2 < R ? R + eps : R - eps;
       ring = revolvedArcs([...there(old), ...back(R2)], op.ref.axis, at);
     } else {

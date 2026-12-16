@@ -368,8 +368,8 @@ test("in the model: a body turned or scaled about its own middle is turned or sc
 });
 
 // ---- the pull of a round wall of a turned body that has a round at its end (`in_2880`, found in the human's model_76) ----
-test("in the model: a round wall of a turned body, rounded at one end, is pulled in (the ring is cut clear of the wall: no silent nothing, in_2880)", () => {
-  const text = readFileSync(new URL("./fixtures/tilted-wall-rounded-in_2880.cad.json", import.meta.url), "utf8");
+test("in the model: a round wall of a turned body, rounded at one end, is pulled in (the ring is cut clear of the wall: no silent nothing, in_2905)", () => {
+  const text = readFileSync(new URL("./fixtures/tilted-wall-rounded-in_2905.cad.json", import.meta.url), "utf8");
   const opened = openSession(kernel, text) as unknown as { ok: boolean; value: ReturnType<typeof createSession> };
   assert.ok(opened.ok);
   const s = opened.value;

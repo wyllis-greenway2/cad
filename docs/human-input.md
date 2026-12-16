@@ -11865,3 +11865,9 @@ Last time I checked pulling the arrow in the chamfer mode still doesn't trigger 
 > When it comes to a double click, can we have text on the real world animation that shows the words Double Click to make it more obvious?
 
 Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?
+
+## in_2905 — 2026-12-16 — question
+
+> Look the link unlink is buggy. I linked, then increase the circle size, it increased the circle size, but when I unlinked it didn't go back, and then when I tried to decrease the cylinder size in an unlinked state it seems to have black circles that got smaller but the actual rendered body didn't?
+
+(With a saved model `model.cad_76.json` and a picture; kept as `app/test/fixtures/tilted-wall-rounded-in_2905.cad.json`.)

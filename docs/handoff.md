@@ -9095,3 +9095,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2385
 
 `in_2904`: the world picture of a double click shows a label "Double click" over the pointer while the two presses are made (`guideworld.ts`, `dblclick`). Undo and Redo now come right after Rotate the body (`after: ["turn"]` on `undo`; the history sequence is after `redo`). Typecheck and `check_words` only; not seen in a page.
+
+## Handoff 2386
+
+`in_2905` (model_76): pulling the round wall of a turned body that is rounded at one end changed nothing, with no word (the ring cut of `cylRadiusOn` had its outer cylinder face on the wall's own, and the kernel's boolean left the body unchanged). The ring's old-wall profile now reaches 0.001 mm past the wall (`interpreter.mjs`). New test in `facenames.test.ts` from the user's file (`fixtures/tilted-wall-rounded-in_2905.cad.json`), fails without the change. Typecheck clean; 12 round-wall files pass (245 tests). Not changed: Unlink keeps the body at its current size by design (`dec_sketch_body_link`); the user expected it to "go back" — asked which they want. The "black circles" were not reproduced apart from the missing body change. Not seen in a page.
