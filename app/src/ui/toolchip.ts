@@ -82,13 +82,21 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       if (!named) return;
       const target = named, input = plainField(document.createElement("input"), "name");
       input.type = "text"; input.maxLength = 60; input.value = target.name; editing = true;
-      input.style.cssText = `box-sizing:border-box;height:${BAR_BTN}px;width:180px;padding:0 10px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
+      // on a finger the box floats above the keypad (the bar is out of sight while the keypad is up, and a box in it would be under the keys; moving the bar's own box lost the focus, `in_2955`)
+      const floating = COARSE || small;
+      input.style.cssText = floating ? `box-sizing:border-box;height:${BAR_BTN}px;flex:1;min-width:0;padding:0 12px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")}` : `box-sizing:border-box;height:${BAR_BTN}px;width:180px;padding:0 10px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
+      let editor: HTMLElement | null = null;
       let done = false;
-      const finish = (keep: boolean): void => { if (done) return; done = true; const v = input.value.trim(); if (keep && v && v !== target.name) { if (target.sketch) renameSketch(v); else renameSel(target.id, v); } showName(); };
+      const finish = (keep: boolean): void => { if (done) return; done = true; editor?.remove(); const v = input.value.trim(); if (keep && v && v !== target.name) { if (target.sketch) renameSketch(v); else renameSel(target.id, v); } showName(); };
       input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") finish(true); else if (k.key === "Escape") finish(false); });
       input.addEventListener("pointerdown", (k) => k.stopPropagation());
       input.addEventListener("blur", () => finish(true));
-      nameBox.replaceChildren(input);
+      if (floating) {
+        editor = document.createElement("div");
+        editor.style.cssText = `position:fixed;left:8px;right:8px;bottom:calc(var(--keypad-h, 0px) + 8px);z-index:${LAYER.topButton};display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:6px;border-radius:${halfOf(BAR_BTN + 12)};background:${C.paper};border:${lineOf(C.line)};box-shadow:${SHADOW.control}`;
+        editor.append(input);
+        document.body.appendChild(editor);
+      } else nameBox.replaceChildren(input);
       input.focus(); input.select();
     });
     nameBox.append(w);
@@ -133,6 +141,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   let small = false;
   const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
   function fit(): void {
+    if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
     const live = items.filter((it) => !it.away?.());
     const sig = `${chip.clientWidth}|${host.clientWidth}|${moreOpen}|${dockWanted}|${heldKey}|${awayNow}|${wantChip}|${inWin}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${words.textContent}|${noteWanted}`;
     let showMore = more.style.display !== "none";

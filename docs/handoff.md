@@ -9322,3 +9322,11 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 
 - **The + was see-through** because `fit` (`ui/toolchip.ts`) wrote `background = ""` and `borderColor = ""` on it, which cleared the button's own inline paper and line. It now writes the paper and `lineSoft` back.
 - **Pull tabs stand off their tip** (`main.ts` pad placement, `interaction/frame.ts` `from`): the pad of an arrow or ring is 70 px past the tip along the way the arrow points (the other side when that runs off the page), and the line to the tip (`ui/touchcursor.ts`, dotted as the sketch tabs' is) shows because it is long enough. A press on the pad still drags as if on the tip (`touch.ts` starts from the anchor). Two pads that would overlap are still pushed apart. The guide's pointer (`learn.ts` `tab` target) reads the pad's place and the arrow's direction, so it follows. Look first: a pad that sits over another control or a figure; the arrow pointing toward the bottom of the page (pad under the bar).
+
+## Handoff 2428
+
+`in_2955`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+
+- **Cause of the name box cancelling:** `ui/toolchip.ts` `fit` re-parented the bar's controls whenever its signature changed; typing began (the box in the bar, its text now empty), the signature changed, the node holding the focus was moved, the box blurred and `finish(true)` ran. Now `fit` returns while `editing`, and on a finger or small screen the box is a floating editor above the keypad (`--keypad-h`), not in the bar.
+- **Letters** (`ui/keypad.ts`): `page` is `numbers | symbols | letters`; `plainField` no longer leaves `name` off the keypad; the `abc` key (the phone's keyboard before) now opens the letters; a name box begins on the letters. Rows are 10, 9 and 7 letters between Shift and Backspace, then 123, underscore, space, point, check. Keys are narrower than 44 px on the letters page (as every keyboard's are). Left as they were: the sheet's title-block boxes (`keypad: false`).
+- Look first in a page: a rename from the panel list (the box is in a window; `reveal` scrolls it clear), a file name, the keypad's height with the letters, the name box above it, Shift and Backspace repeat.

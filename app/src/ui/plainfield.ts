@@ -37,6 +37,6 @@ export function plainField<T extends HTMLInputElement>(input: T, kind: FieldKind
   input.setAttribute("data-1p-ignore", "true");
   input.setAttribute("data-bwignore", "true");
   input.setAttribute("data-form-type", "other");
-  if (o.keypad !== false && kind !== "name") attachKeypad(input, kind, { ...(o.sign ? { sign: o.sign } : {}), ...(o.next ? { next: true } : {}) }); // (on a touch screen only: the keypad stands in for the phone's keyboard, `in_2817`)
+  if (o.keypad !== false) attachKeypad(input, kind, { ...(o.sign ? { sign: o.sign } : {}), ...(o.next ? { next: true } : {}) }); // (on a touch screen only: the keypad stands in for the phone's keyboard, `in_2817`)
   return input;
 }

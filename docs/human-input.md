@@ -12142,3 +12142,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Okay the plus symbol icon needs a solid background, because it is see through and you can see the world view through it, it should be like the history icon or the ... menu. Also sometimes the drag tabs actually cover what they are for too much. Like the arrow handle drag tabs, can we have the tabs stand off a bit with an dashed line going to what they are for? somewhat like how the sketching tabs work?
 
 (asks for: the + with a solid body like the History and ⋯ icons; the arrow and ring drag tabs standing off their tip with a line to it, as the sketch tabs do.)
+
+## in_2955 — 2026-12-16 — directive
+
+> Also there seems to be a bug where if you click on sketch name to change it, then it opens the keyboard for a split second but then cancels. I think part of the problem is because the sketch name in the full width message bar is low, and the keyboard would cover it, so maybe we need to make that input pop off and float above the keyboard?  Also other inputs open the system keyboard which is huge and takes up way too much space. Maybe we should just make our keyboard handle letters too? So we would have numbers, special characters, and letters, then we could do mostly everything with our own smaller keyboard.
+
+(asks for: the sketch name box floating above the keyboard and no longer cancelling at once; the app's own keypad with a letters page, so names and the like no longer open the phone's keyboard.)

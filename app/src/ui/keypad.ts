@@ -21,7 +21,7 @@ const coarse = (): boolean => typeof matchMedia === "function" && matchMedia("(p
 /** The keypad stands in for the phone's keyboard: a touch screen whose last pointer was a finger or a pen. A mouse last (a laptop with a touch screen, a tablet with a mouse): the real keyboard, as before. */
 function useKeypad(): boolean { return coarse() && device() !== "mouse"; }
 /** The kinds of `plainField` that the keypad types for. */
-const isKeypadKind = (kind: FieldKind): boolean => kind !== "name";
+const isKeypadKind = (_kind: FieldKind): boolean => true; // (a name too: it has the letters, `in_2955`)
 
 interface Entry { kind: FieldKind; opts: KeypadOptions; type: string; mode: string; /** the phone's keyboard was asked for with `abc`, until the box is left */ device: boolean }
 const entries = new WeakMap<HTMLInputElement, Entry>();
@@ -105,20 +105,12 @@ export function createKeypad(host: HTMLElement): Keypad {
     const taken = !input.dispatchEvent(new KeyboardEvent("keydown", { key: e?.opts.next ? "Tab" : "Enter", bubbles: true, cancelable: true })); // (the handlers the box has for the key run as they do for the real one)
     if (!taken && document.activeElement === input) input.blur(); // (a box with no key handler of its own: Done leaves it, as the real Enter does for a box that is read when it changes, which also closes the keypad)
   };
-  /** the phone's own keyboard for this one box: words, parameter names (the keypad closes; the box keeps its place and its text) */
-  const abc = (): void => {
-    const input = cur; if (!input) return;
-    const e = entries.get(input); if (!e) return;
-    e.device = true; sync(input); // (inputmode text; a phone shows its keyboard at once or at the next tap on the box, as its browser does)
-    close();
-  };
-
-  const key = (label: string | { html: string }, o: { area?: string; tone?: "go" | "quiet"; hold?: boolean; title: string; press(): void; onClick?: true }): HTMLElement => {
+  const key = (label: string | { html: string }, o: { area?: string; tone?: "go" | "quiet"; hold?: boolean; title: string; press(): void; onClick?: true; /** a letter key: as narrow as the row needs, with a weight (`flex`) */ narrow?: number }): HTMLElement => {
     const b = document.createElement("div");
     if (typeof label === "string") b.textContent = label; else b.innerHTML = label.html;
     b.setAttribute("role", "button"); b.setAttribute("aria-label", o.title); b.title = o.title;
     const rest = o.tone === "go" ? C.teal : C.fillPale, down = o.tone === "go" ? C.tealHover : C.tealWash;
-    b.style.cssText = `${o.area ? `grid-area:${o.area};` : "flex:1 1 0;"}min-width:${KEY}px;min-height:${KEY}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:${RADIUS.box};background:${rest};color:${o.tone === "go" ? C.inkOnTeal : C.ink};font:${fontOf("large", "strong")};cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none`;
+    b.style.cssText = `${o.area ? `grid-area:${o.area};` : `flex:${o.narrow ?? 1} 1 0;`}min-width:${o.narrow ? 0 : KEY}px;min-height:${KEY}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:${RADIUS.box};background:${rest};color:${o.tone === "go" ? C.inkOnTeal : C.ink};font:${fontOf("large", "strong")};cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none`;
     let timer: ReturnType<typeof setTimeout> | null = null, again: ReturnType<typeof setInterval> | null = null;
     const stop = (): void => { if (timer) clearTimeout(timer); if (again) clearInterval(again); timer = again = null; b.style.background = rest; };
     if (o.onClick) { b.addEventListener("pointerdown", (e) => { e.preventDefault(); }); b.addEventListener("click", (e) => { e.preventDefault(); o.press(); }); return b; }
@@ -135,7 +127,8 @@ export function createKeypad(host: HTMLElement): Keypad {
   const row = (...keys: HTMLElement[]): HTMLElement => { const r = document.createElement("div"); r.style.cssText = `display:flex;gap:${GAP}px`; r.append(...keys); return r; };
 
   /** the page of a `text` box that is shown: the numbers, or the units and signs (`in_2949`: the two top rows moved to a page of their own, as a phone's keyboard swaps abc and 123) */
-  let page: "numbers" | "symbols" = "numbers";
+  let page: "numbers" | "symbols" | "letters" = "numbers";
+  let shift = false; // (one capital letter: the next letter key)
   const build = (kind: FieldKind, opts: KeypadOptions): void => {
     const words = kind === "text";
     const grid = document.createElement("div");
@@ -143,9 +136,21 @@ export function createKeypad(host: HTMLElement): Keypad {
     const at = (r: number, c: number, c2 = c + 1, r2 = r + 1): string => `${r}/${c}/${r2}/${c2}`;
     const done = (r: number): HTMLElement => key(opts.next ? { html: `<span style="font:${fontOf("body", "strong")}">Next</span>` } : { html: iconSvg("check") }, { area: at(r, 4, 5, 5), tone: "go", title: opts.next ? "Next box" : "Done", press: enter });
     const bs = (r: number): HTMLElement => key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { area: at(r, 4), title: "Backspace", hold: true, press: back });
+    if (page === "letters") { // (the letters, `in_2955`: a phone's own keyboard is as tall as the page; this one is four rows)
+      const L = (c: string): string => (shift ? c.toUpperCase() : c);
+      const typed = (c: string): void => { put(c); if (shift) { shift = false; build(kind, opts); } };
+      const letterRow = (cs: string, pad = 0): HTMLElement => { const r = row(...cs.split("").map((c) => key(L(c), { narrow: 1, title: c, press: () => typed(L(c)) }))); if (pad) r.style.padding = `0 ${pad}%`; return r; };
+      const back3 = key("123", { narrow: 1.6, tone: "quiet", title: "The numbers", onClick: true, press: () => { page = "numbers"; build(kind, opts); } });
+      pad.replaceChildren(
+        letterRow("qwertyuiop"), letterRow("asdfghjkl", 5),
+        row(key("⇧", { narrow: 1.5, tone: shift ? "go" : "quiet", title: "Capital", onClick: true, press: () => { shift = !shift; build(kind, opts); } }), ...("zxcvbnm".split("").map((c) => key(L(c), { narrow: 1, title: c, press: () => typed(L(c)) }))), key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { narrow: 1.5, title: "Backspace", hold: true, press: back })),
+        row(back3, key("_", { narrow: 1, title: "underscore", press: () => put("_") }), key("space", { narrow: 4, title: "space", press: () => put(" ") }), key(".", { narrow: 1, title: "point", press: () => put(".") }), key(opts.next ? { html: `<span style="font:${fontOf("body", "strong")}">Next</span>` } : { html: iconSvg("check") }, { narrow: 1.6, tone: "go", title: opts.next ? "Next box" : "Done", press: enter })),
+      );
+      return;
+    }
     if (words && page === "symbols") { // (a length may have its unit after it, a number may be a sum or a fraction: the letters and signs the typed-number reader knows)
-      const keys: [string, string, string][] = [["mm", "mm", "mm"], ["cm", "cm", "cm"], ["m", "m", "m"], ["in", "in", "in"], ['"', '"', "inches"], ["abc", "", "The phone's keyboard, for letters"], ["(", "(", "("], [")", ")", ")"], ["/", "/", "divided by (a fraction)"], ["+", "+", "+"], ["−", "-", "minus"], ["×", "*", "times"]];
-      keys.forEach(([l, v, t], i) => grid.appendChild(key(l, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: t, ...(v ? { press: () => put(v) } : { onClick: true as const, press: abc }) })));
+      const keys: [string, string, string][] = [["mm", "mm", "mm"], ["cm", "cm", "cm"], ["m", "m", "m"], ["in", "in", "in"], ['"', '"', "inches"], ["abc", "", "Letters"], ["(", "(", "("], [")", ")", ")"], ["/", "/", "divided by (a fraction)"], ["+", "+", "+"], ["−", "-", "minus"], ["×", "*", "times"]];
+      keys.forEach(([l, v, t], i) => grid.appendChild(key(l, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: t, ...(v ? { press: () => put(v) } : { onClick: true as const, press: () => { page = "letters"; build(kind, opts); } }) })));
       grid.appendChild(key("123", { area: at(1, 4), tone: "quiet", title: "The numbers", onClick: true, press: () => { page = "numbers"; build(kind, opts); } }));
       grid.appendChild(bs(2));
       grid.appendChild(done(3));
@@ -160,6 +165,7 @@ export function createKeypad(host: HTMLElement): Keypad {
       grid.appendChild(key("0", { area: at(4, 2), title: "0", press: () => put("0") }));
       grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
     }
+    if (kind === "name") grid.appendChild(key("abc", { area: at(1, 4), tone: "quiet", title: "Letters", onClick: true, press: () => { page = "letters"; build(kind, opts); } }));
     if (words) grid.appendChild(key("mm /", { area: at(1, 4), tone: "quiet", title: "Units and signs: mm, in, /, ( )", onClick: true, press: () => { page = "symbols"; build(kind, opts); } }));
     grid.appendChild(bs(2));
     grid.appendChild(done(3));
@@ -178,7 +184,7 @@ export function createKeypad(host: HTMLElement): Keypad {
   };
   function close(): void {
     if (watch) { clearInterval(watch); watch = null; }
-    cur = null; page = "numbers";
+    cur = null; page = "numbers"; shift = false;
     if (root.style.display === "none") return;
     root.style.display = "none";
     setLift(); changed();
@@ -189,7 +195,7 @@ export function createKeypad(host: HTMLElement): Keypad {
       if (!e) return;
       const fresh = cur !== input;
       cur = input;
-      if (fresh) page = "numbers"; // (a box is begun on the numbers)
+      if (fresh) { page = e.kind === "name" ? "letters" : "numbers"; shift = false; } // (a box is begun on the numbers, a name on the letters)
       const now = `${e.kind}|${e.opts.sign ?? ""}|${!!e.opts.next}|${page}`;
       if (fresh || now !== sig) { sig = now; build(e.kind, e.opts); }
       const was = root.style.display !== "none";
