@@ -1664,7 +1664,10 @@ const OPS = {
         if (blends.lo.h) { const rb = blends.lo.r, c0 = rad - rb; out.push([rad, exact.lo], { to: [c0, lo2], via: [c0 + rb * s, exact.lo - rb * s] }); } else out.push([rad, lo2]);
         return out;
       };
-      ring = revolvedArcs([...there(R), ...back(R2)], op.ref.axis, at);
+      // the old wall's profile reaches a hair past it, into the air where the ring cuts and into the material where it fuses, so the ring's face is never on the wall's own (a boolean of two cylinder faces that coincide
+      // within a rounding left a turned body unchanged, with no word: `in_2880`)
+      const eps = 1e-3, old = R2 < R ? R + eps : R - eps;
+      ring = revolvedArcs([...there(old), ...back(R2)], op.ref.axis, at);
     } else {
       const h = hi2 - lo2;
       at[op.ref.axis] = lo2;

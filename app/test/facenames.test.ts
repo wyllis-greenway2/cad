@@ -2,6 +2,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
+import { readFileSync } from "node:fs";
+import { openSession } from "../src/interaction/session.ts";
 
 await kernel.init();
 type R = { ops: { id: string; error: string | null }[]; volume: number; bbox: { min: number[]; max: number[] }; faceNames?: { name: string; n: number[]; c: number[] }[] };
@@ -363,4 +365,16 @@ test("in the model: a body turned or scaled about its own middle is turned or sc
   const bigger = build("scale");
   assert.ok(Math.abs((bigger.min[0]! + bigger.max[0]!) / 2 - 50) < 1e-3, `made bigger about its own middle: ${JSON.stringify(bigger)}`);
   assert.ok(Math.abs(bigger.max[0]! - bigger.min[0]! - 20) < 1e-3, "twice as wide");
+});
+
+// ---- the pull of a round wall of a turned body that has a round at its end (`in_2880`, found in the human's model_76) ----
+test("in the model: a round wall of a turned body, rounded at one end, is pulled in (the ring is cut clear of the wall: no silent nothing, in_2880)", () => {
+  const text = readFileSync(new URL("./fixtures/tilted-wall-rounded-in_2880.cad.json", import.meta.url), "utf8");
+  const opened = openSession(kernel, text) as unknown as { ok: boolean; value: ReturnType<typeof createSession> };
+  assert.ok(opened.ok);
+  const s = opened.value;
+  assert.deepEqual(s.outcome.errors, {});
+  const without = run(s, { type: "removeStep", id: "s_010" } as never);
+  const v = (x: typeof s) => (x.outcome.kernel as { volume: number }).volume;
+  assert.ok(v(without) - v(s) > 1000, `the wall came in: ${v(without)} to ${v(s)}`);
 });
