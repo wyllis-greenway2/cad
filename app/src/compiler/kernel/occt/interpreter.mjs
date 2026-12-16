@@ -2702,6 +2702,8 @@ function thickSolid(t, open, th, join = "Intersection", inter = false) {
  * The wall's offset solid: by the way whose corners are sharp, and where the kernel cannot make that (a body with rounds and pockets comes back as a sliver of no volume, or "this shape has no type") by the other ways it has
  * (rounded corners, the intersection of the offset faces checked): the first that is a solid of the right size is the one. An inward offset stands inside the body's box and is not narrower than the box less a wall each side.
  */
+const WALL_THIN = "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape";
+const failedWalls = new Set();
 function thickSolidChecked(t, open, th) {
   const tb = bounds(t);
   const fits = (o) => {
@@ -2714,6 +2716,9 @@ function thickSolidChecked(t, open, th) {
   // the way that made the wall last time for this body is tried first (`orderWays`); each way is still checked by `fits`, so a way that stops working falls through to the rest
   const shapeKey = `shell|${open.length}|${th > 0}|${Math.round(measureVolume(t) * 100)}`; // (this body: a failed first way costs seconds on a body with rounds and pockets, so the way that worked for it goes first in every answer, `dec_hollow_ways_first`)
   const ways = [["Intersection", false], ["Arc", true], ["Intersection", true], ["Arc", false]];
+  // an inward wall that failed for this body, thickness and open faces fails the same way again: said at once (the five tries cost about 17 s on the owner's `model_65` with its rounds made last, and every recompile asked again, `in_2938`)
+  const failKey = `${shapeKey}|${th}|${open.map((f) => Math.round(faceArea(f) * 100)).sort().join(",")}`;
+  if (th > 0 && failedWalls.has(failKey)) throw new Error(WALL_THIN);
   for (const way of orderWays(shapeKey, ways)) {
     const [join, inter] = way;
     try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); return o; } } catch { /* the next way */ }
@@ -2721,7 +2726,10 @@ function thickSolidChecked(t, open, th) {
   let last = null;
   try { last = thickSolid(t, open, th); } catch (e) { if (th <= 0) throw e; } // (a kernel exception on an inward wall is said below, in words)
   // an inward wall that none of the ways could make as a valid solid that took something away: the body is thinner than twice the wall somewhere (the offset faces cross) or the kernel cannot offset its shape. Said, not passed on as the body unchanged or as "an invalid solid" (`dec_hollow`, `in_2321`)
-  if (th > 0 && (!last || !isValidSolid(last) || Math.abs(measureVolume(last)) >= measureVolume(t) * (1 - 1e-6))) throw new Error("the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape");
+  if (th > 0 && (!last || !isValidSolid(last) || Math.abs(measureVolume(last)) >= measureVolume(t) * (1 - 1e-6))) {
+    failedWalls.add(failKey); if (failedWalls.size > 200) failedWalls.delete(failedWalls.values().next().value);
+    throw new Error(WALL_THIN);
+  }
   return last;
 }
 /** Whether the answer being made is a rough one for a picture while a size is dragged (set by `compile`). */

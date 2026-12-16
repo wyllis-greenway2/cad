@@ -12044,3 +12044,15 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "build the second try (floated round falls back to where it stood), or check the "-1" mark first?": approves building it: a round that cannot be made smooth after floating is made again where it stood, on the kernel's answer.)
 
+
+## in_2939 — 2026-12-16 — approval
+
+> Page-check model_65
+
+(answers "Page-check the second try on the hollow model (`model_65`)?": authorises one targeted page check of the second try on that file.)
+
+## in_2940 — 2026-12-16 — directive
+
+> Yes, record it and look at the slow answer, also maybe you should just try on your own part?
+
+(answers "do you want me to record it and to look at the transient 16.5 s answer?": record the page check, look at the slow answer; "try on your own part" is taken as: go on with the checks that bear on that slow answer without asking at each one.)
