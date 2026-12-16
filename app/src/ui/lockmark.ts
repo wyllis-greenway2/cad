@@ -11,3 +11,6 @@ export function paintLock(lock: HTMLElement, locked: boolean, pressable: boolean
   lock.style.cssText = `display:inline-flex;padding:2px;cursor:${pressable ? "pointer" : "default"};opacity:${locked ? 1 : 0.8};color:${locked ? settings.theme.sketch.bubbleHeld : "inherit"}`;
   return lock;
 }
+
+/** What the padlock says when pointed at, for a number that can be pressed: the same words in a sketch's bubble and in the value bubble of an operation. */
+export const lockTitle = (locked: boolean): string => (locked ? "Locked: click to unlock (keep it as a measurement)" : "Measurement only: click to lock at this number");

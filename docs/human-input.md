@@ -12087,9 +12087,14 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "Run a testing session on the kernel and compile changes?": the full testing session, no narrowing word: `check_docs`, `check_spec`, `check_words`, `typecheck`, `npm test`, and the dev checks `app/` has.)
 
-## in_2946 — 2026-12-16 — directive
+## in_2946 — 2026-12-16 — approval
+
+> Run wall-pull checks
+
+(answers "Run the new wall-pull tests and one page check on your file?": authorises the wall-pull unit files and one page check of `model.cad_80.json`, nothing wider.)
+
+## in_2947 — 2026-12-16 — directive
 
 > maybe retry the tests on the broken ones? I had another claude fix something related
 
 (answers "Should I diagnose and fix the four regressions, starting with `scaling`?": rerun the four files that failed with the floating, `scaling`, `extrudecut`, `apartfuse`, `pieces`, in case another session's fix has landed.)
-
