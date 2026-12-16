@@ -9141,3 +9141,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2397
 
 `in_2913`: the silent refusal found by the page check is mended in reading and typecheck only: `heldRadius` (`interaction/session.ts`) refuses a `setRadius` that a locked diameter or radius of that circle put back, with the usual message, red flash and delete button, and keeps nothing in the history. Not seen in a page (a new check needs the owner's word), no test run. It touches `run`, which everything shares, so a testing session is advised.
+
+## Handoff 2398
+
+`in_2913`: the second targeted page check (the owner's model, linked, diameter locked). Seen: the `setRadius` command is now refused with the constraint named and a retry kept, nothing added to the history; a real drag of the rim holds the radius and says the diameter is locked (that guard was there already); the diameter bubble shows its green padlock. Not seen: the red flash (the scripting hook that runs a command does not make it), typing a number into the body bubble, a shared sketch, Unlink giving the body its own constraint. A dev server was started and stopped.
