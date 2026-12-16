@@ -11967,6 +11967,7 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 ## in_2925 — 2026-12-16 — directive
 
+> Build red flash
 > Dear mr claude, can you please help me work on this app? I am interested in fixing the tutorial, which has a few problems. The first problem is that when I arrive at the step that teaches me how to make a chamfer and fillet by pulling the arrow out to make a fillet, then pulling the arrow in to make a chamfer, it never actually recognizes pulling the arrow out as success and it never moves to the next stage of pulling arrow in untill it chamfers
 
 (the tutorial's round and chamfer step; asked to fix it. Found on the latest code: the step does move on after a fillet; what was wrong was the demonstration of the chamfer step.)
@@ -11979,7 +11980,16 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 ## in_2927 — 2026-12-16 — directive
 
+> fix the other tutorial problems you found
+
+(the other problems of the page run of the tutorial: undo not resetting what the edge lesson remembers; the lesson moving on with a pull unapplied; the "Round or chamfer" card showing the chamfer first.)
+
+## in_2928 — 2026-12-16 — directive
+
+> Okay when it animates the arrow pull in the world view, it should animate from the outer tip outward which it does, then it should animate from the inner tip inward which it doesn't do. Also the second step needs to be completed when they pull enough to flip the type, for example flip it from fillet to chamfer. Right not it immediately accepts on any pull amount which initially just reduces the radius of the fillet
+
+(the pointer of the chamfer step starts at the arrow's inner tip and goes inward; the chamfer step, and by the same rule the round step, is done only when the round has turned into the other kind, not at any pull the other way.)
+
 > Fix the hollow offset first
 
 (answers "Do you want me to look at the hollow offset first, or page-check the other three cases?": the owner wants the hollow's offset mended so that `hollowlimits` 2 (the outward hollow of `model_65`, whose fillet now comes after the later cuts) works again, before the page checks.)
-

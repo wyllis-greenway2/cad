@@ -1562,7 +1562,7 @@ function doLinkStep(s: AppState, id: string): AppState {
   if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then link or unlink the body" } };
   const was = isLinked(st);
   const made = linkCommand(sc, id, !was);
-  if ("why" in made) return { ...s, session: { ...s.session, message: made.why } };
+  if ("why" in made) return { ...s, session: { ...s.session, message: made.why, ...(made.offer ? { conflict: { culprits: [], victims: made.offer.victims, retry: made.offer.retry } } : {}) } };
   const next = run(s.session, made.cmd);
   const now = sceneOf(next).steps.find((x) => x.id === id);
   if (!now || isLinked(now) === was) return withSession(s, next); // (refused: what `run` said is said)

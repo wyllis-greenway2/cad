@@ -9163,7 +9163,20 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 
 Targeted test of the round-order change (the owner asked for "a targeted test on just this fillet edge feature"): 24 unit files that touch rounds, pulls and hollows, each alone, compared with the old `graph.ts` where one failed. One real failure found and mended (`rotate`, `scale` no longer float); one left open and pinned in the roadmap (`hollowlimits` 2, a region round now after later cuts defeats the hollow's offset). Four fail the same without the change. No page check of a hollow, a sketch on a round's face or a cut across a round; `typecheck` clean.
 
+
 ## Handoff 2402
 
-`in_2927`: "Fix the hollow offset first". Not mended in the kernel (what was tried is in the roadmap bullet: no faces to join, fuzzy retries, an enclosing check, a hollow made before the rounds: that last broke `wallround` 2 and `hollowlimits` 1 and is dropped). Worked around in `compiler/graph.ts`: a step before a hollow floats rounds only if it is a pull marked `early`, so `model_65` is made as before; ten hollow and round test files run alone, all passing. The outward offset of that body (no later hollow in the way) is still the open kernel problem. `typecheck` clean; no page check.
+`in_2927`: two of the tutorial problems from the page run mended. (1) `learn.ts` `fnow`: with every round undone and none open, the ways a round was pulled (`rimSeen`) are forgotten, so the edge lesson asks for them again. (2) `lessons.ts` `rim`: its card shows the round (way `out`), as its words say, and the next card the chamfer. Not mended, with reasons: a pull "unapplied" is already a live step (the ✓ only confirms it), so nothing is lost; the extrude arrow hidden after an orbit and the tiny edge arrow are the view's and the handles' (not the tutorial's); a new game flight asking for the look step again is how `flight.ts` is built (per flight); "Pick the circle" passing by itself is the circle already being picked. `typecheck` clean for `src`, `check_words`, `check_docs`; not seen in a page.
 
+## Handoff 2403
+
+`in_2925`: Link refused through the standard refusal when a lock of the body on its wall differs from the circle: the pill names it and the sketch's size, the button deletes it and links (one undo step). Typecheck only, not seen. No red on the canvas: a body wall lock has no bubble when no pull is open (a standing bubble is the way to get one). The bar's Linked note is not set after the button. Touches `controller.ts` (`overrideRefusal`), `frame.ts`, `modal.ts`, `linkstate.ts`. No test or page check run.
+
+
+## Handoff 2404
+
+`in_2928`: (1) `guideworld.ts` `pull`: with `way: "in"` the pointer starts at the arrow's inner tip (the first point of its line) and goes on inward; out still starts at the outer tip. (2) `rim.ts` `rimSet`: the pull-by-distance rule (`in_2853`/`in_2902` reading) is removed, so a pull counts as the other kind only when the round's number or mode has flipped (`handles.ts` flips `mode` at zero); `learn.ts` no longer passes the drag base. Same rule for `rimOut`. `typecheck` clean for `src`; not seen in a page.
+
+## Handoff 2405
+
+`in_2927`: "Fix the hollow offset first". Not mended in the kernel (what was tried is in the roadmap bullet: no faces to join, fuzzy retries, an enclosing check, a hollow made before the rounds: that last broke `wallround` 2 and `hollowlimits` 1 and is dropped). Worked around in `compiler/graph.ts`: a step before a hollow floats rounds only if it is a pull marked `early`, so `model_65` is made as before; ten hollow and round test files run alone, all passing. The outward offset of that body (no later hollow in the way) is still the open kernel problem. `typecheck` clean; no page check.

@@ -3,6 +3,7 @@
 import type { Scene, Step } from "../operation/scene.ts";
 import { isLinked, figureRefs, wallLocksOf } from "../operation/scene.ts";
 import { formatId } from "../shared/ref.ts";
+import { lengthSetText, unitName } from "../shared/units.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import { frozenFigures } from "./engine.ts";
@@ -30,7 +31,7 @@ export function freezeNew(scene: Scene, c: Command): Command {
 }
 
 /** Unlink: the figures the body is made of now are kept, and the body does not change. Link: the body is made from the sketch as it is now (the steps after it are kept). Null when it cannot be done, with why. */
-export function linkCommand(scene: Scene, id: string, on: boolean): { cmd: Command; dropped?: number; letGo?: number } | { why: string } {
+export function linkCommand(scene: Scene, id: string, on: boolean, force = false): { cmd: Command; dropped?: number; letGo?: number } | { why: string; offer?: { victims: string[]; retry: Command } } {
   const st: Step | undefined = scene.steps.find((x) => x.id === id);
   if (!st || st.type !== "extrude") return { why: "that is not an extrusion" };
   if (on === isLinked(st)) return { why: on ? "it is linked already" : "it is not linked already" };
@@ -43,12 +44,18 @@ export function linkCommand(scene: Scene, id: string, on: boolean): { cmd: Comma
     const locks = wallLocksOf(st);
     const made: Command[] = [];
     let letGo = 0;
+    const broken: { name: string; held: number; sketch: number | null }[] = [];
     for (const [name, diameter] of Object.entries(locks)) {
       const circle = scene.parts[name.slice(name.indexOf(":side:") + 6) as never];
-      if (circle?.kind !== "circle" || !(Math.abs(2 * circle.radius - diameter) < 1e-6)) { letGo++; continue; }
+      if (circle?.kind !== "circle" || !(Math.abs(2 * circle.radius - diameter) < 1e-6)) { letGo++; broken.push({ name, held: diameter, sketch: circle?.kind === "circle" ? 2 * circle.radius : null }); continue; }
       if (!scene.relations.some((r) => (r.kind === "diameter" || r.kind === "radius") && r.parts.length === 1 && r.parts[0] === circle.ref && r.locked !== false)) made.push({ type: "addRelation", relation: { id: formatId("r", scene.counter + 1 + made.length), kind: "diameter", parts: [circle.ref], value: diameter, locked: true } });
     }
     const link: Command = { type: "setStepParams", id, params: { linked: 1, frozen: "", ...(Object.keys(locks).length ? { wallLocks: "" } : {}) } };
+    if (broken.length && !force) { // a lock of the body that the sketch's size would break: the app's one way of saying so, the constraint named and a button that deletes it and goes on (`in_2923`, `in_2925`)
+      const words = broken.map((b) => `${lengthSetText(b.held)} ${unitName("mm")}${b.sketch === null ? "" : ` (the sketch's circle is ${lengthSetText(b.sketch)} ${unitName("mm")})`}`).join(", ");
+      const retry = linkCommand(scene, id, true, true);
+      return "cmd" in retry ? { why: `linking would break the body's lock of its wall at ${words}: the sketch wins`, offer: { victims: broken.map((b) => `wall:${id}:${b.name}`), retry: retry.cmd } } : retry;
+    }
     const rest: Command[] = [...stacked.map((x): Command => ({ type: "removeStep", id: x.id })), ...made];
     return rest.length ? { cmd: { type: "batch", commands: [link, ...rest] }, ...(stacked.length ? { dropped: stacked.length } : {}), ...(letGo ? { letGo } : {}) } : { cmd: link };
   }
