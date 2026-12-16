@@ -1,6 +1,6 @@
 // What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
 import type { AppState } from "../control/state.ts";
-import { gizmoOf } from "../control/handles.ts";
+import { activeOp, gizmoOf } from "../control/handles.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { offsetOf } from "../camera.ts";
@@ -32,7 +32,8 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
   }
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
     steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type }));
-  const g = gizmoOf(s);
+  const g = gizmoOf(s),
+    mop = s.op ?? activeOp(s); // (the mover's mode: the open or the brought-up operation of a body, `modeSwitchOf` in `frame.ts`)
   const drawn = parts.filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived) as Extract<(typeof parts)[number], { kind: "circle" }>[];
   const at = (c: (typeof drawn)[number]) => { const q = sc.parts[c.center]; return q && q.kind === "corner" ? q.at : null; };
   const coaxial = drawn.some((a, i) => drawn.some((b, j) => j > i && (a.sketch === b.sketch || a.plane === b.plane) && Math.abs(a.radius - b.radius) > 1e-6 && (() => { const x = at(a), y = at(b); return !!x && !!y && Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 0.01; })()));
@@ -47,6 +48,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     facePlanes,
     region: sel.some((p) => p!.kind === "face" && p!.origin === "drawn"),
     arrow: !!g?.handles.some((h) => h.kind === "arrow"),
+    mover: mop && mop.target === "body" && !!g && g.handles.some((h) => h.kind === "orb") ? (mop.kind === "move" ? "move" : mop.kind === "rotate" ? "rotate" : "none") : "none",
     circlesPicked: sel.filter((p) => p!.kind === "circle" && p!.origin === "drawn").length,
     pick: {
       whole: sel.some((p) => p!.kind === "body"),

@@ -62,6 +62,7 @@ export type Scene =
   | { kind: "circle"; fill?: true }
   | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" }
   | { kind: "rim" }
+  | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
   | { kind: "pickBody" } // a body, its side clicked twice, the whole body picked
   | { kind: "history" }
   | { kind: "exit" }
@@ -393,10 +394,20 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick the body",
     say: "Double-click the side to pick the whole body.",
     done: ["body.picked", "body.moved"],
-    when: (f) => f.bodies >= 1 && !f.pick.whole,
-    after: ["edge"],
+    when: (f) => f.bodies >= 1 && f.mover === "none",
     target: [{ face: "side" }],
     demo: { track: [[0, 60, 40], [0.35, 112, 84], [1, 112, 84]], hold: [{ from: 0.4, to: 0.46, button: "left" }, { from: 0.54, to: 0.6, button: "left" }], scene: { kind: "pickBody" } },
+  },
+  {
+    id: "moveBack",
+    seq: "move",
+    world: { kind: "keys", keys: ["M"] },
+    name: "Bring the move arrows back",
+    title: "Back to the move arrows",
+    say: "Press M for the move arrows.",
+    done: ["body.moved"],
+    when: (f) => f.bodies >= 1 && f.mover === "rotate",
+    demo: { track: still(120, 66), scene: { kind: "keys", keys: ["M"] } },
   },
   {
     id: "move",
@@ -406,7 +417,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Move the body",
     say: "Drag an arrow.",
     done: ["body.moved"],
-    when: (f) => f.bodies >= 1 && f.pick.whole,
+    when: (f) => f.bodies >= 1 && f.mover === "move",
     target: [{ mover: "arrows" }],
     demo: { track: [[0, 120, 66], [0.1, 120, 66], [0.4, 170, 66], [0.55, 150, 100], [1, 150, 100]], hold: [{ from: 0.1, to: 0.4, button: "left" }, { from: 0.65, to: 0.95, button: "left" }], scene: { kind: "mover", what: "one" } },
   },
@@ -418,9 +429,21 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick the body",
     say: "Double-click the side to pick the whole body.",
     done: ["body.picked", "body.turned"],
-    when: (f) => f.bodies >= 1 && !f.pick.whole,
+    when: (f) => f.bodies >= 1 && f.mover === "none",
     target: [{ face: "side" }],
     demo: { track: [[0, 60, 40], [0.35, 112, 84], [1, 112, 84]], hold: [{ from: 0.4, to: 0.46, button: "left" }, { from: 0.54, to: 0.6, button: "left" }], scene: { kind: "pickBody" } },
+  },
+  {
+    id: "turnMode",
+    seq: "turn",
+    world: { kind: "click" },
+    name: "Switch to rotate",
+    title: "Switch to rotate",
+    say: "Click the icon on the orb.",
+    done: ["body.turned"],
+    when: (f) => f.bodies >= 1 && f.mover === "move",
+    target: [{ dom: ['[data-guide-part="modeSwitch"]'] }],
+    demo: { track: [[0, 60, 40], [0.4, 110, 66], [1, 110, 66]], hold: [{ from: 0.5, to: 0.58, button: "left" }], scene: { kind: "orbIcon" } },
   },
   {
     id: "turn",
@@ -430,7 +453,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Rotate the body",
     say: "Drag a curved arrow.",
     done: ["body.turned"],
-    when: (f) => f.bodies >= 1 && f.pick.whole,
+    when: (f) => f.bodies >= 1 && f.mover === "rotate",
     target: [{ mover: "turns" }],
     demo: { track: [[0, 150, 40], [0.15, 150, 40], [0.8, 190, 80], [1, 190, 80]], hold: [{ from: 0.15, to: 0.8, button: "left" }], scene: { kind: "mover", what: "turn" } },
   },
@@ -858,6 +881,8 @@ const TOUCH: readonly Lesson[] = forHand("touch", {
   undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
   redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
   move: { say: "Drag an arrow's handle." },
+  moveBack: { say: "Tap the icon on the orb until the straight arrows come back.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="modeSwitch"]'] }] },
+  turnMode: { say: "Tap the icon on the orb." },
 });
 const PEN: readonly Lesson[] = forHand("pen", {
   orbit: { say: "Drag the pen on the view." },

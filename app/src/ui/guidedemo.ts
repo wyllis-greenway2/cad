@@ -200,6 +200,12 @@ function rimScene(t: number, ms: number): { svg: string; tip: [number, number] }
     tip,
   };
 }
+/** the mover of a body (its straight arrows and the round icon on its orb) and the pointer clicking the icon: it goes lit and glows once pressed; nothing turns yet */
+function orbIconScene(t: number, ms: number): string {
+  const bx = 110, by = 66, pressed = t >= 0.5, lit = t < 0.5 ? 0.5 + 0.5 * pulse(ms) : 1;
+  return `<polygon points="${[[-34, -22], [34, -22], [34, 22], [-34, 22]].map(([x, y]) => `${f1(bx + x!)},${f1(by + y!)}`).join(" ")}" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.4"/>${arrow(bx, by, 1, 0, 44, INK, 0.5)}${arrow(bx, by, -0.2, 1, 38, INK, 0.5)}${arrow(bx, by, 0, -1, 32, INK, 0.5)}
+    <circle cx="${bx}" cy="${by}" r="${pressed ? 14 : 13}" fill="${pressed ? BLUE : V.paper}" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(lit)}"/><g style="color:${pressed ? V.paper : V.ink}">${icon("rotate", bx, by, pressed ? V.paper : V.ink)}</g>`;
+}
 /** a body whose side is clicked twice: the side lights at the first click, the whole body at the second (a double click picks the whole body) */
 function pickBodyScene(t: number, ms: number): string {
   const cx = 110, cy = 98, rx = 34, h = 52, ry = 11,
@@ -418,6 +424,9 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     }
     case "pickBody":
       body = pickBodyScene(t, ms);
+      break;
+    case "orbIcon":
+      body = orbIconScene(t, ms);
       break;
     case "rim": {
       const r = rimScene(t, ms);

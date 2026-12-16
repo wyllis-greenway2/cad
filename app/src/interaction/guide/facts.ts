@@ -27,6 +27,8 @@ export interface Facts {
   arrow: boolean;
   /** what is picked on a body: a face, edges, the whole body */
   pick: { whole: boolean; faces: number; edges: number };
+  /** the mover of a body is up (the orb in the middle of the body) and which of its modes it is in: its straight arrows (`move`) or its curved ones (`rotate`); `none`: no body is picked for it (an edge picked has the arrow of a round, not this) */
+  mover: "none" | "move" | "rotate";
   /** drawn circles that are picked */
   circlesPicked: number;
   steps: readonly StepFact[];

@@ -9075,3 +9075,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2380
 
 `in_2899`: the Pick the body steps (`movePick`, `turnPick`) now have their own pictures. In the world: a new `dblclick` (`ui/guideworld.ts`): two presses and two ripples close together. On the stage: a new scene `pickBody` (`ui/guidedemo.ts`): a cylinder, the side lit at the first press, the whole body outlined at the second; the pointer track and the two holds match. Typecheck clean apart from the missing `node` types; not looked at in a page, so the timing of the two presses is a guess.
+
+## Handoff 2381
+
+`in_2900`: the Move and Rotate steps now follow the mover on the page, not the selection: a new fact `mover` (`none`, `move`, `rotate`; `read.ts`, from the open or brought-up op of a body that has an orb). Move: `movePick` (no mover: double-click the side), `moveBack` (it is in turn mode: "Press M"; touch: tap the icon on the orb), `move` (drag an arrow). Rotate: `turnPick` (no mover), `turnMode` ("Click the icon on the orb", pointing at the real round icon, now `data-guide-part="modeSwitch"` in `ui/modeswitch.ts`; its stage picture is the new scene `orbIcon`: the orb's icon clicked, nothing turning), `turn` (drag a curved arrow, only once the mover is in turn mode). Typecheck clean apart from the missing `node` types; nothing seen in a page. Not known: why `turnPick` showed after the Move step before (my guess: the selection was no longer a whole body then; the mover fact makes that case read the page instead).
