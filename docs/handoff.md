@@ -9353,3 +9353,11 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 
 - **Cause:** the button sent Enter for an operation or a half-drawn figure, which finishes it but leaves a sketch tool armed (only a right click, `doMenu`, puts a tool away). `toolChip` now passes the button's mode (`apply`: an operation or a mode with a confirm; `drawing`: a figure half drawn; `done`: a tool with figures made) to `apply(mode)`; `main.ts` handles it: `apply` is Enter as before; `drawing` sends Enter (the figure is made) and then the right click (`menu`, `touch: true`) until the tool is gone (a spline with two points is made by the first right click, the second drops the tool); `done` sends the right click. A sheet (`dctx.open`) is as before.
 - Look in a page: Tape, Drag select and Align (they are `apply` mode, so Enter as before), a circle drawn then the button (tool gone, the button plain again), a line chain half drawn, a spline.
+
+## Handoff 2432
+
+Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a page.
+- Circle size: new fact `pulled` (`read.ts`: the figure's first point is set and the held one is more than 1 mm away). `drawCircleSize`/`faceCircleSize` end when it holds and a twin step (`…Made`) points at the pulsing button (`barCheck`) to make the circle, then `dropTool` follows as before.
+- Zoom: a pinch also moves the middle of the fingers, so its slide counted as a pan and the one pinch passed Pan and Zoom together (the zoom step flashed by). `learn.ts` `tap` ignores pan intents within 300 ms of a zoom.
+- Plane: on touch the step says "Tap the +, then tap Z." with target `lookZ`; `learn.ts` `dom()` points at the + while the row is shut.
+- Not seen in a page: whether `pulled` is true while the tab is held (the `tool.cursor` moves with it), whether the pulsing button makes the circle after a pull, whether a pan-then-zoom frame order lets a little pan through. A targeted page run of the touch circle and view steps would settle these. Test literals got `pulled: false` (not run).

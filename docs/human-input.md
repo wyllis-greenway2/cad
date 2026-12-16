@@ -12166,3 +12166,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Also the pulsing blue operation icon doesn't really seem to work like a right click in space or a long press on mobile. It is supposed to apply and let go of the tool. It seems to apply but the tool is still armed.
 
 (asks for the pulsing button to apply and let go of the tool, as a right click or a long press does.)
+
+## in_2959 — 2026-12-16 — directive
+
+> The mobile tutorial has a small bug where the animation doesn't recognize after you pulled the circle tab to change diameter like it asks. It seems to just keep prompting the user to pull in the animation forever. Also there is no mobile instruction to zoom in the first few steps that should establish world view stuff.  Also for mobile, can we have the tutorial prompt to go into the plus symbol then hit the z button instead of tapping the world view plane, because in this state it is collapsed so it will both show them that there are extra things available and show them how to orient to the plane at the same time. Two birds with one stone.
+
+(asks for: the circle-size step to end once the tab is pulled; a zoom instruction in the first view steps on a phone; the plane step on a phone to point at the + and then Z.)
