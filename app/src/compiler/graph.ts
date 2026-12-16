@@ -309,7 +309,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
   // made again on the result, in the order they were made, each finding its edge by its lasting name. A step that needs the rounded shape (it names a face a round made, or is of the body's own edges) is made
   // after the round, where it stands; so is every step that is not listed in `FLOATS`. A round that cannot be made on the new body is left out and said (`lenient`), not a failure of the step.
   const roundIds: string[] = [];
-  const FLOATS = new Set(["extrude", "revolve", "loft", "sweep", "pushPull", "move", "rotate", "scale"]);
+  const FLOATS = new Set(["extrude", "revolve", "loft", "sweep", "pushPull", "move"]);
   const dependsOnRound = (st: Step): boolean => {
     if (!roundIds.length) return false;
     const faces = st.parts.flatMap((r) => { const pl = getScene(r)?.plane; const f = pl ? (getScene(pl) as { face?: string } | undefined)?.face : undefined; return f ? [f] : []; });
@@ -323,7 +323,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
   const floatRounds = (st: Step, n0: number, prev0: string | null): void => {
     if (!prev0) return;
     if (st.type === "pushPull" && st.params.fname === undefined && st.params.cax === undefined) return; // (a flat face with no lasting name: found where it was drawn, so after the rounds)
-    if (st.type !== "pushPull" && st.type !== "move" && st.type !== "rotate" && st.type !== "scale" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
+    if (st.type !== "pushPull" && st.type !== "move" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
     let first = n0;
     while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target)) first--;
     if (first === n0 || dependsOnRound(st)) return;
