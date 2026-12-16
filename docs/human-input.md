@@ -12086,3 +12086,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Run testing session
 
 (answers "Run a testing session on the kernel and compile changes?": the full testing session, no narrowing word: `check_docs`, `check_spec`, `check_words`, `typecheck`, `npm test`, and the dev checks `app/` has.)
+
+## in_2946 — 2026-12-16 — approval
+
+> Run wall-pull checks
+
+(answers "Run the new wall-pull tests and one page check on your file?": authorises the wall-pull unit files and one page check of `model.cad_80.json`, nothing wider.)
