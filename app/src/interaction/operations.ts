@@ -24,7 +24,7 @@ import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import { gearOfPart } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
-import type { Scene, Relation } from "../operation/scene.ts";
+import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
@@ -1049,13 +1049,23 @@ function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (!(hi > lo) || Math.abs(area - 2 * Math.PI * p.radius * (hi - lo)) > 0.03 * area) return null;
   return { axis: p.round.axis, ...(p.round.dir ? { dir: p.round.dir } : {}), center: p.round.center, radius: p.radius, lo, hi, convex: p.round.convex };
 }
+/** The steps that end the list: rounds and chamfers, the pulls and hollows made before them (`early`) and, between them, a whole-body move, turn or scale, which is no change to the body's shape (`dec_rounds_belong_to_edges` stage 1: "and moves"; `compiler/graph.ts` makes the pull after such a move and before the rounds). */
+export function roundsTail(steps: readonly Step[]): Step[] {
+  let i = steps.length;
+  while (i > 0) {
+    const x = steps[i - 1]!;
+    if (x.type === "edgeMod" || x.type === "move" || x.type === "rotate" || x.type === "scale" || ((x.type === "pushPull" || x.type === "hollow") && Number(x.params.early) === 1)) i--; else break;
+  }
+  while (i < steps.length && (steps[i]!.type === "move" || steps[i]!.type === "rotate" || steps[i]!.type === "scale")) i++; // (a move with no round before it is not part of the run)
+  return steps.slice(i);
+}
 /** The step that moves a round wall sideways by `v` along `dir` (the part along its axis changes nothing): a pull step with a move, made before the rounds that follow, as a pull is (`dec_one_pull_push`). */
 function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3, name?: string): Command | null {
   if (v === 0) return null;
   const wdir: Vec3 = c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
   const d = sub(scale(dir, v), scale(wdir, dot(scale(dir, v), wdir))); // (the part along the axis changes nothing)
   if (Math.hypot(...d) < 1e-9) return null;
-  const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
+  const tail = roundsTail(scene.steps);
   const early = tail.some((x) => x.type === "edgeMod");
   return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(name ? { fname: name } : {}), ...(early ? { early: 1 } : {}) } } };
 }
@@ -1293,7 +1303,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     // (`early`, read by `compiler/graph.ts`), and they are made again on the body as pulled, each finding its edge by its lasting name. The face must be one the body before the rounds has by name (a flat face
     // with a lasting name) or by its axis (a round wall). A step of a file made before has no mark and is made where it stands.
     // (the steps that end the list: rounds and chamfers, and pulls made before them this way, at least one round among them)
-    const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
+    const tail = roundsTail(scene.steps);
     // (the one push / pull, `dec_one_pull_push`: the face's surface is repositioned, so the rounds beside it are not carried on as surfaces but made again on the pulled body)
     const afterRounds = tail.some((x) => x.type === "edgeMod") && (params.fname !== undefined || params.cax !== undefined);
     return { type: "addStep", step: { id, type: "pushPull", parts: op.parts, params: { ...params, ...(afterRounds ? { early: 1 } : {}), ...(op.typed !== "" ? { locked: 1 } : {}) } } };

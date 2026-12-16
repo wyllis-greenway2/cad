@@ -11913,3 +11913,13 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > 1 yes, I want it to look the same where the sketch and the body can both input dimensions and be locked etc, it is just that their values are synced as if the user is actually always modifying the sketch. (also the body bubble input locks dont work, cicking them doesn't actually lock or unlock the value like sketch bubbles, it just closes the bubble, which smells an aweful lot like duplicate code, they should probably use the same bubble code) 2 I think if a user wants bodies to update from the sketch, then the whole point is that the sketch exactly matches the bodies output? right? only a user who doesn't want them linked would want body pulls stacked on top of original extrusion size? What do you think? 3 yes if you mean that the body inherits constraints from the sketch at unlink time. 4 yes, 5 I think yes? you may know better then me here, I will take your recommendation, 6 yes but not prompt for permission just explains in the full width message area, 7 I will take your recommendation
 
 (Answering the seven-item list of what needs to change: 1 one home for a linked wall's number, 2 what Link does with stacked wall pulls, 3 Unlink gives the body a diameter constraint, 4 Link merges and the sketch wins, 5 a sketch edit keeps pulls stacked on a linked wall, 6 a shared sketch warns, 7 the wall recognises more lock kinds.)
+
+## in_2914 — 2026-12-16 — directive
+
+> Dear Claude, can you help me work on this project? I believe that this model just violated our wall pull rules where fillets and chamferes are supposed to just be edge decorations and follow the original edge and the wall that pulls it? See I pulled the outer diameter of this cylinder out, and it normally takes the fillet with it, but not in this case.
+
+(with a screenshot and the saved model `model.cad_78.json`: a cylinder with a fillet on its top edge, a whole-body Move after the fillet, then a pull of the outer wall: the wall went out and the fillet stayed at the old radius, a dome inside a flat ring. Asks to find why and make the fillet follow the wall as `dec_rounds_belong_to_edges` says.)
+
+## in_2915 — 2026-12-16 — directive
+
+> Yes to all of those things, except the fillet part, in the fillet step it keeps just asking be to pull the fillet arrow out over and over no matter how many times I pull the fillet arrow outward

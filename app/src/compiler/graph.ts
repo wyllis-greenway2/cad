@@ -493,16 +493,26 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>): GraphRe
         const early = (): void => {
           const mine = ops[ops.length - 1]!;
           let first = ops.length - 1;
-          if (Number(p.early) === 1) while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === ops.length - 1 ? prev : (ops[first] as { target?: string }).target)) first--;
+          // (the run: rounds and chamfers, and between them whole-body moves, turns and scales, each made on the one before; the pull's face is named where the body stands after them)
+          const inRun = (o: (typeof ops)[number]): boolean => o.type === "edgeMod" || o.type === "transform";
+          if (Number(p.early) === 1) while (first > 0 && inRun(ops[first - 1]!) && ops[first - 1]!.id === (first === ops.length - 1 ? prev : (ops[first] as { target?: string }).target)) first--;
+          while (first < ops.length - 1 && ops[first]!.type === "transform") first++; // (a move with no round before it stays where it is)
           if (first === ops.length - 1) { prev = xid; return; }
-          const run = ops.slice(first, ops.length - 1) as unknown as { target: string | null; together?: { base: string | null }; lenient?: true }[];
+          const all = ops.slice(first, ops.length - 1) as unknown as { id: string; type: string; target: string | null; together?: { base: string | null }; lenient?: true }[];
+          // moves first, then the pull on the moved body, then the rounds, which find their edges by their lasting names
+          const moves = all.filter((r) => r.type === "transform"), run = all.filter((r) => r.type !== "transform");
+          if (!run.length) { prev = xid; return; }
           for (const r of run) r.lenient = true; // (a round that cannot be made on the pulled body is left out and said, and the pull stays, `in_2050`, `in_2053`: the kernel hands on the body it was to be made on)
-          const base = run[0]!.target;
-          (mine as unknown as { target: string | null }).target = base;
+          const base = all[0]!.target;
+          let from = base;
+          for (const m of moves) { m.target = from; from = m.id; }
+          (mine as unknown as { target: string | null }).target = from;
           run[0]!.target = xid;
+          for (let k = 1; k < run.length; k++) run[k]!.target = run[k - 1]!.id;
           for (const r of run) if (r.together && r.together.base === base) r.together = { ...r.together, base: xid };
           if (chain && chain.base === base) chain = { ...chain, base: xid };
-          ops.splice(first, ops.length - first, mine, ...(run as unknown as typeof ops));
+          ops.splice(first, ops.length - first, ...(moves as unknown as typeof ops), mine, ...(run as unknown as typeof ops));
+          prev = run[run.length - 1]!.id; // (the body after this step is the last round's, as it was before the moves were put in front of it)
         };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)

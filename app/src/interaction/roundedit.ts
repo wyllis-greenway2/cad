@@ -36,7 +36,7 @@ export function reopenRound(session: Session, id: string, cam: Camera): Op | nul
   const p = st.params, value = Number(p.value);
   if (!(value > 0)) return null;
   const mode: "fillet" | "chamfer" = p.mode === "chamfer" ? "chamfer" : "fillet";
-  let op: Op = { ...r.op, auto: false, roundStep: id, mode, pick: mode, value: mode === "chamfer" ? -value : value, typed: "", ...(Number(p.even ?? 1) === 0 ? { evenWall: false } : {}) /* (the "Even wall" switch as the step has it, `in_2691` question 15 b) */ };
+  let op: Op = { ...r.op, auto: false, roundStep: id, mode, pick: "fillet" /* (not the step's own kind: out is a fillet and in a chamfer whatever the step is, `in_2897`; a chamfer opened again had out make more chamfer, so a round could not be had by pulling out, `in_2907`) */, value: mode === "chamfer" ? -value : value, typed: "", ...(Number(p.even ?? 1) === 0 ? { evenWall: false } : {}) /* (the "Even wall" switch as the step has it, `in_2691` question 15 b) */ };
   if (p.d2 !== undefined && String(p.face ?? "").split(",").length === 7) {
     // two distances: the face the first is measured along is the one the step names
     const faces = r.op.round?.faces ?? [], named = String(p.face), normal = (t: string) => t.split(",").slice(0, 3).map((x) => Math.round(Number(x) * 1e3)).join(",");
