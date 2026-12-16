@@ -11853,3 +11853,9 @@ When you get to the change diameter step, it doesn't show an arrow getting pulle
 Last time I checked pulling the arrow in the chamfer mode still doesn't trigger as a success and then switch to the other way.
 
 (Trackpad pan with one finger; the look step shows the four arrow keys (green when pressed) and, for a mouse, the mouse; a finger holds and lets go of the Space bar; the diameter picture pulls its arrow; the chamfer pull in must count and switch to the other way.)
+
+## in_2903 — 2026-12-16 — directive
+
+> Look it just did the thing again where it dashed its own sketch. Look there is only one sketch in existence. Also when I click the large circle it still doesn't offer normal bubbles
+
+(With a saved model `model.cad_75.json` and a picture: the inner circle dashed, no bubbles on the large circle, one sketch only.)

@@ -147,7 +147,8 @@ export function newFaces(s: AppState): Ref[] {
 export function turnToPlane(s: AppState, pl: Plane, alternate: boolean, now: number): AppState {
   const turned = animateTo(s, planeView(s.cam, pl, alternate), now);
   const on = planeCutOf(s, pl.ref);
-  return on ? { ...turned, sketchOn: !s.sketchOn || s.sketchOn.off ? { ...on, off: true } : on } : turned; // (not cut unless the cut icon was turned on, which is kept from one surface to the next; `in_2143`)
+  const open = s.sketchOn, keep = open && open.ref === on?.ref ? { ...(open.edit ? { edit: open.edit } : {}), ...(open.pending !== undefined ? { pending: open.pending } : {}) } : {}; // (the view turned square to the plane of the sketch that is open stays that sketch: it was made a new one with no name, so its own figures were dashed and had no bubbles, `in_2902`)
+  return on ? { ...turned, sketchOn: !s.sketchOn || s.sketchOn.off ? { ...on, ...keep, off: true } : { ...on, ...keep } } : turned; // (not cut unless the cut icon was turned on, which is kept from one surface to the next; `in_2143`)
 }
 /** The cut made for the surface being sketched on (`in_1351`): it stays until Exit sketch is pressed (`in_1375`). It is no part of the model. */
 function sketchCut(s: AppState): SectionLive | null {
