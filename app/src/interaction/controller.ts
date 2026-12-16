@@ -271,6 +271,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     }
   }
   if (next.linkNote && next.linkNote === s.linkNote && selectionOf(next.session).length > 0 && selectionOf(next.session).join(" ") !== selectionOf(s.session).join(" ")) next = { ...next, linkNote: null }; // (said right after the body is made, and while it is the one thing selected: another pick takes it away)
+  if (next.justHid && (selectionOf(next.session).length > 0 || next.op || next.tool || next.sketchOn !== s.sketchOn)) next = { ...next, justHid: null }; // (the Show button stays until something else is chosen, `in_2967`)
   if (next.linkNote && (i.type === "undo" || i.type === "redo" || i.type === "stepGo")) next = { ...next, linkNote: null }; // (what the note says may be what was just undone)
   if (next.linkNote && !next.session.history.scene.steps.some((x) => x.id === next.linkNote!.step)) next = { ...next, linkNote: null }; // (the step is gone: undone or deleted)
   if (next.sketchHid) {

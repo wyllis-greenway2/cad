@@ -616,7 +616,7 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
     : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) } : null;
   // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
   const base = linkWords ?? continueNote(s, touch);
-  const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked);
+  const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked) ?? (s.justHid && !picked.length ? { label: "Show", icon: "eyeOff", title: "Show it again", intent: { type: "runAction", id: "view:unhide" } } : null);
   const withHide: Notice | null = !hide ? base : base?.kind === "status" && !base.also && base.action ? { ...base, also: hide } : !base || (base.kind === "status" && !base.action && !base.text) ? { kind: "status", text: base?.text ?? "", action: hide } : base;
   return { ...f, notices: noticesOf(f, withHide) };
 }

@@ -12208,3 +12208,15 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > It doesn't really look like there is one button definition. For example the tutorial bar buttons look different from the exit sketch buttons etc. They have darker background and seem like different size or font type and different border. Can we make them all more similar? Maybe just our white version, and our blue version and the pulsing version.
 
 (asks for buttons with words to be one: white, blue, and pulsing.)
+
+## in_2966 — 2026-12-16 — directive
+
+> Also can we make it so that when things are hidden, it doesn't drop out of the full width bar thing untill you move on to select something else? so it still shows the buttons and you can unhide it. Also Sketch mode doesn't seem to be an exception for the pulsing button that ends the operation. Basically it isn't an exception, it still has the pulsing button that ends, however the only exception should just be that it says "Exit sketch" instead of showing just an icon. because the sketch needs a clear way to exit.
+
+(the first part asks for the Show button to stay after Hide; the second part was taken back in the next message.)
+
+## in_2967 — 2026-12-16 — directive
+
+> Oh sorry no I was mistaken, the sketch mode is appropriately just the exit sketch mode button. There is an issue where button icons close to the right or left have their shadow clipped and their pulsing clipped by the edge margin I believe? or padding. Can we actually get rid of our priority ranking system and just hard rank things? I think that would be better. Also when you apply the tool operation by clicking its pulsing icon, it goes away before the green checkmark fades out which makes the green checkmark float over the next button that slides under it because the other button is gone. Also can we try where all those pulsing blue operation apply icons have a little blue pulsing checkmark in the middle of them too to make it more obvious that the button is to apply the operation. Except the exit sketch doesn't need that checkmark
+
+(asks for: no clipping of shadows and the pulse at the sides; fixed ranks, not press counts; the green check holding the button's place while it fades; a small blue breathing check in each operation's pulsing button, not Exit sketch.)

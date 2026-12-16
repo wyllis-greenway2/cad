@@ -6,27 +6,38 @@ import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
-import { pressed, priority } from "./baruse.ts";
 import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mode: string) => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px 0;margin:-5px 0;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
+  chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px;margin:-5px;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;background:${C.paper};border:${lineOf(C.lineSoft)};color:${C.ink}`; // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
   x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
   // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
   const tick = roundButton({ icon: "check", size: BAR_BTN, tone: "light" });
-  const ghost = (): void => { // (the button goes with the operation: the flash is a copy of it that stays for a moment)
-    const r = tick.getBoundingClientRect();
-    if (!r.width) return;
+  /** the little blue check in the middle of the operation's pulsing button (Exit sketch has none) */
+  const tickMark = (): HTMLElement => {
+    if (!document.getElementById("tickMarkStyle")) { const st = document.createElement("style"); st.id = "tickMarkStyle"; st.textContent = "@keyframes tickMark{0%,100%{opacity:.35}50%{opacity:1}}"; document.head.appendChild(st); }
+    const m = document.createElement("span");
+    m.innerHTML = iconSvg("check");
+    m.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;color:${C.teal};pointer-events:none;filter:drop-shadow(0 0 2px ${C.paper}) drop-shadow(0 0 1px ${C.paper});animation:tickMark 2.6s ease-in-out infinite`;
+    m.querySelector("svg")?.setAttribute("width", "14"); m.querySelector("svg")?.setAttribute("height", "14");
+    m.querySelector("svg")?.setAttribute("stroke-width", "2.6");
+    return m;
+  };
+  tick.style.position = "relative";
+  /** The green check that flashes where the button was: it takes the button's place in the row, so what is beside it does not slide under it, and fades out there (`in_2967`). */
+  let ghostEl: HTMLElement | null = null;
+  const ghost = (): void => {
+    if (tick.style.display === "none") return;
     const g = document.createElement("div");
     g.innerHTML = iconSvg("check");
-    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${C.tickFlash};border:${lineOf(C.teal)};color:${C.ink};z-index:${LAYER.topButton};pointer-events:none;opacity:1;transition:opacity .7s ease-out .3s`;
-    document.body.appendChild(g);
+    g.style.cssText = `box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;background:${C.tickFlash};border:${lineOf(C.teal)};color:${C.ink};margin-left:${tick.style.marginLeft};opacity:1;transition:opacity .7s ease-out .3s;pointer-events:none`;
+    ghostEl?.remove(); ghostEl = g; fitSig = ""; fit();
     requestAnimationFrame(() => { g.style.opacity = "0"; });
-    setTimeout(() => g.remove(), 1200);
+    setTimeout(() => { if (ghostEl === g) { ghostEl = null; g.remove(); fitSig = ""; fit(); } }, 1100);
   };
   tick.addEventListener("click", (e) => { e.stopPropagation(); ghost(); apply(tick.dataset.mode ?? ""); });
   const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2809` item 3)
@@ -113,10 +124,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   };
   // THE + BUTTON AND WHAT DOES NOT FIT (`in_2950`, `in_2952`, `dec_bar_overflow`): a small screen has a + in its lower right corner, as far from the edges as the History and ⋯ icons are from theirs (a − while it is open). The white bar
   // is there only while it has something to hold (words, the operation's controls, the row behind the +); the + opens a row above it that holds what every operation uses (Shift, Undo, X, Y, Z, Redo, Delete: outside the
-  // ranking, `dock`) and any control of the operation that has no room. When the controls do not fit, the lowest ranked go behind the + (the starting ranks are guesses, lifted by how much each is pressed, `ui/baruse.ts`)
+  // ranking, `dock`) and any control of the operation that has no room. When the controls do not fit, the lowest ranked go behind the + (the ranks are fixed, `in_2967`)
   const spill = document.createElement("div");
   spill.dataset.spill = "1";
-  spill.style.cssText = `display:none;flex-direction:column;align-items:center;gap:${SPACE.row};padding:5px 0;margin:-5px 0;color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+  spill.style.cssText = `display:none;flex-direction:column;align-items:center;gap:${SPACE.row};padding:5px;margin:-5px;color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
   const dockRow = document.createElement("div"); // (Shift, Undo, X Y Z, Redo, Delete: the controls puts them here)
   dockRow.style.cssText = "display:none;width:100%;justify-content:center;align-items:center;gap:4px";
   const extras = document.createElement("div"); // (what the operation has no room for)
@@ -145,7 +156,6 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "exitSketch", el: leave, base: 100 }, { id: "note", el: noteB, base: 85 },
     { id: "tick", el: tick, base: 95, away: () => inWin }, // (last: the right most of the row, where a thumb reaches it, `in_2962`)
   ];
-  for (const it of items) it.el.addEventListener("click", () => pressed(it.id), true);
   words.style.maxWidth = "170px";
   let fitSig = "";
   let small = false;
@@ -153,7 +163,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   function fit(): void {
     if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
     const live = items.filter((it) => !it.away?.());
-    const sig = `${chip.clientWidth}|${host.clientWidth}|${moreOpen}|${dockWanted}|${heldKey}|${awayNow}|${wantChip}|${inWin}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${words.textContent}|${noteWanted}`;
+    const sig = `${chip.clientWidth}|${host.clientWidth}|${moreOpen}|${dockWanted}|${heldKey}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${words.textContent}|${noteWanted}`;
     let showMore = more.style.display !== "none";
     if (sig !== fitSig) {
       fitSig = sig;
@@ -163,21 +173,21 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       row.style.width = small ? "100%" : "";
       row.append(...live.map((it) => it.el));
       chip.replaceChildren(row);
-      const room = chip.clientWidth, gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const room = chip.clientWidth - 10, gap = parseFloat(getComputedStyle(row).columnGap) || 0;
       const plus = dockWanted;
       let stay = live.filter((it) => shownNow(it.el));
       const wide = new Map(stay.map((it) => [it, it.el.offsetWidth] as const));
       const total = (l: Item[]): number => l.reduce((a, it) => a + wide.get(it)!, 0) + Math.max(0, l.length - 1) * gap;
       const out: Item[] = [];
       if (room > 0) {
-        const order = stay.slice().sort((a, b) => priority(a.id, a.base) - priority(b.id, b.base));
+        const order = stay.slice().sort((a, b) => a.base - b.base); // (the fixed ranks: the lowest goes behind the + first, `in_2967`)
         for (const it of order) { if (total(stay) <= room || it.base >= 1000) break; stay = stay.filter((q) => q !== it); out.push(it); }
       }
       showMore = plus || out.length > 0;
-      row.replaceChildren(...stay.map((it) => it.el));
+      row.replaceChildren(...stay.map((it) => it.el), ...(ghostEl ? [ghostEl] : []));
       { const right = stay.find((it) => it.el === leave || it.el === tick)?.el; for (const el of [leave, tick]) el.style.marginLeft = small && el === right ? "auto" : ""; } // (on a small screen the pulsing button, Exit sketch or the operation's, stands at the right edge of the bar where a thumb reaches it, `in_2962`, `in_2963`)
       extras.replaceChildren(...out.map((it) => it.el));
-      chipEmpty = stay.length === 0;
+      chipEmpty = stay.length === 0 && !ghostEl;
       if (!showMore) moreOpen = false;
       const open = showMore && moreOpen;
       more.innerHTML = iconSvg(open ? "minus" : "plus");
@@ -189,7 +199,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       more.dataset.shown = showMore ? "1" : "";
     }
     showMore = more.dataset.shown === "1";
-    chip.style.display = wantChip && !chipEmpty ? "flex" : "none";
+    chip.style.display = (wantChip || ghostEl) && !chipEmpty ? "flex" : "none";
     more.style.display = showMore && !awayNow ? "flex" : "none";
     // the white bar: only on a small screen is it there just while it holds something. The + stands above it, at the right, as far from the edge as the History and ⋯ icons are from theirs, and goes up as the bar grows (`in_2956`)
     if (small) {
@@ -312,6 +322,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       if (key === shown) return true;
       shown = key;
       for (const b of [icon, tick]) { b.innerHTML = iconSvg(on.kind); b.querySelector("svg")?.setAttribute("width", "22"); b.querySelector("svg")?.setAttribute("height", "22"); }
+      tick.append(tickMark()); // (a small check breathing in the middle of the operation's icon: this is the button that applies, `in_2967`)
       if (confirm?.cancelOnly) {
         chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
         x.title = confirm.leaveAction ? (confirm.kind === "insertfile" ? "Do not insert: nothing is inserted" : "Exit isolate: show the other bodies again") : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";

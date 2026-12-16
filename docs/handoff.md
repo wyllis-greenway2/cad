@@ -9401,3 +9401,14 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2438
 
 `in_2965`. Not seen in a page; `typecheck`, `check_docs` only. `look.ts` `pillCss` now has one size (the bar's, 34 / 44 with a finger, padding 18) and two tones, `light` and `accent`; the `dark` tone and the `small` size are gone, so the tutorial bar's three buttons, the notices' buttons and Reset camera, Exit sketch and the page buttons are the same height, font, border and white. The off choices on the dark notice pill are white now (they were dark grey). The view picker's word buttons and the feedback form's word choices use it too. Cards, icon buttons and the fold chevron keep their own look. Look in a page: the tutorial bar at 48 px, a notice with Link, a dialog's buttons, the ⋯ menu's Reset camera.
+
+## Handoff 2439
+
+`in_2966`, `in_2967`. Not seen in a page; `typecheck`, `check_docs` only.
+- **Show after Hide:** new state `justHid` (`state.ts`), set by `view:hide` (bodies) and `view:hideSketch:<id>`; the bottom line then has an eye-off "Show" button (`view:unhide`, `frame.ts`) while nothing is selected and no operation or tool is on; `controller.ts` clears it when something is selected, an operation or tool begins, or a sketch opens or closes. Show does not select the thing again.
+- **Exit sketch:** my short-lived change that stopped it pulsing with a tool in hand is taken back; the sketch bar is as in Handoff 2436.
+- **Clipping:** the bar's row and the + row have 5 px of room at the sides too (padding and a negative margin); the room measured for the fit takes it off.
+- **Fixed ranks:** `ui/baruse.ts` is deleted; `fit` sorts by the fixed `base` ranks.
+- **Green flash:** `ghost()` is now a round element in the row at the end (where the button was), kept by `fit` for 1.1 s and faded, so the next button does not slide under it; the chip stays shown for it.
+- **Check mark:** the operation's button has a small teal check breathing in its middle (`tickMark`); Exit sketch has none.
+- Look in a page: an operation applied from the pulsing button with another control beside it, the shadow of the left-most and right-most buttons, Hide then Show of a body and of a sketch, then a click on something else.

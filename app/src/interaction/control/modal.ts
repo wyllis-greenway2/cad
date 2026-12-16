@@ -1106,12 +1106,19 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "view:showhidden") return doBodiesAction(closed, "bodies:show");
   if (id.startsWith("view:hideSketch:")) { // the Hide eye of the bottom line, for a sketch that is selected: hidden at once, and let go of, or its selection would show it still (`in_2963`)
     const hid = withSession({ ...closed, showSketch: null, peekSketch: null }, { ...run(s.session, { type: "sketchEyes", set: { [id.slice(16)]: false } }), message: null });
-    return withSession(hid, clearSelection(hid.session));
+    return { ...withSession(hid, clearSelection(hid.session)), justHid: { sketch: id.slice(16) } };
+  }
+  if (id === "view:unhide") { // the Show button that stands where Hide was, until something else is selected (`in_2967`)
+    const h = s.justHid;
+    if (!h) return closed;
+    if (h.bodies) return { ...doHideBodies(closed, h.bodies, false), justHid: null };
+    const back = withSession({ ...closed, showSketch: null, peekSketch: null }, { ...run(s.session, { type: "sketchEyes", set: { [h.sketch!]: true } }), message: null });
+    return { ...back, justHid: null };
   }
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);
     const refs = selectedBodies(sc, selectionOf(s.session));
-    return refs.length ? doHideBodies(closed, refs, true) : { ...closed, session: { ...s.session, message: "select a body to hide" } };
+    return refs.length ? { ...doHideBodies(closed, refs, true), justHid: { bodies: refs } } : { ...closed, session: { ...s.session, message: "select a body to hide" } };
   }
   if (id === "view:wireframe") return { ...closed, wireframe: !s.wireframe, session: { ...closed.session, message: s.wireframe ? "solid view" : "wireframe view: the faces of bodies are not drawn, to see what is inside" } };
   if (id === "tape:measure") return { ...closed, tape: !s.tape, panel: s.tape ? (s.panel === "measure" ? null : s.panel) : "measure", session: { ...closed.session, message: s.tape ? "tape measure off" : "tape measure on: select a face, or two (Shift adds the second), to see what they are to each other" } };

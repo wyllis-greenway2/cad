@@ -3,7 +3,7 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2949, in_2950, in_2952
+human_input: in_2967, in_2949, in_2950, in_2952
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
@@ -34,3 +34,7 @@ A message of the bottom line that only informs (no button, not a refusal, not wo
 **Letters, and the name box above the keys (`in_2955`).** The keypad has a third page, the letters (qwerty, Shift for one capital, underscore, space, point, 123 back), and the boxes of the `name` kind (a sketch's or body's name, a rename, a file name, the settings' name) use it, beginning on it; the page of units and signs reaches it with `abc` and the numbers page of a name has an `abc` key at the upper right. The phone's own keyboard is no longer used for them (the title block's words on a sheet, `keypad: false`, still use it). The name of a sketch or body, edited from the bar on a finger or a small screen, is a box that floats above the keypad (the bar is out of sight while the keypad is up). The old cancel at once came from the bar's refit moving the box that had the focus; the bar is left alone while a name is typed.
 
 **The + above the bar; the operation's button (`in_2956`).** The + stands above the white bar at the right, as far from the right edge as the History and ⋯ icons are from theirs, and rises as the bar grows (bottom = the bar's height + that distance; in the corner when there is no bar). The bar no longer pads for it. The operation's icon is a round icon like the others; once there is something to apply (an operation open, a figure made, a figure half drawn) it replaces the check as the button: it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was (a copy of the button stays a moment, as the button goes with the operation). The cross still cancels. This is for every screen size. The words that named the check ("Enter or the check") say "the pulsing button".
+
+## Fixed ranks (`in_2967`)
+
+The press counts (`ui/baruse.ts`) are gone: the controls that do not fit go behind the + in the fixed order of the ranks above. The same message made the check of the operation's pulsing button a small blue check breathing in its middle (Exit sketch has none), made the green flash stand in the button's place in the row until it has faded, and gave the bar's row room at its sides for the breathing ring and the shadows.
