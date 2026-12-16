@@ -12074,3 +12074,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > fix the card pictures for pick the top, and yes fix the normal to step please
 
 (answers "want the Normal to step forced after the offset, or the two card pictures fixed first?": both.)
+
+## in_2944 — 2026-12-16 — directive
+
+> Okay the mobile needs some work, because the mobile interaction is actually slightly different, for example sketching offers little pull tabs on sketching parts and the sequence of clicks and what exactly you have to click on is different. Can you run the mobile tutorial to see if we can make a slightly modified version to be in sync with how mobile actually works? Remember in the real world view it needs to actually point at real artifacts like the mobile pull tabs and prompt to pull them etc. Also the mobile animate box message should be in the real full width message bar area, it appears to be in its own message box which lives over the xyz and other buttons that need to be clicked.
+
+(asks for a touch version of the tutorial that points at the pull tabs, and the lesson message in the real bottom message bar.)

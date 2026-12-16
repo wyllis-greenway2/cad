@@ -5,7 +5,7 @@
 import { iconSvg } from "./icons.ts";
 import { C, V, LAYER, halfOf, lineOf } from "../shared/style.ts";
 
-interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean }
+interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean; /** what it helps with: an arrow of an operation (`handle`) or a point of a figure (`figure`), and which of the points */ kind?: string; index?: number }
 
 export function createTouchCursor(host: HTMLElement) {
   const NS = "http://www.w3.org/2000/svg";
@@ -41,6 +41,12 @@ export function createTouchCursor(host: HTMLElement) {
         const p = parts[k]!;
         if (!m) { drag.style.display = "none"; for (const e of [p.line, p.ring, p.dot]) e.style.display = "none"; return; }
         drag.style.display = "flex";
+        drag.dataset.guidePart = "pullTab"; // (the guide points at it, `dec_learn_guide`: where the anchor is, so it knows which way the tab is pulled)
+        drag.dataset.guideKind = m.kind ?? "";
+        drag.dataset.guideIndex = String(m.index ?? k);
+        drag.dataset.guideLast = k === marks.length - 1 ? "1" : "0";
+        drag.dataset.guideAx = String(Math.round(m.target[0]));
+        drag.dataset.guideAy = String(Math.round(m.target[1]));
         drag.style.transform = `translate(${Math.round(m.icon[0] - 24)}px, ${Math.round(m.icon[1] - 24)}px)`;
         const [dx, dy] = [m.icon[0] - m.target[0], m.icon[1] - m.target[1]];
         const len = Math.hypot(dx, dy) || 1;

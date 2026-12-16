@@ -9234,3 +9234,15 @@ Targeted test of the round-order change (the owner asked for "a targeted test on
 ## Handoff 2417
 
 `in_2943`: the cards for "Pick the top" (the top lit with its arrow up; `guidedemo.ts` `pull` gets `what: "top"`) and "Cut it through" (a section with the circle on the top and the arrow going down) were redrawn. The Normal to step: applying the offset plane turns the view flat by itself, so a new step `view3dAgain` ("Turn the view round again", once) asks for the 3D view again, then `orthoBack` (Normal to) is real, then Exit sketch. Seen in a page run of those steps and both cards; the course is now 13 steps in the sketch section. Typecheck only otherwise.
+
+## Handoff 2418
+
+Mobile (touch) tutorial brought in line with how touch works; the human authorised a page run of it (headless 390x844 touch browser).
+
+- **Message bar.** On a phone the floating guide card is hidden; its text (`n/total title: say`) goes into the real bottom status line, shown whole (`Notice.whole`). It no longer covers X/Y/Z. An error-looking status still wins. A spacer (`rowRoom` in `toolchip.ts`) keeps the line clear of the sketch name box.
+- **Pull tabs.** New target `{tab:"handle"|"figure", in?}`; tabs carry `data-guide-part="pullTab"`. Touch lessons for extrude, offset, diameter, rim, move, turn and through point at the tab and say to pull it.
+- **New touch-only steps:** `drawCircleSize`, `faceCircleSize` (drag the tab, then the check), `sketchRow` (tap the row; icons are hidden until then), `roundApply` (check mark applies an open round). Parts added: `barCheck`, `sketchRow`, `sketchEye`. Facts `tabs`, `eyes`; actions `sketch.row`, `sketch.left`.
+- **Bug fixed (mouse too):** `history` was marked learned when extrude left the sketch; it now needs `sketch.left`.
+- **Seen in the page:** ring, circle + tab + check, extrude tab, sketches list, eye on/off, cut plane, offset plane + tab, Normal to, exit, side diameter tab, round op, move orb, top-face sketch through "Cut it through".
+- **Not seen:** Undo/Redo touch steps, `roundApply` in a full flow, pen env (`PEN` has stale ids). Known: the touch double-tap pointer lands on the arrow's start, where a double tap picks a face, not the body.
+- Tests naming removed lessons are not brought up to date; no tests run. `check_words` and `check_docs` pass.

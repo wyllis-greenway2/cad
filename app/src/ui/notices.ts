@@ -70,13 +70,13 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const stSig = JSON.stringify([st?.text ?? "", st?.action?.label ?? "", st?.action?.icon ?? "", st?.also?.label ?? "", ctx.touch || COARSE]);
+      const stSig = JSON.stringify([st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", st?.also?.label ?? "", ctx.touch || COARSE]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         const words = st?.text ?? "";
         status.textContent = "";
         if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2814`)
-        if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), ctx.touch || COARSE); status.append(statusHint.el); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
+        if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
         if (st?.action) {
           const act = st.action, row = document.createElement("span");

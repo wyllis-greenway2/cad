@@ -25,7 +25,8 @@ export const ENVS: readonly { id: Env; label: string; blurb: string; built: bool
  */
 export type ScreenTarget =
   | { dom: readonly string[] } // the first of these selectors that finds an element on show
-  | { ringItem: string }; // a button of the real ring, when it is open (the id the menu's items have)
+  | { ringItem: string } // a button of the real ring, when it is open (the id the menu's items have)
+  | { tab: "handle" | "figure"; /** the pointer goes in from the tab instead of out (a chamfer) */ in?: true }; // a finger's pull tab (`ui/touchcursor.ts`): the one of an arrow, or the last point of a figure; the pointer goes from it the way it is pulled
 export type ModelTarget =
   | { pane: 0 | 1 | 2 } // a little pane of a world plane
   | { region: true } // the closed part of a drawing the next click would pick
@@ -37,7 +38,7 @@ export type ModelTarget =
   | { mover: "arrows" | "turns" }; // the mover orb's straight or curved arrows
 export type Target = ScreenTarget | ModelTarget;
 /** a target of the page (not of the model) */
-export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t;
+export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t || "tab" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
 export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true }
@@ -429,18 +430,6 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 60, 40], [0.45, 46, 108], [1, 46, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: true } },
   },
   {
-    id: "offsetSet",
-    seq: "history",
-    world: { kind: "pull" },
-    name: "Set the distance",
-    title: "Set the distance",
-    say: "Drag the arrow, then click the check mark at the bottom.",
-    done: ["plane.offset"],
-    when: (f) => f.editing && f.sketching && f.offsets === 0 && f.arrow,
-    target: [{ arrow: true }],
-    demo: { track: [[0, 120, 100], [0.2, 120, 100], [0.7, 120, 50], [1, 120, 50]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "bar", button: "offset", on: true } },
-  },
-  {
     id: "offsetPlane",
     seq: "history",
     world: { kind: "click" },
@@ -452,6 +441,18 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.editing && f.sketching && !f.straight && f.offsets === 0 && !f.arrow,
     target: [{ dom: ['[data-guide-part="offsetPlane"]'] }],
     demo: { track: [[0, 60, 40], [0.45, 78, 108], [1, 78, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "offset", on: false } },
+  },
+  {
+    id: "offsetSet",
+    seq: "history",
+    world: { kind: "pull" },
+    name: "Set the distance",
+    title: "Set the distance",
+    say: "Drag the arrow, then click the check mark at the bottom.",
+    done: ["plane.offset"],
+    when: (f) => f.editing && f.sketching && f.offsets === 0 && f.arrow,
+    target: [{ arrow: true }],
+    demo: { track: [[0, 120, 100], [0.2, 120, 100], [0.7, 120, 50], [1, 120, 50]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "bar", button: "offset", on: true } },
   },
   {
     id: "view3dAgain",
@@ -484,7 +485,7 @@ export const MOUSE: readonly Lesson[] = [
     name: "Leave the sketch",
     title: "Leave the sketch",
     say: "Click Exit sketch at the bottom.",
-    done: ["sketch.exit"],
+    done: ["sketch.left"],
     when: (f) => f.editing && f.sketching && f.straight && f.offsets >= 1,
     target: [{ dom: ['[data-guide-part="exitSketch"]'] }],
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
@@ -853,36 +854,57 @@ function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>
     return { ...base, ...w, demo: w.demo ?? flat(l.demo) };
   });
 }
-const TOUCH: readonly Lesson[] = forHand("touch", {
+/**
+ * What a finger does differently (`in_2941`): a tap sets a point and a press and hold is the ring; an arrow or a point being drawn has a round pull tab by it (`ui/touchcursor.ts`) that the finger drags, so the pointer in the world
+ * stands on the tab and pulls it, not on the arrow; a tool is put away with the check of the bottom bar, there is no right click to do it. The words are said in the page's own bottom line (`ui/guide.ts` `line`).
+ */
+const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers." },
   zoom: { say: "Pinch two fingers." },
   ring: { say: "Press and hold an empty spot." },
-  drawCircle: { say: "Tap the centre, drag the handle for the size, then tap. Or type the diameter." },
-  dropTool: { say: "Tap the cross on the bottom bar." },
+  drawCircle: { say: "Tap the centre of the circle." },
+  dropTool: { say: "Tap the check on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
   view3d: { say: "Drag one finger on the view." },
-  extrude: { say: "Drag the arrow's handle." },
+  extrude: { say: "Drag the arrow's tab.", target: [{ tab: "handle" }, { arrow: true }] },
   apply: { say: "Tap an empty spot." },
-  circle2: { say: "Press and hold, pick the pencil, then Circle. Tap the first circle's centre, drag the handle in." },
-  joinPick: { say: "Tap Shift beside Undo, then tap each circle." },
-  rename: { say: "Double-tap its name and type." },
-  dropTool2: { say: "Tap the cross on the bottom bar." },
   view3dEdit: { say: "Drag one finger on the view." },
-  view3dBack: { say: "Drag one finger on the view." },
-  extrudeSmall: { say: "Tap inside it, drag its handle up, then tap an empty spot." },
-  diameter: { say: "Drag the arrow's handle." },
-  rim: { say: "Drag the handle out to round, or in to chamfer." },
-  rimIn: { say: "Now drag the handle in, past the edge, to chamfer." },
-  rimOut: { say: "Now drag the handle out to round." },
+  view3dAgain: { say: "Drag one finger on the view." },
+  offsetSet: { say: "Drag the arrow's tab, then tap the check mark at the bottom.", target: [{ tab: "handle" }, { arrow: true }] },
+  diameter: { say: "Drag the arrow's tab.", target: [{ tab: "handle" }, { arrow: true }] },
+  rim: { say: "Drag the tab out to round, or in to chamfer.", target: [{ tab: "handle" }, { arrow: true }] },
+  rimIn: { say: "Now drag the tab in, past the edge, to chamfer.", target: [{ tab: "handle", in: true }, { arrow: true }] },
+  rimOut: { say: "Now drag the tab out to round.", target: [{ tab: "handle" }, { arrow: true }] },
   faceRing: { say: "Press and hold an empty spot." },
   faceReopen: { say: "Press and hold, then the pencil, then Circle." },
-  faceCircle: { say: "Tap the centre, then drag the handle for the size." },
-  through: { say: "Tap inside the circle, then drag its handle through." },
+  faceCircle: { say: "Tap the middle of the top." },
+  faceDrop: { say: "Tap the check on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
+  faceOrbit: { say: "Drag one finger on the view." },
+  through: { say: "Tap inside the circle, then drag the arrow's tab down through the part.", target: [{ tab: "handle" }, { region: true }, { arrow: true }] },
   undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
   redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
-  move: { say: "Drag an arrow's handle." },
+  move: { say: "Drag an arrow's tab.", target: [{ tab: "handle" }, { mover: "arrows" }] },
   moveBack: { say: "Tap the icon on the orb until the straight arrows come back.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="modeSwitch"]'] }] },
   turnMode: { say: "Tap the icon on the orb." },
+  turn: { say: "Drag a curved arrow's tab.", target: [{ tab: "handle" }, { mover: "turns" }] },
+});
+/** the circle's size is a tab to pull once the centre is tapped: a step of its own, shown when the tab is on the page */
+const touchTabStep = (l: Lesson, id: string, name: string, say: string): Lesson => ({ ...l, id, name, title: l.title, say, world: { kind: "pull" }, target: [{ tab: "figure" }], when: (f) => l.when(f) && f.tabs >= 1 });
+const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
+  if (l.id === "drawCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "drawCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "drawCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the check mark at the bottom.")];
+  if (l.id === "faceCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "faceCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "faceCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the check mark at the bottom.")];
+  // a row of the Sketches list shows its eye and pencil only when it is the chosen one (a finger has no pointer to rest on it): the row is tapped first
+  if (l.id === "sketchShow") {
+    const row: Lesson = { ...l, id: "sketchRow", once: undefined as never, name: "Choose the sketch", title: "Choose the sketch", say: "Tap the sketch's row.", done: ["sketch.row"], target: [{ dom: ['[data-guide-part="sketchRow"]'] }], world: { kind: "click" }, when: (f) => f.panel === "sketches" && !f.sketching && f.eyes === 0 && steps(f, "extrude") >= 1 };
+    delete (row as { once?: true }).once;
+    return [row, l];
+  }
+  // a round left open is applied with the check of the bar before the next lesson (a tap on a body does not apply it)
+  if (l.id === "movePick") {
+    const apply: Lesson = { ...l, id: "roundApply", name: "Apply the round", title: "Apply the round", say: "Tap the check mark at the bottom.", done: ["op.applied"], target: [{ dom: ['[data-guide-part="barCheck"]'] }, { dom: ['[data-guide-part="apply"]'] }], world: { kind: "click" }, when: (f) => f.bodies >= 1 && f.mover === "none" && f.tabs >= 1 && (f.rim.fillet || f.rim.chamfer) };
+    return [apply, l];
+  }
+  return [l];
 });
 const PEN: readonly Lesson[] = forHand("pen", {
   orbit: { say: "Drag the pen on the view." },
@@ -923,7 +945,7 @@ const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
   solid: { name: "Make it a solid", done: ["op.applied"] },
-  history: { name: "The history and its sketches", done: ["sketch.exit"], after: ["solid"] },
+  history: { name: "The history and its sketches", done: ["sketch.left"], after: ["solid"] },
   side: { name: "Change the diameter", done: ["face.pulled"], after: ["history"] },
   edge: { name: "Round or chamfer the edge", done: ["rim.both"], after: ["side"] }, // (not `rim.rounded`: the first pull already makes the step, and both ways are asked for)
   move: { name: "Move the body", done: ["body.moved"], after: ["edge"] },
