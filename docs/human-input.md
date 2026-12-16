@@ -11781,3 +11781,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Add to CLAUDE.md
 
 (answers "Shall I add the check to CLAUDE.md's checks list?": `tools/check_words.py` is named in the working agreement.)
+
+## in_2893 — 2026-12-16 — directive
+
+> okay can we see if the text is even true and reasonable? for example pan the view shows shift plus right also pans but it doesn't
+
+(asks for the tutorial's text to be checked against what the app does; the example: the Pan step says Shift + the right button also pans, and the owner finds it does not.)

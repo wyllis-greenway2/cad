@@ -9034,3 +9034,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2372
 
 `in_2892`: `CLAUDE.md` now names `tools/check_words.py`: allowed beside typecheck and `check_docs` when a string the person reads was written or changed, and in the testing session's list after `check_spec.py`.
+
+## Handoff 2373
+
+`in_2893`: asked whether the tutorial text is true. Read the input path for the Pan step's "Shift + right button" claim: code and `recognizer.test.ts` say it pans, the owner says it does not: pinned in the roadmap, not reproduced (no page was started). Also read: redo is Ctrl+Shift+Z or Ctrl+Y (the text says Ctrl + Y, on a Mac it is Cmd), the Cross section and Normal to buttons exist, rename is a double click in the history. The rest of the 53 + 66 sentences are not yet checked against the code.
