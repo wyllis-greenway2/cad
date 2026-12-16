@@ -9146,5 +9146,19 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 
 ## Handoff 2398
 
-Targeted test of the round-order change (the owner asked for "a targeted test on just this fillet edge feature"): 24 unit files that touch rounds, pulls and hollows, each alone, compared with the old `graph.ts` where one failed. One real failure found and mended (`rotate`, `scale` no longer float); one left open and pinned in the roadmap (`hollowlimits` 2, a region round now after later cuts defeats the hollow's offset). Four fail the same without the change. No page check of a hollow, a sketch on a round's face or a cut across a round; `typecheck` clean.
+`in_2913`: the second targeted page check (the owner's model, linked, diameter locked). Seen: the `setRadius` command is now refused with the constraint named and a retry kept, nothing added to the history; a real drag of the rim holds the radius and says the diameter is locked (that guard was there already); the diameter bubble shows its green padlock. Not seen: the red flash (the scripting hook that runs a command does not make it), typing a number into the body bubble, a shared sketch, Unlink giving the body its own constraint. A dev server was started and stopped.
 
+## Handoff 2399
+
+`in_2923`: Unlink inherits the sketch's wall locks, built by reading, typecheck only, not seen in a page. Unlink writes `wallLocks` on the extrusion (a lasting wall name to the diameter held); the wall pull of an unlinked body reads it (refuses a drag or a typed number, shows the closed padlock) and the lock press toggles it; Link turns a lock that still says the circle's size into the circle's locked diameter, lets go one with another size and says so in the bar. Left: that let-go lock does not flash red with a delete button; the two bubbles as one component; the shared-sketch message. Touches `operations.ts`, `modal.ts`, `linkstate.ts` and `operation/scene.ts`; no test or page check run; a testing session is advised.
+
+## Handoff 2400
+
+`in_2924`: two more items of the sketch-body link. The bar says, after a linked wall pull, that the same circle also makes N other linked bodies which change with it (`sharedCircleNote`); typecheck only, not seen. The wall reading radius locks needs no code: a full circle has only the diameter dimension, the radius dimension is for arcs. Left: the let-go body lock flashing red with a delete button, the two bubbles as one component, a test file for the grid. No test or page check run.
+
+
+## Handoff 2401
+
+`in_2925`, `in_2926`: the tutorial followed in a headless page (authorised by the owner, once). On the latest code a fillet pull does move the lesson on to "Chamfer the edge". The owner's recording then showed the fault: the pointer shown over the model in the chamfer step pulled the arrow out along itself, so the fillet grew (a person copying it never chamfers). Mended: `WorldAnim` has `way: "in"` (`lessons.ts`), used by `rimIn`; `guideworld.ts` goes back along the arrow for it. `typecheck` clean for `src` (a type error in `test/guidegame.test.ts` is not from this), `check_words` and `check_docs` run; not seen in a page. Other problems the page run found are listed in the owner's chat, not mended: undo does not reset the edge lesson's memory; the lesson moves on while a pull is still unapplied; the "Round or chamfer" card shows only a chamfer.
+
+Targeted test of the round-order change (the owner asked for "a targeted test on just this fillet edge feature"): 24 unit files that touch rounds, pulls and hollows, each alone, compared with the old `graph.ts` where one failed. One real failure found and mended (`rotate`, `scale` no longer float); one left open and pinned in the roadmap (`hollowlimits` 2, a region round now after later cuts defeats the hollow's offset). Four fail the same without the change. No page check of a hollow, a sketch on a round's face or a cut across a round; `typecheck` clean.

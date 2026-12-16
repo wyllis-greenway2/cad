@@ -14,7 +14,7 @@ import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
 import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
-import { linkCommand, LINK_WORDS, linkedWords } from "../linkstate.ts";
+import { linkCommand, LINK_WORDS, linkedWords, sharedCircleNote } from "../linkstate.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
@@ -31,7 +31,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScr
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, sectionsOf, setSections, setStop } from "../operations.ts";
+import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, bodyWallLock, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -429,7 +429,8 @@ export function commitOp(s0: AppState): AppState {
   // a fillet or chamfer typed above the most its edges can take is made at that limit (`in_2015`), and it is said (`dec_history_inspect_2026_12_12` item 4: limits are said; `in_2689`,
   // `change-typed-number-on-edge-silently-becomes-another-size`: -10 typed on a rim made "Chamfer 1.413 mm" with nothing said). A message of the step's own stays.
   const lim = made0.message ? null : limitedBy(s.op);
-  const next = lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
+  const shared = lim || made0.message ? null : sharedCircleNote(sceneOf(made0), s.op.edit); // (a wall of a circle that other linked bodies are made from: said, nothing asked, `in_2913`)
+  const next = shared ? { ...made0, message: shared } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
@@ -978,6 +979,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const wall = wallLockCommand(sceneOf(s.session), s.op); // (a wall pulled through its sketch: the lock is the circle's diameter, `dec_sketch_body_link`)
     if (wall) return withSession(s, run(s.session, wall, { watchAll: true })); // (the same way the sketch's bubble locks and sets its dimension: a step made from the sketch that cannot take it refuses, `in_2913`)
     const sc = sceneOf(s.session), step = lockStepOf(sc, s.op);
+    const own = bodyWallLock(sc, s.op); // (the wall of a body that is not linked keeps its own lock, inherited from the sketch at Unlink, `in_2913`)
+    if (own && (own.held || !step)) return withSession(s, run(s.session, own.toggle));
     if (!step) return { ...s, session: { ...s.session, message: "make the step first, then its number can be locked" } };
     return withSession(s, run(s.session, { type: "setStepParams", id: step, params: { locked: isLocked(sc, s.op) ? 0 : 1 } }));
   }
@@ -1563,7 +1566,7 @@ function doLinkStep(s: AppState, id: string): AppState {
   const next = run(s.session, made.cmd);
   const now = sceneOf(next).steps.find((x) => x.id === id);
   if (!now || isLinked(now) === was) return withSession(s, next); // (refused: what `run` said is said)
-  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : linkedWords(made.dropped ?? 0), to: was ? "link" : "unlink" } }, next);
+  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : linkedWords(made.dropped ?? 0, made.letGo ?? 0), to: was ? "link" : "unlink" } }, next);
 }
 export function doSuppress(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
