@@ -4,6 +4,7 @@ import type { Field, FieldValue } from "../interaction/transfer.ts";
 import { panelRow, choiceSelect } from "./panelkit.ts";
 import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
+import { attachKeypad } from "./keypad.ts";
 
 export type Values = Record<string, FieldValue>;
 export const line = (text: string, css: string): HTMLElement => { const d = document.createElement("div"); d.textContent = text; d.style.cssText = css; return d; };
@@ -114,6 +115,7 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
     const t = document.createElement("textarea");
     t.dataset.field = f.id; t.rows = 4; t.value = String(values[f.id] ?? f.value);
     t.style.cssText = `width:100%;box-sizing:border-box;padding:6px 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;resize:vertical`;
+    attachKeypad(t, "name"); // (the app's keypad on a finger, its Enter a new line, `in_2961`)
     t.addEventListener("focus", () => { t.style.borderColor = C.teal; });
     t.addEventListener("blur", () => { t.style.borderColor = C.line; });
     t.addEventListener("input", () => { values[f.id] = t.value; });

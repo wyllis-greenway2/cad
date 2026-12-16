@@ -3,9 +3,7 @@
 // every phone. Every key writes into the box as typing does and sends a real `input` event, so what already listens (the bubble's entry, the panels' parsers) runs exactly as for typed keys; Enter sends the Enter key.
 // A mouse and a hardware keyboard are untouched: nothing here is used unless the device is a finger (`useKeypad`).
 //
-// WHAT HAS IT: the kinds `number`, `whole`, `signed` and `text` of `plainField` (`ui/plainfield.ts`), which stands in every place that makes a box. WHAT HAS NOT: `name` (a name, a file name, the Text tool's words, a rename
-// box, the title block of a drawing sheet): words on a number pad are no use, so they keep the phone's own plain keyboard. A box of the `text` kind (a dimension's box, the parameters) also has the letters of the units
-// the typed-number reader knows (`dec_typed_numbers_are_read`, `shared/units.ts`: mm cm m in "), the signs of a sum, and an `abc` key that gives that one box the phone's keyboard for anything else (a parameter's name).
+// WHAT HAS IT: every box the app makes (`plainField`, and a box of several lines through `attachKeypad`, its Enter a new line), a name and a file name and the title block of a sheet too (`in_2961`); the only boxes left to the phone are those that are not typed in (a slider, a file chooser). While it is up the white bar is under it (`html[data-keypad]`), and the box typed in is never under it: scrolled clear, or lifted just above it.
 import { C, LAYER, RADIUS, SHADOW, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
 import { iconSvg } from "./icons.ts";
 import { device } from "../shared/words.ts";
@@ -39,7 +37,8 @@ function sync(input: HTMLInputElement): void {
  * Hands a box to the keypad (`plainField` does it for every box of a keypad kind): on a touch screen the box has no phone keyboard and the keypad opens when it takes the focus and closes when it loses it.
  * The device is read again when the box is pressed, so a laptop with a touch screen follows the hand in use.
  */
-export function attachKeypad(input: HTMLInputElement, kind: FieldKind, opts: KeypadOptions = {}): void {
+export function attachKeypad(box: HTMLInputElement | HTMLTextAreaElement, kind: FieldKind, opts: KeypadOptions = {}): void {
+  const input = box as HTMLInputElement; // (a box of several lines takes the same keys: it has the same caret, selection and range, and its Enter is a new line)
   if (!isKeypadKind(kind) || entries.has(input)) return;
   entries.set(input, { kind, opts, type: input.type, mode: input.inputMode, device: false });
   sync(input);
@@ -101,6 +100,7 @@ export function createKeypad(host: HTMLElement): Keypad {
   };
   const enter = (): void => {
     const input = cur; if (!input) return;
+    if (input instanceof HTMLTextAreaElement) { put("\n"); return; }
     const e = entries.get(input);
     const taken = !input.dispatchEvent(new KeyboardEvent("keydown", { key: e?.opts.next ? "Tab" : "Enter", bubbles: true, cancelable: true })); // (the handlers the box has for the key run as they do for the real one)
     if (!taken && document.activeElement === input) input.blur(); // (a box with no key handler of its own: Done leaves it, as the real Enter does for a box that is read when it changes, which also closes the keypad)
@@ -174,19 +174,28 @@ export function createKeypad(host: HTMLElement): Keypad {
 
   const height = (): number => (root.style.display === "none" ? 0 : root.offsetHeight);
   const setLift = (): void => { document.documentElement.style.setProperty("--keypad-h", `${height()}px`); };
-  /** a box inside a window that scrolls is brought up clear of the keypad (the window itself is made shorter by `--keypad-h`, `ui/slot.ts`) */
+  /**
+   * The box being typed in is never under the keypad (`in_2961`): one inside a window that scrolls is brought up clear of it by scrolling the window; one that would still be covered (it stands low in a window that
+   * does not scroll, or on the page) is moved up, as it is drawn, to stand just above the keypad, and goes back where it was when the keypad goes.
+   */
   const reveal = (input: HTMLInputElement): void => {
     const top = root.getBoundingClientRect().top - 10;
+    input.style.translate = ""; // (measured where it stands, not where it was lifted to)
     for (let a: HTMLElement | null = input.parentElement; a && a !== document.body; a = a.parentElement) {
       const s = getComputedStyle(a);
-      if ((s.overflowY === "auto" || s.overflowY === "scroll") && a.scrollHeight > a.clientHeight) { const over = input.getBoundingClientRect().bottom - top; if (over > 0) a.scrollTop += over; return; }
+      if ((s.overflowY === "auto" || s.overflowY === "scroll") && a.scrollHeight > a.clientHeight) { const over = input.getBoundingClientRect().bottom - top; if (over > 0) a.scrollTop += over; break; }
     }
+    const over = input.getBoundingClientRect().bottom - top;
+    if (over > 0) { const r = input.getBoundingClientRect(); input.style.translate = `0 -${Math.min(over, Math.max(0, r.top - 4))}px`; input.style.position ||= "relative"; input.style.zIndex ||= String(LAYER.topButton); }
   };
+  const unlift = (input: HTMLInputElement | null): void => { if (input) input.style.translate = ""; };
   function close(): void {
     if (watch) { clearInterval(watch); watch = null; }
+    unlift(cur);
     cur = null; page = "numbers"; shift = false;
     if (root.style.display === "none") return;
     root.style.display = "none";
+    delete document.documentElement.dataset.keypad;
     setLift(); changed();
   }
   const api: Keypad = {
@@ -194,17 +203,19 @@ export function createKeypad(host: HTMLElement): Keypad {
       const e = entries.get(input);
       if (!e) return;
       const fresh = cur !== input;
+      if (fresh) unlift(cur);
       cur = input;
       if (fresh) { page = e.kind === "name" ? "letters" : "numbers"; shift = false; } // (a box is begun on the numbers, a name on the letters)
       const now = `${e.kind}|${e.opts.sign ?? ""}|${!!e.opts.next}|${page}`;
       if (fresh || now !== sig) { sig = now; build(e.kind, e.opts); }
       const was = root.style.display !== "none";
       root.style.display = "flex";
+      document.documentElement.dataset.keypad = "1"; // (the white bar is under it: the keypad covers it, and the view has the room, `in_2961`)
       setLift();
       if (!was) changed();
       requestAnimationFrame(() => { if (cur === input) reveal(input); });
       // a box that goes away or is hidden without a blur (the bubble is drawn again, an operation ends) takes the keypad with it
-      watch ??= setInterval(() => { if (cur && (!cur.isConnected || cur.getClientRects().length === 0 || document.activeElement !== cur)) close(); }, 200);
+      watch ??= setInterval(() => { if (cur && (!cur.isConnected || cur.getClientRects().length === 0 || document.activeElement !== cur)) close(); else if (cur) reveal(cur); }, 200); // (and again as the page moves under it: the bar goes, a box is drawn again)
     },
     leave(input) { setTimeout(() => { if (cur === input && document.activeElement !== input) close(); }, 0); },
     close,

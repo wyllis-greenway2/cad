@@ -12178,3 +12178,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Also the little animated blue dots in the mobile tutorial arent actually circles? they seem oval? maybe they are just stretched on my screen or something? Also now the plus icon seems to be floating too high above the full width white bar? It seems to be at least a row too high. Also can we make the sketch name input look like a regular button thing? Also some of the pull tabs move live with the finger drag, like for example the pull tags on the circle sketch, but others dont, like for example the pull tag on the xyz body mover orb, this smells like duplicate code. Can we have all the pull tabs operate the same? they should all move live with the finger
 
 (asks for: round blue touch dots in the tutorial; the + standing right above the white bar; the sketch name drawn as a button; every pull tab following the finger live.)
+
+## in_2961 — 2026-12-16 — directive
+
+> Can you check where we should wire up our keyboard? it seems like it works pretty good but there are a few places it is not wired up. For example if I go to history then try to change the file name, it is not there. We should use our keyboard everywhere system wide. Also if I start creating a sketch, then click on the to change its name, then the full width bar floats on top of the keyboard, I think we should have the keyboard always always cover the full width bar thing to leave more space for the whole world view area, except of course it should never cover the field you are typing into, that field should always go on top of the keyboard area instead of being covered or remain where it is as long is it wont be covered.
+
+(asks for: our keypad on every box; the keypad over the white bar, never the bar over the keypad; the box typed in never under the keypad.)

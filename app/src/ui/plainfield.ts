@@ -9,7 +9,7 @@
  *  `text`: what is read as units, a sum or the names of parameters (`2in`, `20*2`, `width/2`): the plain letter keyboard.
  *  `name`: a name or a file name or words: the plain letter keyboard. */
 export type FieldKind = "number" | "whole" | "signed" | "text" | "name";
-// THE APP'S OWN KEYPAD (`in_2817`): on a touch screen the boxes of the kinds above `name` do not ask the phone for its keyboard at all: `ui/keypad.ts` types for them. `name` (words, file names) keeps the phone's plain keyboard.
+// THE APP'S OWN KEYPAD (`in_2817`): on a touch screen the boxes of the kinds above `name` do not ask the phone for its keyboard at all: `ui/keypad.ts` types for them. `name` has the letters page of it too (`in_2955`, `in_2961`).
 
 import { attachKeypad, type KeypadOptions } from "./keypad.ts";
 

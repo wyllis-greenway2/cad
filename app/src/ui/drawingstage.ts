@@ -69,7 +69,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let toolOn = false;
   let scaleOn = false; // (the Scale tool is in hand: a drag on a view scales it, and its number is in a bubble, `in_2768`)
   const bubble = document.createElement("input"); // (the scale of the selected view: shown while the tool is in hand, typed over and Enter sets it)
-  bubble.type = "text";
+  bubble.type = "text"; plainField(bubble, "text"); // (the scale: the app's keypad on a finger, `in_2961`)
   bubble.style.cssText = `position:fixed;display:none;width:84px;height:28px;box-sizing:border-box;text-align:center;padding:0 8px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${fontOf("body", "strong")};z-index:${LAYER.window}`;
   let bubbleView = "";
   bubble.addEventListener("pointerdown", (k) => k.stopPropagation());
@@ -129,7 +129,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (cap) { const i = cap.input; cap = null; i.remove(); }
     if (!on) return was;
     const input = document.createElement("input");
-    input.type = "text"; input.value = on.initial; plainField(input, "text", { keypad: false }); // (the title block's words: the phone's keyboard, `in_2817`)
+    input.type = "text"; input.value = on.initial; plainField(input, "name"); // (the title block's words: the app's keypad too, `in_2961`)
     input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
     input.addEventListener("input", () => cap?.onText(input.value));
     input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") cap?.onEsc(); });
@@ -145,7 +145,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false, extras: HTMLElement[] = [], show?: string): void => {
     editor?.finish(false);
     const input = document.createElement("input");
-    input.type = "text"; input.value = initial; input.placeholder = hint; plainField(input, "text", { keypad: false }); // (the title block's words: the phone's keyboard, `in_2817`)
+    input.type = "text"; input.value = initial; input.placeholder = hint; plainField(input, "name"); // (the title block's words: the app's keypad too, `in_2961`)
     input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px ${SHEET.face};z-index:${LAYER.drawings};outline:none`;
     let finished = false;
     const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); extras.forEach((x) => x.remove()); done(keep && v !== initial ? v : null); };

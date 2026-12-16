@@ -80,6 +80,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         label.addEventListener("click", (e) => {
           e.stopPropagation();
           const box = document.createElement("input");
+          box.type = "text"; plainField(box, "name"); // (the file's name: the app's keypad on a finger, `in_2961`)
           box.value = p.file!; box.style.cssText = `flex:1;min-width:0;box-sizing:border-box;font:inherit;font-weight:${WEIGHT.strong};padding:2px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.row}`;
           let done = false;
           const end = (keep: boolean): void => { if (done) return; done = true; const v = box.value.trim(); if (keep && v && v !== p.file) h.renameFile(v); else box.replaceWith(label); };
