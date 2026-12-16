@@ -74,3 +74,10 @@ export function stackedWallPulls(scene: Scene, id: string): Step[] {
 /** The bar's words after a Link: the standing words, and what was dropped for the body to match its sketch. */
 export const linkedWords = (dropped: number, letGo = 0): string => linkedBase(dropped) + (letGo ? ` ${letGo} lock${letGo === 1 ? "" : "s"} of the body with another size ${letGo === 1 ? "was" : "were"} let go: the sketch wins` : "");
 const linkedBase = (dropped: number): string => (dropped ? `${LINK_WORDS.linked}. The body now follows the sketch: ${dropped} wall pull${dropped === 1 ? "" : "s"} stacked on it ${dropped === 1 ? "was" : "were"} dropped (Undo brings ${dropped === 1 ? "it" : "them"} back)` : LINK_WORDS.linked);
+
+/** What the bar says after a linked wall was pulled when the same sketch circle also makes other linked bodies: they change with it (`in_2913`, rule 12). It says so and asks nothing. Null when the pull was not of a circle's wall or nothing else shares the circle. */
+export function sharedCircleNote(scene: Scene, edit: { kind: string; circle?: string } | undefined): string | null {
+  if (edit?.kind !== "radius" || !edit.circle) return null;
+  const others = scene.steps.filter((x) => x.type === "extrude" && isLinked(x) && figureRefs(x).includes(edit.circle as never)).length - 1;
+  return others > 0 ? `The same sketch circle also makes ${others} other linked ${others === 1 ? "body" : "bodies"}: ${others === 1 ? "it changes" : "they change"} with it (Unlink one of them to keep its size)` : null;
+}

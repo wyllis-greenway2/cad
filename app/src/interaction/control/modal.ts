@@ -14,7 +14,7 @@ import { CONSTRAINT_ENTRIES, resolveEntry } from "../constraintlist.ts";
 import { asConstruction } from "../../operation/build.ts";
 import { drawsConstruction, constructionCommand, CONSTRUCTION_WORDS } from "../construction.ts";
 import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
-import { linkCommand, LINK_WORDS, linkedWords } from "../linkstate.ts";
+import { linkCommand, LINK_WORDS, linkedWords, sharedCircleNote } from "../linkstate.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
 import { gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
@@ -429,7 +429,8 @@ export function commitOp(s0: AppState): AppState {
   // a fillet or chamfer typed above the most its edges can take is made at that limit (`in_2015`), and it is said (`dec_history_inspect_2026_12_12` item 4: limits are said; `in_2689`,
   // `change-typed-number-on-edge-silently-becomes-another-size`: -10 typed on a rim made "Chamfer 1.413 mm" with nothing said). A message of the step's own stays.
   const lim = made0.message ? null : limitedBy(s.op);
-  const next = lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
+  const shared = lim || made0.message ? null : sharedCircleNote(sceneOf(made0), s.op.edit); // (a wall of a circle that other linked bodies are made from: said, nothing asked, `in_2913`)
+  const next = shared ? { ...made0, message: shared } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
