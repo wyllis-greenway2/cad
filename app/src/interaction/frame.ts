@@ -591,7 +591,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
 /** The Hide button of the bottom line: for whole bodies that are selected (all of the selection), or for the one sketch that is selected and not open (its eye is turned off). */
 function hideOffer(s: AppState, sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): NoticeAction | null {
   if (!sel.length) return null;
-  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden bodies, brings them back)", intent: { type: "runAction", id: "view:hide" } };
+  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden, brings them back)", intent: { type: "runAction", id: "view:hide" } };
   if (s.sketchOn || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
   const k = sketchOfSelection(sc, sel);
   if (!k) return null;
