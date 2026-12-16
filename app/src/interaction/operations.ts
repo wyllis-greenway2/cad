@@ -1465,7 +1465,7 @@ function stretchBreaks(scene: Scene, body: Ref, factors: readonly number[]): str
   const same = (k: number): boolean => Math.abs(k - 1) < 1e-9;
   return bodyDimensions(scene, body).filter((r) => {
     if (r.kind === "diameter") {
-      const ax = r.anchors?.[r.parts[0]!]?.axis;
+      const an = r.anchors?.[r.parts[0]!], ax = an?.axis ?? (an && an.kind === undefined ? an.normal : undefined); // (a round wall's facing is its axis; a stretch along it leaves the diameter)
       if (ax) { const a = [0, 1, 2].reduce((m, i) => (Math.abs(ax[i]!) > Math.abs(ax[m]!) ? i : m), 0); return !factors.every((k, i) => i === a || same(k)); }
     }
     return !factors.every(same);
