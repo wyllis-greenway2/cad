@@ -239,7 +239,8 @@ test("[in_2704] the bubble beside selected lines: one icon, lit when they are co
   let st: AppState = { ...createState(s), cam: homeCamera() };
   const bar = barOf({ bodies: [], play: null, consFor: null, consOn: [], face: null, gear: null, construction: { on: false, at: [1, 2, 3] } }, null);
   assert.ok(!(bar?.icons ?? []).some((i) => i.id === "construction:toggle"), "no bubble beside selected lines any more (`in_2771`)");
-  assert.equal(barOf({ bodies: [], play: null, consFor: null, consOn: [], face: null, gear: null, construction: { on: true, at: [0, 0, 0] } }, null)?.icons[0]?.on, true);
+  // in_2771: no bubble beside selected lines, lit or not (the Construction tool of the ring switches what it is clicked on)
+  assert.equal(barOf({ bodies: [], play: null, consFor: null, consOn: [], face: null, gear: null, construction: { on: true, at: [0, 0, 0] } }, null), null);
   assert.equal(barOf({ bodies: [], play: null, consFor: null, consOn: [], face: null, gear: null }, null), null, "nothing of a drawing selected: no bubble");
   st = reduce(select(st, [diagonal]), { type: "runAction", id: "construction:toggle" }, env);
   assert.equal(isConstruction(scene(st.session).parts[diagonal]), true);
@@ -310,7 +311,7 @@ test("[in_2704] lines drawn corner to corner with the Construction switch on are
   assert.equal(st.tool?.kind, "line", "finished on a drawn corner: the line tool goes on from it");
   assert.deepEqual(st.tool?.points, [[30, 30, 0]]);
   assert.equal(st.tool?.construction, true, "and its switch is still on");
-  assert.equal(optionsOf(st).find((o) => o.id === "construction")?.on, true, "the switch on the bar still reads on");
+  assert.ok(!optionsOf(st).some((o) => o.id === "construction"), "no switch on the bar (`in_2771`): the tool's own flag, asserted above, is what carries on");
   click([60, 10, 0]);
   assert.equal(st.tool?.construction, true);
   const made = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn" && !p.derived && !before.has(p.ref));

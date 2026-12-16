@@ -11496,7 +11496,425 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (answers "Run the full testing session on the merged tree now?" (options "Full testing session" / "Fix the pinned tests"): authorises fixing the tests pinned after the merge of `claude/exciting-ptolemy-work`: `assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1. The owner then asked whether `git checkout claude/exciting-ptolemy-rdfums` and `git pull` puts them on the latest code.)
 
-## in_2845 — 2026-12-16 — directive
+## in_2845 — 2026-12-15 — directive
+
+> Why dont we first make sure the full testing session is even reasonable it has been millions of tests piling up as we go
+
+(answers "Run the full testing session on the merged tree now?": the owner wants to first find out whether a full testing session is reasonable in size and time, given how many tests have piled up.)
+
+## in_2846 — 2026-12-15 — directive
+
+> Run unit suite
+
+(answers "Run the full unit suite once in the background, about 30 minutes?" (options "Run unit suite" / "Trim the suite first"): authorises the whole `npm test` (unit, `app/`) once, in the background, on the merged tree.)
+
+## in_2847 — 2026-12-15 — directive
+
+> can you help me work on this app? We should be working directly on claude/exciting-ptolemy-rdfums. Can you help me make the two remaining tutorials? for mobile and stylo? Please look at how the originals where made, I dont want to reinvent anything we dont need to, I am sure you can reuse a lot of the tutorial code for a mobile and stylo tutorial
+
+(asks for the two guides still unwritten, a touch screen ("mobile") and a pen ("stylo"), made by reusing how the mouse and trackpad guides were made; work goes on the branch `claude/exciting-ptolemy-rdfums` itself.)
+
+## in_2848 — 2026-12-15 — directive
+
+> Okay lets work on the other tutorials and some bugs. The game mode part of the tutorial is not obvious, it needs to be more explicit about holding down the space bar, and recovering if you let up the space bar midway (flash space bar red and say hold). Also it seems like game mode step is entirely outside the progress bar? if you finish, then draw the progress bar back, it doesn't prompt to redo these lessons. 
+> 
+> Also there is a bug in the tutorial, when it asks be to click on the bigger circle, and I click on the bigger circle, it never recognizes and goes to the next step of setting its diameter. 
+> 
+> The exit sketch button pulses blue but that blue gets clipped off on the top and bottom.
+> 
+> When I click on a dimension bubble, it jumps in width and adds a bunch of white space to the left for no reason.
+> 
+> If I extrude a cylinder, then go to edit sketch, then cut to sketch, then adjust the size of a circle, then it renders a sliver wall even though it is supposed to be cut to sketch and it didn't make a new body and even if it had made a new body rendering just one wall is not valid.
+
+(with the screenshot of the cut view and the project file `model.cad_70.json`: a cylinder, its sketch edited with a second circle and a diameter changed from 30 to 40 while the cut view was on.)
+
+## in_2849 — 2026-12-15 — directive
+
+> Apply the fixes once they report back. Also look I found more problems. Some how this sketch got stuck in sketch mode with no pulsing blue button to exit sketch? This should never happen. Let me know if you can tell how it happened from the file information or if you need explicit steps to reproduce.
+
+(with the project file `model.cad_71.json`.)
+
+## in_2850 — 2026-12-15 — directive
+
+> Okay there should only be one sketch state tutorial, or entering in history, or anything, and it shuold always offer to exit the sketch
+
+(the owner's rule for an open sketch: whatever way it was entered, the tutorial always offers Exit sketch.)
+
+## in_2851 — 2026-12-15 — directive
+
+> In the help form, I think at the top it should say "Get real human support". Can we have it remember your cases you requested support for and have a messages section to click into them where it shows the messages and our responses. Also does it have good validation? Like for example it requires email if it doesn't have an input there? Also the icon in the ... menu should be a chat icon. Also the icon for the tutorial I think should be a graduation cap if we can.
+
+(asks for the help window to be titled "Get real human support", to keep the person's requests and show them, with our answers, in a messages section, for its validation to be good (an email is needed), the ⋯ menu's Help row to have a chat icon and the Tutorial row a graduation cap.)
+
+## in_2852 — 2026-12-15 — directive
+
+> Okay clicking on edit sketch from the history still doesn't open the sketch in normal mode with "exit sketch" button. What is the status? did we fix all the problems I reported so far? Actually maybe  there is an even bigger problem, it seems like the exit sketch button goes away right after you drop the sketch tool? For example you draw a circle, then right click to drop the tool then the sketch is still active but the exit sketch button vanishes.
+
+(reports that the Exit sketch button is missing after Edit sketch from the history and after a tool is put away; asks for the status of everything reported so far.)
+
+## in_2853 — 2026-12-15 — directive
+
+> Okay there is a bug with the chamfer tool, if you click an edge, then pull toward the model it fillets, then if you let go then click arrow and pull the opposite direction it just increases the size of the fillet. It should decrease the size of the fillet untill it goes negative at which point it swaps to a fillet.
+
+(reports that re-dragging an existing round/chamfer arrow the other way grows it instead of shrinking it and, past zero, swapping the kind.)
+
+## in_2854 — 2026-12-15 — directive
+
+> Also can we do some things to make it more obvious which sketches are the same sketch and which are not? I think if you click any portion of a sketch, then its sketch lines should stay dark and the lines of other sketches should fade. Also I think the edit sketch button should say edit "name", but the name would need to be trimmed on very long names so the button doesn't get too wide. Also do you think it would be wise and or make sense to allow users to join sketches? And what would the rule be? Would they need to be on the same plane exactly or not? And how would it work? you select the two sketches and a plus bubble offers to join them? Also there seem to be some odd behavior, if I move this circle of this one sketch, then hit ctrl Z, a red box flashes ? see video.
+
+(attached model.cad_72.json and a screencast; asks for sketch-identity cues, a named Edit sketch button, an opinion on joining sketches, and a bug where Ctrl+Z after moving a circle flashes a red box.)
+
+## in_2855 — 2026-12-15 — directive
+
+> Okay lets not do the join sketch feature for now. Also there seems to be something odd with this rendering. Look when I select this circle, and extrude, it highlights the other non selected circle teal several times during the extrude drag. Also when I undo, it draws flashing red boxes around both? I thought the red delete flash was supposed to be only for the outline of the actual part being removed? and why is it always a box? why not just have the actual part being deleted flash red and delete as a fade?
+
+(attached model.cad_73.json and a screencast; drops the join-sketches idea for now; reports the other circle's body tinted teal during an extrude drag, and asks for the undo flash to be the removed part itself fading red instead of boxes.)
+
+## in_2856 — 2026-12-15 — question
+
+> What exactly is the relationship between the sketch and the part made from it? It seems that the body is divorced from the sketch after extrude. For example you can move the body but the sketch doesn't follow, you can increase the body diameter but the sketch doesn't follow. However this isn't true divorce, because if you adjust the circle diameter of the sketch, it modifies the body, the body seems to have its diameter modifications stacked on top of the sketch.  Then if you move the circle sketch it entirely throws away all the body modifications stacked on top and rebuilds the extrusion at the new sketch location. Also it violates constraints. if you set the body diameter of a cylinder, then lock (which btw we have a lock bug because you cannot click the lock symbols on body pull arrow modificaition inputs because it just closes the bubble, so you cannot lock or unlock, you can only type in a number which locks.) Anyway if you lock the diameter of a cylinder, then change the sketch diameter, it violates that lock and increases its size. So what should we do here? should we really divorce the sketch and the body or not? what do most cad users expect?
+
+## in_2857 — 2026-12-15 — question
+
+> I don't know this seems pretty crazy, do cad users actually like this? or is this just how they expect things to work because they always work this way? it seems to me like it would be a lot better if things were either fully married or fully divorced?
+
+## in_2858 — 2026-12-15 — question
+
+> doesn't fully married have all kinds of problems? like how can you do the lock then? does that mean that if you increase the diameter of a circle body it also increases the diameter of the sketch part? so there is never a lock discrepency? And what if you rotate the cylinder 90 degrees in space, does the sketch rotate in space? what if you move it in xyz? does that move the sketch too? and only the sketch part that was extruded or the whole sketch? Because either way would have problems, if you had a large sketch, that extruded lots of parts, then all those parts would move and rotate together. Or if you only did one then the sketch would no longer be on a plane, because one piece of one sketch could rotate and the others not
+
+## in_2859 — 2026-12-15 — question
+
+> okay so fully married for shape would mean that changing the cylinder diameter would change the sketch, but moving either the sketch or the body wouldn't move the other party?
+
+## in_2860 — 2026-12-15 — question
+
+> also if it truly where recipe driven, then moving the sketch should change its birth place, then the body should extrude, then have its diameter change, then rotate etc, so basically the body orientation in space would only move relative, but not be just immedietly at the rextrusion place after sketch move like it is now? and also wouldn't this break lots of other things? for example what if the body has constraints to other bodies or other world stuff, and then modifying the sketch wants to change all of that?
+
+## in_2861 — 2026-12-15 — question
+
+> would it be sensible to just offer both? so after extrude, the body could either be linked to the sketch or not. If linked, then its fully married, if not, then its fully divorced. And if we did offer this, would it be a per body linkage? or would it need to be a per file setting?
+
+## in_2862 — 2026-12-15 — directive
+
+> okay lets fix the fully married version so it doesn't have all these bugs, then lets make the fully divorced method, then lets make it link-able, lets default to not linked, since its a real pain point for so many users, lets make it link-able with a little link icon on the sketches in history. Also There should probably be a message after extrude in the full width bar thing that says "Sketch and body fully independent, edits do not inform each other" ", then a button that says (link). If you link or de link there should be a message that says "Linked. Edits to body or sketch inform each other" [Unlink button] if unlinked it should say "Un-linked. sketch and body fully independent, edits do not inform each other" [Link Button]. Also I think we need to consider what happens if someone un-links or especially if they link after lots of edits in either the body or sketch. Do we recompute? and how should that work? for example if it recomputes the body or the sketch, then if we later unlink, then does it undo those edits that informed one way or the other? and what happens if more edits get stacked on after a point? for example what if you extrude a de linked thing, then move the body around, then you modify the sketch, then you link, then it recomputes a new body from the sketch, then you de-link, how does it know the original sketch state used to extrude the body before the sketch edits that had produced the original divorced body? And what if  a sketch extrudes multiple modies? does it link to all? or one at a time? and if that is true, should the linkage icon be on the bodies instead of the sketch? What other scenarios can you imagine that could get weird?
+
+## in_2863 — 2026-12-15 — directive
+
+> Triage the six
+
+(answers "Triage the six new failures from the merged branch?": the owner wants the six new unit failures of the full run (`dolly` 1, `style` 3, `transfer` 1, `world` 1, one more `menutips`) diagnosed: test out of date or code, with the deciding record; no fix asked.)
+
+## in_2864 — 2026-12-15 — directive
+
+> Fix those four
+
+(answers "Fix the three stale tests and the style code now?": authorises bringing `transfer` 2, `world` 14 and `menutips` 3 up to date, and mending the colours and sizes typed outside `shared/style.ts` (`style` 1 to 3) by naming them there with no change of look.)
+
+## in_2865 — 2026-12-15 — directive
+
+> I am not worried about the word based ones, what is the dolly 1?
+
+(the owner is not worried about the word-based failures, `menutips` 1, 6 and 9; asks what `dolly` 1 is.)
+
+## in_2866 — 2026-12-15 — directive
+
+> Yes, fix the dolly zoom
+
+(answers "Should I make that change?": authorises mending the wheel zoom over empty space so the camera's target is put on the point under the cursor at the model's depth, as before `in_2761`'s change left it 0.3 mm deep, while it still zooms at the cursor; `dolly` 1 is the test.)
+
+## in_2867 — 2026-12-15 — directive
+
+> Run page check
+
+(answers "Authorise one page check of the zoom from far away?": authorises one targeted page check of the wheel zoom over empty space from far away, after the `doZoom` mend; nothing wider.)
+
+## in_2868 — 2026-12-15 — directive
+
+> That's all
+
+(answers "Anything else to take, or run the rest of the checks (layers, unused)?": the owner ends the session; `layers`, `manufacturing` and `unused` are not run.)
+
+## in_2869 — 2026-12-15 — directive
+
+> no lets not run the full suite, why dont we just fix the stuff we already know we need to fix?
+
+(answers "Should I run the full unit suite plus layers, manufacturing and unused now?": the owner declines the full suite and asks to fix what is already known to need fixing: the order dependence in `graph.ts` (`atJoint`, `ontoRim`), the edge-visibility slack in `picking.ts`, History showing "Move 90 mm X" with the sign dropped, the undo message naming the new number, and the K98 row with no test.)
+
+## in_2870 — 2026-12-15 — directive
+
+> Seam-aware fix
+
+(answers "Which graph.ts fix do you want: seam-aware (bigger) or none for now?": authorises the seam-aware fix of the `atJoint`/`ontoRim` order dependence in `app/src/compiler/graph.ts`: the kernel's description of a circular rim carries its real seam, and a point is a joint only there; it may change the numbers sent for corners of already cut bodies, to be checked against the existing models.)
+
+## in_2871 — 2026-12-15 — directive
+
+> Can you help me work on this? I think that the mobile tutorial cant have the animation box in it because it takes up too much space on phone. So what else can we do? Maybe we can have the message in the full width bottom message bar and put a tiny animation there as well in the lower right corner? or just rely only on animations in the real world view?
+
+(the tutorial's box with the gesture takes too much room on a phone; the owner asks for options: the message in a full-width bottom bar with a tiny animation in its lower right corner, or only the animations in the real world view.)
+
+## in_2872 — 2026-12-15 — directive
+
+> go ahead with the bottom bar and world demo
+
+(answers the AI's recommendation: on a phone the tag is a full-width bottom bar with words only, and the gesture is shown in the world; no corner thumbnail.)
+
+## in_2873 — 2026-12-15 — directive
+
+> okay the message about bodies being linked or unlinked was supposed to use the full width bottom bar message area, not replace the hidden sketch tag.
+
+(the linked / unlinked words of `dec_sketch_body_link` go in the bottom line, not the tag under the History icon; done in the Handoff 2355.)
+
+## in_2874 — 2026-12-15 — directive
+
+> We can just ask the user, and maybe we switch if we get a solid signal of something else? like a touch event or track pad, or stylus or mouse event? what do you think? And how could that go wrong?
+
+(on how the tutorial's way of working is found: ask the person, and move to another way if a solid signal of a different input comes.)
+
+## in_2875 — 2026-12-15 — directive
+
+> Maybe on detection we should keep the flow how it is now, but if it is a different input event then the flow they are in then it offers a little tag pointing to the tutorial input type button and says "Switch to [x]?" We could reuse the hidden sketch tag notice thing that has a little pointer thing on it and also fades on its own after a while. It should probably only trigger once on each new type detected that is different from the flow it is in. Does that make sense?
+
+(the design: keep the flow as it is; a different input type seen offers a small notice pointing at the bar's way-of-working button, "Switch to [x]?", the app's own notice with a pointer that fades on its own, once per new type.)
+
+## in_2876 — 2026-12-15 — directive
+
+> go ahead with touch and pen detection
+
+(answers "Should I go ahead?" for the notice above: touch and pen only; trackpad and mouse are left as they were.)
+
+## in_2877 — 2026-12-15 — directive
+
+> Okay now it shows the linked and un linked messages all the time, I think it should only show immediately after a new body is made and then when the body is selected
+
+(the words of `dec_sketch_body_link` in the bottom bar: right after a body is made, linked or let go, and while the body an extrusion made is the one thing selected; Handoff 2357.)
+
+## in_2878 — 2026-12-15 — directive
+
+> Can we make the tutorial position on the dragger position bar show on hover not on click and just use our normal tool tip styling.
+
+(the tip that names the lesson at the guide bar's dragger is to show when the pointer is over the line, not only while it is pressed, in the app's ordinary tooltip look.)
+
+## in_2879 — 2026-12-15 — directive
+
+> When bodies or sketches are selected, lets have a hide button in the lower full width bar thing. 
+> 
+> when you have an arrow selected of the mover orb it wont let you go into zyx ortho by clicking on the zyx things, and I think it shuold. I think you should always be able to orient to zyx views. 
+> 
+> Okay the game mode is a better tutorial now except it needs to say "Let go" of the space bar at the end to make it more obvious.On the step, lets make the tutorial better actually but not doing the sketch step where it is, instead lets go right into body modifications after extrude.
+
+(three requests: a Hide button in the bottom line; the X Y Z buttons always turn the view; game mode's last step says "let go" of Space, and the course goes from the extrusion straight into the body's modifications. Handoff 2359.)
+
+## in_2880 — 2026-12-15 — directive
+
+> I the app has zillions of meesages for everything, tool explanations in menus, tool tips, messages, tutorial messages, basically all over the place there is text explaining things. The problem is that this text is almost always entirely unnecessary because things are obvious from context, or more often it is just too verbose. So I want to audit it all and make it more succinct or get rid of it. Also perhaps we should build rule sets to keep things good moving forward like limits per specific sections etc.
+
+(asks for an audit of all the app's explaining text, to cut it or make it succinct, and for rules, such as limits per section, to keep it so.)
+
+## in_2881 — 2026-12-15 — directive
+
+> Start with tutorial
+
+(answers "Do the proposed limits and starting with the tutorial text suit you?" (options "Start with tutorial" / "Change the limits"): the audit begins with the tutorial's sentences; the limits are accepted as the working proposal.)
+
+## in_2882 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the table to the code as it stands?": the tutorial rewrite of `docs/reviews/tutorial_text_2026-12-15.md` goes into the code.)
+
+## in_2883 — 2026-12-16 — directive
+
+> Yes, fix those two and pin the rest
+
+(answers the AI's question after `layers` (10 problems) and `unused` (44 findings) failed: stop exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` in `interaction/revolve.ts`, pin the rest in `docs/roadmap.md`.)
+
+## in_2884 — 2026-12-16 — directive
+
+> Draft those tables
+
+(answers "Shall I draft the table for the trackpad, touch and pen sets next?": the same before-and-after is drafted for the hands' own sentences.)
+
+## in_2885 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the hands' table to the code as it stands?": the trackpad, touch and pen rewrite of `docs/reviews/tutorial_text_hands_2026-12-16.md` goes into the code.)
+
+## in_2886 — 2026-12-16 — directive
+
+> Notices and messages
+
+(answers "Which kind of text should I draft next?" (options "Notices and messages" / "Tooltips"): the before-and-after is drafted for the app's notices, refusals and messages.)
+
+## in_2887 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the messages table to the code as it stands?": the notices and messages rewrite of `docs/reviews/messages_text_2026-12-16.md` goes into the code.)
+
+## in_2888 — 2026-12-16 — directive
+
+> Draft tooltips
+
+(answers "Shall I draft the tooltips table next?" (options "Draft tooltips" / "Build the limits check"): the before-and-after is drafted for the app's tooltips.)
+
+## in_2889 — 2026-12-16 — directive
+
+> Okay lets try not to change our circle menu tool tips unless they are over 2 words
+
+(a rule for the tooltip audit: the circle menu's (ring's) tooltips of 2 words or fewer are left as they are; only those over 2 words may change.)
+
+## in_2890 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the tooltips table to the code as it stands?": the tooltips rewrite of `docs/reviews/tooltips_text_2026-12-16.md` goes into the code.)
+
+## in_2891 — 2026-12-16 — directive
+
+> Build the check
+
+(answers "Shall I build the limits check next?": `tools/check_words.py` is built, a read of the source that keeps the app's text within its limits.)
+
+## in_2892 — 2026-12-16 — directive
+
+> Add to CLAUDE.md
+
+(answers "Shall I add the check to CLAUDE.md's checks list?": `tools/check_words.py` is named in the working agreement.)
+
+## in_2893 — 2026-12-16 — directive
+
+> okay can we see if the text is even true and reasonable? for example pan the view shows shift plus right also pans but it doesn't
+
+(asks for the tutorial's text to be checked against what the app does; the example: the Pan step says Shift + the right button also pans, and the owner finds it does not.)
+
+## in_2894 — 2026-12-16 — directive
+
+> Okay we can still make it simpler and more clear. For example step one of the mouse tutorial, it should just say Click and drag view.  Step 2 Click and drag scroll wheel to pan. Alt/option + arrow keys can also pan. (also lets just make option or alt held and arrow keys pan). The game mode can say hold space down to enter game mode. W A S or D keys move while space bar is held down. Can you help me go through the messages with these ideas in mind? so basically the idea is either make it more succinct, or more clear, and preferably both.
+
+(a second pass on the tutorial's words, shorter and clearer, in these examples' style; and Alt or Option held with the arrow keys is to pan the view.)
+
+## in_2895 — 2026-12-16 — approval
+
+> Apply as written
+
+(approves the second-pass draft of the mouse tutorial words, `docs/reviews/tutorial_text_pass2_2026-12-16.md`.)
+
+## in_2896 — 2026-12-16 — approval
+
+> Apply as written
+
+(approves the second-pass draft of the trackpad, touch and pen tutorial words, `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md`.)
+
+## in_2897 — 2026-12-16 — directive
+
+> The game mode is not quite good enough yet, it accepts any one of the WASD keys as pressing all of them. So I think maybe we should give feed back where it animates the keys, and then pressed ones flash green with a checkmark and still prompts the remaining ones. 
+> 
+> It seems like the first direction you pull is always fillet and then the other direction is chamfer? Can we make it so that pullin toward the model always chamfers, and away fillets? Unless of course you click the chamfer fillet icon button on the bubble in which case it switches to whatever the icon says.
+> 
+> Also there are still stages in the tutorial where it just falls silent and doesn't tell you want to do next. For example the move the body step. if you dont have a surface selected, it doesn't prompt you to select the cylinder surface with a double click to select the whole object. Also if you select an edge, it prompts you to pull that to move the body, but you cannot because pulling an edge arrow does a chamfer or a fillet, so that is a bug in the tutorial. It needs to prompt you to double click the object to select the whole object before it asks you to.
+> 
+> Also if you drag back earlier to the chamfer step, it doesn't undo the chamfer and instead prompts you to select the edge of the chamfer edge and double chamfer. We are supposed to keep the model state synced with the tutorial drag position step, so it undoes steps if needed to go to the right tutorial step. 
+> 
+> Also the chamfer step doesn't has a few more problems. It keeps prompting to pull in the same direction even after I pull it in that direction, even though it should prompt to pull in both directions to get a fillet and a chamfer, and then when both are done it should just move on, it doesn't seem to move on till I touch in open space to exit the
+
+(five asks: each flying key of game mode counts by itself, shown on the keys' picture as green with a check while the rest are still asked for; a round's arrow pulled away from the body is a fillet and toward it a chamfer, unless the bubble's icon chose the other kind; the Move step (and so Rotate) first asks for a double click that picks the whole body, never asking to pull an edge's arrow to move; the bar dragged back to a step undoes the model's steps to that step's start; the chamfer step asks for each way in turn, then moves on without a click on an empty spot. The message ends mid-word as sent.)
+
+## in_2898 — 2026-12-16 — directive
+
+> Okay the chamfer tutorial part still doesn't work, it doesn't recognize after you pull a arrow in one direction, and it should prompt you to pull the other direction, also the chamfer default. Also what happened here? if I select this edge multiple times, sometimes I get it to select only half the rim?
+
+(sent with a saved model, `model.cad_74.json`, and a picture of the top rim of a cylinder with only a half of it lit; reports that the round step of the tutorial still does not ask for the second way after the first is pulled, "also the chamfer default" (the first-way-is-fillet default, as `in_2897` asked), and that picking a rim again and again sometimes picks only half of it.)
+
+## in_2899 — 2026-12-16 — directive
+
+> Also the animation for double clicking the body is not obvious, it doesn't actually look like a double click. It should show a double click in the animation.Also the pick the body animation shows you pulling arrows, not actually double clicking on a body.
+
+(the Pick the body step's two pictures: the one in the world is to show two presses close together, and the one on the little stage is to show a body whose side is clicked twice and picked, not the mover's arrows pulled.)
+
+## in_2900 — 2026-12-16 — directive
+
+> Also apparently there is a double click to select whole body after the step asking to pull the mover arrow which only would happen after you already double clicked to select the body? That makes no sense, also the animation in the box is a rotating body, again makes no sense. Also apparently that step wants you to click on the center icon of the orb to switch to rotate mode, which again would be the actual right step here but none of the messaging really supports that. It shouldn't even have a rotate animation yet because it is just about switching to rotate mode by clicking on the orb center. The real world animation needs to actually animate clicking on the real orb center icon. It needs to handle if the user deselects the product and prompting them to click on the body to setup the orb to click on the icon.
+
+(the Rotate steps: what is asked must follow what is on the page: a body to pick if there is no orb, then the icon on the orb to switch to turning, then the curved arrows; the picture of the icon's step is a click on the orb's icon, not a body turning, and in the world it points at the real icon.)
+
+## in_2901 — 2026-12-16 — directive
+
+> Also there appears to be some serious issues with the stage that comes after rotate where it asks you to draw a circle in another circle. It dashes the large circle? It is only supposed to dash lines of sketches that dont belong to the active sketch, but we got here by clicking on the edit icon on the sketch which is exactly supposed to enter the same sketch. Also after I apply the concentric constraint, then click on the large circle, it doesn't even offer a bubble for inputting the diameter.
+
+(the "A circle on the same centre" stage: the first circle is dashed and has no diameter bubble, as if it were another sketch's, after the sketch was opened again with its pencil.)
+
+## in_2902 — 2026-12-16 — directive
+
+> The trackpad tutorial is wrong on step two because you dont need two fingers to pan, just hold alt and touch pad with one finger works. Also the second stage of game mode doesn't show the arrow keys to press like it shows the WASD keys in the next step and it should, to make it more obvious, also it should show you can use a mouse too if you have a mouse, (not in trackpad mode). It should have left right up and down arrows which turn green when pressed just like the WASD. Also we should animage a little finger pressing and holding the space bar down, and then one letting it up when it gets to the up stage.
+
+When you get to the change diameter step, it doesn't show an arrow getting pulled in the animation box.
+
+Last time I checked pulling the arrow in the chamfer mode still doesn't trigger as a success and then switch to the other way.
+
+(Trackpad pan with one finger; the look step shows the four arrow keys (green when pressed) and, for a mouse, the mouse; a finger holds and lets go of the Space bar; the diameter picture pulls its arrow; the chamfer pull in must count and switch to the other way.)
+
+## in_2903 — 2026-12-16 — directive
+
+> Look it just did the thing again where it dashed its own sketch. Look there is only one sketch in existence. Also when I click the large circle it still doesn't offer normal bubbles
+
+(With a saved model `model.cad_75.json` and a picture: the inner circle dashed, no bubbles on the large circle, one sketch only.)
+
+## in_2904 — 2026-12-16 — directive
+
+> When it comes to a double click, can we have text on the real world animation that shows the words Double Click to make it more obvious?
+
+Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?
+
+## in_2905 — 2026-12-16 — question
+
+> Look the link unlink is buggy. I linked, then increase the circle size, it increased the circle size, but when I unlinked it didn't go back, and then when I tried to decrease the cylinder size in an unlinked state it seems to have black circles that got smaller but the actual rendered body didn't?
+
+(With a saved model `model.cad_76.json` and a picture; kept as `app/test/fixtures/tilted-wall-rounded-in_2905.cad.json`.)
+
+## in_2906 — 2026-12-16 — directive
+
+> The finger pressing down the space bar is really silly looking. Can we make it look less silly? Can we make the arrow symbols large in the left right up down.
+
+The click the edge stage doesn't animate clicking the stage in the animation box, it shows chamferring. The chamffering should come after the edge is selected. Unbelievably, it still, even still, does not recognize when I pull the chamfer fillet arrow in a direction and say good and then switch to the other direction and saw good when it flips from chamfer to fillet or vis versa.
+
+## in_2907 — 2026-12-16 — directive
+
+> Also it still goes to prompt to select the edge of the chamfer, it should either go to a squar edge if it is trying to show the chamfer fillet process from scratch, or if it is trying to show half (fillet from chamfer or chamfer from fillet) and the user somehow got out of the process, then it should prompt to get back in my clicking on the chamfer fillet surface itself, to modify the chamfer or fillet
+
+(With a picture: step 1 of 4 "Pick the top edge" on a body already rounded.)
+
+## in_2908 — 2026-12-16 — question
+
+> why does it not issue the link unlink messages in the full width message box after an extrusion? also did you fix those problems I mentioned earlier?
+
+## in_2909 — 2026-12-16 — question
+
+> Can you please help me work on this? I want to stress test how our sketch to body relationships work specifically in linked and unlinked form and switching between those states in different patterns. For example, what should happen if I change a sketch after link, or before link etc? If I link a body to a sketch that changed since extrusion should it update on the spot? then if I unlink it should it go back to how it was before or stay modified but just be unlinked now? If I set the diameter of a sketch circle constrained then should I be able to pull its cylinder body wall? or vise versa if the body wall is constrained should I be able to change the sketch etc?
+
+## in_2910 — 2026-12-16 — directive
+
+> okay back to sketch linkage, so I like your ideas except 1 and 2 because we have the undo button and you can already see what happens if you apply something. Also right now if you constrain the diameter of a cylinder, that is linked, you can still go change the diameter of the sketch circle that made it. Shouldn't it be that when linked, the body dimensions described by the sketch are exactly matching the sketch, constraints on those dimensions in either the body or the sketch are shared and synced ?
+
+(Ideas 1 and 2 were: a preview and confirm before Link, and a drifted mark on an unlinked sketch.)
+
+## in_2911 — 2026-12-16 — directive
+
+> okay but in reality the UI needs to have a diameter bubble on a cylinder body, and sometimes things are unlinked and then it certainly needs these two diameters, so wouldn't it make more sense to have them go into reference or somehow sync them when in linked? not literally delete one? Conflict at link time I think would always be that body constraints are broken to match sketch constraints right? and in those cases I think we should let our normal voilate constraint code handle it. The voilate constraint code is supposed to flash red all the constraints that would be voilated if an action happend, then offer button to delete those constraints. That is our standard ui interface for conveying what is happening to which constraints where
+
+## in_2912 — 2026-12-16 — question
+
+> Yes the diameter is locked in the model, it is linked, yet I can still drag the sketch diameter to change the model, see this file here.
+
+(With a saved model `model.cad_78.json`; kept as `app/test/fixtures/linked-wall-lock-in_2912.cad.json`.)
+
+## in_2913 — 2026-12-16 — directive
+
+> 1 yes, I want it to look the same where the sketch and the body can both input dimensions and be locked etc, it is just that their values are synced as if the user is actually always modifying the sketch. (also the body bubble input locks dont work, cicking them doesn't actually lock or unlock the value like sketch bubbles, it just closes the bubble, which smells an aweful lot like duplicate code, they should probably use the same bubble code) 2 I think if a user wants bodies to update from the sketch, then the whole point is that the sketch exactly matches the bodies output? right? only a user who doesn't want them linked would want body pulls stacked on top of original extrusion size? What do you think? 3 yes if you mean that the body inherits constraints from the sketch at unlink time. 4 yes, 5 I think yes? you may know better then me here, I will take your recommendation, 6 yes but not prompt for permission just explains in the full width message area, 7 I will take your recommendation
+
+(Answering the seven-item list of what needs to change: 1 one home for a linked wall's number, 2 what Link does with stacked wall pulls, 3 Unlink gives the body a diameter constraint, 4 Link merges and the sketch wins, 5 a sketch edit keeps pulls stacked on a linked wall, 6 a shared sketch warns, 7 the wall recognises more lock kinds.)
+
+## in_2914 — 2026-12-16 — directive
 
 > Dear Claude, can you help me work on this project? I believe that this model just violated our wall pull rules where fillets and chamferes are supposed to just be edge decorations and follow the original edge and the wall that pulls it? See I pulled the outer diameter of this cylinder out, and it normally takes the fillet with it, but not in this case.
 

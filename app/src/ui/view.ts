@@ -493,18 +493,36 @@ export function createView(host: HTMLElement) {
     return true;
   }
   /** What an undo took away, as polylines, red, fading out over a moment (null: none); `undoGhostTick` fades it. */
-  function setUndoGhost(lines: Vec3[][] | null, nowMs: number) {
+  function setUndoGhost(lines: Vec3[][] | null, nowMs: number, bodies: ([number, number][] | null)[] | null = null) {
     clearGroup(undoGroup);
     undoAt = null;
-    if (!lines?.length) return;
-    pen.build("undo", () => { for (const l of lines) { const m = pen.line(l.flat(), RED, 3, false); m.renderOrder = 7; (m.material as THREE.Material).transparent = true; undoGroup.add(m); } });
+    const solid = lastMesh && bodies?.length ? bodies : [];
+    if (!lines?.length && !solid.length) return;
+    if (lines?.length) pen.build("undo", () => { for (const l of lines) { const m = pen.line(l.flat(), RED, 3, false); m.renderOrder = 7; (m.material as THREE.Material).transparent = true; m.userData.o0 = 1; undoGroup.add(m); } });
+    for (const ranges of solid) { // (the removed body itself, red, from the mesh drawn a moment ago, fading with the rest, `in_2855`)
+      const tris = ranges ?? [[0, lastMesh!.triangles.length] as [number, number]];
+      const idx = new Uint32Array(tris.reduce((n, [, c]) => n + c, 0));
+      let at = 0;
+      for (const [st, c] of tris) { idx.set(lastMesh!.triangles.subarray(st, st + c), at); at += c; }
+      if (!idx.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(lastMesh!.vertices, 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(lastMesh!.normals, 3));
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
+      const m = new THREE.Mesh(g, markMaterial(0.45, true));
+      m.renderOrder = 6; m.frustumCulled = false; m.raycast = () => {}; m.userData.o0 = 0.45;
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), new THREE.LineBasicMaterial({ color: RED, transparent: true }));
+      e.renderOrder = 7; e.frustumCulled = false; e.raycast = () => {}; e.userData.o0 = 1;
+      undoGroup.add(m, e);
+    }
     undoAt = nowMs;
   }
   function undoGhostTick(nowMs: number): boolean {
     if (undoAt === null) return false;
-    const k = 1 - (nowMs - undoAt) / 1000;
+    const k = 1 - (nowMs - undoAt) / 900;
     if (k <= 0) { clearGroup(undoGroup); undoAt = null; return false; }
-    for (const c of undoGroup.children) ((c as THREE.Mesh).material as THREE.Material).opacity = k;
+    const e = k * k * (3 - 2 * k); // (a smooth fade out, not a flash)
+    for (const c of undoGroup.children) ((c as THREE.Mesh).material as THREE.Material).opacity = ((c.userData.o0 as number | undefined) ?? 1) * e;
     return true;
   }
   /** The figure being drawn, or the prism an extrude would make (lines; not part of the scene). */

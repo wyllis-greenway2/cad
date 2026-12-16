@@ -8885,5 +8885,243 @@ The 8 new pins of the kernel-change testing session were diagnosed with read-onl
 
 ## Handoff 2335
 
-`in_2845`: a pull of a round wall made after a fillet and a whole-body Move left the fillet at the old radius (the owner's `model.cad_78.json`: s_004 fillet, s_005 move, s_006 and s_007 pulls). Cause: the pull is marked `early` (made before the rounds, which are made again on it) only when the list *ends* in rounds, and the Move after the fillet broke that run, although `dec_rounds_belong_to_edges` stage 1 says "and moves". Fix: `roundsTail` in `operations.ts` (used by `opCommand`, `wallMoveCommand`, and `regionGraph` in `frame.ts`) lets whole-body move, turn and scale steps stand inside the run; `early()` in `compiler/graph.ts` puts those moves first, then the pull, then the rounds. `npm run typecheck` clean; nothing else run, no page check. **Touches what everything shares:** the graph's order for a pull, so a page check of this model (pull the wall again after the fillet and the Move) is the thing to ask for. The owner's saved file still has the old, unmarked steps `s_006` and `s_007`, so it keeps the dome until the pull is made again.
+`in_2844`: the eight tests pinned after the merge (`assemblyaids` 6, `construction` 12 and 15, `facestep` 7, `gizmo` 9, `guidegame` 6, `preferences` 9 and 10, `sheetkeys` 1) were stale by decisions of the merged branch and are brought up to date; no `src` change. See the roadmap for each decision and the three questions for the owner. No whole `npm test` run.
 
+## Handoff 2336
+
+`in_2847`: the touch and pen guides built by reusing the mouse lessons (`forHand` in `lessons.ts`: same order, `when`, `done` and targets; a finger's words from `touchWords`, a pen keeps the mouse words; the gestures that differ are said by `TOUCH` and `PEN`), `ENVS` made `built: true`, the ghost pointer of `ui/guideworld.ts` made a fingertip or a pen. Neither has the game mode section. The `guidegame` test that said both lists were empty brought up to date (not run). `npm run typecheck` clean (after `npm ci` in `app/`, which was not installed here), `check_docs` OK. **Touches** only the guide (`lessons.ts`, `guideworld.ts`); not seen in a page: the owner can ask for a targeted look.
+
+## Handoff 2337
+
+`in_2848`, `in_2849`, `in_2850`: six read-only diagnoses (agents), then the fixes. **Game mode steps:** the hold wording is explicit; `gameOn` stands whenever game mode is off (a finished flight's `held` hid it, which is why the bar dragged back over it showed nothing), and when Space was let go midway it comes back as a letting go (`letGo`, `gameAgain`) with the Space key flashing red in the world picture and the stage (`warn` on `WorldAnim`); the bar dragged and Start lesson drop an ended flight. **Exit sketch:** `LEAVE` / `LEAVE_SEQ` in `lessons.ts`, taken by `learn.ts` whenever a sketch is open, nothing is in hand and no step fits; a sketch that is open can no longer be hidden with its history eye (`modal.ts`). **Diameter pick:** the body's rim on the circle counts as the circle picked (`read.ts`), and `diaType` stays (`stay`). **Pulse clipped:** `toolchip.ts` padding holds the 4 px ring. **Bubble width:** the number input takes the width of its text (`bubbles.ts`). **Cut view sliver:** `newFaces` (`section.ts`) is empty in an edited sketch (a re-sized round face has a new name, so the exemption of `in_1385` freed the wall alone). Not seen in a page; the `guidegame` test is brought up to date and not run; `npm run typecheck` clean. Touches the cut view (`section.ts`) and the bubbles, which everything shares: a targeted look is the next thing to ask for.
+
+## Handoff 2338
+
+`in_2851`: the help window is "Get real human support", with Ask for help / Your messages chips; every request is kept as a case in the browser (`interaction/cases.ts`) and shown with its replies; replies are fetched from `<endpoint>/replies` when a server is set (the contract is the AI's proposal, no server exists: see `dec_feedback_and_friction`). Validation: message of at least 10 letters, email always needed and checked, errors in red under the field (`Field.error`, `fields.ts`); Enter in a multi-line box is a new line, Ctrl+Enter answers (`dialog.ts`). Icons: `chat` for Help, `gradcap` for the tutorial. `npm run typecheck` clean; no test written or run; not seen in a page. **Touches** `ui/fields.ts` and `ui/dialog.ts`, which every dialog uses: a testing session or a look at the Export dialog is the next thing to ask for.
+
+## Handoff 2339
+
+`in_2852`: the word button Exit sketch (breathing blue) is shown the whole time a sketch is open (`ui/toolchip.ts` `update`): with no tool in hand the bar showed only the sketch symbol and a bare cross (`in_2815`), which is how Edit sketch from the history and a dropped tool looked like "no Exit sketch". The cross is not shown in that state now (the button does its work); the guide points at the button. `npm run typecheck` clean; not seen in a page; no test run.
+
+## Handoff 2340
+
+Fixed `in_2853`: in `app/src/interaction/control/handles.ts` the edge round/chamfer drag took the "more" direction from the first movement even when re-dragging an existing blend, so pulling back grew it. Now an existing blend (base ≠ 0) keeps its arrow's own direction as "more"; pulling back shrinks it and past zero it swaps kind (fillet↔chamfer) through the existing logic. Typecheck and check_docs only; not seen in a page (a testing session or targeted page check would cover it; the edge-arrow drag is shared by all edge blends).
+
+## Handoff 2341
+
+`in_2854`: (1) Undo of a Move that had to give the figure a new carrier plane said "Undid: 1 plane" and flashed that plane as a red box; `interaction/undoghost.ts` now ignores carrier planes (`carried`) and a moved point reads "a move". (2) With no sketch open, selecting a part of one sketch (line, circle, arc, face) sets `sketchFocus` in `frame.ts` (`pickedSketch`), so the other sketches' lines fade through the existing open-sketch fade; two sketches selected = no fade, hover does not fade. (3) The Edit sketch button reads `Edit "name"` with the name cut at 16 letters (`clipName` in `panels.ts`), full name in the tooltip; `offsetplane.test.ts` updated, not run. (4) Joining sketches: only discussed (proposal: same plane exactly, "+ Join" bubble on two selected sketches, one undo step); nothing built, no decision recorded. Only typecheck and check_docs run; nothing seen in a page. The fade touches the shared frame (`frame.ts`), worth a testing session.
+
+## Handoff 2342
+
+`in_2846`: the whole unit suite run once on the merged tree: 2659 tests, 2634 pass, 25 fail, 41 minutes. 19 of the 25 are the earlier pins (`chamfer2`, `hollowrolled`, `menupick`, `menutips` 3, `modelpanel`, `neighbours`, `pistonhonda`); 6 are new from the merged branch (`dolly`, `style` 3, `transfer`, `world`, one more `menutips`), which fail on that branch's own tip and pass here before the merge: not diagnosed. See the roadmap. `layers`, `manufacturing`, `unused` and page checks not run.
+
+## Handoff 2343
+
+`in_2855`: (1) Undo ghost now draws the removed body itself: `undoghost.goneBodies` (by body id, so the lone-body rename `b/body/o` ↔ `b/<id>/o` no longer marks both bodies gone, the cause of two boxes), `frame.goneBodyTris` (its triangle ranges, or the whole mesh), `view.setUndoGhost` builds a red translucent mesh plus edges from the mesh drawn a moment before, fading by smoothstep over 0.9 s (lines fade too); the bounding box is gone. main.ts captures the outcome before `reduce`. (2) The teal band/ellipse on the other body during an extrude drag: the x-ray pass in `ui/view/toolpass.ts` (the moving face seen through what hides it) is now only for a cut; leading hypothesis from reading, not reproduced; if it persists, look at `capSel`/`capBody` in toolpass. Only typecheck and check_docs run, nothing seen in a page. Shared code: `main.ts` dispatch, `ui/view.ts`, `toolpass.ts`; a testing session would cover it. A `goneBodies` unit test was not written (none asked).
+
+## Handoff 2344
+
+`in_2862`: sketch/body link (`dec_sketch_body_link`, accepted; details of the edge cases stay provisional in `q_sketch_body_after_edit`). Built: unlinked extrusions keep their sketch figures (`params.frozen`) and ignore the live sketch (`compiler/graph.ts`, `frozenOf`); new extrusions start unlinked (`session.run` → `linkstate.freezeNew`, one history step); Link/Unlink as `setStepParams` (`linkCommand`); link icon on the sketch rows of the History list; the bar note with the three texts and the Link/Unlink button; linked wall pulls write the diameter to the sketch circle and the wall's lock is the circle's diameter relation; unlinked bodies skip the write-back finders; the lock icon on a pull's number bubble no longer closes the bubble (`controller.ts`). Not built (said in the decision): lasting names for round-wall pulls (the stacked pull is still lost when a linked circle is moved), relative pivots for rotate and scale, mates winning over sketch edits beyond what existed. Only typecheck and check_docs run, plus `npm run layers` once by mistake (it lists old violations in other files, none of this change). Nothing seen in a page. Existing unit tests that expect an extrude step's params to be exactly `{depth, ...}` will now see `linked: 0` and `frozen`: bring them up to date in a testing session. Shared code touched: `session.run`, `compiler/graph.ts`, `faceedit.ts`, `controller.ts`, `frame.ts`, `ui/panel.ts`.
+
+## Handoff 2345
+
+`in_2863`: the six new failures of the full unit run triaged, read only (see the roadmap): `transfer`, `world`, `menutips` 3 are tests out of date by the merged branch's decisions; `style` 1 to 3 are code (colours and sizes typed outside `shared/style.ts`); `menutips` 1, 6, 9 and `dolly` 1 need the owner's word. Nothing edited.
+
+## Handoff 2346
+
+`in_2864`: the four fixes of the triage: the colours and sizes typed outside `shared/style.ts` are named in it (`style` 1 to 3, no look changed), and `transfer`, `world`, `menutips` 3 brought up to date by the merged branch's decisions. `menutips` 1, 6, 9 and `dolly` 1 stay open for the owner. No whole `npm test` run again.
+
+## Handoff 2347
+
+`in_2866`: `dolly` 1 mended in `doZoom` (`control/viewing.ts`): over empty space the target is put at the model's depth, the eye staying, before the cursor zoom; the camera's distance no longer sits at 0.3 mm while the eye flies toward the model. `dolly`, `camera`, `controller`, `feel`, `zoomfar` pass. Not seen in a page. The word-based `menutips` 1, 6, 9 stay pinned, the owner is not worried about them.
+
+## Handoff 2348
+
+Targeted sketch/body tests (`in_2862`, `dec_sketch_body_link`). Found: the figures of a record (gear, cam, bore, repeat, text: parts `d/…` but not `d/e_…`) now keep their extrude linked, so the body follows the record's numbers (`gear`, `gearroot`, `bore`, `cams`, `cycloidal`, `iso606`, `sprocket` pass again); a stretch re-takes the figures of an unlinked step (`stretch.ts`, `linkstate.ts`; `tools` passes). Brought up to date on purpose (`in_1384`): `audit` 1 makes its step linked, `gizmo` round-wall tests (`in_2036`) make their fixture steps unlinked. `arcwalls`, `audit`, `gizmo`, `tools` and the gear files pass. Not seen in a page. Still unbuilt: lasting names for round-wall pulls, relative pivots for rotate/scale, "change both or only this one" for a circle shared by two linked bodies.
+
+## Handoff 2349
+
+`in_2867`: one page check of the wheel zoom after the `dolly` mend, fixed tree against its parent: same eye path and the same pictures, no console errors, the camera's distance follows the model's depth as meant. The lost state of the unit test cannot be set from a page, so the clipping claim stays shown by the unit test only. See the roadmap. The dev servers I started were stopped.
+
+## Handoff 2350
+
+Lasting names for round-wall pulls (`dec_stable_reference_mechanism`, "Round walls by name"): a pull or a sideways move of a whole round wall about a world axis keeps the wall's name (`fname`), and the kernel finds the wall by it (`namedCyl`), so a pull stays on its wall after the linked circle is moved or resized; names of round faces carry `lo`, `hi`; a wall of two halves is named too. A name the body lacks falls back to the numbers. New test in `facenames.test.ts` fails without the lookup. Targeted files pass (`facenames`, `gizmo`, `audit`, `arcwalls`, `tools`, gear, bore, cams, the round-wall files); `pistonhonda` 6 failures are the pinned ones. Not seen in a page.
+
+## Handoff 2351
+
+`in_2869`: the known fixes. Mended: the edge-visibility slack in `picking.ts` (a straight view), the sign of a move in the History (`panels.ts`), and the stale `modelpanel` 2 (`in_2689`). Not done: the undo message (not reproduced, needs what the owner saw) and the `graph.ts` order dependence (cause found; two candidate fixes, both change meshes or the kernel boundary, so the owner decides). K98 belongs to `next/`. No whole suite run.
+
+## Handoff 2352
+
+Relative pivots for rotate and scale (`dec_sketch_body_link`, "Relative pivots"): a body's turn or scale step keeps `rx, ry, rz` (its pivot's offset from the middle of the body's box before the step; `rr` for turns made together) beside the old `px, py, pz`; the graph passes `pivotFrom` and the kernel's `transform` works the pivot out from the body as it stands (kept key includes the reference step). One body or several, typed or dragged. New test in `facenames.test.ts` (fails without the kernel part): a body turned or scaled about its middle stays about its middle when its circle is moved. Targeted files pass (facenames, tools, gizmo, anchors, fixmotion, mate files, motion, pivot, scale files, sketchlink and others). The motion model (`motionOf`, carried sketches, mates) still reads the recorded absolute pivot. Not seen in a page. Still unbuilt: "change both or only this one?" for a circle shared by two linked bodies.
+
+## Handoff 2353
+
+`in_2871`, `in_2872`: on a phone-wide screen (up to 600 px) the guide tag is a full-width bar at the foot with words only, and the gesture is drawn in the world (`ui/guide.ts` `phoneWide`/`phoneLook`, `learn.ts`); recorded in `dec_learn_guide`. Not seen in a page; the previews (bar dragged, review) still draw only the tag. `npm run typecheck` fails here on a missing `node` type definition with or without this change (environment). No test or page check run.
+
+## Handoff 2354
+
+`in_2870`: the seam-aware fix of the `atJoint`/`ontoRim` order dependence in `graph.ts` (the kernel description carries the circle's seam: `evaluate.mjs`, `adapter.ts`, `body.ts`, `part.ts`, `graph.ts`); `dec_exact_rim_numbers` corrected. 22 related unit files each alone pass (listed in `docs/roadmap.md`); typecheck clean per the builder, not rerun by me. Unproven: the seam read as the circle's parameter 0 and its opposite for revolve, sphere and torus rims. No whole suite or page check run.
+
+## Handoff 2355
+
+The linked / unlinked words after an extrude, a Link or an Unlink (`dec_sketch_body_link`) now stand in the full width bottom bar (a `status` notice with its Link / Unlink button, made in `frame.ts`), not in the small tag under the History icon, which is again only for a sketch put away ("Sketch hidden after …", Show). A refusal or another message still comes before it. Typecheck clean; no test names it. Not seen in a page.
+
+## Handoff 2356
+
+`in_2874`-`in_2876`: a finger or a pen seen while another way is chosen now gives a small "Switch to ...?" notice under the bar's way-of-working button (`learn.ts` `noticed`/`offer`, `ui/notices.ts` `side: "env"`, `interaction/notice.ts`) instead of re-opening the card; trackpad and mouse unchanged. Recorded in `dec_learn_guide`. The detection itself was already there (I first said it was not). Not seen in a page. `npm run typecheck` fails here only on the missing `node` types (environment). No test or page check run.
+
+## Handoff 2357
+
+The linked / unlinked words in the bottom bar (`in_2877`) show only right after a body is made, linked or let go (`linkNote`, which another pick of something else takes away), and while the body an extrusion made is the one thing selected (said from the step: linked, or by default not linked, with the button for the other). Not shown otherwise, nor while an operation is open (`frame.ts`, `controller.ts`). Typecheck clean, `tools`, `gizmo`, `sketchlink` pass; not seen in a page.
+
+## Handoff 2358
+
+`in_2878`: the guide bar's tip ("Next: ...") shows on hover over the line, in the dark tip look of the arrow help (`ui/guide.ts`); dragging still shows it under the dragger. Not seen in a page. Typecheck fails here only on the missing `node` types (environment). No test or page check run.
+
+## Handoff 2359
+
+`in_2879`. (1) Bottom line: a **Hide** button for whole bodies selected (`view:hide`) and for one sketch selected (its eye, `panelRow sk:… sketch`), beside Edit / Link / Unlink (`hideOffer`, `frame.ts`); not while a tool, operation or drag is on. (2) The X Y Z **buttons** (`look` with `view: true`) now always turn the view, also while a Move or Rotate is open and with an arrow selected (the op stays open and keeps its axis); the keys X, Y, Z still choose the axis of an open Move or Rotate. (3) Game mode's last step says "LET GO of the Space bar now: lift your finger off it." (title "Let go of Space"); the course (`guide/lessons.ts`) now goes Solid → Change the diameter → Round the edge → Move → Rotate → History and sketch editing → Sketch on the side (`after` links changed; the words about a chamfer "later" in the dimension step changed). The four `guidegame` tests brought up to date by the wording of the earlier hold-Space change (`in_1384`); new `hidebar.test.ts`; `learn.ts:127` typecheck error of the merged branch mended (`?? 0`). Targeted files pass (`hidebar`, `guidegame`, `guidemerge`, `guideconstraints`, `world`, `feel`, `tools`, `gizmo`, `alreadyapplied`); not seen in a page, and the new course order not walked through by hand.
+
+## Handoff 2360
+
+`in_2880`: asked for an audit of all explaining text and rules to keep it short. Only measured and proposed so far: `dec_words_brief` (provisional, the AI's limits are proposals). No text was changed, no check written. Next: the owner's word on the limits and the order, then one kind at a time.
+
+## Handoff 2361
+
+`in_2881`: tutorial first. Drafted the before-and-after of the mouse set's 53 steps in `docs/reviews/tutorial_text_2026-12-15.md` (about 45% fewer words; every sentence at most 20). No code changed: waiting for the owner to read the table. The dump of the real strings was a read-only `node --experimental-strip-types` script (not a test).
+
+## Handoff 2362
+
+`in_2882`: the tutorial table applied to `interaction/guide/lessons.ts` (mouse set 1,086 -> 593 words; `gameSay`, `gameAgain`, `BACKOUT`, `leaveSketch` too). Typecheck: only the missing `node` types (environment). Out of date until a testing session: tests that name the old words (`guidegame` and others, not looked for). Not done: the trackpad, touch and pen sets' own sentences. The tag's title and the bar's tips unchanged. Not seen in a page.
+
+## Handoff 2363
+
+`in_2883`: ran `layers` (10 problems), `manufacturing` (ok) and `unused` (44 findings); stopped exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` (`revolve.ts`); the rest pinned in `docs/roadmap.md`. Typecheck clean. Nothing else run.
+
+## Handoff 2364
+
+`in_2884`: drafted the before-and-after of the trackpad, touch and pen sentences in `docs/reviews/tutorial_text_hands_2026-12-16.md` (66 sentences, 1,157 -> 795 words, none over 20). Code unchanged; waiting for the owner to read it.
+
+## Handoff 2365
+
+`in_2885`: the hands' table applied (`lessons.ts`: 41 literals changed, the trackpad's game look sentence, a new `rename` entry in `TOUCH`; 23 follow from the mouse words). Read back with the same dump: all 66 as proposed, 795 words. Typecheck: only the missing `node` types (environment). Tests that name the old words are out of date until a testing session. Next in `dec_words_brief`: another kind (tooltips, messages, settings hints) or the titles.
+
+## Handoff 2366
+
+New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled cylinder, a turned cylinder and a turned ring is sent exact with and without a cut before it. All three pass with the seam fix and fail (corners 4e-8 off the rim) with the old `atJoint`. Sphere and torus rims not covered (a revolve of a rectangle gives cylinders only). Not run beyond this file.
+
+## Handoff 2367
+
+`in_2886`: drafted the before-and-after of the notices, refusals and messages over 15 words in `docs/reviews/messages_text_2026-12-16.md` (141 found, 132 rewritten, about 35% fewer words; 51 still over 15 where they list things or give a way through). Code unchanged: waiting for the owner. When applied, the strings with `${...}` pieces need care (the table writes them short). The `KEY_LEFT_OUT` reasons and `snapmap` notes are developer notes, left alone.
+
+## Handoff 2368
+
+`in_2887`: the messages table applied: 136 edits in 35 files of `app/src` (strings of `modal.ts`, `main.ts`, `operations.ts`, `preferences.ts`, `transfer.ts`, `planetary.ts` and others), the code's `${...}` expressions untouched. Typecheck: only the missing `node` types (environment). `unused` not run (`nameOf` is still used in `fixmotion.ts`). Out of date until a testing session: tests that name the old wording (not looked for). Not seen in a page. Left: tooltips (`title`), and a check of the limits (not built).
+
+## Handoff 2369
+
+`in_2888`, `in_2889`: tooltips drafted in `docs/reviews/tooltips_text_2026-12-16.md` (35 over 8 words, 672 -> 245; plus 5 ring names over 2 words). The owner's rule: the circle menu's tooltips of 2 words or fewer are not changed. Code unchanged, waiting for the owner. Found a development reference (`in_2222`) in the text of one tooltip (`similar.ts`). The first extraction run was interrupted by the owner and left nothing in the tree.
+
+## Handoff 2370
+
+`in_2890`: the tooltips table applied: 40 edits in 9 files (`options.ts`, `loft.ts`, `sweep.ts`, `similar.ts`, `frame.ts`, `main.ts`, `panels.ts`, `notice.ts`, and the ring names in `control/pointer.ts`). "Show hidden bodies" is now "Show hidden" in the three messages that name the ring item. Typecheck: only the missing `node` types. Not run: tests. Out of date until a testing session: `tools.test.ts` and `keywaymesh.test.ts` name old ring labels (found by a text search only). Left in `dec_words_brief`: the check of the limits, not built.
+
+## Handoff 2371
+
+`in_2891`: `tools/check_words.py` built (see `dec_words_brief`): limits per kind, a baseline of 73 strings that were already long (`tools/words_baseline.json`), `// words:ok <reason>` for a string that must be long. Run once to make the baseline and once on a made-up long string (it failed, the reason line passed, `--update` refused it; the test file was removed). Not added to CLAUDE.md or an `npm` script: the owner's call. The audit of text is done for the tutorial, messages and tooltips; settings hints, menu rows, dialogs and button labels were not looked at.
+
+## Handoff 2372
+
+`in_2892`: `CLAUDE.md` now names `tools/check_words.py`: allowed beside typecheck and `check_docs` when a string the person reads was written or changed, and in the testing session's list after `check_spec.py`.
+
+## Handoff 2373
+
+`in_2893`: asked whether the tutorial text is true. Read the input path for the Pan step's "Shift + right button" claim: code and `recognizer.test.ts` say it pans, the owner says it does not: pinned in the roadmap, not reproduced (no page was started). Also read: redo is Ctrl+Shift+Z or Ctrl+Y (the text says Ctrl + Y, on a Mac it is Cmd), the Cross section and Normal to buttons exist, rename is a double click in the history. The rest of the 53 + 66 sentences are not yet checked against the code.
+
+## Handoff 2374
+
+`in_2894`: (1) built Alt/Option + arrow keys pan (`dec_alt_arrow_pan`, `recognizer.ts`, `dom-input.ts`, `settings.input.arrowPanPxPerSec`); typecheck clean apart from the missing `node` types; not tried in a page, no test written or run; direction and speed are mine to check. (2) Second pass of the mouse tutorial words drafted in `docs/reviews/tutorial_text_pass2_2026-12-16.md` (593 -> 290 words), not applied; waiting for the owner's reaction.
+
+## Handoff 2375
+
+`in_2895`: applied the second pass of the mouse tutorial as written (`lessons.ts`: 49 steps' titles and sentences, `gameSay`, `gameAgain` now "Game mode ended. "; a step's bar name changed only where it was the same as the old title). Game mode: Hold reads "Hold Space down to enter game mode." / "Move the mouse while holding Space." / "Press W, A, S or D while holding Space."; Toggle reads "Press Space to enter game mode." / "... to look around." / "... to move." Typecheck (only the missing `node` types), `check_docs` and `check_words` pass; nothing run in a page. The trackpad, touch and pen overrides are still the first pass (no mouse wording leaks into them in the dump) and want their own second-pass table. Tests that name the old wording (`guidegame`, `tools.test.ts`, `keywaymesh.test.ts` at least) are out of date until a testing session.
+
+## Handoff 2376
+
+Drafted the second-pass words for the trackpad, touch and pen sets: `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md` (trackpad 85 -> 38 words, touch 301 -> 173, pen 158 -> 81 in the steps that change). Not applied; the code is unchanged. It lists the choices to confirm (trackpad Look around teaches the arrow keys, the pen's Shift, the Pan sentence of a middle button set to rotate that still says Shift + right button).
+
+## Handoff 2377
+
+`in_2896`: applied the trackpad, touch and pen second pass as written (`lessons.ts`). Also: the trackpad's Look around now teaches the arrow keys (`gameSay`), the pen's three "Turn the view into 3D" steps say "Drag the pen on the view.", and the middle-button-set-to-rotate Pan sentence no longer claims Shift + right button (now "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys."). Typecheck (only the missing `node` types), `check_docs`, `check_words` pass; nothing run in a page. Tests naming the old wording are out of date until a testing session.
+
+## Handoff 2378
+
+`in_2897`, five changes, none run in a page (typecheck clean apart from the missing `node` types; `check_words` passes):
+1. **Game mode flying keys count one by one** (`flight.ts`: `keys`, `keySec`; `flew` only when all four have moved the view for `flySec`). The Fly step names what is left ("Press each of W, A, S and D...", then "Press S and D too..."), and the keys of its picture, on the stage and in the world, go green with a check (`ui/guidedemo.ts` `setKeyTicks`, `tickMark`; `V.greenFill`).
+2. **Round direction** (`control/handles.ts`): the arrow pulled away from the body is the chosen kind (fillet unless the bubble's icon says Chamfer), toward it the other; the "first way pulled" rule (`drag.side`) is gone. Check by hand: that out is really away from the body on a curved rim and on a flat edge, and that an existing round pulled back still shrinks (`in_2853`).
+3. **Move and Rotate** each begin with a "Double-click the side to pick the whole body" step (`movePick`, `turnPick`), then the arrow step shows only with the whole body picked. The world picture for the double click is a single click's.
+4. **Bar dragged back** now undoes steps: `fixtures.ts` `exact(..., strict)`: a solid with a round, a push or a move on it is not the start of a step that stands on the solid (strict only when the bar is dragged; Start lesson still keeps the person's model).
+5. **Round step** is two steps, `rim` (out to round) and `rimIn` (in to chamfer), by which ways the open round was pulled (`guide/rim.ts`, `Facts.rim`); both ways done is the action `rim.both`, which ends the sequence without a click on an empty spot.
+Tests that name the old wording or build `Facts` are out of date until a testing session.
+
+## Handoff 2379
+
+`in_2898`, found by reading (no page run; typecheck clean apart from the missing `node` types):
+- **Half a rim picked** (`control/pointer.ts` `withTwins`): a rim of two half circles; clicked again, the half under the click was kept but the other half (not under the click) was let go, and letting it go also let go of its twin, which was the half clicked: a half was left. Now a twin that is itself picked stays, except with Shift (a Shift-click on a half lets go of both). The saved model's selection is one arc, 0 to 180 degrees round the top rim.
+- **Tutorial round step**: the first pull already makes the step (an edge round is `isLive`: each drag's end runs it), so the sequence ended on `rim.rounded` and never asked for the other way. The sequence now ends on `rim.both` only; the steps end on `rim.fillet` and `rim.chamfer`; the record of ways pulled (`rim.ts`) is kept when the round is closed and cleared when the bar is dragged or the model set up. The chamfer step says "in, past the edge" (pulling in first shrinks a fillet, `in_2853`). Both steps are `stay`, so a moment with no arrow does not bring the step before back.
+- **Not found**: why the chamfer direction still seemed wrong after `in_2897` ("the chamfer default"): the code now says out is fillet, in is chamfer unless the bubble's icon chose otherwise; if pulling toward the body still fillets, a snapshot taken right after that pull (the `op` in it) would show which. Also not seen: that the rim arrow of the practice solid points out of the body.
+
+## Handoff 2380
+
+`in_2899`: the Pick the body steps (`movePick`, `turnPick`) now have their own pictures. In the world: a new `dblclick` (`ui/guideworld.ts`): two presses and two ripples close together. On the stage: a new scene `pickBody` (`ui/guidedemo.ts`): a cylinder, the side lit at the first press, the whole body outlined at the second; the pointer track and the two holds match. Typecheck clean apart from the missing `node` types; not looked at in a page, so the timing of the two presses is a guess.
+
+## Handoff 2381
+
+`in_2914`: the Move and Rotate steps now follow the mover on the page, not the selection: a new fact `mover` (`none`, `move`, `rotate`; `read.ts`, from the open or brought-up op of a body that has an orb). Move: `movePick` (no mover: double-click the side), `moveBack` (it is in turn mode: "Press M"; touch: tap the icon on the orb), `move` (drag an arrow). Rotate: `turnPick` (no mover), `turnMode` ("Click the icon on the orb", pointing at the real round icon, now `data-guide-part="modeSwitch"` in `ui/modeswitch.ts`; its stage picture is the new scene `orbIcon`: the orb's icon clicked, nothing turning), `turn` (drag a curved arrow, only once the mover is in turn mode). Typecheck clean apart from the missing `node` types; nothing seen in a page. Not known: why `turnPick` showed after the Move step before (my guess: the selection was no longer a whole body then; the mover fact makes that case read the page instead).
+
+## Handoff 2382
+
+`in_2901`: not reproduced (no page run); found by reading. A figure is dashed and has no bubbles when its sketch is not the open one (`ui/view/content.ts` focus, `foreignSelection` in `control/state.ts`), and both of the owner's signs say that. Likeliest way in: with the opened sketch's figures selected (more than one part) the ring's pencil took the face under the right click as the plane and began a NEW sketch there (`control/modal.ts` `sketch:open`: its guard for an opened sketch only held when there was no plane or the plane was the sketch's own). Changed: an opened sketch stays the sketch when the plane comes only from where the right click landed and what is selected is on its plane or has none. Also `interaction/snapshot.ts` now says which sketch is open and which sketch each drawn part is of (`sketch` in a snapshot), so a snapshot taken when the circle is dashed shows it. Not known if this is the cause: a snapshot taken then settles it. Typecheck clean apart from the missing `node` types.
+
+## Handoff 2383
+
+`in_2902`, by reading only (typecheck, `check_words`; no page run). (1) Trackpad pan says one finger with Alt/Option held, and its world picture draws one finger. (2) Game mode "Look around": its pictures (stage and world) show ← ↑ ↓ → beside the Space bar, each green with a check once pressed (`Flight.arrows`/`arrowPx`, each arrow counted by itself on the pointer's scale, `flight.ts`; `Facts.game.arrows`); the sentence says what is left, for a mouse "Move the mouse or press the arrow keys", for a trackpad the arrows only (the pointer does not count there: `Counted.pointer`). The step passes on the pointer or all four arrows. (3) A fingertip presses and holds the Space bar in the held pictures and lifts off it at "Let go of Space" (`finger` in `guidedemo.ts`, `fingerOn` in `guideworld.ts`). (4) The diameter stage draws its arrow from the start and pulls it out and back. (5) The round: `rimSet` also counts how far the arrow moved in this drag (`drag.base`), so a pull in on an open fillet counts as the chamfer way even before the number crosses zero; the steps are now `rim` (either way, "out to round, or in to chamfer"), then `rimIn` or `rimOut` for the way left. Not seen in a page; tests naming the old game-mode or round wording (and `Facts` literals without `arrows`) are out of date until a testing session.
+
+## Handoff 2384
+
+`in_2903`: found by reading the saved model (no page run). Its state ends with a sketch open on XY whose `edit` and `sketchNow` are both null while every figure is of `k_001`: the focus is then none, so the sketch's own figures count as another sketch's (dashed, no bubbles, `in_2816`). The way there that the log shows is the bar's Normal-to (`normalTo` → `turnToPlane`, `section.ts`), which made the open sketch a fresh `sketchOn` without its `edit`. `turnToPlane` now keeps `edit` and `pending` when the plane is the open sketch's own. The earlier `in_2901` guard in `modal.ts` was for another way in (the ring's pencil) and stays. Not seen in a page: if the dashes come again, the snapshot's `sketch.edit` / `sketch.now` say which way.
+
+## Handoff 2385
+
+`in_2904`: the world picture of a double click shows a label "Double click" over the pointer while the two presses are made (`guideworld.ts`, `dblclick`). Undo and Redo now come right after Rotate the body (`after: ["turn"]` on `undo`; the history sequence is after `redo`). Typecheck and `check_words` only; not seen in a page.
+
+## Handoff 2386
+
+`in_2905` (model_76): pulling the round wall of a turned body that is rounded at one end changed nothing, with no word (the ring cut of `cylRadiusOn` had its outer cylinder face on the wall's own, and the kernel's boolean left the body unchanged). The ring's old-wall profile now reaches 0.001 mm past the wall (`interpreter.mjs`). New test in `facenames.test.ts` from the user's file (`fixtures/tilted-wall-rounded-in_2905.cad.json`), fails without the change. Typecheck clean; 12 round-wall files pass (245 tests). Not changed: Unlink keeps the body at its current size by design (`dec_sketch_body_link`); the user expected it to "go back" — asked which they want. The "black circles" were not reproduced apart from the missing body change. Not seen in a page.
+
+## Handoff 2387
+
+`in_2906`: (1) the finger on the Space bar is a slanted finger with a nail and a ring where it presses, hanging a little above when lifted (stage and world); the arrow keys of the look step are large (stage keys 46 x 40 with 26 px arrows; world 32 px). (2) The edge steps have their own pictures (`Scene.rim.way`): `rimPick` is the pointer going to the corner, a click ripple and the edge lighting; `rimIn` only the pull in (chamfer); `rimOut` only the pull out (round); `rim` still shows both. (3) The round's ways: not found by reading why it still would not count; `rimSet` now also reads the op's `mode` (set by the drag whichever the sign of the number), besides the number and how far this drag moved. If it still does not pass, the tutorial's debug line (facts as JSON, with `rim`) after a pull says whether the flags were set (then the step change is what fails) or not (then the op is not what is read). Typecheck and `check_words` only; not seen in a page.
+
+## Handoff 2388
+
+`in_2907`: the edge lesson (`guide/lessons.ts`). "Pick the top edge" (`rimPick`) now stands only while the body has no round yet (a square edge to start from). A body that has a round and nothing picked gets a new step `roundPick`, "Click the rounded edge itself, to change it", whose target (`{ round: true }`, `learn.ts`) outlines the fillet or chamfer face where the eye meets it; `rim`, `rimIn`, `rimOut` also stand when a face is picked and the body has a round. Open question: whether a click on a round face brings up the arrow that changes it (not seen in a page; the step is done by `edge.picked`, `face.picked` or `rim.rounded`). New `test/rimstep.test.ts` (passes). Typecheck: one error in `test/guidegame.test.ts:25` and 14 `guidegame` failures, both there before this change (the flight facts' `arrows`/`keys` fields from another session's work), pinned, not mended here.
+
+## Handoff 2389
+
+`in_2908`: the linked / unlinked words did not show after an extrusion made by pulling its arrow. Causes found by reading (not seen in a page): (1) the arrow's step is made while the operation stays open, and `frame.ts` hid the words whenever an operation was open; now they stand while an extrude is open and a `linkNote` is there; (2) `controller.ts` took the note away whenever the selection changed, and ending the extrude empties the selection, so it went at once; now only a change to a non-empty selection takes it away; (3) the new step is found by its id not being in the list before (a step made again keeps the list's length). New test in `hidebar.test.ts` (the typed-number path, which passed before too: the drag path is not reproduced by a test). Typecheck: only the earlier `guidegame.test.ts` error.
+
+## Handoff 2390
+
+`in_2909` to `in_2911`: a design talk on the sketch and body link, no code. Written as provisional rules 6 to 8 of `dec_sketch_body_link` (one dimension with two bubbles while linked, split at Unlink, merged at Link with the sketch winning and the standard violated-constraint flow for what breaks) and the owner's words recorded. Found by reading: a lock on a linked wall is the circle's diameter relation, but a locked circle can still be changed from the sketch (cause not found), and an unlinked body has no home for its own diameter lock. Nothing run, nothing built.
+
+## Handoff 2391
+
+`in_2912`, `in_2913`: the lock bug of the owner's model found by reading: the circle had no relation; the wall's lock was a lock on a stacked pull step, and the body wall was not the circle's, so the linked wall was never found. The owner approved the design (rules 6 to 13 of `dec_sketch_body_link`: one dimension with two bubbles that share one piece of code, Link drops the pulls stacked on the sketch's wall, Unlink gives the body the sketch's constraints, the sketch wins at Link with the standard violation flow). Built, typecheck only: `linkCommand` drops them and the bar says how many, a linked wall is looked for before a stacked pull, a wall's lock is found by its circle each time. The rest is pinned in the roadmap. No test or page check run; `npm ci` was run to get a typecheck. The change touches `operations.ts` and `modal.ts`, so a testing session is advised.
+
+## Handoff 2392
+
+`in_2913`: the padlock of the two number bubbles is one piece of code now (`ui/lockmark.ts`, used by `bubbles.ts` and `chip.ts`), and a wall's lock click runs as the sketch bubble's does (`watchAll`). Typecheck only; not seen in a page, so whether the body bubble's lock now locks and unlocks is not known. The two bubbles are still two components: merging them is pinned in the roadmap and needs a look in the page.
+
+`in_2914`: a pull of a round wall made after a fillet and a whole-body Move left the fillet at the old radius (the owner's `model.cad_78.json`: s_004 fillet, s_005 move, s_006 and s_007 pulls). Cause: the pull is marked `early` (made before the rounds, which are made again on it) only when the list *ends* in rounds, and the Move after the fillet broke that run, although `dec_rounds_belong_to_edges` stage 1 says "and moves". Fix: `roundsTail` in `operations.ts` (used by `opCommand`, `wallMoveCommand`, and `regionGraph` in `frame.ts`) lets whole-body move, turn and scale steps stand inside the run; `early()` in `compiler/graph.ts` puts those moves first, then the pull, then the rounds. `npm run typecheck` clean; nothing else run, no page check. **Touches what everything shares:** the graph's order for a pull, so a page check of this model (pull the wall again after the fillet and the Move) is the thing to ask for. The owner's saved file still has the old, unmarked steps `s_006` and `s_007`, so it keeps the dome until the pull is made again.

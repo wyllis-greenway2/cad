@@ -270,7 +270,7 @@ test("a closed figure shows the arrow to pull it out; the same arrow on a flat f
   const mid = scale(add(h[0]!.points[0]!, h[0]!.points[1]!), 0.5);
   st = drag(st, mid, add(mid, [0, 0, 12]));
   near(st.session.outcome.kernel!.volume!, 40 * 20 * 12, 0.5);
-  assert.deepEqual(selection(st.session), [], "after an extrude nothing is selected");
+  assert.deepEqual(selection(st.session), [face], "after an extrude the figure stays selected, teal, while its arrow is up (`in_2765`: a face being pulled stays selected for the next drag)");
   st = leave(st); // leave the extrude
   // the top face of the new body: push it in 5 (cut) and pull it out 3 (add)
   const top = Object.values(scene(st.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.at[2] === 12)!;
@@ -1222,7 +1222,7 @@ function cylinder(): ReturnType<typeof createSession> & { circle: string } {
   let s = createSession(kernel);
   const c = drawCircle(scene(s), XY, [0, 0, 0], 10);
   s = run(s, c.command);
-  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [c.circle], params: { depth: 20 } } });
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [c.circle], params: { depth: 20, linked: 0 } } });
   return Object.assign(s, { circle: c.circle as string });
 }
 const typeNumber = (st: AppState, text: string) => reduce(typeText(st, text), { type: "typed", key: "Enter", shift: false }, env);
@@ -1309,7 +1309,7 @@ test("a hole's wall: pulling it changes the hole in the body with a push / pull 
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 10 } } });
   const c = drawCircle(scene(s), XY, [0, 0, 0], 5);
   s = run(s, c.command);
-  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [c.circle], params: { depth: 10 } } });
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [c.circle], params: { depth: 10, linked: 0 } } });
   near(s.outcome.kernel!.volume!, 40 * 40 * 10 - Math.PI * 25 * 10, 0.5); // (the circle cut a hole through the block)
   const wallOf = (x: ReturnType<typeof createSession>) => Object.values(scene(x).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!;
   const circleRadius = (x: ReturnType<typeof createSession>) => (scene(x).parts[c.circle] as { radius: number }).radius;

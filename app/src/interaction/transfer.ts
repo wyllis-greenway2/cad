@@ -31,6 +31,8 @@ export interface Field {
   readonly?: boolean;
   /** a text of several lines (a message): a box that grows */
   multiline?: boolean;
+  /** what is wrong with the answer, shown in red under the field (`in_2851`) */
+  error?: string;
 }
 export interface Dialog { title: string; ok: string; fields: Field[] }
 
@@ -62,7 +64,7 @@ const bodyIds = (s: Session): string[] => Object.values(sceneOf(s).parts).flatMa
 
 /** Every project kept in this browser as one file (`dec_backup`, `in_2748`: it is a file going out, so it is a format of Save, not a row of Open). */
 export const BACKUP_CHOICE = (can = true): { value: string; label: string; disabled?: string } => ({ value: "backup", label: "All projects (zip): every project kept in this browser, as one file", ...(can ? {} : { disabled: "no project kept yet" }) });
-export const BACKUP_NOTE: Field = { id: "about", label: "What", type: "text", readonly: true, value: "Every project kept here", note: "one .zip with a file for each project (or the one file if there is only one), named with the date and time; the projects are not changed" };
+export const BACKUP_NOTE: Field = { id: "about", label: "What", type: "text", readonly: true, value: "Every project kept here", note: "one .zip with a file per project, named by date and time" };
 /** The options made to fit what there is: a format that has nothing to export is not kept, `selected` only with a selection, the file name has no path in it. */
 export function fitExport(s: Session, given: Partial<ExportOptions>): ExportOptions {
   const o: ExportOptions = { ...EXPORT_DEFAULTS, ...given }; // (what is not given, or was never kept, is the usual)
@@ -81,7 +83,7 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
   const noFlat = canFlat ? "" : whyNotFlat(s, can3d) || NOTHING_FLAT;
   const fields: Field[] = [
     { id: "format", label: "Format", type: "choice", value: o.format, choices: [
-      { value: "project", label: "Project (.cad.json): the whole model, to open again, and what is needed to look into a problem" },
+      { value: "project", label: "Project (.cad.json): the whole model, to open again" },
       { value: "stl", label: "STL: for slicers and printers", ...(can3d ? {} : { disabled: NOTHING_3D }) },
       { value: "3mf", label: "3MF: for slicers (units, one file)", ...(can3d ? {} : { disabled: NOTHING_3D }) },
       { value: "obj", label: "OBJ: a mesh, for Blender and other mesh programs", ...(can3d ? {} : { disabled: NOTHING_3D }) },
@@ -95,11 +97,11 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
   ];
   if (o.format === "backup") return { title: "Export", ok: "Export", fields: [...fields, BACKUP_NOTE] };
   if (o.format === "project") {
-    fields.push({ id: "name", label: "File name", type: "text", value: o.name || suggestedName(s, o, project), note: ".cad.json is added. It holds the model's history and the state of the page (the view, the selection, what the kernel answered, the last things done), so a problem can be looked into from this one file" });
+    fields.push({ id: "name", label: "File name", type: "text", value: o.name || suggestedName(s, o, project), note: ".cad.json is added: history and page state, so a problem can be traced from this file" });
     return { title: "Export", ok: "Export", fields };
   }
   const behind = stepsBehind(s);
-  if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: `${behind} later step${behind === 1 ? " is" : "s are"} not in this file`, note: "the history is gone back from its last step; the file holds the model as it is shown. Go to the last step in the History to export the whole model" });
+  if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: `${behind} later step${behind === 1 ? " is" : "s are"} not in this file`, note: "history is rewound: the file has the model as shown. Go to the last step for all" });
   if (!flat) {
     const total = bodyIds(s).length;
     fields.push({ id: "what", label: "What", type: "choice", value: o.what, choices: [
@@ -108,12 +110,12 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
     ] });
   } else {
     const r = sketchPieces(sceneOf(s), s.click.selection);
-    fields.push({ id: "about", label: "What", type: "text", readonly: true, value: r.ok ? `${r.what}: ${r.pieces.length} piece${r.pieces.length === 1 ? "" : "s"}` : "", note: "the selected sketch or flat face; with nothing selected, the whole drawing (when it is on one plane)" });
+    fields.push({ id: "about", label: "What", type: "text", readonly: true, value: r.ok ? `${r.what}: ${r.pieces.length} piece${r.pieces.length === 1 ? "" : "s"}` : "", note: "the selected sketch or flat face; else the whole drawing (one plane only)" });
   }
   if (o.format !== "brep") fields.push({ id: "units", label: "Units", type: "choice", value: o.units, choices: [{ value: "mm", label: "Millimetres" }, { value: "in", label: "Inches" }] }); // (a BREP has no unit)
   if (o.format === "iges") fields.push({ id: "iges", label: "IGES body as", type: "choice", value: o.iges, choices: [{ value: "surfaces", label: "Trimmed surfaces: nearly every program reads them" }, { value: "solids", label: "B-rep solids: only the better programs read them" }] });
   if (o.format === "step") fields.push({ id: "schema", label: "STEP version", type: "choice", value: o.schema, choices: [{ value: "ap214", label: "AP214: the one nearly every program reads" }, { value: "ap203", label: "AP203: the oldest, for old CAM and CAD" }, { value: "ap242", label: "AP242: the current one" }] });
-  if (o.format === "dxf") fields.push({ id: "joined", label: "Outlines", type: "check", value: o.joined, note: "joined into one path each (a cutter or router follows it without lifting); off: separate lines and arcs" });
+  if (o.format === "dxf") fields.push({ id: "joined", label: "Outlines", type: "check", value: o.joined, note: "joined into one path each (a cutter follows it without lifting); off: separate lines and arcs" });
   if (o.format === "stl" || o.format === "3mf" || o.format === "obj") fields.push({ id: "quality", label: "Mesh quality", type: "choice", value: o.quality, choices: [{ value: "fine", label: "Fine (0.01 mm from the true surface)" }, { value: "medium", label: "Medium (0.05 mm)" }, { value: "coarse", label: "Coarse (0.2 mm: small files)" }] });
   if (!flat) {
     const count = o.what === "selected" ? sel?.length ?? 0 : bodyIds(s).length;
@@ -210,7 +212,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
   }
   if (kind === "stl" || kind === "3mf" || kind === "obj") {
     fields.push({ id: "repair", label: "Repair", type: "check", value: o.repair, note: "fill small holes in the surface (64 edges or fewer)" });
-    fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "a mesh of over 12,000 triangles is reduced to about 5,400, what the app can edit as a solid: a curved shape gets visibly faceted (the change of volume is said; keep the original file); off: it is refused" });
+    fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "a mesh over 12,000 triangles is reduced to about 5,400 to edit as a solid, so curves look faceted (keep the original file); off: refused" });
   }
   return { title: `Import ${kind ? kind.toUpperCase() : ""}`.trim(), ok: "Import", fields };
 }

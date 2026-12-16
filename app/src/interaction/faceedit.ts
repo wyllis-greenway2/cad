@@ -6,7 +6,7 @@ import type { Ref } from "../shared/ref.ts";
 import { dot, sub, add, scale, cross, normalize } from "../math/vec.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Figure, Step } from "../operation/scene.ts";
-import { figureRefs, figuresOf, figureDepths } from "../operation/scene.ts";
+import { figureRefs, figuresOf, figureDepths, isLinked } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import { apply } from "../operation/commands.ts";
 import { solveScene } from "./engine.ts";
@@ -142,7 +142,7 @@ function wallOfCircle(scene: Scene, c0: Curved, where0?: readonly Vec3[]): FaceE
   const found: FaceEdit[] = [];
   const reach = new Map<Ref, (number | null)[] | null>();
   for (const st of scene.steps) {
-    if (st.type !== "extrude") continue;
+    if (st.type !== "extrude" || !isLinked(st)) continue; // (an unlinked body is not changed through its sketch, `dec_sketch_body_link`)
     const back = bodyToSketch(scene, st);
     const c = curvedBack(back, c0), where = where0 && back !== NONE ? where0.map((q) => applyPoint(back, q)) : where0;
     for (const r0 of figureRefs(st)) {
@@ -246,7 +246,7 @@ function sideOfSketch(scene: Scene, face: Plane): FaceEdit | null {
   const owners = new Set<string>();
   const corners = new Set<Ref>();
   for (const st of scene.steps) {
-    if (st.type !== "extrude") continue;
+    if (st.type !== "extrude" || !isLinked(st)) continue; // (an unlinked body is not changed through its sketch, `dec_sketch_body_link`)
     const back = bodyToSketch(scene, st);
     const nf = dirBack(back, nf0), d = dot(nf, pointBack(back, face.at));
     for (const ref of figureRefs(st)) {
@@ -593,7 +593,7 @@ export function figureBehindFace(scene: Scene, selection: readonly Ref[]): Ref[]
 function bulgeFigureBehind(scene: Scene, c: Curved): Ref[] | null {
   const found: Ref[][] = [];
   for (const st of scene.steps) {
-    if (st.type !== "extrude") continue;
+    if (st.type !== "extrude" || !isLinked(st)) continue; // (an unlinked body is not changed through its sketch, `dec_sketch_body_link`)
     const back = bodyToSketch(scene, st);
     const cb = curvedBack(back, c);
     const refs = figureRefs(st);

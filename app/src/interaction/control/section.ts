@@ -136,7 +136,7 @@ const facesNow = (sc: Scene): Ref[] => Object.values(sc.parts).filter((p) => p.k
 /** The faces made since sketch mode began: they are not cut (`in_1385`), and with none known (a state kept from before) nothing is left out. */
 export function newFaces(s: AppState): Ref[] {
   const on = s.sketchOn;
-  if (!on || on.off || !on.known) return [];
+  if (!on || on.off || !on.known || on.edit) return []; // (a sketch opened again to be edited makes no new face: changing its figure, a diameter, re-makes the faces of the step it feeds under new names (a round face's name holds its radius), the same body reshaped, which stays cut)
   const known = new Set(on.known);
   return Object.values(sceneOf(s.session).parts).filter((p) => p.kind === "plane" && p.origin === "body" && !p.cap && !p.section && !known.has(p.ref)).map((p) => p.ref);
 }
@@ -147,7 +147,8 @@ export function newFaces(s: AppState): Ref[] {
 export function turnToPlane(s: AppState, pl: Plane, alternate: boolean, now: number): AppState {
   const turned = animateTo(s, planeView(s.cam, pl, alternate), now);
   const on = planeCutOf(s, pl.ref);
-  return on ? { ...turned, sketchOn: !s.sketchOn || s.sketchOn.off ? { ...on, off: true } : on } : turned; // (not cut unless the cut icon was turned on, which is kept from one surface to the next; `in_2143`)
+  const open = s.sketchOn, keep = open && open.ref === on?.ref ? { ...(open.edit ? { edit: open.edit } : {}), ...(open.pending !== undefined ? { pending: open.pending } : {}) } : {}; // (the view turned square to the plane of the sketch that is open stays that sketch: it was made a new one with no name, so its own figures were dashed and had no bubbles, `in_2902`)
+  return on ? { ...turned, sketchOn: !s.sketchOn || s.sketchOn.off ? { ...on, ...keep, off: true } : { ...on, ...keep } } : turned; // (not cut unless the cut icon was turned on, which is kept from one surface to the next; `in_2143`)
 }
 /** The cut made for the surface being sketched on (`in_1351`): it stays until Exit sketch is pressed (`in_1375`). It is no part of the model. */
 function sketchCut(s: AppState): SectionLive | null {
@@ -303,9 +304,9 @@ export function doSectionArrow(s: AppState, k: 0 | 1 | 2): AppState {
   const flip = along && !!p.cut ? !p.flip : false; // (already across this axis and cutting: the other half; else the half the arrow points to)
   const g = frameTaken(p, now.centre, along ? now.n : (AXES[k] as Vec3), now.extent); // (turned the short way from where it is, so a sketch on it goes with it, `in_2704`)
   if (!p.cut) {
-    if (along) return { ...s, session: { ...s.session, message: "the plane lies across this arrow already. It is not cutting: Cut the view, in the bar below, turns its cut on" } };
+    if (along) return { ...s, session: { ...s.session, message: "the plane lies across this arrow but is not cutting: use Cut the view below" } };
     const moved = run(s.session, { type: "placePlane", ref: now.ref, ...g, flip });
-    return { ...s, session: { ...moved, message: "the plane lies across this arrow. It is not cutting: Cut the view, in the bar below, turns its cut on" } };
+    return { ...s, session: { ...moved, message: "the plane lies across this arrow but is not cutting: use Cut the view below" } };
   }
   const session = run(s.session, { type: "placePlane", ref: now.ref, ...g, flip });
   return { ...s, session: { ...session, message: flip ? "the other half is cut away (click the arrow again to turn it back)" : "the plane lies across this arrow, the half it points to is cut away (click it again to turn the cut round)" } };

@@ -103,7 +103,7 @@ export function mateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref
     const rp: Vec3 = [R9[0] * pivot[0] + R9[1] * pivot[1] + R9[2] * pivot[2], R9[3] * pivot[0] + R9[4] * pivot[1] + R9[5] * pivot[2], R9[6] * pivot[0] + R9[7] * pivot[1] + R9[8] * pivot[2]];
     const rigid: Rigid = { turn: R9, shift: [pivot[0] - rp[0] + translate[0], pivot[1] - rp[1] + translate[1], pivot[2] - rp[2] + translate[2]], k: 1 };
     const into = hardCollision(scene, [a.body], () => rigid);
-    if (into.length) return { why: `the mate would put this body into ${hardNames(scene, into)}: hard bodies do not go into each other${(scene.clearance ?? 0) > 0 ? ` (or nearer than the clearance, ${scene.clearance} mm: give the mate a gap of at least that)` : ""}`, into };
+    if (into.length) return { why: `the mate would put this body into ${hardNames(scene, into)}: hard bodies cannot overlap${(scene.clearance ?? 0) > 0 ? ` (or nearer than the clearance, ${scene.clearance} mm: give the mate a gap of at least that)` : ""}`, into };
   }
   const made = mateRelation(again ?? nextId(scene, "r"), mode, mode === "tangent" ? tangentSide : gap, a, b, { mover: { point: moverWhenTrue, dir: turnOnly(mode) || mode === "tangent" ? rotate(R, a.dir) : want }, other: { point: b.point, dir: b.dir } }, counts, standing, scene.steps.length + own);
   const kept = again ? scene.relations.find((r) => r.id === again)?.params : undefined; // (the drive values and limits of a joint stay when the mate is put back)
@@ -136,7 +136,7 @@ function partMateCommand(scene: Scene, mode: MateMode, mover: Ref, other: Ref, a
   const moves = turns.length > 0 || length(translate) > 1e-9;
   if (!ignoreHard && scene.hard?.length && moves) { // (a mate that would put a hard body into another is not made, `in_477`)
     const into = hardCollision(scene, [a.body], () => rigid);
-    if (into.length) return { why: `the mate would put this body into ${hardNames(scene, into)}: hard bodies do not go into each other${(scene.clearance ?? 0) > 0 ? ` (or nearer than the clearance, ${scene.clearance} mm)` : ""}`, into };
+    if (into.length) return { why: `the mate would put this body into ${hardNames(scene, into)}: hard bodies cannot overlap${(scene.clearance ?? 0) > 0 ? ` (or nearer than the clearance, ${scene.clearance} mm)` : ""}`, into };
   }
   const own = turns.length + (length(translate) > 1e-9 ? 1 : 0);
   const made = mateRelation(again ?? nextId(scene, "r"), mode, 0, a, b, { mover: { point: [pivot[0] + translate[0], pivot[1] + translate[1], pivot[2] + translate[2]], dir: applyDir(rigid, a.dir) }, other: { point: b.point, dir: b.dir } }, true, standing, scene.steps.length + own);

@@ -203,3 +203,13 @@ export function graphOf(scene: Scene): KernelGraph {
   const known = settled.get(scene);
   return buildGraph(withDerived((known ? { ...known, scene } : solveScene(scene)).scene)).graph;
 }
+
+/** The sketch figures each of the given extrusions is made of now, as the text an unlinked step keeps (`dec_sketch_body_link`): the same as the graph asks the kernel, taken before anything else is changed. Steps that cannot be made are left out. */
+export function frozenFigures(scene: Scene, ids: readonly string[]): Record<string, string> {
+  const capture = new Map<string, string>();
+  const known = settled.get(scene);
+  buildGraph(withDerived((known ? { ...known, scene } : solveScene(scene)).scene), capture);
+  const out: Record<string, string> = {};
+  for (const id of ids) { const t = capture.get(id); if (t) out[id] = t; }
+  return out;
+}

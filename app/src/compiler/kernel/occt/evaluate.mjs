@@ -284,7 +284,9 @@ function describeSolid(shape, tess0, lite, vol0) {
         try {
           const ci = e._geomAdaptor().Circle();
           const [lc, ax] = [ci.Location(), ci.Axis().Direction()];
-          circle = { center: [r4(lc.X()), r4(lc.Y()), r4(lc.Z())], normal: [r4(ax.X()), r4(ax.Y()), r4(ax.Z())], radius: r4(ci.Radius()), exact: { center: [lc.X(), lc.Y(), lc.Z()], radius: ci.Radius() } }; // (the numbers as they are, beside the rounded ones that name the edge: what a sketch is held to, `dec_exact_rim_numbers`)
+          // (the circle's own start, where the kernel's parameter is 0, and the point opposite it: where the halves of a rim meet, the seam. Read from the circle the edge lies on, so every piece of the original rim carries it, a piece the cut left too; an arc a cut made of its own has no such circle, `graph.ts` `atJoint`)
+          const xd = ci.XAxis().Direction(), rad = ci.Radius();
+          circle = { center: [r4(lc.X()), r4(lc.Y()), r4(lc.Z())], normal: [r4(ax.X()), r4(ax.Y()), r4(ax.Z())], radius: r4(rad), exact: { center: [lc.X(), lc.Y(), lc.Z()], radius: rad, seam: [[lc.X() + rad * xd.X(), lc.Y() + rad * xd.Y(), lc.Z() + rad * xd.Z()], [lc.X() - rad * xd.X(), lc.Y() - rad * xd.Y(), lc.Z() - rad * xd.Z()]] } }; // (the numbers as they are, beside the rounded ones that name the edge: what a sketch is held to, `dec_exact_rim_numbers`)
         } catch { circle = undefined; }
       }
       // what lies beside the edge, as the kernel has it (`in_2255`, `dec_edge_round_description`): one entry for each surface that meets there, with its direction at the edge's middle and whether it is flat. Two surfaces with the same

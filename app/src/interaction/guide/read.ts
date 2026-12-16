@@ -1,6 +1,6 @@
 // What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
 import type { AppState } from "../control/state.ts";
-import { gizmoOf } from "../control/handles.ts";
+import { activeOp, gizmoOf } from "../control/handles.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { offsetOf } from "../camera.ts";
@@ -11,7 +11,7 @@ import type { Facts, StepFact } from "./facts.ts";
 const KIND: Record<string, string> = { extrude: "extrude", pushPull: "push", edgeMod: "round", move: "move", rotate: "turn" };
 
 /** the facts of this picture; `ring` is what the ring on the page shows (it is the page's, not the state's), and so is `game`: game mode and what was done in this flight (`flight.ts`) */
-export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"]): Facts {
+export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], rim: Facts["rim"] = { fillet: false, chamfer: false }): Facts {
   const sc = scene(s.session),
     parts = Object.values(sc.parts),
     planes = new Map(parts.filter((p) => p.kind === "plane").map((p) => [p.ref, p])),
@@ -32,7 +32,8 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"]): 
   }
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
     steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type }));
-  const g = gizmoOf(s);
+  const g = gizmoOf(s),
+    mop = s.op ?? activeOp(s); // (the mover's mode: the open or the brought-up operation of a body, `modeSwitchOf` in `frame.ts`)
   const drawn = parts.filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived) as Extract<(typeof parts)[number], { kind: "circle" }>[];
   const at = (c: (typeof drawn)[number]) => { const q = sc.parts[c.center]; return q && q.kind === "corner" ? q.at : null; };
   const coaxial = drawn.some((a, i) => drawn.some((b, j) => j > i && (a.sketch === b.sketch || a.plane === b.plane) && Math.abs(a.radius - b.radius) > 1e-6 && (() => { const x = at(a), y = at(b); return !!x && !!y && Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 0.01; })()));
@@ -47,6 +48,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"]): 
     facePlanes,
     region: sel.some((p) => p!.kind === "face" && p!.origin === "drawn"),
     arrow: !!g?.handles.some((h) => h.kind === "arrow"),
+    mover: mop && mop.target === "body" && !!g && g.handles.some((h) => h.kind === "orb") ? (mop.kind === "move" ? "move" : mop.kind === "rotate" ? "rotate" : "none") : "none",
     circlesPicked: sel.filter((p) => p!.kind === "circle" && p!.origin === "drawn").length,
     pick: {
       whole: sel.some((p) => p!.kind === "body"),
@@ -61,11 +63,12 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"]): 
     editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)
     cut: !!s.sketchOn && !s.sketchOn.off,
     coaxial,
-    pickedCircle: sel.some((p) => p!.kind === "circle" && p!.origin === "drawn"),
+    pickedCircle: sel.some((p) => (p!.kind === "circle" && p!.origin === "drawn") || (p!.kind === "line" && p!.origin === "body" && !!p!.circle)), // (the rim of the body that lies on the drawn circle is the same place: a click that cycled to it picks the circle too)
     joined: sc.relations.some((r) => (r.kind === "concentric" && r.parts.length >= 2 && r.parts.some((x) => drawn.some((c) => c.ref === x)) && r.parts.every((x) => drawn.some((c) => c.ref === x) || (() => { const q = sc.parts[x]; return q?.kind === "line" && q.origin === "body" && !!q.circle; })())) /* (the new circle's centre snapped to the rim of the body, which lies on the first circle: concentric with that rim is concentric with it) */ || (r.kind === "coincident" && r.parts.length === 2 && r.parts.every((x) => drawn.some((c) => c.center === x)))),
     diameters: diam.length,
     locked: diam.filter((r) => r.locked).length,
     busy: !!s.drag || s.fieldFocus,
-    game: { on: game.on, held: game.held, looked: game.looked, flew: game.flew },
+    game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
+    rim,
   };
 }

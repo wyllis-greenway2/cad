@@ -129,14 +129,14 @@ test("[in_2704] no size of the words, corner, width of an edge, gap or layer is 
 });
 
 test("[in_2704] nothing looks different: the sizes the files held are the sizes the tables hold", () => {
-  assert.deepEqual(TEXT_SIZE, { badge: "10px", small: "11px", hint: "11.5px", note: "12px", notice: "12.5px", body: "13px", status: "13.5px", page: "14px", heading: "15px", large: "16px", sign: "18px", title: "20px" });
+  assert.deepEqual(TEXT_SIZE, { badge: "10px", small: "11px", hint: "11.5px", note: "12px", notice: "12.5px", body: "13px", status: "13.5px", page: "14px", heading: "15px", large: "16px", sign: "18px", key: "20px", title: "20px" });
   assert.deepEqual(WEIGHT, { plain: "400", strong: "600", heavy: "700" });
   assert.deepEqual(LEADING, { single: "1", card: "1.25", record: "1.3", hint: "1.35", note: "1.4", status: "1.45" });
   assert.deepEqual(RADIUS, { numberBox: "4px", scrollThumb: "5px", small: "6px", row: "7px", knob: "7px", box: "8px", close: "9px", card: "10px", chip: "12px", help: "13px", drop: "14px", wordButton: "14px", tag: "16px", guideCard: "18px", window: "20px", circle: "50%" });
   assert.deepEqual(LINE_WIDTH, { hair: "1px", fine: "1.5px", bold: "2px", heavy: "3px" });
   assert.deepEqual(SPACE, { bubble: "3px", tight: "4px", close: "6px", row: "8px", loose: "10px", head: "12px", setting: "14px" });
   assert.deepEqual(LAYER, { drawings: "4", stickyHead: "1", bubbleHover: "2", bubbleOpen: "3", onModel: "5", hint: "6", control: "7", bubble: "8", window: "9", menu: "10", doneNotice: "12", guideTag: "15", guideCard: "16", pointer: "30", drop: "50",
-    dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", page: "1100", pageQuestion: "1101" });
+    dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", tip: "1012", page: "1100", pageQuestion: "1101" });
 });
 
 test("[in_2704] the words, an edge and a round corner are written out as the files wrote them", () => {

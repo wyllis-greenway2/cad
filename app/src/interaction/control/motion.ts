@@ -60,7 +60,7 @@ export function doCamFollow(s: AppState): AppState {
   const rod = bodies.find((b) => gearOfBody(sc, b) === undefined);
   const m = rod ? mateStatus(sc).find((x) => x.state === "ok" && x.mode === "coaxial" && x.mover?.body === rod) : undefined;
   const centre = rod ? bodyCentre(sc, rod) : null;
-  if (!m?.mover || !centre) return say("the rod has to slide in a guide: it is the first body of a coaxial mate");
+  if (!m?.mover || !centre) return say("the rod must slide in a guide: the first body of a coaxial mate");
   const side = dot(sub(centre, cam.at), normalize(m.mover.dir)) >= 0 ? 1 : -1;
   const link = { mate: m.id, side } as const;
   const probe = camFollower({ ...sc, gears: sc.gears!.map((g) => (g.id === cam.id ? { ...g, follower: link } : g)) }, { ...cam, follower: link });
@@ -76,7 +76,7 @@ export function doLink(s: AppState): AppState {
   const bodies = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   const mates = bodies.map((b) => mateStatus(sc).find((x) => x.state === "ok" && x.mode === "coaxial" && x.mover?.body === b));
-  if (bodies.length !== 2 || mates.some((m) => !m)) return say("select two bodies that each turn on a pin or slide on a rod (the first body of a coaxial mate), then Link joints");
+  if (bodies.length !== 2 || mates.some((m) => !m)) return say("select two bodies that each turn on a pin or slide on a rod, then Link joints");
   const made = run(s.session, { type: "couple", a: mates[0]!.id, b: mates[1]!.id, ka: "turn", kb: "turn", ratio: 1 });
   if (made.message) return say(made.message);
   const r = startMotion(sceneOf(made), bodies[0]!, "turn", made.outcome);
@@ -131,7 +131,7 @@ export function doMakeTurn(s: AppState): AppState {
       if (f) { from = { body: f.body, point: f.point, dir: f.dir }; break; }
     }
   }
-  if (!from) return say("select a round face of the body (its axis is the pivot), or open Rotate on the body, put the orb where it should turn and choose Pivot");
+  if (!from) return say("select a round face for its axis, or place the orb in Rotate and pick Pivot");
   const id = (sc.parts[from.body] as { id?: string } | undefined)?.id;
   if (!id) return say("this is not a body of the model");
   const made = run(s.session, { type: "pivot", body: id, point: from.point, dir: from.dir });

@@ -17,6 +17,7 @@ import { placeBubbles, stackOffset } from "../interaction/bubbleplace.ts";
 import type { Memory } from "../interaction/bubbleplace.ts";
 import { C, alpha, mix, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
+import { paintLock } from "./lockmark.ts";
 
 const ink = settings.theme.sketch;
 
@@ -246,8 +247,8 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       el.appendChild(num);
       if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? "°" : unitName(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = `font-size:${TEXT_SIZE.small};opacity:.65`; el.appendChild(unit); }
       const lock = document.createElement("span");
-      lock.innerHTML = iconSvg(a.kind === "tape" ? "tape" : a.kind.startsWith("mate:") ? iconKey(a.kind) : a.locked ? "lock" : "unlock"); // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`) // (a mate shows what it is, not a padlock, `in_338`) // (a closed padlock when locked, an open one when it is only a measurement, `in_290`)
-      lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`;
+      if (a.kind === "tape" || a.kind.startsWith("mate:")) { lock.innerHTML = iconSvg(a.kind === "tape" ? "tape" : iconKey(a.kind)); lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`; } // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`; a mate shows what it is, not a padlock, `in_338`)
+      else paintLock(lock, !!a.locked, !!a.editable); // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)
       if (a.value !== null) lock.dataset.guidePart = "dimLock";
       lock.title = a.measureId ? "Make the mate at this number (type another to change it)" : a.locked ? "Locked: click to unlock (keep it as a measurement)" : a.readOnly ? "A measurement of the body: it cannot be locked" : "Measurement only: click to lock at this number";
       if (a.editable && !a.kind.startsWith("mate:")) lock.addEventListener("click", (ev) => { ev.stopPropagation(); relation ? h.lock(relation) : h.measure(a.value!, a.measureId); });
@@ -281,7 +282,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     input.type = "text"; // (a sum, a decimal comma and a unit are read: 40,5 and 20*2 and 2in; anything else is refused in view, `in_2578`)
     plainField(input, "text"); // (a name, a unit or a sum can be typed here, so the letter keyboard, plain: the number pad has no letters, `in_2811`)
     input.value = a.formula ?? boxNumber(a); // (a dimension that follows a formula opens with the formula, `dec_named_parameters`)
-    input.style.cssText = `width:64px;field-sizing:content;min-width:64px;font:${fontOf("body", "strong")};border:none;outline:none;background:transparent;text-align:right` + (COARSE ? ";height:100%;min-height:36px" : "");
+    input.style.cssText = `field-sizing:content;width:${Math.max(input.value.length, 2) + 1}ch;min-width:2ch;padding:0;margin:0;font:${fontOf("body", "strong")};border:none;outline:none;background:transparent;text-align:left` + (COARSE ? ";height:100%;min-height:36px" : "");
     num.replaceWith(input);
     input.focus();
     input.select();

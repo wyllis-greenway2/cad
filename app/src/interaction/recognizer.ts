@@ -35,6 +35,8 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   // the arrow keys that are down (`in_2697`, `in_2698`): read as held keys at each tick and eased as the flying keys are, in game mode (the eye looks round) and outside it (the view goes round what it looks at, `in_2672`)
   const arrows = new Set<string>();
   const turn = { h: 0, v: 0 };
+  const panArrows = new Set<string>(); // (the arrow keys that are down with Alt (Option): they pan the view, eased as the turning arrows are, `in_2894`)
+  const pan = { h: 0, v: 0 };
   let game = false;
   let freed = false; // (Alt held in game mode: the pointer is let go, `in_391`)
   let dragged = 0;
@@ -46,7 +48,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
   let last: [number, number] | null = null;
   let buttons = 0;
   const ease = (dt: number, tau: number) => 1 - Math.exp(-dt / tau);
-  const moving = (): boolean => game || arrows.size > 0 || vel.f !== 0 || vel.r !== 0 || turn.h !== 0 || turn.v !== 0;
+  const moving = (): boolean => game || arrows.size > 0 || panArrows.size > 0 || pan.h !== 0 || pan.v !== 0 || vel.f !== 0 || vel.r !== 0 || turn.h !== 0 || turn.v !== 0;
   const mouse = createMouse(countClick, () => space && !game /* (Space held is the flying itself: a press then is a click at the crosshair, not a pan, `in_2696`) */, () => (drawing ? (straight ? settings.view.leaveStraightPx : settings.view.drawClickMovePx) : settings.view.clickMovePx));
 
   function feed(e: RawInput): Intent[] {
@@ -57,11 +59,15 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         else if (!game && spent.has(e.key.toLowerCase())) { const k = e.key.toLowerCase(); if (e.t - spent.get(k)! <= I.keyRepeatGapMs) { spent.set(k, e.t); return []; } spent.delete(k); }
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z_=]$/.test(e.key) && opts.formula?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (a parameter's name for the number of a step, `history-parameters-cannot-drive-steps`)
         if (e.down && !game && !e.mods.ctrl && !e.mods.alt && /^[A-Za-z"]$/.test(e.key) && opts.typing?.()) return [{ type: "typed", key: e.key, shift: e.mods.shift }]; // (`1e1` and `10mm` typed for a size fired E, M and C: the figure was dropped and another extruded, `in_2689`, `precise-hotkeys-fire-inside-typed-number`)
-        if (e.key === "Alt") { freed = e.down && game; return []; }
+        if (e.key === "Alt") { freed = e.down && game; if (!e.down) panArrows.clear(); return []; } // (Alt let go: the arrows stop panning)
         if (e.key === " ") { space = e.down; return []; } // (held, a drag pans, outside game mode; whether it begins or ends game mode is the platform's to say, below)
         if (/^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
-          if (!e.down) arrows.delete(e.key);
-          else if (!e.mods.ctrl && !e.mods.alt) {
+          if (!e.down) { arrows.delete(e.key); panArrows.delete(e.key); }
+          else if (!game && e.mods.alt && !e.mods.ctrl) { // (Alt or Option with an arrow pans the view, `in_2894`)
+            if (!moving()) flyAt = e.t;
+            panArrows.add(e.key);
+            return [];
+          } else if (!e.mods.ctrl && !e.mods.alt) {
             if (!moving()) flyAt = e.t; // (from rest: time is counted from this press)
             arrows.add(e.key);
             if (game) return []; // (while flying the arrows look around and nothing else, `in_2698`; outside it the press is still told on below: the numbers of an operation, a menu and the ring are stepped by it)
@@ -79,7 +85,7 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
         if (!moving()) flyAt = e.t;
         spent.clear();
         if (!e.on) for (const k of fly.keys()) spent.set(k, e.t); // (the flying keys still down: their repeats are not presses of what they are outside game mode)
-        game = e.on; freed = false; gameDragged = false; fly.clear(); pend.x = pend.y = 0;
+        game = e.on; freed = false; gameDragged = false; fly.clear(); pend.x = pend.y = 0; panArrows.clear(); pan.h = pan.v = 0;
         turn.h = turn.v = 0; // (an arrow still down turns the other way round from here, about the eye or about what is looked at: it comes up to speed again, it does not carry on)
         return [];
       case "wheel": return scroll.wheel(e, e.mods.alt && !game); // (Alt (Option) held: two fingers pan every way)
@@ -100,6 +106,12 @@ export function createRecognizer(opts: { input?: typeof settings.input; /** the 
           if (Math.abs(vel.f) < 0.005) vel.f = 0;
           if (Math.abs(vel.r) < 0.005) vel.r = 0;
           if (vel.f || vel.r) out.push({ type: "walk", forward: vel.f, right: vel.r, dt });
+          // Alt + the arrow keys pan, eased the same way (`in_2894`): the model moves the way the arrow points, as a drag in that direction would
+          pan.h += ((panArrows.has("ArrowRight") ? 1 : 0) - (panArrows.has("ArrowLeft") ? 1 : 0) - pan.h) * k;
+          pan.v += ((panArrows.has("ArrowDown") ? 1 : 0) - (panArrows.has("ArrowUp") ? 1 : 0) - pan.v) * k;
+          if (Math.abs(pan.h) < 0.005) pan.h = 0;
+          if (Math.abs(pan.v) < 0.005) pan.v = 0;
+          if (pan.h || pan.v) out.push({ type: "pan", dx: pan.h * I.arrowPanPxPerSec * dt, dy: pan.v * I.arrowPanPxPerSec * dt });
           // the arrow keys, eased the same way (`in_2697`: "the pan is really not smooth with arrow keys"; `in_2698`): what the view turns by is the speed times the time held, so a tap is still a small nudge
           const fromRest = !turn.h && !turn.v;
           turn.h += ((arrows.has("ArrowRight") ? 1 : 0) - (arrows.has("ArrowLeft") ? 1 : 0) - turn.h) * k;

@@ -38,7 +38,7 @@ export interface Line extends Base { kind: "line"; a: Ref; b: Ref; /** construct
   center?: Ref; ccw?: boolean;
   /** an arc of a circle that lines drawn across it cut into pieces (made when the faces are, never saved, not picked) */ derived?: boolean;
   /** a body edge that is (part of) a circle: the circle it lies on; the rim of a post or a hole */
-  circle?: { center: Vec3; normal: Vec3; radius: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number } };
+  circle?: { center: Vec3; normal: Vec3; radius: number; /** the circle's numbers as the kernel has them, unrounded (`dec_exact_rim_numbers`) */ exact?: { center: Vec3; radius: number; /** the two points of the circle where the kernel's halves of a rim meet (the seam); absent on an arc a cut made */ seam?: Vec3[] } };
   /** a rim made of two half circles: the other half (picking one picks both) */
   twin?: Ref;
   /** a body edge that is a curve with numbers the kernel has (`dec_exact_curve_edges`): the part that stands for the whole curve, with `path` for the picture; the chords it is made of (`piece`) are kept for figures only */ curve?: ExactCurve;

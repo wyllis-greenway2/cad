@@ -97,7 +97,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
     const name = edgeName(e.a, e.b, e.mid);
     const pair = e.circle ? halves.get(circleKey(e.circle)) : undefined;
     const twin = pair && pair.length === 2 && ends.get(pair[0]!) === ends.get(pair[1]!) ? pair.find((r) => r !== name) : undefined;
-    out.push({ ...base, ref: name, kind: "line", ...stableEdge(edgeKey(e.a, e.b, e.mid)), a: corner(e.a), b: corner(e.b), ...(straight ? {} : { mid: (e.mx ?? e.mid) as Vec3 }), ...(!straight && !e.circle ? { path: pathOf(e.pts, e.a as Vec3, e.b as Vec3) } : {}), ...(e.circle ? { circle: e.circle as { center: Vec3; normal: Vec3; radius: number; exact?: { center: Vec3; radius: number } } } : {}), ...(twin ? { twin } : {}), ...(e.sides ? { sides: e.sides as { n: Vec3; plane: boolean; cyl?: { o: Vec3; d: Vec3; r: number } }[] } : {}), ...(e.smooth !== undefined ? { smooth: e.smooth } : {}), ...(many && e.body !== undefined ? { of: bodyPart(e.body) } : {}) });
+    out.push({ ...base, ref: name, kind: "line", ...stableEdge(edgeKey(e.a, e.b, e.mid)), a: corner(e.a), b: corner(e.b), ...(straight ? {} : { mid: (e.mx ?? e.mid) as Vec3 }), ...(!straight && !e.circle ? { path: pathOf(e.pts, e.a as Vec3, e.b as Vec3) } : {}), ...(e.circle ? { circle: e.circle as { center: Vec3; normal: Vec3; radius: number; exact?: { center: Vec3; radius: number; seam?: Vec3[] } } } : {}), ...(twin ? { twin } : {}), ...(e.sides ? { sides: e.sides as { n: Vec3; plane: boolean; cyl?: { o: Vec3; d: Vec3; r: number } }[] } : {}), ...(e.smooth !== undefined ? { smooth: e.smooth } : {}), ...(many && e.body !== undefined ? { of: bodyPart(e.body) } : {}) });
   }
   const flats: { n: Vec3; d: number; dx: number; u: Vec3; v: Vec3; mesh: number[]; body?: number; stable?: string; stableOthers?: string[] }[] = [];
   /**
@@ -143,7 +143,9 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       const curved = { axis, center, radius: f.radius as number, lo: f.lo as number, hi: f.hi as number, convex: f.convex !== false, ...(ex ? { exact: { center: ex.center.map((v, i) => (i === axis ? (f.lo as number) : v)) as unknown as Vec3, radius: ex.radius } } : {}) };
       // its lasting name (`dec_stable_reference_mechanism`, `in_1978`): the round face the kernel named on this axis with this radius, a point of which lies between the wall's two ends
       const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[axis]!) - 1) < 1e-6 && Math.abs((q.r ?? -1) - curved.radius) < 1e-4 && e.every((i) => Math.abs(q.o![i]! - center[i]!) < 1e-4) && q.c[axis]! > curved.lo - 1e-4 && q.c[axis]! < curved.hi + 1e-4);
-      const stable = named.length === 1 ? named[0]!.name : undefined; // (two that fit, the halves of a wall split by a step: neither is taken)
+      const noRank = (n: string): string => n.replace(/#\d+$/, "");
+      // (one round face; or the halves a kernel makes of a whole round wall, `side:<id>` and `side:<id>#1`, which are one wall and stand where the same numbers say: the first is its name. Two of another kind that fit, the pieces of a wall split by a step: neither is taken)
+      const stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
       out.push({ ...base, ref: cylName(curved), kind: "plane", at: center, u: dirs[0]!, v: dirs[1]!, curved, ...(stable ? { stable } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body as number) } : {}) });
       continue;
     }

@@ -23,8 +23,8 @@ export function sweepCommand(scene: Scene, op: Op): Command | null {
 export function sweepChips(op: Op): { id: string; label: string; title: string; on: boolean }[] {
   const sketch = op.sweepPlace === "sketch";
   return [
-    { id: "path", label: "Along the line", title: "A copy of the shape stands with the middle of its box on the start of the path, square to the path, and follows it", on: !sketch },
-    { id: "sketch", label: "From the sketch", title: "The shape is carried along the path from where it is drawn", on: sketch },
+    { id: "path", label: "Along the line", title: "Centre the shape on the path's start", on: !sketch },
+    { id: "sketch", label: "From the sketch", title: "Carry the shape from where it is drawn", on: sketch },
   ];
 }
 

@@ -75,6 +75,7 @@ export const doPan = (s: AppState, i: Extract<Intent, { type: "pan" }>, env: Env
 
 export function doZoom(s: AppState, i: Extract<Intent, { type: "zoom" }>, env: Env): AppState {
   let anchor: Vec3 | undefined;
+  let from = s.cam; // (the camera the zoom is worked out from: the same eye, with its target put at the depth of the model when the pointer is over empty space, `in_415`)
   if (settings.input.zoomToCursor) {
     // zoom toward (and away from) the surface under the cursor, so that the same number of clicks back returns the view to where it was (`in_200`); with none under it, about the view centre
     const pv = projector(s.cam, env.w, env.h).view(i.x, i.y);
@@ -84,11 +85,15 @@ export function doZoom(s: AppState, i: Extract<Intent, { type: "zoom" }>, env: E
     if (p) anchor = p;
     else { // (nothing under the pointer: the point of the pointer's line at the depth of the model, so the view still zooms at the cursor and not at its centre, `in_2761`)
       const eye = position(s.cam), fw = basis(s.cam).forward, mid = pivotOf(s.session, { from: eye, dir: fw }) ?? [0, 0, 0], ahead = dot(sub(mid as Vec3, eye), fw), depth = ahead > 1e-6 ? ahead : s.cam.distance, ray = projector(s.cam, env.w, env.h).ray(i.x, i.y), along = dot(ray.d, fw);
-      if (along > 1e-6) anchor = add(ray.o, scale(ray.d, (depth - dot(sub(ray.o, eye), fw)) / along));
+      if (along > 1e-6) {
+        anchor = add(ray.o, scale(ray.d, (depth - dot(sub(ray.o, eye), fw)) / along));
+        // the target is put at the depth of the model, the eye staying where it is, so the pan and the clipping fit what is there: with the target left in empty space, a wheel notch over it left the view as shallow as it may be (0.3 mm) while the eye went on toward a model 100 mm away, and the world could be cut off (`in_415`, `dolly` 1)
+        if (!s.cam.straight) { const d = Math.min(settings.view.maxDistance, Math.max(settings.view.minDistance, depth)); from = { ...s.cam, distance: d, target: add(eye, scale(fw, d)) }; }
+      }
     } // (any surface under the pointer, however far from the target: with the target left in empty space the view could not zoom up to the model, which was far past it, `in_368`)
   }
   const content: Vec3 = pivotOf(s.session, { from: position(s.cam), dir: basis(s.cam).forward }) ?? [0, 0, 0]; // (the point the orbit turns about, else the origin)
-  const cam = zoomAt(s.cam, i.factor, anchor, content);
+  const cam = zoomAt(from, i.factor, anchor, content);
   return { ...stop(s), cam };
 }
 
@@ -116,7 +121,7 @@ export const doStandardView = (s: AppState, i: Extract<Intent, { type: "standard
 const worldView = (cam: AppState["cam"], pl: Plane): AppState["cam"] => (sideOf(cam, normalOfPlane(pl)) === 0 ? lookStraight(cam, normalOfPlane(pl), pl.u, 1) : planeView(cam, pl, true));
 function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): AppState {
   const get = lookup(sceneOf(s.session));
-  if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N") return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[i.plane] } };
+  if (s.op && (s.op.kind === "move" || s.op.kind === "rotate") && i.plane !== "N" && !i.view) return { ...s, op: { ...s.op, axis: ({ X: 0, Y: 1, Z: 2 } as const)[i.plane] } };
   if (i.plane === "N") {
     const pl = selectionOf(s.session).map((r) => planeOf(get, r)).find((p) => p);
     return pl ? animateTo(s, planeView(s.cam, pl, true), env.now) : withSession(s, { ...s.session, message: "select something on a plane first" });
@@ -124,7 +129,7 @@ function doLook0(s: AppState, i: Extract<Intent, { type: "look" }>, env: Env): A
   const ref = worldRef(WORLD_PLANE[i.plane]);
   // (sketching or a cross section in hand: the buttons only turn the view: nothing is selected, the world plane that is on stays, `in_1385`. From the side the eye is on, not the plane's front (`worldView`): a sketch on a
   // face that looks to +Y, squared up again with Y, went to the far side of its body and was seen mirrored)
-  if (s.sketchOn || s.tool || sectionNow(s)) return animateTo(s, planeView(s.cam, get(ref) as Plane, true), env.now);
+  if (s.sketchOn || s.tool || s.op || sectionNow(s)) return animateTo(s, planeView(s.cam, get(ref) as Plane, true), env.now);
   const selected: Session = { ...s.session, click: { ...initialClick(), selection: [ref] }, message: null };
   return animateTo({ ...withSession(s, selected), world: WORLD_PLANE[i.plane] }, worldView(s.cam, get(ref) as Plane), env.now); // (the plane that is on changes with it, `in_190`)
 }

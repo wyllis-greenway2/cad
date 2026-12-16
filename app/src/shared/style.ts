@@ -81,6 +81,7 @@ export const palette = {
   danger: "#c0392b", // a way out, a number that is wrong, a clash
   dangerInk: "#b42318", // the words of a warning
   dangerFill: "#fde8e8", // behind a warning, a box that is wrong
+  guideRed: "#d92d20", // the red edge and words of a button of the guide's drawn world that is wrong or refused (`ui/guidedemo.ts`, `ui/guideworld.ts`)
   red: "#e5484d", // a red marking on the model (`ui/looks.ts`), the edge of a wrong box, a refusal's words
   bubbleBroken: "#d33", // a bubble whose constraint is broken
   previewCut: "#e03131", // a cut line of the toolpath preview, and its slider
@@ -98,6 +99,7 @@ export const palette = {
   warnFill: "#fff4e5", // a note in Settings that something clashes
   warnInk: "#7a4b00",
   green: "#3fae6a", // what already held; "Got it"
+  greenFill: "#e3f5ea", // behind a key of the guide's pictures that was pressed for real
   greenGlow0: "rgba(63,174,106,0)",
   greenGlow70: "rgba(63,174,106,.7)",
   greenGlow90: "rgba(63,174,106,.9)",
@@ -247,6 +249,7 @@ export const TEXT_SIZE = {
   heading: "15px", // the heading of a section
   large: "16px", // a number typed with a finger, the notice while a file is dragged over
   sign: "18px", // the plus or minus on a piece of a cut
+  key: "20px", // the sign on a key of the number pad (backspace)
   title: "20px", // the title of a page
 } as const;
 /** How heavy the words are. */
@@ -319,6 +322,8 @@ export const SHEET = {
   select: "#1ab8b3", // the frame of the view selected: the app's own teal (`in_2769`)
   waiting: "#a33", // the words that say the views are not made
   fieldHover: "rgba(26,184,179,.14)", // a box of the title block under the pointer
+  buttonHover: "#d6f3f2", // the little round button of the title block under the pointer
+  flash: "#ff9f0a", // the link of a title block box that flashes when it is made
   shadow: "rgba(0,0,0,.25)", // the shadow of the sheet on the page
   face: "sans-serif", // the type face of a sheet's words, in the file written and in the box a word is typed in on the page
 } as const;
@@ -338,6 +343,8 @@ export const SPACE = {
 
 /** The room a flashing button's glow needs round it, in px: the largest ring of any flash (the History icon's, the ⋯ button's and the way-of-working button's fade out at 12 px). A row or a strip that clips (a scroll, a max height) gives its children this much padding and takes it back in an equal negative margin, so the glow is whole and nothing moves (`in_2811`). */
 export const PULSE_ROOM = 12;
+/** The opaque end of a mask (a scroll row's edge fade): what shows, not a colour seen. */
+export const MASK_ON = "#000";
 
 /** What stands over what (`z-index`), from the bottom up. The first three are inside one thing (a bubble among bubbles, a heading over its page); the rest are layers of the page. */
 export const LAYER = {

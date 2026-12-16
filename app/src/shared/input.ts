@@ -50,7 +50,7 @@ export type Intent =
   /** the arrow keys held, eased (`in_2697`, `in_2698`): the view turns by `right` and `up` radians (the right arrow and the up arrow are positive). `eye`: in game mode, the eye turns in place to look that way, as the mouse turns it there; else the view goes round what it looks at, as a press of an arrow did (`in_2672`) */
   | { type: "turn"; right: number; up: number; eye: boolean; /** the first of a held turn, from rest: what the view turns about is chosen here and kept until the next one (`in_2703`) */ start?: true }
   | { type: "zoom"; factor: number; x: number; y: number }
-  | { type: "look"; plane: LookPlane }
+  | { type: "look"; plane: LookPlane; /** from the X Y Z buttons: the view turns, whatever is open (the keys X, Y, Z choose the axis of an open Move or Rotate, `in_2879`) */ view?: true }
   /** a standard view (`in_2705`): the view turns to it and nothing else changes (nothing is selected, a sketch that is open stays open) */
   | { type: "standardView"; view: StandardView }
   /** the bar's button while sketching: the view is kept square to the plane, or let go (`in_1385`) */
@@ -116,7 +116,7 @@ export type Intent =
   /** open or close a list from the ⋯ menu (the bodies, the history) */
   | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" }
   /** a row of the open list: select it (a body) or take it out (a step) */
-  | { type: "panelRow"; id: string; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress"; /** Shift, Ctrl or Cmd was held on a body's row: the body is added to what is selected, or taken out (`in_2689`, `multi-bodies-list-no-multi-select`) */ add?: boolean }
+  | { type: "panelRow"; id: string; act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link"; /** Shift, Ctrl or Cmd was held on a body's row: the body is added to what is selected, or taken out (`in_2689`, `multi-bodies-list-no-multi-select`) */ add?: boolean }
   | { type: "panelAction"; id: string }
   /** the History (`dec_history_navigation`): go to a step, open or close the numbers of a step, set one of them */
   | { type: "stepGo"; id: string; /** to just before the step is made: the bar taken up to the sketch it is made from (`in_1999`) */ before?: boolean; /** to the very beginning, before anything was drawn (`in_2001`) */ start?: boolean }

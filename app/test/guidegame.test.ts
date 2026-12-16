@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { settings } from "../src/shared/settings.ts";
 import { ACTIONS, observe, type Facts } from "../src/interaction/guide/facts.ts";
 import { GROUNDED, flightDid, flightSet, type Counted } from "../src/interaction/guide/flight.ts";
-import { GAME_STEPS, gameKeys, gameSay, lessonAsSet, lessonsFor, sequencesFor, type GameInput } from "../src/interaction/guide/lessons.ts";
+import { GAME_STEPS, gameAgain, gameKeys, gameSay, letGo, lessonAsSet, lessonsFor, sequencesFor, type GameInput } from "../src/interaction/guide/lessons.ts";
 import { did, enter, fresh, isLearned, pick, type PickCtx } from "../src/interaction/guide/progress.ts";
 import { needOf } from "../src/interaction/guide/fixtures.ts";
 
@@ -38,9 +38,13 @@ test("[in_2707] the game mode section stands right after the lessons on moving t
   }
 });
 
-test("[in_2707] a touch screen and a pen have no game mode section: their guide is not written, and the section's first step says game mode needs a keyboard", () => {
-  assert.deepEqual(sequencesFor("touch"), []);
-  assert.deepEqual(sequencesFor("pen"), []);
+test("[in_2707] a touch screen and a pen have no game mode section (it needs a keyboard and a held mouse), and the section's first step says game mode needs a keyboard", () => {
+  for (const env of ["touch", "pen"] as const) {
+    const ids = sequencesFor(env).map((q) => q.id);
+    assert.deepEqual(ids.slice(0, 4), ["orbit", "pan", "zoom", "plane"], env);
+    assert.ok(!ids.includes("game"), env);
+    assert.equal(lessonsFor(env).filter((l) => l.seq === "game").length, 0, env);
+  }
   for (const g of [USUAL, TOGGLE]) assert.match(gameSay("gameOn", "mouse", g), /Game mode needs a keyboard: on a touch screen the view is moved with the fingers only\.$/);
 });
 
@@ -77,13 +81,16 @@ test("[in_2707] a flight is read from the hands: turning counts after more than 
 
 test("[in_2707] [in_2705] turning and flying are counted only while their own step is on show: the mouse moved in the second after Space goes down does not pass Look around", () => {
   // Space is down, and the tag of "Look around" has not come yet: the hand on the mouse turns the view a long way, and the keys fly
-  let f = flightSet(GROUNDED, true);
+  // (`in_2766`: the first step waits for Space held for a moment, which the page says by `held`; so the flight is held here, the second Space goes down being read as a hold)
+  const held = { ...flightSet(GROUNDED, true), held: true };
+  let f = held;
   f = flightDid(f, { type: "swivel", dx: MIN.turnPx * 20, dy: 0 }, MIN, NONE);
   f = flightDid(f, { type: "turn", right: MIN.turnPx * 20 * MIN.radPerPx, up: 0, eye: true }, MIN, NONE);
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, NONE);
-  assert.deepEqual(f, flightSet(GROUNDED, true), "nothing is counted, and no travel is kept for later");
+  assert.deepEqual(f, held, "nothing is counted, and no travel is kept for later");
+  // (`in_2766`: the first step is done when Space has been held for a moment, so the facts carry `held` too; here the flight is held, which is what makes Look around the step that comes)
   const game = sequencesFor("mouse").find((q) => q.id === "game")!;
-  assert.equal(enter(game, facts({ on: f.on, looked: f.looked, flew: f.flew }), ctx)?.id, "gameLook", "so Look around is the step that comes");
+  assert.equal(enter(game, facts({ on: f.on, held: f.held, looked: f.looked, flew: f.flew }), ctx)?.id, "gameLook", "so Look around is the step that comes");
   // Look around is on show: flying is not counted yet, turning is, from nothing
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, LOOK);
   assert.equal(f.flew, false);
@@ -94,7 +101,7 @@ test("[in_2707] [in_2705] turning and flying are counted only while their own st
   // its "Got it", and the wait for the next tag: nothing is counted
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, NONE);
   assert.equal(f.flew, false);
-  assert.equal(enter(game, facts({ on: f.on, looked: f.looked, flew: f.flew }), ctx)?.id, "gameFly");
+  assert.equal(enter(game, facts({ on: f.on, held: f.held, looked: f.looked, flew: f.flew }), ctx)?.id, "gameFly");
   // Fly with the keys is on show: flying is counted from nothing
   f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec / 2 }, MIN, FLY);
   assert.equal(f.flew, false);
@@ -166,6 +173,7 @@ test("[in_2707] Space pressed and let go with nothing flown does not pass the se
 });
 
 test("[in_2707] the step on show is the one the page calls for: hold Space, look around, fly, let go", () => {
+  // (`in_2766`: the first step is done when Space has been held for a moment, so the facts carry `held` too; here the flight is held, which is what makes Look around the step that comes)
   const game = sequencesFor("mouse").find((q) => q.id === "game")!;
   const at = (g: Partial<Facts["game"]>) => enter(game, facts(g), ctx)?.id ?? null;
   assert.equal(at({}), "gameOn");
@@ -175,6 +183,12 @@ test("[in_2707] the step on show is the one the page calls for: hold Space, look
   assert.equal(at({ on: true, held: true, looked: true, flew: true }), "gameEnd");
   // let go before the end: the section begins again from Space
   assert.equal(at({ on: false, looked: true }), "gameOn");
+  // Space let go midway, the flight's record kept (`held` outlives a flight): the first step comes back, and says it is a letting go
+  for (const g of [{ on: false, held: true }, { on: false, held: true, looked: true }]) { assert.equal(at(g), "gameOn", JSON.stringify(g)); assert.equal(letGo(facts(g)), true, JSON.stringify(g)); }
+  assert.equal(letGo(facts({ on: true, held: true })), false);
+  assert.equal(letGo(facts({})), false);
+  assert.match(gameAgain(USUAL), /HOLD the Space bar down again/);
+  assert.match(gameAgain(TOGGLE), /Press Space once/);
   // the first step is a basic one: it waits while a tool is in hand or the ring is open
   assert.equal(enter(game, { ...facts(), tool: "circle" }, ctx), null);
   assert.equal(enter(game, { ...facts(), ring: { open: true, level: "root" } }, ctx), null);
@@ -190,12 +204,12 @@ test("[in_2707] with the view lessons learned, the game mode section is the next
 
 test("[in_2707] Space held: the words say hold, keep held, and let go; the picture is the Space bar held under the keys", () => {
   const on = gameSay("gameOn", "mouse", USUAL);
-  assert.match(on, /^Press and HOLD the Space bar, and keep it held down \(a tap is not enough\)\. That is game mode/);
-  assert.match(on, / It ends when Space is let go\. /);
+  assert.match(on, /^Press the Space bar and HOLD it down: keep your finger on it all the time, and do not let go \(a tap is not enough\)\. Game mode is on only while Space is down/);
+  assert.match(on, / If you let go, game mode ends and this step comes back\. /);
   assert.match(on, /In Settings, Keyboard, Space \(game mode\) can be set to Toggle: Space then switches game mode on, and Space again switches it off\./);
-  assert.match(gameSay("gameLook", "mouse", USUAL), /^Keep Space held and move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair\. The arrow keys turn it too\.$/);
-  assert.match(gameSay("gameFly", "mouse", USUAL), /^Still holding Space, press the flying keys: W flies forward, S back, A left and D right\./);
-  assert.equal(gameSay("gameEnd", "mouse", USUAL), "Let Space go. Game mode ends, and the letter keys are the tools' again.");
+  assert.match(gameSay("gameLook", "mouse", USUAL), /^Keep the Space bar held down \(do not let go\) and move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair\. The arrow keys turn it too\.$/);
+  assert.match(gameSay("gameFly", "mouse", USUAL), /^Keep holding Space down and press the flying keys: W flies forward, S back, A left and D right\./);
+  assert.equal(gameSay("gameEnd", "mouse", USUAL), "LET GO of the Space bar now: lift your finger off it. Game mode ends, and the letter keys are the tools' again.");
   assert.deepEqual(gameKeys("gameOn", USUAL), { keys: ["Space"], press: "held" });
   assert.deepEqual(gameKeys("gameLook", USUAL), { keys: ["Space"], press: "held", look: true }, "the picture of turning the view: a crosshair and a pointer, Space held under it (`in_2766`)");
   assert.deepEqual(gameKeys("gameFly", USUAL), { keys: ["Space", "W", "A", "S", "D"], press: "held" });
@@ -226,7 +240,7 @@ test("[in_2707] [in_2705] what must be told stands on the steps that wait for th
   for (const g of [USUAL, TOGGLE]) {
     const told = gameSay("gameOn", "mouse", g) + " " + gameSay("gameFly", "mouse", g),
       end = gameSay("gameEnd", "mouse", g);
-    for (const must of [/Space \(game mode\) can be set to/, /needs a keyboard/, /Dimension while it is off/, g.spaceFly === "hold" ? /ends when Space is let go/ : /until Space is pressed again/]) {
+    for (const must of [/Space \(game mode\) can be set to/, /needs a keyboard/, /Dimension while it is off/, g.spaceFly === "hold" ? /If you let go, game mode ends/ : /until Space is pressed again/]) {
       assert.match(told, must);
       assert.doesNotMatch(end, must);
     }
@@ -236,12 +250,12 @@ test("[in_2707] [in_2705] what must be told stands on the steps that wait for th
 
 test("[in_2707] the flying keys are said and drawn as the person has set them, and a flying with no key is said so", () => {
   const set: GameInput = { spaceFly: "hold", keys: { flyForward: ["i"], flyBack: ["k"], flyLeft: ["j"], flyRight: [] } };
-  assert.equal(gameSay("gameFly", "mouse", set), "Still holding Space, press the flying keys: I flies forward, K back, J left and no key right.");
+  assert.equal(gameSay("gameFly", "mouse", set), "Keep holding Space down and press the flying keys: I flies forward, K back, J left and no key right.");
   assert.deepEqual(gameKeys("gameFly", set), { keys: ["Space", "I", "J", "K"], press: "held" });
 });
 
 test("[in_2707] [in_2696] a trackpad is taught the arrow keys for looking around", () => {
-  assert.match(gameSay("gameLook", "trackpad", USUAL), /^Keep Space held and slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair\./);
+  assert.match(gameSay("gameLook", "trackpad", USUAL), /^Keep the Space bar held down \(do not let go\) and slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair\./);
   assert.match(gameSay("gameLook", "trackpad", TOGGLE), /^Slide a finger on the trackpad: /);
   const look = lessonsFor("trackpad").find((l) => l.id === "gameLook")!;
   assert.match(look.say, /The arrow keys turn it too/);

@@ -72,7 +72,14 @@ alternative_to:
 - **Tests:** a ruled loft's caps and four sides the same for any size and height; a smooth one's caps; a loft through three sections ruled (eight sides) and bent (four); a sweep along a straight path (start, end, four sides, the end cap the one at the end of a longer path).
 - **Not done:** the faces of a sweep along a bent path by the profile's edges; a loft's round (circle to circle) sides, which the kernel makes as cylinders or cones and are named by rank when not the same circle twice; the sides of a loft with holes beyond the figure's own (done the same, not tested).
 
-**Not built (next, in this order):** (1) the faces of a sweep along a bent path by the profile's edges; (2) hollow's faces, a repeat's, the sketch's plane when drawn on a face; (3) a push or pull of a round wall by name; (4) the kernel's own history (option A) where matching is wrong (a face that splits, two faces that swap).
+**Not built (next, in this order):** (1) the faces of a sweep along a bent path by the profile's edges; (2) hollow's faces, a repeat's, the sketch's plane when drawn on a face; (3) ~~a push or pull of a round wall by name~~ (built, next section); (4) the kernel's own history (option A) where matching is wrong (a face that splits, two faces that swap).
+
+## Round walls by name (`in_2862`, the stacked pull of a moved or resized linked circle)
+
+- A push or pull of a whole round wall about a world axis, and a sideways move of one (`cylRadius`, `cylMove`), keep the wall's lasting name (`fname`) next to the numbers they kept; a wall about a tilted axis keeps the numbers only. The graph gives the name in the op's `ref`; `namedCyl` (`interpreter.mjs`) replaces the ref's axis line, radius and ends by what the body has now for that name (the names of round faces now carry their box `lo`, `hi`), so the pull stays on its wall after the circle behind it is moved or resized. A name the body does not have leaves the numbers as they were (`findCylinder` still refuses what is not clear), not an error, so no file that worked stops working.
+- `body.ts` names a whole round wall also when the kernel made it of two halves (`side:<id>` and `side:<id>#1`: the first is the name).
+- Test: `facenames.test.ts`, a pull of a post's wall (7 from 5) keeps to its wall when the circle's centre is moved (without the name: "round face not found").
+- Not seen in a page.
 
 ## Rationale
 

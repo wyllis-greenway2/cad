@@ -11,11 +11,11 @@ import { BODY_OBJECT } from "./engine.ts";
 
 export type SimilarRule = "kind" | "size" | "angle" | "direction" | "surface";
 export const SIMILAR_RULES: { id: SimilarRule; label: string; title: string }[] = [
-  { id: "kind", label: "kind", title: "the same kind: straight, arc or circle; flat or round" },
+  { id: "kind", label: "kind", title: "same kind (line, arc, circle; flat, round)" },
   { id: "size", label: "size", title: "the same length, radius or area" },
-  { id: "angle", label: "angle", title: "the same angle between the two faces an edge lies between, convex or concave" },
-  { id: "direction", label: "direction", title: "pointing the same way (off: a turned copy matches)" },
-  { id: "surface", label: "surface", title: "on the same surface: faces of one plane, or of one round (the same axis and radius), apart or not (`in_2222`)" },
+  { id: "angle", label: "angle", title: "same angle between the edge's two faces" },
+  { id: "direction", label: "direction", title: "same direction (off: turned copies match)" },
+  { id: "surface", label: "surface", title: "same surface: one plane or round face" },
 ];
 export const DEFAULT_RULES: readonly SimilarRule[] = ["kind", "size", "angle"];
 
@@ -199,7 +199,7 @@ export function similarTo(scene: Scene, selection: readonly Ref[], rules: readon
   const examples = selection.map((q) => scene.parts[q]).filter((p): p is Part => !!p);
   if (!examples.length) return { ok: false, why: "select an edge, a face, a body or a sketch line first" };
   const eProps = examples.map((p) => propsOf(scene, p, faces));
-  if (eProps.some((p) => !p)) return { ok: false, why: "select edges or faces of the body, or lines and circles of a sketch (not a mix with anything else)" };
+  if (eProps.some((p) => !p)) return { ok: false, why: "select edges or faces of the body, or lines and circles of a sketch, not a mix" };
   const cats = new Set(eProps.map((p) => p!.category));
   if (cats.size !== 1) return { ok: false, why: "select things of one kind: edges, faces, or the parts of one sketch" };
   const cat = [...cats][0]!;

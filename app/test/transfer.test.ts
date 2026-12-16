@@ -56,10 +56,10 @@ test("a project file says at its top what made it and when; a file saved before 
 // ---------- the Export dialog ----------
 test("with nothing to export every format is greyed out with its reason; with a body the 3D ones are on and the quality is asked only for the meshes", () => {
   const empty = exportDialog(createSession(kernel), opts());
-  assert.ok(field(empty, "format")!.choices!.filter((c) => c.value !== "project").every((c) => /nothing to export yet/.test(c.disabled ?? "")), "every format but a project (which is always there, `in_1083`)");
+  assert.ok(field(empty, "format")!.choices!.filter((c) => c.value !== "project" && c.value !== "backup").every((c) => /nothing to export yet/.test(c.disabled ?? "")), "every format but a project and the backup of all projects (which are always there, `in_1083`, `in_2750`: Back up all projects is a format of Save)");
   const s = block();
   const stl = exportDialog(s, opts({ format: "stl" }));
-  assert.deepEqual(field(stl, "format")!.choices!.map((c) => [c.value, !c.disabled]), [["project", true], ["stl", true], ["3mf", true], ["obj", true], ["step", true], ["iges", true], ["brep", true], ["svg", true], ["dxf", true]]);
+  assert.deepEqual(field(stl, "format")!.choices!.map((c) => [c.value, !c.disabled]), [["project", true], ["stl", true], ["3mf", true], ["obj", true], ["step", true], ["iges", true], ["brep", true], ["svg", true], ["dxf", true], ["backup", true]]);
   assert.ok(field(stl, "quality"), "an STL has a quality");
   assert.ok(field(exportDialog(s, opts({ format: "3mf" })), "quality"));
   assert.equal(field(exportDialog(s, opts({ format: "step" })), "quality"), undefined, "an exact solid has none");

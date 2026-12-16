@@ -152,11 +152,11 @@ export function screwAndHole(scene: Scene, selection: readonly Ref[]): ScrewAndH
   if (screws.size !== 1 || holes.size !== 1) return { ok: false, why: ask, both: false };
   const [screw, hole] = [[...screws.values()][0]!, [...holes.values()][0]!];
   const text = `a ${screwWords(screw.record)} and a ${holeWords(hole.record)}`;
-  if (screw.record.size !== hole.record.size) return { ok: false, why: `the screw is ${screw.record.size} and the hole is ${hole.record.size}: a screw goes into a hole of its own size`, both: true };
+  if (screw.record.size !== hole.record.size) return { ok: false, why: `the screw is ${screw.record.size} and the hole ${hole.record.size}: they must match`, both: true };
   const takes = screwFor(hole.record.kind);
-  if (!takes) return { ok: false, why: "a nut pocket holds a nut: its screw comes in from the other side of the body", both: true };
+  if (!takes) return { ok: false, why: "a nut pocket holds a nut: the screw comes in from the other side", both: true };
   if (takes !== screw.record.family) return { ok: false, why: `a ${holeWords(hole.record)} takes a ${takes === "countersunk" ? "countersunk" : "socket head"} screw: this one is a ${screwWords(screw.record)}`, both: true };
-  if (hole.record.unknownSeat) return { ok: false, why: "this counterbore was cut with typed sizes before the app kept how deep it is: cut the hole again with the Fastener tool, then put the screw in", both: true };
+  if (hole.record.unknownSeat) return { ok: false, why: "this counterbore was cut with typed sizes: cut the hole again with the Fastener tool first", both: true };
   return { ok: true, screw, hole, text };
 }
 

@@ -28,7 +28,7 @@ export function runOp(sess: Session, op0: Op): { session: Session; cmd: Command 
   const conflict = hardConflict(sess, limit.hit, op0.parts.filter((q) => sc.parts[q]?.kind === "body"), again);
   if (!conflict) return r;
   const named = hardNames(sc, limit.hit);
-  return { ...r, session: { ...r.session, conflict, message: "why" in limit ? r.session.message : `it was taken as far as it could go: it ran into ${named || "another hard body"} (hard bodies do not go into each other)` } };
+  return { ...r, session: { ...r.session, conflict, message: "why" in limit ? r.session.message : `it went as far as it could: it ran into ${named || "another hard body"} (hard bodies cannot overlap)` } };
 }
 
 /** The conflict of a change that hard bodies stopped: the hardness of the bodies it ran into is the constraint (of the bodies that moved when none of those is hard), and it can be deleted to make the change as asked. Null when no body is hard. */
@@ -56,7 +56,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
     const group = op.parts.filter((r) => sceneOf(sess).parts[r]?.kind === "body");
     const settled = constrainedMotion(sceneOf(sess), group, asked, op.grab);
     const into = settled ? hardCollision(sceneOf(sess), group, (b) => settled.rigids.find((q) => q.body === b)?.rigid ?? null) : [];
-    if (into.length) { const conflict = hardConflict(sess, into, group, opCommand(sceneOf(sess), op)); return { session: { ...sess, message: `the mates of this body would take it into ${hardNames(sceneOf(sess), into)}: hard bodies do not go into each other`, ...(conflict ? { conflict } : {}) }, cmd: { type: "batch", commands: [] } }; }
+    if (into.length) { const conflict = hardConflict(sess, into, group, opCommand(sceneOf(sess), op)); return { session: { ...sess, message: `the mates would take this body into ${hardNames(sceneOf(sess), into)}: hard bodies cannot overlap`, ...(conflict ? { conflict } : {}) }, cmd: { type: "batch", commands: [] } }; }
   }
   if (held && held.type === "batch" && !held.commands.length) {
     // refused by the mates that hold it: they flash (with the faces they are between) and a button offers to delete them and make the move as asked (`in_366`, `in_436`)
@@ -116,7 +116,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
       const held = heldBack(sceneOf(sess), sceneOf(done), cmd, op.kind === "scale" ? (valueOf(op) ?? 1) : 1);
       if (held) {
         // a constraint that ties the sketch on the body's face to something that stays holds like any other: the body does not move and the constraint is named; deleting it lets the move go on (`in_2207`, `in_2212`; it lapsed instead in stage 5, `in_1969`)
-        return { session: { ...sess, message: `the body cannot move: ${held.names} ties the sketch on its face to something that stays; delete ${held.ids.length === 1 ? "it" : "them"} to go on`, conflict: { culprits: [], victims: held.ids, retry: cmd } }, cmd };
+        return { session: { ...sess, message: `the body cannot move: ${held.names} ties a sketch on its face to something fixed; delete ${held.ids.length === 1 ? "it" : "them"} to go on`, conflict: { culprits: [], victims: held.ids, retry: cmd } }, cmd };
       }
     }
     return { session: done, cmd };
@@ -142,7 +142,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   const prism = opCommand(sceneOf(sess), { ...op, noEdit: true });
   if (!prism) return { session: edited, cmd };
   const made = run(sess, prism);
-  return { session: made.message ? edited : { ...made, message: "the step that made this face could not take that size: a push / pull was added instead" }, cmd: prism };
+  return { session: made.message ? edited : { ...made, message: "the step could not take that size: a push / pull was added instead" }, cmd: prism };
 }
 
 /** The command of a fillet or chamfer with the one thing changed: the step may round the edges that meet its edges at a corner too (`corner`, `in_379`); null if it is not one. */

@@ -314,7 +314,7 @@ export function receiverDialog(v: ReceiverValues, places = 0, ctx?: ReceiverCont
         ? [{ ...rules.picture, id: "pathpicture", label: where === "outline" ? "Holes along the outline" : "Holes along the lines" }, ...rules.fields]
         : [
           { id: "dx", label: places ? "Across the face from the place picked (mm)" : "Across the face from its middle (mm)", type: "text" as const, value: v.dx },
-          { id: "dy", label: places ? "Up the face from the place picked (mm)" : "Up the face from its middle (mm)", type: "text" as const, value: v.dy, note: "the face's own two directions; the sizes are the standard's own, and the printer's offset is added when the part is made for printing" },
+          { id: "dy", label: places ? "Up the face from the place picked (mm)" : "Up the face from its middle (mm)", type: "text" as const, value: v.dy, note: "the sizes are the standard's; the printer's offset is added when it is made for printing" },
         ]),
     ],
   };
@@ -740,7 +740,7 @@ function roundOne(r: Round, v: ReceiverValues): Result<{ spot: FaceSpot; dims: O
   const [phi, a] = [h.phi, h.a];
   const steps = Math.max(2, Math.ceil(Math.abs(phi) / (Math.PI / 24)));
   return ok({ spot: spot.value, dims: [
-    { label: "From the end", tag: "from the end", hint: "along the axis, from the end of the round face the line in the view runs to", value: a - r.range[0], unit: "mm", line: [roundAt(r, phi, r.range[0]), spot.value.centre] },
+    { label: "From the end", tag: "from the end", hint: "along the axis, from the end of the round face the line runs to", value: a - r.range[0], unit: "mm", line: [roundAt(r, phi, r.range[0]), spot.value.centre] },
     { label: "Angle round the axis", tag: "angle", hint: r.turn.full ? "round the axis, from where the curved line in the view starts" : "round the axis, from the middle of the round face", value: (phi * 180) / Math.PI, unit: "deg", line: Array.from({ length: steps + 1 }, (_, i) => roundAt(r, (phi * i) / steps, a)) },
   ], ...(h.held ? { held: h.held } : {}) });
 }

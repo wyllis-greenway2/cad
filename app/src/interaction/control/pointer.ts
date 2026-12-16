@@ -89,7 +89,7 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "tool:disc:harmonic", label: "Harmonic", icon: "cam", tool: "cam" },
   { id: "tool:disc:parabolic", label: "Parabolic", icon: "cam", tool: "cam" },
   { id: "tool:trim", label: "Trim", icon: "scissors", tool: "trim" },
-  { id: "tool:construction", label: "Construction: click a line, arc or circle to make it construction, or ordinary again", icon: "construction", tool: "construction" }, // (next to the scissors: a click on a curve switches it, `in_2771`)
+  { id: "tool:construction", label: "Construction", icon: "construction", tool: "construction" }, // (next to the scissors: a click on a curve switches it, `in_2771`)
   { id: "tool:gear", label: "Spur gear", icon: "gear", tool: "gear" },
   { id: "tool:bevel", label: "Bevel", icon: "bevelgear", tool: "gear" },
   { id: "tool:crown", label: "Crown gear", icon: "crowngear", tool: "gear" },
@@ -159,9 +159,9 @@ const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: Too
   { id: "model:wheel", label: "Wheel", icon: "wheel" }, // (hub, spokes and rim: alone, or filling a selected round object, `dec_hub_spoke`)
   { id: "model:keyhole", label: "Keyed hole", icon: "keyhole" }, // (a key, a flat or a spline cut into the hole of a round body, `dec_keyway_maker`)
   { id: "model:keyshaft", label: "Keyed shaft", icon: "keyshaft" },
-  { id: "keyway:meshshaft", label: "Mesh shaft to bore", icon: "keyshaft" }, // (select a keyed bore: the shaft that fits it, `in_1279`, `in_2115`)
-  { id: "keyway:meshbore", label: "Mesh bore to shaft", icon: "keyhole" }, // (select a keyed shaft: the bore, a hub, that fits it)
-  { id: "keyway:key", label: "Make the key", icon: "keyshaft" }, // (the key of a keyed hole or shaft, as a body of its own, `in_1305`)
+  { id: "keyway:meshshaft", label: "Shaft to bore", icon: "keyshaft" }, // (select a keyed bore: the shaft that fits it, `in_1279`, `in_2115`)
+  { id: "keyway:meshbore", label: "Bore to shaft", icon: "keyhole" }, // (select a keyed shaft: the bore, a hub, that fits it)
+  { id: "keyway:key", label: "Make key", icon: "keyshaft" }, // (the key of a keyed hole or shaft, as a body of its own, `in_1305`)
   { id: "model:wheelcut", label: "Cut spokes", icon: "wheelcut" }, // (the wheel cut into a round body that is selected: its bore and outside edge kept, `dec_hub_spoke`)
   { id: "model:cycloidal", label: "Cycloidal drive", icon: "cycloidal" }, // (a cycloidal reducer)
   { id: "fab:material", label: "Material", icon: "models" }, // (Shape, Fabricate: what a body is made of, `in_1083`; it was a row of the ⋯ list)
@@ -329,7 +329,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
-      ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden bodies", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
+      ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
       { id: "view:detailed", label: settings.display.detailed ? "Simple display" : "Detailed display", icon: "hdistance", enabled: true, why: null }, // (the one switch of `dec_detailed_display`, `in_2692`, `in_2694`: it only changes what is drawn; also in Settings, where it says what it shows)
@@ -402,11 +402,17 @@ function moverTurned(sc: Scene, c: { ref: Ref } | undefined): [Vec3, Vec3, Vec3]
 }
 
 /** A rim made of two half circles is one edge to the person: picking a half picks both, letting go of one lets go of both. */
-function withTwins(sc: Scene, before: readonly Ref[], now: readonly Ref[]): Ref[] {
+function withTwins(sc: Scene, before: readonly Ref[], now: readonly Ref[], shift = false): Ref[] {
   const twinOf = (r: Ref): Ref | undefined => { const p = sc.parts[r]; return p?.kind === "line" ? p.twin : undefined; };
   const out = [...now];
-  for (const r of before) { const t = twinOf(r); if (!now.includes(r) && t) { const k = out.indexOf(t); if (k >= 0) out.splice(k, 1); } }
-  for (const r of now) { const t = twinOf(r); if (t && !out.includes(t) && t in sc.parts) out.splice(out.indexOf(r) + 1, 0, t); }
+  for (const r of before) {
+    const t = twinOf(r);
+    if (!now.includes(r) && t && (shift || !now.includes(t))) { // (a half let go lets go of its twin; but not when the twin is what was clicked, without Shift: clicked again, one half is under the click and the other is not, and the other's going took this one with it, leaving half the rim, `in_2898`)
+      const k = out.indexOf(t);
+      if (k >= 0) out.splice(k, 1);
+    }
+  }
+  for (const r of [...out]) { const t = twinOf(r); if (t && !out.includes(t) && t in sc.parts && !(shift && before.includes(t) && !now.includes(t))) out.splice(out.indexOf(r) + 1, 0, t); }
   return out;
 }
 
@@ -675,11 +681,11 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   }
   if ((t.kind === "rect" || t.kind === "circle" || t.kind === "line") && !t.typed.some((x) => x !== "")) { // (a double click: the second click is on the first and made a figure no one could see, 0.005 mm wide, `sketch-double-click-junk`)
     const [fx, fy] = projector(base.cam, env.w, env.h).project(t.points[0]!);
-    if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "the second point is on the first: move away from it and click again (or type the size)" } };
+    if (Math.hypot(fx - i.x, fy - i.y) < settings.pick.pointPx / 2) return { ...base, session: { ...sess, message: "second point is on the first: move away and click, or type the size" } };
   }
   // a rectangle, a circle, a line: the second click finishes it and the tool is put away (a line is one segment: leave it open, or draw the next to close a shape)
   const fin = t.kind === "line" ? (dist(at, t.points[0]!) < 1e-6 ? null : finish(sc, { ...t, points: [t.points[0]!, at], cursor: at })) : finish(sc, { ...t, cursor: at });
-  if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the two points are in one place or in one line (zoom in, or put the second point elsewhere)` } }; // (a figure that could not be made said nothing, `in_1351`)
+  if (!fin && (t.kind === "rect" || t.kind === "circle")) return { ...base, session: { ...sess, message: `that makes nothing: the points coincide or are in line. Put the second point elsewhere` } }; // (a figure that could not be made said nothing, `in_1351`)
   // everything the click makes: the figure and the constraints of the kinds that are switched on. `guides`: the constraints of the level and upright guides (`in_2706`), put into the figure's own command.
   const settle = (guides: readonly Command[]): AppState => {
     let done = t.kind === "line" && !fin ? base : commitFigure(base, fin, true, guides);
@@ -1049,7 +1055,7 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
   const whole = i.shift && selectionOf(sess).length > 0 && selectionOf(sess).every((r) => sc.parts[r]?.kind === "body");
   const asBody = whole ? selectable.filter((r) => sc.parts[r]?.origin === "body").slice(0, 1).map((r) => objectOf(sc, r)) : [];
   const picked = clickOn(sess, asBody.length ? asBody : selectable, i.shift);
-  const next: Session = { ...picked, click: { ...picked.click, selection: withTwins(sc, selectionOf(sess), selectionOf(picked)) } };
+  const next: Session = { ...picked, click: { ...picked.click, selection: withTwins(sc, selectionOf(sess), selectionOf(picked), i.shift) } };
   const top = selectionOf(next).at(-1);
   // (a rim of two half circles: the half that was clicked brings its twin, which comes last in the selection and is not under the click; what was clicked is the last of the selection that is, `in_1953`)
   const hit = cands.find((c) => c.ref === top) ?? [...selectionOf(next)].reverse().map((r) => cands.find((c) => c.ref === r)).find((c) => !!c);

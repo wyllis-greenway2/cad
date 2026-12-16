@@ -12,7 +12,7 @@ import { pieceMiddle } from "../operation/trim.ts";
 import type { Ref } from "../shared/ref.ts";
 import { worldRef } from "../shared/ref.ts";
 import type { Gizmo } from "./gizmo.ts";
-import { panelOf, sketchLabel, bodyLabel, regionSketches, stepLabel } from "./panels.ts";
+import { panelOf, sketchLabel, bodyLabel, regionSketches, stepLabel, clipName } from "./panels.ts";
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
@@ -59,13 +59,15 @@ import { loftChips, loftStarts } from "./loft.ts";
 import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
+import { LINK_WORDS } from "./linkstate.ts";
+import { isLinked } from "../operation/scene.ts";
 import { prismBase, prismTool, tubeTool, revolveTool, regionTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { sweepOf, revolveOf } from "./lean.ts";
 import { regionFor } from "./regions.ts";
 import type { Step } from "../operation/scene.ts";
 import { neighbourSurfaces, surfacePoint, type Surface, type FaceRecord } from "./neighbours.ts";
 import { sketchOfSelection, planeOfSketch, sketchIdOf, consumed } from "../operation/ownership.ts";
-import type { Notice } from "./notice.ts";
+import type { Notice, NoticeAction } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
@@ -541,12 +543,12 @@ function continueNote(s: AppState, touch = false): Notice | null {
     const sc0 = sceneOf(s.session);
     const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
     const last = here.at(-1);
-    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit ${sketchLabel(last, sc0)}`, title: "Draw in the sketch already on this plane, not in a new one", intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
+    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in this plane's existing sketch (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
   }
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
   const secNow = sectionNow(s), secPart = secNow ? sc.parts[secNow.ref] : undefined;
-  if (secNow && secPart?.kind === "plane") return { kind: "status", text: "", action: { label: "Sketch on this plane", icon: "sketch", title: "Sketch on this plane: it stays on the plane and goes with it when the plane is moved or turned", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane chosen has one icon in the bar, the way to a sketch on it, and nothing else: no words, no cut button, `in_2816`)
+  if (secNow && secPart?.kind === "plane") return { kind: "status", text: "", action: { label: "Sketch on this plane", icon: "sketch", title: "Sketch that follows the plane when it moves", intent: { type: "runAction", id: "section:sketch" } } }; // (the plane chosen has one icon in the bar, the way to a sketch on it, and nothing else: no words, no cut button, `in_2816`)
   const openId = s.sketchOn ? s.sketchOn.edit?.id ?? s.session.sketchNow?.id ?? null : null;
   const planeWords = (plane: string) => (plane.startsWith("w/") ? `the ${plane.slice(2)} plane` : "a plane");
   // (an enclosed region has no sketch of its own: when the sides of it are all of one sketch, that is the one offered, `in_2164`)
@@ -565,7 +567,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
     // (with a finger there is no field to type in until the arrow is tapped, and no keys without one: the words say how to get it, `in_2689`, `laptop-touch-bar-says-type-a-number-with-no-field`)
     const type = touch ? ", or tap the arrow to type a number," : " or type a number";
     const solid = !figures ? "" : inSketch > sel.length ? `. ${sel.length} of its ${inSketch} figures ${sel.length === 1 ? "is" : "are"} selected: pull the arrow${type} to make a solid of ${sel.length === 1 ? "it" : "them"}, or ${verb("click", touch)} inside the one you want first` : `. Pull its arrow${type} to make a solid`;
-    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: s.sketchOn ? `Edit ${sketchLabel(chosen.id, sc)}` : "Edit sketch", title: s.sketchOn ? "Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open)" : "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it", intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
+    return { kind: "status", text: `${sketchLabel(chosen.id, sc)}, on ${planeWords(chosen.plane)}${open}${solid}`, action: { label: `Edit "${clipName(sketchLabel(chosen.id, sc))}"`, title: `${s.sketchOn ? "Open this sketch: the one open now is closed (this sketch is not edited otherwise while another is open)" : "Draw in this sketch: the view turns square to its plane, and what is drawn belongs to it"} (${sketchLabel(chosen.id, sc)})`, intent: { type: "panelRow", id: `sk:${chosen.id}`, act: "edit" } } };
   }
   // one face or edge of a body is selected and the History list is not open (`dec_feature_face_to_step`, `in_2703`): the bottom line names the step that made it and offers to edit that step. An offer: nothing
   // is opened until the button is pressed. With the list open the step's row is marked there and has its own pencil, so the line is left empty.
@@ -573,7 +575,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   // kind of screw) is said in place of the offer. An offer: nothing moves until the button is pressed. (It takes two or more selected, so it never stands in place of the offer below, which is for one face or edge.)
   if (!s.sketchOn && sel.length >= 2) {
     const both = screwAndHole(sc, sel);
-    if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Move and turn the screw so that it sits in this hole (one step to undo; the screw is placed, not held)", intent: { type: "runAction", id: SCREW_ID } } };
+    if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Seat the screw in this hole", intent: { type: "runAction", id: SCREW_ID } } };
     if (both.both) return { kind: "status", text: `A screw and a fastener hole are selected, and ${both.why}` };
   }
   // (no offer of the step that made a selected face or edge: it was said at every click; the History list has each step with its pencil, `in_2772`)
@@ -586,9 +588,31 @@ function continueNote(s: AppState, touch = false): Notice | null {
   { const away = isolatedNow(s).length; if (away && !s.sketchOn) return { kind: "status", text: `Isolated: ${away} other ${away === 1 ? "body is" : "bodies are"} hidden (the cross in the bar shows them again)` }; } // (the way back is the bar's cross now, `in_2815`)
   return null;
 }
+/** The Hide button of the bottom line: for whole bodies that are selected (all of the selection), or for the one sketch that is selected and not open (its eye is turned off). */
+function hideOffer(s: AppState, sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): NoticeAction | null {
+  if (!sel.length) return null;
+  if (sel.every((r) => sc.parts[r]?.kind === "body")) return { label: "Hide", title: sel.length === 1 ? "Hide this body (the eye in the Bodies list, or View, Show hidden, brings it back)" : "Hide these bodies (the eye in the Bodies list, or View, Show hidden, brings them back)", intent: { type: "runAction", id: "view:hide" } };
+  if (s.sketchOn || !sel.every((r) => sc.parts[r]?.origin === "drawn")) return null;
+  const k = sketchOfSelection(sc, sel);
+  if (!k) return null;
+  return { label: "Hide", title: `Hide this sketch (${sketchLabel(k.id, sc)}); History's eye shows it`, intent: { type: "panelRow", id: `sk:${k.id}`, act: "sketch" } };
+}
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
-  return { ...f, notices: noticesOf(f, continueNote(s, touch)) };
+  // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
+  const linkAction = (to: "link" | "unlink", step: string) => ({ label: to === "link" ? "Link" : "Unlink", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
+  // said right after a body is made, linked or let go (`linkNote`), and while the body that an extrusion made is the one thing selected; not otherwise
+  const sc0 = sceneOf(s.session), picked = selectionOf(s.session);
+  const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;
+  const ofStep = one?.kind === "body" && typeof one.id === "string" && one.id.startsWith("x_") ? sc0.steps.find((x) => x.id === one.id!.slice(2) && x.type === "extrude") : undefined;
+  const linkWords: Notice | null = s.op && !(s.op.kind === "extrude" && s.linkNote) ? null // (an extrude pulled by its arrow stays open after the step is made: the words stand while the arrow is up, `in_2908`)
+    : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
+    : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) } : null;
+  // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
+  const base = linkWords ?? continueNote(s, touch);
+  const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked);
+  const withHide: Notice | null = !hide ? base : base?.kind === "status" && !base.also && base.action && !base.action.icon ? { ...base, also: hide } : !base || (base.kind === "status" && !base.action && !base.text) ? { kind: "status", text: base?.text ?? "", action: hide } : base;
+  return { ...f, notices: noticesOf(f, withHide) };
 }
 function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {
   const gpu = gpuMotion(s);
@@ -722,7 +746,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     hiddenEdges: false, // (the body's edges behind a face were drawn faintly while a tool was armed: a half see-through body; the body is as it is, `in_2152`)
     behindPlane: null, // (the far side of the sketch plane drawn faintly, `in_1045`: not any more, `in_2152`)
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
-    ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : {}),
+    ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
     bodySplit: apart ? apart.split : bodySplit,
     hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2804`; for a day the bodies were drawn faint, `in_2677`)
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
@@ -744,7 +768,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
-    done: s.sketchHid && !listOpen && !s.op ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Open the History list and show this sketch again", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
+    done: s.sketchHid && !listOpen && !s.op ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Show this sketch again in History", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
     busy: (!!s.session.outcome.kernel?.stale && !(shown && s.op && previewNow?.ghost)) || !!s.building,
     ...(shown && s.op && outcome.kernel?.stale && !previewNow?.ghost ? { refining: true, ...(outcome.kernel.totalMs > SLOW_ANSWER_MS ? { slow: true } : {}) } : {}),
     ...(s.building ? { busyText: buildingText(s.building) } : s.session.outcome.kernel?.partial ? { busyText: `Building ${s.session.outcome.kernel.partial.done} of ${s.session.outcome.kernel.partial.total} parts…` } : {}),
@@ -1610,6 +1634,11 @@ function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris:
 }
 
 /** The triangles of each body of several among `refs` (a body of one has no need: the whole mesh is its own), as ranges of the mesh's index list, from the faces the kernel says are the body's (`in_867`). */
+/** Where in the mesh each removed body was, for the undo ghost: its ranges of the index list, or null for the whole mesh (a body of one is all of it) (`in_2855`). */
+export function goneBodyTris(sc: Scene, outcome: CompileOutcome, refs: readonly Ref[]): ([number, number][] | null)[] {
+  const per = bodyTrisOf(sc, outcome, refs);
+  return refs.map((r) => (per ? per[r] ?? [] : null));
+}
 function bodyTrisOf(sc: Scene, outcome: CompileOutcome, refs: readonly (Ref | undefined)[]): Record<string, [number, number][]> | undefined {
   const k = outcome.kernel;
   if (!k?.bodies || k.bodies.length < 2) return undefined;
@@ -1693,4 +1722,11 @@ function gearChipOf(sc: Scene, sel: readonly Ref[]): Frame["gearChip"] {
     { id: "gear:meshrack", label: "Mesh rack", icon: "meshrack", enabled: !worm && !bevel && !belt, why: worm ? "a rack does not mesh with a worm or its wheel" : bevel ? "a bevel gear meshes with a bevel gear" : belt ? "a belt or a chain goes round pulleys or sprockets: Mesh gear makes the other one" : null },
     { id: "gear:meshring", label: "Mesh ring", icon: "meshring", enabled: !worm && !bevel && !belt, why: worm ? "a ring does not mesh with a worm or its wheel" : bevel ? "a bevel gear meshes with a bevel gear" : belt ? "a belt or a chain goes round pulleys or sprockets: Mesh gear makes the other one" : null },
   ] };
+}
+
+/** The one sketch the selection is part of (a line, circle, arc or its face), or null: the other sketches fade while it is picked (`in_2854`). */
+function pickedSketch(sc: Scene, sel: readonly Ref[]): string | null {
+  const ids = new Set<string>();
+  for (const r of sel) { const k = sketchIdOf(sc, r); if (k) ids.add(k); }
+  return ids.size === 1 ? [...ids][0]! : null;
 }

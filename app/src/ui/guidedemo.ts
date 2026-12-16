@@ -17,6 +17,13 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const f1 = (x: number) => Math.round(x * 10) / 10;
 
+/** the keys of the picture that were pressed for real (`in_2897`): drawn green with a check, still in the picture so the rest are asked for; said by `learn.ts` each picture */
+let ticked: ReadonlySet<string> = new Set();
+export const setKeyTicks = (labels: readonly string[]): void => { if (labels.length !== ticked.size || labels.some((l) => !ticked.has(l))) ticked = new Set(labels); };
+export const isTicked = (label: string): boolean => ticked.has(label);
+/** a key cap drawn green with a check mark at its corner, for a key that was pressed */
+export const tickMark = (w: number, r = 9): string => `<circle cx="${f1(w - 4)}" cy="4" r="${r}" fill="${V.green}" stroke="${V.paper}" stroke-width="1.5"/><path d="M${f1(w - 8)} 4 l3 3 l5.5 -6" fill="none" stroke="${V.paper}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+
 export interface DemoHost {
   /** the items of the ring at a level (`root`, or a group's id), as the page's ring has them */
   ring(level: string): RingItem[];
@@ -149,12 +156,14 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
     };
   }
   if (what === "diameter") {
-    const sel = h0 ? t >= d.hold![0]!.from : false,
-      rx = 30 + 16 * p,
+    // the arrow is there from the start, on the side of the body, and is pulled out (the body grows) and a little back (`in_2902`: it was only drawn after the first click, so the pull was not seen)
+    const out = ease(prog(t, 0.15, 0.5)),
+      back = ease(prog(t, 0.55, 0.9)),
+      rx = 30 + 18 * out - 8 * back,
       cx = 110,
       cy = 96,
       y = cy - 22;
-    return { svg: `${cylinder(cx, cy, rx, 44, t < 0.1 ? 1 : 0.7, ms)}${sel ? arrow(cx + rx, y, 1, 0, 22, BLUE, 1) : ""}`, tip: sel ? [cx + rx + 22, y] : [cx + rx, y] };
+    return { svg: `<ellipse cx="${cx}" cy="${cy}" rx="30" ry="9" fill="none" stroke="${V.lineSoft}" stroke-width="1.5" stroke-dasharray="3 4"/>${cylinder(cx, cy, rx, 44, 0.9, ms)}${arrow(cx + rx, y, 1, 0, 24, BLUE, 1)}`, tip: [cx + rx + 24, y] };
   }
   if (what === "side") {
     const clicked = t >= 0.5;
@@ -175,23 +184,49 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
     tip: [x - 4, 66],
   };
 }
-function rimScene(t: number, ms: number): { svg: string; tip: [number, number] } {
+function rimScene(t: number, ms: number, way?: "pick" | "in" | "out"): { svg: string; tip: [number, number] } {
   const cornerX = 170,
-    cornerY = 40,
-    a = ease(prog(t, 0.1, 0.45)) * (t < 0.5 ? 1 : 0),
-    b = ease(prog(t, 0.55, 0.9)),
-    s = 26 * (t < 0.5 ? a : b),
-    fillet = t >= 0.5,
+    cornerY = 40;
+  if (way === "pick") { // the click on the edge: the pointer goes to the corner of the body, presses, and the edge lights (`in_2906`: the picture of this step showed the round)
+    const k = ease(prog(t, 0.1, 0.5)),
+      lit = t >= 0.52,
+      rp = prog(t, 0.5, 0.8),
+      edge = `M${cornerX - 100} ${cornerY}H${cornerX}`;
+    return {
+      svg: `<path d="M70 110 V40 H${cornerX} V110Z" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>${lit ? `<path d="M${cornerX - 100} ${cornerY - 1}H${cornerX} V110" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${edge}" stroke="${BLUE}" stroke-width="3" stroke-opacity="${f1(0.25 + 0.25 * pulse(ms))}" fill="none"/>`}${rp > 0 && rp < 1 ? `<circle cx="${cornerX - 30}" cy="${cornerY}" r="${f1(4 + 14 * rp)}" fill="none" stroke="${BLUE}" stroke-width="2" opacity="${f1(1 - rp)}"/>` : ""}`,
+      tip: [lerp(200, cornerX - 30, k), lerp(90, cornerY, k)],
+    };
+  }
+  const first = way === "out" ? 1 : 0, // (out: the round, in: the chamfer, none: the chamfer and then the round)
+    a = way ? ease(prog(t, 0.15, 0.85)) : ease(prog(t, 0.1, 0.45)) * (t < 0.5 ? 1 : 0),
+    b = way ? a : ease(prog(t, 0.55, 0.9)),
+    s = 26 * (way ? a : t < 0.5 ? a : b),
+    fillet = way ? first === 1 : t >= 0.5,
     body = (cut: string) => `<path d="M70 110 V40 H${cornerX - s} ${cut} V110Z" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
   const cut = s < 0.5 ? `L${cornerX} ${cornerY}` : fillet ? `A${f1(s)} ${f1(s)} 0 0 1 ${cornerX} ${f1(cornerY + s)}` : `L${cornerX} ${f1(cornerY + s)}`;
-  const off = t < 0.5 ? -a * 20 : b * 20,
+  const off = way ? (fillet ? 20 : -20) * a : t < 0.5 ? -a * 20 : b * 20,
     tip: [number, number] = [cornerX + (24 + off) * 0.707, cornerY - (24 + off) * 0.707];
-  const edgeLit = t < 0.1 ? glow(ms) : 0;
+  const edgeLit = t < 0.1 ? glow(ms) : 0,
+    note = way ? `<text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}">${way === "in" ? "in: chamfer" : "out: round"}</text>` : `<text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`;
   return {
     svg: `${body(cut)}${edgeLit ? `<circle cx="${cornerX}" cy="${cornerY}" r="6" fill="${BLUE}" fill-opacity="${edgeLit + 0.2}"/>` : ""}${arrow(cornerX + 6 * 0.707 + off * 0.707, cornerY - 6 * 0.707 - off * 0.707, 0.707, -0.707, 18, BLUE, 1)}
-      <text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`,
+      ${note}`,
     tip,
   };
+}
+/** the mover of a body (its straight arrows and the round icon on its orb) and the pointer clicking the icon: it goes lit and glows once pressed; nothing turns yet */
+function orbIconScene(t: number, ms: number): string {
+  const bx = 110, by = 66, pressed = t >= 0.5, lit = t < 0.5 ? 0.5 + 0.5 * pulse(ms) : 1;
+  return `<polygon points="${[[-34, -22], [34, -22], [34, 22], [-34, 22]].map(([x, y]) => `${f1(bx + x!)},${f1(by + y!)}`).join(" ")}" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.4"/>${arrow(bx, by, 1, 0, 44, INK, 0.5)}${arrow(bx, by, -0.2, 1, 38, INK, 0.5)}${arrow(bx, by, 0, -1, 32, INK, 0.5)}
+    <circle cx="${bx}" cy="${by}" r="${pressed ? 14 : 13}" fill="${pressed ? BLUE : V.paper}" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(lit)}"/><g style="color:${pressed ? V.paper : V.ink}">${icon("rotate", bx, by, pressed ? V.paper : V.ink)}</g>`;
+}
+/** a body whose side is clicked twice: the side lights at the first click, the whole body at the second (a double click picks the whole body) */
+function pickBodyScene(t: number, ms: number): string {
+  const cx = 110, cy = 98, rx = 34, h = 52, ry = 11,
+    first = t >= 0.4, whole = t >= 0.54,
+    ring = (from: number): string => { const k = prog(t, from, from + 0.2); return k > 0 && k < 1 ? `<circle cx="112" cy="84" r="${f1(4 + 14 * k)}" fill="none" stroke="${BLUE}" stroke-width="2" opacity="${f1(1 - k)}"/>` : ""; };
+  const outline = `M${cx - rx} ${cy} V${cy - h} A${rx} ${ry} 0 0 1 ${cx + rx} ${cy - h} V${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy}Z`;
+  return `${cylinder(cx, cy, rx, h, first && !whole ? 1.4 : t < 0.35 ? 0.8 : 0, ms)}${whole ? `<path d="${outline}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${cx}" cy="${cy - h}" rx="${rx}" ry="${ry}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}${ring(0.4)}${ring(0.54)}`;
 }
 function historyScene(t: number, ms: number): string {
   const open = t >= 0.5;
@@ -303,22 +338,43 @@ export function keyDown(i: number, n: number, t: number, press?: KeyPress): bool
 }
 /** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
 export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
-/** Turning the view in game mode (`in_2766`): a crosshair at the middle of the view and a pointer sweeping across it, as the mouse or a finger on the trackpad turns the view, with the Space bar held under it. */
-function lookScene(t: number, press: KeyPress | undefined, warn: boolean): string {
-  const turn = Math.sin(t * Math.PI * 2),
-    px = W / 2 + 46 * turn,
-    py = 40 - 8 * Math.cos(t * Math.PI * 2),
-    cx = W / 2,
-    cy = 40,
-    ring = `<circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M${cx - 22} ${cy}h12M${cx + 10} ${cy}h12M${cx} ${cy - 22}v12M${cx} ${cy + 10}v12" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`,
-    track = `<path d="M${cx - 46} ${cy + 20}h92" stroke="${BLUE}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/><path d="M${cx - 46} ${cy + 20}l6 -4m-6 4l6 4M${cx + 46} ${cy + 20}l-6 -4m6 4l-6 4" stroke="${BLUE}" stroke-width="2" stroke-linecap="round" fill="none"/>`,
-    bar = press === "held" ? spaceBar(keyDown(0, 1, t, "held"), warn) : "";
-  return `${ring}${track}${cursor(px, py)}${bar}`;
+/** a finger on a key (`in_2902`, softened `in_2906`): it comes in slanted from below, a nail at the tip, and a ring spreads under it where it presses; lifted it hangs a little above with the ring gone */
+function finger(x: number, y: number, down: boolean): string {
+  const dy = down ? 0 : 14;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="9" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(${f1(4)} ${f1(dy)}) rotate(-20)"><path d="M-5 30 V6 a5 5 0 0 1 10 0 V30Z" fill="#f4d7bd" stroke="#b98a64" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3 4 a3 3 0 0 1 6 0 v5 h-6Z" fill="#fff" fill-opacity=".55"/></g></g>`;
 }
+/** whether the Space bar's finger is down at `t`: on it while it is held, and lifting off it when it is let go (`released`) */
+const fingerDown = (t: number, press?: KeyPress): boolean => (press === "released" ? t < 0.45 : keyDown(0, 1, t, "held"));
+/** Turning the view in game mode (`in_2766`, `in_2902`): at the top a crosshair with a pointer sweeping across it (a mouse), under it the four arrow keys that turn the view too, each green with a check once pressed, and the Space bar held with a finger on it. */
+function lookScene(t: number, press: KeyPress | undefined, warn: boolean, pointer: boolean): string {
+  const turn = Math.sin(t * Math.PI * 2),
+    cx = W / 2,
+    cy = pointer ? 18 : 18,
+    px = cx + 40 * turn,
+    py = cy - 6 * Math.cos(t * Math.PI * 2),
+    ring = `<circle cx="${cx}" cy="${cy}" r="10" fill="none" stroke="${INK}" stroke-width="1.5"/><path d="M${cx - 16} ${cy}h8M${cx + 8} ${cy}h8M${cx} ${cy - 16}v8M${cx} ${cy + 8}v8" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`,
+    track = `<path d="M${cx - 42} ${cy + 14}h84" stroke="${BLUE}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>`,
+    n = ARROW_CAPS.length,
+    kw = 46,
+    gap = 8,
+    x0 = cx - (n * kw + (n - 1) * gap) / 2,
+    y0 = pointer ? 38 : 20,
+    each = 0.7 / n,
+    caps = ARROW_CAPS.map((label, i) => {
+      const down = t > 0.15 + each * i && t < 0.15 + each * (i + 0.8), ok = isTicked(label), x = x0 + i * (kw + gap);
+      return `<g transform="translate(${f1(x)} ${f1(y0 + (down ? 3 : 0))})"><rect width="${kw}" height="40" rx="8" fill="${ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${ok ? V.green : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="26" font-weight="700" fill="${down && !ok ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text>${ok ? tickMark(kw, 7) : ""}</g>`;
+    }).join(""),
+    by = pointer ? 90 : 76,
+    down = keyDown(0, 1, t, "held"),
+    bar = press === "held" ? `${spaceBar(down, warn, by, 28)}${warn ? "" : finger(W / 2 + 56, by + 10, down)}` : "";
+  return `${pointer ? `${ring}${track}${cursor(px, py)}` : ""}${caps}${bar}`;
+}
+/** the labels of the arrow keys of the look step's picture, in the order of the flight's `arrows` (`flight.ts`) */
+const ARROW_CAPS: readonly string[] = ["←", "↑", "↓", "→"];
 /** the long Space bar, down or up, and red while it is let go too soon */
 function spaceBar(down: boolean, warn: boolean, y = 90, h = 30): string {
-  const col = warn ? "#d92d20" : down ? BLUE : V.lineSoft;
-  return `<g transform="translate(${f1(W / 2 - 75)} ${y + (down || warn ? 4 : 0)})"><rect width="150" height="${h}" rx="8" fill="${warn ? "#fde8e8" : down ? BLUE : V.paper}" stroke="${col}" stroke-width="2"/><text x="75" y="${h / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="${warn ? "#b42318" : down ? V.inkOnTeal : INK}">${warn ? "Hold Down" : "Space"}</text></g>`;
+  const col = warn ? V.guideRed : down ? BLUE : V.lineSoft;
+  return `<g transform="translate(${f1(W / 2 - 75)} ${y + (down || warn ? 4 : 0)})"><rect width="150" height="${h}" rx="8" fill="${warn ? V.dangerFill : down ? BLUE : V.paper}" stroke="${col}" stroke-width="2"/><text x="75" y="${h / 2 + 5}" text-anchor="middle" font-size="13" font-weight="700" fill="${warn ? V.dangerInk : down ? V.inkOnTeal : INK}">${warn ? "Hold Down" : "Space"}</text></g>`;
 }
 function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPress, warn = false): string {
   const bar = keyBar(press),
@@ -329,12 +385,15 @@ function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPr
     x0 = W / 2 - (n * kw + (n - 1) * gap) / 2,
     chord = press === undefined,
     y0 = bar ? (n ? 26 : 46) : 42,
-    cap = (label: string, x: number, y: number, w: number, h: number, down: boolean): string =>
-      `<g transform="translate(${f1(x)} ${f1(y + (down ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${down ? BLUE : V.paper}" stroke="${down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text></g>`,
+    flash = warn && Math.floor(ms / 400) % 2 === 0, // (the Space bar flashes red: let go too soon, or game mode has to begin again)
+    cap = (label: string, x: number, y: number, w: number, h: number, down: boolean): string => {
+      const red = flash && label === "Space", ok = isTicked(label);
+      return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${f1(w)}" height="${h}" rx="8" fill="${red ? V.dangerFill : ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : ok ? V.green : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${f1(w / 2)}" y="${h / 2 + 6}" text-anchor="middle" font-size="14" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text>${ok ? tickMark(w, 8) : ""}</g>`;
+    },
     anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
     did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)
   return `${row.map((k, i) => `${cap(k, x0 + i * (kw + gap), y0, kw, 40, keyDown(bar ? i + 1 : i, keys.length, t, press))}${chord && i < n - 1 ? `<text x="${f1(x0 + i * (kw + gap) + kw + gap / 2)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
-    ${bar && keys[0] !== undefined ? (warn ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, keyDown(0, keys.length, t, press))) : ""}
+    ${bar && keys[0] !== undefined ? (flash ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : `${cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, fingerDown(t, press))}${finger(W / 2 + 56, (n ? y0 + 54 : y0) + (fingerDown(t, press) ? 10 : 8), fingerDown(t, press))}`) : ""}
     ${did && anyDown ? icon(did, 120, 106, INK) : ""}`;
 }
 function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
@@ -395,11 +454,17 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     case "pull": {
       const r = pull(s.what, d, t, ms);
       body = r.svg;
-      tip = s.what === "extrude" || s.what === "through" || (s.what === "diameter" && t >= 0.1) ? r.tip : null;
+      tip = s.what === "extrude" || s.what === "through" || s.what === "diameter" ? r.tip : null;
       break;
     }
+    case "pickBody":
+      body = pickBodyScene(t, ms);
+      break;
+    case "orbIcon":
+      body = orbIconScene(t, ms);
+      break;
     case "rim": {
-      const r = rimScene(t, ms);
+      const r = rimScene(t, ms, s.way);
       body = r.svg;
       tip = t >= 0.1 ? r.tip : null;
       break;
@@ -441,7 +506,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       body = pillScene(t, ms);
       break;
     case "keys":
-      body = s.look ? lookScene(t, s.press, warn) : keysScene(s.keys, t, ms, s.press, warn);
+      body = s.look ? lookScene(t, s.press, warn, true) : s.keys.includes("↑") && s.press === "held" ? lookScene(t, s.press, warn, false) : keysScene(s.keys, t, ms, s.press, warn);
       break;
     case "mover": {
       const r = moverScene(s.what, d, t, ms);

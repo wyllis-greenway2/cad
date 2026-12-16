@@ -24,7 +24,7 @@ import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
 import { gearOfPart } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
-import type { Scene, Step } from "../operation/scene.ts";
+import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
 import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
@@ -353,7 +353,7 @@ export function surfaceAxes(scene: Scene, part: Part | undefined): [Vec3, Vec3, 
 /** The mover put on one flat face or plane has an arrow normal to it (`in_419`). */
 export function startOp(scene: Scene, selection: readonly Ref[], kind: OpKind, view: ViewAxes | null = null, /** a Repeat tool begun by hand: it may be of one feature (`dec_feature_feature_repeat`); null for every other caller, which gets what it always got */ feature: FeatureAsk | null = null): StartResult {
   // the cut face of a sheet is a face of the cut view (`in_681`): it is looked at, picked and sketched on; the body is changed through its own faces
-  if (selection.some((r) => { const p = scene.parts[r]; return p?.kind === "plane" && !!p.cap; })) return { ok: false, why: "the cut face is only a view of the cut: sketch on it or look at it; put the cutting sheet away to work on the body" };
+  if (selection.some((r) => { const p = scene.parts[r]; return p?.kind === "plane" && !!p.cap; })) return { ok: false, why: "the cut face is only a view: sketch on it, or remove the sheet to edit the body" };
   const r = startOpMoved(scene, selection, kind, view, feature);
   if (!r.ok || (kind !== "move" && kind !== "rotate") || selection.length !== 1 || (r.op.target !== "body" && r.op.target !== "plane" && r.op.target !== "part")) return r;
   const f = surfaceAxes(scene, scene.parts[selection[0]!]);
@@ -390,7 +390,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   const parts = selection.map((r) => get(r)).filter((p): p is Part => !!p);
   // a piece of a figure that lines cut up shares its sides with the other pieces: it can be extruded (or offset nowhere), but moved, turned, scaled or repeated only by selecting the lines and points themselves
   // (an offset only reads the piece's outline and draws a new figure beside it, so a piece can be offset, `in_232`)
-  if (["move", "rotate", "scale", "linear", "circular", "copy"].includes(kind) && parts.some((p) => p.kind === "face" && p.pieces)) return { ok: false, why: "this is one piece of a shape cut by lines, and it shares its sides with the other pieces: select the lines and points to move, turn, scale or repeat them (or extrude the piece)" };
+  if (["move", "rotate", "scale", "linear", "circular", "copy"].includes(kind) && parts.some((p) => p.kind === "face" && p.pieces)) return { ok: false, why: "this piece shares its sides with others: select the lines and points to edit them, or extrude the piece" };
   const base: Omit<Op, "parts"> = { kind, typed: "", value: null, axis: kind === "rotate" ? view?.normal ?? 2 : kind === "move" ? view?.right ?? 0 : 0, origin: null, normal: null, pivot: null, target: "body", plane: null, auto: false, made: false, rot: ["", "", ""], pat: [] };
   if (kind === "hollow") {
     // the body made hollow (`in_391`, `in_393`): the faces selected are the open ones (`in_394`: as first made) and every other face is a wall; a body selected with no face is hollowed with no opening; the arrow goes into the body for a wall
@@ -403,7 +403,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       return { ok: true, op: { ...base, parts: [bodyPart.ref], origin: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2]], normal: [0, 0, -1], hollowMode: "closed", openFaces: "" } };
     }
     const flats = parts.filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !!p.mesh && p.mesh.length >= 9 && !p.rounded && !p.curved);
-    if (!flats.length || flats.length !== parts.length) return { ok: false, why: "select the whole body to hollow it closed, or the flat faces to leave open (the others are the walls)" };
+    if (!flats.length || flats.length !== parts.length) return { ok: false, why: "select the body to hollow it closed, or flat faces to leave open" };
     const info = flats.map((f) => {
       const pts: Vec3[] = [];
       for (let i = 0; i + 2 < f.mesh!.length; i += 3) pts.push([f.mesh![i]!, f.mesh![i + 1]!, f.mesh![i + 2]!]);
@@ -425,7 +425,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   }
   if (kind === "offset") {
     const off = offsetSource(scene, parts);
-    if (!off) return { ok: false, why: "select a closed figure (straight sides or arcs), a circle, a line or a chain of sides, or the edges (or the face) of a flat face of the body, to offset" };
+    if (!off) return { ok: false, why: "select a figure, circle, line or chain, or a flat face or its edges, to offset" };
     return { ok: true, op: { ...base, parts: parts.map((p) => p.ref), origin: off.origin, normal: off.normal, off } };
   }
   if (kind === "extrude") {
@@ -482,7 +482,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   if (kind === "loft") {
     // two or more closed sketches, on planes of their own, joined side to side in the order picked (`dec_loft_sketches`)
     const faces = parts.map((p) => drawnFace(scene, [p]));
-    if (parts.length < 2 || faces.some((f) => !f)) return { ok: false, why: "select two or more closed sketches (figures drawn on planes) to loft through, in the order they are to be joined" };
+    if (parts.length < 2 || faces.some((f) => !f)) return { ok: false, why: "select two or more closed sketches, in the order to join them" };
     const figs = (faces as Extract<Part, { kind: "face" }>[]).filter((f, i, all) => all.indexOf(f) === i && !all.some((g) => g !== f && (g.holes ?? []).includes(f.ref))).map((f) => figureOf(scene, f));
     if (figs.length < 2) return { ok: false, why: "select two or more closed sketches to loft through" };
     return { ok: true, op: { ...base, parts: figs[0]!.outer, loftFigs: figs, loftShift: figs.map(() => 0), loftRev: figs.map(() => false) } };
@@ -491,7 +491,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     // one closed sketch and, with it, the lines and arcs of the path it is carried along (`dec_sweep`)
     const shapes = parts.filter((p) => !!drawnFace(scene, [p]));
     const lines = parts.filter((p) => p.kind === "line" && !drawnFace(scene, [p]));
-    if (shapes.length !== 1 || !lines.length || shapes.length + lines.length !== parts.length) return { ok: false, why: "select one closed sketch and the lines and arcs of the path to carry it along" };
+    if (shapes.length !== 1 || !lines.length || shapes.length + lines.length !== parts.length) return { ok: false, why: "select a closed sketch and the path's lines and arcs" };
     const path = walkPath(lookup(scene), lines.map((l) => l.ref));
     if (!path.ok) return { ok: false, why: path.why };
     const fig = figureOf(scene, drawnFace(scene, [shapes[0]!])!);
@@ -504,7 +504,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     const all = drawnFaces(scene, parts.filter((p) => p.kind !== "line"));
     const faces = all.filter((f) => !all.some((g) => g !== f && (g.holes ?? []).includes(f.ref)));
     const face = faces[0];
-    if (!face) return { ok: false, why: "select a closed figure first (and a line in its plane to turn it about, if you like)" };
+    if (!face) return { ok: false, why: "select a closed figure, and optionally a line in its plane as the axis" };
     const pl = face.plane ? get(face.plane) : undefined;
     if (!pl || pl.kind !== "plane") return { ok: false, why: "the figure is not on a plane" };
     const start = revolveStart(scene, faces, lines);
@@ -546,7 +546,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
         let lo = Infinity, hi = -Infinity;
         for (let i = 0; i + 2 < m.length; i += 3) { const h = dot([m[i]!, m[i + 1]!, m[i + 2]!], axisDir); lo = Math.min(lo, h); hi = Math.max(hi, h); } // (along the axis: a tilted axis takes the length along its direction)
         const c = { axis: rd.axis, ...(rd.dir ? { dir: rd.dir } : {}), center: rd.center, radius: f.radius!, lo, hi, convex: rd.convex };
-        return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * f.radius!, scale: rd.convex ? 2 : -2 } } };
+        return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), curved: c, ...(f.stable && !c.dir ? { stable: f.stable } : {}), edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * f.radius!, scale: rd.convex ? 2 : -2 } } };
       }
       return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial(at), ...(rd.dir ? { rounded: true, roundAxis: { center: rd.center, dir: rd.dir } } : { curved: { axis: rd.axis, center: rd.center, radius: f.radius!, lo: 0, hi: 0, convex: rd.convex } }), edit, dim: { base: 2 * f.radius!, scale: f.round!.convex ? 2 : -2 } } };
     }
@@ -599,8 +599,8 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       const at: [number, number, number] = [...c.center];
       at[c.axis] = (c.lo + c.hi) / 2;
       at[e[0]!] = at[e[0]!]! + c.radius; // the surface point on the +e side; the arrow points out of it for a post and into the hole's axis for a hole
-      // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it)
-      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, edit: inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
+      // (a whole round wall pulled is a change to the body, a step of its own, `in_2036`: the circle it was extruded from keeps its size; pulled again, the pull that last sized it is changed, while nothing has built on it. But the wall of a body linked to its sketch is the sketch's circle: the diameter is written there, one home for the number and for its lock, `dec_sketch_body_link`, `in_2862`)
+      return { ok: true, op: { ...base, face: caps, parts: [f.ref], origin: at, normal: radial, curved: c, ...(f.stable && !c.dir ? { stable: f.stable } : {}), edit: linkedWall(scene, f.ref) ?? inOrder(scene, roundPullOf(scene, c)), dim: { base: 2 * c.radius, scale: c.convex ? 2 : -2 } } };
     }
     const m = f.mesh;
     const pts: Vec3[] = [];
@@ -689,7 +689,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   if (kind === "dimension") {
     // measure, then lock: the chip shows the current value of the pair; typing a number locks it (`dec_relations_standard`)
     const a = measureAction(actionsFor(scene, selection), (x) => x.enabled); // (the same number the bubble offers: an arc's radius before its chord, `in_235`)
-    if (!a || !a.unit) return { ok: false, why: "select two parts that can be measured (two corners, a corner and a line, two lines)" };
+    if (!a || !a.unit) return { ok: false, why: "select two parts to measure (corners or lines)" };
     return { ok: true, op: { ...base, parts: a.parts, value: a.measure(), field: a.label, unit: a.unit } };
   }
   // a cross section plane: moved by the mover as a body is; its position along each axis is the number the bubbles show (`in_2186`)
@@ -701,14 +701,14 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
   const one = kind === "move" && parts.length === 1 && parts[0]!.kind === "plane" && parts[0]!.origin === "body" ? parts[0]! : null;
   const wholeBody = !!one && one.kind === "plane" && (!(one.curved || one.round || one.rounded || one.sphere || one.cone) || !!stands?.mated);
   if (!wholeBody && (kind === "move" || kind === "rotate") && parts.length && !parts.some((p) => p.kind === "body") && parts.every((p) => p.origin === "body")) {
-    if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!, scene)) return { ok: false, why: "a round wall turned about its own axis is the same wall: move it sideways, push or pull it to change its diameter, or turn the whole body" };
+    if (kind === "rotate" && parts.length === 1 && wholeWall(parts[0]!, scene)) return { ok: false, why: "turning a round wall about its axis changes nothing: move it, push or pull it, or turn the body" };
     const wall = kind === "move" && parts.length === 1 ? wholeWall(parts[0]!, scene) : null;
     if (wall) {
       // a whole round wall with no sketch figure behind it is moved by its own surface (`dec_surfaces_by_geometry`, `in_2395`): the arrows are on the wall's middle, the step moves it sideways
       const wdir: Vec3 = wall.dir ?? (wall.axis === 0 ? [1, 0, 0] : wall.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
       const mid = add(wall.center, scale(wdir, (wall.lo + wall.hi) / 2 - dot(wall.center, wdir)));
       const id = bodyIdOf(scene, objectOf(scene, parts[0]!.ref));
-      return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "part", sub: [mid], wall, ...(id ? { bodyId: id } : {}), pivot: null, from: mid, stepsAt: scene.steps.length } };
+      return { ok: true, op: { ...base, parts: [parts[0]!.ref], target: "part", sub: [mid], wall, ...(parts[0]!.kind === "plane" && parts[0]!.stable && !wall.dir ? { stable: parts[0]!.stable } : {}), ...(id ? { bodyId: id } : {}), pivot: null, from: mid, stepsAt: scene.steps.length } };
     }
     const got = partCorners(scene, parts);
     if (!got.ok) return got;
@@ -853,7 +853,7 @@ export function lockStepOf(scene: Scene, op: Op | null): string | null {
   const e = op?.edit as { kind?: string; step?: string } | undefined;
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
-export const isLocked = (scene: Scene, op: Op | null): boolean => { const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; };
+export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -968,6 +968,26 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   const builtOn = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type !== "move" && x.type !== "rotate" && x.type !== "edgeMod" && !ownBody(x)); // (moving and turning change no shape; a round or a chamfer follows its edge)
   return builtOn ? undefined : edit;
 }
+/** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */
+/** a figure made by a record (a gear, cam, bore, repeat, text: its parts are `d/…`, but not `d/e_…`, the copies of a body's edges) keeps its body following the record's numbers, so such a step stays linked; others start unlinked (`dec_sketch_body_link`) */
+const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_)/.test(r))) ? {} : { linked: 0 });
+
+function linkedWall(scene: Scene, face: Ref): Op["edit"] {
+  const e = faceEdit(scene, face);
+  return e?.kind === "radius" && !e.arc ? e : undefined;
+}
+/** The lock by a wall's number is the lock of the sketch circle's diameter (`dec_sketch_body_link`): its relation, or the command that makes one (null when the operation is not a wall pulled through its sketch). */
+/** The locked diameter of the circle a linked wall belongs to, if there is one: the same relation the sketch shows (`dec_sketch_body_link`). */
+function wallDiameter(scene: Scene, e: { circle: Ref; diameter?: string }): Relation | undefined {
+  return scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === e.circle && r.locked !== false) ?? scene.relations.find((r) => r.id === e.diameter && r.locked !== false);
+}
+export function wallLockCommand(scene: Scene, op: Op | null): Command | null {
+  const e = op?.edit;
+  if (e?.kind !== "radius" || e.arc) return null;
+  const rel = scene.relations.find((r) => r.id === e.diameter) ?? scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === e.circle);
+  if (rel) return { type: "setRelationValue", id: rel.id, value: rel.value ?? 2 * e.radius, locked: rel.locked === false };
+  return { type: "addRelation", relation: { id: nextId(scene, "r"), kind: "diameter", parts: [e.circle], value: 2 * e.radius, locked: true } };
+}
 /** The pull that last changed this round wall's radius (a `pushPull` step of a round face about the same axis that left it at this radius), as the edit of its distance: pulling the wall again changes that step, so the list does not grow with every pull (`in_2036`). */
 function roundPullOf(scene: Scene, c: NonNullable<Op["curved"]>): Op["edit"] {
   for (let i = scene.steps.length - 1; i >= 0; i--) {
@@ -1040,14 +1060,14 @@ export function roundsTail(steps: readonly Step[]): Step[] {
   return steps.slice(i);
 }
 /** The step that moves a round wall sideways by `v` along `dir` (the part along its axis changes nothing): a pull step with a move, made before the rounds that follow, as a pull is (`dec_one_pull_push`). */
-function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3): Command | null {
+function wallMoveCommand(scene: Scene, c: Curved, v: number, dir: Vec3, name?: string): Command | null {
   if (v === 0) return null;
   const wdir: Vec3 = c.dir ?? (c.axis === 0 ? [1, 0, 0] : c.axis === 1 ? [0, 1, 0] : [0, 0, 1]);
   const d = sub(scale(dir, v), scale(wdir, dot(scale(dir, v), wdir))); // (the part along the axis changes nothing)
   if (Math.hypot(...d) < 1e-9) return null;
   const tail = roundsTail(scene.steps);
   const early = tail.some((x) => x.type === "edgeMod");
-  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(early ? { early: 1 } : {}) } } };
+  return { type: "addStep", step: { id: nextId(scene, "s"), type: "pushPull", parts: [], params: { depth: 0, cmove: 1, mx: d[0], my: d[1], mz: d[2], cax: c.axis, ...(c.dir ? { cdx: c.dir[0], cdy: c.dir[1], cdz: c.dir[2] } : {}), ccx: c.center[0], ccy: c.center[1], ccz: c.center[2], cr: c.radius, clo: c.lo, chi: c.hi, cconvex: c.convex ? 1 : 0, extend: 1, ...(name ? { fname: name } : {}), ...(early ? { early: 1 } : {}) } } };
 }
 const faceParams = (op: Op): Record<string, number> => {
   const n = op.normal;
@@ -1128,13 +1148,28 @@ function figureCommand(scene: Scene, op: Op, turns: { axis: 0 | 1 | 2; angle: nu
 const rotTarget = (scene: Scene, op: Op): Angles => { const cur = turnAngles(scene, op); return cur.map((c, i) => (typedNumber(op.rot[i]!) ?? c)) as Angles; };
 
 /** A step of the move, turn or scale of one body of several: it names the body (`body`); the sketches of the step that made the body go with it (`carries`), the others stay. */
-function forBody(cmd: Command | null, id: string, carries: boolean): Command | null {
+function forBody(cmd: Command | null, id: string | null, carries: boolean, centre: Vec3 | null = null): Command | null {
   if (!cmd) return cmd;
-  if (cmd.type === "batch") { const kept = cmd.commands.filter((c) => carries || c.type === "addStep").map((c) => forBody(c, id, carries)!); return kept.length ? { type: "batch", commands: kept } : null; }
+  if (cmd.type === "batch") {
+    let first: string | undefined; // (the turns made together are all about the middle the body had before the first of them)
+    const kept = cmd.commands.filter((c) => carries || c.type === "addStep").map((c) => {
+      const one = forBody(c, id, carries, centre);
+      if (one?.type === "addStep" && one.step.params.rx !== undefined && (one.step.type === "rotate" || one.step.type === "scale")) {
+        first ??= one.step.id;
+        if (first !== one.step.id) return { ...one, step: { ...one.step, params: { ...one.step.params, rr: first } } };
+      }
+      return one!;
+    });
+    return kept.length ? { type: "batch", commands: kept } : null;
+  }
   if (cmd.type !== "addStep") return cmd;
   const { follow: _f, ...rest } = cmd.step.params;
-  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), body: id } } };
+  // a turn or a scale about a point: the point is kept as how far it is from the middle of the body's box (`rx`, `ry`, `rz`), so the step still turns about the same place of the body when the sketch that made it is moved (`dec_sketch_body_link`, `in_2862`)
+  const rel: Record<string, number> = centre && (cmd.step.type === "rotate" || cmd.step.type === "scale") && rest.px !== undefined
+    ? { rx: round6(Number(rest.px) - centre[0]), ry: round6(Number(rest.py) - centre[1]), rz: round6(Number(rest.pz) - centre[2]) } : {};
+  return { ...cmd, step: { ...cmd.step, params: { ...rest, ...(carries && _f !== undefined ? { follow: _f } : {}), ...rel, ...(id ? { body: id } : {}) } } };
 }
+const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
 /** A preview of an extrusion is marked so that the kernel may draw it without the boolean (`in_1064`): the picture of a figure beside a body is the picture of it fused; the step made for good is not marked. */
 function markedPreview(c: Command | null): Command | null {
   if (c?.type !== "addStep" || c.step.type !== "extrude") return c;
@@ -1161,9 +1196,10 @@ function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the 
     return all.length ? { type: "batch", commands: all } : null;
   }
   const which = op.target === "body" && (op.kind === "move" || op.kind === "rotate" || op.kind === "scale") ? scene.parts[op.parts[0]!] : undefined;
-  if (which?.kind !== "body" || which.ref === BODY_OBJECT || !which.id) return opCommandOf(scene, op, opts);
+  if (which?.kind === "body" && (which.ref === BODY_OBJECT || !which.id)) return forBody(opCommandOf(scene, op, opts), null, true, bodyCentre(scene, which.ref)); // (the one body: no name, but its pivot is kept relative too)
+  if (which?.kind !== "body") return opCommandOf(scene, op, opts);
   // the sketches that made a body go with it, and what is drawn on its faces; the other bodies' stay
-  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id, true);
+  return forBody(opCommandOf(scene, { ...op, carryOnly: which.id }, opts), which.id ?? null, true, bodyCentre(scene, which.ref));
 }
 function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: boolean } = {}): Command | null {
   // the body dragged free: one move by a vector, with the sketches of the body carried by the same (`in_291`)
@@ -1249,10 +1285,10 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const drawnFirst = (c: Command): Command => (copy ? { type: "batch", commands: [...copy.commands, c] } : c);
     const { holes: _h, also: _a, cut: _c, rim: _r, ...rest00 } = op.figs ?? {};
     const rest0 = copy && copy.used.length ? { ...rest00, used: joinRefs(copy.used) } : rest00;
-    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth: v, ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
+    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth: v, ...link0(figs), ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
     const rest = copy ? rest0 : (({ holes: _h2, also: _a2, ...r }) => r)(op.figs ?? {});
     const first = Number(id.slice(id.lastIndexOf("_") + 1));
-    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth: v, ...figureParams([f]), ...rest } } }));
+    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth: v, ...link0([f]), ...figureParams([f]), ...rest } } }));
     return { type: "batch", commands: [...(copy ? copy.commands : []), ...steps] };
   }
   if (op.kind === "pushpull" && op.faces && op.faces.length > 1) {
@@ -1328,7 +1364,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     }
     return { type: "placePlane", ref: pl.ref, at: add(pl.at, scale(axisVec(op), v)) as Vec3, u: pl.u, v: pl.v };
   }
-  if (op.target === "part" && op.wall) return wallMoveCommand(scene, op.wall, op.kind === "move" ? v : 0, axisVec(op));
+  if (op.target === "part" && op.wall) return wallMoveCommand(scene, op.wall, op.kind === "move" ? v : 0, axisVec(op), op.wall.dir ? undefined : op.stable);
   if (op.target === "part") return reshapeCommand(scene, op, v, axisVec(op));
   if (op.target === "plane") {
     if (v === 0) return null;

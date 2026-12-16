@@ -328,6 +328,22 @@ function namedRef(op, ctx) {
   throw new Error(`face not found (${name} is not a face of the body any more)`);
 }
 
+/**
+ * The round wall an operation names (`dec_stable_reference_mechanism`, round walls by name): the numbers it carries (axis, centre, radius, ends) are replaced by what the body has now for that name, so a wall pulled or moved
+ * keeps to its own wall after the circle behind it was resized or moved. A name the body does not have (or one that is not a straight round face about the axis the step carries) leaves the numbers as they are: they find
+ * the wall as they did, and `findCylinder` refuses what is not clear.
+ */
+function namedCyl(op, ctx) {
+  const ref = op.ref, name = ref?.name;
+  if (!name || ref.dir) return ref;
+  const names = op.target ? ctx.peek(op.target, "solid").faceNames : undefined;
+  const m = (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
+  if (!m || !m.lo || Math.abs(Math.abs(m.n[ref.axis]) - 1) > 1e-6) return ref;
+  const center = [...m.o];
+  center[ref.axis] = m.lo[ref.axis];
+  return { ...ref, center, radius: m.r, lo: m.lo[ref.axis], hi: m.hi[ref.axis] };
+}
+
 /** The plane of a face reference: unit normal n and offset d (n . p = d). A ref is { n, d, point } (any angle) or the older { axis, sign, offset, point }. */
 const refPlane = (ref) => {
   if (ref.n) return { n: ref.n, d: ref.d };
@@ -1611,6 +1627,7 @@ const OPS = {
 
   /** Change the radius of a full round face: material is added or removed in a ring (outside it for a post, inside it for a hole). */
   cylRadius(op, ctx) {
+    op = { ...op, ref: namedCyl(op, ctx) };
     return inAxisFrame(ctx.get(op.target, "solid").shape, op.ref, (t, ref) => OPS.cylRadiusOn(t, { ...op, ref }, ctx));
   },
   cylRadiusOn(t, op, ctx) {
@@ -1647,7 +1664,10 @@ const OPS = {
         if (blends.lo.h) { const rb = blends.lo.r, c0 = rad - rb; out.push([rad, exact.lo], { to: [c0, lo2], via: [c0 + rb * s, exact.lo - rb * s] }); } else out.push([rad, lo2]);
         return out;
       };
-      ring = revolvedArcs([...there(R), ...back(R2)], op.ref.axis, at);
+      // the old wall's profile reaches a hair past it, into the air where the ring cuts and into the material where it fuses, so the ring's face is never on the wall's own (a boolean of two cylinder faces that coincide
+      // within a rounding left a turned body unchanged, with no word: `in_2905`)
+      const eps = 1e-3, old = R2 < R ? R + eps : R - eps;
+      ring = revolvedArcs([...there(old), ...back(R2)], op.ref.axis, at);
     } else {
       const h = hi2 - lo2;
       at[op.ref.axis] = lo2;
@@ -1666,6 +1686,7 @@ const OPS = {
    * and put where the wall now is; a hole: the old hole is filled and cut again at the new place. `delta` is the move; the part along the axis changes nothing and is dropped.
    */
   cylMove(op, ctx) {
+    op = { ...op, ref: namedCyl(op, ctx) };
     const t = ctx.get(op.target, "solid").shape;
     // the move is given in the model's own axes; for a wall about a tilted axis the shape is turned, so the move is turned with it
     return inAxisFrame(t, op.ref, (t2, ref, turn) => OPS.cylMoveOn(t2, { ...op, ref, delta: turn ? turn(op.delta.map((v) => Number(resolve(v, ctx.params)))) : op.delta }, ctx));
@@ -1791,12 +1812,24 @@ const OPS = {
     const was = one ? quickBox(t) : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
     // (a move by a vector, from dragging the body free, `in_291`: `op.vec`; else along one axis)
     if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was } }; }
-    if (op.mode === "rotate") { const pivot = op.pivot ?? middle(); const about = op.dir ?? axis; return { kind: "solid", shape: again(t.rotate(v, pivot, about)), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was } }; } // (`op.dir`: a turn about any axis, `in_417`)
+    // a pivot kept relative (`dec_sketch_body_link`, `in_2862`): the middle of the body's box as it stood before the step (or before the first of the turns made together: `op.pivotFrom.op`) and the offset kept from it, so
+    // a body moved by its sketch is turned or scaled about the same place of itself, not about the place where it used to be
+    const relative = () => {
+      const from = op.pivotFrom;
+      if (!from) return null;
+      const w = from.op === op.target ? target : ctx.get(from.op, "solid");
+      const mk = w.markers ?? [];
+      const lump = op.body && mk.length > 1 ? lumpOf(w.shape, mk, op.body) : null;
+      if (op.body && mk.length > 1 && !lump) throw new Error("that body is not there any more");
+      const b = bounds(lump ? lump.lump : w.shape);
+      return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2 + Number(from.offset[i] ?? 0));
+    };
+    if (op.mode === "rotate") { const pivot = relative() ?? op.pivot ?? middle(); const about = op.dir ?? axis; return { kind: "solid", shape: again(t.rotate(v, pivot, about)), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was } }; } // (`op.dir`: a turn about any axis, `in_417`)
     if (op.mode === "scale") {
       if (!(v > 1e-6)) throw new Error("scale must be positive");
       // (a body made a hundred metres long or more is a slip of the keys, and the kernel does not come back from meshing it: `in_255`)
       if (v > 100) { const b = bounds(t); if (Math.max(...[0, 1, 2].map((i) => b.max[i] - b.min[i])) * v > 1e5) throw new Error("that scale would make the body more than 100 metres long"); }
-      const pivot = op.pivot ?? middle();
+      const pivot = relative() ?? op.pivot ?? middle();
       return { kind: "solid", shape: again(t.scale(v, pivot)), tf: { mode: "scale", axis: 0, v, pivot, only, box: was } };
     }
     throw new Error(`unknown transform ${op.mode}`);
@@ -3762,7 +3795,7 @@ export function compile(graph, quick = false) {
     // stops asking, and finds what was made for the question, so no cut is made twice for having asked. One that was kept before it asked (it has no answer) is made again, once, to be judged.
     const asks = op.through === 2 || (!!op.through && typeof op.through === "object" && (op.through.fwd === 2 || op.through.back === 2));
     const keyOp = asks ? unasked(op) : op;
-    const key = fingerprint(JSON.stringify([keyOp, pj, [op.target, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null))]));
+    const key = fingerprint(JSON.stringify([keyOp, pj, [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null))]));
     keys.set(op.id, key);
     const kept = memo.get(key);
     if (kept && !(kept.unchecked && !quick) && !(asks && kept.value?.through === undefined)) {
