@@ -83,24 +83,25 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   // THE + (`in_2970`): with a finger the row is put away to begin with, and a little + stands in its middle; pressing it opens the row and it goes; a drag down on any button of the row (a swipe is no press of the button it began on) puts the
   // row away again and the + comes back. The row is always centred.
   let swipedAt = -1e9;
+  let again: () => void = () => {}; // (draws the row again at once: a press changes what shows, and the page is not asked to draw until something else moves)
   const plus = document.createElement("div");
   plus.innerHTML = iconSvg("plus");
   plus.title = "Show the buttons";
   plus.dataset.guidePart = "barMore"; // (the guide points at it)
   plus.setAttribute("role", "button");
   plus.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};box-sizing:border-box;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
-  plus.addEventListener("click", (e) => { e.stopPropagation(); collapsed = false; });
+  plus.addEventListener("click", (e) => { e.stopPropagation(); collapsed = false; again(); });
   host.appendChild(plus);
   const swipe = (el: HTMLElement): void => {
     let y0: number | null = null;
     el.addEventListener("click", (e) => { if (performance.now() - swipedAt < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
     el.addEventListener("pointerdown", (e) => { if (!keysOn) return; y0 = e.clientY; try { el.setPointerCapture(e.pointerId); } catch { /* (a pointer that is gone) */ } });
-    el.addEventListener("pointerup", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; if (dy >= 24) { swipedAt = performance.now(); collapsed = true; } });
+    el.addEventListener("pointerup", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; if (dy >= 24) { swipedAt = performance.now(); collapsed = true; again(); } });
     el.addEventListener("pointercancel", () => { y0 = null; });
   };
   for (const b of rowEls()) swipe(b);
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
-  return {
+  const api = {
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
     looks(on: boolean) { shown = on; if (!on) buttons.forEach((b) => (b.style.display = "none")); },
     /** The box of the row Undo X Y Z Redo as it was last placed: the bubbles on the model keep clear of it (`in_2689`, `print-chips-overlap-view-bar`). */
@@ -170,7 +171,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
       const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
-      const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 * step : 0);
+      const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 : 1) * step; // (X stands after Redo, and after Shift too with the keys: the row of five or seven is centred, `in_2972`)
       button = size;
       const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
       plus.style.display = keysOn && collapsed ? "flex" : "none";
@@ -196,4 +197,9 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       });
     },
   };
+  let last: [number, number, number, number] | null = null;
+  const drawn = api.update;
+  api.update = (...a: [number, number, number, number]): void => { last = a; drawn(...a); };
+  again = () => { if (last) api.update(...last); };
+  return api;
 }

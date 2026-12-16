@@ -9445,3 +9445,10 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 - **Apply from the start:** `toolchip.ts`: the operation's pulsing button shows for any tool in hand (not a sheet's resting tool) from the moment it is chosen; pressing it with nothing drawn is the "done" mode, a right click that puts the tool away. The cross stays beside it.
 - **One look:** `pillCss` light is white (`C.paper`) with the line colour of the round buttons (`C.line`, which `roundButton` light uses now, it was the softer line), `min-width` = the height, so a button with a short label is a circle at its narrowest; `roundButton` defaults to the bar's height (34 / 44) instead of 30; the breathing keyframes start from white. The tutorial bar's buttons are white now.
 - **Look in a page:** things that used `roundButton` with no size (rings, suggestion bubbles, the sheet's controls) are 34 px now instead of 30; a ring crowded by that is a sign to pass its size.
+
+## Handoff 2444
+
+`in_2972`. Not seen in a page; `typecheck`, `check_docs` only.
+- **+ did nothing:** the press only set a flag; the page draws the controls when something else asks it to, so nothing changed until the next unrelated frame. `controls.ts` now keeps the last `update` arguments and draws again at once on the press of the + and on the drag down (`again`).
+- **Not centred:** the row of five (Redo, X, Y, Z, Undo) was placed by the left edge of the X as if X were first, so it stood one step left; the offset is one step for five and two for seven now.
+- If the + still does nothing in a page, the cause is elsewhere (the press not reaching it, or `keysShown` flipping with the device): look at `lastDevice`.
