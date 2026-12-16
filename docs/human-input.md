@@ -11799,3 +11799,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Apply as written
 
 (approves the second-pass draft of the mouse tutorial words, `docs/reviews/tutorial_text_pass2_2026-12-16.md`.)
+
+## in_2896 — 2026-12-16 — approval
+
+> Apply as written
+
+(approves the second-pass draft of the trackpad, touch and pen tutorial words, `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md`.)

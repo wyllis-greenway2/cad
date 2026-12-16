@@ -9050,3 +9050,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2376
 
 Drafted the second-pass words for the trackpad, touch and pen sets: `docs/reviews/tutorial_text_hands_pass2_2026-12-16.md` (trackpad 85 -> 38 words, touch 301 -> 173, pen 158 -> 81 in the steps that change). Not applied; the code is unchanged. It lists the choices to confirm (trackpad Look around teaches the arrow keys, the pen's Shift, the Pan sentence of a middle button set to rotate that still says Shift + right button).
+
+## Handoff 2377
+
+`in_2896`: applied the trackpad, touch and pen second pass as written (`lessons.ts`). Also: the trackpad's Look around now teaches the arrow keys (`gameSay`), the pen's three "Turn the view into 3D" steps say "Drag the pen on the view.", and the middle-button-set-to-rotate Pan sentence no longer claims Shift + right button (now "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys."). Typecheck (only the missing `node` types), `check_docs`, `check_words` pass; nothing run in a page. Tests naming the old wording are out of date until a testing session.

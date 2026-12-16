@@ -127,7 +127,8 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
     case "gameOn":
       return hold ? "Hold Space down to enter game mode." : "Press Space to enter game mode.";
     case "gameLook": {
-      const what = env === "trackpad" ? "Slide a finger on the trackpad" : "Move the mouse";
+      if (env === "trackpad") return hold ? "Press the arrow keys while holding Space." : "Press the arrow keys to look around."; // (a trackpad is often dead while a key is down, `in_2696`)
+      const what = "Move the mouse";
       return hold ? `${what} while holding Space.` : `${what} to look around.`;
     }
     case "gameFly": {
@@ -749,18 +750,18 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
   const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
   switch (l.id) {
     case "orbit":
-      return { ...l, say: "Press down on an empty spot with one finger and drag. (Or tap, then press and drag.)", world: { kind: "orbit" }, demo: flat(l.demo) };
+      return { ...l, say: "Press and drag with one finger.", world: { kind: "orbit" }, demo: flat(l.demo) };
     case "pan":
-      return { ...l, say: "Hold Alt (Option on a Mac) and slide two fingers. One gliding finger with Alt pans too.", world: { kind: "pan" }, demo: flat(l.demo) };
+      return { ...l, say: "Hold Alt/Option and slide two fingers, or press the arrow keys.", world: { kind: "pan" }, demo: flat(l.demo) };
     case "zoom":
-      return { ...l, say: "Pinch two fingers together or apart.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
+      return { ...l, say: "Pinch two fingers.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
     case "ring":
     case "sketch":
-      return { ...l, say: l.id === "ring" ? "Two-finger click (or press the lower right corner) on an empty spot. Every tool is in the ring." : l.say, world: l.world, demo: flat(l.demo) };
+      return { ...l, say: l.id === "ring" ? "Two-finger click an empty spot." : l.say, world: l.world, demo: flat(l.demo) };
     case "gameLook":
       return { ...l, say: gameSay(l.id, "trackpad", settings.input) }; // (a trackpad is often dead while a key is down, so the arrows are what is taught there, `in_2696`; the pictures are keys already)
     case "view3d":
-      return { ...l, say: "Press with one finger on an empty spot and drag a little to see the circle in 3D.", demo: flat(l.demo) };
+      return { ...l, say: "Press and drag with one finger.", demo: flat(l.demo) };
     default:
       return { ...l, demo: flat(l.demo) };
   }
@@ -786,45 +787,48 @@ function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>
   });
 }
 const TOUCH: readonly Lesson[] = forHand("touch", {
-  orbit: { say: "Drag one finger on an empty spot." },
-  pan: { say: "Slide two fingers across the screen." },
-  zoom: { say: "Pinch: fingers together to go away, apart to come closer." },
-  ring: { say: "Press and hold an empty spot. Every tool is in the ring." },
-  drawCircle: { say: "Tap the centre, drag the second point's handle for the size, tap to set it. Or type the diameter." },
-  dropTool: { say: "Tap the cross on the bottom bar to put the tool away." },
-  view3d: { say: "Drag one finger a little on an empty spot to see it in 3D." },
-  extrude: { say: "Drag the arrow's handle away from the circle." },
-  apply: { say: "Tap an empty spot, away from the body, to apply (the check does too)." },
-  circle2: { say: "Hold for the ring: pencil, then Circle. Tap the first circle's middle, drag the handle in, tap to set." },
-  joinPick: { say: "No suggestion appeared. Tap Shift beside Undo (it stays on), then tap each circle." },
-  rename: { say: "Double-tap a name in the history and type a new one." },
-  dropTool2: { say: "Tap the cross on the bottom bar to put the tool away." },
-  view3dEdit: { say: "Drag one finger a little on an empty spot to see both circles in 3D." },
-  view3dBack: { say: "Drag one finger a little on an empty spot to look in 3D again." },
-  extrudeSmall: { say: "Tap inside the smaller circle (not the ring), drag its handle up, then tap an empty spot to apply." },
-  diameter: { say: "Drag the arrow's handle out to widen, in to narrow." },
-  rim: { say: "Drag the arrow's handle out for a round (fillet), in for a chamfer." },
-  faceRing: { say: "Press and hold an empty spot with the side picked." },
-  faceReopen: { say: "The side's sketch is still open. Press and hold, then the pencil, then Circle." },
-  faceCircle: { say: "Tap the centre, drag the second point's handle for the size, tap to set it." },
-  through: { say: "Tap inside the new circle, then drag its handle through the cylinder." },
-  undo: { say: "Tap the Undo button.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
-  redo: { say: "Tap the Redo button.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
-  move: { say: "Tap the body, then drag an arrow's handle to slide along that axis." },
+  orbit: { say: "Drag one finger on the view." },
+  pan: { say: "Slide two fingers." },
+  zoom: { say: "Pinch two fingers." },
+  ring: { say: "Press and hold an empty spot." },
+  drawCircle: { say: "Tap the centre, drag the handle for the size, then tap. Or type the diameter." },
+  dropTool: { say: "Tap the cross on the bottom bar." },
+  view3d: { say: "Drag one finger on the view." },
+  extrude: { say: "Drag the arrow's handle." },
+  apply: { say: "Tap an empty spot." },
+  circle2: { say: "Press and hold, pick the pencil, then Circle. Tap the first circle's centre, drag the handle in." },
+  joinPick: { say: "Tap Shift beside Undo, then tap each circle." },
+  rename: { say: "Double-tap its name and type." },
+  dropTool2: { say: "Tap the cross on the bottom bar." },
+  view3dEdit: { say: "Drag one finger on the view." },
+  view3dBack: { say: "Drag one finger on the view." },
+  extrudeSmall: { say: "Tap inside it, drag its handle up, then tap an empty spot." },
+  diameter: { say: "Drag the arrow's handle." },
+  rim: { say: "Drag the handle out to round, in to chamfer." },
+  faceRing: { say: "Press and hold an empty spot." },
+  faceReopen: { say: "Press and hold, then the pencil, then Circle." },
+  faceCircle: { say: "Tap the centre, then drag the handle for the size." },
+  through: { say: "Tap inside the circle, then drag its handle through." },
+  undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
+  redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
+  move: { say: "Tap the body, then drag an arrow's handle." },
 });
 const PEN: readonly Lesson[] = forHand("pen", {
-  orbit: { say: "Press the pen's tip on an empty spot and drag. Pause first, and it box-selects instead." },
-  pan: { say: "Slide two fingers across the screen, or hold Space and drag with the pen." },
-  zoom: { say: "Pinch with two fingers on the screen." },
-  ring: { say: "Press the side button and tap an empty spot (the right click). No button? Press and hold a finger instead." },
-  dropTool: { say: "Press the side button and tap an empty spot to put the tool away." },
-  apply: { say: "Press the side button and tap an empty spot, away from the body, to apply." },
-  circle2: { say: "Side-button tap for the ring, pencil, Circle. Tap the first circle's middle, then tap a smaller size." },
-  dropTool2: { say: "Press the side button and tap an empty spot to put the tool away." },
-  faceRing: { say: "Press the side button and tap an empty spot with the side picked." },
-  faceReopen: { say: "The side's sketch is still open. Side-button tap for the ring, then the pencil, then Circle." },
-  undo: { say: "Tap Undo (or Ctrl + Z).", target: UNDO_BUTTON, world: { kind: "click" } },
-  redo: { say: "Tap Redo (or Ctrl + Y).", target: REDO_BUTTON, world: { kind: "click" } },
+  orbit: { say: "Drag the pen on the view." },
+  pan: { say: "Slide two fingers, or hold Space and drag the pen." },
+  zoom: { say: "Pinch two fingers." },
+  ring: { say: "Hold the side button and tap an empty spot. No button? Press and hold." },
+  dropTool: { say: "Side-button tap an empty spot." },
+  apply: { say: "Side-button tap an empty spot." },
+  circle2: { say: "Side-button tap, pick the pencil, then Circle. Tap the first circle's centre, then tap for the size." },
+  dropTool2: { say: "Side-button tap an empty spot." },
+  faceRing: { say: "Side-button tap an empty spot." },
+  faceReopen: { say: "Side-button tap, then the pencil, then Circle." },
+  undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" } },
+  redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" } },
+  view3d: { say: "Drag the pen on the view." },
+  view3dEdit: { say: "Drag the pen on the view." },
+  view3dBack: { say: "Drag the pen on the view." },
 });
 
 /** the lessons for a way of working */
@@ -836,7 +840,7 @@ const PEN: readonly Lesson[] = forHand("pen", {
 export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean } & Partial<GameInput>): T {
   if (GAME_STEPS.includes(l.id) && input.spaceFly && input.keys) return gameAsSet(l, env, { spaceFly: input.spaceFly, keys: input.keys }); // (game mode's steps, for a mouse and a trackpad alike: Space held or switched, and the keys as they are set, `dec_game_mode_lesson`)
   if (env !== "mouse") return l;
-  if (l.id === "pan" && input.middleButton === "orbit") return { ...l, say: "Hold the Ctrl key and the middle button (the wheel) and drag. Shift + the right button does the same." };
+  if (l.id === "pan" && input.middleButton === "orbit") return { ...l, say: "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys." };
   if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };
   return l;
 }
