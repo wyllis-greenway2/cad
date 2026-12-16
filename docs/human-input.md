@@ -11874,6 +11874,12 @@ Also can we have the undo redo ctrl z ctrl y steps right after the rotate step?
 
 ## in_2906 — 2026-12-16 — directive
 
+> The finger pressing down the space bar is really silly looking. Can we make it look less silly? Can we make the arrow symbols large in the left right up down.
+
+The click the edge stage doesn't animate clicking the stage in the animation box, it shows chamferring. The chamffering should come after the edge is selected. Unbelievably, it still, even still, does not recognize when I pull the chamfer fillet arrow in a direction and say good and then switch to the other direction and saw good when it flips from chamfer to fillet or vis versa.
+
+## in_2907 — 2026-12-16 — directive
+
 > Also it still goes to prompt to select the edge of the chamfer, it should either go to a squar edge if it is trying to show the chamfer fillet process from scratch, or if it is trying to show half (fillet from chamfer or chamfer from fillet) and the user somehow got out of the process, then it should prompt to get back in my clicking on the chamfer fillet surface itself, to modify the chamfer or fillet
 
 (With a picture: step 1 of 4 "Pick the top edge" on a body already rounded.)

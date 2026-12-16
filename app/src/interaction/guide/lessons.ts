@@ -62,7 +62,7 @@ export type Scene =
   | { kind: "ring"; level: string; pick?: string; open: number }
   | { kind: "circle"; fill?: true }
   | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" }
-  | { kind: "rim" }
+  | { kind: "rim"; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
   | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
   | { kind: "pickBody" } // a body, its side clicked twice, the whole body picked
   | { kind: "history" }
@@ -364,7 +364,7 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && steps(f, "round") === 0 && f.facePlanes === 0 && f.pick.edges === 0 && !f.sketching, // (a square edge to start from: once the body has a round, the next step asks for the round itself)
     target: [{ rim: true }],
     world: { kind: "click" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [1, 120, 60]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 120, 60], [1, 120, 60]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim", way: "pick" } },
   },
   {
     id: "roundPick",
@@ -376,7 +376,7 @@ export const MOUSE: readonly Lesson[] = [
     when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && steps(f, "round") >= 1 && f.facePlanes === 0 && f.pick.edges === 0 && f.pick.faces === 0 && !f.sketching,
     target: [{ round: true }],
     world: { kind: "click" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 130, 52], [1, 130, 52]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim" } },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.45, 130, 52], [1, 130, 52]], hold: [{ from: 0.4, to: 0.5, button: "left" }], scene: { kind: "rim", way: "pick" } },
   },
   {
     id: "rim",
@@ -402,7 +402,7 @@ export const MOUSE: readonly Lesson[] = [
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 120, 60], [1, 120, 60]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 120, 60], [1, 120, 60]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim", way: "in" } },
   },
   {
     id: "rimOut",
@@ -415,7 +415,7 @@ export const MOUSE: readonly Lesson[] = [
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
-    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim", way: "out" } },
   },
   {
     id: "movePick",

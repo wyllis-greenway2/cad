@@ -184,21 +184,33 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
     tip: [x - 4, 66],
   };
 }
-function rimScene(t: number, ms: number): { svg: string; tip: [number, number] } {
+function rimScene(t: number, ms: number, way?: "pick" | "in" | "out"): { svg: string; tip: [number, number] } {
   const cornerX = 170,
-    cornerY = 40,
-    a = ease(prog(t, 0.1, 0.45)) * (t < 0.5 ? 1 : 0),
-    b = ease(prog(t, 0.55, 0.9)),
-    s = 26 * (t < 0.5 ? a : b),
-    fillet = t >= 0.5,
+    cornerY = 40;
+  if (way === "pick") { // the click on the edge: the pointer goes to the corner of the body, presses, and the edge lights (`in_2906`: the picture of this step showed the round)
+    const k = ease(prog(t, 0.1, 0.5)),
+      lit = t >= 0.52,
+      rp = prog(t, 0.5, 0.8),
+      edge = `M${cornerX - 100} ${cornerY}H${cornerX}`;
+    return {
+      svg: `<path d="M70 110 V40 H${cornerX} V110Z" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>${lit ? `<path d="M${cornerX - 100} ${cornerY - 1}H${cornerX} V110" fill="none" stroke="${BLUE}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>` : `<path d="${edge}" stroke="${BLUE}" stroke-width="3" stroke-opacity="${f1(0.25 + 0.25 * pulse(ms))}" fill="none"/>`}${rp > 0 && rp < 1 ? `<circle cx="${cornerX - 30}" cy="${cornerY}" r="${f1(4 + 14 * rp)}" fill="none" stroke="${BLUE}" stroke-width="2" opacity="${f1(1 - rp)}"/>` : ""}`,
+      tip: [lerp(200, cornerX - 30, k), lerp(90, cornerY, k)],
+    };
+  }
+  const first = way === "out" ? 1 : 0, // (out: the round, in: the chamfer, none: the chamfer and then the round)
+    a = way ? ease(prog(t, 0.15, 0.85)) : ease(prog(t, 0.1, 0.45)) * (t < 0.5 ? 1 : 0),
+    b = way ? a : ease(prog(t, 0.55, 0.9)),
+    s = 26 * (way ? a : t < 0.5 ? a : b),
+    fillet = way ? first === 1 : t >= 0.5,
     body = (cut: string) => `<path d="M70 110 V40 H${cornerX - s} ${cut} V110Z" fill="${V.demoBody}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`;
   const cut = s < 0.5 ? `L${cornerX} ${cornerY}` : fillet ? `A${f1(s)} ${f1(s)} 0 0 1 ${cornerX} ${f1(cornerY + s)}` : `L${cornerX} ${f1(cornerY + s)}`;
-  const off = t < 0.5 ? -a * 20 : b * 20,
+  const off = way ? (fillet ? 20 : -20) * a : t < 0.5 ? -a * 20 : b * 20,
     tip: [number, number] = [cornerX + (24 + off) * 0.707, cornerY - (24 + off) * 0.707];
-  const edgeLit = t < 0.1 ? glow(ms) : 0;
+  const edgeLit = t < 0.1 ? glow(ms) : 0,
+    note = way ? `<text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}">${way === "in" ? "in: chamfer" : "out: round"}</text>` : `<text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`;
   return {
     svg: `${body(cut)}${edgeLit ? `<circle cx="${cornerX}" cy="${cornerY}" r="6" fill="${BLUE}" fill-opacity="${edgeLit + 0.2}"/>` : ""}${arrow(cornerX + 6 * 0.707 + off * 0.707, cornerY - 6 * 0.707 - off * 0.707, 0.707, -0.707, 18, BLUE, 1)}
-      <text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`,
+      ${note}`,
     tip,
   };
 }
@@ -326,10 +338,10 @@ export function keyDown(i: number, n: number, t: number, press?: KeyPress): bool
 }
 /** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
 export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
-/** a fingertip pressing down on a key from above (`in_2902`): `down` has it on the key, otherwise it hovers a little above, for the Space bar being held and let go */
+/** a finger on a key (`in_2902`, softened `in_2906`): it comes in slanted from below, a nail at the tip, and a ring spreads under it where it presses; lifted it hangs a little above with the ring gone */
 function finger(x: number, y: number, down: boolean): string {
-  const dy = down ? 0 : -12;
-  return `<g transform="translate(${f1(x)} ${f1(y + dy)})"><rect x="-6" y="-26" width="12" height="28" rx="6" fill="#f3d2b3" stroke="#b98a64" stroke-width="1.5"/>${down ? "" : `<path d="M0 8v-5M-3 5l3 -3l3 3" stroke="${BLUE}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`}</g>`;
+  const dy = down ? 0 : 14;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="9" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(${f1(4)} ${f1(dy)}) rotate(-20)"><path d="M-5 30 V6 a5 5 0 0 1 10 0 V30Z" fill="#f4d7bd" stroke="#b98a64" stroke-width="1.4" stroke-linejoin="round"/><path d="M-3 4 a3 3 0 0 1 6 0 v5 h-6Z" fill="#fff" fill-opacity=".55"/></g></g>`;
 }
 /** whether the Space bar's finger is down at `t`: on it while it is held, and lifting off it when it is let go (`released`) */
 const fingerDown = (t: number, press?: KeyPress): boolean => (press === "released" ? t < 0.45 : keyDown(0, 1, t, "held"));
@@ -337,24 +349,24 @@ const fingerDown = (t: number, press?: KeyPress): boolean => (press === "release
 function lookScene(t: number, press: KeyPress | undefined, warn: boolean, pointer: boolean): string {
   const turn = Math.sin(t * Math.PI * 2),
     cx = W / 2,
-    cy = 24,
+    cy = pointer ? 18 : 18,
     px = cx + 40 * turn,
     py = cy - 6 * Math.cos(t * Math.PI * 2),
     ring = `<circle cx="${cx}" cy="${cy}" r="10" fill="none" stroke="${INK}" stroke-width="1.5"/><path d="M${cx - 16} ${cy}h8M${cx + 8} ${cy}h8M${cx} ${cy - 16}v8M${cx} ${cy + 8}v8" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`,
     track = `<path d="M${cx - 42} ${cy + 14}h84" stroke="${BLUE}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>`,
     n = ARROW_CAPS.length,
-    kw = 38,
-    gap = 10,
+    kw = 46,
+    gap = 8,
     x0 = cx - (n * kw + (n - 1) * gap) / 2,
-    y0 = pointer ? 50 : 30,
+    y0 = pointer ? 38 : 20,
     each = 0.7 / n,
     caps = ARROW_CAPS.map((label, i) => {
       const down = t > 0.15 + each * i && t < 0.15 + each * (i + 0.8), ok = isTicked(label), x = x0 + i * (kw + gap);
-      return `<g transform="translate(${f1(x)} ${f1(y0 + (down ? 3 : 0))})"><rect width="${kw}" height="30" rx="7" fill="${ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${ok ? V.green : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${kw / 2}" y="21" text-anchor="middle" font-size="15" font-weight="700" fill="${down && !ok ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text>${ok ? tickMark(kw, 7) : ""}</g>`;
+      return `<g transform="translate(${f1(x)} ${f1(y0 + (down ? 3 : 0))})"><rect width="${kw}" height="40" rx="8" fill="${ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${ok ? V.green : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="26" font-weight="700" fill="${down && !ok ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text>${ok ? tickMark(kw, 7) : ""}</g>`;
     }).join(""),
-    by = pointer ? 94 : 82,
+    by = pointer ? 90 : 76,
     down = keyDown(0, 1, t, "held"),
-    bar = press === "held" ? `${spaceBar(down, warn, by, 28)}${warn ? "" : finger(W / 2 + 56, by + (down ? 8 : 6), down)}` : "";
+    bar = press === "held" ? `${spaceBar(down, warn, by, 28)}${warn ? "" : finger(W / 2 + 56, by + 10, down)}` : "";
   return `${pointer ? `${ring}${track}${cursor(px, py)}` : ""}${caps}${bar}`;
 }
 /** the labels of the arrow keys of the look step's picture, in the order of the flight's `arrows` (`flight.ts`) */
@@ -452,7 +464,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       body = orbIconScene(t, ms);
       break;
     case "rim": {
-      const r = rimScene(t, ms);
+      const r = rimScene(t, ms, s.way);
       body = r.svg;
       tip = t >= 0.1 ? r.tip : null;
       break;

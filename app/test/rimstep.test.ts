@@ -1,4 +1,4 @@
-// The edge lesson when the body already has a round (`in_2906`): a square edge to pick when there is none yet, and the round itself to click when there is one and nothing is picked.
+// The edge lesson when the body already has a round (`in_2907`): a square edge to pick when there is none yet, and the round itself to click when there is one and nothing is picked.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lessonsFor } from "../src/interaction/guide/lessons.ts";
@@ -9,7 +9,7 @@ const body = (round: number, pick = { whole: false, faces: 0, edges: 0 }): Facts
     steps: [{ kind: "extrude" }, ...Array.from({ length: round }, () => ({ kind: "round" }))], bodies: 1, history: false, pending: false, panel: null, editing: false, cut: false, coaxial: false, pickedCircle: false, joined: false, diameters: 0, locked: 0, busy: false,
     rim: { fillet: false, chamfer: false }, mover: "none", game: { on: false, held: false, looked: false, flew: false } }) as unknown as Facts;
 
-test("[in_2906] the edge lesson asks for the square edge on a body with no round, and for the round itself on a body that has one", () => {
+test("[in_2907] the edge lesson asks for the square edge on a body with no round, and for the round itself on a body that has one", () => {
   for (const env of ["mouse", "trackpad", "touch", "pen"] as const) {
     const on = (f: Facts) => lessonsFor(env).filter((l) => l.seq === "edge" && l.when(f)).map((l) => l.id);
     assert.deepEqual(on(body(0)), ["rimPick"], env);
