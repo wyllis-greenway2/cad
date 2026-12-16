@@ -156,12 +156,14 @@ function pull(what: "extrude" | "diameter" | "through" | "side", d: Demo, t: num
     };
   }
   if (what === "diameter") {
-    const sel = h0 ? t >= d.hold![0]!.from : false,
-      rx = 30 + 16 * p,
+    // the arrow is there from the start, on the side of the body, and is pulled out (the body grows) and a little back (`in_2902`: it was only drawn after the first click, so the pull was not seen)
+    const out = ease(prog(t, 0.15, 0.5)),
+      back = ease(prog(t, 0.55, 0.9)),
+      rx = 30 + 18 * out - 8 * back,
       cx = 110,
       cy = 96,
       y = cy - 22;
-    return { svg: `${cylinder(cx, cy, rx, 44, t < 0.1 ? 1 : 0.7, ms)}${sel ? arrow(cx + rx, y, 1, 0, 22, BLUE, 1) : ""}`, tip: sel ? [cx + rx + 22, y] : [cx + rx, y] };
+    return { svg: `<ellipse cx="${cx}" cy="${cy}" rx="30" ry="9" fill="none" stroke="${V.lineSoft}" stroke-width="1.5" stroke-dasharray="3 4"/>${cylinder(cx, cy, rx, 44, 0.9, ms)}${arrow(cx + rx, y, 1, 0, 24, BLUE, 1)}`, tip: [cx + rx + 24, y] };
   }
   if (what === "side") {
     const clicked = t >= 0.5;
@@ -324,18 +326,39 @@ export function keyDown(i: number, n: number, t: number, press?: KeyPress): bool
 }
 /** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
 export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
-/** Turning the view in game mode (`in_2766`): a crosshair at the middle of the view and a pointer sweeping across it, as the mouse or a finger on the trackpad turns the view, with the Space bar held under it. */
-function lookScene(t: number, press: KeyPress | undefined, warn: boolean): string {
-  const turn = Math.sin(t * Math.PI * 2),
-    px = W / 2 + 46 * turn,
-    py = 40 - 8 * Math.cos(t * Math.PI * 2),
-    cx = W / 2,
-    cy = 40,
-    ring = `<circle cx="${cx}" cy="${cy}" r="14" fill="none" stroke="${INK}" stroke-width="1.6"/><path d="M${cx - 22} ${cy}h12M${cx + 10} ${cy}h12M${cx} ${cy - 22}v12M${cx} ${cy + 10}v12" stroke="${INK}" stroke-width="1.6" stroke-linecap="round"/>`,
-    track = `<path d="M${cx - 46} ${cy + 20}h92" stroke="${BLUE}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/><path d="M${cx - 46} ${cy + 20}l6 -4m-6 4l6 4M${cx + 46} ${cy + 20}l-6 -4m6 4l-6 4" stroke="${BLUE}" stroke-width="2" stroke-linecap="round" fill="none"/>`,
-    bar = press === "held" ? spaceBar(keyDown(0, 1, t, "held"), warn) : "";
-  return `${ring}${track}${cursor(px, py)}${bar}`;
+/** a fingertip pressing down on a key from above (`in_2902`): `down` has it on the key, otherwise it hovers a little above, for the Space bar being held and let go */
+function finger(x: number, y: number, down: boolean): string {
+  const dy = down ? 0 : -12;
+  return `<g transform="translate(${f1(x)} ${f1(y + dy)})"><rect x="-6" y="-26" width="12" height="28" rx="6" fill="#f3d2b3" stroke="#b98a64" stroke-width="1.5"/>${down ? "" : `<path d="M0 8v-5M-3 5l3 -3l3 3" stroke="${BLUE}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`}</g>`;
 }
+/** whether the Space bar's finger is down at `t`: on it while it is held, and lifting off it when it is let go (`released`) */
+const fingerDown = (t: number, press?: KeyPress): boolean => (press === "released" ? t < 0.45 : keyDown(0, 1, t, "held"));
+/** Turning the view in game mode (`in_2766`, `in_2902`): at the top a crosshair with a pointer sweeping across it (a mouse), under it the four arrow keys that turn the view too, each green with a check once pressed, and the Space bar held with a finger on it. */
+function lookScene(t: number, press: KeyPress | undefined, warn: boolean, pointer: boolean): string {
+  const turn = Math.sin(t * Math.PI * 2),
+    cx = W / 2,
+    cy = 24,
+    px = cx + 40 * turn,
+    py = cy - 6 * Math.cos(t * Math.PI * 2),
+    ring = `<circle cx="${cx}" cy="${cy}" r="10" fill="none" stroke="${INK}" stroke-width="1.5"/><path d="M${cx - 16} ${cy}h8M${cx + 8} ${cy}h8M${cx} ${cy - 16}v8M${cx} ${cy + 8}v8" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`,
+    track = `<path d="M${cx - 42} ${cy + 14}h84" stroke="${BLUE}" stroke-width="2" stroke-dasharray="3 5" stroke-linecap="round"/>`,
+    n = ARROW_CAPS.length,
+    kw = 38,
+    gap = 10,
+    x0 = cx - (n * kw + (n - 1) * gap) / 2,
+    y0 = pointer ? 50 : 30,
+    each = 0.7 / n,
+    caps = ARROW_CAPS.map((label, i) => {
+      const down = t > 0.15 + each * i && t < 0.15 + each * (i + 0.8), ok = isTicked(label), x = x0 + i * (kw + gap);
+      return `<g transform="translate(${f1(x)} ${f1(y0 + (down ? 3 : 0))})"><rect width="${kw}" height="30" rx="7" fill="${ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${ok ? V.green : down ? BLUE : V.lineSoft}" stroke-width="2"/><text x="${kw / 2}" y="21" text-anchor="middle" font-size="15" font-weight="700" fill="${down && !ok ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${label}</text>${ok ? tickMark(kw, 7) : ""}</g>`;
+    }).join(""),
+    by = pointer ? 94 : 82,
+    down = keyDown(0, 1, t, "held"),
+    bar = press === "held" ? `${spaceBar(down, warn, by, 28)}${warn ? "" : finger(W / 2 + 56, by + (down ? 8 : 6), down)}` : "";
+  return `${pointer ? `${ring}${track}${cursor(px, py)}` : ""}${caps}${bar}`;
+}
+/** the labels of the arrow keys of the look step's picture, in the order of the flight's `arrows` (`flight.ts`) */
+const ARROW_CAPS: readonly string[] = ["←", "↑", "↓", "→"];
 /** the long Space bar, down or up, and red while it is let go too soon */
 function spaceBar(down: boolean, warn: boolean, y = 90, h = 30): string {
   const col = warn ? V.guideRed : down ? BLUE : V.lineSoft;
@@ -358,7 +381,7 @@ function keysScene(keys: readonly string[], t: number, ms: number, press?: KeyPr
     anyDown = keys.some((_, i) => keyDown(i, keys.length, t, press)),
     did = chord && n > 1 && keys[0] === "Ctrl" ? (keys[n - 1] === "Y" ? "redo" : "undo") : null; // (the icon of what the chord does: Ctrl + Z, Ctrl + Y; a key on its own, Esc or Space, has none)
   return `${row.map((k, i) => `${cap(k, x0 + i * (kw + gap), y0, kw, 40, keyDown(bar ? i + 1 : i, keys.length, t, press))}${chord && i < n - 1 ? `<text x="${f1(x0 + i * (kw + gap) + kw + gap / 2)}" y="68" text-anchor="middle" font-size="13" fill="${INK}">+</text>` : ""}`).join("")}
-    ${bar && keys[0] !== undefined ? (flash ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, keyDown(0, keys.length, t, press))) : ""}
+    ${bar && keys[0] !== undefined ? (flash ? spaceBar(false, true, n ? y0 + 54 : y0, 34) : `${cap(keys[0], W / 2 - 75, n ? y0 + 54 : y0, 150, 34, fingerDown(t, press))}${finger(W / 2 + 56, (n ? y0 + 54 : y0) + (fingerDown(t, press) ? 10 : 8), fingerDown(t, press))}`) : ""}
     ${did && anyDown ? icon(did, 120, 106, INK) : ""}`;
 }
 function moverScene(what: "one" | "several" | "turn", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
@@ -419,7 +442,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     case "pull": {
       const r = pull(s.what, d, t, ms);
       body = r.svg;
-      tip = s.what === "extrude" || s.what === "through" || (s.what === "diameter" && t >= 0.1) ? r.tip : null;
+      tip = s.what === "extrude" || s.what === "through" || s.what === "diameter" ? r.tip : null;
       break;
     }
     case "pickBody":
@@ -471,7 +494,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       body = pillScene(t, ms);
       break;
     case "keys":
-      body = s.look ? lookScene(t, s.press, warn) : keysScene(s.keys, t, ms, s.press, warn);
+      body = s.look ? lookScene(t, s.press, warn, true) : s.keys.includes("↑") && s.press === "held" ? lookScene(t, s.press, warn, false) : keysScene(s.keys, t, ms, s.press, warn);
       break;
     case "mover": {
       const r = moverScene(s.what, d, t, ms);

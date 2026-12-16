@@ -55,7 +55,7 @@ export interface Facts {
   /** a number is being typed, or a handle is being dragged: nothing is put in front of the hands */
   busy: boolean;
   /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys, each counted while the step that asks for it was on show; after a flight the two stay as it left them until the next begins (`flight.ts`) */
-  game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; /** each of the four flying keys (forward, left, back, right) has moved the view */ keys: readonly [boolean, boolean, boolean, boolean]; flew: boolean };
+  game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; /** each of the four arrow keys (left, up, down, right) has turned the view */ arrows: readonly [boolean, boolean, boolean, boolean]; /** each of the four flying keys (forward, left, back, right) has moved the view */ keys: readonly [boolean, boolean, boolean, boolean]; flew: boolean };
   /** the open fillet or chamfer has been pulled out (a fillet) and in (a chamfer) since it was opened: each way is counted when it is pulled, whatever way comes next (`rim.ts`) */
   rim: { fillet: boolean; chamfer: boolean };
 }

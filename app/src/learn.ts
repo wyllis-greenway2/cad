@@ -3,7 +3,7 @@
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, LEAVE, LEAVE_SEQ, gameAgain, flyLabels, letGo, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, LEAVE, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
@@ -112,7 +112,7 @@ export function createLearn(p: LearnParts) {
   const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.learnPanel};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
   const list = (): readonly Sequence[] => sequencesFor(progress.env ?? "mouse");
   /** a lesson's words and picture as the person's settings have the mouse (the middle button, the wheel's direction: Settings or a preset, `dec_first_setup_presets`) */
-  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo" | "world">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", { ...settings.input, flown: flight.keys });
+  const asSet = <T extends Pick<Lesson, "id" | "say" | "demo" | "world">>(l: T): T => lessonAsSet(l, progress.env ?? "mouse", { ...settings.input, flown: flight.keys, arrowed: flight.arrows });
   for (const ev of ["pointerdown", "keydown", "wheel"] as const) addEventListener(ev, (e) => { if (!(e instanceof KeyboardEvent && e.repeat)) lastActivity = performance.now(); }, { capture: true, passive: true }); // (a key held down repeats: that is one press, not the hands busy, or no tag could come while Space is held to fly, `dec_game_mode_lesson`)
   addEventListener("pointerdown", () => (down = true), { capture: true, passive: true });
   addEventListener("pointerup", () => (orbit = pan = 0), { capture: true, passive: true }); // (a drag counts as one: twitches over an afternoon do not add up)
@@ -163,11 +163,11 @@ export function createLearn(p: LearnParts) {
   let flight: Flight = GROUNDED; // (game mode and what this flight has done: said by the page and by the intents of the hands, `flight.ts`)
   const flying = (): Flight => (flight = flightSet(flight, p.game()));
   /** the flying keys of the picture that this flight has used: ticked green in it (`in_2897`) */
-  const ticks = (): string[] => { const ls = flyLabels(settings.input); return flight.on || flight.flew ? ls.filter((_, k) => flight.keys[k]) : []; };
+  const ticks = (look: boolean): string[] => { if (look) return flight.on || flight.looked ? ARROW_LABELS.filter((_, k) => flight.arrows[k]) : []; const ls = flyLabels(settings.input); return flight.on || flight.flew ? ls.filter((_, k) => flight.keys[k]) : []; };
   let rimSeen: RimSeen = RIM_NONE; // (which ways the open fillet or chamfer was pulled, `rim.ts`)
   const fnow = () => {
     const st = p.state();
-    rimSeen = rimSet(rimSeen, st.op);
+    rimSeen = rimSet(rimSeen, st.op, st.drag && "handle" in st.drag && typeof st.drag.base === "number" ? st.drag.base : null);
     return factsOf(st, p.ring(), flying(), rimSeen);
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
@@ -577,7 +577,7 @@ export function createLearn(p: LearnParts) {
       else if (i.type === "redo") did("redo.used");
       else if (i.type === "rename") did("history.rename");
       else if (i.type === "stepSet") did("history.number");
-      else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }, { look: !thanks && current?.counts === "look", fly: !thanks && current?.counts === "fly" }); // (game mode's looking and flying: each counted only while the step that asks for it is on show, so neither is passed in the second between Space going down and its tag coming; read as facts by the next picture, `dec_game_mode_lesson`)
+      else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }, { look: !thanks && current?.counts === "look", pointer: progress.env === "mouse" || progress.env === undefined, fly: !thanks && current?.counts === "fly" }); // (game mode's looking and flying: each counted only while the step that asks for it is on show, so neither is passed in the second between Space going down and its tag coming; read as facts by the next picture, `dec_game_mode_lesson`)
     },
     /** each picture */
     frame(now: number): void {
@@ -709,7 +709,7 @@ export function createLearn(p: LearnParts) {
       const regame = !!shown && !thanks && shown.id === "gameOn" && letGo(facts), // (game mode was let go midway: the first step is shown again, the Space bar flashing red, `dec_game_mode_lesson`)
         warnGame = regame || (shown?.id === "gameOn" && now < nudgeUntil);
       draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
-      setKeyTicks(shown?.id === "gameFly" && !thanks ? ticks() : []);
+      setKeyTicks(thanks ? [] : shown?.id === "gameFly" ? ticks(false) : shown?.id === "gameLook" ? ticks(true) : []);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
       if (current && !thanks) // (found at once: the pointer in the world starts at the part it goes to, not at the middle of the screen until the pulse comes)

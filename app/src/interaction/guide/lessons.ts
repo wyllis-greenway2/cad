@@ -105,9 +105,9 @@ const still = (x: number, y: number): Demo["track"] => [[0, x, y], [1, x, y]];
 // the action that has a flying key while game mode is off (D: Dimension, `in_2702`). What stands in the list below is the same made from the settings as they are when this file is read (the app's usual ones).
 // What a person must be told stands on the steps that wait for the person: the first (it stands until Space goes down) says how game mode begins and ends, where Hold and Toggle are set, and that it needs a
 // keyboard; the third (it stands until the keys have flown the view) says what a flying key is outside game mode. The last step only says to let go: it goes the moment that is done, so nothing else is on it.
-export type GameInput = { spaceFly: "hold" | "toggle"; keys: Record<string, string[]>; /** which of the flying keys (forward, left, back, right) have moved the view in this flight: the step asks for the rest (`in_2897`) */ flown?: readonly boolean[] };
+export type GameInput = { spaceFly: "hold" | "toggle"; keys: Record<string, string[]>; /** which of the flying keys (forward, left, back, right) have moved the view in this flight: the step asks for the rest (`in_2897`) */ flown?: readonly boolean[]; /** the same for the four arrow keys (left, up, down, right) that turn the view: the look step asks for the rest (`in_2902`) */ arrowed?: readonly boolean[] };
 const SPACE = "Space";
-const ARROWS: readonly string[] = ["←", "↑", "↓", "→"];
+export const ARROWS: readonly string[] = ["←", "↑", "↓", "→"];
 /** the first key of an action as the Settings page writes it ("W", "Shift+W"), or null when it has none */
 const keyOf = (keys: Record<string, string[]>, action: string): string | null => { const spec = keys[action]?.[0]; return spec ? specText(spec) : null; };
 const labelOf = (action: string): string => KEY_ACTIONS.find((a) => a.id === action)?.label ?? action;
@@ -129,9 +129,14 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
     case "gameOn":
       return hold ? "Hold Space down to enter game mode." : "Press Space to enter game mode.";
     case "gameLook": {
-      if (env === "trackpad") return hold ? "Press the arrow keys while holding Space." : "Press the arrow keys to look around."; // (a trackpad is often dead while a key is down, `in_2696`)
-      const what = "Move the mouse";
-      return hold ? `${what} while holding Space.` : `${what} to look around.`;
+      const done = g.arrowed ?? [],
+        rest = ARROWS.filter((_, k) => !done[k]),
+        part = rest.length > 0 && rest.length < ARROWS.length;
+      if (env === "trackpad" || part) { // (a trackpad is often dead while a key is down, `in_2696`: only the arrow keys; and for a mouse too once some are pressed: what is left of them)
+        const list = rest.length === 1 ? rest[0]! : `${rest.slice(0, -1).join(", ")} and ${rest[rest.length - 1]}`;
+        return part ? `Press ${list} too${hold ? " while holding Space" : ""}.` : hold ? "Press each arrow key while holding Space." : "Press each arrow key to look around.";
+      }
+      return hold ? "Move the mouse or press the arrow keys while holding Space." : "Move the mouse or press the arrow keys to look around.";
     }
     case "gameFly": {
       const all = FLY_ORDER.map((a) => keyOf(g.keys, a) ?? "no key"),
@@ -153,12 +158,12 @@ export const letGo = (f: Facts): boolean => !f.game.on && f.game.held;
 export const gameAgain = (g: GameInput): string =>
   g.spaceFly === "hold" ? "Game mode ended. " : "Game mode is off. Press Space once to switch it on. ";
 /** the keys of a game mode step's picture, and how they are pressed */
-export function gameKeys(id: string, g: GameInput): { keys: readonly string[]; press?: KeyPress; look?: boolean } {
+export function gameKeys(id: string, g: GameInput, env: Env = "mouse"): { keys: readonly string[]; press?: KeyPress; look?: boolean } {
   const hold = g.spaceFly === "hold",
     others = id === "gameLook" ? ARROWS : id === "gameFly" ? FLY_ORDER.map((a) => keyOf(g.keys, a)).filter((k): k is string => k !== null) : [];
   if (id === "gameOn") return hold ? { keys: [SPACE], press: "held" } : { keys: [SPACE] };
   if (id === "gameEnd") return hold ? { keys: [SPACE], press: "released" } : { keys: [SPACE] };
-  if (id === "gameLook") return hold ? { keys: [SPACE], press: "held", look: true } : { keys: [], look: true };
+  if (id === "gameLook") { const look = env === "mouse"; return hold ? { keys: [SPACE, ...ARROWS], press: "held", ...(look ? { look } : {}) } : { keys: [...ARROWS], press: "turns", ...(look ? { look } : {}) }; } // (the arrow keys are in the picture for a mouse and a trackpad alike; the pointer's sweep only for a mouse, `in_2902`)
   return hold ? { keys: [SPACE, ...others], press: "held" } : { keys: others, press: "turns" };
 }
 /** the labels of the flying keys as the picture has them, in the order of the flight's `keys`: the ones the flight has used are ticked (`in_2897`) */
@@ -166,7 +171,7 @@ export const flyLabels = (g: GameInput): string[] => FLY_ORDER.map((a) => keyOf(
 export const GAME_STEPS: readonly string[] = ["gameOn", "gameLook", "gameFly", "gameEnd"];
 /** a game mode step with its words and its two pictures as the settings have game mode */
 function gameAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, g: GameInput): T {
-  const k = gameKeys(l.id, g);
+  const k = gameKeys(l.id, g, env);
   return { ...l, ...(l.id === "gameEnd" ? { title: g.spaceFly === "hold" ? "Let go of Space" : "Press Space again" } : {}), say: gameSay(l.id, env, g), demo: { track: l.demo.track, scene: { kind: "keys", ...k } }, ...(l.world ? { world: { kind: "keys", keys: k.keys, ...(k.press ? { press: k.press } : {}) } } : {}) };
 }
 const gameStep = (id: string, name: string, title: string, done: readonly ActionId[], when: (f: Facts) => boolean, counts?: "look" | "fly"): Lesson =>
@@ -364,10 +369,10 @@ export const MOUSE: readonly Lesson[] = [
     id: "rim",
     seq: "edge",
     name: "Round or chamfer the edge",
-    title: "Round the edge",
-    say: "Drag the arrow out to round.",
-    done: ["rim.fillet"],
-    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && !f.rim.fillet,
+    title: "Round or chamfer",
+    say: "Drag the arrow out to round, or in to chamfer.",
+    done: ["rim.fillet", "rim.chamfer"],
+    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && !f.rim.fillet && !f.rim.chamfer,
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
@@ -378,13 +383,26 @@ export const MOUSE: readonly Lesson[] = [
     seq: "edge",
     name: "Chamfer the edge",
     title: "Chamfer the edge",
-    say: "Drag the arrow in, past the edge, to chamfer.",
+    say: "Now drag the arrow in, past the edge, to chamfer.",
     done: ["rim.chamfer"],
     when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && f.rim.fillet && !f.rim.chamfer,
     stay: true,
     target: [{ arrow: true }],
     world: { kind: "pull" },
     demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 120, 60], [1, 120, 60]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim" } },
+  },
+  {
+    id: "rimOut",
+    seq: "edge",
+    name: "Round the edge",
+    title: "Round the edge",
+    say: "Now drag the arrow out to round.",
+    done: ["rim.fillet"],
+    when: (f) => f.bodies >= 1 && f.pick.edges >= 1 && steps(f, "extrude") >= 1 && !f.sketching && f.rim.chamfer && !f.rim.fillet,
+    stay: true,
+    target: [{ arrow: true }],
+    world: { kind: "pull" },
+    demo: { track: [[0, 150, 40], [0.1, 150, 40], [0.9, 170, 30], [1, 170, 30]], hold: [{ from: 0.1, to: 0.9, button: "left" }], scene: { kind: "rim" } },
   },
   {
     id: "movePick",
@@ -820,7 +838,7 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
     case "orbit":
       return { ...l, say: "Press and drag with one finger.", world: { kind: "orbit" }, demo: flat(l.demo) };
     case "pan":
-      return { ...l, say: "Hold Alt/Option and slide two fingers, or press the arrow keys.", world: { kind: "pan" }, demo: flat(l.demo) };
+      return { ...l, say: "Hold Alt/Option and slide one finger, or press the arrow keys.", world: { kind: "pan" }, demo: flat(l.demo) };
     case "zoom":
       return { ...l, say: "Pinch two fingers.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
     case "ring":
@@ -872,8 +890,9 @@ const TOUCH: readonly Lesson[] = forHand("touch", {
   view3dBack: { say: "Drag one finger on the view." },
   extrudeSmall: { say: "Tap inside it, drag its handle up, then tap an empty spot." },
   diameter: { say: "Drag the arrow's handle." },
-  rim: { say: "Drag the handle out to round." },
-  rimIn: { say: "Drag the handle in, past the edge, to chamfer." },
+  rim: { say: "Drag the handle out to round, or in to chamfer." },
+  rimIn: { say: "Now drag the handle in, past the edge, to chamfer." },
+  rimOut: { say: "Now drag the handle out to round." },
   faceRing: { say: "Press and hold an empty spot." },
   faceReopen: { say: "Press and hold, then the pencil, then Circle." },
   faceCircle: { say: "Tap the centre, then drag the handle for the size." },
@@ -909,7 +928,7 @@ const PEN: readonly Lesson[] = forHand("pen", {
  * is set (held or switched) and by the flying keys as they are set (`gameAsSet`). Every other lesson is given back as it is.
  */
 export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { world?: WorldAnim }>(l: T, env: Env, input: { middleButton: "pan" | "orbit"; wheelReversed: boolean } & Partial<GameInput>): T {
-  if (GAME_STEPS.includes(l.id) && input.spaceFly && input.keys) return gameAsSet(l, env, { spaceFly: input.spaceFly, keys: input.keys, ...(input.flown ? { flown: input.flown } : {}) }); // (game mode's steps, for a mouse and a trackpad alike: Space held or switched, and the keys as they are set, `dec_game_mode_lesson`)
+  if (GAME_STEPS.includes(l.id) && input.spaceFly && input.keys) return gameAsSet(l, env, { spaceFly: input.spaceFly, keys: input.keys, ...(input.flown ? { flown: input.flown } : {}), ...(input.arrowed ? { arrowed: input.arrowed } : {}) }); // (game mode's steps, for a mouse and a trackpad alike: Space held or switched, and the keys as they are set, `dec_game_mode_lesson`)
   if (env !== "mouse") return l;
   if (l.id === "pan" && input.middleButton === "orbit") return { ...l, say: "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys." };
   if (l.id === "zoom" && input.wheelReversed) return { ...l, say: "Roll the mouse wheel: back to come closer, forward to go away.", demo: { ...l.demo, wheelReversed: true, ...(l.demo.wheel ? { wheel: l.demo.wheel.map((w) => ({ ...w, dir: -w.dir as 1 | -1 })) } : {}) } };

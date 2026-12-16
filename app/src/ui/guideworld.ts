@@ -105,7 +105,7 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
     return "";
   }
   if (env === "trackpad") {
-    const two = a.kind === "pan" || a.kind === "zoom" || a.kind === "rightclick" || a.kind === "ring",
+    const two = a.kind === "zoom" || a.kind === "rightclick" || a.kind === "ring",
       pinch = a.kind === "zoom",
       slide = a.kind === "pan" ? h.k : a.kind === "orbit" || a.kind === "pull" ? h.k : 0,
       gap = pinch ? lerp(30, 14, 0.5 + 0.5 * Math.cos(t * Math.PI * 2)) : 20,
@@ -137,6 +137,11 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
 let wasDown = false,
   downAt = 0; // (when the pointer of the picture last went down: the press pops from there)
 /** the picture at `ms` of its loop (the same length as the stage's) */
+/** a fingertip on a key from above, or hovering a little over it with an arrow showing it lifts: the Space bar held and let go (`in_2902`) */
+function fingerOn(x: number, y: number, down: boolean): string {
+  const dy = down ? 0 : -16;
+  return `<g transform="translate(${f1(x)} ${f1(y + dy)})"><rect x="-8" y="-38" width="16" height="40" rx="8" fill="#f3d2b3" stroke="#b98a64" stroke-width="2"/>${down ? "" : `<path d="M0 14v-6M-4 10l4 -4l4 4" stroke="${BLUE}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`}</g>`;
+}
 export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
   inHand = fr.env === "pen" && (a.kind === "pan" || a.kind === "zoom") ? "touch" : fr.env; // (a pen pans and pinches with the fingers of the other hand)
   sideButton = fr.env === "pen" && (a.kind === "rightclick" || a.kind === "ring");
@@ -289,7 +294,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
           const red = flash && label === "Space", ok = isTicked(label); // (a key this flight has pressed: green with a check, `in_2897`)
           return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${red ? V.dangerFill : ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : ok ? V.green : BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="30" text-anchor="middle" font-size="16" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${red ? (a.press ? "Hold Space" : "Press Space") : label}</text>${ok ? tickMark(kw, 10) : ""}</g>`;
         };
-      svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) : "");
+      svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) + fingerOn(cx + 1.2 * w, ky - 24 + (row.length ? 30 : 0) + 22, keyDown(0, keys.length, t, a.press)) : "");
       break;
     }
   }

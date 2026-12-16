@@ -11843,3 +11843,13 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Also there appears to be some serious issues with the stage that comes after rotate where it asks you to draw a circle in another circle. It dashes the large circle? It is only supposed to dash lines of sketches that dont belong to the active sketch, but we got here by clicking on the edit icon on the sketch which is exactly supposed to enter the same sketch. Also after I apply the concentric constraint, then click on the large circle, it doesn't even offer a bubble for inputting the diameter.
 
 (the "A circle on the same centre" stage: the first circle is dashed and has no diameter bubble, as if it were another sketch's, after the sketch was opened again with its pencil.)
+
+## in_2902 — 2026-12-16 — directive
+
+> The trackpad tutorial is wrong on step two because you dont need two fingers to pan, just hold alt and touch pad with one finger works. Also the second stage of game mode doesn't show the arrow keys to press like it shows the WASD keys in the next step and it should, to make it more obvious, also it should show you can use a mouse too if you have a mouse, (not in trackpad mode). It should have left right up and down arrows which turn green when pressed just like the WASD. Also we should animage a little finger pressing and holding the space bar down, and then one letting it up when it gets to the up stage.
+
+When you get to the change diameter step, it doesn't show an arrow getting pulled in the animation box.
+
+Last time I checked pulling the arrow in the chamfer mode still doesn't trigger as a success and then switch to the other way.
+
+(Trackpad pan with one finger; the look step shows the four arrow keys (green when pressed) and, for a mouse, the mouse; a finger holds and lets go of the Space bar; the diameter picture pulls its arrow; the chamfer pull in must count and switch to the other way.)
