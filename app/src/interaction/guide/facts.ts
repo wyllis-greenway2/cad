@@ -43,6 +43,8 @@ export interface Facts {
   editing: boolean;
   /** the cut view is on while sketching (the body is cut along the sketch plane) */
   cut: boolean;
+  /** the sketch open is on a body's face (its plane may be the face itself until a tool is chosen) */
+  faceSketching: boolean;
   /** a sketch of the History's list is shown in the view (its eye is open) */
   shown: boolean;
   /** planes made at a distance from another (the Offset plane button of the sketch bar) */

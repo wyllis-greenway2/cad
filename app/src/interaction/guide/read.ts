@@ -3,6 +3,7 @@ import type { AppState } from "../control/state.ts";
 import { activeOp, gizmoOf } from "../control/handles.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
+import { sketchesOfStep, sketchShown } from "../../operation/ownership.ts";
 import { offsetOf } from "../camera.ts";
 import { dot, normalize } from "../../math/vec.ts";
 import type { Facts, StepFact } from "./facts.ts";
@@ -62,7 +63,8 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     panel: s.panel ?? null,
     editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)
     cut: !!s.sketchOn && !s.sketchOn.off,
-    shown: !!s.showSketch,
+    faceSketching: !!s.sketchOn && (() => { const q = sc.parts[s.sketchOn.ref]; return q?.kind === "plane" && (q.origin === "body" || !!q.face); })(),
+    shown: !!s.showSketch || sc.steps.some((st) => sketchesOfStep(sc, st).some((k) => sketchShown(sc, k))), // (a sketch's eye is open: through a step, or the person's own eye on its row)
     offsets: parts.filter((p) => p.kind === "plane" && p.origin === "drawn" && !p.face && !p.section).length,
     coaxial,
     pickedCircle: sel.some((p) => (p!.kind === "circle" && p!.origin === "drawn") || (p!.kind === "line" && p!.origin === "body" && !!p!.circle)), // (the rim of the body that lies on the drawn circle is the same place: a click that cycled to it picks the circle too)
