@@ -260,7 +260,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     const had = new Set(was.steps.map((x) => x.id));
     const st = now.steps.length === was.steps.length + 1 ? now.steps.find((x) => !had.has(x.id)) : undefined;
     const k = st ? sketchesOfStep(now, st)[0] : undefined;
-    if (st?.type === "extrude" && i.type !== "redo") next = { ...next, linkNote: { step: st.id, text: isLinked(st) ? LINK_WORDS.linked : LINK_WORDS.fresh, to: isLinked(st) ? "unlink" : "link" } }; // (said after every extrusion, with the button for the other state, `in_2862`)
+    const fresh = now.steps.filter((x) => !had.has(x.id)), made = fresh.length === 1 && fresh[0]!.type === "extrude" ? fresh[0]! : undefined; // (an extrude pulled by dragging is made while the arrow is pulled and made again when it is let go: the step that is new, not only the one that makes the list longer by one)
+    if (made && i.type !== "redo") next = { ...next, linkNote: { step: made.id, text: isLinked(made) ? LINK_WORDS.linked : LINK_WORDS.fresh, to: isLinked(made) ? "unlink" : "link" } }; // (said after every extrusion, with the button for the other state, `in_2862`)
     if (st && k && next.showSketch !== st.id && next.session.revealSketch !== k && Object.values(was.parts).some((p) => sketchIdOf(was, p.ref) === k)) {
       const before = sceneOf(s.session);
       const others = new Set(Object.values(before.parts).filter((p) => sketchIdOf(before, p.ref) !== k).map((p) => p.ref));
@@ -269,7 +270,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
       next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, said: null, centre } };
     }
   }
-  if (next.linkNote && next.linkNote === s.linkNote && selectionOf(next.session).join(" ") !== selectionOf(s.session).join(" ")) next = { ...next, linkNote: null }; // (said right after the body is made, and while it is the one thing selected: another pick takes it away)
+  if (next.linkNote && next.linkNote === s.linkNote && selectionOf(next.session).length > 0 && selectionOf(next.session).join(" ") !== selectionOf(s.session).join(" ")) next = { ...next, linkNote: null }; // (said right after the body is made, and while it is the one thing selected: another pick takes it away)
   if (next.linkNote && (i.type === "undo" || i.type === "redo" || i.type === "stepGo")) next = { ...next, linkNote: null }; // (what the note says may be what was just undone)
   if (next.linkNote && !next.session.history.scene.steps.some((x) => x.id === next.linkNote!.step)) next = { ...next, linkNote: null }; // (the step is gone: undone or deleted)
   if (next.sketchHid) {

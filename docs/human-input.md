@@ -11883,3 +11883,7 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Also it still goes to prompt to select the edge of the chamfer, it should either go to a squar edge if it is trying to show the chamfer fillet process from scratch, or if it is trying to show half (fillet from chamfer or chamfer from fillet) and the user somehow got out of the process, then it should prompt to get back in my clicking on the chamfer fillet surface itself, to modify the chamfer or fillet
 
 (With a picture: step 1 of 4 "Pick the top edge" on a body already rounded.)
+
+## in_2908 — 2026-12-16 — question
+
+> why does it not issue the link unlink messages in the full width message box after an extrusion? also did you fix those problems I mentioned earlier?

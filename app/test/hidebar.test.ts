@@ -52,3 +52,35 @@ test("the X Y Z buttons turn the view while a Move is open (the keys still choos
   assert.ok(button.op, "the move stays open");
   assert.ok(button.anim, "the view turns");
 });
+
+test("[in_2862] after an extrusion made with an operation (the selection is emptied when it ends), the bottom line says linked or not", async () => {
+  const { startOp } = await import("../src/interaction/operations.ts");
+  let s = createSession(kernel);
+  const c = drawCircle(scene(s), worldRef("XY"), [0, 0, 0], 5); s = run(s, c.command);
+  const face = Object.values(scene(s).parts).find((p) => p.kind === "face" && p.origin === "drawn")!;
+  const r = startOp(scene(s), [face.ref], "extrude") as { ok: true; op: never };
+  s = { ...s, click: { ...s.click, selection: [face.ref] } };
+  let st = { ...createState(s), cam: homeCamera() };
+  st = { ...st, op: { ...(r.op as object), value: 10 } as never };
+  st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
+  assert.ok(scene(st.session).steps.some((x) => x.type === "extrude"), "the body is made");
+  assert.equal(st.op, null);
+  const n = status(st);
+  assert.ok(n?.action?.label === "Link" || n?.action?.label === "Unlink", JSON.stringify(n));
+});
+
+test("[in_2862] an extrusion pulled by its arrow (the step is made, the arrow stays up, the face stays selected) says linked or not at once, and still after Esc", async () => {
+  const { startOp } = await import("../src/interaction/operations.ts");
+  let s = createSession(kernel);
+  const c = drawCircle(scene(s), worldRef("XY"), [0, 0, 0], 5); s = run(s, c.command);
+  const face = Object.values(scene(s).parts).find((p) => p.kind === "face" && p.origin === "drawn")!;
+  const r = startOp(scene(s), [face.ref], "extrude") as { ok: true; op: never };
+  s = { ...s, click: { ...s.click, selection: [face.ref] } };
+  let st = { ...createState(s), cam: homeCamera() };
+  st = { ...st, op: { ...(r.op as object), value: 10 } as never };
+  st = reduce(st, { type: "typed", key: "Enter", shift: false }, env);
+  st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [face.ref] } } };
+  st = reduce(st, { type: "typed", key: "Escape", shift: false }, env);
+  const n = status(st);
+  assert.ok(n?.action?.label === "Link" || n?.action?.label === "Unlink", JSON.stringify(n));
+});
