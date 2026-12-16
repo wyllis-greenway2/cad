@@ -11769,3 +11769,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Apply the table
 
 (answers "Shall I apply the tooltips table to the code as it stands?": the tooltips rewrite of `docs/reviews/tooltips_text_2026-12-16.md` goes into the code.)
+
+## in_2891 — 2026-12-16 — directive
+
+> Build the check
+
+(answers "Shall I build the limits check next?": `tools/check_words.py` is built, a read of the source that keeps the app's text within its limits.)

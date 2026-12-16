@@ -3,7 +3,7 @@ id: dec_words_brief
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887, in_2888, in_2889, in_2890
+human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887, in_2888, in_2889, in_2890, in_2891
 date: 2026-12-15
 depends_on:
   - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one
@@ -27,7 +27,7 @@ About 800 sentences of 50 or more characters in all. The longest are in `panels.
 1. **Rule of the cut first:** a sentence stays only if the person could not tell it from the screen: what a thing is called, what it will do that its picture does not say, or why something was refused. A sentence that repeats its own button, its own icon or the step just taken goes.
 2. **Limits per kind** (words, checked as a rule, not by taste): tooltip 8; tool or menu row's line 12; status or notice 15 (a refusal may add its way through); tutorial sentence 20, one sentence; settings hint 25. A longer one needs a reason written next to it.
 3. **Order of the work:** one kind at a time, the owner shown a short before and after for each (a table, not a diff), nothing rewritten unseen; the standard terms of `dec_standard_terms` kept.
-4. **The rule kept by a check:** a read of the files (no run of the app), in the way of `tools/check_spec.py`, that lists strings over their kind's limit. Not built: it is code outside the record and waits for the owner's word.
+4. **The rule kept by a check:** a read of the files (no run of the app), in the way of `tools/check_spec.py`, that lists strings over their kind's limit. 
 
 **Started (`in_2881`):** the tutorial first. The mouse set's 53 steps are drafted as a before-and-after table in `docs/reviews/tutorial_text_2026-12-15.md`, waiting for the owner to read it; no code is changed until then.
 
@@ -40,6 +40,8 @@ About 800 sentences of 50 or more characters in all. The longest are in `panels.
 **The circle menu's tooltips (`in_2889`):** the ring's own item names are not changed unless they are over 2 words (103 of 107 leaf items are 2 or fewer; `LEAVES` in `interaction/control/pointer.ts`).
 
 **Tooltips drafted (`in_2888`):** `docs/reviews/tooltips_text_2026-12-16.md`, the 35 tooltips over 8 words (672 words, 245 proposed) and the 5 ring names over 2 words. **Applied (`in_2890`):** 35 tooltips and the 5 ring names in 9 files of `app/src`. Where messages name "Show hidden bodies" (`frame.ts`, `control/bodies.ts`, `presets.ts`) they now say "Show hidden", as the ring does; the Settings key row of that command (`preferences.ts`) keeps its longer name. The tests that name the old words (`tools.test.ts`, `keywaymesh.test.ts` at least) are out of date until a testing session. Still not built: the check of the limits.
+
+**The check built (`in_2891`):** `tools/check_words.py`, a read of `app/src` (nothing is run; it is not part of any `npm` script). Limits: tooltip (`title`) 8 words, tutorial sentence (`say`) 20, message (`message`, `text`, `why`, `note`, `reason`, and what is given to `notify`) 15, hint 25, circle menu item name 2 (`in_2889`). A string over its limit fails unless it is in `tools/words_baseline.json` (the 73 that were long when the check was made: 55 messages, 17 tooltips, 2 ring names) or has `// words:ok <reason>` on its line. `--list` shows them all, `--update` drops baseline entries that were shortened and refuses to add one. The baseline is meant to shrink, never grow. Its limits are the AI's proposals (`origin: ai-unreviewed`); where it counts a string wrongly it is the check that is changed. Limits: it finds strings by their key names (a message built from pieces in code, or under another key, is not seen), and it was tried once on a made-up long string, not as a test.
 
 ## Rationale
 

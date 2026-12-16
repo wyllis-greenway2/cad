@@ -9026,3 +9026,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2370
 
 `in_2890`: the tooltips table applied: 40 edits in 9 files (`options.ts`, `loft.ts`, `sweep.ts`, `similar.ts`, `frame.ts`, `main.ts`, `panels.ts`, `notice.ts`, and the ring names in `control/pointer.ts`). "Show hidden bodies" is now "Show hidden" in the three messages that name the ring item. Typecheck: only the missing `node` types. Not run: tests. Out of date until a testing session: `tools.test.ts` and `keywaymesh.test.ts` name old ring labels (found by a text search only). Left in `dec_words_brief`: the check of the limits, not built.
+
+## Handoff 2371
+
+`in_2891`: `tools/check_words.py` built (see `dec_words_brief`): limits per kind, a baseline of 73 strings that were already long (`tools/words_baseline.json`), `// words:ok <reason>` for a string that must be long. Run once to make the baseline and once on a made-up long string (it failed, the reason line passed, `--update` refused it; the test file was removed). Not added to CLAUDE.md or an `npm` script: the owner's call. The audit of text is done for the tutorial, messages and tooltips; settings hints, menu rows, dialogs and button labels were not looked at.
