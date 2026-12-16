@@ -9038,3 +9038,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2373
 
 `in_2893`: asked whether the tutorial text is true. Read the input path for the Pan step's "Shift + right button" claim: code and `recognizer.test.ts` say it pans, the owner says it does not: pinned in the roadmap, not reproduced (no page was started). Also read: redo is Ctrl+Shift+Z or Ctrl+Y (the text says Ctrl + Y, on a Mac it is Cmd), the Cross section and Normal to buttons exist, rename is a double click in the history. The rest of the 53 + 66 sentences are not yet checked against the code.
+
+## Handoff 2374
+
+`in_2894`: (1) built Alt/Option + arrow keys pan (`dec_alt_arrow_pan`, `recognizer.ts`, `dom-input.ts`, `settings.input.arrowPanPxPerSec`); typecheck clean apart from the missing `node` types; not tried in a page, no test written or run; direction and speed are mine to check. (2) Second pass of the mouse tutorial words drafted in `docs/reviews/tutorial_text_pass2_2026-12-16.md` (593 -> 290 words), not applied; waiting for the owner's reaction.

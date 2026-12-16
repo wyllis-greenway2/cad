@@ -175,7 +175,7 @@ export function attachInput(el: HTMLElement, bus: InputBus, typing?: () => boole
     if (e.key === " " && !down && !hold && spaceWas && !spaceUsed && (game || !typing?.())) { if (game) endGame(); else startGame(); }
     if (e.key === " " && !down) spaceWas = false;
     // the arrow keys are held keys (`in_2697`, `in_2698`): time passes while one is down and until the view is at rest again
-    if (down && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey && !e.altKey) { arrows.add(e.key); ticking(); }
+    if (down && e.key.startsWith("Arrow") && !e.ctrlKey && !e.metaKey) { arrows.add(e.key); ticking(); } // (with Alt too: Alt + the arrows pan)
     if (e.key === "Alt" && game && down && !freed) { freed = true; if (locked()) document.exitPointerLock(); }
     if (!down) return; // (told on by `released`)
     bus.emit("input", { kind: "key", key: e.key, code: e.code, down, mods: modsOf(e), t: now() });

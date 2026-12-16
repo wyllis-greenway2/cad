@@ -11787,3 +11787,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay can we see if the text is even true and reasonable? for example pan the view shows shift plus right also pans but it doesn't
 
 (asks for the tutorial's text to be checked against what the app does; the example: the Pan step says Shift + the right button also pans, and the owner finds it does not.)
+
+## in_2894 — 2026-12-16 — directive
+
+> Okay we can still make it simpler and more clear. For example step one of the mouse tutorial, it should just say Click and drag view.  Step 2 Click and drag scroll wheel to pan. Alt/option + arrow keys can also pan. (also lets just make option or alt held and arrow keys pan). The game mode can say hold space down to enter game mode. W A S or D keys move while space bar is held down. Can you help me go through the messages with these ideas in mind? so basically the idea is either make it more succinct, or more clear, and preferably both.
+
+(a second pass on the tutorial's words, shorter and clearer, in these examples' style; and Alt or Option held with the arrow keys is to pan the view.)

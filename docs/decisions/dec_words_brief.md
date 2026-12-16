@@ -3,7 +3,7 @@ id: dec_words_brief
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887, in_2888, in_2889, in_2890, in_2891, in_2892
+human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887, in_2888, in_2889, in_2890, in_2891, in_2892, in_2893, in_2894
 date: 2026-12-15
 depends_on:
   - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one
@@ -44,6 +44,8 @@ About 800 sentences of 50 or more characters in all. The longest are in `panels.
 **The check built (`in_2891`):** `tools/check_words.py`, a read of `app/src` (nothing is run; it is not part of any `npm` script). Limits: tooltip (`title`) 8 words, tutorial sentence (`say`) 20, message (`message`, `text`, `why`, `note`, `reason`, and what is given to `notify`) 15, hint 25, circle menu item name 2 (`in_2889`). A string over its limit fails unless it is in `tools/words_baseline.json` (the 73 that were long when the check was made: 55 messages, 17 tooltips, 2 ring names) or has `// words:ok <reason>` on its line. `--list` shows them all, `--update` drops baseline entries that were shortened and refuses to add one. The baseline is meant to shrink, never grow. Its limits are the AI's proposals (`origin: ai-unreviewed`); where it counts a string wrongly it is the check that is changed. Limits: it finds strings by their key names (a message built from pieces in code, or under another key, is not seen), and it was tried once on a made-up long string, not as a test.
 
 **In the working agreement (`in_2892`):** `CLAUDE.md` names `check_words.py` as a read that may be run when a string the person reads was written or changed, and puts it in the testing session's list after `check_spec.py`.
+
+**Second pass (`in_2894`):** the owner wants steps in a few words, in the style of "Click and drag the view", "Hold Space down to enter game mode". Drafted for the mouse set in `docs/reviews/tutorial_text_pass2_2026-12-16.md` (593 words become 290); not applied. The trackpad, touch and pen sets follow once this one is agreed. The Pan step names Alt + the arrow keys (`dec_alt_arrow_pan`).
 
 ## Rationale
 
