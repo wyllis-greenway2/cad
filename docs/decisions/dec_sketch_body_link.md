@@ -3,7 +3,7 @@ id: dec_sketch_body_link
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2862, in_2861, in_2856, in_2857, in_2858, in_2859, in_2860, in_2910, in_2911, in_2912, in_2913, in_2918, in_2923, in_2924, in_2925, in_2929, in_2930, in_2931, in_2932, in_2933
+human_input: in_2862, in_2861, in_2856, in_2857, in_2858, in_2859, in_2860, in_2910, in_2911, in_2912, in_2913, in_2918, in_2923, in_2924, in_2925, in_2929, in_2930, in_2931, in_2932, in_2933, in_2935
 date: 2026-12-15
 depends_on:
   - dec_face_edit_by_step: a pull of a face changes the step or adds one; this entry says when a pull of a body's own number goes back to the sketch
@@ -52,7 +52,7 @@ The owner (`in_2929`, `in_2930`): the flash, the bubbles and the delete button a
 
 14. **A body's wall lock is a locked diameter relation on the body's circular wall edge** (an anchor already, `dec_anchor_geometry`), found by the pull as its lock, shown by the ordinary bubble and flashed and deleted by the ordinary flow. It narrows stage 4: a reference to other geometry stays read-only; a locked dimension of the body's own edge keeps that edge's size (it does not hold the body in place: a move or turn changes no diameter, `in_2932`). `wallLocks`, the `wall:` victims and the pill go.
 15. **Scale (`in_2933`):** a uniform scale of a body with locked dimensions is allowed and the locks keep their numbers at the new, scaled values (as the locked sizes of a carried sketch are made as many times bigger, `dec_sketch_follows_body`); a scale that is not uniform tries to break them and is refused through the normal flow, the constraints flashing and the button deleting them.
-16. **Not checked:** that the solver, the pull and the kernel boundary can take a relation on a body edge as a held number; to be read before any code (`dec_anchor_geometry`: the solver reads an anchor as fixed).
+16. **Read, not yet built (`in_2935`):** it fits. `addRelation` already takes body parts (`commands.ts`), and a round wall of the body is a circle wherever relations are chosen, found again by its lasting name (`dec_anchor_geometry`, `dec_normal_cad_sketches` stage 6); `annotationOf` makes its bubble for any relation (`place`, `actionsFor`), `withFlashed` flashes any relation by id and `removeRelation` deletes it, so the bubble, the red flash and "Delete constraint to proceed" need no new code. The solver leaves a relation with no sketch plane alone (`solveScene` lists it `unplaced`, nothing reads that), which is right for a number that is held by refusing, not solved. What is new: (a) the pull and the lock icon find the lock as the relation on the wall (by its lasting name `op.stable`, else the wall's ref), replacing `bodyWallLock`; (b) Unlink adds that relation, Link refuses through `conflict.victims` with its id when its number is not the circle's (no `wall:` victims, no custom pill); (c) a uniform scale step multiplies the values of locked relations on that body's edges, as `carrySketches` does for a carried sketch's locked sizes, and a scale along one axis (`dec_scale_axes`, the stretch) is refused with those relations as victims; not yet read: how the scale and stretch commands reach those relations, and the first-pull case (a wall with no pull step yet is a face of the body with no step of its own).
 
 ## Rationale
 
