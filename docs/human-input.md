@@ -11994,9 +11994,28 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "Do you want me to look at the hollow offset first, or page-check the other three cases?": the owner wants the hollow's offset mended so that `hollowlimits` 2 (the outward hollow of `model_65`, whose fillet now comes after the later cuts) works again, before the page checks.)
 
-## in_2929 — 2026-12-16 — directive
+## in_2929 — 2026-12-16 — question
+
+> I thought we already had constraint flashing and bubbles coded? why do you need to code anything new for this?
+
+## in_2930 — 2026-12-16 — directive
+
+> it is supposed to just be if constraints are violated generally and all constraints are supposed to be just constraints. Is the diameter dimension being locked not considered a constraint?
+
+## in_2931 — 2026-12-16 — question
+
+> what do you recommend?
+
+## in_2932 — 2026-12-16 — question
+
+> What do you mean hold the body? you mean hold that locked dimension true not literally hold the body right? you could still rotate a cylinder with a locked diameter I am assuming?
+
+## in_2933 — 2026-12-16 — directive
+
+> I think scale should probably be allowed but only uniform scale, other scales try to break constraints and do the normal warning with the button to delete those constraints etc. Uniform scale I think should allow it but keep all the things locked in their new scaled dimensions
+
+## in_2934 — 2026-12-16 — directive
 
 > Page-check the sketch-on-fillet and cut-across-fillet cases
 
 (answers "page-check the sketch-on-a-round-face and cut-across-a-round cases first?": authorises a page check of those two cases of the round-order change, nothing else.)
-
