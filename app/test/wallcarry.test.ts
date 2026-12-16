@@ -13,8 +13,8 @@ import type { Command } from "../src/operation/commands.ts";
 
 await kernel.init();
 
-/** mm3 between a pulled wall and the same model cut at the new radius: two ways of building one body agree to the kernel's noise (seen: 0.001 pulled in, 0.004 pulled out, of 22 497 and 14 538), far under the 1 267 mm3 of the pipe */
-const RECUT_NOISE = 0.05;
+/** mm3 between a pulled wall and the same model made with the new radius in the first place: two ways of building one body agree to the kernel's noise, which where a round surface meets a round one is the fit of a curve that is no circle (seen on the owner's file: 0.001 pulled in, 0.021 pulled out, of 22 497 and 14 538; on a tube and a bar: up to 0.05 of 26 000). What is guarded against is 14 to 1 267 mm3. */
+const RECUT_NOISE = 0.2;
 /** mm3 between the kernel and a volume worked out by hand for the wedge (seen: under 1e-5 of 30 000) */
 const HAND_NOISE = 1e-3;
 /** mm a box may differ by between two builds of one body */
@@ -28,10 +28,26 @@ const before = (): Command[] => fixture.commands.slice(0, -1);
 /** the file with its last step, the pull of the hole's wall, at another distance */
 const pulled = (depth: number): Command[] => { const last = fixture.commands.at(-1) as Extract<Command, { type: "addStep" }>; return [...before(), { ...last, step: { ...last.step, params: { ...last.step.params, depth } } }]; };
 /** the file without the pull and with the cut circle at another radius, in the sketch and in the figures the cut keeps */
+const CUT_CIRCLE = "d/e_007.k", CUT_STEP = "s_010";
+type Loose = Record<string, unknown>;
 const recut = (radius: number): Command[] => {
-  const text = JSON.stringify(before());
-  assert.ok(text.includes("11.009999999999998") && text.includes(`\\"radius\\":${HOLE}`), "the fixture has the cut circle where this test changes it");
-  return JSON.parse(text.replaceAll("11.009999999999998", String(radius)).replaceAll(`\\"radius\\":${HOLE}`, `\\"radius\\":${radius}`)) as Command[];
+  // (the two places are found by what they are, the drawn circle by its name and the cut's kept figure by the step and the side it is of, not by the look of the number)
+  const commands = JSON.parse(JSON.stringify(before())) as Loose[];
+  let drawn = 0, kept = 0;
+  const visit = (c: Loose): void => {
+    for (const inner of (c.commands as Loose[] | undefined) ?? []) visit(inner);
+    const part = c.part as Loose | undefined;
+    if (c.type === "addPart" && part?.ref === CUT_CIRCLE && part.kind === "circle") { part.radius = radius; drawn++; }
+    const params = c.params as Loose | undefined;
+    if (c.type === "setStepParams" && c.id === CUT_STEP && typeof params?.frozen === "string") {
+      const frozen = JSON.parse(params.frozen) as { ops: Loose[] };
+      for (const op of frozen.ops) if (op.shape === "circle" && (op.sides as string[] | undefined)?.includes(CUT_CIRCLE)) { assert.equal(op.radius, HOLE, "the figure the cut keeps is the circle at the radius this test knows"); op.radius = radius; kept++; }
+      params.frozen = JSON.stringify(frozen);
+    }
+  };
+  commands.forEach(visit);
+  assert.deepEqual([drawn, kept], [1, 1], "the fixture has the cut circle once in the sketch and once in the figures the cut keeps");
+  return commands as unknown as Command[];
 };
 const vol = (s: Session): number => s.outcome.kernel!.volume!;
 const box = (s: Session): number[] => [...s.outcome.kernel!.bbox!.min, ...s.outcome.kernel!.bbox!.max];
@@ -42,8 +58,9 @@ test("the owner's file: the hole's wall pulled in is the same hole made smaller,
   assert.deepEqual(same.outcome.errors, {}, "the model cut at 7.97 is made");
   assert.equal(now.outcome.notes?.["s_013"], undefined, "every face the wall ends on was carried on: nothing is said");
   assert.ok(Math.abs(vol(now) - vol(same)) < RECUT_NOISE, `the body is what a cut of the smaller circle leaves: ${vol(now)} against ${vol(same)} (the pipe was 23764.29)`);
-  const [a, b] = [box(was), box(now)];
-  for (let i = 0; i < 3; i++) assert.ok(b[i]! >= a[i]! - BOX_NOISE && b[i + 3]! <= a[i + 3]! + BOX_NOISE, `the body's box does not grow: ${b} against ${a}`);
+  // (the volume above is what tells the pipe: it stood out of the slanted top but under the body's own highest point, so the box was the same with it. The box is held to the cut's all the same.)
+  const [a, b, c] = [box(was), box(now), box(same)];
+  for (let i = 0; i < 6; i++) assert.ok(Math.abs(b[i]! - c[i]!) < BOX_NOISE && Math.abs(b[i]! - a[i]!) < BOX_NOISE, `the same box as the cut's, and as before the pull: ${b} against ${c} and ${a}`);
 });
 
 test("the owner's file: the wall pulled out is the hole made larger, with no lip left under the slanted top (`in_2942`)", () => {
@@ -70,7 +87,7 @@ const middleY = (() => { const r = evaluate(wedge); return (r.bbox.min[1]! + r.b
 const holed = (radius: number, from = 0): Op[] => [...wedge, circle("s_h", 20, middleY, radius, from), { id: "x_h", type: "extrude", profile: "s_h", distance: 100, mode: "cut", target: "x_w" }];
 const posted = (radius: number): Op[] => [...wedge, circle("s_p", 20, middleY, radius), { id: "x_p", type: "extrude", profile: "s_p", distance: 40, mode: "add", target: "x_w" }];
 /** the round wall of that radius, as the answer lists it */
-const wallOf = (r: Answer, radius: number): Op => { const c = r.faces.find((f) => f.type === "cyl" && Math.abs(f.radius - radius) < 1e-3)!; return { axis: c.axis, center: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: c.convex }; };
+const wallOf = (r: Answer, radius: number, axis?: number): Op => { const c = r.faces.find((f) => f.type === "cyl" && Math.abs(f.radius - radius) < 1e-3 && (axis === undefined || f.axis === axis))!; return { axis: c.axis, center: c.center, radius: c.radius, lo: c.lo, hi: c.hi, convex: c.convex }; };
 const pull = (ops: Op[], radius: number, delta: number): Answer => evaluate([...ops, { id: "p", type: "cylRadius", target: ops.at(-1)!.id, ref: wallOf(evaluate(ops), radius), delta }]);
 
 test("a hole through a slanted top, its wall pulled in and out: the hole at the new radius, the top carried on to it (`in_2942`)", () => {
@@ -88,6 +105,7 @@ test("a blind hole under a slanted top: its floor stays, its mouth follows the t
   for (const delta of [2, -3]) {
     const r = pull(holed(6, 5), 6, delta);
     assert.equal(failed(r), "", `${delta}: made`);
+    assert.equal(noteOf(r), undefined, `${delta}: nothing is said (the floor and the top were both carried on)`);
     const want = WEDGE - Math.PI * (6 - delta) ** 2 * (MEAN - 5);
     assert.ok(Math.abs(r.volume - want) < HAND_NOISE, `${delta}: ${r.volume} against ${want}`);
   }
@@ -109,6 +127,7 @@ test("a hole across a step: each side of the step is carried on to the wall, the
   for (const delta of [2, -3]) {
     const r = pull(stepped, 6, delta);
     assert.equal(failed(r), "", `${delta}: made`);
+    assert.equal(noteOf(r), undefined, `${delta}: nothing is said (both sides of the step were carried on)`);
     const want = 24000 - Math.PI * (6 - delta) ** 2 * 15; // (half the hole is 10 deep, half 20)
     assert.ok(Math.abs(r.volume - want) < HAND_NOISE, `${delta}: ${r.volume} against ${want}`);
   }
@@ -150,6 +169,7 @@ test("two bodies: the wall of the one that has it is carried on, the other is le
   for (const delta of [2, -3]) {
     const r = evaluate([...holed(6), ...far, { id: "p", type: "cylRadius", target: "x_o", ref, delta }]);
     assert.equal(failed(r), "", `${delta}: made`);
+    assert.equal(noteOf(r), undefined, `${delta}: nothing is said`);
     const want = 1000 + WEDGE - Math.PI * (6 - delta) ** 2 * MEAN;
     assert.ok(Math.abs(r.volume - want) < HAND_NOISE, `${delta}: ${r.volume} against ${want}`);
   }
@@ -163,4 +183,101 @@ test("a mouth that cannot be carried on (rounded: the round runs on from the wal
   const r = pull(rounded, 6, 2);
   assert.equal(failed(r), "", "made");
   assert.match(noteOf(r) ?? "", /could not be carried on/, "the step says the wall was moved between its own ends only");
+});
+
+// ---- round and coned faces next to the wall, and faces along it (after review of the first mend, `in_2942`) ----
+// Each is held to the same model made with the new radius in the first place (a hole cut, or a post added, of that size): the pulled wall is to be that body.
+const across = (id: string, y: number, z: number, radius: number, from: number): Op => ({ id, type: "sketch", plane: "YZ", origin: from, shape: "circle", radius, at: [y, z] });
+const rect = (id: string, x: number, y: number, w: number, d: number, from = 0): Op => ({ id, type: "sketch", plane: "XY", origin: from, shape: "rect", w, d, at: [x, y] });
+type Wall = { axis: number; center: number[]; radius: number; lo: number; hi: number; convex: boolean };
+/** the wall of `make(radius)` pulled by each of `deltas`, against `make` at the radius that pull comes to (`grows`: 1 for a post, -1 for a hole) */
+const againstRemade = (make: (radius: number) => Op[], radius: number, deltas: number[], grows: 1 | -1, noise: number, ref?: Wall): void => {
+  const ops = make(radius);
+  for (const delta of deltas) {
+    const r = evaluate([...ops, { id: "p", type: "cylRadius", target: ops.at(-1)!.id, ref: ref ?? wallOf(evaluate(ops), radius, 2), delta }]); // (the upright wall of that radius: a crossing hole may be of the same size)
+    const same = evaluate(make(radius + grows * delta));
+    assert.equal(failed(r), "", `${delta}: made`);
+    assert.equal(failed(same), "", `${delta}: the same model at the new radius is made`);
+    assert.equal(noteOf(r), undefined, `${delta}: nothing is said`);
+    assert.ok(Math.abs(r.volume - same.volume) < noise, `${delta}: ${r.volume} against ${same.volume}`);
+    for (let i = 0; i < 3; i++) assert.ok(Math.abs(r.bbox.min[i]! - same.bbox.min[i]!) < BOX_NOISE && Math.abs(r.bbox.max[i]! - same.bbox.max[i]!) < BOX_NOISE, `${delta}: the same box`);
+  }
+};
+const bar: Op[] = [across("s_bar", 0, 0, 15, -30), { id: "x_bar", type: "extrude", profile: "s_bar", distance: 60, mode: "add" }];
+const tube: Op[] = [...bar, across("s_bore", 0, 0, 9, -50), { id: "x_bore", type: "extrude", profile: "s_bore", distance: 100, mode: "cut", target: "x_bar" }];
+const block: Op[] = [rect("s_b", 0, 0, 40, 30), { id: "x_b", type: "extrude", profile: "s_b", distance: 20, mode: "add" }];
+const crossed = (cross: number) => (radius: number): Op[] => [...block, across("s_x", 0, 10, cross, -50), { id: "x_x", type: "extrude", profile: "s_x", distance: 100, mode: "cut", target: "x_b" }, circle("s_h", 0, 0, radius, -50), { id: "x_h", type: "extrude", profile: "s_h", distance: 100, mode: "cut", target: "x_x" }];
+
+test("a hole through one wall of a tube: only that wall's hole changes, the wall opposite is not cut through (`in_2942`, review)", () => {
+  // (the outside of the bore, carried on without end, also leaves a piece of the ring in the wall opposite: kept, it cut a loose disc out of that wall, 312 and 803 mm3 too much)
+  againstRemade((radius) => [...tube, circle("s_h", 0, 0, radius), { id: "x_h", type: "extrude", profile: "s_h", distance: 100, mode: "cut", target: "x_bore" }], 3, [-2, -4, 1], -1, RECUT_NOISE);
+});
+
+test("a post on a round bar, grown and shrunk: it stands on the bar all the way round, and nothing is said (`in_2942`, review)", () => {
+  // (the bar's inside taken off the ring leaves a second piece under the bar, running to the ring's far end: that was read as an end no face closes, and the plain ring hung over the bar with a gap under it, 20 and 165 mm3 short)
+  againstRemade((radius) => [...bar, circle("s_p", 0, 0, radius), { id: "x_p", type: "extrude", profile: "s_p", distance: 25, mode: "add", target: "x_bar" }], 4, [3, 6, -2], 1, RECUT_NOISE);
+});
+
+test("a smaller hole crossing the wall is carried on through the wall at its new place (`in_2942`, review)", () => {
+  againstRemade(crossed(2), 5, [1, 2.5, -2], -1, RECUT_NOISE);
+});
+
+test("a crossing hole of the wall's own size leaves it as two faces that meet at two points: both are the wall, top and bottom close it, nothing is said (`in_2942`, review)", () => {
+  againstRemade(crossed(5), 5, [1, -1], -1, RECUT_NOISE);
+});
+
+test("the upper of those two faces alone: no face ends it below all the way round, so it stops where it did, cut off square, and the step says so (`in_2942`, review)", () => {
+  const ops = crossed(5)(5), was = evaluate(ops);
+  for (const delta of [1, -1]) {
+    const r = evaluate([...ops, { id: "p", type: "cylRadius", target: "x_h", ref: { axis: 2, center: [0, 0, 0], radius: 5, lo: 10, hi: 20, convex: false }, delta }]);
+    assert.equal(failed(r), "", `${delta}: made`);
+    assert.match(noteOf(r) ?? "", /no face that ends it all the way round/, `${delta}: the step says the end was cut off square`);
+    assert.doesNotMatch(noteOf(r) ?? "", /could not be carried on/, `${delta}: the other end was carried on`);
+    const both = evaluate(crossed(5)(5 - delta)); // (the block is the same above and below the crossing hole: the upper half alone changes the body by half of what both halves do)
+    assert.ok(Math.abs(r.volume - (was.volume + both.volume) / 2) < RECUT_NOISE, `${delta}: ${r.volume} against half-way between ${was.volume} and ${both.volume}`);
+  }
+});
+
+test("a slot let into the wall part of the way, under a slanted top: the slot is carried on to the new wall on its own side only, not across the bore (`in_2942`, review)", () => {
+  // (the slot's sides and end, carried on without end, also pass the far side of the bore: taken off there too, a slot was let into the wall opposite, 38 to 123 mm3 off)
+  againstRemade((radius) => [...wedge, circle("s_h", 20, middleY, radius, -50), { id: "x_h", type: "extrude", profile: "s_h", distance: 200, mode: "cut", target: "x_w" }, rect("s_k", 24.5, middleY, 9, 4, 8), { id: "x_k", type: "extrude", profile: "s_k", distance: 200, mode: "cut", target: "x_h" }], 6, [-1.5, 1, 3], -1, RECUT_NOISE);
+});
+
+test("a keyway through the whole of a bore under a slanted top: its two sides, which meet nowhere, are the two sides of one slot (`in_2942`, review)", () => {
+  // (each side alone keeps only its own side of the ring and both together nothing: the plain ring was made, with a note. The wall is an arc here, which the page pulls another way: the wall is told to the kernel by hand.)
+  const make = (radius: number): Op[] => [...wedge, circle("s_h", 20, middleY, radius, -50), { id: "x_h", type: "extrude", profile: "s_h", distance: 200, mode: "cut", target: "x_w" }, rect("s_k", 24.5, middleY, 9, 4, -50), { id: "x_k", type: "extrude", profile: "s_k", distance: 200, mode: "cut", target: "x_h" }];
+  againstRemade(make, 6, [-1.5, 1, 3], -1, HAND_NOISE, { axis: 2, center: [20, middleY, 0], radius: 6, lo: 0, hi: 23, convex: false });
+});
+
+test("a post with two flats, back to back, on a slanted face: each flat is carried on, and they are not taken for a slot (`in_2942`, review)", () => {
+  againstRemade((radius) => [...wedge, circle("s_p", 20, middleY, radius), { id: "x_p", type: "extrude", profile: "s_p", distance: 40, mode: "add", target: "x_w" }, rect("s_f1", 20, middleY + 9, 30, 10, 31), { id: "x_f1", type: "extrude", profile: "s_f1", distance: 100, mode: "cut", target: "x_p" }, rect("s_f2", 20, middleY - 9, 30, 10, 31), { id: "x_f2", type: "extrude", profile: "s_f2", distance: 100, mode: "cut", target: "x_f1" }], 5, [2, -0.5], 1, HAND_NOISE);
+});
+
+test("an upright hole with a chamfered mouth: the chamfer's cone is carried on, down to a smaller hole and away when the hole is wider than it (`in_2942`, review)", () => {
+  const hole: Op[] = [...block, circle("s_h", 0, 0, 6), { id: "x_h", type: "extrude", profile: "s_h", distance: 100, mode: "cut", target: "x_b" }];
+  const plain = evaluate(hole) as Answer & { edges: { a: number[]; b: number[]; mid: number[] }[] };
+  const mouth = plain.edges.filter((e) => Math.abs(e.mid[2]! - 20) < 1e-6 && Math.abs(Math.hypot(e.mid[0]!, e.mid[1]!) - 6) < 1e-3);
+  assert.ok(mouth.length >= 1, "the hole's mouth in the top");
+  const sunk: Op[] = [...hole, { id: "f", type: "edgeMod", target: "x_h", ref: mouth.map((e) => ({ a: e.a, b: e.b, mid: e.mid })), mode: "chamfer", value: 1 }];
+  // what the hole and its countersink take out of the block: the hole, and where it is narrower than the cone's mouth (7), the cone's frustum from 7 down to the hole less the hole's own part of that height
+  const taken = (r: number): number => (r < 7 ? Math.PI * (r * r * 20 + ((7 - r) / 3) * (49 + 7 * r + r * r) - r * r * (7 - r)) : Math.PI * r * r * 20);
+  for (const delta of [2, 5.5, -0.5, -3]) {
+    const r = pull(sunk, 6, delta);
+    assert.equal(failed(r), "", `${delta}: made`);
+    assert.equal(noteOf(r), undefined, `${delta}: nothing is said`);
+    assert.ok(Math.abs(r.volume - (24000 - taken(6 - delta))) < HAND_NOISE, `${delta}: ${r.volume} against ${24000 - taken(6 - delta)}`);
+  }
+});
+
+test("a wall with a rounded end and a slanted one: the slanted end is not carried on (the wall moves with its round), and the step says so; an upright one says nothing (`in_2942`, review)", () => {
+  const rimOf = (ops: Op[], x: number, y: number, z: number): { a: number[]; b: number[]; mid: number[] }[] => (evaluate(ops) as Answer & { edges: { a: number[]; b: number[]; mid: number[] }[] }).edges.filter((e) => Math.abs(e.mid[2]! - z) < 1e-6 && Math.abs(Math.hypot(e.mid[0]! - x, e.mid[1]! - y) - 5) < 1e-3).map((e) => ({ a: e.a, b: e.b, mid: e.mid }));
+  const slanted: Op[] = [...posted(5), { id: "f", type: "edgeMod", target: "x_p", ref: rimOf(posted(5), 20, middleY, 40), mode: "fillet", value: 1 }];
+  for (const delta of [2, -1, -4.5]) { // (at -4.5 the round no longer fits: the step says that too)
+    const r = pull(slanted, 5, delta);
+    assert.equal(failed(r), "", `${delta}: made`);
+    assert.match(noteOf(r) ?? "", /an end of this wall is rounded the other faces it ends on were not carried on/, `${delta}: the step says the slanted end was not carried on`);
+  }
+  const post: Op[] = [...block, circle("s_p", 0, 0, 5, 20), { id: "x_p", type: "extrude", profile: "s_p", distance: 10, mode: "add", target: "x_b" }];
+  const upright: Op[] = [...post, { id: "f", type: "edgeMod", target: "x_p", ref: rimOf(post, 0, 0, 30), mode: "fillet", value: 1 }];
+  for (const delta of [2, -1]) assert.equal(noteOf(pull(upright, 5, delta)), undefined, `${delta}: a rounded post on a flat block: nothing is said`);
 });
