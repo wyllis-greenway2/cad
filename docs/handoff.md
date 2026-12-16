@@ -9010,3 +9010,7 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2366
 
 New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled cylinder, a turned cylinder and a turned ring is sent exact with and without a cut before it. All three pass with the seam fix and fail (corners 4e-8 off the rim) with the old `atJoint`. Sphere and torus rims not covered (a revolve of a rectangle gives cylinders only). Not run beyond this file.
+
+## Handoff 2367
+
+`in_2886`: drafted the before-and-after of the notices, refusals and messages over 15 words in `docs/reviews/messages_text_2026-12-16.md` (141 found, 132 rewritten, about 35% fewer words; 51 still over 15 where they list things or give a way through). Code unchanged: waiting for the owner. When applied, the strings with `${...}` pieces need care (the table writes them short). The `KEY_LEFT_OUT` reasons and `snapmap` notes are developer notes, left alone.
