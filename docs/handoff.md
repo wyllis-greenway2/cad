@@ -9111,3 +9111,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2389
 
 `in_2908`: the linked / unlinked words did not show after an extrusion made by pulling its arrow. Causes found by reading (not seen in a page): (1) the arrow's step is made while the operation stays open, and `frame.ts` hid the words whenever an operation was open; now they stand while an extrude is open and a `linkNote` is there; (2) `controller.ts` took the note away whenever the selection changed, and ending the extrude empties the selection, so it went at once; now only a change to a non-empty selection takes it away; (3) the new step is found by its id not being in the list before (a step made again keeps the list's length). New test in `hidebar.test.ts` (the typed-number path, which passed before too: the drag path is not reproduced by a test). Typecheck: only the earlier `guidegame.test.ts` error.
+
+## Handoff 2390
+
+`in_2909` to `in_2911`: a design talk on the sketch and body link, no code. Written as provisional rules 6 to 8 of `dec_sketch_body_link` (one dimension with two bubbles while linked, split at Unlink, merged at Link with the sketch winning and the standard violated-constraint flow for what breaks) and the owner's words recorded. Found by reading: a lock on a linked wall is the circle's diameter relation, but a locked circle can still be changed from the sketch (cause not found), and an unlinked body has no home for its own diameter lock. Nothing run, nothing built.

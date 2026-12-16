@@ -3,7 +3,7 @@ id: q_sketch_body_after_edit
 kind: question
 status: open
 origin: ai-unreviewed
-human_input: in_2856, in_2857, in_2858, in_2859, in_2860, in_2861, in_2035, in_2036
+human_input: in_2856, in_2857, in_2858, in_2859, in_2860, in_2861, in_2035, in_2036, in_2910, in_2911
 date: 2026-12-15
 depends_on:
   - dec_face_edit_by_step: the sketch is changed only by changing the sketch and a pull of a wall is a step after it (`in_2035`, `in_2036`); any change to that is a change here
@@ -25,6 +25,8 @@ Asked (`in_2859`) whether neither would move the other, the AI answered that it 
 Asked (`in_2860`) whether a recipe replay would put the moved body relative to the new birth place, and what happens to bodies tied by constraints to others or to the world: AI's answer, not approved: yes, placement steps replay as relative changes on the newly extruded body (a turn about a point stays a turn about that point of the body); a body whose place is fixed by a constraint or mate keeps the constraint and the body shifts to satisfy it, and when the edit cannot satisfy it (a lock, two constraints that now disagree) the edit is refused with the conflict shown, never quietly broken (`dec_sketch_belongs_to_step` rule 3). Not checked: whether placement steps are stored relative or absolute today.
 
 Asked (`in_2861`) whether to offer both and per body or per file: AI's answer, not approved: offer both, **per body** (a sketch can make several bodies, and a file mixes a designed part with a frozen one), new bodies start linked (history-based CAD, `dec_scope_real_cad`), "Unlink from sketch" is one undoable step that freezes the body as it is now and frees the sketch (shown, reusable, as in `dec_sketch_whole_after_extrude`); there is no re-link, since the sketch may have changed (a new extrude is the way back). A file-level default for new bodies is possible; the state stays on the body. The same linked-or-independent question is open for copies (`q_copies_linked_or_independent`).
+
+The owner's later direction on shared numbers and constraints (`in_2910`, `in_2911`) is written as rules 6 to 8 of `dec_sketch_body_link`, provisional.
 
 ## Rationale
 

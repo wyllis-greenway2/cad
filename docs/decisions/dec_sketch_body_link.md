@@ -3,7 +3,7 @@ id: dec_sketch_body_link
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2862, in_2861, in_2856, in_2857, in_2858, in_2859, in_2860
+human_input: in_2862, in_2861, in_2856, in_2857, in_2858, in_2859, in_2860, in_2910, in_2911
 date: 2026-12-15
 depends_on:
   - dec_face_edit_by_step: a pull of a face changes the step or adds one; this entry says when a pull of a body's own number goes back to the sketch
@@ -30,6 +30,14 @@ alternative_to:
 - UI: a link icon on each extrusion's sketch row in the History list (`panels.ts`, `ui/panel.ts`), and the bar's note with the three texts and the Link / Unlink button (`linkNote`, `frame.ts`, `controller.ts`, `doLinkStep`).
 - **Relative pivots (built, Handoff 2352):** a turn or a scale of a body keeps its pivot as the offset from the middle of the body's box before the step (`rx`, `ry`, `rz`; `rr` names the first of turns made together), and the kernel (`transform`, `pivotFrom`) works the pivot out from the body as it stands, so a body moved by its sketch is still turned or scaled about the same place of itself. The recorded absolute `px, py, pz` stay for the motion model (carried sketches, mates), which still reads them as recorded; mates' own turns keep absolute points.
 - **Not built:** a sketch edit still loses the pull stacked on a round wall of a linked body when the circle is moved (the wall is found by numbers, not by a lasting name; read as the cause, not reproduced); constraints and mates win over a sketch edit only as they did; a sketch shared by two linked steps writes a wall pull to both; a face-attached sketch keeps its live link to the face when unlinked.
+
+## Numbers and constraints shared between body and sketch (`in_2910`, `in_2911`; the AI's write-up of the owner's direction, **provisional, nothing built, not seen**)
+
+The owner asked for no preview or confirm before Link and no "drifted" mark on an unlinked sketch (undo is the way back, and what an edit does can be seen once it is made). Instead (`in_2910`): when linked, the body's dimensions that the sketch describes match the sketch exactly, and a constraint on such a dimension, on either side, is shared and kept in step. Then (`in_2911`): the cylinder keeps its own diameter bubble, and an unlinked body needs both diameters, so neither is deleted; they are synced while linked.
+
+6. **Linked: one dimension, two bubbles.** A diameter, a side length or a depth that the sketch (or the step) describes is one relation or one number. The body's bubble and the sketch's bubble are two views of it; typing in either changes it, and the sketch and body both follow, as the lock on a wall's number already is the circle's diameter relation (`wallLockCommand`). A lock holds against anything that moves the geometry away from the number (dragging a locked circle's edge, pulling the wall by its arrow); typing the number is an edit of that number, not a violation. Today a locked circle's diameter can still be changed from the sketch while linked; the way it gets through is not yet found. The test to hold it to: for a linked extrusion every dimension the sketch describes equals the body's measured value after every edit from either side.
+7. **Unlink splits it.** The sketch keeps its relation; the body gets a constraint of its own at the same value, so the cylinder keeps its bubble and holds that diameter. Nothing changes at the moment of unlinking. How an unlinked body's own diameter lock is stored is not looked at; it needs a home on the body, and today the wall's lock icon writes only to the sketch circle.
+8. **Link merges it, the sketch wins.** A body constraint with the sketch's value merges without a word. One with another value (or a mate, a reference or any other constraint the rebuilt body would break) is a violation: the app's standard violated-constraint flow runs, the constraints that would be broken flash red and a button offers to delete them and go on. No special conflict screen. Unlink then Link with nothing changed is lossless.
 
 ## Rationale
 

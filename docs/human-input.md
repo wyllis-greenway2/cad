@@ -11887,3 +11887,17 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 ## in_2908 — 2026-12-16 — question
 
 > why does it not issue the link unlink messages in the full width message box after an extrusion? also did you fix those problems I mentioned earlier?
+
+## in_2909 — 2026-12-16 — question
+
+> Can you please help me work on this? I want to stress test how our sketch to body relationships work specifically in linked and unlinked form and switching between those states in different patterns. For example, what should happen if I change a sketch after link, or before link etc? If I link a body to a sketch that changed since extrusion should it update on the spot? then if I unlink it should it go back to how it was before or stay modified but just be unlinked now? If I set the diameter of a sketch circle constrained then should I be able to pull its cylinder body wall? or vise versa if the body wall is constrained should I be able to change the sketch etc?
+
+## in_2910 — 2026-12-16 — directive
+
+> okay back to sketch linkage, so I like your ideas except 1 and 2 because we have the undo button and you can already see what happens if you apply something. Also right now if you constrain the diameter of a cylinder, that is linked, you can still go change the diameter of the sketch circle that made it. Shouldn't it be that when linked, the body dimensions described by the sketch are exactly matching the sketch, constraints on those dimensions in either the body or the sketch are shared and synced ?
+
+(Ideas 1 and 2 were: a preview and confirm before Link, and a drifted mark on an unlinked sketch.)
+
+## in_2911 — 2026-12-16 — directive
+
+> okay but in reality the UI needs to have a diameter bubble on a cylinder body, and sometimes things are unlinked and then it certainly needs these two diameters, so wouldn't it make more sense to have them go into reference or somehow sync them when in linked? not literally delete one? Conflict at link time I think would always be that body constraints are broken to match sketch constraints right? and in those cases I think we should let our normal voilate constraint code handle it. The voilate constraint code is supposed to flash red all the constraints that would be voilated if an action happend, then offer button to delete those constraints. That is our standard ui interface for conveying what is happening to which constraints where
