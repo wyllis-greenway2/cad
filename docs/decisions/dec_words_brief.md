@@ -3,7 +3,7 @@ id: dec_words_brief
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2880, in_2881, in_2882, in_2884
+human_input: in_2880, in_2881, in_2882, in_2884, in_2885
 date: 2026-12-15
 depends_on:
   - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one
@@ -33,7 +33,7 @@ About 800 sentences of 50 or more characters in all. The longest are in `panels.
 
 **Applied (`in_2882`):** the mouse set's table is in `interaction/guide/lessons.ts` (the steps' sentences, `gameSay`, `gameAgain`, `BACKOUT`, `leaveSketch`): 1,086 words became 593. Not done: the trackpad, touch and pen sets have sentences of their own (`TRACKPAD`, `TOUCH`, `PEN`; about 2,100 words in all, 20 steps over 20 words), which still need their own table. Tests that name the old words are out of date until a testing session brings them up to date (`in_1384`).
 
-**Hands' table drafted (`in_2884`):** `docs/reviews/tutorial_text_hands_2026-12-16.md`, the 66 sentences of the trackpad, touch and pen sets that differ from the mouse's (1,157 words, 795 proposed). Not applied: waiting for the owner.
+**Hands' table drafted (`in_2884`):** `docs/reviews/tutorial_text_hands_2026-12-16.md`, the 66 sentences of the trackpad, touch and pen sets that differ from the mouse's (1,157 words, 795 proposed). **Applied (`in_2885`)** in `interaction/guide/lessons.ts` (`TRACKPAD`, `TOUCH`, `PEN`, `gameSay`): all 66 are as in the table; 23 of them follow from the mouse words by themselves (`touchWords`), the other 43 are the literals, with one new `rename` entry in `TOUCH`. The tutorial's sentences are done for all four ways of working; the titles and the bar's tips are not looked at.
 
 ## Rationale
 

@@ -128,7 +128,7 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
       return hold ? "Hold Space down: the view flies like in a game while it is held. A tap is not enough." : "Press Space once. The view flies like in a game until Space is pressed again.";
     case "gameLook": {
       const how = env === "trackpad"
-        ? "slide a finger on the trackpad to turn the view. The arrow keys turn it too, and work if your laptop switches the trackpad off while a key is down."
+        ? "slide a finger on the trackpad to turn the view. The arrow keys do too."
         : "move the mouse to turn the view. The arrow keys turn it too.";
       return hold ? `Keep holding Space and ${how}` : how[0]!.toUpperCase() + how.slice(1);
     }
@@ -750,18 +750,18 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
   const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
   switch (l.id) {
     case "orbit":
-      return { ...l, say: "Press the trackpad down on an empty spot with one finger and drag, without letting go (or tap, then press and drag).", world: { kind: "orbit" }, demo: flat(l.demo) };
+      return { ...l, say: "Press down on an empty spot with one finger and drag. (Or tap, then press and drag.)", world: { kind: "orbit" }, demo: flat(l.demo) };
     case "pan":
-      return { ...l, say: "Hold the Alt key (Option on a Mac) and slide two fingers on the trackpad: the view follows them, up, down and sideways. (Alt with one finger gliding, no press, pans too. Without Alt, two fingers do what Settings, Scrolling, says.)", world: { kind: "pan" }, demo: flat(l.demo) };
+      return { ...l, say: "Hold Alt (Option on a Mac) and slide two fingers. One gliding finger with Alt pans too.", world: { kind: "pan" }, demo: flat(l.demo) };
     case "zoom":
-      return { ...l, say: "Pinch two fingers together or apart on the trackpad.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
+      return { ...l, say: "Pinch two fingers together or apart.", world: { kind: "zoom" }, demo: { track: l.demo.track, scene: l.demo.scene } };
     case "ring":
     case "sketch":
-      return { ...l, say: l.id === "ring" ? "Click with two fingers (or press the lower right corner) on an empty spot. Every tool is in the ring that opens." : l.say, world: l.world, demo: flat(l.demo) };
+      return { ...l, say: l.id === "ring" ? "Two-finger click (or press the lower right corner) on an empty spot. Every tool is in the ring." : l.say, world: l.world, demo: flat(l.demo) };
     case "gameLook":
       return { ...l, say: gameSay(l.id, "trackpad", settings.input) }; // (a trackpad is often dead while a key is down, so the arrows are what is taught there, `in_2696`; the pictures are keys already)
     case "view3d":
-      return { ...l, say: "The view is flat on the sketch. Press with one finger on an empty spot and drag a little, to see the circle in 3D. Then it can be pulled into a solid.", demo: flat(l.demo) };
+      return { ...l, say: "Press with one finger on an empty spot and drag a little to see the circle in 3D.", demo: flat(l.demo) };
     default:
       return { ...l, demo: flat(l.demo) };
   }
@@ -787,44 +787,45 @@ function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>
   });
 }
 const TOUCH: readonly Lesson[] = forHand("touch", {
-  orbit: { say: "Touch an empty spot with one finger and drag, without lifting." },
-  pan: { say: "Slide two fingers across the screen together: the view follows them." },
-  zoom: { say: "Pinch: bring two fingers together to go away, spread them apart to come closer." },
-  ring: { say: "Press and hold one finger on an empty spot, without moving it. Every tool is in the ring that opens." },
-  drawCircle: { say: "Tap where the middle goes. A second point appears with a handle: drag the handle to set the size, then tap anywhere to set it. You can also type the diameter." },
-  dropTool: { say: "The Circle tool is still in your hand. Tap the cross on the bar at the bottom to put it away." },
-  view3d: { say: "The view is flat on the sketch. Touch an empty spot with one finger and drag a little, to see the circle in 3D." },
-  extrude: { say: "Drag the arrow's handle away from the circle. The circle becomes a solid as you pull." },
-  apply: { say: "Tap an empty spot, away from the body, to drop the operation and apply the extrusion (the check does the same). The sketch tucks itself away." },
-  circle2: { say: "Press and hold on an empty spot for the ring, tap the pencil, then Circle. Tap on the middle of the first circle (the centre snaps, so both share a centre), drag the second point's handle in for a smaller size, and tap to set it." },
-  joinPick: { say: "The two circles do not share a centre, so nothing was suggested. Tap the Shift key beside Undo (it stays on), then tap one circle and the other." },
-  dropTool2: { say: "Tap the cross on the bar at the bottom to put the Circle tool away." },
-  view3dEdit: { say: "Touch an empty spot with one finger and drag a little, to see the two circles in 3D." },
-  view3dBack: { say: "Touch an empty spot with one finger and drag a little, to look at the sketch in 3D again." },
-  extrudeSmall: { say: "Tap inside the smaller circle (not the ring around it), then drag its arrow's handle up, and tap an empty spot to apply." },
-  diameter: { say: "Drag the arrow's handle out to make the cylinder wider, or in to make it narrower." },
-  rim: { say: "Drag the arrow's handle out for a round (fillet), or in for a chamfer." },
-  faceRing: { say: "With the side of the cylinder picked, press and hold on an empty spot. The ring opens." },
-  faceReopen: { say: "The sketch on the side is still open. Press and hold on an empty spot to open the ring again, then tap the pencil, then Circle." },
-  faceCircle: { say: "Tap where the middle goes, drag the second point's handle for the size, and tap to set it. It is drawn on the side of the cylinder." },
-  through: { say: "Tap inside the new circle, then drag its arrow's handle into the cylinder, past the other side." },
-  undo: { say: "Tap the Undo button to take the last thing back.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
-  redo: { say: "Tap the Redo button to bring it back.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
-  move: { say: "Tap the body to pick it. Drag one arrow's handle to slide along that axis." },
+  orbit: { say: "Drag one finger on an empty spot." },
+  pan: { say: "Slide two fingers across the screen." },
+  zoom: { say: "Pinch: fingers together to go away, apart to come closer." },
+  ring: { say: "Press and hold an empty spot. Every tool is in the ring." },
+  drawCircle: { say: "Tap the centre, drag the second point's handle for the size, tap to set it. Or type the diameter." },
+  dropTool: { say: "Tap the cross on the bottom bar to put the tool away." },
+  view3d: { say: "Drag one finger a little on an empty spot to see it in 3D." },
+  extrude: { say: "Drag the arrow's handle away from the circle." },
+  apply: { say: "Tap an empty spot, away from the body, to apply (the check does too)." },
+  circle2: { say: "Hold for the ring: pencil, then Circle. Tap the first circle's middle, drag the handle in, tap to set." },
+  joinPick: { say: "No suggestion appeared. Tap Shift beside Undo (it stays on), then tap each circle." },
+  rename: { say: "Double-tap a name in the history and type a new one." },
+  dropTool2: { say: "Tap the cross on the bottom bar to put the tool away." },
+  view3dEdit: { say: "Drag one finger a little on an empty spot to see both circles in 3D." },
+  view3dBack: { say: "Drag one finger a little on an empty spot to look in 3D again." },
+  extrudeSmall: { say: "Tap inside the smaller circle (not the ring), drag its handle up, then tap an empty spot to apply." },
+  diameter: { say: "Drag the arrow's handle out to widen, in to narrow." },
+  rim: { say: "Drag the arrow's handle out for a round (fillet), in for a chamfer." },
+  faceRing: { say: "Press and hold an empty spot with the side picked." },
+  faceReopen: { say: "The side's sketch is still open. Press and hold, then the pencil, then Circle." },
+  faceCircle: { say: "Tap the centre, drag the second point's handle for the size, tap to set it." },
+  through: { say: "Tap inside the new circle, then drag its handle through the cylinder." },
+  undo: { say: "Tap the Undo button.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
+  redo: { say: "Tap the Redo button.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
+  move: { say: "Tap the body, then drag an arrow's handle to slide along that axis." },
 });
 const PEN: readonly Lesson[] = forHand("pen", {
-  orbit: { say: "Press the pen's tip on an empty spot and drag, without lifting. (Held still for a moment first, the drag draws a box that selects instead.)" },
-  pan: { say: "Slide two fingers across the screen together, or hold the Space key and drag with the pen." },
-  zoom: { say: "Pinch: two fingers together or apart on the screen." },
-  ring: { say: "Press the pen's side button and tap an empty spot: that is the right click. Every tool is in the ring that opens. (No side button? Press and hold a finger on an empty spot.)" },
-  dropTool: { say: "The Circle tool is still in your hand. Press the pen's side button and tap an empty spot to put it away." },
-  apply: { say: "Press the pen's side button and tap an empty spot, away from the body, to drop the operation and apply the extrusion. The sketch tucks itself away." },
-  circle2: { say: "Press the side button and tap an empty spot, pick the pencil, then Circle. Click on the middle of the first circle (the centre snaps, so both share a centre), and click again for a smaller size." },
-  dropTool2: { say: "Press the pen's side button and tap an empty spot to put the Circle tool away." },
-  faceRing: { say: "With the side of the cylinder picked, press the pen's side button and tap an empty spot. The ring opens." },
-  faceReopen: { say: "The sketch on the side is still open. Press the side button and tap an empty spot to open the ring again, then the pencil, then Circle." },
-  undo: { say: "Tap the Undo button (or press Ctrl + Z on a keyboard) to take the last thing back.", target: UNDO_BUTTON, world: { kind: "click" } },
-  redo: { say: "Tap the Redo button (or press Ctrl + Y on a keyboard) to bring it back.", target: REDO_BUTTON, world: { kind: "click" } },
+  orbit: { say: "Press the pen's tip on an empty spot and drag. Pause first, and it box-selects instead." },
+  pan: { say: "Slide two fingers across the screen, or hold Space and drag with the pen." },
+  zoom: { say: "Pinch with two fingers on the screen." },
+  ring: { say: "Press the side button and tap an empty spot (the right click). No button? Press and hold a finger instead." },
+  dropTool: { say: "Press the side button and tap an empty spot to put the tool away." },
+  apply: { say: "Press the side button and tap an empty spot, away from the body, to apply." },
+  circle2: { say: "Side-button tap for the ring, pencil, Circle. Tap the first circle's middle, then tap a smaller size." },
+  dropTool2: { say: "Press the side button and tap an empty spot to put the tool away." },
+  faceRing: { say: "Press the side button and tap an empty spot with the side picked." },
+  faceReopen: { say: "The side's sketch is still open. Side-button tap for the ring, then the pencil, then Circle." },
+  undo: { say: "Tap Undo (or Ctrl + Z).", target: UNDO_BUTTON, world: { kind: "click" } },
+  redo: { say: "Tap Redo (or Ctrl + Y).", target: REDO_BUTTON, world: { kind: "click" } },
 });
 
 /** the lessons for a way of working */

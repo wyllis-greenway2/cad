@@ -9002,3 +9002,7 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2364
 
 `in_2884`: drafted the before-and-after of the trackpad, touch and pen sentences in `docs/reviews/tutorial_text_hands_2026-12-16.md` (66 sentences, 1,157 -> 795 words, none over 20). Code unchanged; waiting for the owner to read it.
+
+## Handoff 2365
+
+`in_2885`: the hands' table applied (`lessons.ts`: 41 literals changed, the trackpad's game look sentence, a new `rename` entry in `TOUCH`; 23 follow from the mouse words). Read back with the same dump: all 66 as proposed, 795 words. Typecheck: only the missing `node` types (environment). Tests that name the old words are out of date until a testing session. Next in `dec_words_brief`: another kind (tooltips, messages, settings hints) or the titles.

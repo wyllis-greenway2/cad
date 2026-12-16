@@ -11733,3 +11733,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Draft those tables
 
 (answers "Shall I draft the table for the trackpad, touch and pen sets next?": the same before-and-after is drafted for the hands' own sentences.)
+
+## in_2885 — 2026-12-16 — directive
+
+> Apply the table
+
+(answers "Shall I apply the hands' table to the code as it stands?": the trackpad, touch and pen rewrite of `docs/reviews/tutorial_text_hands_2026-12-16.md` goes into the code.)
