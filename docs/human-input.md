@@ -12051,7 +12051,25 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers the offered batch: the Space-bar finger as a black-and-white pointing hand, the "projects are kept" message removed, Ctrl+Z after a rotate, and the tutorial's new order.)
 
-## in_2940 — 2026-12-16 — directive
+## in_2940 — 2026-12-16 — approval
+
+> Page-check model_65
+
+(answers "Page-check the second try on the hollow model (`model_65`)?": authorises one targeted page check of the second try on that file.)
+
+## in_2941 — 2026-12-16 — directive
+
+> Yes, record it and look at the slow answer, also maybe you should just try on your own part?
+
+(answers "do you want me to record it and to look at the transient 16.5 s answer?": record the page check, look at the slow answer; "try on your own part" is taken as: go on with the checks that bear on that slow answer without asking at each one.)
+
+## in_2942 — 2026-12-16 — directive
+
+> Please get the latest on this branch because lots of other claudes pushed to it. Why am I seeing so many regressions? Look the pull wall code is not working, it is supposed to bring the geometry in, now it just makes up its own shapes. See when I pull the wall of this shape in, instead of bringing the shape in, it just makes a pipe?
+
+(with a screencast of 2026-12-16 13:47 and `model.cad_80.json`: a wall pulled inward gives a pipe in place of the body's own shape brought in; the owner wants the cause found and asks why regressions keep appearing.)
+
+## in_2943 — 2026-12-16 — directive
 
 > fix the card pictures for pick the top, and yes fix the normal to step please
 
