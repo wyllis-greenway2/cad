@@ -2362,7 +2362,7 @@ function frame(now: number) {
     // the icon stands at the upper left of the handles, out of the way of the arrows and rings (`in_215`)
     const corner = f.modeSwitch ? f.modeSwitch.pts.map((p) => onPage(p)!).reduce<[number, number]>((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1])], [Infinity, Infinity]) : null;
     gearBox.update(f.entry?.panel ? f.entry : null);
-    const valueBubbles = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).filter((e) => !e.panel);
+    const valueBubbles = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).filter((e) => !e.panel && !(lastDevice === "touch" && state.tool && !state.op && !e.at && !e.model)); // (a finger with a tool armed and no point held or set has nothing to measure: the box went to the bottom middle, over the bar, after the view was turned, `in_2957`)
     // (`in_2808`: a value bubble keeps off the tip of every arrow of the operation, off the finger's drag icons and off the bubbles of the operation already put down, so a finger can take the arrow, and they never stand on each other)
     const tipPad = COARSE ? 30 : 10;
     const topBtn = COARSE ? 44 : 40; // (the History and ⋯ buttons stay over everything: a number bubble must not be put under either, `in_2808`)

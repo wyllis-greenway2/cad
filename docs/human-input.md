@@ -12154,3 +12154,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Also the plus symbol icon doesn't work quite like I thought it would. I expected it would always live above the full width white thing in the world view like the history icon and just get pushed up when the full width thing gets taller.Also can we make our operation tool a little different? Can we have the operation icon look like a regular icon. Lets have it replace the checkmark icon. It should pulse blue like the exit sketch button. Pushing it should basically apply and put away the tool the same as right click on the screen does. There is no more checkmark icon anymore, but there is still an x icon to cancel. After clicking the pulsing operation icon it should flash green with a checkmark. Also just to be clear, this operation icon changes are for all systems, not just small screen. the plus symbol collapsed icon method I describe above is still just for small screens.
 
 (asks for: the + standing above the bar and rising with it; the operation's icon, a regular round icon, replacing the check: pulsing blue, a press applies and puts the tool away as a right click does, a green check flashes after it; the cross stays; for every screen size. The + method stays for small screens.)
+
+## in_2957 — 2026-12-16 — directive
+
+> When there is a white bar, there is much more space above the icons then blow, the space above should be the same as that below so that it looks like the icons are centered in height. Also right after drawing a circle ( and possibly other sketches) and then rotating into 3d, it puts a dimension box for apparently nothing? and it puts it right in the middle of the full width bar covering the other icons.
+
+(asks for: equal room above and below the bar's icons; no dimension box for nothing after a circle is drawn and the view turned, and none over the bar.)

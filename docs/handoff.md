@@ -9339,3 +9339,10 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 - **Operation button** (`toolchip.ts`): `tick` is now the operation's icon (the `on.kind` icon, as `icon` has), rank 95, `sketchBreath` pulse; `icon` is a round plain icon shown while `tick` is not. Click: `ghost()` (a green check copy that fades in about 1 s), then apply or put away as before. The old green flash of the check (`flash`) is no longer called: it fought the pulse. The guide part is still `barCheck`.
 - **Words**: "Enter or the check" and "the check or Enter" in the sources, the touch word for Enter (`shared/words.ts`, now "the pulsing button") and the lessons ("Tap the pulsing button on the bottom bar") were changed. Texts that name the check in a comment are left.
 - Look first in a page: the pulse against a hovering mouse (the button's hover handler sets a background the animation overrides), a tool armed with nothing made (plain icon, no pulse), a round open (the button, the cross, then the options), the ghost's place when the bar goes at once.
+
+## Handoff 2430
+
+`in_2957`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+
+- **Room above the icons** (`index.html`): the phone rule `#bottombar { padding-top: 22px }` was there to keep the bar clear of the save word, which is not drawn over the page any more (it is the ⋯ list's Save row). Removed: the bar is 6 px above and below its row, which has the same glow room at both ends.
+- **The box for nothing** (`main.ts` `valueBubbles`): a sketch tool that is armed (the circle tool stays on after a circle) has an entry for its next figure; with a finger there is no pointer to put it by (`tool.cursor` is null once the view is turned), so it was drawn at the bottom middle. A finger with a tool armed, no operation and no place for the box now shows none. A mouse is as before. Look in a page for the same box coming from an operation with no place.
