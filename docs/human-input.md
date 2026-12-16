@@ -11936,3 +11936,27 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "Do you want me to build it that way?": approves building stage 2 of `dec_rounds_belong_to_edges` as described: rounds out of the sequence, re-applied after the shape steps in creation order, a step that needs the rounded shape made after the round.)
 
+
+## in_2918 — 2026-12-16 — directive
+
+> Find the lock bug
+
+## in_2919 — 2026-12-16 — directive
+
+> Build shared bubble
+
+## in_2920 — 2026-12-16 — directive
+
+> Run page check
+
+## in_2921 — 2026-12-16 — directive
+
+> Fix silent refusal
+
+## in_2922 — 2026-12-16 — directive
+
+> Run page check
+
+## in_2923 — 2026-12-16 — directive
+
+> Build Unlink inherit

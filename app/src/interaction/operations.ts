@@ -26,7 +26,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
+import { isLinked, wallLocksOf, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { planeFigure, derivedPlanes, planeWithDerived } from "../operation/tied.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
@@ -853,7 +853,7 @@ export function lockStepOf(scene: Scene, op: Op | null): string | null {
   const e = op?.edit as { kind?: string; step?: string } | undefined;
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
-export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
+export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); if (bodyWallLock(scene, op)?.held) return true; const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -977,6 +977,20 @@ function linkedWall(scene: Scene, face: Ref): Op["edit"] {
   return e?.kind === "radius" && !e.arc ? e : undefined;
 }
 /** The lock by a wall's number is the lock of the sketch circle's diameter (`dec_sketch_body_link`): its relation, or the command that makes one (null when the operation is not a wall pulled through its sketch). */
+/**
+ * The lock a body that is not linked keeps on a wall of its own (`wallLocks` of the extrusion that made it, `in_2913`): whether it is held, and the command that holds or lets it go. Null for what is not the round wall
+ * of an unlinked extrusion (a linked wall is the sketch's circle, `wallDiameter`).
+ */
+export function bodyWallLock(scene: Scene, op: Op | null): { held: boolean; toggle: Command } | null {
+  if (op?.kind !== "pushpull" || !op.curved || !op.stable || op.edit?.kind === "radius") return null;
+  const m = /^x_(.+?):side:/.exec(op.stable);
+  const step = m ? scene.steps.find((x) => x.id === m[1] && x.type === "extrude") : undefined;
+  if (!step || isLinked(step)) return null;
+  const locks = wallLocksOf(step), held = op.stable in locks;
+  if (held) delete locks[op.stable];
+  else locks[op.stable] = Math.round(2 * op.curved.radius * 1e6) / 1e6;
+  return { held, toggle: { type: "setStepParams", id: step.id, params: { wallLocks: Object.keys(locks).length ? JSON.stringify(locks) : "" } } };
+}
 /** The locked diameter of the circle a linked wall belongs to, if there is one: the same relation the sketch shows (`dec_sketch_body_link`). */
 function wallDiameter(scene: Scene, e: { circle: Ref; diameter?: string }): Relation | undefined {
   return scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === e.circle && r.locked !== false) ?? scene.relations.find((r) => r.id === e.diameter && r.locked !== false);

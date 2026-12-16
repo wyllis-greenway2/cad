@@ -31,7 +31,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScr
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, sectionsOf, setSections, setStop } from "../operations.ts";
+import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, bodyWallLock, sectionsOf, setSections, setStop } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -978,6 +978,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const wall = wallLockCommand(sceneOf(s.session), s.op); // (a wall pulled through its sketch: the lock is the circle's diameter, `dec_sketch_body_link`)
     if (wall) return withSession(s, run(s.session, wall, { watchAll: true })); // (the same way the sketch's bubble locks and sets its dimension: a step made from the sketch that cannot take it refuses, `in_2913`)
     const sc = sceneOf(s.session), step = lockStepOf(sc, s.op);
+    const own = bodyWallLock(sc, s.op); // (the wall of a body that is not linked keeps its own lock, inherited from the sketch at Unlink, `in_2913`)
+    if (own && (own.held || !step)) return withSession(s, run(s.session, own.toggle));
     if (!step) return { ...s, session: { ...s.session, message: "make the step first, then its number can be locked" } };
     return withSession(s, run(s.session, { type: "setStepParams", id: step, params: { locked: isLocked(sc, s.op) ? 0 : 1 } }));
   }
@@ -1563,7 +1565,7 @@ function doLinkStep(s: AppState, id: string): AppState {
   const next = run(s.session, made.cmd);
   const now = sceneOf(next).steps.find((x) => x.id === id);
   if (!now || isLinked(now) === was) return withSession(s, next); // (refused: what `run` said is said)
-  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : linkedWords(made.dropped ?? 0), to: was ? "link" : "unlink" } }, next);
+  return withSession({ ...s, linkNote: { step: id, text: was ? LINK_WORDS.unlinked : linkedWords(made.dropped ?? 0, made.letGo ?? 0), to: was ? "link" : "unlink" } }, next);
 }
 export function doSuppress(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);

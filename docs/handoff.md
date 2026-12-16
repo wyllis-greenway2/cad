@@ -9147,3 +9147,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2398
 
 `in_2913`: the second targeted page check (the owner's model, linked, diameter locked). Seen: the `setRadius` command is now refused with the constraint named and a retry kept, nothing added to the history; a real drag of the rim holds the radius and says the diameter is locked (that guard was there already); the diameter bubble shows its green padlock. Not seen: the red flash (the scripting hook that runs a command does not make it), typing a number into the body bubble, a shared sketch, Unlink giving the body its own constraint. A dev server was started and stopped.
+
+## Handoff 2399
+
+`in_2923`: Unlink inherits the sketch's wall locks, built by reading, typecheck only, not seen in a page. Unlink writes `wallLocks` on the extrusion (a lasting wall name to the diameter held); the wall pull of an unlinked body reads it (refuses a drag or a typed number, shows the closed padlock) and the lock press toggles it; Link turns a lock that still says the circle's size into the circle's locked diameter, lets go one with another size and says so in the bar. Left: that let-go lock does not flash red with a delete button; the two bubbles as one component; the shared-sketch message. Touches `operations.ts`, `modal.ts`, `linkstate.ts` and `operation/scene.ts`; no test or page check run; a testing session is advised.
