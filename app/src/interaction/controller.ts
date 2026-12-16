@@ -362,7 +362,9 @@ function overrideRefusal(s: AppState): AppState {
   if (!drop.length) return { ...s, flash: null };
   const done = run(s.session, f.retry ? { type: "batch", commands: [...drop, f.retry] } : { type: "batch", commands: drop }); // (no change to go on with: the constraint alone is deleted)
   if (done.message) return { ...s, session: done, flash: null };
-  return { ...s, session: done, flash: null, op: null, drag: null };
+  const was = sceneOf(s.session).steps, now = sceneOf(done).steps;
+  const linkedNow = now.find((x) => x.type === "extrude" && isLinked(x) && was.some((w) => w.id === x.id && !isLinked(w))); // (the button was a Link: the same note as after the Link button, `in_2862`)
+  return { ...s, session: done, flash: null, op: null, drag: null, ...(linkedNow ? { linkNote: { step: linkedNow.id, text: LINK_WORDS.linked, to: "unlink" as const } } : {}) };
 }
 
 function anchoredOffset(s: AppState, menu: AppState["menu"], env: Env): NonNullable<AppState["op"]> {
