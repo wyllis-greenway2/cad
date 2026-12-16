@@ -9237,6 +9237,10 @@ Targeted test of the round-order change (the owner asked for "a targeted test on
 
 ## Handoff 2418
 
+`in_2936`, a fourth targeted page check on the owner's model. Seen: after Unlink, the body's constraints icon (`body:constraints:b/body/o`) lists both bubbles, the sketch circle's `r_900` and the wall's `r_901`, each 27.1 and locked (so with only the body selected none shows, by design: constraints of a body are asked for with the icon). After a refused Link and "Delete constraint to proceed": linked, and the note "Linked. Edits to body or sketch inform each other" with the Unlink button is set. Built before it, typecheck only: `stretchBreaks` takes a round wall's axis from the anchor's facing when it has no `axis`, so a stretch along the cylinder's length no longer counts as changing its diameter (the check saw anchors with a name and no axis). Not seen in a page: the stretch refusal and the first pull of a wall with no step (no scripted intent reaches them: the stretch needs the scale arrow dragged); the red flash on the canvas; the sketch circle not carried by an unlinked body's scale (not looked into).
+
+## Handoff 2419
+
 Mobile (touch) tutorial brought in line with how touch works; the human authorised a page run of it (headless 390x844 touch browser).
 
 - **Message bar.** On a phone the floating guide card is hidden; its text (`n/total title: say`) goes into the real bottom status line, shown whole (`Notice.whole`). It no longer covers X/Y/Z. An error-looking status still wins. A spacer (`rowRoom` in `toolchip.ts`) keeps the line clear of the sketch name box.
