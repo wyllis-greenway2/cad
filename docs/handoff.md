@@ -9018,3 +9018,7 @@ New `test/seamrim.test.ts` (3 tests, `in_2870`): a notch on the rim of a pulled 
 ## Handoff 2368
 
 `in_2887`: the messages table applied: 136 edits in 35 files of `app/src` (strings of `modal.ts`, `main.ts`, `operations.ts`, `preferences.ts`, `transfer.ts`, `planetary.ts` and others), the code's `${...}` expressions untouched. Typecheck: only the missing `node` types (environment). `unused` not run (`nameOf` is still used in `fixmotion.ts`). Out of date until a testing session: tests that name the old wording (not looked for). Not seen in a page. Left: tooltips (`title`), and a check of the limits (not built).
+
+## Handoff 2369
+
+`in_2888`, `in_2889`: tooltips drafted in `docs/reviews/tooltips_text_2026-12-16.md` (35 over 8 words, 672 -> 245; plus 5 ring names over 2 words). The owner's rule: the circle menu's tooltips of 2 words or fewer are not changed. Code unchanged, waiting for the owner. Found a development reference (`in_2222`) in the text of one tooltip (`similar.ts`). The first extraction run was interrupted by the owner and left nothing in the tree.

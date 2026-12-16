@@ -11751,3 +11751,15 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Apply the table
 
 (answers "Shall I apply the messages table to the code as it stands?": the notices and messages rewrite of `docs/reviews/messages_text_2026-12-16.md` goes into the code.)
+
+## in_2888 — 2026-12-16 — directive
+
+> Draft tooltips
+
+(answers "Shall I draft the tooltips table next?" (options "Draft tooltips" / "Build the limits check"): the before-and-after is drafted for the app's tooltips.)
+
+## in_2889 — 2026-12-16 — directive
+
+> Okay lets try not to change our circle menu tool tips unless they are over 2 words
+
+(a rule for the tooltip audit: the circle menu's (ring's) tooltips of 2 words or fewer are left as they are; only those over 2 words may change.)

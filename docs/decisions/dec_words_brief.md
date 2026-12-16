@@ -3,7 +3,7 @@ id: dec_words_brief
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887
+human_input: in_2880, in_2881, in_2882, in_2884, in_2885, in_2886, in_2887, in_2888, in_2889
 date: 2026-12-15
 depends_on:
   - dec_standard_terms: a shorter word must still be the standard CAD term where that entry has put one
@@ -35,7 +35,11 @@ About 800 sentences of 50 or more characters in all. The longest are in `panels.
 
 **Hands' table drafted (`in_2884`):** `docs/reviews/tutorial_text_hands_2026-12-16.md`, the 66 sentences of the trackpad, touch and pen sets that differ from the mouse's (1,157 words, 795 proposed). **Applied (`in_2885`)** in `interaction/guide/lessons.ts` (`TRACKPAD`, `TOUCH`, `PEN`, `gameSay`): all 66 are as in the table; 23 of them follow from the mouse words by themselves (`touchWords`), the other 43 are the literals, with one new `rename` entry in `TOUCH`. The tutorial's sentences are done for all four ways of working; the titles and the bar's tips are not looked at.
 
-**Notices and messages drafted (`in_2886`):** `docs/reviews/messages_text_2026-12-16.md`, 141 strings of more than 15 words found in `app/src` by a pattern read (9 of them code or developer notes, left alone; 2,981 words proposed as 1,943). **Applied (`in_2887`):** 131 of the 132 rewritten strings are in 35 files of `app/src` (the fixed words changed, each `${...}` expression kept as the code has it); #128 was the same as it was. Two things differ from a plain reading of the table: #44 no longer names the part the pin belongs to, and #111 no longer lists the file extensions. Tests that name the old words are out of date until a testing session. Tooltips (`title`) are not yet drafted.
+**Notices and messages drafted (`in_2886`):** `docs/reviews/messages_text_2026-12-16.md`, 141 strings of more than 15 words found in `app/src` by a pattern read (9 of them code or developer notes, left alone; 2,981 words proposed as 1,943). **Applied (`in_2887`):** 131 of the 132 rewritten strings are in 35 files of `app/src` (the fixed words changed, each `${...}` expression kept as the code has it); #128 was the same as it was. Two things differ from a plain reading of the table: #44 no longer names the part the pin belongs to, and #111 no longer lists the file extensions. Tests that name the old words are out of date until a testing session. 
+
+**The circle menu's tooltips (`in_2889`):** the ring's own item names are not changed unless they are over 2 words (103 of 107 leaf items are 2 or fewer; `LEAVES` in `interaction/control/pointer.ts`).
+
+**Tooltips drafted (`in_2888`):** `docs/reviews/tooltips_text_2026-12-16.md`, the 35 tooltips over 8 words (672 words, 245 proposed) and the 5 ring names over 2 words. Not applied: waiting for the owner. Still not built: the check of the limits.
 
 ## Rationale
 
