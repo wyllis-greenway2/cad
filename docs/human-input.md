@@ -11718,6 +11718,12 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2882 — 2026-12-16 — directive
 
+> Apply the table
+
+(answers "Shall I apply the table to the code as it stands?": the tutorial rewrite of `docs/reviews/tutorial_text_2026-12-15.md` goes into the code.)
+
+## in_2883 — 2026-12-16 — directive
+
 > Yes, fix those two and pin the rest
 
 (answers the AI's question after `layers` (10 problems) and `unused` (44 findings) failed: stop exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` in `interaction/revolve.ts`, pin the rest in `docs/roadmap.md`.)

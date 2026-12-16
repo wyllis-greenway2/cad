@@ -8993,4 +8993,8 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 
 ## Handoff 2362
 
-`in_2882`: ran `layers` (10 problems), `manufacturing` (ok) and `unused` (44 findings); stopped exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` (`revolve.ts`); the rest pinned in `docs/roadmap.md`. Typecheck clean. Nothing else run.
+`in_2882`: the tutorial table applied to `interaction/guide/lessons.ts` (mouse set 1,086 -> 593 words; `gameSay`, `gameAgain`, `BACKOUT`, `leaveSketch` too). Typecheck: only the missing `node` types (environment). Out of date until a testing session: tests that name the old words (`guidegame` and others, not looked for). Not done: the trackpad, touch and pen sets' own sentences. The tag's title and the bar's tips unchanged. Not seen in a page.
+
+## Handoff 2363
+
+`in_2883`: ran `layers` (10 problems), `manufacturing` (ok) and `unused` (44 findings); stopped exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` (`revolve.ts`); the rest pinned in `docs/roadmap.md`. Typecheck clean. Nothing else run.
