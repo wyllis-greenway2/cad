@@ -9123,3 +9123,7 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2392
 
 `in_2913`: the padlock of the two number bubbles is one piece of code now (`ui/lockmark.ts`, used by `bubbles.ts` and `chip.ts`), and a wall's lock click runs as the sketch bubble's does (`watchAll`). Typecheck only; not seen in a page, so whether the body bubble's lock now locks and unlocks is not known. The two bubbles are still two components: merging them is pinned in the roadmap and needs a look in the page.
+
+## Handoff 2393
+
+`in_2913`: one targeted page check, on the owner's model (script in the scratchpad, not kept). Seen: Unlink then Link drops the 3 stacked wall pulls with the bar saying so; the wall pull is the circle's; the body bubble's lock (a real click) toggles the circle's diameter relation and the bubble stays open, with the shared padlock look. Found, not fixed: a command that sets a locked circle's radius is held by the solver with no message and stays in the history (see the roadmap). The rim drag, typing in the bubble and the two-bubble merge were not tried. A dev server was started for the check and stopped.
