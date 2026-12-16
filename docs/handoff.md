@@ -8998,3 +8998,7 @@ The linked / unlinked words in the bottom bar (`in_2877`) show only right after 
 ## Handoff 2363
 
 `in_2883`: ran `layers` (10 problems), `manufacturing` (ok) and `unused` (44 findings); stopped exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` (`revolve.ts`); the rest pinned in `docs/roadmap.md`. Typecheck clean. Nothing else run.
+
+## Handoff 2364
+
+`in_2884`: drafted the before-and-after of the trackpad, touch and pen sentences in `docs/reviews/tutorial_text_hands_2026-12-16.md` (66 sentences, 1,157 -> 795 words, none over 20). Code unchanged; waiting for the owner to read it.

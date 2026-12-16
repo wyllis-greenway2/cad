@@ -11727,3 +11727,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > Yes, fix those two and pin the rest
 
 (answers the AI's question after `layers` (10 problems) and `unused` (44 findings) failed: stop exporting `MAX_SPIRAL_WORK` and `MAX_TWIST_TURNS` in `interaction/revolve.ts`, pin the rest in `docs/roadmap.md`.)
+
+## in_2884 — 2026-12-16 — directive
+
+> Draft those tables
+
+(answers "Shall I draft the table for the trackpad, touch and pen sets next?": the same before-and-after is drafted for the hands' own sentences.)
