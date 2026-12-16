@@ -179,7 +179,7 @@ export function armTextTool(s0: AppState, text: TextState, now: number, plane: R
   if (!s.tool || s.tool.kind !== "text") return s;
   return { ...s, tool: { ...s.tool, text }, session: { ...s.session, message: s.tool.plane ? TEXT_WORDS.askSketch : TEXT_WORDS.ask } };
 }
-/** The operations that take several things clicked one after another, so that they begin on Enter or the check and not on the first thing that would do (`in_464`). */
+/** The operations that take several things clicked one after another, so that they begin on Enter or the pulsing button and not on the first thing that would do (`in_464`). */
 const MANY = new Set<OpKind>(["loft", "sweep"]);
 export const picksMany = (kind: OpKind): boolean => MANY.has(kind);
 

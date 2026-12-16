@@ -28,7 +28,7 @@ export const PROJECT_ID = "tool:project";
 export const PROJECT_WORDS = {
   label: "Project",
   needsSketch: "Project works in an open sketch: open a sketch first (a plane or a flat face, then Sketch), then Project",
-  ask: "Project: click a body, or faces and edges of a body; choose on the bar what the lines are to be (Construction, Reference or Real), then Enter or the check (Esc to leave)",
+  ask: "Project: click a body, or faces and edges of a body; choose on the bar what the lines are to be (Construction, Reference or Real), then Enter or the pulsing button (Esc to leave)",
   whyOutline: "click a body, then choose what the lines are to be",
   whyPicked: "click faces and edges, then choose what the lines are to be",
   whatGroup: "Project",

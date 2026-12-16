@@ -448,7 +448,7 @@ export const MOUSE: readonly Lesson[] = [
     world: { kind: "pull" },
     name: "Set the distance",
     title: "Set the distance",
-    say: "Drag the arrow, then click the check mark at the bottom.",
+    say: "Drag the arrow, then click the pulsing button at the bottom.",
     done: ["plane.offset"],
     when: (f) => f.editing && f.sketching && f.offsets === 0 && f.arrow,
     target: [{ arrow: true }],
@@ -864,13 +864,13 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   zoom: { say: "Pinch two fingers." },
   ring: { say: "Press and hold an empty spot." },
   drawCircle: { say: "Tap the centre of the circle." },
-  dropTool: { say: "Tap the check on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
+  dropTool: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
   view3d: { say: "Drag one finger on the view." },
   extrude: { say: "Drag the arrow's tab.", target: [{ tab: "handle" }, { arrow: true }] },
   apply: { say: "Tap an empty spot." },
   view3dEdit: { say: "Drag one finger on the view." },
   view3dAgain: { say: "Drag one finger on the view." },
-  offsetSet: { say: "Drag the arrow's tab, then tap the check mark at the bottom.", target: [{ tab: "handle" }, { arrow: true }] },
+  offsetSet: { say: "Drag the arrow's tab, then tap the pulsing button at the bottom.", target: [{ tab: "handle" }, { arrow: true }] },
   diameter: { say: "Drag the arrow's tab.", target: [{ tab: "handle" }, { arrow: true }] },
   rim: { say: "Drag the tab out to round, or in to chamfer.", target: [{ tab: "handle" }, { arrow: true }] },
   rimIn: { say: "Now drag the tab in, past the edge, to chamfer.", target: [{ tab: "handle", in: true }, { arrow: true }] },
@@ -878,7 +878,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   faceRing: { say: "Press and hold an empty spot." },
   faceReopen: { say: "Press and hold, then the pencil, then Circle." },
   faceCircle: { say: "Tap the middle of the top." },
-  faceDrop: { say: "Tap the check on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
+  faceDrop: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
   faceOrbit: { say: "Drag one finger on the view." },
   through: { say: "Tap inside the circle, then drag the arrow's tab down through the part.", target: [{ tab: "handle" }, { region: true }, { arrow: true }] },
   undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
@@ -891,8 +891,8 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
 /** the circle's size is a tab to pull once the centre is tapped: a step of its own, shown when the tab is on the page */
 const touchTabStep = (l: Lesson, id: string, name: string, say: string): Lesson => ({ ...l, id, name, title: l.title, say, world: { kind: "pull" }, target: [{ tab: "figure" }], when: (f) => l.when(f) && f.tabs >= 1 });
 const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
-  if (l.id === "drawCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "drawCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "drawCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the check mark at the bottom.")];
-  if (l.id === "faceCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "faceCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "faceCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the check mark at the bottom.")];
+  if (l.id === "drawCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "drawCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "drawCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
+  if (l.id === "faceCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "faceCircle")!.when(f) && f.tabs === 0 }, touchTabStep(l, "faceCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
   // a row of the Sketches list shows its eye and pencil only when it is the chosen one (a finger has no pointer to rest on it): the row is tapped first
   if (l.id === "sketchShow") {
     const row: Lesson = { ...l, id: "sketchRow", once: undefined as never, name: "Choose the sketch", title: "Choose the sketch", say: "Tap the sketch's row.", done: ["sketch.row"], target: [{ dom: ['[data-guide-part="sketchRow"]'] }], world: { kind: "click" }, when: (f) => f.panel === "sketches" && !f.sketching && f.eyes === 0 && steps(f, "extrude") >= 1 };
@@ -901,7 +901,7 @@ const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
   }
   // a round left open is applied with the check of the bar before the next lesson (a tap on a body does not apply it)
   if (l.id === "movePick") {
-    const apply: Lesson = { ...l, id: "roundApply", name: "Apply the round", title: "Apply the round", say: "Tap the check mark at the bottom.", done: ["op.applied"], target: [{ dom: ['[data-guide-part="barCheck"]'] }, { dom: ['[data-guide-part="apply"]'] }], world: { kind: "click" }, when: (f) => f.bodies >= 1 && f.mover === "none" && f.tabs >= 1 && (f.rim.fillet || f.rim.chamfer) };
+    const apply: Lesson = { ...l, id: "roundApply", name: "Apply the round", title: "Apply the round", say: "Tap the pulsing button at the bottom.", done: ["op.applied"], target: [{ dom: ['[data-guide-part="barCheck"]'] }, { dom: ['[data-guide-part="apply"]'] }], world: { kind: "click" }, when: (f) => f.bodies >= 1 && f.mover === "none" && f.tabs >= 1 && (f.rim.fillet || f.rim.chamfer) };
     return [apply, l];
   }
   return [l];

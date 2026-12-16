@@ -9330,3 +9330,12 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 - **Cause of the name box cancelling:** `ui/toolchip.ts` `fit` re-parented the bar's controls whenever its signature changed; typing began (the box in the bar, its text now empty), the signature changed, the node holding the focus was moved, the box blurred and `finish(true)` ran. Now `fit` returns while `editing`, and on a finger or small screen the box is a floating editor above the keypad (`--keypad-h`), not in the bar.
 - **Letters** (`ui/keypad.ts`): `page` is `numbers | symbols | letters`; `plainField` no longer leaves `name` off the keypad; the `abc` key (the phone's keyboard before) now opens the letters; a name box begins on the letters. Rows are 10, 9 and 7 letters between Shift and Backspace, then 123, underscore, space, point, check. Keys are narrower than 44 px on the letters page (as every keyboard's are). Left as they were: the sheet's title-block boxes (`keypad: false`).
 - Look first in a page: a rename from the panel list (the box is in a window; `reveal` scrolls it clear), a file name, the keypad's height with the letters, the name box above it, Shift and Backspace repeat.
+
+## Handoff 2429
+
+`in_2956`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+
+- **+ above the bar** (`ui/toolchip.ts` `fit`): `bottom` is set every frame from the bar's height (`host.offsetHeight`) and `--keypad-h`; the padding and minimum height I had put on the bar for it are gone.
+- **Operation button** (`toolchip.ts`): `tick` is now the operation's icon (the `on.kind` icon, as `icon` has), rank 95, `sketchBreath` pulse; `icon` is a round plain icon shown while `tick` is not. Click: `ghost()` (a green check copy that fades in about 1 s), then apply or put away as before. The old green flash of the check (`flash`) is no longer called: it fought the pulse. The guide part is still `barCheck`.
+- **Words**: "Enter or the check" and "the check or Enter" in the sources, the touch word for Enter (`shared/words.ts`, now "the pulsing button") and the lessons ("Tap the pulsing button on the bottom bar") were changed. Texts that name the check in a comment are left.
+- Look first in a page: the pulse against a hovering mouse (the button's hover handler sets a background the animation overrides), a tool armed with nothing made (plain icon, no pulse), a round open (the button, the cross, then the options), the ghost's place when the bar goes at once.

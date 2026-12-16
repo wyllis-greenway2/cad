@@ -167,9 +167,9 @@ export function doCombine(s: AppState, mode: "add" | "intersect"): AppState {
 }
 /** What is said while a Boolean tool asks which bodies to keep (`in_2705`): the minus and the plus in a few plain words, and how it is made or left. */
 const BOOLEAN_ASKS = {
-  intersect: "Intersect: Enter or the check makes it. A body marked \u2212 is removed; click its bubble for + to keep it as well (Esc to leave)",
-  subtract: "Subtract: now click the bodies that cut, then Enter or the check. A cutting body marked \u2212 is removed; click its bubble for + to keep it (Esc to leave)",
-  edit: (tool: string) => `${tool}: click a bubble to keep that body (+) or have it removed (\u2212), then Enter or the check (Esc to leave)`,
+  intersect: "Intersect: Enter or the pulsing button makes it. A body marked \u2212 is removed; click its bubble for + to keep it as well (Esc to leave)",
+  subtract: "Subtract: now click the bodies that cut, then Enter or the pulsing button. A cutting body marked \u2212 is removed; click its bubble for + to keep it (Esc to leave)",
+  edit: (tool: string) => `${tool}: click a bubble to keep that body (+) or have it removed (\u2212), then Enter or the pulsing button (Esc to leave)`,
 };
 /** Subtract, step 1: click the bodies to cut (any already selected are the first of them); Enter goes on to the cutters. */
 export function startSubtract(s: AppState): AppState {
@@ -177,7 +177,7 @@ export function startSubtract(s: AppState): AppState {
   if (why) return say({ ...s, menu: null }, why);
   const sc = sceneOf(s.session);
   const sel = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body");
-  return { ...s, menu: null, picking: null, awaiting: { id: "combine:subtract", label: "Subtract", icon: "subtract", why: "click the bodies to cut, then Enter", many: true, manual: true }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: click the bodies to cut, then Enter or the check (Esc to leave)" } };
+  return { ...s, menu: null, picking: null, awaiting: { id: "combine:subtract", label: "Subtract", icon: "subtract", why: "click the bodies to cut, then Enter", many: true, manual: true }, session: { ...s.session, click: { ...s.session.click, selection: sel }, message: "Subtract: click the bodies to cut, then Enter or the pulsing button (Esc to leave)" } };
 }
 /**
  * Subtract while its cutters are being chosen, as the state the bubbles are drawn from and the step is made from (`in_2705`): the bodies to cut, then the cutters clicked so far, each cutter with its plus or minus.

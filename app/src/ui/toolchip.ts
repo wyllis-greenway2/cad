@@ -13,11 +13,22 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   const chip = document.createElement("div");
   chip.style.cssText = `display:none;align-items:center;justify-content:safe center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px 0;margin:-5px 0;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
-  icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;width:${BAR_BTN}px;height:${BAR_BTN}px`; // (the same size as every control of the bar, `in_2770`)
+  icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;background:${C.paper};border:${lineOf(C.lineSoft)};color:${C.ink}`; // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
   x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
+  // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
   const tick = roundButton({ icon: "check", size: BAR_BTN, tone: "light" });
-  tick.addEventListener("click", (e) => { e.stopPropagation(); if (tick.dataset.mode === "done") cancel(); else apply(); });
+  const ghost = (): void => { // (the button goes with the operation: the flash is a copy of it that stays for a moment)
+    const r = tick.getBoundingClientRect();
+    if (!r.width) return;
+    const g = document.createElement("div");
+    g.innerHTML = iconSvg("check");
+    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${C.tickFlash};border:${lineOf(C.teal)};color:${C.ink};z-index:${LAYER.topButton};pointer-events:none;opacity:1;transition:opacity .7s ease-out .3s`;
+    document.body.appendChild(g);
+    requestAnimationFrame(() => { g.style.opacity = "0"; });
+    setTimeout(() => g.remove(), 1200);
+  };
+  tick.addEventListener("click", (e) => { e.stopPropagation(); ghost(); if (tick.dataset.mode === "done") cancel(); else apply(); });
   const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2809` item 3)
   const words = hint.el;
   words.style.display = "none"; words.style.font = fontOf("body", "strong");
@@ -39,6 +50,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   pulse.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.fillPale}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
   document.head.appendChild(pulse);
   leave.style.animation = "sketchBreath 2.6s ease-in-out infinite";
+  tick.style.animation = "sketchBreath 2.6s ease-in-out infinite";
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
@@ -131,7 +143,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
   more.addEventListener("click", (e) => { e.stopPropagation(); moreOpen = !moreOpen; fitSig = ""; fit(); });
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
   const items: Item[] = [
-    { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, { id: "tick", el: tick, base: 30, away: () => inWin }, { id: "cross", el: x, base: 30, away: () => inWin },
+    { id: "name", el: nameBox, base: 20 }, { id: "icon", el: icon, base: 1000 }, { id: "tick", el: tick, base: 95, away: () => inWin }, { id: "cross", el: x, base: 30, away: () => inWin },
     { id: "words", el: words, base: 90, away: () => inWin }, { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "exitSketch", el: leave, base: 100 }, { id: "note", el: noteB, base: 85 },
   ];
@@ -179,15 +191,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
     showMore = more.dataset.shown === "1";
     chip.style.display = wantChip && !chipEmpty ? "flex" : "none";
     more.style.display = showMore && !awayNow ? "flex" : "none";
-    // the white bar: only on a small screen is it there just while it holds something; the + has its corner, so the words and the row keep clear of it
+    // the white bar: only on a small screen is it there just while it holds something. The + stands above it, at the right, as far from the edge as the History and ⋯ icons are from theirs, and goes up as the bar grows (`in_2956`)
     if (small) {
       const needed = Array.from(host.children).some((c) => getComputedStyle(c).display !== "none");
       host.style.display = awayNow || !needed ? "none" : "";
-      host.style.justifyContent = "flex-end";
-      host.style.paddingBottom = `${ICON_AT.top}px`;
-      host.style.paddingRight = showMore ? `${ICON_AT.side * 2 + BAR_BTN}px` : "";
-      host.style.minHeight = showMore ? `${BAR_BTN + 2 * ICON_AT.top}px` : "";
-    } else { host.style.display = awayNow ? "none" : ""; host.style.justifyContent = ""; host.style.paddingBottom = ""; host.style.paddingRight = showMore ? `${ICON_AT.side * 2 + BAR_BTN}px` : ""; host.style.minHeight = ""; }
+    } else host.style.display = awayNow ? "none" : "";
+    const barH = host.style.display === "none" ? 0 : host.offsetHeight;
+    more.style.bottom = barH ? `calc(${ICON_AT.top}px + ${barH}px + var(--keypad-h, 0px))` : `calc(${ICON_AT.top}px + var(--keypad-h, 0px) + env(safe-area-inset-bottom, 0px))`;
   }
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
@@ -276,8 +286,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
         tick.style.display = (confirm && !confirm.cancelOnly) || done || drawing ? "inline-flex" : "none"; // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
         tick.dataset.mode = confirm || drawing ? "apply" : "done";
         tick.dataset.guidePart = "barCheck"; // (the guide points at it on a finger)
+        icon.style.display = tick.style.display === "none" ? "inline-flex" : "none"; // (the operation's icon is the button while there is something to apply)
         x.style.display = !rest && (confirm || !done || drawing) ? "inline-flex" : "none"; // (a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`; an operation: apply or cancel; a tool: the check once there is something done, else the cross)
-      if (!confirm && tool && (tool.made ?? 0) > madeSeen) flash();
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
       madeSeen = tool ? tool.made ?? 0 : 0;
@@ -296,22 +306,20 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       }
       const key = `${confirm ? (confirm.done ? "d" : confirm.cancelOnly ? "o" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;
-      if (confirm && !touch) flash();
       shown = key;
-      icon.innerHTML = iconSvg(on.kind);
-      icon.querySelector("svg")?.setAttribute("width", "22"); icon.querySelector("svg")?.setAttribute("height", "22");
+      for (const b of [icon, tick]) { b.innerHTML = iconSvg(on.kind); b.querySelector("svg")?.setAttribute("width", "22"); b.querySelector("svg")?.setAttribute("height", "22"); }
       if (confirm?.cancelOnly) {
         chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
         x.title = confirm.leaveAction ? (confirm.kind === "insertfile" ? "Do not insert: nothing is inserted" : "Exit isolate: show the other bodies again") : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";
       } else if (confirm?.done) {
-        chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the check or Enter`;
+        chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the pulsing button or Enter`;
         tick.title = "Done: what is selected stays";
       } else if (confirm) {
         chip.title = `${confirm.label}: Enter or a right click${touch ? " (or a tap away from it)" : ""} applies, Esc cancels${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
         tick.title = COARSE ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`)
         x.title = COARSE ? "Cancel" : "Cancel (Esc)";
       } else if (drawing) {
-        chip.title = COARSE ? `${on.label}: the check finishes the figure, the cross gives it up` : `${on.label}: Enter or the check finishes the figure, Esc or the cross gives it up`;
+        chip.title = COARSE ? `${on.label}: the check finishes the figure, the cross gives it up` : `${on.label}: Enter or the pulsing button finishes the figure, Esc or the cross gives it up`;
         tick.title = COARSE ? "Finish this figure" : "Finish this figure (Enter)";
         x.title = COARSE ? "Cancel this figure" : "Cancel this figure (Esc)";
       } else if (done) {

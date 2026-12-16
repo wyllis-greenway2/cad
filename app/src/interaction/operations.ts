@@ -271,7 +271,7 @@ export function extrudeCap(scene: Scene, op: Op): { tris: number[]; normal: Vec3
 }
 
 /**
- * What to say while a loft or a sweep waits for its things to be clicked (`in_2664`): what is picked so far and what is still to pick, and, when it is enough, that the check or Enter starts it. Null for any other operation.
+ * What to say while a loft or a sweep waits for its things to be clicked (`in_2664`): what is picked so far and what is still to pick, and, when it is enough, that the pulsing button or Enter starts it. Null for any other operation.
  */
 export function pickingHint(scene: Scene, selection: readonly Ref[], kind: OpKind): string | null {
   const parts = selection.map((r) => scene.parts[r]).filter((p): p is Part => !!p);
@@ -283,14 +283,14 @@ export function pickingHint(scene: Scene, selection: readonly Ref[], kind: OpKin
     if (shapes > 1) return "Sweep carries one closed sketch: click the extra sketch again to take it out";
     if (!lines) return "Sweep: shape picked. Now click the lines and arcs of the path, one after another";
     const r = startOp(scene, selection, "sweep");
-    return r.ok ? `Sweep: shape and ${lines} path line${lines > 1 ? "s" : ""} picked. Press the check or Enter for the options (click more path lines to lengthen it)` : `Sweep: ${r.why}`;
+    return r.ok ? `Sweep: shape and ${lines} path line${lines > 1 ? "s" : ""} picked. Press the pulsing button or Enter for the options (click more path lines to lengthen it)` : `Sweep: ${r.why}`;
   }
   if (kind === "loft") {
     const faces = parts.filter((p) => !!drawnFace(scene, [p])).length;
     if (!faces) return "Loft: click the closed sketches to join, in the order they are to be joined";
     if (faces < 2) return "Loft: one sketch picked. Click at least one more";
     const r = startOp(scene, selection, "loft");
-    return r.ok ? `Loft: ${faces} sketches picked. Press the check or Enter for the options (click more to add)` : `Loft: ${r.why}`;
+    return r.ok ? `Loft: ${faces} sketches picked. Press the pulsing button or Enter for the options (click more to add)` : `Loft: ${r.why}`;
   }
   return null;
 }
