@@ -9155,3 +9155,8 @@ Tests that name the old wording or build `Facts` are out of date until a testing
 ## Handoff 2400
 
 `in_2924`: two more items of the sketch-body link. The bar says, after a linked wall pull, that the same circle also makes N other linked bodies which change with it (`sharedCircleNote`); typecheck only, not seen. The wall reading radius locks needs no code: a full circle has only the diameter dimension, the radius dimension is for arcs. Left: the let-go body lock flashing red with a delete button, the two bubbles as one component, a test file for the grid. No test or page check run.
+
+
+## Handoff 2401
+
+`in_2925`, `in_2926`: the tutorial followed in a headless page (authorised by the owner, once). On the latest code a fillet pull does move the lesson on to "Chamfer the edge". The owner's recording then showed the fault: the pointer shown over the model in the chamfer step pulled the arrow out along itself, so the fillet grew (a person copying it never chamfers). Mended: `WorldAnim` has `way: "in"` (`lessons.ts`), used by `rimIn`; `guideworld.ts` goes back along the arrow for it. `typecheck` clean for `src` (a type error in `test/guidegame.test.ts` is not from this), `check_words` and `check_docs` run; not seen in a page. Other problems the page run found are listed in the owner's chat, not mended: undo does not reset the edge lesson's memory; the lesson moves on while a pull is still unapplied; the "Round or chamfer" card shows only a chamfer.
