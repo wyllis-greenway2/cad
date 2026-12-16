@@ -12136,3 +12136,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > You didn't modify the keyboard as requested to include the button to swap to the other symbols? Should we still do that? Oh no I see that you did, but apparently there are two keyboards? if I first draw a circle, and click its dimension before completing draw operation, I get the wrong keyboard, then if I click the sketch again after the operation and click the dimension field, I get the keyboard I asked for. This seems like duplication, lets have only one keyboard.
 
 (asks for one keypad: the value bubble shown while drawing and the dimension bubble afterwards must give the same keyboard.)
+
+## in_2954 — 2026-12-16 — directive
+
+> Okay the plus symbol icon needs a solid background, because it is see through and you can see the world view through it, it should be like the history icon or the ... menu. Also sometimes the drag tabs actually cover what they are for too much. Like the arrow handle drag tabs, can we have the tabs stand off a bit with an dashed line going to what they are for? somewhat like how the sketching tabs work?
+
+(asks for: the + with a solid body like the History and ⋯ icons; the arrow and ring drag tabs standing off their tip with a line to it, as the sketch tabs do.)

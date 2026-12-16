@@ -9315,3 +9315,10 @@ Not seen: Undo/Redo after a real run of the whole course on touch (the model cam
 ## Handoff 2426
 
 `in_2953`: two keypads were found by the owner (drawing a circle and pressing its dimension gave the old one, the same box after the operation the new one). Cause: `ui/chip.ts` made its boxes of kind `number`; `ui/bubbles.ts` of kind `text`. Now the chip's boxes are `text` (a count stays `whole`) and `ui/keypad.ts` builds one layout for every kind (`number`/`signed` boxes get the same keys without the swap; the old ± path is removed). The chip's entry already reads units, sums and fractions (`doEntry`, `typingText`/`withoutUnit`), so the units page works there. Boxes that are `type=number` of the page (`keepType`, `signed`) have no swap and keep their parse. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+
+## Handoff 2427
+
+`in_2954`. Not seen in a page; `typecheck`, `check_docs`, `check_words` only.
+
+- **The + was see-through** because `fit` (`ui/toolchip.ts`) wrote `background = ""` and `borderColor = ""` on it, which cleared the button's own inline paper and line. It now writes the paper and `lineSoft` back.
+- **Pull tabs stand off their tip** (`main.ts` pad placement, `interaction/frame.ts` `from`): the pad of an arrow or ring is 70 px past the tip along the way the arrow points (the other side when that runs off the page), and the line to the tip (`ui/touchcursor.ts`, dotted as the sketch tabs' is) shows because it is long enough. A press on the pad still drags as if on the tip (`touch.ts` starts from the anchor). Two pads that would overlap are still pushed apart. The guide's pointer (`learn.ts` `tab` target) reads the pad's place and the arrow's direction, so it follows. Look first: a pad that sits over another control or a figure; the arrow pointing toward the bottom of the page (pad under the bar).

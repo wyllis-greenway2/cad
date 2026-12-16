@@ -161,7 +161,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: () 
       const open = showMore && moreOpen;
       more.innerHTML = iconSvg(open ? "minus" : "plus");
       more.title = open ? "Less: close the extra buttons" : "More: Undo, views and the rest";
-      more.style.borderColor = open || heldKey ? C.teal : ""; more.style.background = heldKey ? C.tealWash : "";
+      more.style.borderColor = open || heldKey ? C.teal : C.lineSoft; more.style.background = heldKey ? C.tealWash : C.paper; // (a solid body, as the History and ⋯ icons have: the model must not show through, `in_2954`)
       dockRow.style.display = plus ? "flex" : "none";
       extras.style.display = out.length ? "flex" : "none";
       spill.style.display = open ? "flex" : "none";

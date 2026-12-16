@@ -227,7 +227,7 @@ export interface Frame {
    * figure being drawn (the first point is set and the next held: each has a drag icon, the held one moves like a hover, a placed one moves that point; a tap sets the held point). `handle`: an arrow or ring that has been tapped (or the only one there is) of an operation (the drag icon
    * drags it, as the mouse would; a tap away from it applies the operation when one is open). `points` say where the icons are; `handles` every handle there (a tap on one selects it).
    */
-  touchHelper: { kind: "figure" | "handle"; /** each point a drag icon stands by: `index` is the placed point it moves (0 the first), or -1 for the cursor (the next point, held) / the handle */ points: { at: Vec3; index: number; /** a finger-sized pad at the tip of a pull arrow or the head of a ring (`in_2809`): `chosen` is the one that is chosen now */ pad?: { chosen: boolean } }[]; handles: Vec3[][]; applies: boolean } | null;
+  touchHelper: { kind: "figure" | "handle"; /** each point a drag icon stands by: `index` is the placed point it moves (0 the first), or -1 for the cursor (the next point, held) / the handle */ points: { at: Vec3; index: number; /** a finger-sized pad at the tip of a pull arrow or the head of a ring (`in_2809`): `chosen` is the one that is chosen now */ pad?: { chosen: boolean }; /** the point of the arrow or ring just before its tip: the pad stands off the tip along the line from it (`in_2954`) */ from?: Vec3 }[]; handles: Vec3[][]; applies: boolean } | null;
   /** whether there is something to undo / redo (the undo and redo buttons of a touch screen, `in_283`) */
   undoRedo: { undo: boolean; redo: boolean };
   /** the rectangle of a drag select being drawn, in pixels (`in_230`); `touching`: it was dragged from the right, so what it only touches is picked too */
@@ -362,7 +362,7 @@ function touchHelperOf(s: AppState, gizmo: { handles: Handle[] } | null): Frame[
   const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : (s.op || s.repeat) && gizmo.handles.length === 1 ? gizmo.handles[0] : undefined;
   // a pull arrow and a turning ring each have a finger-sized pad at the tip from the moment they show, chosen or not (`in_2808`, `in_2809`); a tap on an arrow selects it and, with an operation open, a tap anywhere else is a right click (`in_292`)
   const handles = gizmo.handles.filter((h) => h.kind !== "pane").map((h) => h.points); // (a pane is big enough to touch itself: a finger needs no proxy for it)
-  const pads = gizmo.handles.flatMap((h) => h.kind === "arrow" || h.kind === "ring" ? [{ at: handleTip(h), index: -1, pad: { chosen: h === chosen } }] : []);
+  const pads = gizmo.handles.flatMap((h) => h.kind === "arrow" || h.kind === "ring" ? [{ at: handleTip(h), index: -1, pad: { chosen: h === chosen }, from: h.kind === "ring" ? h.points[Math.max(0, Math.min(h.head ?? 0, h.points.length - 1) - 1)]! : h.points[0]! }] : []);
   const proxy = chosen && chosen.kind !== "arrow" && chosen.kind !== "ring" && chosen.kind !== "pane" ? [{ at: handleMiddle(chosen), index: -1 }] : []; // (the orb: the one icon below it, as before)
   const points = [...pads, ...proxy];
   if (!points.length) return s.op || s.repeat ? { kind: "handle", points: [], handles, applies: true } : null;

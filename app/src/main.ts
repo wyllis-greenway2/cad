@@ -2400,7 +2400,7 @@ function frame(now: number) {
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;
     const clampTo = (q: [number, number]): [number, number] => [Math.max(30, Math.min(size.w - 30, q[0])), Math.max(30, Math.min(size.h - 30, q[1]))];
-    const anchors = th ? th.points.map((p) => ({ index: p.index, anchor: project(p.at) as [number, number], pad: p.pad })).filter((a) => Number.isFinite(a.anchor[0]) && Number.isFinite(a.anchor[1])) : [];
+    const anchors = th ? th.points.map((p) => ({ index: p.index, anchor: project(p.at) as [number, number], pad: p.pad, from: p.from ? (project(p.from) as [number, number]) : null })).filter((a) => Number.isFinite(a.anchor[0]) && Number.isFinite(a.anchor[1])) : [];
     // (`in_2809`: on a touch screen every pull arrow has a finger-sized pad at its tip from the moment it shows; two that would lie on each other are pushed apart, along the line between them, which is about the way the arrows run, so each can be pressed alone)
     const PAD_APART = 50; // (the pad is 48 wide)
     const padAt = new Map<number, [number, number]>();
@@ -2409,7 +2409,13 @@ function frame(now: number) {
     else {
       const placed: [number, number][] = [];
       for (const k of padKs) {
-        let c = clampTo(anchors[k]!.anchor);
+        // the pad stands off the tip, along the way the arrow points, joined to it by a dashed line, so it does not cover what it moves (`in_2954`)
+        const A = anchors[k]!, fr = A.from, STAND = 70;
+        let [ux, uy] = fr ? [A.anchor[0] - fr[0], A.anchor[1] - fr[1]] : [0, 0];
+        const ul = Math.hypot(ux, uy);
+        [ux, uy] = ul > 1 ? [ux / ul, uy / ul] : [0, 1];
+        let c = clampTo([A.anchor[0] + ux * STAND, A.anchor[1] + uy * STAND]);
+        if (Math.hypot(c[0] - A.anchor[0], c[1] - A.anchor[1]) < 40) c = clampTo([A.anchor[0] - ux * STAND, A.anchor[1] - uy * STAND]); // (no room that way: the other side of the tip)
         for (let pass = 0; pass < 3; pass++) for (const o of placed) {
           const d = Math.hypot(c[0] - o[0], c[1] - o[1]);
           if (d >= PAD_APART) continue;
