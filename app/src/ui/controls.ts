@@ -77,7 +77,9 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
-  let shown = true, keysOn = false, away = false;
+  let shown = true, keysOn = false, away = false, docked = false;
+  /** every control of the row, left to right: Shift, Undo, X, Y, Z, Redo, the trash */
+  const rowEls = (): HTMLElement[] => [keys[0]!, steps[0]!, ...buttons, steps[1]!, keys[1]!];
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   return {
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
@@ -86,6 +88,16 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     rect() { return row; },
     /** The keypad is up: the whole row goes, there is no room for it (`in_2949`). */
     away(on: boolean) { away = on; },
+    /** On a small screen the row stands in a row of the bottom bar, behind its + button (`in_2950`, `dec_bar_overflow`): `into` is that row; null puts the buttons back where they float. */
+    dock(into: HTMLElement | null) {
+      const on = !!into;
+      if (on === docked && (!into || rowEls()[0]!.parentElement === into)) return;
+      docked = on;
+      for (const b of rowEls()) {
+        if (into) { Object.assign(b.style, { position: "static", left: "", top: "", zIndex: "auto", flex: "1 1 0", width: "auto", height: "auto", minWidth: "34px", maxWidth: "44px", aspectRatio: "1 / 1", borderRadius: "50%" }); into.appendChild(b); } // (they share the row's width, round, up to 44 px)
+        else { Object.assign(b.style, { position: "fixed", zIndex: String(LAYER.control), flex: "", width: `${B34}px`, height: `${B34}px`, minWidth: "", maxWidth: "", aspectRatio: "", borderRadius: halfOf(B34) }); host.appendChild(b); }
+      }
+    },
     /** The keys beside Undo and Redo are shown to a finger only (not on a sheet); the row grows by them (`in_2815`). */
     keysShown(on: boolean) { keysOn = on; if (!on) keys.forEach((b) => (b.style.display = "none")); },
     /** Which of the keys is latched: pressed in the teal, as the selected axis button is. */
@@ -144,6 +156,13 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
       if (away) { row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
+      if (docked) { // (in the bar's row: only whether each shows is said here; the bar places them)
+        row = null;
+        keys.forEach((b) => (b.style.display = keysOn ? "flex" : "none"));
+        buttons.forEach((b) => (b.style.display = shown ? "flex" : "none"));
+        steps.forEach((b) => (b.style.display = "flex"));
+        return;
+      }
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
       const n = keysOn ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;

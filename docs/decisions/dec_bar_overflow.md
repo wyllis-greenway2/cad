@@ -3,15 +3,17 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2949
+human_input: in_2949, in_2950
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
 alternative_to:
 ---
-# The bottom bar never spills: what does not fit goes behind "…"
+# The bottom bar never spills: what does not fit goes behind the + button
 
-The bar at the bottom of the page (`ui/toolchip.ts`) never runs off the page and never squeezes a control to nothing. When its controls do not fit the width, the least wanted ones leave it, one by one, and stand in a row above the bar that a "…" button at the bar's end opens and shuts. The sketch's name is a control of the bar like the others (it used to stand over it). A guide step that points at a control that is behind "…" points at the "…" first.
+The bar at the bottom of the page (`ui/toolchip.ts`) never runs off the page and never squeezes a control to nothing. When its controls do not fit the width, the least wanted ones leave it, one by one, and stand in a row above the bar that a "…" button at the bar's end opens and shuts. The sketch's name is a control of the bar like the others (it used to stand over it). A guide step that points at a control that is behind the button points at the button first.
+
+**The + (`in_2950`).** On a small screen (a finger, or 600 px wide or less) the button is always there, in the middle of the bar: a + shut, a − open. Behind it stands the row every operation uses: Shift, Undo, X, Y, Z, Redo and the trash (Delete). That row is outside the ranking (it is pressed for every operation, so counts would always put it above the operation's own controls), and it no longer floats above the bar on such a screen. The operation's controls stand left and right of the + (split so the two sides are as near in width as may be, the + in the middle when both fit); those that do not fit join the row behind it, lowest rank first. A latched Shift shows on the + (its edge and fill) while the row is shut. A large screen with a mouse keeps its floating row; the button there shows only when something has no room.
 
 **Priority.** Each control has a starting priority (higher stays): Exit sketch 100, the operation's options 80, the cross section 60, Normal to 55, Offset plane 50, the check 30, the cross 30, the sketch's name 20 (the owner: "the sketch name, the check mark and cancel icons as lower priority", because a person has other ways to apply, cancel and rename). A press of a control is counted (`ui/baruse.ts`) and lifts its priority by up to 40 by its share of all the presses, once there are 30 presses; the counts are read when the page opens, so the bar does not shuffle under a finger.
 
