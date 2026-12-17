@@ -9467,3 +9467,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2447
 
 `in_2975`: when a tutorial step is done, a green circle with a white check swells in the middle of the screen, then blurs and fades over `thanksMs` while the step changes (`ui/guide.ts`, `flash()` and `guideFlash`; it runs on phones too). Not seen in a page; only typecheck (known `guidegame.test.ts` error) and `check_docs` were run. Open: the "Got it" tag stays as well; tune size/length once seen.
+
+## Handoff 2448
+
+`in_2978`: three status buttons now stand in the bar's row with the others, not after the words: Link/Unlink, Edit "Sketch N" (new sketch on a used plane), "Put the screw in the hole". `NoticeAction.bar` marks them (`notice.ts`); `notices.inline()` returns icon or words buttons; `toolchip.inline()` draws words ones with `textButton`; the status line draws only what is not `bar`/icon. Still in the message line by choice: backup/storage notes and the crash-reopen offer (`main.ts`); refusal bubbles, busy Cancel and the "Sketch hidden" pill are separate notices. Not seen in a page; typecheck (known guidegame error), check_words and check_docs only. Risk: a long Edit "name" button widens the row (it scrolls).

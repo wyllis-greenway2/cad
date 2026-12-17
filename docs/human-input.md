@@ -12269,7 +12269,7 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (asks for a bigger success mark between tutorial steps)
 
-## in_2976 — 2026-12-17 — directive
+## in_2978 — 2026-12-17 — directive
 
 > Well we made some decisions that made it so basically old models arent supported anymore. I think the only proof of error would be if we could get these same problems modeling new models from scratch. So maybe we try that, before we do though, what is going on with this model? Pulling an edge is supposed to bring the fillets with but it didnt. It did several times in history, but then I rotated and pulled and it didnt.
 
@@ -12280,3 +12280,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > do the sweep and fix the tilted wall pull please
 
 (answers "I can do that sweep if you want the full list" and "Should I make a wall pull after a rotate take the fillets with it?": list every step type that still finds its face or edge by position when a lasting name is available, and make a pull of a tilted wall keep the wall's name and take the fillets with it. With it the owner's words of the same talk: "Why on earth would it just lose its name?" and "Okay but why does its location in space matter anyway? Why cant it have a permenant id that doesnt need to lookup based off space".)
+
+## in_2978 — 2026-12-17 — directive
+
+> yes move those three into the bar row
+
+(the Link/Unlink, Edit "sketch" and "Put the screw in the hole" buttons, after the question of which buttons still stand in the message line)

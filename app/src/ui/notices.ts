@@ -80,7 +80,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     /** A message is folded away: its button is in the bar's row (`dot`: other words came since). */
     folded(): { on: boolean; dot: boolean } { return { on: folded, dot: foldDot }; },
     /** The round icon buttons of the bottom line's status (the pencil and the eye of a selected sketch): they stand in the row of the bar's controls with the others, not in the words' line (`in_2970`). */
-    inline(): { icon: string; title: string; run: () => void }[] { return inlineNow.map((a) => ({ icon: a.icon!, title: a.title, run: () => fire(a) })); },
+    inline(): { icon?: string; label?: string; title: string; run: () => void }[] { return inlineNow.map((a) => ({ ...(a.icon ? { icon: a.icon } : { label: a.label }), title: a.title, run: () => fire(a) })); },
     /** The folded message is shown again. */
     unfold(): void { folded = false; foldDot = false; statusShown = ""; onChange(); },
     say(text: string): void { status.textContent = forDevice(text); if (lead) status.prepend(lead); /* (the loading ring stands before the words, `in_2814`) */ },
@@ -96,8 +96,8 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       else if (folded && st!.text !== foldedText) { foldedText = st!.text; foldDot = true; }
       lastText = st?.text ?? "";
       const hidden = foldable && folded;
-      inlineNow = st?.action?.icon ? [st.action, ...(st.also?.icon ? [st.also] : [])] : st?.also?.icon ? [st.also] : [];
-      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", st?.also?.label ?? "", ctx.touch || COARSE, foldable]);
+      inlineNow = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
+      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.also?.label ?? "", ctx.touch || COARSE, foldable]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         const words = hidden ? "" : st?.text ?? "";
@@ -105,11 +105,11 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2814`)
         if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
-        if (st?.action && !st.action.icon) {
-          const act = st.action, row = document.createElement("span");
+        const stay = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
+        if (stay.length) {
+          const row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
-          const also = st.also; // (a second button after the first: a cross section plane's "Sketch on this plane" beside its cut switch, `in_2704`; an icon one stands in the bar's row, `in_2970`)
-          choiceRow(row, [{ id: "go", text: act.label, title: act.title, on: false }, ...(also && !also.icon ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])], (id) => fire(id === "also" && also ? also : act));
+          choiceRow(row, stay.map((a, k) => ({ id: String(k), text: a.label, title: a.title, on: false })), (id) => fire(stay[Number(id)]!));
           status.append(row);
         }
       } else if (!st && Array.from(status.childNodes).some((n) => n !== lead)) { status.textContent = ""; if (lead) status.append(lead); } // (the words of an old message go; the wait sign stays, `in_2817`)
