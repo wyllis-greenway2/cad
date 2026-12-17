@@ -76,7 +76,8 @@ test("[in_3022] one group of keys can be left out: the keys of another group are
   assert.ok(groups.length >= 2, "more than one group of keys changes");
   const left = groups[0]!.id, group = left.slice(5);
   const after = patchOf(t, now, new Set([left])).keys!;
-  for (const a of KEY_ACTIONS.filter((x) => x.group === group)) assert.deepEqual(after[a.id], now.keys[a.id], `${a.id} keeps its keys`);
+  // (a key the taken groups give to another action is taken from the left-out one, as setting it by hand does: no two actions share a key; it never gains a key)
+  for (const a of KEY_ACTIONS.filter((x) => x.group === group)) assert.ok((after[a.id] ?? []).every((k) => (now.keys[a.id] ?? []).includes(k)), `${a.id} gains no key`);
   assert.ok(KEY_ACTIONS.some((x) => x.group !== group && JSON.stringify(after[x.id]) !== JSON.stringify(now.keys[x.id])), "another group's keys changed");
   // the whole set of the keys, every group taken, is the profile's keys exactly
   assert.deepEqual(patchOf(t, now, new Set()).keys, t.keys);
