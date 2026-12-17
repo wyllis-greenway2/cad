@@ -12682,3 +12682,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Item 12
 
 (the go-ahead for item 12 of `docs/reviews/position_lookups_2026-12-17.md`: a fillet or chamfer face is found to its step by the face's lasting name, not by its size; no tests authorised.)
+
+## in_3048 — 2026-12-17 — directive
+
+> Not yet
+
+(the answer to "Run targeted tests for item 12?": not now; no tests authorised for item 12, `in_3047`.)
