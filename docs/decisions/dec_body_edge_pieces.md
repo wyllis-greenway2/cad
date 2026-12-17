@@ -26,6 +26,14 @@ The human asked that the edges of the body that bound a chosen region be copied 
 ## A sketch line on a body edge: which is under the pointer (`in_2078`, `in_2080`)
 A copy lies exactly on its edge, so both are in the same place. `candidatesAt` (`interaction/picking.ts`) keeps both as candidates, and which comes first depends on what is being done (`PickOptions.prefer`, set in `pickOpts`): the sketch's while a sketch is open or a sketch tool is armed, else the body's (a fillet, a chamfer, a select). The preferred one is a hair nearer (0.75 px), so a line that is really nearer still wins. Pressing again on the same spot goes on to the other (`selection.click` cycles through the candidates). Before this a tie went to whichever name sorted first. **Not built:** a list on click when the action cannot choose (the cycling is the way to the other one), one highlight for both, the same offer not twice for a copy and its edge. **Not tested.**
 
+## A face comes before an unseen region of its own edges; the copy stands under the drawn sketch (`in_3017`; the AI's proposal, built on the owner's "I will take your recommendations"; not yet stated to the owner, not reviewed, no test run, not seen in a page)
+
+Rows 22 and 28 of `docs/reviews/modelling_session_2026-12-17.md`. Nothing above says such a region comes first, so nothing is built against this entry.
+
+- **A region made only of the body's own edges comes after a body face lying under the pointer in the same place** (`interaction/picking.ts`): the face is the first click, the region the second on the spot. It stays first where no face is under it (the mouth of a hole) and while a sketch is open or a sketch tool is armed. A drawn region still comes first. Before, the unseen region took the click and a typed 14 was added to the height (24 tall).
+- **The copy of a figure's pieces is marked as the sketch its drawn lines belong to** (`operation/materialize.ts`), so the cut of a drawn figure stands under the sketch the person drew and no "Sketch 3" nobody drew appears. A region of nothing but body edges still goes to the open sketch or a new one, as above (`in_2077`). Files already saved keep their rows.
+- Tests written, not run: `app/test/modellinglink.test.ts`.
+
 ## Rationale
 
 A step that is made from something the body can change must not depend on it. Drawing the pieces into the sketch is the smallest change that makes the figure the step's own, and it is what the human described: the edges of the model that take part in a sketch are part of the sketch.

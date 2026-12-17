@@ -55,6 +55,8 @@ How the kernel makes a round or a chamfer, the steps in files already made, the 
 
 It touches `operations.ts`, `options.ts`, `gizmo.ts`, `entry.ts`, `controller.ts`, `frame.ts` and `faceedit.ts`; the only check is looking at a page, and the tests that read `sizeKinds` and options (`gizmo.test.ts`, `variablefillet.test.ts`) would need bringing up to date in a testing session (`in_1384`). The AI has not read every reader: stage 1 starts by listing them all, and anything found that decides this too is added here before stage 2.
 
+**Since (`in_3017`; the owner: "I had a fillet and chamfered offered on cylinder rim last time I checked"; the how is the AI's own, no test run): a rim in two half circles.** A rim the kernel keeps as two half circles, each the other's twin, was counted as neither straight nor a rim, so the bar offered nothing (row 25 of `docs/reviews/modelling_session_2026-12-17.md`). `kinds` in `operation/roundcaps.ts` now gives Fillet and Chamfer for it. Constant / Variable stay with a rim of one closed edge: on two halves each half would get its own start and end, which is untried.
+
 ## Rationale
 
 Every case added so far was a new combination of the same facts (what the faces beside the edge are, whether they share a face, whether the edge has ends, whether a step is open), and a new condition in each reader that cared. One description turns a new case into one change in one function, and makes "does the bar show, are there arrows, is Swap offered" follow from the same answer instead of agreeing by accident.
