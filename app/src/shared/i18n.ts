@@ -7,10 +7,16 @@ import { PT } from "../locales/pt.ts";
 import { IT } from "../locales/it.ts";
 import { ZH } from "../locales/zh.ts";
 import { JA } from "../locales/ja.ts";
+import { KO } from "../locales/ko.ts";
+import { TR } from "../locales/tr.ts";
+import { ZHTW } from "../locales/zhtw.ts";
+import { NL } from "../locales/nl.ts";
+import { PL } from "../locales/pl.ts";
+import { HI } from "../locales/hi.ts";
 
-export const LANGUAGES = [{ code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" }, { code: "de", name: "Deutsch" }, { code: "pt", name: "Português (Brasil)" }, { code: "it", name: "Italiano" }, { code: "zh", name: "简体中文" }, { code: "ja", name: "日本語" }] as const;
+export const LANGUAGES = [{ code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" }, { code: "de", name: "Deutsch" }, { code: "pt", name: "Português (Brasil)" }, { code: "it", name: "Italiano" }, { code: "zh", name: "简体中文" }, { code: "ja", name: "日本語" }, { code: "ko", name: "한국어" }, { code: "tr", name: "Türkçe" }, { code: "zhtw", name: "繁體中文" }, { code: "nl", name: "Nederlands" }, { code: "pl", name: "Polski" }, { code: "hi", name: "हिन्दी" }] as const;
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
-const TABLES: Record<string, Record<string, string>> = { es: ES, fr: FR, de: DE, pt: PT, it: IT, zh: ZH, ja: JA };
+const TABLES: Record<string, Record<string, string>> = { es: ES, fr: FR, de: DE, pt: PT, it: IT, zh: ZH, ja: JA, ko: KO, tr: TR, zhtw: ZHTW, nl: NL, pl: PL, hi: HI };
 export const language: { code: LanguageCode } = { code: "en" };
 export const isLanguage = (x: unknown): x is LanguageCode => LANGUAGES.some((l) => l.code === x);
 /** The text in the language chosen. */
