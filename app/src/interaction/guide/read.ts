@@ -79,5 +79,6 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     busy: !!s.drag || s.fieldFocus,
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
+    sizes: s.session.history.commands.slice(0, s.session.history.cursor).reduce((n, c) => n + (c.type === "setRadius" ? 1 : c.type === "batch" ? c.commands.filter((x) => x.type === "setRadius").length : 0), 0),
   };
 }

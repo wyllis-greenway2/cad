@@ -12556,3 +12556,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > yes, start with items 1 to 3 and the phone hang
 
 (the owner's answer to the AI's plan: a last-resort prompt when no step fits, steps whose target is out of sight, learned flags set by no-op actions, and the phone page hang; no tests authorised, no testing session asked.)
+
+## in_3029 — 2026-12-17 — approval
+
+> Mend those next
+
+(the owner's answer to "Should I mend the diameter lesson and the open-sketch trap next?" after the first mends of `in_3028`; no tests authorised.)
