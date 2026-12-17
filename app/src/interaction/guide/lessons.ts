@@ -72,7 +72,7 @@ export type Scene =
   | { kind: "pair"; what: "offer" | "pick" | "choose" | "line" } // two circles: the amber offer clicked, both picked, Concentric chosen, the bigger one's line clicked
   | { kind: "tabs" } // the History list's three buttons, Sketches pressed
   | { kind: "pill" }
-  | { kind: "sketchRow" }
+  | { kind: "sketchRow"; /** the icon of the row the step is about (the pencil when left out) */ what?: "eye" | "pencil" }
   | { kind: "rename" }
   | { kind: "lock" }
   | { kind: "keys"; keys: readonly string[]; press?: KeyPress; /** the picture of turning the view: a crosshair and a pointer sweeping across it, with Space held under it (`in_2766`) */ look?: boolean }
@@ -271,7 +271,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Draw a circle",
     say: "Click the centre, then click for the size. Or type the diameter.",
     done: ["circle.drawn"],
-    when: (f) => f.tool === "circle" && f.circles === 0,
+    when: (f) => f.tool === "circle" && f.circles === 0 && f.sketching, // (with no sketch open, the view looking along a plane, the tool has nowhere to draw: the step asked for clicks that do nothing; `notice.ts` says what is missing, `in_3034`)
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 140, 66], [1, 140, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
   },
   {
@@ -366,7 +366,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["sketch.shown"],
     when: (f) => f.panel === "sketches" && !f.sketching && !f.shown && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEye"]'] }],
-    demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow" } },
+    demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow", what: "eye" } },
   },
   {
     id: "sketchHide",
@@ -378,7 +378,7 @@ export const MOUSE: readonly Lesson[] = [
     done: ["sketch.hidden"],
     when: (f) => f.shown && !f.sketching && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEye"]'] }],
-    demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow" } },
+    demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow", what: "eye" } },
   },
   {
     id: "sketchEdit",
@@ -768,25 +768,13 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 100, 66], [0.4, 36, 108], [1, 36, 108]], hold: [{ from: 0.5, to: 0.62, button: "right" }], scene: { kind: "circle" } },
   },
   {
-    id: "faceOrbit",
-    seq: "sideSketch",
-    once: true,
-    name: "Look at it in 3D",
-    title: "Turn the view into 3D",
-    say: "Click and drag the view.",
-    done: ["view.free"],
-    when: (f) => f.faceCircles >= 1 && f.sketching && f.straight && f.tool === null,
-    world: { kind: "orbit" },
-    demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
-  },
-  {
     id: "faceExit",
     seq: "sideSketch",
     name: "Leave the sketch on the top",
     title: "Leave the sketch",
     say: "Click Exit sketch.",
     done: ["sketch.exit", "extrude.face"],
-    when: (f) => f.faceCircles >= 1 && f.sketching && !f.straight && steps(f, "extrude") < 2,
+    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === null && steps(f, "extrude") < 2, // (the "turn the view into 3D" step before it is gone: the view is locked flat in a new face sketch, whatever is dragged, so it asked for what could not be done, `in_3034`)
     target: [{ dom: ['[data-guide-part="exitSketch"]'] }],
     world: { kind: "click" },
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
@@ -827,6 +815,8 @@ export const MOUSE: readonly Lesson[] = [
   },
 ];
 
+/** the mouse's words where a trackpad's hands differ: a right click is a two-finger click, a drag of the view is a press and drag with one finger */
+const trackpadWords = (t: string): string => t.replace(/Right-click/g, "Two-finger click").replace(/right-click/g, "two-finger click").replace(/Click and drag the view/g, "Press and drag the view with one finger");
 /** the same lessons for a laptop's trackpad: what the hands do differs in the view (orbit, pan, zoom) and in the right click; the rest of the gestures are the same press and drag. The demonstrations have no mouse drawn. */
 const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
   const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
@@ -845,7 +835,7 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
     case "view3d":
       return { ...l, say: "Press and drag with one finger.", demo: flat(l.demo) };
     default:
-      return { ...l, demo: flat(l.demo) };
+      return { ...l, say: trackpadWords(l.say), title: trackpadWords(l.title), demo: flat(l.demo) }; // (a trackpad has no right button and drags the view with a press: the words of the later lessons said so too late, `in_3034`)
   }
 });
 
@@ -926,7 +916,7 @@ const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
 });
 const PEN: readonly Lesson[] = forHand("pen", {
   orbit: { say: "Drag the pen on the view." },
-  pan: { say: "Slide two fingers, or hold Space and drag the pen." },
+  pan: { say: "Slide two fingers, or hold Alt + Shift and drag the pen." }, // (Space held is game mode, not a pan: the pen's drag with Space turned the view, `in_3034`)
   zoom: { say: "Pinch two fingers." },
   ring: { say: "Hold the side button and tap an empty spot. No button? Press and hold." },
   dropTool: { say: "Side-button tap an empty spot." },
@@ -959,10 +949,10 @@ export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MO
 
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
 export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean }
-const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[] }> = {
+const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[]; satisfied?: (f: Facts) => boolean }> = {
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
-  solid: { name: "Make it a solid", done: ["op.applied"] },
+  solid: { name: "Make it a solid", done: ["op.applied"], satisfied: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && !f.pending }, // (a solid already stands, from Redo or a file: nothing to make, and the lessons after it were held back by it, `in_3034`)
   history: { name: "The history and its sketches", done: ["sketch.left"], after: ["solid"] },
   side: { name: "Change the diameter", done: ["face.pulled"], after: ["history"] },
   edge: { name: "Round or chamfer the edge", done: ["rim.both"], after: ["side"] }, // (not `rim.rounded`: the first pull already makes the step, and both ways are asked for)
@@ -978,7 +968,7 @@ export function sequencesOf(lessons: readonly Lesson[]): Sequence[] {
       at = out.find((q) => q.id === id);
     if (at) { (at.steps as Lesson[]).push(l); continue; }
     const m = SEQ_META[id];
-    out.push(m ? { id, name: m.name, steps: [l], done: m.done, after: m.after ?? [] } : { id, name: l.name, steps: [l], done: l.done, after: l.after ?? [], ...(l.satisfied ? { satisfied: l.satisfied } : {}) });
+    out.push(m ? { id, name: m.name, steps: [l], done: m.done, after: m.after ?? [], ...(m.satisfied ? { satisfied: m.satisfied } : {}) } : { id, name: l.name, steps: [l], done: l.done, after: l.after ?? [], ...(l.satisfied ? { satisfied: l.satisfied } : {}) });
   }
   return out;
 }

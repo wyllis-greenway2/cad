@@ -161,6 +161,11 @@ export function createLearn(p: LearnParts) {
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
   let spaceDownAt = 0, nudgeUntil = 0, gameSince: number | null = null; // (Space held long enough, or let go too soon: the first step of game mode waits for a hold, `in_2766`)
   addEventListener("keydown", (e) => { if (e.code === "Space" && !e.repeat) spaceDownAt = performance.now(); }, { capture: true, passive: true });
+  // a flying or looking key let go almost at once (a tap, not a hold): the step says to keep it held (`in_3034`: taps of 100 to 150 ms counted for nothing and the words did not say why)
+  let tapUntil = 0;
+  const downAt = new Map<string, number>();
+  addEventListener("keydown", (e) => { if (!e.repeat) downAt.set(e.code, performance.now()); }, { capture: true, passive: true });
+  addEventListener("keyup", (e) => { const t = performance.now(), at = downAt.get(e.code); downAt.delete(e.code); if (at !== undefined && t - at < L.flySec * 1000 && (current?.id === "gameFly" || current?.id === "gameLook") && flight.on && /^(Arrow|Key[WASD])/.test(e.code)) tapUntil = t + 2200; }, { capture: true, passive: true });
   addEventListener("keyup", (e) => { const t = performance.now(); if (e.code === "Space" && settings.input.spaceFly === "hold" && current?.id === "gameOn" && !flight.held && t - spaceDownAt < L.holdMs) nudgeUntil = t + 1800; }, { capture: true, passive: true });
   let flight: Flight = GROUNDED; // (game mode and what this flight has done: said by the page and by the intents of the hands, `flight.ts`)
   const flying = (): Flight => (flight = flightSet(flight, p.game()));
@@ -171,7 +176,9 @@ export function createLearn(p: LearnParts) {
     const st = p.state();
     if (!scene(st.session).steps.some((x) => x.type === "edgeMod") && !(st.op && st.op.kind === "edge")) rimSeen = RIM_NONE; // (every round undone, and none open: the ways pulled are forgotten, so the lesson asks for them again)
     rimSeen = rimSet(rimSeen, st.op);
-    const f = factsOf(st, p.ring(), flying(), rimSeen);
+    const rg = p.ring(),
+      ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3034`)
+      f = factsOf(st, ringUp && !rg.open ? { open: true, level: rg.level } : rg, flying(), rimSeen);
     return { ...f, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
@@ -762,7 +769,7 @@ export function createLearn(p: LearnParts) {
         onStage = !phone && (progress.view !== "world" || !shown?.world);
       const regame = !!shown && !thanks && shown.id === "gameOn" && letGo(facts), // (game mode was let go midway: the first step is shown again, the Space bar flashing red, `dec_game_mode_lesson`)
         warnGame = regame || (shown?.id === "gameOn" && now < nudgeUntil);
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : (shown.id === "gameFly" || shown.id === "gameLook") && now < tapUntil ? "Keep the key held down a moment: a tap is not enough. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       setKeyTicks(thanks ? [] : shown?.id === "gameFly" ? ticks(false) : shown?.id === "gameLook" ? ticks(true) : []);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
