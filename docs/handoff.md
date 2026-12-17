@@ -9715,3 +9715,11 @@ Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.t
 ## Handoff 2506
 
 `in_3046`: second language batch, **messages and bars**: 91 whole-sentence messages in es, fr, de (machine translated); the status bar and its button words pass through `t` (`ui/notices.ts`). Baseline 863 display texts left (it shrinks only). Compiled and the record checks only; not seen in a page. Next: messages with numbers in them, tooltips, hints, panels, guide.
+
+## Handoff 2507
+
+`in_3047`: **item 12 of the position lookups: a fillet or chamfer face is found to its step by its name.** `faceedit.ts` `edgeStep` (a face named `x_<step>:...` is that step's), `faceEdit` (a round face with such a name goes to that step before the circle-by-size guess), `body.ts` (a round about a world axis is named when its name is a round's). Detail, what only a run can say, and the files to run: the roadmap bullet "Position lookups, item 12". **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code: `faceEdit`, `edgeStep`, the face parts `body.ts` makes.
+
+## Handoff 2508
+
+`in_3049`: **two of the open faults are now said on the bar; the rest of "all of them" is not done.** (1) A pull made after a cut it meets on a rounded, turned body carries a note, `TURNED_PULL_NOTE` (`compile.ts`): a word, not a mend. (2) The end pull of a linked body, or one with copies, turned about its middle says the far end moves, with Unlink for a linked one (`farEndSlides`, `operations.ts`; `modal.ts`). Not done: the mirror case of the later body (cannot be told from the record), 6b, item 3, the large part of item 4, the ring and island test: each is in the roadmap bullet "Two of the open faults, said on the bar" with its reason. **Nothing run, nothing seen**; `typecheck` (known error only), `check_words`, `check_docs`. Shared code: `compile.ts` notes, `inOrder` (now `turnOnBox`), `modal.ts` apply.

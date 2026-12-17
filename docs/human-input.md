@@ -12672,6 +12672,25 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner's answer, after the AI listed what was left of the tutorial findings: the small wrong words and demos, the solid deadlock, the diameter stuck after undo storms, `faceOrbit`, the circle with no plane, the ring seen as shut; no tests authorised.)
 
 ## in_3046 — 2026-12-17 — directive
-(the owner's choice of the next batch of translations, after "Next batch: messages and bars, or the hints?")
 
 > Messages and bars
+
+(the owner's choice of the next batch of translations, after "Next batch: messages and bars, or the hints?")
+
+## in_3047 — 2026-12-17 — directive
+
+> Item 12
+
+(the go-ahead for item 12 of `docs/reviews/position_lookups_2026-12-17.md`: a fillet or chamfer face is found to its step by the face's lasting name, not by its size; no tests authorised.)
+
+## in_3048 — 2026-12-17 — directive
+
+> Not yet
+
+(the answer to "Run targeted tests for item 12?": not now; no tests authorised for item 12, `in_3047`.)
+
+## in_3049 — 2026-12-17 — directive
+
+> can you do all of them next?
+
+(the owner asks for all that was listed as open after item 12: the rank names of rim, corner and cone faces (item 3), the face name through a later scale (6b), the kernel's own record of what each face and solid became (item 4), the three faults on rounded, linked or mirrored bodies, and the ring and island test.)

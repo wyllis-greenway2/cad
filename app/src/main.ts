@@ -261,7 +261,7 @@ if (webStore.get(MIDDLE_KEY) === "orbit") settings.input.middleButton = "orbit";
 if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
 const LANG_KEY = "cad.language";
 if (isLanguage(webStore.get(LANG_KEY))) language.code = webStore.get(LANG_KEY) as typeof language.code;
-const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3045`)
+const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
 angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
 const keptStep = (key: string): number | null => { const n = Number(webStore.get(key)); return webStore.get(key) !== null && Number.isFinite(n) && n > 0 ? n : null; };
 settings.grid.stepMm = keptStep(GRID_KEY); settings.op.stepMm = keptStep(STEP_KEY);

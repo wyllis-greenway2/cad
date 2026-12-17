@@ -177,10 +177,13 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       // where the wall stood): the round face the kernel named on this axis line with this radius, a point of which lies in the wall's box and, as for a wall along a world axis, between the wall's two ends along
       // the axis (after review: the boxes of two pieces of one tilted wall, one above the other with a groove between, overlap, so by the box alone each piece had the other's name too; the ends are read from
       // the corners of the wall's own triangles, which lie on its rims). One face, or the halves of one wall, as for a wall along a world axis.
-      const tilt = f.surface === "CYLINDRE" && typeof f.radius === "number" ? (f.axisOf as { center: Vec3; dir?: Vec3 } | undefined) : undefined;
+      const tilt = f.surface === "CYLINDRE" && typeof f.radius === "number" ? (f.axisOf as { center: Vec3; dir?: Vec3; axis?: number } | undefined) : undefined;
       let stable: string | undefined;
-      if (tilt?.dir) {
-        const d = tilt.dir, r = f.radius as number;
+      // (a round about an axis along the world's: named too when it is the round of a fillet or chamfer, `x_<step>:round:...`, so that the step that made it is found by the name and not by the size, which two rounds of one size share, `in_3047`, item 12)
+      const axisWorld = tilt && !tilt.dir && typeof tilt.axis === "number" ? ([0, 1, 2].map((i) => (i === tilt.axis ? 1 : 0)) as unknown as Vec3) : undefined;
+      const along = tilt?.dir ?? axisWorld;
+      if (tilt && along) {
+        const d = along, r = f.radius as number;
         const offLine = (q: readonly number[]): number => { const o = [q[0]! - tilt.center[0], q[1]! - tilt.center[1], q[2]! - tilt.center[2]]; const t = o[0]! * d[0] + o[1]! * d[1] + o[2]! * d[2]; return Math.hypot(o[0]! - t * d[0], o[1]! - t * d[1], o[2]! - t * d[2]); };
         let [from, to] = [Infinity, -Infinity];
         for (let i = 0; i + 2 < mesh.length; i += 3) { const t = mesh[i]! * d[0] + mesh[i + 1]! * d[1] + mesh[i + 2]! * d[2]; if (t < from) from = t; if (t > to) to = t; }
@@ -188,6 +191,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
         const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[0]! * d[0] + q.n[1]! * d[1] + q.n[2]! * d[2]) - 1) < TILTED_WALL.along && Math.abs((q.r ?? -1) - r) < TILTED_WALL.radius && offLine(q.o) < TILTED_WALL.place && [0, 1, 2].every((i) => q.c[i]! > lo[i]! - TILTED_WALL.place && q.c[i]! < hi[i]! + TILTED_WALL.place) && between(q.c));
         const noRank = (n: string): string => n.replace(/#\d+$/, "");
         stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
+        if (axisWorld && stable && !/^x_s_\d+:round:/.test(stable)) stable = undefined; // (a plain wall along a world axis is a post or a hole of a sketch, found by its circle as before)
       }
       out.push({ ...base, ref: bodyRef("body", `s@${String(f.surface)},${key([...lo, ...hi])}`), kind: "plane", at: mid, u: [1, 0, 0], v: [0, 1, 0], rounded: String(f.surface), ...(stable ? { stable } : {}), ...(typeof f.radius === "number" ? { radius: f.radius } : {}), ...(f.centre ? { sphere: f.centre as Vec3 } : {}), ...(f.cone ? { cone: f.cone as { apex: Vec3; axis: Vec3; semi: number } } : {}), ...(f.axisOf ? { round: f.axisOf as { axis: 0 | 1 | 2; center: Vec3; convex: boolean; dir?: Vec3 } } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
       continue;
