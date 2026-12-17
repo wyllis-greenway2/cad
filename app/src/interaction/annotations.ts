@@ -13,14 +13,12 @@ import { lookup, splitRefs } from "../operation/scene.ts";
 import { buildMap, structuralRelations } from "../operation/ownership.ts";
 import { sketchOfEdge } from "../operation/edgesource.ts";
 import type { Lookup } from "../operation/part.ts";
-import { faceEdit } from "./faceedit.ts";
 import { pointOf, segmentOf, roundOf, relationKind, curveMid, planeOfParts, normalOfPlane } from "../operation/part.ts";
 import { actionsFor, measureAction } from "./actions.ts";
 import type { MateMode } from "../operation/mates.ts";
 import { mateStatus, faceMiddle, isPartMode } from "../operation/mates.ts";
 import { alignPartOf } from "../operation/alignparts.ts";
 import { lengthEditable } from "./lengths.ts";
-import { surfaceTriangles } from "./surfaces.ts";
 import { ROWS, REFERENCES_ONLY } from "./rows.ts";
 import { faceEdges } from "./offsetbody.ts";
 
@@ -363,8 +361,7 @@ function annotationsOf0(scene: Scene, selection: readonly Ref[], focus: string |
   const shows = (rel: { parts: readonly Ref[] }): boolean => items.length > 2 ? false : owns.length ? owns.every((o) => rel.parts.some((p) => o.has(p))) : rel.parts.some((p) => scope.has(p));
   const out = scene.relations.filter((rel) => rel.kind !== "arcEnds" && !hidden.has(rel.id) && shows(rel)).map((rel) => annotationOf(scene, rel, sel, focus, map)).filter((a): a is Annotation => !!a);
   const m = measureOf(scene, selection);
-  const r = radiusOf(scene, selection);
-  return [...out, ...(m ? [m] : []), ...(r ? [r] : []), ...(arcAngle ? [arcAngle] : []), ...mateAnnotations(scene, selection, focus)];
+  return [...out, ...(m ? [m] : []), ...(arcAngle ? [arcAngle] : []), ...mateAnnotations(scene, selection, focus)];
 }
 
 /**
@@ -536,15 +533,3 @@ export function focusParts(scene: Scene, focus: string | null): Ref[] {
   return rel ? rel.parts.filter((p) => p in scene.parts) : []; // (every part it ties, the selected ones too: with the pair selected nothing else would light and the constraint would not say what it is for, `in_1129`)
 }
 
-/** A curved face of the body that is part of a cylinder or a sphere (a fillet, a rounded edge) says its radius when it is selected: R and the number, read only. (A full round post or hole shows its diameter, Ø, with its push / pull arrow.) */
-function radiusOf(scene: Scene, selection: readonly Ref[]): Annotation | null {
-  const p = selection.length === 1 ? scene.parts[selection[0]!] : undefined;
-  if (!p || p.kind !== "plane" || p.origin !== "body" || !p.rounded || !p.radius) return null;
-  if (p.rounded === "SPHERE" && faceEdit(scene, p.ref)?.kind === "radius") return null; // (a ball of a revolved circle has its arrow and its radius number: the read-only one is not shown beside them, `in_2196`)
-  const tris = surfaceTriangles(lookup(scene), p);
-  if (!tris || tris.length < 9) return null;
-  let [x, y, z] = [0, 0, 0];
-  for (let i = 0; i + 2 < tris.length; i += 3) { x += tris[i]!; y += tris[i + 1]!; z += tris[i + 2]!; }
-  const n = tris.length / 3;
-  return { id: "radius", relationId: null, kind: "radius", label: "Radius", at: [x / n, y / n, z / n], symbol: "R", value: p.radius, unit: "mm", locked: false, editable: false, readOnly: true, broken: false, open: false, others: [], lines: [] };
-}
