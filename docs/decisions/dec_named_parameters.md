@@ -45,6 +45,8 @@ depends_on:
 - A tied step or dimension is not marked in the History row or on the bubble beyond its title (`dec_detailed_display` has the History rows).
 - No test was written and nothing was run; a page check of each of the five points is the owner's to ask for.
 
+**Since (`in_3017`; the AI's own, not reviewed by the owner; no test run): a formula in a pocket's depth.** A name or formula typed for the depth of a step that goes inward, at its pencil or in its box in the History list, is tied the way the step goes: kept as `-(wall)`, shown in the box as `wall` (`formulaGoesWithStep`, `formulaShown` in `operation/scene.ts`), so the pocket stays a pocket when the parameter changes, and a second name typed there is tied the same way. A minus typed is the other way. A formula an old file keeps with its own sign is shown and taken as it is. See `dec_step_reopen`, "The pencil's number is the step's own".
+
 ## Rationale
 
 The kernel graph already took `$name` parameters, but nothing above it did; the least change that gives the human named numbers is to keep every step's `params` as the value in use and add the formula beside it, so no drawing, picking or compile code had to learn about formulas. The formula parser is small enough to read and test in full, and avoids running arbitrary code (no `eval`). Tied numbers are made again inside the command, so replay, undo, save and the snapshots of the history give the same model with no extra rules.
