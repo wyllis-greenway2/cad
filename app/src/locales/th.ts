@@ -1250,7 +1250,7 @@ export const TH: Record<string, string> = {
   "the piston and its pin": "ลูกสูบและพินของมัน",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "ระนาบพาดผ่านลูกศรนี้แต่ไม่ได้ตัด: ใช้ตัดมุมมองด้านล่าง",
   "the planets are not evenly spaced, so the load on them is unbalanced": "เฟืองดาวไม่อยู่ห่างเท่ากัน ภาระบนมันจึงไม่สมดุล",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "แรงดันทะลุทั้งชิ้นงาน จึงถูกลบ (Ctrl+Z เอากลับมา)",
+  "The whole body was cut away. Undo brings it back": "ชิ้นงานทั้งชิ้นถูกตัดออก เลิกทำจะนำกลับมา",
   "the rack and the gear do not make a pair": "แร็คและเฟืองไม่เป็นคู่กัน",
   "the rod with its cap, shells, sleeve and bolts": "ก้านสูบพร้อมฝา เปลือก ปลอก และสลักเกลียว",
   "the same length, radius or area": "ความยาว รัศมี หรือพื้นที่เท่ากัน",

@@ -1250,7 +1250,7 @@ export const TR: Record<string, string> = {
   "the piston and its pin": "piston ve pimi",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "düzlem bu okun karşısında ama kesmiyor: aşağıdaki Görünümü kes'i kullanın",
   "the planets are not evenly spaced, so the load on them is unbalanced": "gezegenler eşit aralıklı değil, bu yüzden üzerlerindeki yük dengesiz",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "itme tüm gövdeden geçer, bu yüzden silinir (Ctrl+Z geri getirir)",
+  "The whole body was cut away. Undo brings it back": "Tüm gövde kesilip alındı. Geri al onu geri getirir",
   "the rack and the gear do not make a pair": "kremayer ve dişli bir çift oluşturmaz",
   "the rod with its cap, shells, sleeve and bolts": "biyel, kapağı, yatak kovanları, manşonu ve cıvatalarıyla",
   "the same length, radius or area": "aynı uzunluk, yarıçap veya alan",

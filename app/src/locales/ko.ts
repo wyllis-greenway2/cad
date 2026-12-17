@@ -1250,7 +1250,7 @@ export const KO: Record<string, string> = {
   "the piston and its pin": "피스톤과 핀",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "평면이 이 화살표를 가로지르지만 자르고 있지 않습니다. 아래의 뷰 자르기를 사용하세요",
   "the planets are not evenly spaced, so the load on them is unbalanced": "행성이 고르게 배치되지 않아 하중이 불균형합니다",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "밀기가 바디 전체를 관통하므로 지워집니다 (Ctrl+Z로 되돌림)",
+  "The whole body was cut away. Undo brings it back": "바디 전체가 잘려 나갔습니다. 실행 취소로 되돌릴 수 있습니다",
   "the rack and the gear do not make a pair": "랙과 기어는 한 쌍이 아닙니다",
   "the rod with its cap, shells, sleeve and bolts": "캡, 셸, 슬리브, 볼트가 있는 로드",
   "the same length, radius or area": "같은 길이, 반지름 또는 면적",

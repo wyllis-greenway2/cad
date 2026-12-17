@@ -1250,7 +1250,7 @@ export const CS: Record<string, string> = {
   "the piston and its pin": "píst a jeho čep",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "rovina leží přes tuto šipku, ale neřeže: použijte Řez pohledu níže",
   "the planets are not evenly spaced, so the load on them is unbalanced": "planety nejsou rozloženy rovnoměrně, takže zatížení na nich je nevyvážené",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "vytlačení prochází celým tělesem, proto se vymaže (Ctrl+Z je vrátí)",
+  "The whole body was cut away. Undo brings it back": "Celé těleso bylo odříznuto. Zpět (Undo) ho vrátí",
   "the rack and the gear do not make a pair": "hřeben a ozubené kolo netvoří pár",
   "the rod with its cap, shells, sleeve and bolts": "ojnice s víkem, pánvemi, pouzdrem a šrouby",
   "the same length, radius or area": "stejná délka, poloměr nebo plocha",

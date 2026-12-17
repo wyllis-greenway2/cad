@@ -1250,7 +1250,7 @@ export const FI: Record<string, string> = {
   "the piston and its pin": "mäntä ja sen tappi",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "taso on tämän nuolen poikki mutta ei leikkaa: käytä alla olevaa Leikkaa näkymä",
   "the planets are not evenly spaced, so the load on them is unbalanced": "planeettapyörät eivät ole tasavälein, joten niiden kuorma on epätasapainossa",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "työntö menee koko kappaleen läpi, joten se pyyhitään pois (Ctrl+Z palauttaa sen)",
+  "The whole body was cut away. Undo brings it back": "Koko kappale leikattiin pois. Kumoa palauttaa sen",
   "the rack and the gear do not make a pair": "hammastanko ja hammaspyörä eivät muodosta paria",
   "the rod with its cap, shells, sleeve and bolts": "varsi kantineen, kuorineen, holkkeineen ja pulttineen",
   "the same length, radius or area": "sama pituus, säde tai pinta-ala",

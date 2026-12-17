@@ -1250,7 +1250,7 @@ export const HI: Record<string, string> = {
   "the piston and its pin": "पिस्टन और उसकी पिन",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "प्लेन इस तीर को काटता है पर कट नहीं रहा: नीचे Cut the view इस्तेमाल करें",
   "the planets are not evenly spaced, so the load on them is unbalanced": "प्लैनेट बराबर दूरी पर नहीं हैं, इसलिए उन पर भार असंतुलित है",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "पुश पूरी बॉडी के आर-पार जाता है, इसलिए मिट जाता है (Ctrl+Z इसे वापस लाता है)",
+  "The whole body was cut away. Undo brings it back": "पूरी बॉडी काट दी गई। पूर्ववत करें इसे वापस लाता है",
   "the rack and the gear do not make a pair": "रैक और गियर जोड़ी नहीं बनाते",
   "the rod with its cap, shells, sleeve and bolts": "कैप, शेल, स्लीव और बोल्ट के साथ रॉड",
   "the same length, radius or area": "वही लंबाई, त्रिज्या या क्षेत्रफल",

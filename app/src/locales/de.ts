@@ -1250,7 +1250,7 @@ export const DE: Record<string, string> = {
   "the piston and its pin": "der Kolben und sein Bolzen",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "die Ebene liegt quer zu diesem Pfeil, schneidet aber nicht: nutze unten Ansicht schneiden",
   "the planets are not evenly spaced, so the load on them is unbalanced": "die Planeten sind nicht gleichmäßig verteilt, die Last auf ihnen ist daher unausgeglichen",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "das Drücken geht durch den ganzen Körper, daher wird er gelöscht (Strg+Z holt ihn zurück)",
+  "The whole body was cut away. Undo brings it back": "Der ganze Körper wurde weggeschnitten. Rückgängig holt ihn zurück",
   "the rack and the gear do not make a pair": "Zahnstange und Zahnrad passen nicht zusammen",
   "the rod with its cap, shells, sleeve and bolts": "die Pleuelstange mit Deckel, Schalen, Hülse und Bolzen",
   "the same length, radius or area": "dieselbe Länge, derselbe Radius oder dieselbe Fläche",

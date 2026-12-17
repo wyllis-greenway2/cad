@@ -1250,7 +1250,7 @@ export const SV: Record<string, string> = {
   "the piston and its pin": "kolven och dess bult",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "planet ligger tvärs över den här pilen men skär inte: använd Skär vyn nedan",
   "the planets are not evenly spaced, so the load on them is unbalanced": "planeterna är inte jämnt fördelade, så lasten på dem är obalanserad",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "tryckningen går genom hela kroppen, så den raderas (Ctrl+Z tar tillbaka den)",
+  "The whole body was cut away. Undo brings it back": "Hela kroppen skars bort. Ångra tar tillbaka den",
   "the rack and the gear do not make a pair": "kuggstången och kugghjulet bildar inte ett par",
   "the rod with its cap, shells, sleeve and bolts": "vevstaken med sitt lock, skålar, hylsa och bultar",
   "the same length, radius or area": "samma längd, radie eller area",

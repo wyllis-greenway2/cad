@@ -1250,7 +1250,7 @@ export const ZHTW: Record<string, string> = {
   "the piston and its pin": "活塞與其銷",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "平面橫越此箭頭但並未切割：請使用下方的「切割視圖」",
   "the planets are not evenly spaced, so the load on them is unbalanced": "行星未均勻分佈，因此作用在它們上的負載不平衡",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "推動貫穿整個實體，因此會被抹除（Ctrl+Z 可取回）",
+  "The whole body was cut away. Undo brings it back": "整個實體已被切除。復原可取回",
   "the rack and the gear do not make a pair": "齒條與齒輪不成對",
   "the rod with its cap, shells, sleeve and bolts": "連桿與其蓋、軸瓦、襯套和螺栓",
   "the same length, radius or area": "相同的長度、半徑或面積",
