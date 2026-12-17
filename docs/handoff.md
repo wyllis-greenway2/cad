@@ -9667,3 +9667,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2494
 
 `in_3034`: **more settings** (`dec_settings_more`): angle format (degrees, minutes, seconds), the defaults of a new drawing, grid spacing and arrow key step, theme (light, dark, same as the computer), light graphics, and a row for zoom toward the pointer; all are in saved profiles. Built and compiled; **not run in a page** (the dark colours and light graphics are unseen) and the new `test/settingsmore.test.ts` was run once, 5 passing, together with `profiles`. Not built: per-body colours, language, tolerances. *Touches what everything shares:* `view.ts` (pixel ratio, clear colour), `grid.ts`, the stored colours (`installStyle`): a testing session would be wise.
+
+## Handoff 2495
+
+`in_3035`: **a side whose sketch line another linked body shares moves both bodies, and the bar says so with Unlink** (the owner's answer to row 8 of the list of what was left). `faceedit.ts` `sharedSideOf`, `linkstate.ts` `sharedSideNote`, `frame.ts` (the notice while the side is selected), `control/modal.ts` (`linkNote` after the pull). `test/modellinglink.test.ts` 3 brought up to date, not run. `typecheck` (known error only), `check_words`, `check_spec`. Unseen in a page: the words and the button, on a phone too. The owner has not yet said what to do about the three faults on rounded or linked bodies (the AI's recommendation was asked for) nor started the position-lookup work (an order was proposed in the reply).

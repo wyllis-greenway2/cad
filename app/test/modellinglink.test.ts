@@ -16,8 +16,8 @@ import { drawRectangle } from "../src/operation/build.ts";
 import { startOp, autoOp, opCommand, LINKED_SIDE } from "../src/interaction/operations.ts";
 import type { Op } from "../src/interaction/operations.ts";
 import { runOp } from "../src/interaction/runop.ts";
-import { linkedSideHeld } from "../src/interaction/faceedit.ts";
-import { linkCommand } from "../src/interaction/linkstate.ts";
+import { faceEdit, linkedSideHeld, sharedSideOf } from "../src/interaction/faceedit.ts";
+import { linkCommand, sharedSideNote } from "../src/interaction/linkstate.ts";
 import { roundCapabilities } from "../src/operation/roundcaps.ts";
 import { sizeKinds } from "../src/interaction/options.ts";
 import { candidatesAt } from "../src/interaction/picking.ts";
@@ -87,20 +87,19 @@ test("the arrow of a linked box's side with a locked length is refused, with the
   near(box(out), [-30, -20, 0, 30, 20, 10], "the body is as it was");
 });
 
-test("a side of a linked body that its sketch cannot take is not pulled: it is said and Unlink is offered, no pull is stacked without a word (`in_3017`, row 8)", () => {
-  // (a second linked extrusion of the same rectangle, down: each side line now makes a side of two bodies' steps, so there is no one step's line to move)
+test("a side of a linked body whose sketch line another linked body shares is pulled and moves both: the bar says so and offers Unlink (`in_3035`, row 8; the owner: \"okay to move both bodies if they are linked, it just needs a message saying its linked and offers to unlink\")", () => {
+  // (a second linked extrusion of the same rectangle, down: each side line is the line of two bodies' steps; before `in_3035` this was refused)
   let s = openAt(read("linked-box-side"), 5);
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: scene(s).steps[0]!.parts, params: { depth: -5 } } });
   assert.equal(s.message, null);
   const side = sideNamed(s, ":side:d/e_001.s1");
-  assert.equal(linkedSideHeld(scene(s), side.ref), "s_015");
+  assert.equal(linkedSideHeld(scene(s), side.ref), null, "not held: the line can be moved");
   const r = startOp(scene(s), [side.ref], "pushpull");
-  assert.equal(r.ok, false);
-  assert.equal(r.ok ? "" : r.why, LINKED_SIDE);
-  assert.equal(autoOp(scene(s), [side.ref]), null, "no arrow stands on it");
-  // (with the side the one thing selected, the bottom line says why and has the Unlink button of that body's step)
+  assert.equal(r.ok, true, "the pull is made");
+  assert.deepEqual(sharedSideOf(scene(s), faceEdit(scene(s), side.ref), side.stable), { step: "s_015", others: 1 });
+  // (with the side the one thing selected, the bar says the other body changes too and has the Unlink button of that body's step)
   const notices = JSON.stringify(frameOf(picked(s, [side.ref]), { w: 800, h: 600 }).notices);
-  assert.ok(notices.includes(LINKED_SIDE), "the bar says it");
+  assert.ok(notices.includes(sharedSideNote(1)), "the bar says it");
   assert.ok(notices.includes('"label":"Unlink"') && notices.includes('"id":"s_015"'), "and offers Unlink of that step");
   // the top is the step's depth, as before; an unlinked body's side is no side of the sketch
   assert.equal(linkedSideHeld(scene(s), planes(s).find((p) => p.stable === "x_s_015:end")!.ref), null);

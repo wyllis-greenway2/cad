@@ -292,7 +292,7 @@ function sideLengths(scene: Scene, edit: Extract<FaceEdit, { kind: "side" }>): {
 }
 /**
  * A flat side of an extrusion linked to its sketch that the sketch cannot take a pull of: the kernel names the face as the side the extrusion made of one of its lines (`x_<step>:side:<line>`), the step is
- * linked, and there is no single straight line of one figure to move (`sideOfSketch`: an arc or a curve, corners that are not free, a line two linked extrusions share). The step, so that it can be said and
+ * linked, and there is no single straight line of one figure to move (`sideOfSketch`: an arc or a curve, corners that are not free; a line two linked extrusions share is moved for both, `sharedSideOf`, `in_3035`). The step, so that it can be said and
  * Unlink offered in place of a pull stacked on a body that is its sketch's output (`dec_sketch_body_link` rules 6 and 9, `in_3017`). Null for any other face.
  */
 export function linkedSideHeld(scene: Scene, ref: Ref): string | null {
@@ -302,6 +302,20 @@ export function linkedSideHeld(scene: Scene, ref: Ref): string | null {
   const st = named ? scene.steps.find((x) => x.id === named[1]) : undefined;
   if (!st || st.type !== "extrude" || !isLinked(st) || isCopyBody(scene, ref)) return null;
   return faceEdit(scene, ref) ? null : st.id; // (a side its sketch takes, or the end of a pull that already stands on it, has its own edit)
+}
+
+/**
+ * A flat side of a linked body whose sketch line other linked bodies are made from too (`in_3035`, the owner on row 8: "okay to move both bodies if they are linked, it just needs a message saying its linked and
+ * offers to unlink"). The pull writes the line, so every body made from it follows. Gives the step the face is of (the one its name says, else the first that shares the line: Unlink is offered for it) and how many
+ * other linked bodies change with it. Null when the face is no side of a sketch (`edit`) or nothing else shares the line.
+ */
+export function sharedSideOf(scene: Scene, edit: FaceEdit | null | undefined, stable: string | undefined): { step: string; others: number } | null {
+  if (edit?.kind !== "side") return null;
+  const on = new Set<Ref>(edit.corners);
+  const sharing = scene.steps.filter((x) => x.type === "extrude" && isLinked(x) && figureRefs(x).some((r) => { const l = scene.parts[r]; return l?.kind === "line" && on.has(l.a) && on.has(l.b); }));
+  if (sharing.length < 2) return null;
+  const named = stable ? SIDE_NAME.exec(stable) : null;
+  return { step: named && sharing.some((x) => x.id === named[1]) ? named[1]! : sharing[0]!.id, others: sharing.length - 1 };
 }
 
 /** The step that rounded or bevelled the edge this face is the fillet or chamfer of: the one whose size is the smallest extent of the face, if exactly one is. */
