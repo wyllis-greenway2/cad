@@ -12763,3 +12763,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Fix the beforeunload guard, then run the adversarial pass
 
 (the owner, after the list of what is left in the tutorial work: the unload guard in `main.ts` and a second adversarial pass over the four input types.)
+
+## in_3063 — 2026-12-17 — directive
+(the owner asks whether the language should change the number format, then asks for it to be built.)
+
+> does the language selection need to change number format too? like . and , swapping etc?
+
+> yes build it, list the places first

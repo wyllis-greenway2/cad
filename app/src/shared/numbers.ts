@@ -2,7 +2,7 @@
 import { language } from "./i18n.ts";
 
 /**
- * The decimal mark (`dec_number_marks`, `in_3057`): the point or the comma a number is SHOWN with. Auto follows the language chosen (a comma for the languages that write one), Point and Comma are the person's own choice.
+ * The decimal mark (`dec_number_marks`, `in_3063`): the point or the comma a number is SHOWN with. Auto follows the language chosen (a comma for the languages that write one), Point and Comma are the person's own choice.
  * Only what is shown changes: files, exports and the model keep the point, and typing reads both (`typedNumber`).
  */
 export type MarkChoice = "auto" | "point" | "comma";

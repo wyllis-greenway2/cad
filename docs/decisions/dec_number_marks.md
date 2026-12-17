@@ -3,7 +3,7 @@ id: dec_number_marks
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3057
+human_input: in_3063
 date: 2026-12-17
 depends_on:
   - dec_languages: Auto follows the language chosen
@@ -13,7 +13,7 @@ alternative_to:
 ---
 # The decimal mark: a point or a comma, shown as the language or the person says
 
-**The owner (`in_3057`).** Asked whether the language should also change the number format (the point and the comma). "yes build it, list the places first".
+**The owner (`in_3063`).** Asked whether the language should also change the number format (the point and the comma). "yes build it, list the places first".
 
 **Decided.**
 - **A row "Decimal mark"** in Settings (Numbers): *Same as the language* (the default), *Point (12.5)*, *Comma (12,5)*. Part of every saved profile; kept as `cad.decimalMark`.
