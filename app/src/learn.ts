@@ -756,7 +756,7 @@ export function createLearn(p: LearnParts) {
         current = null;
       }
       if (thanks && now > thanks.until) thanks = null;
-      if (!current && !thanks && got && now >= gapUntil && now - lastActivity >= L.quietMs && !down && !facts.busy) {
+      if (!current && !thanks && got && now >= gapUntil && now - lastActivity >= L.quietMs && !down && !facts.dragging) {
         current = got.step;
         currentSeq = got.seq;
         acted = new Set();
