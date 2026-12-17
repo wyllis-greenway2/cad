@@ -12402,3 +12402,8 @@ Answering the AI's offer to try the remaining tools by finger (a single point by
 Asking for the other operations to be tried on a phone-size page.
 
 > can you test other operations in the phone? body operations, loft rotate repeat etc? Make sure all operations could reasonably be completed with inputs available for a phone.
+
+## in_2999 — 2026-12-17 — directive
+After the AI listed the awkward things found on the phone. (It says tapping free space to apply an operation is deliberate, and asks for one pull tab for what is chosen on the mover orb.)
+
+> Okay I am not sure, a lot of these things you are saying are bad are actual deliberate features that people want, like clicking in free space to apply an operation. So lets work on some other things first while I test these areas you mentioned myself to see how it is. One clear problem we need to fix is that there are million of pull tabs on some operations. For example the mover orb has three, or 6 pull tabs for the orb when it is in rotate and move orient mode. I think the over and orb needs a rule that only the selected arrow offers a pull tab, you could technically select more arrows though just like in desktop where you can shift select multiple, however in that case I think it still needs one pull tab but with an dashed line that connects the one tab to one or more arrows because the xyz thing works such that the number of arrows selected opens them for freedom of movement. So the single tab pulls with freedom of movement on the selected axis. The rotation is a bit different, it can only rotate in one at a time, and so only the selected one should have a pull tab. .

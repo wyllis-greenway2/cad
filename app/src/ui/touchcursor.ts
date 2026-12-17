@@ -5,7 +5,7 @@
 import { iconSvg } from "./icons.ts";
 import { C, V, LAYER, halfOf, lineOf } from "../shared/style.ts";
 
-interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean; /** what it helps with: an arrow of an operation (`handle`) or a point of a figure (`figure`), and which of the points */ kind?: string; index?: number }
+interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean; /** what it helps with: an arrow of an operation (`handle`) or a point of a figure (`figure`), and which of the points */ kind?: string; index?: number; /** more tips the one icon is joined to (arrows held together, `in_2999`) */ also?: [number, number][] }
 
 export function createTouchCursor(host: HTMLElement) {
   const NS = "http://www.w3.org/2000/svg";
@@ -13,6 +13,7 @@ export function createTouchCursor(host: HTMLElement) {
   layer.setAttribute("style", `position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:${LAYER.onModel};display:none;overflow:visible`);
   host.appendChild(layer);
   const drags: HTMLElement[] = [];
+  const extras: SVGLineElement[] = [];
   const parts: { line: SVGLineElement; ring: SVGCircleElement; dot: SVGCircleElement }[] = [];
   const make = () => {
     const line = document.createElementNS(NS, "line");
@@ -36,6 +37,16 @@ export function createTouchCursor(host: HTMLElement) {
     update(marks: Mark[]) {
       while (drags.length < marks.length) make();
       layer.style.display = marks.length ? "block" : "none";
+      let used = 0;
+      const extraLine = (m: Mark, to: [number, number]) => {
+        if (used >= extras.length) { const l = document.createElementNS(NS, "line"); l.setAttribute("stroke", V.teal); l.setAttribute("stroke-width", "2.5"); l.setAttribute("stroke-dasharray", "2 5"); l.setAttribute("stroke-linecap", "round"); layer.appendChild(l); extras.push(l); }
+        const l = extras[used++]!;
+        const [dx, dy] = [m.icon[0] - to[0], m.icon[1] - to[1]];
+        const len = Math.hypot(dx, dy) || 1;
+        l.style.display = len < 30 ? "none" : "";
+        l.setAttribute("x1", String(to[0])); l.setAttribute("y1", String(to[1]));
+        l.setAttribute("x2", String(m.icon[0] - (dx / len) * 24)); l.setAttribute("y2", String(m.icon[1] - (dy / len) * 24));
+      };
       drags.forEach((drag, k) => {
         const m = marks[k];
         const p = parts[k]!;
@@ -56,8 +67,10 @@ export function createTouchCursor(host: HTMLElement) {
         p.line.setAttribute("y1", String(m.target[1] + (dy / len) * from));
         p.line.setAttribute("x2", String(m.icon[0] - (dx / len) * 24));
         p.line.setAttribute("y2", String(m.icon[1] - (dy / len) * 24));
+        for (const o of m.also ?? []) extraLine(m, o);
         for (const c of [p.ring, p.dot]) { c.setAttribute("cx", String(m.target[0])); c.setAttribute("cy", String(m.target[1])); c.style.display = m.vertex ? "" : "none"; }
       });
+      for (let k = used; k < extras.length; k++) extras[k]!.style.display = "none"; // (the lines of tips no longer held)
     },
   };
 }
