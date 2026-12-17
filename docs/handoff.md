@@ -9499,3 +9499,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2455
 
 `in_2985`: the sketch pulse of Handoff 2453 and 2454 is taken out (`ui/view.ts` `sketchPulseTick`, its call in `main.ts`, and `dec_sketch_pulse`, deleted); the line-tool fix of `in_2983` stays. Exit sketch now breathes only while the apply button (`tick`) is not shown: `fit()` in `toolchip.ts` sets `leave.style.animation` to none or its breath each time. Note the earlier `in_2967` rule (Exit sketch always pulses) is changed by this; the guide's Exit sketch step still points at it, and when a tool is in hand the check pulses instead. Not seen in a page.
+
+## Handoff 2456
+
+`in_2986`: the tutorial's circle-menu press (`ring`) and the right click that has no part to aim at (`rightclick`) were drawn at the model's middle, where the origin dot stands. `WorldFrame.avoid` (learn.ts, the origin on the screen) and `clearOfOrb` (`ui/guideworld.ts`) move the press 48 px off the dot, away from it (up and right if exactly on it), only when it is within 48 px; otherwise it stays as it was. Not seen in a page.

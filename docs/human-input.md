@@ -12328,3 +12328,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > I think it is a bad idea, lets undo it. Can we try something else, can we make it so that the blue exit sketch button only pulses when there isn't an active tool operation button already pulsing?
 
 (take the sketch pulse out; Exit sketch breathes only while no apply button does)
+
+## in_2986 — 2026-12-17 — directive
+
+> There is a problem where the tutorial seems to put the long press to open circle menu directly over the world view xyz center orb thing, can we make it so that it does what it normally does now except shifts slightly to avoid that if it happens to be right under the animated blue circle thingy?
+
+(the tutorial's press for the circle menu keeps off the origin dot)
