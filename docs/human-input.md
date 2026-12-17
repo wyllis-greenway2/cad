@@ -12777,3 +12777,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Start piece 6
 
 (the owner's go-ahead for piece 6, the pull behind a cut it cannot go in front of, answered "Mend it as its own order work, soon" in `in_3059`; asked by button after the AI said 6 and 7 need a choice.)
+
+## in_3065 — 2026-12-17 — approval
+
+> Mend serious six
+
+(the owner, answering which of the second pass's findings to mend: the six serious ones, `docs/reviews/tutorial_adversarial_2026-12-17_pass2.md`.)
