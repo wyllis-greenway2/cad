@@ -61,6 +61,7 @@ export function rowsOf(t: Target, now: SettingsValues, keysOnly = false): Row[] 
     if (r.angle !== undefined && r.angle !== now.angle) add("angle", "Numbers", "Angle format", now.angle === "dms" ? "Degrees, minutes, seconds" : "Decimal degrees", r.angle === "dms" ? "Degrees, minutes, seconds" : "Decimal degrees");
     if (r.theme !== undefined && r.theme !== now.theme) add("theme", "View", "Theme", now.theme, r.theme);
     if (r.light !== undefined && r.light !== now.light) add("light", "View", "Light graphics", onOff(now.light), onOff(r.light));
+    if (r.plain !== undefined && r.plain !== now.plain) add("plain", "View", "Plain surfaces", onOff(now.plain), onOff(r.plain));
     if (r.zoomToCursor !== undefined && r.zoomToCursor !== now.zoomToCursor) add("zoomToCursor", "Mouse and trackpad", "Zoom toward the pointer", onOff(now.zoomToCursor), onOff(r.zoomToCursor));
     if (r.gridStep !== undefined && r.gridStep !== now.gridStep) add("gridStep", "Sketching", "Grid spacing", stepText(now.gridStep), stepText(r.gridStep));
     if (r.step !== undefined && r.step !== now.step) add("step", "Sketching", "Arrow key step", stepText(now.step), stepText(r.step));
@@ -94,7 +95,7 @@ export function patchOf(t: Target, now: SettingsValues, skip: ReadonlySet<string
   if (has("units")) out.units = r.units!;
   if (has("format")) { out.kind = r.kind ?? now.kind; out.denom = r.denom ?? now.denom; }
   if (has("decimals")) out.decimals = r.decimals!;
-  for (const k of ["outlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly", "angle", "theme", "light", "zoomToCursor", "gridStep", "step", "drawing"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
+  for (const k of ["outlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly", "angle", "theme", "light", "plain", "zoomToCursor", "gridStep", "step", "drawing"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
   const auto = AUTO_KINDS.filter((k) => has(`auto:${k.id}`));
   if (auto.length) { const a: Auto = { ...now.autoConstraints }; for (const k of auto) a[k.id] = r.autoConstraints![k.id]; out.autoConstraints = a; }
   const groups = rows.filter((x) => x.id.startsWith("keys:")).map((x) => x.id.slice(5));

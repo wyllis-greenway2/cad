@@ -177,6 +177,8 @@ export interface Frame {
   /** when the matrix moves one body of several: the triangles (ranges of the mesh's index list) and the box of that body, so only it is moved (`in_273`) */
   bodySplit: { tris: [number, number][]; box: { min: Vec3; max: Vec3 } } | null;
   /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): drawn very faintly, not part of the body that is drawn in full */
+  /** the bodies drawn in a colour of their own (`dec_body_colours`): where their triangles are in the mesh, and the colour */
+  bodyColors: { tris: [number, number][]; color: string }[] | null;
   hiddenBodies: { /** the body, so the view knows one that was just hidden or shown and fades it (`in_2005`) */ ref: string; tris: [number, number][] }[] | null;
   /** the triangles of the places too thin to print, marked in the picture while the Measure tab is open (`in_626`) */
   thin: number[] | null;
@@ -771,6 +773,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchPlane: s.sketchOn || drawingNow ? sketchPlaneNow(s) : null,
     ...(s.sketchOn || drawingNow ? { sketchFocus: s.sketchOn?.edit?.id ?? s.session.sketchNow?.id ?? null } : (() => { const f = pickedSketch(sc, selectionOf(s.session)); return f ? { sketchFocus: f } : {}; })()), // (`in_2854`: with no sketch open, the one sketch picked stays dark and the others fade)
     bodySplit: apart ? apart.split : bodySplit,
+    bodyColors: colouredItemsOf(sc, outcome),
     hiddenBodies: hiddenItemsOf(sc, outcome), // (a sketch opened again changes nothing of how the bodies are drawn: the open sketch shows through them and is picked through them, and the cut along the plane is there for a body in the way, `in_2804`; for a day the bodies were drawn faint, `in_2677`)
     thin: s.panel === "measure" && !outcome.kernel?.stale ? thinPlacesOf(sc, sel) : null,
     cutGhosts: shownGhosts(s, sc, sel),
@@ -1643,6 +1646,16 @@ function sketchStateOf(s: AppState, sc: Scene, outcome: CompileOutcome): { statu
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */
+/** The bodies that have a colour of their own, with their triangles (the whole mesh for a body of one). */
+function colouredItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, number][]; color: string }[] | null {
+  const colors = sc.bodyColors, k = outcome.kernel;
+  if (!colors || !k?.mesh) return null;
+  const refs = (Object.keys(colors) as Ref[]).filter((r) => sc.parts[r]?.kind === "body");
+  if (!refs.length) return null;
+  const per = bodyTrisOf(sc, outcome, refs);
+  const out = refs.flatMap((r) => { const tris = per ? per[r] : [[0, k.mesh!.triangles.length] as [number, number]]; return tris && tris.length ? [{ tris, color: colors[r]! }] : []; });
+  return out.length ? out : null;
+}
 function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris: [number, number][] }[] | null {
   const hidden = sc.hiddenBodies;
   const k = outcome.kernel;

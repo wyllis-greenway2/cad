@@ -9,6 +9,10 @@ import { bodyMaterial } from "./content.ts";
 
 type Armed = { side: THREE.Side; write: boolean; func: THREE.StencilFunc; ref: number; mask: number; wmask: number };
 
+/** The tool is drawn in the usual grey, whatever colours the bodies have (its mesh has none). */
+function plain(m: THREE.MeshPhysicalMaterial, from: THREE.Material | null): void {
+  if (from && (from as THREE.MeshPhysicalMaterial).vertexColors) { m.vertexColors = false; m.color.setHex(settings.theme.bodyColor); m.userData.base = m.color.getHex(); m.needsUpdate = true; }
+}
 export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scene, body: () => { group: THREE.Object3D | null; material: THREE.Material | null }, envMap: THREE.Texture) {
   const S = THREE;
   const group = new THREE.Group(); // (in the picture: the tool's colour passes, its lines and its blue)
@@ -144,10 +148,10 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     lines.visible = boolean;
     if (boolean && t.kind === "add") {
       solid.visible = true;
-      solidMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); solidMat.side = S.FrontSide; solidMat.transparent = true; solidMat.opacity = 1; solidMat.polygonOffset = true; solidMat.polygonOffsetFactor = 1; solidMat.polygonOffsetUnits = 1; solidMat.clippingPlanes = null;
+      solidMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); plain(solidMat, b.material); solidMat.side = S.FrontSide; solidMat.transparent = true; solidMat.opacity = 1; solidMat.polygonOffset = true; solidMat.polygonOffsetFactor = 1; solidMat.polygonOffsetUnits = 1; solidMat.clippingPlanes = null;
       if (t.clip) {
         solidMat.clippingPlanes = [clipPlane]; lineMat.clippingPlanes = [clipPlane];
-        capMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); capMat.side = S.DoubleSide; capMat.clippingPlanes = null; Object.assign(capMat, where);
+        capMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); plain(capMat, b.material); capMat.side = S.DoubleSide; capMat.clippingPlanes = null; Object.assign(capMat, where);
         for (const o of [capBack, capFront, capBody, capSel]) o.visible = true;
       }
       return;
@@ -155,7 +159,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     if (!boolean || t.kind !== "cut" || !t.base) return;
     // a cut: A - B in the stencil
     pocket.visible = true;
-    pocketMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike);
+    pocketMat.copy(b.material as THREE.MeshPhysicalMaterial ?? bodyLike); plain(pocketMat, b.material);
     pocketMat.side = S.BackSide; pocketMat.clippingPlanes = null; Object.assign(pocketMat, only(3, 3));
     renderer.autoClear = false;
     renderer.clear(true, true, true);

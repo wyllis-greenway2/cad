@@ -212,6 +212,12 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
 ];
 /** While a repeat is open only drawing, Move and Rotate (and constraints) are offered (the rest could change what is being repeated or the pivot's parts). */
 const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:eccentric", "tool:snail", "tool:ratchet", "tool:linear", "tool:geneva", "tool:geneva:assembled", "tool:geneva:model", "tool:disc:cycloidal", "tool:disc:harmonic", "tool:disc:parabolic", "tool:gear", "tool:worm", "tool:wormwheel", "tool:ring", "tool:rack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "tool:clock", "tool:clockring", "tool:clockrack", "tool:trim", "op:move", "op:rotate", "op:copy", "op:mirror", "op:linear", "op:circular"]);
+/** The colours a body can be given (`dec_body_colours`): muted, so the model still reads as a solid; the first is the usual grey. */
+export const BODY_COLOURS: { id: string; label: string; hex: string | null }[] = [
+  { id: "usual", label: "Usual grey", hex: null }, { id: "c0504d", label: "Red", hex: "#c0504d" }, { id: "d9822b", label: "Orange", hex: "#d9822b" }, { id: "d8b83a", label: "Yellow", hex: "#d8b83a" },
+  { id: "6a9f58", label: "Green", hex: "#6a9f58" }, { id: "3f9aa0", label: "Teal", hex: "#3f9aa0" }, { id: "4a7fb5", label: "Blue", hex: "#4a7fb5" }, { id: "8466a8", label: "Purple", hex: "#8466a8" },
+  { id: "c9739a", label: "Pink", hex: "#c9739a" }, { id: "8a6444", label: "Brown", hex: "#8a6444" }, { id: "eeeeee", label: "White", hex: "#eeeeee" }, { id: "333333", label: "Black", hex: "#333333" },
+];
 const category = (id: string, label: string, icon: string, kids: MenuItem[]): MenuItem => {
   const first = kids.find((k) => k.enabled);
   return { id, label, icon, enabled: true, why: null, children: kids, ...(first ? {} : { dim: true as const }) }; // (always opens, so every ring can be looked through: dimmed when nothing in it applies now, `in_538`)
@@ -328,6 +334,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
+      category("colour", "Colour", "paint", BODY_COLOURS.map((c) => ({ id: `colour:${c.id}`, label: c.label, icon: "paint", enabled: true, why: null }))), // (a body's own colour, `dec_body_colours`, `in_3035`)
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
       ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },

@@ -1120,6 +1120,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const back = withSession({ ...closed, showSketch: null, peekSketch: null }, { ...run(s.session, { type: "sketchEyes", set: { [h.sketch!]: true } }), message: null });
     return { ...back, justHid: null };
   }
+  if (id.startsWith("colour:")) { // the selected bodies are given a colour of their own, or the usual grey (`dec_body_colours`, `in_3035`)
+    const sc = sceneOf(s.session), refs = selectedBodies(sc, selectionOf(s.session));
+    if (!refs.length) return { ...closed, session: { ...s.session, message: "select a body to colour" } };
+    const hex = id === "colour:usual" ? null : `#${id.slice(7)}`;
+    return withSession({ ...closed, menu: null }, { ...run(s.session, { type: "colorBodies", refs, color: hex }), message: hex ? "coloured: Colour, Usual grey takes it back" : "back to the usual grey" });
+  }
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);
     const refs = selectedBodies(sc, selectionOf(s.session));

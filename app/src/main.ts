@@ -257,12 +257,13 @@ if (Number.isFinite(savedPan) && savedPan > 0) settings.input.trackpadPanScale =
 const MIDDLE_KEY = "cad.middleButton", WHEEL_KEY = "cad.wheelReversed"; // (the middle button and the wheel's direction as other CAD programs have them, `in_2691` question 26)
 if (webStore.get(MIDDLE_KEY) === "orbit") settings.input.middleButton = "orbit";
 if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
-const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
+const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
 angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
 const keptStep = (key: string): number | null => { const n = Number(webStore.get(key)); return webStore.get(key) !== null && Number.isFinite(n) && n > 0 ? n : null; };
 settings.grid.stepMm = keptStep(GRID_KEY); settings.op.stepMm = keptStep(STEP_KEY);
 if (webStore.get(ZOOMTO_KEY) === "0") settings.input.zoomToCursor = false;
 if (webStore.get(LIGHT_KEY) === "1") settings.view.lightGraphics = true;
+if (webStore.get(PLAIN_KEY) === "1") settings.view.plainSurfaces = true;
 try { const d = restFromJSON({ drawing: JSON.parse(webStore.get(DRAWDEF_KEY) ?? "null") })?.drawing; if (d) Object.assign(drawingDefaults, d); } catch { /* (nothing kept, or not readable: the usual) */ }
 const themeKept = webStore.get(THEME_KEY);
 let themeChoice: "light" | "dark" | "system" = themeKept === "dark" || themeKept === "system" ? themeKept : "light";
@@ -377,13 +378,14 @@ if (typeof matchMedia === "function") matchMedia("(prefers-color-scheme: dark)")
 if (themeChoice !== "light") applyTheme();
 const setStep = (key: string, mm: number | null): void => { webStore.set(key, mm === null ? "" : String(mm)); };
 const setDrawingDefaults = (d: DrawingDefaults): void => { Object.assign(drawingDefaults, NO_DRAWING_DEFAULTS, d); webStore.set(DRAWDEF_KEY, JSON.stringify(d)); };
+const setPlainSurfaces = (on: boolean): void => { settings.view.plainSurfaces = on; webStore.set(PLAIN_KEY, on ? "1" : "0"); view.rebuild(); };
 const setLightGraphics = (on: boolean): void => { settings.view.lightGraphics = on; webStore.set(LIGHT_KEY, on ? "1" : "0"); view.applyDisplay(); };
 const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFormat.denom): void => {
   lengthFormat.kind = kind; lengthFormat.denom = denom; webStore.set(FORMAT_KEY, formatToText(lengthFormat));
   if (kind !== "decimal" && units.system !== "in") { units.system = "in"; webStore.set(UNITS_KEY, "in"); }
 };
 /** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
-const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
+const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
 /**
  * A profile taken (`dec_settings_profiles`, `in_3028`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
  * would set it. `keysOnly`: the keys of the profile and nothing else (the chooser in Keyboard). The profile is marked as the last taken either way; whether the settings are still its is read off them.
@@ -407,6 +409,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
   if (p.angle !== undefined) { angleFormat.kind = p.angle; webStore.set(ANGLE_KEY, p.angle); }
   if (p.theme !== undefined) setTheme(p.theme);
   if (p.light !== undefined) setLightGraphics(p.light);
+  if (p.plain !== undefined) setPlainSurfaces(p.plain);
   if (p.zoomToCursor !== undefined) { settings.input.zoomToCursor = p.zoomToCursor; webStore.set(ZOOMTO_KEY, p.zoomToCursor ? "1" : "0"); }
   if (p.gridStep !== undefined) { settings.grid.stepMm = p.gridStep; setStep(GRID_KEY, p.gridStep); }
   if (p.step !== undefined) { settings.op.stepMm = p.step; setStep(STEP_KEY, p.step); }
@@ -416,7 +419,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
@@ -434,6 +437,8 @@ const settingsPage = createSettings(document.body, () => ({ canClearCache: !!res
   else if (c.what === "angle") { angleFormat.kind = c.value; webStore.set(ANGLE_KEY, c.value); }
   else if (c.what === "theme") setTheme(c.value);
   else if (c.what === "light") setLightGraphics(c.value);
+  else if (c.what === "plain") setPlainSurfaces(c.value);
+  else if (c.what === "performanceUsual") { setLightGraphics(false); setPlainSurfaces(false); }
   else if (c.what === "zoomToCursor") { settings.input.zoomToCursor = c.value; webStore.set(ZOOMTO_KEY, c.value ? "1" : "0"); }
   else if (c.what === "gridStep") { settings.grid.stepMm = c.value; setStep(GRID_KEY, c.value); }
   else if (c.what === "step") { settings.op.stepMm = c.value; setStep(STEP_KEY, c.value); }
@@ -2298,6 +2303,7 @@ function frame(now: number) {
     view.setScene(f.scene, f.mesh);
     view.setTool(f.pending);
     view.setHiddenBodies(f.hiddenBodies);
+    view.setBodyColors(f.bodyColors);
     view.setThin(f.thin);
     view.setClash(f.clash);
     view.setCutGhosts(f.cutGhosts);
