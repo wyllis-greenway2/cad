@@ -100,18 +100,28 @@ const filletGap = (r: number): number => r * r * (1 - Math.PI / 4);
 const block = (): Command[] => post.commands.slice(0, BLOCK_ROUNDED);
 const BLOCK_VOLUME = (LONG * WIDE - filletGap(FILLET)) * HIGH;
 
-test("one body, and a scale that names a body the model has not: the kernel scales the whole model, so the pull's distance is divided after all (`in_2997`)", () => {
-  // (two names are no proof of two bodies: with one body left a scale that names a body scales that one. Seen: 440 612.831552 both ways)
+test("one body, and a scale that names a body: the kernel knows whether it acts on the pulled face's body; it divides the pull's distance when the one body left is the body named, and leaves it when the scale is in error (`in_2997`)", () => {
+  // (two names are no proof of two bodies. The scale names the block and the pull says another body for its face, as a file made under the fault of row 4 has it: the kernel scales the one body left, so the
+  // distance is divided. Seen: 440 612.831552 both ways. A scale that names a body the model has not is in error since the names went by body, "that body is not there any more", row 5: it scales nothing,
+  // so the pull is by the distance it says. Seen before the mend of the targeted tests of `in_3012`: the pull halved, 55 076.603944, for a scale that was not made.)
   const [SCALE, PULL] = [2, 6];
   const scaleOf = (body?: string): Command => ({ type: "addStep", step: { id: "s_040", type: "scale", parts: ["b/body/o"], params: { axis: 0, value: SCALE, px: 0, py: 0, pz: 0, ...(body ? { body } : {}) } } }) as unknown as Command;
-  const made = [undefined, "x_nope"].map((body) => { const scaled = [...block(), scaleOf(body)]; return openIn(post, [...scaled, pullOf(post, scaled, "s_041", TOP, PULL, { fbody: "x_s_015" })]); });
+  const BLOCK = "x_s_015";
+  const made = ([[undefined, BLOCK], [BLOCK, "x_was"]] as const).map(([body, fbody]) => { const scaled = [...block(), scaleOf(body)]; return openIn(post, [...scaled, pullOf(post, scaled, "s_041", TOP, PULL, { fbody })]); });
   const [whole, named] = [made[0]!, made[1]!];
   assert.equal(opOf<{ distance: number }>(whole, "x_s_041").distance, PULL / SCALE, "a scale of the whole model: the graph divides");
-  assert.equal(opOf<{ distance: number }>(named, "x_s_041").distance, PULL, "a scale that names a body: the graph leaves the distance and tells the kernel of the scale");
+  assert.equal(opOf<{ distance: number }>(named, "x_s_041").distance, PULL, "a scale that names another body than the pull says: the graph leaves the distance and tells the kernel of the scale");
   for (const s of made) assert.deepEqual(s.outcome.errors, {}, "made");
   sameBody(named, whole, "the kernel divided: the same body as with a scale of the whole model");
   const want = (LONG * WIDE - filletGap(FILLET)) * (HIGH + PULL / SCALE) * SCALE ** 3;
   assert.ok(Math.abs(vol(named) - want) < BUILD_NOISE, `${vol(named)} against ${want}`);
+  // a scale that names a body the model has not
+  const lost = [...block(), scaleOf("x_nope")];
+  const none = openIn(post, [...lost, pullOf(post, lost, "s_041", TOP, PULL, { fbody: BLOCK })]);
+  assert.deepEqual(none.outcome.errors, { s_040: "that body is not there any more" }, "the scale alone is in error");
+  assert.equal(opOf<{ distance: number }>(none, "x_s_041").distance, PULL, "the graph leaves the distance");
+  const unscaled = (LONG * WIDE - filletGap(FILLET)) * (HIGH + PULL);
+  assert.ok(Math.abs(vol(none) - unscaled) < BUILD_NOISE, `the block as drawn, its top ${PULL} mm higher: ${vol(none)} against ${unscaled}`);
 });
 
 // ---- (D) a pull put in front of the rounds that leaves no body ----

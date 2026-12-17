@@ -37,6 +37,8 @@ const box = (s: Session): number[] => [...s.outcome.kernel!.bbox!.min, ...s.outc
 const faces = (s: Session): Face[] => (s.outcome.kernel!.faces ?? []) as unknown as Face[];
 const flats = (s: Session): Face[] => faces(s).filter((f) => !f.surface && !!f.n);
 const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+/** whether two directions are the same: the cosine between them, each taken at its own length (a normal rounded to six places is not of length 1: its product with itself is up to 8e-7 off 1) */
+const sameWay = (a: readonly number[], b: readonly number[]): boolean => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b)) > 1 - SAME_WAY;
 /** the ops of the model's graph that are not sketches, as `<id>:<type>` */
 const order = (s: Session): string[] => buildGraph(scene(s)).graph.ops.filter((o) => o.type !== "sketch").map((o) => `${o.id}:${o.type}`);
 /** the same without the ops made beside the model (`heldPivots`) */
@@ -111,7 +113,7 @@ test("row 1: a filleted block turned, its side and its top pulled: the top moves
   assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${vol(now)} against ${want} (with the post on the corner and the top where it was: 56363.94)`);
   // one face looks the way the top does (there were two: the top where it was, and the post's end 6 mm above it)
   const top = now.outcome.kernel!.faceNames!.find((x) => x.name === TOP)!;
-  const up = flats(now).filter((f) => dot(f.n!, top.n) > 1 - SAME_WAY);
+  const up = flats(now).filter((f) => sameWay(f.n!, top.n));
   assert.equal(up.length, 1, `one top face: ${JSON.stringify(up)}`);
   assert.equal(faces(now).filter((f) => f.surface === "CYLINDRE").length, 1, "one round face, the fillet's");
 });
@@ -251,7 +253,7 @@ test("a further turn between two pulls: each pull has its own rounds and turns b
   const want = (LONG * (WIDE + SIDE_OUT) - filletGap(FILLET)) * (HIGH + TOP_PULL);
   assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${vol(now)} against ${want}`);
   // the faces that were not pulled are where they were: every flat face of the body before the second pull but one (the side) is a face of the body after it
-  const kept = flats(was).filter((f) => flats(now).some((g) => dot(f.n!, g.n!) > 1 - SAME_WAY && Math.abs(f.d! - g.d!) < FACE_NOISE));
+  const kept = flats(was).filter((f) => flats(now).some((g) => sameWay(f.n!, g.n!) && Math.abs(f.d! - g.d!) < FACE_NOISE));
   assert.equal(kept.length, flats(was).length - 1, "only the pulled side moved");
 });
 

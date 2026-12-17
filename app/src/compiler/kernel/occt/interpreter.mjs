@@ -1686,7 +1686,9 @@ const OPS = {
     });
     if (unlevel || cornerRounds) {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
-      return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled };
+      // (`parted`: the round walls that ran smoothly into the face now end at a step beside it, so an edge of the face no longer runs on into theirs: a round made after this on such an edge stops at the step.
+      // `compile` keeps the rounds in front of this pull then, `partedRounds`)
+      return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled, ...(unlevel ? { parted: true } : {}) };
     }
     if (tangentWalls.length) {
       const levels = tangentWalls.map((a) => a.along);
@@ -4055,9 +4057,10 @@ const LOCAL = {
  * with one left the step was done to that one: a copy of a repeat lifted by a Move, the repeat then changed so its copies ran into one body, and the whole body was lifted with no word. A step that names no
  * body (every step made with one body), and a body that is told by no marker, are as before.
  */
+/** Whether the model has one body left and it is another than the one named (the one body left carries the first body's name; where it is plainly another of them it says which, `is`, `oneLeft` in `bodies.mjs`: a step that names that one names the body that is there). */
+const namesAnother = (body, markers) => !!body && markers?.length === 1 && markers[0].id !== body && markers[0].is !== body;
 function bodyGone(op, markers) {
-  // (the one body left carries the first body's name; where it is plainly another of them it says which, `is`, `oneLeft` in `bodies.mjs`: a step that names that one names the body that is there)
-  if (op.body && markers.length === 1 && markers[0].id !== op.body && markers[0].is !== op.body) throw new Error("that body is not there any more");
+  if (namesAnother(op.body, markers)) throw new Error("that body is not there any more");
 }
 
 /** The steps of `LOCAL` that name a flat face ({ n, d, point } or a name): their body is told by that face when the point is in the boxes of several (`faceOfStep`). */
@@ -4207,7 +4210,8 @@ function apartScale(op, from, on) {
   let k = 1;
   for (const a of op.apart) {
     if (!(a.scale > 0)) continue;
-    if (!many || (on !== null && lumpOf(from.shape, from.markers, a.body)?.index === on)) k *= a.scale;
+    // (with one body left the scale acts on it only when it names that body; when it names another it is in error and scales nothing, `bodyGone`: the distance is then the step's own)
+    if (many ? on !== null && lumpOf(from.shape, from.markers, a.body)?.index === on : !namesAnother(a.body, from.markers)) k *= a.scale;
   }
   if (k === 1) return op;
   return op.type === "cylRadius" ? { ...op, delta: op.delta / k } : { ...op, distance: op.distance / k };
@@ -4285,7 +4289,7 @@ export function compile(graph, quick = false) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
       if (r.error) throw new Error(`upstream ${id} failed`);
-      if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`)
+      if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`; `compile.ts` reads these words, `BODY_CUT_AWAY`, and the `upstream` ones above, `upstreamOf`: change them there too)
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value.kind === "solid" ? { ...r.value, shape: r.value.shape.clone() } : r.value; // a copy: what an op does to it must not touch the kept one
     },

@@ -239,7 +239,7 @@ const ROD_DIAMETER = 30;
 test("row 17: Unlink of a rod with a hole in its top gives the body the circle's locked diameter (`in_2997`)", () => {
   const s = openIn(rod, rod.commands.slice(0, LINKED));
   const sc = scene(s);
-  const walls = Object.values(sc.parts).filter((p) => p.origin === "body" && (p as { stable?: string }).stable?.startsWith("x_s_003:side:"));
+  const walls = Object.values(sc.parts).filter((p) => p.origin === "body" && p.kind === "plane" && (p as { stable?: string }).stable?.startsWith("x_s_003:side:"));
   assert.equal(walls.length, 1, "the rod's wall is one part");
   const r = linkCommand(sc, "s_003", false);
   assert.ok("cmd" in r, "Unlink can be done");

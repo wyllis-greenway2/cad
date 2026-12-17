@@ -25,6 +25,10 @@ const REGION_MESH = { tolerance: 0.02, angular: 0.1, last: true as const };
 const MESH_NOISE = 1e-3;
 /** mm3 between a region's volume by its mesh and the volume the pull really adds: seen 0.004 to 0.03 of 150 000 to 720 000 (single precision). What is guarded against is 37 500 (another body handed back with the region) */
 const MESH_VOLUME = 1;
+/** mm a square corner stands outside a fillet of radius r at the most, along any one axis: r (|a| + |b| - hypot(a, b)) for the axis' parts a, b along the two walls' normals, greatest at a = b. The region is made on the body before its rounds, so its corner along a rounded edge may stand that far outside the box of the body really pulled (seen 1.12457 of a 5 mm fillet turned 25 degrees about X and 40 about Y: 5 (0.76604 + 0.27165 - 0.81278)) */
+const cornerGap = (r: number): number => r * (Math.SQRT2 - 1);
+/** the largest fillet among the commands */
+const largestRound = (commands: Command[]): number => Math.max(0, ...commands.map(stepOf).filter((st) => st?.type === "edgeMod" && st.params.mode === "fillet").map((st) => Number(st!.params.value)));
 
 type File = { format: string; version: number; base: unknown; commands: Command[]; cursor: number };
 type Params = Record<string, string | number>;
@@ -62,6 +66,8 @@ type Asked = {
   normal: Vec; origin: Vec;
   /** the kernel's answer: the corners of the region's mesh, its box, its volume by the mesh */
   corners: number[][]; lo: number[]; hi: number[]; volume: number;
+  /** the largest fillet on the body: the region has none of them */
+  round: number;
   /** the model with the pull really made by `far`, the reach the region was asked at as it is after the scales stepped over */
   pulled: (far: number) => Session;
 };
@@ -86,7 +92,7 @@ const regionOf = async (file: File, commands: Command[], name: string): Promise<
   let volume = 0;
   for (let i = 0; i + 2 < t.length; i += 3) { const [a, b, c] = [corners[t[i]!]!, corners[t[i + 1]!]!, corners[t[i + 2]!]!]; volume += (a[0]! * (b[1]! * c[2]! - b[2]! * c[1]!) - a[1]! * (b[0]! * c[2]! - b[2]! * c[0]!) + a[2]! * (b[0]! * c[1]! - b[1]! * c[0]!)) / 6; }
   const pulled = (far: number): Session => openIn(file, [...commands, opCommand(sc, { ...op, value: far, typed: "" }) as Command]);
-  return { graph, ops, pull, normal: op.normal, origin: op.origin, corners, lo, hi, volume, pulled };
+  return { graph, ops, pull, normal: op.normal, origin: op.origin, corners, lo, hi, volume, round: largestRound(commands), pulled };
 };
 /** The region stands on the face the person sees: its corners run from the face's own plane (at the point the view clips by) to the reach along the face's normal, none behind the face, and it lies inside the box of the body really pulled that far. */
 const standsOnFace = (r: Asked, far: number, what: string): Session => {
@@ -97,7 +103,8 @@ const standsOnFace = (r: Asked, far: number, what: string): Session => {
   const real = r.pulled(far);
   assert.deepEqual(real.outcome.errors, {}, `${what}: the pull itself is made`);
   const box = real.outcome.kernel!.bbox!;
-  for (let a = 0; a < 3; a++) assert.ok(r.lo[a]! > box.min[a]! - MESH_NOISE && r.hi[a]! < box.max[a]! + MESH_NOISE, `${what}: inside the box of the body really pulled: ${r.lo} .. ${r.hi} in ${box.min} .. ${box.max}`);
+  const out = MESH_NOISE + cornerGap(r.round);
+  for (let a = 0; a < 3; a++) assert.ok(r.lo[a]! > box.min[a]! - out && r.hi[a]! < box.max[a]! + out, `${what}: inside the box of the body really pulled, but for its square corners where the body is rounded (${out} mm): ${r.lo} .. ${r.hi} in ${box.min} .. ${box.max}`);
   return real;
 };
 /** the graph's ops in their order: a move, a turn or a scale by its kind, any other by its type; those made beside the model (`heldPivots`) marked */
