@@ -13,10 +13,18 @@ import { ZHTW } from "../locales/zhtw.ts";
 import { NL } from "../locales/nl.ts";
 import { PL } from "../locales/pl.ts";
 import { HI } from "../locales/hi.ts";
+import { ID } from "../locales/id.ts";
+import { VI } from "../locales/vi.ts";
+import { TH } from "../locales/th.ts";
+import { BN } from "../locales/bn.ts";
+import { SV } from "../locales/sv.ts";
+import { DA } from "../locales/da.ts";
+import { FI } from "../locales/fi.ts";
+import { CS } from "../locales/cs.ts";
 
-export const LANGUAGES = [{ code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" }, { code: "de", name: "Deutsch" }, { code: "pt", name: "Português (Brasil)" }, { code: "it", name: "Italiano" }, { code: "zh", name: "简体中文" }, { code: "ja", name: "日本語" }, { code: "ko", name: "한국어" }, { code: "tr", name: "Türkçe" }, { code: "zhtw", name: "繁體中文" }, { code: "nl", name: "Nederlands" }, { code: "pl", name: "Polski" }, { code: "hi", name: "हिन्दी" }] as const;
+export const LANGUAGES = [{ code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" }, { code: "de", name: "Deutsch" }, { code: "pt", name: "Português (Brasil)" }, { code: "it", name: "Italiano" }, { code: "zh", name: "简体中文" }, { code: "ja", name: "日本語" }, { code: "ko", name: "한국어" }, { code: "tr", name: "Türkçe" }, { code: "zhtw", name: "繁體中文" }, { code: "nl", name: "Nederlands" }, { code: "pl", name: "Polski" }, { code: "hi", name: "हिन्दी" }, { code: "id", name: "Bahasa Indonesia" }, { code: "vi", name: "Tiếng Việt" }, { code: "th", name: "ไทย" }, { code: "bn", name: "বাংলা" }, { code: "sv", name: "Svenska" }, { code: "da", name: "Dansk" }, { code: "fi", name: "Suomi" }, { code: "cs", name: "Čeština" }] as const;
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
-const TABLES: Record<string, Record<string, string>> = { es: ES, fr: FR, de: DE, pt: PT, it: IT, zh: ZH, ja: JA, ko: KO, tr: TR, zhtw: ZHTW, nl: NL, pl: PL, hi: HI };
+const TABLES: Record<string, Record<string, string>> = { es: ES, fr: FR, de: DE, pt: PT, it: IT, zh: ZH, ja: JA, ko: KO, tr: TR, zhtw: ZHTW, nl: NL, pl: PL, hi: HI, id: ID, vi: VI, th: TH, bn: BN, sv: SV, da: DA, fi: FI, cs: CS };
 export const language: { code: LanguageCode } = { code: "en" };
 export const isLanguage = (x: unknown): x is LanguageCode => LANGUAGES.some((l) => l.code === x);
 /** The text in the language chosen. */
