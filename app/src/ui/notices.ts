@@ -5,7 +5,7 @@ import { iconSvg } from "./icons.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
-import { C, LAYER, PULSE_ROOM, RADIUS, fontOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, fontOf } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
@@ -57,7 +57,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(done);
   // the help on an arrow: it only draws, the pointer passes through it
   const help = document.createElement("div");
-  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:${RADIUS.help};background:${C.noticeDark};color:${C.onDark};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;z-index:${LAYER.window};box-shadow:0 1px 6px ${C.shade25}`;
+  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:${RADIUS.help};background:${C.paper};color:${C.ink};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;z-index:${LAYER.window};box-shadow:${SHADOW.button}`;
   host.appendChild(help);
   // (the old "Working…" bubble is gone, `in_2817`: every wait is the ring and its words in the bottom line, `ui/spinner.ts`; `main.ts` decides when one is on)
   const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2809` item 3)

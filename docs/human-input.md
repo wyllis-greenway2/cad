@@ -12437,3 +12437,8 @@ After the AI listed the awkward things found on the phone. (It says tapping free
 (asks for the other floating messages outside the full width bottom bar, such as the one that deletes constraints, to take the white tag look of in_3002, without the arrow.)
 
 > Okay can we see if there are other message types that need to be unified with our white tag type we just made? For example there is a delete constraint message? and I think some others that are not in the full width bottom wide box thing, can we make those use the styling except not with the little arrow on the side of the white box message.
+
+## in_3006 — 2026-12-17 — approval
+Answering the AI's question whether the small labels that sit on the model should be white too.
+
+> Yes, make those model labels white too
