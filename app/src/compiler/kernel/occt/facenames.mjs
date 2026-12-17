@@ -167,14 +167,14 @@ function carried(names, tf) {
       return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k])), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k])), ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
     }
     const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
-    // (a flat face's box goes with a move or a scale, which keep a box a box; a turn does not, and the name then has none: it is told from the faces round it by its middle alone, `in_3040`)
+    // (a flat face's box goes with a move or a scale, which keep a box a box; a turn does not, and the name then has none: it is told from the faces round it by its middle alone, `in_3041`)
     if (!m.kind && m.lo && m.hi && (tf.mode === "move" || tf.mode === "scale")) { const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at]; q.lo = [0, 1, 2].map((k) => Math.min(a[k], b[k])); q.hi = [0, 1, 2].map((k) => Math.max(a[k], b[k])); }
     if (m.kind === "cyl") { q.kind = "cyl"; q.o = moveMarkers([{ id: "o", at: m.o }], go)[0].at; q.r = tf.mode === "scale" ? m.r * tf.v : m.r; }
     return q;
   });
 }
 
-/** How unlike two boxes are: the most any corner of one is from the same corner of the other (a name's box and a face's, `in_3040`). */
+/** How unlike two boxes are: the most any corner of one is from the same corner of the other (a name's box and a face's, `in_3041`). */
 const boxGap = (a, b) => Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(a.lo[k] - b.lo[k]), Math.abs(a.hi[k] - b.hi[k])]));
 
 /** How far a point is from the line through `o` along the unit vector `n`. */
@@ -288,7 +288,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
       const inBox = near(m.c, f.lo, f.hi, tol);
       const gap = Math.hypot(m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]);
       const score = inBox ? gap : gap + 1e6; // (a face the name's point is in, else the nearest on the plane: a face that was split, or grew round it)
-      // (two faces in one plane round the same middle, a ring and the island in it, are as near as each other by their middles: the one whose box is most like the name's own box, when the name has one, `in_3040`)
+      // (two faces in one plane round the same middle, a ring and the island in it, are as near as each other by their middles: the one whose box is most like the name's own box, when the name has one, `in_3041`)
       const like = m.lo && m.hi && f.lo && f.hi ? boxGap(m, f) : 0;
       if (score < bestGap - tol || (score <= bestGap + tol && like < bestLike)) { best = i; bestGap = Math.min(score, bestGap); bestLike = like; }
     }
@@ -485,7 +485,7 @@ export function namedEdgeRefs(names, refs) {
 /** The place a name stands for in a shape now: the plane and a point of the face, as the face references of the operations take it ({ n, d, point }); null when the name is not there (it was cut away). */
 export function refOfName(names, name) {
   const m = (names ?? []).find((x) => x.name === name) ?? (names ?? []).find((x) => x.also?.includes(name));
-  return m ? { n: m.n, d: dot(m.n, m.c), point: m.c, ...(!m.kind && m.lo && m.hi && [...m.lo, ...m.hi].every(Number.isFinite) ? { lo: m.lo, hi: m.hi } : {}) } : null; // (`lo`, `hi`: the face's own box, with which a face of the same plane round the same middle is told apart, `in_3040`)
+  return m ? { n: m.n, d: dot(m.n, m.c), point: m.c, ...(!m.kind && m.lo && m.hi && [...m.lo, ...m.hi].every(Number.isFinite) ? { lo: m.lo, hi: m.hi } : {}) } : null; // (`lo`, `hi`: the face's own box, with which a face of the same plane round the same middle is told apart, `in_3041`)
 }
 
 /** What the extrusion needs of a sketch to name its faces, as plain numbers, read before the extrusion uses the sketch up: its edges' ends in the order of its wire, and the direction it is extruded along. */

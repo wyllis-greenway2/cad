@@ -25,7 +25,7 @@ const key = (p: readonly number[]) => p.map((v) => String(r4(v) + 0)).join(",");
  * radius to four, its box to three): `along`, the two directions (their product against 1); `radius`, in mm, as for a wall along a world axis; `place`, in mm, the named face's axis point off the wall's axis line and
  * its surface point outside the wall's box or beyond the wall's ends along its axis (read from the wall's triangles).
  */
-/** mm within which the middles of two names are the one place (`key` writes a middle to four places): of two such names the face is told by its box (`in_3040`) */
+/** mm within which the middles of two names are the one place (`key` writes a middle to four places): of two such names the face is told by its box (`in_3041`) */
 const SAME_MIDDLE = 1e-4;
 const TILTED_WALL = { along: 1e-5, radius: 1e-4, place: 1e-3 } as const;
 
@@ -120,7 +120,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
     for (let i = 0; i < mesh.length; i += 3) { x += mesh[i]!; y += mesh[i + 1]!; z += mesh[i + 2]!; }
     let best: { name: string; n: readonly number[]; c: readonly number[] } | undefined; let gap = Infinity, bestLike = Infinity;
     const on: { name: string; c: readonly number[] }[] = [];
-    // (the box of the triangles shown, to tell two faces in one plane round one middle apart, a ring and its island: by their middles alone they are as near as each other, `in_3040`)
+    // (the box of the triangles shown, to tell two faces in one plane round one middle apart, a ring and its island: by their middles alone they are as near as each other, `in_3041`)
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < mesh.length; i += 3) for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j]!, mesh[i + j]!); hi[j] = Math.max(hi[j]!, mesh[i + j]!); }
     for (const q of names) {

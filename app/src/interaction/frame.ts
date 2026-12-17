@@ -179,7 +179,7 @@ export interface Frame {
   bodySplit: { tris: [number, number][]; box: { min: Vec3; max: Vec3 } } | null;
   /** the bodies that are hidden (`dec_hidden_bodies`), each as its triangles (ranges of the mesh's index list): drawn very faintly, not part of the body that is drawn in full */
   /** the bodies drawn in a colour of their own (`dec_body_colours`): where their triangles are in the mesh, and the colour */
-  bodyColors: { tris: [number, number][]; color: string }[] | null;
+  bodyColors: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null;
   hiddenBodies: { /** the body, so the view knows one that was just hidden or shown and fades it (`in_2005`) */ ref: string; tris: [number, number][] }[] | null;
   /** the triangles of the places too thin to print, marked in the picture while the Measure tab is open (`in_626`) */
   thin: number[] | null;
@@ -1648,14 +1648,14 @@ function sketchStateOf(s: AppState, sc: Scene, outcome: CompileOutcome): { statu
 }
 
 /** The triangles of each hidden body (`dec_hidden_bodies`): all of the mesh when it is the only body, else the faces the kernel says are its. Null when none is hidden. */
-/** The bodies that have a colour of their own, with their triangles (the whole mesh for a body of one). */
-function colouredItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, number][]; color: string }[] | null {
-  const colors = sc.bodyColors, k = outcome.kernel;
-  if (!colors || !k?.mesh) return null;
-  const refs = (Object.keys(colors) as Ref[]).filter((r) => sc.parts[r]?.kind === "body");
+/** The bodies that have a colour of their own or are glass, with their triangles (the whole mesh for a body of one). */
+function colouredItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null {
+  const colors = sc.bodyColors ?? {}, glass = sc.bodyGlass ?? {}, k = outcome.kernel;
+  if (!k?.mesh) return null;
+  const refs = [...new Set([...(Object.keys(colors) as Ref[]), ...(Object.keys(glass) as Ref[])])].filter((r) => sc.parts[r]?.kind === "body");
   if (!refs.length) return null;
   const per = bodyTrisOf(sc, outcome, refs);
-  const out = refs.flatMap((r) => { const tris = per ? per[r] : [[0, k.mesh!.triangles.length] as [number, number]]; return tris && tris.length ? [{ tris, color: colors[r]! }] : []; });
+  const out = refs.flatMap((r) => { const tris = per ? per[r] : [[0, k.mesh!.triangles.length] as [number, number]]; return tris && tris.length ? [{ tris, color: colors[r] ?? null, glass: glass[r] ?? null }] : []; });
   return out.length ? out : null;
 }
 function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris: [number, number][] }[] | null {
