@@ -12489,3 +12489,15 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (asks that on a phone a selection that brings up one pull arrow has the arrow chosen at once, so its tab is there on selection.)
 
 > Okay so on mobile, can we make it so that when a selection has a singular pull arrow, it auto selects the arrow too? Then it will have the tab already there on selection
+
+## in_3016 — 2026-12-17 — directive
+
+> okay so what are the problems we need to fix next?
+
+(after the targeted tests; answered with the list in four groups: 1 wrong bodies fixable now, 2 waiting on the owner's decision, 3 misleading or cosmetic, 4 larger and later.)
+
+## in_3017 — 2026-12-17 — directive
+
+> 1 okay lets fix, but clicking enter on the keyboard is suppposed to apply and close keyboard rather than go tab to next input btw. I dont know if that is what you are reffering to. 2 I will take your recommendations on this and let you fix. 3 I believe we already removed the r value on a circle click, its suppsed to be that the value only shows up when you click the pull arrow on a curve, and it is supposed to be the diameter. I had a fillet and chamfered offered on cylinder rim last time I checked. Sketch editing isn't supposed to hide bodies, althought there shuold be cut to plane which we have that does cut bodies to the sketch plane. Okay I will let you fix, I will take your recommendations, or if you are unsure you can ask me.
+
+(the numbers are the groups of the list given for `in_3016`: group 1 is to be mended; for group 2 the owner takes the AI's recommendations, so what is built there stays the AI's proposal under this word and is listed for the owner to see; group 3 is to be mended, with the owner's own rules: Enter applies and closes the keyboard, it does not go to the next input; no R value on a click of a circle, the value shows only when the pull arrow on a curve is clicked and it is the diameter; Fillet and Chamfer are offered on a cylinder's rim; editing a sketch does not hide bodies, Cut to plane is the thing that cuts bodies to the sketch plane. No tests or page checks are named.)
