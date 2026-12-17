@@ -3,10 +3,14 @@
 import { ES } from "../locales/es.ts";
 import { FR } from "../locales/fr.ts";
 import { DE } from "../locales/de.ts";
+import { PT } from "../locales/pt.ts";
+import { IT } from "../locales/it.ts";
+import { ZH } from "../locales/zh.ts";
+import { JA } from "../locales/ja.ts";
 
-export const LANGUAGES = [{ code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" }, { code: "de", name: "Deutsch" }] as const;
+export const LANGUAGES = [{ code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" }, { code: "de", name: "Deutsch" }, { code: "pt", name: "Português (Brasil)" }, { code: "it", name: "Italiano" }, { code: "zh", name: "简体中文" }, { code: "ja", name: "日本語" }] as const;
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
-const TABLES: Record<string, Record<string, string>> = { es: ES, fr: FR, de: DE };
+const TABLES: Record<string, Record<string, string>> = { es: ES, fr: FR, de: DE, pt: PT, it: IT, zh: ZH, ja: JA };
 export const language: { code: LanguageCode } = { code: "en" };
 export const isLanguage = (x: unknown): x is LanguageCode => LANGUAGES.some((l) => l.code === x);
 /** The text in the language chosen. */
