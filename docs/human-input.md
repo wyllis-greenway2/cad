@@ -12664,3 +12664,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner's answer to "Should I go ahead with the check and the first batch?")
 
 > yes build the check and the first batch
+
+## in_3045 — 2026-12-17 — approval
+
+> okay can you fix them all please?
+
+(the owner's answer, after the AI listed what was left of the tutorial findings: the small wrong words and demos, the solid deadlock, the diameter stuck after undo storms, `faceOrbit`, the circle with no plane, the ring seen as shut; no tests authorised.)

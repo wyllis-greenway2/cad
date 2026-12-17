@@ -178,7 +178,7 @@ export type ColorName = keyof typeof palette;
 export type Palette = Record<ColorName, string>;
 
 /**
- * The dark theme (`dec_settings_more`, `in_3034`): the surfaces, the words, the lines and the pale fills of the interface turned over, and every other colour as it is (the teal, the amber, the reds). A second table
+ * The dark theme (`dec_settings_more`, `in_3045`): the surfaces, the words, the lines and the pale fills of the interface turned over, and every other colour as it is (the teal, the amber, the reds). A second table
  * for everything that is CSS (`installStyle` in `ui/look.ts` is handed it); the 3D view and the drawing's sheet are set apart (`main.ts`: `applyTheme`; the paper of a sheet stays white, as printed).
  */
 export const darkPalette: Palette = { ...palette,

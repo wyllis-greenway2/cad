@@ -31,7 +31,7 @@ const r2 = (x: number): string => roundedText(x);
  */
 const L = (x: number): string => (units.system === "in" ? String(Math.round(x * 1e6) / 1e6 + 0) : placesText(x, 2));
 /** An angle of the report, in degrees. */
-const A = (x: number): string => angleWithUnit(x); // (with its degree sign, or in degrees-minutes-seconds, `in_3034`)
+const A = (x: number): string => angleWithUnit(x); // (with its degree sign, or in degrees-minutes-seconds, `in_3045`)
 const mm = (x: number): string => `${L(x)} mm`;
 const deg = (rad: number): number => (rad * 180) / Math.PI;
 

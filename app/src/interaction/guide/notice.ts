@@ -1,5 +1,6 @@
 // The last word of the guide (`dec_guide_never_silent`, `in_3028`): while the tutorial runs and lessons are left, it always says something. When no step of any lesson fits what the page shows (the solid is gone, a list tab the lessons do not know is open, a tool the step does not expect is in hand, a part the step points at is out of sight), this says what is wrong and the way back, from the facts only. It is not part of the order of teaching: `learn.ts` takes it only when `pick` finds nothing and the way out of a sketch is not what is needed.
 import type { Facts } from "./facts.ts";
+import { settings } from "../../shared/settings.ts";
 import { needOf } from "./fixtures.ts";
 import type { Env, Lesson, Sequence } from "./lessons.ts";
 
@@ -19,11 +20,17 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
   if (!next) return null;
   const finger = env === "touch",
     undo = finger ? "the Undo button" : "Ctrl + Z",
-    redo = finger ? "the Redo button" : "Ctrl + Y";
+    redo = finger ? "the Redo button" : "Ctrl + Y",
+    fitKey = settings.input.keys.fitAll?.[0],
+    fit = fitKey ? fitKey.split("+").map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join(" + ") : "";
+  if (f.tool === "circle" && !f.sketching && f.circles === 0)
+    return make("noPlane", "No plane to draw on", finger ? "The circle needs a plane to draw on, and none is under the finger in this view. Put the tool away (the cross at the bottom), turn the view from above, and begin again." : "The circle needs a plane to draw on, and none is under the pointer in this view. Press Esc, turn the view to look from above, and begin again.", ["Esc"]);
   if (f.tool !== null || f.ring.open)
     return make("away", "Put this away first", finger ? "Put the tool or menu away first (the cross at the bottom, or tap an empty spot); the lesson then continues." : "Press Esc to put the tool or menu away; the lesson then continues.", ["Esc"]);
+  if (next.steps.some((s) => s.when(f)) && f.bodies === 0 && f.circles === 0)
+    return make("hiddenEmpty", "Bring the origin into view", finger ? "The place the lesson points at is out of sight. Tap the Z button at the bottom to look from above." : `The place the lesson points at is out of sight. Press ${(settings.input.keys.lookZ?.[0] ?? "z").toUpperCase()}, or the Z button at the bottom, to look from above.`, []);
   if (next.steps.some((s) => s.when(f)))
-    return make("hidden", "Bring the part into view", finger ? "The lesson points at a part you cannot see now. Turn the view with one finger, or pinch to zoom, until the body is in sight." : "The lesson points at a part you cannot see now. Turn the view, move it or zoom until the body is in sight.", []);
+    return make("hidden", "Bring the part into view", finger ? "The lesson points at a part you cannot see now. Turn the view with one finger, or pinch to zoom, until it is in sight." : `The lesson points at a part you cannot see now. ${fit ? `Press ${fit} to fit the model in the window, or turn` : "Turn"} the view, move it or zoom until it is in sight.`, []);
   if ((f.pending || f.arrow) && f.pick.flat >= 1) return make("flatPull", "That pulls the top", "A flat face changes the height, not the diameter. Apply it or take it back, then click the curved side.", []);
   if (f.panel !== null) return make("panel", "Close the list first", "A list is open that this lesson does not use. Click its icon again to close it; the lesson then continues.", []);
   const fx = needOf(order, next.id)?.fixture;
