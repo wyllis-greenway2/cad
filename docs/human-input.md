@@ -12422,3 +12422,8 @@ After the AI listed the awkward things found on the phone. (It says tapping free
 (asks for the "done" message that floats by the History or ⋯ icon, with its button, to be white, as high as its button, level with the icon, instead of dark with a white button in it.)
 
 > Okay can we change the styling of the tab message thing that floats to the history or the ... icon button. Right now it is black with a white button in it and a little arrow thing on one side. Instead can we make it white, and have the same height as the button that lives in it, so it is just a white thing with an arrow, a message in it, and the button, and it is inline with the history and ... icon.
+
+## in_3003 — 2026-12-17 — directive
+(asks that the pulsing apply icon of an operation is never shown without its cancel.)
+
+> There seems to be a state where the operation apply icon is still pulsing but the cancel is gone. I think we should have the operation apply icon always paired with the cancel.
