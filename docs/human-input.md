@@ -12310,3 +12310,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Also can we normalize the button layout in desktop and mobile a bit? for example the exit sketch should always be on the bottom under the other icons and buttons, why is it on the top on desktop? smells like duplicate code. The only real difference should be how the plus icon hides extra icons once the screen gets too small. What are some other difference between mobile and desktop that you think we should standardize? I want it to mostly be the same and only change based of window size, even if it is a small device window that is not mobile. the tutorial of course needs to be special depending on input type.
 
 (one button layout for every device; only a small window folds the row behind the +; asks which other differences to standardize)
+
+## in_2983 — 2026-12-17 — directive
+
+> No those changes on the device make sense, it doesn't have to be 100% window based. Can we try something creative to make it obvious when you are in sketch mode? Can we have a faint blue pulse emanate from a central circle and move outward on the sketch plane being sketched on while in sketch mode? Also the line tool in mobile sketching doesn't work no matter how far about you draw the lines it says "nothing is made, size must be above 0"
+
+(the device-based sizes and words stay; a pulse on the sketch plane in sketch mode; the line tool on a finger makes nothing)

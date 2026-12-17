@@ -797,7 +797,41 @@ export function createView(host: HTMLElement) {
     renderer.autoClear = ac;
   }
   resize();
+  // ---- the pulse of an open sketch (`in_2983`): a small blue circle at the middle of the plane being sketched on, and faint rings that spread from it over the plane and fade, over and over, so that it is plain which plane the sketch is on
+  const pulseMat = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(HEX.blue) } },
+    vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform float uT; uniform vec3 uCol; varying vec2 vUv;
+      void main() {
+        float d = length(vUv - 0.5) * 2.0;
+        if (d > 1.0) discard;
+        float a = 0.0;
+        for (int k = 0; k < 3; k++) {
+          float p = fract(uT / 3.6 + float(k) / 3.0);
+          float w = 0.035 + 0.05 * p;
+          float x = (d - p) / w; a += exp(-x * x) * 0.34 * pow(1.0 - p, 1.4) * smoothstep(0.0, 0.08, p);
+        }
+        float core = 1.0 - smoothstep(0.03, 0.04, d);
+        a = max(a, core * (0.5 + 0.2 * sin(uT * 2.4)));
+        gl_FragColor = vec4(uCol, a);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+  });
+  const pulseMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), pulseMat);
+  pulseMesh.renderOrder = 3; pulseMesh.visible = false; pulseMesh.frustumCulled = false;
+  scene3.add(pulseMesh);
+  /** Places the pulse on the plane being sketched on (null: none) for this frame; true while it shows, so the page keeps drawing. */
+  function sketchPulseTick(pl: Plane3 | null, cam: Camera, nowMs: number): boolean {
+    if (!pl) { pulseMesh.visible = false; return false; }
+    const n = new THREE.Vector3(...pl.n).normalize();
+    pulseMesh.position.set(...pl.at);
+    pulseMesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    pulseMesh.scale.setScalar(Math.max(1e-3, cam.distance * 0.5));
+    pulseMat.uniforms.uT!.value = nowMs / 1000;
+    pulseMesh.visible = true;
+    return true;
+  }
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  return { setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { sketchPulseTick, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

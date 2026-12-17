@@ -747,7 +747,8 @@ function typedKey(s: AppState, key: string): AppState {
   if (((t.kind === "gear" && t.gear?.editing && !t.cam) || (t.kind === "cam" && t.cam?.editing)) && !gearChanged(sceneOf(s.session), t)) return { ...s, tool: null }; // (nothing was changed: Done only lets go, `in_919`)
   { const bad = t.typed.find((x, i) => x !== "" && (lengthField(t, i) ? typedLength(x) : typedNumber(x)) === null); if (bad !== undefined) return { ...s, session: { ...s.session, message: notYet(bad) } }; }
   const plOf = sceneOf(s.session).parts[t.plane] as { kind: string; u: Vec3; v: Vec3 } | undefined;
-  const next = t.kind === "line" && (t.typed[0] !== "" || t.typed[1] !== "") ? lineNext(t, plOf?.kind === "plane" ? (plOf as never) : undefined) : null; // a typed length gives the line's end
+  const typedLine = t.kind === "line" && (t.typed[0] !== "" || t.typed[1] !== "");
+  const next = typedLine ? lineNext(t, plOf?.kind === "plane" ? (plOf as never) : undefined) : t.kind === "line" && t.points.length === 1 && t.cursor && Math.hypot(t.cursor[0] - t.points[0]![0], t.cursor[1] - t.points[0]![1], t.cursor[2] - t.points[0]![2]) > 1e-6 ? t.cursor : null; // a typed length gives the line's end; else the end held under the cursor, as a finger holds it until the check ("nothing is made: the size must be above 0" however far apart, `in_2983`)
   return commitFigure(s, finish(sceneOf(s.session), next ? { ...t, points: [t.points[0]!, next] } : t));
 }
 
