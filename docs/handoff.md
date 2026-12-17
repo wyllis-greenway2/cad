@@ -9507,3 +9507,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2457
 
 `in_2987`: `toolchip.ts` `tickLive` (an operation open and not cancel-only, `drawing`, `done`, or `tool.made > 0`) decides whether the apply button breathes; `fit()` gives it its breath or none, and Exit sketch breathes when the apply button is not (it was: when the apply button was not shown). Reverses the "pulses at once on choosing a tool" part of `in_2956`/`in_2971`: the button shows at once, breathes later. Not seen in a page.
+
+## Handoff 2458
+
+`in_2988`: a new step `historyClose` (`lessons.ts`, after `sketchEdit`, `once`): "Click the History icon again." when a sketch is open for editing and a History panel (History or its Sketches filter) is still shown; it points at the History icon; done by the new fact `history.closed` (`facts.ts`: the panel went from shown to none). It comes before the steps that follow (view in 3D, cut) and holds them back until the list is closed, or is skipped. The touch words are made as for the other steps; not looked at. Not seen in a page; no tests brought up to date for the new step id.

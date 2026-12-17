@@ -12340,3 +12340,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Can we make the operation icon not start pulsing until it actually has something to apply?
 
 (the apply button breathes only once there is something to apply)
+
+## in_2988 — 2026-12-17 — directive
+
+> After the tutorial asks to open the history and edit click edit, can we have it prompt to close history? because otherwise the history stays open and takes a bunch of space in our mobile screen
+
+(a tutorial step that asks to close the History list once the sketch is open for editing)

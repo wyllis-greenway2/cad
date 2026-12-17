@@ -393,6 +393,19 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 80, 100], [0.4, 174, 71], [1, 174, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow" } },
   },
   {
+    id: "historyClose",
+    seq: "history",
+    once: true,
+    world: { kind: "click" },
+    name: "Close the history",
+    title: "Close the history",
+    say: "Click the History icon again.",
+    done: ["history.closed"],
+    when: (f) => f.editing && f.sketching && f.panel !== null && steps(f, "extrude") >= 1, // (the list stays open over the sketch, and takes a good part of a phone's screen)
+    target: [{ dom: ['[data-guide-part="history"]'] }],
+    demo: { track: [[0, 120, 100], [0.4, 26, 24], [1, 26, 24]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "history" } },
+  },
+  {
     id: "view3dEdit",
     seq: "history",
     name: "Look at it in 3D",
