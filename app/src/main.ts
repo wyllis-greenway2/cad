@@ -55,7 +55,7 @@ import { VIEW_DIRS } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
 import { CELL_KINDS, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
 import type { BlockGrid } from "./operation/titlegrid.ts";
-import { borderBox, gridOf, scaleText } from "./operation/drawing.ts";
+import { borderBox, drawingDefaults, gridOf, NO_DRAWING_DEFAULTS, scaleText, type DrawingDefaults } from "./operation/drawing.ts";
 import { ok } from "./shared/result.ts";
 import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths, parseScale, staleBarBottom } from "./interaction/drawingtools.ts";
 import { sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "./interaction/sheetkeys.ts";
@@ -84,11 +84,11 @@ import { createSettings } from "./ui/settings.ts";
 import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS, KEY_ACTIONS, chordOf } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
-import { familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
+import { restFromJSON, familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
 import { units, lengthFormat, formatFromText, formatToText, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
 import { targetOf, patchOf, restOf, type SettingsValues } from "./interaction/profiles.ts";
 import { pickOpts, surfacePoint } from "./interaction/control/state.ts";
-import { decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
+import { angleFormat, angleFormatFromText, decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
 import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
@@ -155,7 +155,9 @@ import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
-import { C, LAYER, RADIUS, fontOf, lineOf } from "./shared/style.ts";
+import { C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
+import { isLanguage, language } from "./shared/i18n.ts";
+import { installStyle } from "./ui/look.ts";
 
 const host = document.getElementById("view")!;
 const statusEl = document.getElementById("status")!;
@@ -256,6 +258,18 @@ if (Number.isFinite(savedPan) && savedPan > 0) settings.input.trackpadPanScale =
 const MIDDLE_KEY = "cad.middleButton", WHEEL_KEY = "cad.wheelReversed"; // (the middle button and the wheel's direction as other CAD programs have them, `in_2691` question 26)
 if (webStore.get(MIDDLE_KEY) === "orbit") settings.input.middleButton = "orbit";
 if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
+const LANG_KEY = "cad.language";
+if (isLanguage(webStore.get(LANG_KEY))) language.code = webStore.get(LANG_KEY) as typeof language.code;
+const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
+angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
+const keptStep = (key: string): number | null => { const n = Number(webStore.get(key)); return webStore.get(key) !== null && Number.isFinite(n) && n > 0 ? n : null; };
+settings.grid.stepMm = keptStep(GRID_KEY); settings.op.stepMm = keptStep(STEP_KEY);
+if (webStore.get(ZOOMTO_KEY) === "0") settings.input.zoomToCursor = false;
+if (webStore.get(LIGHT_KEY) === "1") settings.view.lightGraphics = true;
+if (webStore.get(PLAIN_KEY) === "1") settings.view.plainSurfaces = true;
+try { const d = restFromJSON({ drawing: JSON.parse(webStore.get(DRAWDEF_KEY) ?? "null") })?.drawing; if (d) Object.assign(drawingDefaults, d); } catch { /* (nothing kept, or not readable: the usual) */ }
+const themeKept = webStore.get(THEME_KEY);
+let themeChoice: "light" | "dark" | "system" = themeKept === "dark" || themeKept === "system" ? themeKept : "light";
 const SPACE_KEY = "cad.spaceFly"; // (game mode while Space is held, or switched by it: hold unless the person chose toggle, `dec_game_mode_hold_space`)
 if (webStore.get(SPACE_KEY) === "toggle") settings.input.spaceFly = "toggle";
 
@@ -352,12 +366,29 @@ const setNumberSystem = (v: typeof units.system): void => {
   if (v !== "in" && lengthFormat.kind !== "decimal") { lengthFormat.kind = "decimal"; webStore.set(FORMAT_KEY, formatToText(lengthFormat)); }
 };
 /** The length format, kept. Fractional inches and feet and inches are inch formats: choosing one puts the number system in inches, so that a plain number typed means what the box shows. */
+/** The theme shown: light or dark, with System following the computer's own (`dec_settings_more`). The page's colours are one table (`installStyle`), the 3D view's background, axes and grid are set and the view drawn again; a drawing's paper stays white. */
+const applyTheme = (): void => {
+  const dark = themeChoice === "dark" || (themeChoice === "system" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
+  installStyle(dark ? darkPalette : V);
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
+  settings.theme.axis = [...(dark ? DARK_VIEW.axis : UNIT.axis)] as [number, number, number];
+  settings.grid.color = [...(dark ? DARK_VIEW.grid : UNIT.grid)] as [number, number, number];
+  view.applyDisplay(); view.rebuild();
+};
+const setTheme = (t: typeof themeChoice): void => { themeChoice = t; webStore.set(THEME_KEY, t); applyTheme(); };
+if (typeof matchMedia === "function") matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (themeChoice === "system") applyTheme(); });
+if (themeChoice !== "light") applyTheme();
+const setStep = (key: string, mm: number | null): void => { webStore.set(key, mm === null ? "" : String(mm)); };
+const setDrawingDefaults = (d: DrawingDefaults): void => { Object.assign(drawingDefaults, NO_DRAWING_DEFAULTS, d); webStore.set(DRAWDEF_KEY, JSON.stringify(d)); };
+const setPlainSurfaces = (on: boolean): void => { settings.view.plainSurfaces = on; webStore.set(PLAIN_KEY, on ? "1" : "0"); view.rebuild(); };
+const setLightGraphics = (on: boolean): void => { settings.view.lightGraphics = on; webStore.set(LIGHT_KEY, on ? "1" : "0"); view.applyDisplay(); };
 const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFormat.denom): void => {
   lengthFormat.kind = kind; lengthFormat.denom = denom; webStore.set(FORMAT_KEY, formatToText(lengthFormat));
   if (kind !== "decimal" && units.system !== "in") { units.system = "in"; webStore.set(UNITS_KEY, "in"); }
 };
 /** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
-const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys });
+const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
 /**
  * A profile taken (`dec_settings_profiles`, `in_3028`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
  * would set it. `keysOnly`: the keys of the profile and nothing else (the chooser in Keyboard). The profile is marked as the last taken either way; whether the settings are still its is read off them.
@@ -378,12 +409,20 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
   if (p.middleButton !== undefined) { settings.input.middleButton = p.middleButton; webStore.set(MIDDLE_KEY, p.middleButton); }
   if (p.wheelReversed !== undefined) { settings.input.wheelReversed = p.wheelReversed; webStore.set(WHEEL_KEY, p.wheelReversed ? "1" : "0"); }
   if (p.spaceFly !== undefined) { settings.input.spaceFly = p.spaceFly; webStore.set(SPACE_KEY, p.spaceFly); }
+  if (p.angle !== undefined) { angleFormat.kind = p.angle; webStore.set(ANGLE_KEY, p.angle); }
+  if (p.theme !== undefined) setTheme(p.theme);
+  if (p.light !== undefined) setLightGraphics(p.light);
+  if (p.plain !== undefined) setPlainSurfaces(p.plain);
+  if (p.zoomToCursor !== undefined) { settings.input.zoomToCursor = p.zoomToCursor; webStore.set(ZOOMTO_KEY, p.zoomToCursor ? "1" : "0"); }
+  if (p.gridStep !== undefined) { settings.grid.stepMm = p.gridStep; setStep(GRID_KEY, p.gridStep); }
+  if (p.step !== undefined) { settings.op.stepMm = p.step; setStep(STEP_KEY, p.step); }
+  if (p.drawing !== undefined) setDrawingDefaults(p.drawing);
   if (p.keys) { settings.input.keys = p.keys; webStore.set(KEYS_KEY, keysToText(p.keys, USUAL_KEYS)); }
   keepFamilies(keyFamilies.saved, id);
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
@@ -398,6 +437,16 @@ const settingsPage = createSettings(document.body, () => ({ canClearCache: !!res
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
+  else if (c.what === "language") { language.code = c.value; webStore.set(LANG_KEY, c.value); }
+  else if (c.what === "angle") { angleFormat.kind = c.value; webStore.set(ANGLE_KEY, c.value); }
+  else if (c.what === "theme") setTheme(c.value);
+  else if (c.what === "light") setLightGraphics(c.value);
+  else if (c.what === "plain") setPlainSurfaces(c.value);
+  else if (c.what === "performanceUsual") { setLightGraphics(false); setPlainSurfaces(false); }
+  else if (c.what === "zoomToCursor") { settings.input.zoomToCursor = c.value; webStore.set(ZOOMTO_KEY, c.value ? "1" : "0"); }
+  else if (c.what === "gridStep") { settings.grid.stepMm = c.value; setStep(GRID_KEY, c.value); }
+  else if (c.what === "step") { settings.op.stepMm = c.value; setStep(STEP_KEY, c.value); }
+  else if (c.what === "drawing") setDrawingDefaults(c.value);
   else if (c.what === "profile") takeProfile(c.id, new Set(c.skip), c.keysOnly);
   else if (c.what === "familySave") { if (familyNameProblem(c.name, keyFamilies.saved) === null) { const v = valuesNow(); const made = saveFamily(keyFamilies.saved, c.name, v.keys, restOf(v)); keepFamilies(made.saved, made.id); } } // (a profile holds every setting of the page, `dec_settings_profiles`)
   else if (c.what === "familyRename") { if (familyNameProblem(c.name, keyFamilies.saved, c.id) === null) keepFamilies(renameFamily(keyFamilies.saved, c.id, c.name), keyFamilies.preferred); }
@@ -2258,6 +2307,7 @@ function frame(now: number) {
     view.setScene(f.scene, f.mesh);
     view.setTool(f.pending);
     view.setHiddenBodies(f.hiddenBodies);
+    view.setBodyColors(f.bodyColors);
     view.setThin(f.thin);
     view.setClash(f.clash);
     view.setCutGhosts(f.cutGhosts);

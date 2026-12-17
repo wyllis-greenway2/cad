@@ -454,7 +454,7 @@ export function dragTo(d: Drag, ray: Ray, pointer?: readonly [number, number]): 
     return t === null ? null : { value: clean(Math.max(0.05, snap(1 + (t / Math.hypot(...d.dir) - (d.press ?? d.start)) / d.start, 0.01))) }; // (1 where it was taken; the same as the distance over the start where it was taken beyond the base)
   }
   if (d.kind === "arrow") {
-    const step = d.step ?? settings.op.distanceStep;
+    const step = d.step ?? settings.op.stepMm ?? settings.op.distanceStep;
     if (d.screen && pointer) return { value: clean(snap(((pointer[0] - d.screen.x0) * d.screen.ux + (pointer[1] - d.screen.y0) * d.screen.uy) / d.screen.pxPerMm, step)) };
     const t = paramOnLine(d.origin, d.dir, ray);
     return t === null ? null : { value: clean(snap(t - d.start, step)) };

@@ -29,7 +29,7 @@ type Preview = { segments: [Vec3, Vec3][]; construction?: true; guides?: [Vec3, 
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(settings.theme.background);
   host.appendChild(renderer.domElement);
   const scene3 = new THREE.Scene();
@@ -151,6 +151,8 @@ export function createView(host: HTMLElement) {
     if (clips.length) raiseLines();
     splitter = built ? built.split : null;
     hider = built ? built.hide : null;
+    tinter = built ? built.tint : null;
+    tinter?.(tintNow);
     edgeDropper = built ? built.dropEdges : null;
     if (linesK < 1) applyLines(); // (the new body's lines are as faded as the old one's were)
     hider?.(hiddenNow);
@@ -188,6 +190,9 @@ export function createView(host: HTMLElement) {
   let bodyMatrix: number[] | null = null;
   type Part = { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } };
   let splitter: ((items: Part[] | null) => void) | null = null;
+  let tinter: ((items: { tris: [number, number][]; color: string }[] | null) => void) | null = null;
+  let tintNow: { tris: [number, number][]; color: string }[] | null = null; // (the bodies with a colour of their own, `dec_body_colours`: kept so a picture built again has them)
+  function setBodyColors(items: { tris: [number, number][]; color: string }[] | null) { tintNow = items && items.length ? items : null; tinter?.(tintNow); }
   let hider: ((items: { tris: [number, number][] }[] | null) => void) | null = null;
   let hiddenNow: { tris: [number, number][] }[] | null = null; // (the hidden bodies, `dec_hidden_bodies`: kept so a picture built again has them)
   /** The bodies that are hidden: drawn very faintly, out of the body. */
@@ -461,6 +466,7 @@ export function createView(host: HTMLElement) {
     g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     g.computeVertexNormals();
     const mat = solidCopy(bodyMat);
+    mat.vertexColors = false; mat.color.setHex(mat.userData.base as number ?? settings.theme.bodyColor); // (its own mesh has no colours: the usual grey)
     mat.polygonOffsetFactor = -1; mat.polygonOffsetUnits = -1; // (over the same faces of the part where it is not cut)
     mat.clippingPlanes = null;
     keptMat = mat;
@@ -742,6 +748,12 @@ export function createView(host: HTMLElement) {
     renderer.setSize(w, h);
     pen.setSize(w, h);
   }
+  /** The look that follows Settings (`in_3034`): the picture's sharpness (light graphics draw one pixel to a screen pixel) and the colour behind the model (the theme's). */
+  function applyDisplay(): void {
+    renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(settings.theme.background);
+    resize();
+  }
   /** Draw the frame. */
   function render(cam: Camera, grid: Grid | null) {
     world.setGrid(grid);
@@ -799,5 +811,5 @@ export function createView(host: HTMLElement) {
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  return { setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

@@ -1,0 +1,26 @@
+---
+id: dec_body_colours
+kind: decision
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_3034, in_3036
+date: 2026-12-17
+depends_on:
+  - dec_hidden_bodies: a colour is kept in the model like the hiding of a body, as how it is looked at and not a step
+  - dec_settings_more: the usual grey stays the default; a colour is the exception, set on a body
+alternative_to:
+---
+# Body colours: a colour of its own for a body, from the View ring
+
+**The owner (`in_3034`, `in_3036`).** The default stays the grey the app has; a colour palette under View in the ring lets a body be coloured something else. "yes build it please".
+
+**Decided.**
+- **View, Colour** in the ring: Usual grey, and eleven muted colours. It colours the bodies selected (a message says "select a body to colour" when none is).
+- **Kept in the model** as `bodyColors` (body ref to "#rrggbb") and saved with it; not a step and not in the History. One undoable change (`colorBodies`).
+- **Drawn** by giving the vertices of the body's triangles the colour; the material takes vertex colours only while some body has one, so with none the picture is exactly what it was. A pull or push tool and the kept part of a cut are drawn in the usual grey.
+- **Not said by the owner (the AI's choice):** the twelve colours, the wording, that the see-through look darkens a colour with it.
+
+**Not built.** A colour picker for any colour, a colour for a face, a material that sets the colour.
+
+## Rationale
+One property per body, kept like the hiding of a body, and a look only: nothing in the geometry changes.

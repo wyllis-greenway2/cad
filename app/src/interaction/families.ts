@@ -6,6 +6,7 @@ import { AUTO_KINDS, KEY_ACTIONS, keysFromText, keysToText, norm, presetKeys, ty
 import { settings } from "../shared/settings.ts";
 import { DENOMINATORS, NUMBER_KINDS, type Denominator, type NumberKind, type NumberSystem } from "../shared/units.ts";
 import { DECIMAL_CHOICES } from "../shared/numbers.ts";
+import { isSheetSize, NO_DRAWING_DEFAULTS, type DrawingDefaults } from "../operation/drawing.ts";
 
 /**
  * A family the app has: Default, or a CAD program. Its keys are those of its line of the presets' table (`preset`). TAKING A FAMILY SETS THE KEYS AND NOTHING ELSE (after review: `in_2707` asks for a "key
@@ -19,6 +20,8 @@ export interface BuiltInFamily { id: string; label: string; preset: PresetId }
 export interface ProfileRest {
   units: NumberSystem; decimals: number | null; kind: NumberKind; denom: Denominator; outlines: boolean; detailed: boolean; snapSketch: boolean; autoConstraints: Auto;
   scrollMode: "auto" | "pan" | "zoom"; panScale: number; middleButton: "pan" | "orbit"; wheelReversed: boolean; spaceFly: "hold" | "toggle";
+  /** the settings of `dec_settings_more`: the angle format, the theme, light graphics, zooming toward the pointer, the grid's spacing and the arrow key step (millimetres; null: the usual), and what a new drawing starts with */
+  angle: "decimal" | "dms"; theme: "light" | "dark" | "system"; light: boolean; plain: boolean; zoomToCursor: boolean; gridStep: number | null; step: number | null; drawing: DrawingDefaults;
 }
 /**
  * A profile the person saved: a name, the keys as they were and (since `dec_settings_profiles`) every other setting of the page as it was (`rest`). One saved before then holds the keys only (`rest` absent):
@@ -40,6 +43,22 @@ export function restFromJSON(x: unknown): Partial<ProfileRest> | undefined {
   if (typeof o.panScale === "number" && Number.isFinite(o.panScale) && o.panScale > 0 && o.panScale <= 10) out.panScale = o.panScale;
   if (o.middleButton === "pan" || o.middleButton === "orbit") out.middleButton = o.middleButton;
   if (o.spaceFly === "hold" || o.spaceFly === "toggle") out.spaceFly = o.spaceFly;
+  if (o.angle === "decimal" || o.angle === "dms") out.angle = o.angle;
+  if (o.theme === "light" || o.theme === "dark" || o.theme === "system") out.theme = o.theme;
+  if (isBool(o.light)) out.light = o.light;
+  if (isBool(o.plain)) out.plain = o.plain;
+  if (isBool(o.zoomToCursor)) out.zoomToCursor = o.zoomToCursor;
+  for (const k of ["gridStep", "step"] as const) if (o[k] === null || (typeof o[k] === "number" && Number.isFinite(o[k] as number) && (o[k] as number) > 0)) out[k] = o[k] as number | null;
+  const dd = o.drawing as Record<string, unknown> | undefined;
+  if (dd && typeof dd === "object") {
+    const d: DrawingDefaults = { ...NO_DRAWING_DEFAULTS };
+    if (typeof dd.size === "string" && isSheetSize(dd.size)) d.size = dd.size;
+    if (dd.angle === "first" || dd.angle === "third") d.angle = dd.angle;
+    for (const k of ["textPt", "linePt"] as const) if (typeof dd[k] === "number" && (dd[k] as number) > 0 && (dd[k] as number) < 100) d[k] = dd[k] as number;
+    const st = dd.style as Record<string, unknown> | null | undefined;
+    if (st && (st.system === "mm" || st.system === "in") && NUMBER_KINDS.includes(st.kind as NumberKind) && DENOMINATORS.includes(st.denom as Denominator)) d.style = { system: st.system, kind: st.kind as NumberKind, denom: st.denom as Denominator };
+    out.drawing = d;
+  }
   const a = o.autoConstraints as Record<string, unknown> | undefined;
   if (a && typeof a === "object" && AUTO_KINDS.every((k) => isBool(a[k.id]))) out.autoConstraints = Object.fromEntries(AUTO_KINDS.map((k) => [k.id, a[k.id] as boolean])) as Auto;
   return Object.keys(out).length ? out : undefined;

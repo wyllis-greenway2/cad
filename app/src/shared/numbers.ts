@@ -64,3 +64,24 @@ export const boxText = (v: number, usual: number): string => toPlaces(v, Math.ma
 export const angleText = (deg: number): string => placesText(deg, 2);
 /** An angle in degrees as the text of a box that is read back (see `boxText`). */
 export const angleBoxText = (deg: number): string => boxText(deg, 2);
+
+/**
+ * How an angle is written (`dec_settings_more`, `in_3034`): decimal degrees, or degrees, minutes and seconds (`30°15'30"`). Only what is shown: a box that is read back stays in decimal degrees (as the length
+ * boxes stay in decimals), and the model keeps every angle exactly.
+ */
+export const angleFormat: { kind: "decimal" | "dms" } = { kind: "decimal" };
+/** An angle in degrees as degrees, minutes and seconds to the nearest second, the parts that are nothing left off the end (`30°`, `30°15'`, `30°0'30"`); the minus before all of it. */
+export function dmsText(deg: number): string {
+  const total = Math.round(Math.abs(deg) * 3600);
+  if (total === 0) return "0°";
+  const d = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+  return `${deg < 0 ? "-" : ""}${d}°${m || s ? `${m}'` : ""}${s ? `${s}"` : ""}`;
+}
+/** An angle as its number is shown: decimal at the Decimals choice, or all of `dmsText`, which has its degree sign (see `angleMark`). */
+export const angleShown = (deg: number): string => (angleFormat.kind === "dms" ? dmsText(deg) : angleText(deg));
+/** The sign to write after a shown angle: the degree sign, and none after degrees-minutes-seconds, which carry theirs. */
+export const angleMark = (): string => (angleFormat.kind === "dms" ? "" : "°");
+/** An angle with its degree sign, in whichever format. */
+export const angleWithUnit = (deg: number): string => `${angleShown(deg)}${angleMark()}`;
+export const angleFormatToText = (k: "decimal" | "dms"): string => k;
+export const angleFormatFromText = (t: string | null): "decimal" | "dms" => (t === "dms" ? "dms" : "decimal");

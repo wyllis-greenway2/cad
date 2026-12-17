@@ -5,6 +5,7 @@
 import { AUTO_KINDS, KEY_ACTIONS, KEY_GROUPS, norm, rebind, specText, type Auto, type Keys } from "./preferences.ts";
 import { BUILT_IN_FAMILIES, familyKeys, familySettings, sameKeys, type ProfileRest, type SavedFamily } from "./families.ts";
 import type { NumberKind } from "../shared/units.ts";
+import type { DrawingDefaults } from "../operation/drawing.ts";
 
 /** Everything the page holds that a profile can hold: the keys and the rest. */
 export type SettingsValues = Required<ProfileRest> & { keys: Keys };
@@ -18,6 +19,9 @@ export const PAN_CHOICES = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v:
 const panText = (v: number): string => PAN_CHOICES.reduce((a, x) => (Math.abs(x.v - v) < Math.abs(a.v - v) ? x : a)).t;
 /** The words for a length format on the page: "Decimal", "Fractional inches, to 1/16", "Feet and inches, to 1/16". */
 export const formatText = (kind: NumberKind, denom: number): string => (kind === "decimal" ? "Decimal" : `${kind === "feet" ? "Feet and inches" : "Fractional inches"}, to 1/${denom}`);
+/** The words for a grid spacing or an arrow key step in millimetres: null is the usual. */
+export const stepText = (mm: number | null): string => (mm === null ? "Usual" : `${+mm.toFixed(4)} mm`);
+export const drawingText = (d: DrawingDefaults): string => [d.size ?? "size by number system", d.angle ?? "projection by number system", d.textPt ? `text ${d.textPt} pt` : "", d.linePt ? `lines ${d.linePt} pt` : "", d.style ? formatText(d.style.kind, d.style.denom) : ""].filter(Boolean).join(", ");
 const onOff = (b: boolean): string => (b ? "On" : "Off");
 
 /** What the profile `id` holds, or null when there is none of that id. A program's or Default's keys are those of its line of the table; a saved profile's are as they were saved. */
@@ -54,6 +58,14 @@ export function rowsOf(t: Target, now: SettingsValues, keysOnly = false): Row[] 
     if (r.panScale !== undefined && Math.abs(r.panScale - now.panScale) > 1e-9) add("panScale", "Mouse and trackpad", "Trackpad pan speed", panText(now.panScale), panText(r.panScale));
     if (r.middleButton !== undefined && r.middleButton !== now.middleButton) add("middleButton", "Mouse and trackpad", "Middle button drag", now.middleButton === "orbit" ? "Rotates" : "Pans", r.middleButton === "orbit" ? "Rotates" : "Pans");
     if (r.wheelReversed !== undefined && r.wheelReversed !== now.wheelReversed) add("wheelReversed", "Mouse and trackpad", "Wheel forward", now.wheelReversed ? "Zooms out" : "Zooms in", r.wheelReversed ? "Zooms out" : "Zooms in");
+    if (r.angle !== undefined && r.angle !== now.angle) add("angle", "Numbers", "Angle format", now.angle === "dms" ? "Degrees, minutes, seconds" : "Decimal degrees", r.angle === "dms" ? "Degrees, minutes, seconds" : "Decimal degrees");
+    if (r.theme !== undefined && r.theme !== now.theme) add("theme", "View", "Theme", now.theme, r.theme);
+    if (r.light !== undefined && r.light !== now.light) add("light", "View", "Light graphics", onOff(now.light), onOff(r.light));
+    if (r.plain !== undefined && r.plain !== now.plain) add("plain", "View", "Plain surfaces", onOff(now.plain), onOff(r.plain));
+    if (r.zoomToCursor !== undefined && r.zoomToCursor !== now.zoomToCursor) add("zoomToCursor", "Mouse and trackpad", "Zoom toward the pointer", onOff(now.zoomToCursor), onOff(r.zoomToCursor));
+    if (r.gridStep !== undefined && r.gridStep !== now.gridStep) add("gridStep", "Sketching", "Grid spacing", stepText(now.gridStep), stepText(r.gridStep));
+    if (r.step !== undefined && r.step !== now.step) add("step", "Sketching", "Arrow key step", stepText(now.step), stepText(r.step));
+    if (r.drawing !== undefined && JSON.stringify(r.drawing) !== JSON.stringify(now.drawing)) add("drawing", "New drawings", "Starting values", drawingText(now.drawing), drawingText(r.drawing));
     if (r.spaceFly !== undefined && r.spaceFly !== now.spaceFly) add("spaceFly", "Keyboard", "Space (game mode)", now.spaceFly === "toggle" ? "Toggle" : "Hold", r.spaceFly === "toggle" ? "Toggle" : "Hold");
   }
   if (t.keys && !sameKeys(t.keys, now.keys)) for (const g of keyDifferences(now.keys, t.keys)) {
@@ -83,7 +95,7 @@ export function patchOf(t: Target, now: SettingsValues, skip: ReadonlySet<string
   if (has("units")) out.units = r.units!;
   if (has("format")) { out.kind = r.kind ?? now.kind; out.denom = r.denom ?? now.denom; }
   if (has("decimals")) out.decimals = r.decimals!;
-  for (const k of ["outlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
+  for (const k of ["outlines", "detailed", "snapSketch", "scrollMode", "panScale", "middleButton", "wheelReversed", "spaceFly", "angle", "theme", "light", "plain", "zoomToCursor", "gridStep", "step", "drawing"] as const) if (has(k)) (out as Record<string, unknown>)[k] = r[k];
   const auto = AUTO_KINDS.filter((k) => has(`auto:${k.id}`));
   if (auto.length) { const a: Auto = { ...now.autoConstraints }; for (const k of auto) a[k.id] = r.autoConstraints![k.id]; out.autoConstraints = a; }
   const groups = rows.filter((x) => x.id.startsWith("keys:")).map((x) => x.id.slice(5));
@@ -107,4 +119,4 @@ export function currentProfile(now: SettingsValues, usual: Keys, saved: readonly
   return [...BUILT_IN_FAMILIES.map((f) => f.id), ...saved.map((f) => f.id)].find(matches) ?? null;
 }
 /** What a profile saved now holds: every setting of the page, as it is. */
-export const restOf = (v: SettingsValues): ProfileRest => { const { keys: _keys, ...rest } = v; return { ...rest, autoConstraints: { ...rest.autoConstraints } }; };
+export const restOf = (v: SettingsValues): ProfileRest => { const { keys: _keys, ...rest } = v; return { ...rest, autoConstraints: { ...rest.autoConstraints }, drawing: { ...rest.drawing } }; };

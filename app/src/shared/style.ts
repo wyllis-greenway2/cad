@@ -177,6 +177,24 @@ export const palette = {
 export type ColorName = keyof typeof palette;
 export type Palette = Record<ColorName, string>;
 
+/**
+ * The dark theme (`dec_settings_more`, `in_3034`): the surfaces, the words, the lines and the pale fills of the interface turned over, and every other colour as it is (the teal, the amber, the reds). A second table
+ * for everything that is CSS (`installStyle` in `ui/look.ts` is handed it); the 3D view and the drawing's sheet are set apart (`main.ts`: `applyTheme`; the paper of a sheet stays white, as printed).
+ */
+export const darkPalette: Palette = { ...palette,
+  paper: "#212226", fillPale: "#2d2f35", fillPage: "#18191c", fillStage: "#27292e", fillFieldStage: "#27292e", fillOff: "#26282c", rowHover: "#283234", rowLit: "#21403e", menuHover: "#283234",
+  ink: "#ececee", inkDeep: "#f2f2f4", inkSoft: "#d8d9dc", inkCard: "#e2e3e6", inkDrawing: "#d4d6db", inkCursor: "#f0f0f0",
+  textDim: "#bcbec4", textLabel: "#adb0b7", textHint: "#9ea1a9", textOff: "#6f727a", textMuted: "#9ea1a9", textGuideLabel: "#9ea1a9", textStamp: "#8b8e96",
+  line: "#464850", lineSoft: "#3c3e45", lineDashed: "#585b63", lineSection: "#35373d", lineStage: "#35373d", rule: "#2e3036", track: "#3b3d43", scrollThumb: "#55585f", markLine: "#9a9fa8", lockIdle: "#9a9ca2", bubbleArrow: "#9a9ea6",
+  tealInk: "#45d3ce", tealPressed: "#1f4b49", tealPulse: "#1d5855", tealWash: "#1c3b3a", tealHoverFill: "#223d3c", tealChoiceFill: "#213c3c", dropInk: "#52d6d0",
+  dangerFill: "#402323", dangerInk: "#ff948b", warnFill: "#3b2f16", warnInk: "#f3c872", amberFill: "#4a3a14", amberInk: "#ffd98a", greenFill: "#1d3b2b", blueFill: "#1f3558", bluePale: "#5f8fd6",
+  infoFill: "#21283a", infoInk: "#bccaf3", suggestFill: "#1d3b3a", suggestInk: "#79ddd8", presetFill: "#1d3b3a", presetInk: "#b0e6e2",
+  orbDot: "rgba(220,222,228,.55)", orbDotLine: "rgba(0,0,0,.6)", markFill: "rgba(33,34,38,.92)", halo: "rgba(33,34,38,.85)", crosshair: "rgba(236,236,238,.75)", paperClear: "rgba(33,34,38,0)", learnPanel: "rgba(33,34,38,.94)",
+  demoCard: "#2a2c31", demoCardLine: "#3c3e45", demoLit: "#21403e", demoKey: "#2e3036",
+};
+/** The colour behind the model in the dark theme, and the model's own helpers (axes, the grid), as the 3D view reads them. */
+export const DARK_VIEW = { background: 0x1a1b1f, axis: [0.82, 0.83, 0.86], grid: [0.4, 0.41, 0.45] } as const satisfies { background: number; axis: readonly number[]; grid: readonly number[] };
+
 /** The 3D view's colours that are written as fractions of one (red, green, blue), kept exactly as they were written. */
 export const UNIT = {
   teal: [0.1, 0.72, 0.7], // THE teal of what is selected or pointed at in the view (`in_075`); the page's `teal` is its nearest whole value

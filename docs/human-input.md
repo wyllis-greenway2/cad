@@ -12601,3 +12601,31 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Mend those next
 
 (the owner's answer to "Mend the face-sketch loop and the phone's folded lesson line next?" after the mends of `in_3029`; no tests authorised.)
+
+## in_3034 — 2026-12-17 — directive
+(the owner's answer to the list of settings a real CAD program has: build 1 to 4, not 5 or 7, asks about 6, 8, 9, 10, 12, accepts 11.)
+
+> okay lets do 1 2 3 and 4 but not 5, auto save will be handled when it is on the server, 6 the default should be the grey we already have, but maybe we should offer a color pallet under the view under the circle menu in order to color individual models something different then the default. 7 no I think people could mess this up as a setting, 8 dont we already have this in settings and auto change based off the solidworks fusion profiles we have etc? If not we can add. 9 okay we can add language settings. But wouldn't it make sense for date to always just use the system date? What do you think? 10 are there some low hanging fruits for letting people with light powered systems (low ram laptopts etc) operate better? maybe by using lower rendering resolution? 11 okay, 12 Tolorances would just be a specified display value or actually a tolorance inside our modeling system?
+
+## in_3035 — 2026-12-17 — directive
+
+> 1 I think it is okay to move both bodies if they are linked, it just needs a message saying its linked and offers to unlink. 3,4,5 what do you recommend? 6 Yes position lookups failing is really bad, lets make sure we solve that problem. 7 what is this? 8 what is this? 9 okay lets pin it for now, 10 looks good I checked it. 11 lets do this later.
+
+(the owner's answers to the list of what is left: a side whose sketch line another linked body shares moves both bodies, with a message and an Unlink offer, built; asks the AI's recommendation for the three faults on rounded turned blocks, linked or mirrored bodies and the later-body case; the silent position lookups are to be solved; asks what row 29 and the History box's through-push are; the three `gizmo` failures are pinned; the page checks were done by the owner; the full testing session later.)
+
+## in_3036 — 2026-12-17 — directive
+
+> 6 yes build it please, 9 we have a very limited number of total messages and text displayed in the app, why dont we just translate several batches once of it and serve up different ones depending on the language chosen? We would need a system to update in all languages if we ever change one message, because we wouldn't want them to drift if they were updated. 10 okay lets add some cheap knobs for reducing load on low power systems, but lets have how the app currently is as the default and also a clear way to get back to that default if someone touches the settings. 12 okay but do we really need to offer tolorances on drawings? there is already a tolorance field box you can put in the data boxes? how else would you do it? have dimenions specific tolorances written in next to the measured dimension value?
+
+(the owner's answers to the AI's replies: build per-body colours; translate the app's few messages in batches; cheap performance knobs, usual by default with a way back; asks about tolerances on drawings.)
+
+## in_3037 — 2026-12-17 — directive
+
+> Start stage 1
+
+(the go-ahead for stage 1 of the position-lookup work: the small guards of the "Suggested order of work" in `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised.)
+
+## in_3038 — 2026-12-17 — directive
+(the owner's go-ahead for the translation batches and the tolerances.)
+
+> okay lets build 9 and 12
