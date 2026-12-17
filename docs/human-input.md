@@ -12446,3 +12446,8 @@ Answering the AI's question whether the small labels that sit on the model shoul
 ## in_3007 — 2026-12-17 — directive
 
 > Make the guide tag white too
+
+## in_3008 — 2026-12-17 — directive
+(asks that on a phone an operation with a single pull arrow shows with its pull tab at once.)
+
+> Can we make it so that on mobile so that the pull arrows that are singular then they just already load with a pull tag on them

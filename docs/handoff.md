@@ -9583,3 +9583,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2476
 
 `in_3007`: asked to make the guide's tag white. **It already is in the code** (`ui/guide.ts`: `DARK = C.paper`, ink text, a line round it and the guide's own shadow; the little stage `C.fillStage`); Handoff 2475 was wrong to call it dark (it went by the file's stale first-line comment, now corrected). Nothing else changed. If the owner sees it dark, it is another thing (a build not reloaded, or a different part); unseen in a page. Only `check_docs` run.
+
+## Handoff 2477
+
+`in_3008`: **an operation with one pull arrow or ring has its tab from the start** (`touchHelperOf`, `interaction/frame.ts`). The "only one handle, so it is the chosen one" rule counted every handle, so an arrow with an orb or a pane beside it got no tab since `in_2999`; it now counts arrows and rings only (and not while the orange orb is being set, `moverSphere`). Several arrows still wait to be chosen (`dec_one_tab_for_the_chosen`). Not run: no suite, no page; `typecheck` (known `guidegame.test.ts` error only), `check_docs`. Unseen: which operations this brings a tab to (those with one arrow and an orb); the case the owner meant may be another one (an arrow with a selected face and no operation open yet), which I did not find in the code.

@@ -359,7 +359,9 @@ function touchHelperOf(s: AppState, gizmo: { handles: Handle[] } | null): Frame[
   if (s.tool) return s.tool.held && s.tool.cursor ? { kind: "figure", points: [...s.tool.points.map((at, index) => ({ at, index })), { at: s.tool.cursor, index: -1 }], handles: [], applies: false } : null; // (a finger holds the next point: it and the points already set each have a drag icon, and a tap sets the one held, `in_286`, `in_288`)
   if (s.drag && !("handle" in s.drag) && !("corner" in s.drag) && !("line" in s.drag) && !("rim" in s.drag)) return null;
   if (!gizmo || (s.drag && !("handle" in s.drag))) return !s.op && !s.repeat ? partHelperOf(s) : null;
-  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : (s.op || s.repeat) && gizmo.handles.length === 1 ? gizmo.handles[0] : undefined;
+  const pulls = gizmo.handles.filter((h) => h.kind === "arrow" || h.kind === "ring");
+  // (an operation with one arrow or ring only has it chosen from the start, so its tab is there at once, whatever else stands by it, an orb or a pane, `in_3008`)
+  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : (s.op || s.repeat) && pulls.length === 1 && !s.moverSphere ? pulls[0] : undefined;
   // a finger-sized tab stands only by what is chosen, not by every arrow and ring (`in_2999`): the arrow tapped; the arrows held with Shift (one tab for all of them, joined to each by a dotted line: the pull is free along the axes held); the one ring a turn is about (a turn is about one axis at a time).
   // The others are not given a tab: a tap near one chooses it (`TouchHelper.handles`).
   const turning = !chosen && s.op && (s.op.kind === "rotate" || s.op.kind === "revolve") ? gizmo.handles.find((h) => h.id === (s.op!.kind === "rotate" ? `rot:${"xyz"[s.op!.axis]}` : `rev:turn:${"xyz"[s.op!.axis]}`)) : undefined;
