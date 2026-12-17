@@ -543,7 +543,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
     const sc0 = sceneOf(s.session);
     const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
     const last = here.at(-1);
-    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in this plane's existing sketch (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
+    if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { bar: true, label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in this plane's existing sketch (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
   }
   if (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting) return null;
   const sc = sceneOf(s.session), sel = selectionOf(s.session);
@@ -575,7 +575,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   // kind of screw) is said in place of the offer. An offer: nothing moves until the button is pressed. (It takes two or more selected, so it never stands in place of the offer below, which is for one face or edge.)
   if (!s.sketchOn && sel.length >= 2) {
     const both = screwAndHole(sc, sel);
-    if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { label: "Put the screw in the hole", title: "Seat the screw in this hole", intent: { type: "runAction", id: SCREW_ID } } };
+    if (both.ok) return { kind: "status", text: `Selected: ${both.text} of the same size`, action: { bar: true, label: "Put the screw in the hole", title: "Seat the screw in this hole", intent: { type: "runAction", id: SCREW_ID } } };
     if (both.both) return { kind: "status", text: `A screw and a fastener hole are selected, and ${both.why}` };
   }
   // (no offer of the step that made a selected face or edge: it was said at every click; the History list has each step with its pencil, `in_2772`)
@@ -606,7 +606,7 @@ function nextSketchLabel(sc: ReturnType<typeof sceneOf>): string {
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
-  const linkAction = (to: "link" | "unlink", step: string) => ({ label: to === "link" ? "Link" : "Unlink", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
+  const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link" : "Unlink", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
   // said right after a body is made, linked or let go (`linkNote`), and while the body that an extrusion made is the one thing selected; not otherwise
   const sc0 = sceneOf(s.session), picked = selectionOf(s.session);
   const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;

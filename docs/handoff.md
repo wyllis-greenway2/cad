@@ -9467,3 +9467,19 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2447
 
 `in_2975`: when a tutorial step is done, a green circle with a white check swells in the middle of the screen, then blurs and fades over `thanksMs` while the step changes (`ui/guide.ts`, `flash()` and `guideFlash`; it runs on phones too). Not seen in a page; only typecheck (known `guidegame.test.ts` error) and `check_docs` were run. Open: the "Got it" tag stays as well; tune size/length once seen.
+
+## Handoff 2448
+
+`in_2979`: three status buttons now stand in the bar's row with the others, not after the words: Link/Unlink, Edit "Sketch N" (new sketch on a used plane), "Put the screw in the hole". `NoticeAction.bar` marks them (`notice.ts`); `notices.inline()` returns icon or words buttons; `toolchip.inline()` draws words ones with `textButton`; the status line draws only what is not `bar`/icon. Still in the message line by choice: backup/storage notes and the crash-reopen offer (`main.ts`); refusal bubbles, busy Cancel and the "Sketch hidden" pill are separate notices. Not seen in a page; typecheck (known guidegame error), check_words and check_docs only. Risk: a long Edit "name" button widens the row (it scrolls).
+
+## Handoff 2449
+
+`in_2913`, a targeted page check: the sketch's dimension bubble and the pull's value bubble on the owner's model, a desktop page (1280 wide, a mouse) and a phone page (412 wide, touch, `pointer: coarse`). Desktop: both 26 px high, 13 px type, radius 13, padlock 19 x 19: the same. Phone: both 40 px high, radius 20, so the same body; but the sketch's padlock stays 19 x 19 (padding 2) while the pull's is 39 x 37 (padding 11 x 12, `chip.ts`), and the sketch's number is 13 px while the pull's box is 16 px, and the pull's bubble has the sign button (169 px wide against 79). So on a phone the two are not alike: a finger can press the pull's lock and hardly the sketch's. Not changed (not asked); the sketch's dimension lock and its number size on a phone are the open piece. Screenshots: /tmp/claude-0/s/932236667429/scratchpad/chip-desktop.png and /tmp/claude-0/s/932236667429/scratchpad/chip-mobile.png.
+
+## Handoff 2450
+
+`in_2980`: (1) the step-success mark is now a plain green disc with a thin white check that draws itself and a ring that spreads, then blurs away (`ui/guide.ts`, `guideFlash`/`guideTick`/`guideRing`). (2) The + (and the whole X Y Z row) stood from a `--status-h` that was written a frame late; when a lesson's words wrapped the bar grew and the + sat under it. `controls.ts` now reads `#bottombar`'s live height in `update` and a `ResizeObserver` on the bar re-places the buttons at once. Not seen in a page; typecheck (known guidegame error) and check_docs only.
+
+## Handoff 2451
+
+`in_2981`: (1) The Space bar's hand is a new `grabHand` (`ui/guidedemo.ts`): four fingers side by side, thumb at the left, black and white like the grab cursor but larger; it comes down flat on the bar with an oval press mark (`fingerOn` in `guideworld.ts`, `finger` in `guidedemo.ts`). `pointingHand` stays for other keys' uses. (2) In the touch animation of the circle menu (`ring`) and of the long press that puts a tool away (`rightclick`), the finger stays down about 0.9 s instead of 0.36 s and the ring round it fills in 0.8 s instead of 0.38 s; the menu opens after it (`guideworld.ts`, `long`). The real long press (`longPressMs` 450) is unchanged; the animation now shows longer than the real thing needs. Not seen in a page; typecheck (known guidegame error) and check_docs only.

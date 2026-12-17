@@ -81,18 +81,20 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const sheet = document.createElement("style"); // (the check mark of Got it flashes green, `theme.sketch.held`)
   sheet.textContent = `@keyframes guideGot{0%{transform:scale(.4);opacity:0;text-shadow:0 0 0 ${C.greenGlow0}}30%{transform:scale(1.5);opacity:1;text-shadow:0 0 10px ${C.greenGlow90}}55%{transform:scale(1);text-shadow:0 0 6px ${C.greenGlow70}}75%{opacity:.4}100%{opacity:1;text-shadow:0 0 0 ${C.greenGlow0}}}`;
   // the success flash: a green check in the middle of the screen that swells, then blurs away as the next step comes
-  sheet.textContent += `@keyframes guideFlash{0%{transform:scale(.5);opacity:0;filter:blur(0)}25%{transform:scale(1.1);opacity:1;filter:blur(0)}55%{transform:scale(1);opacity:1;filter:blur(0)}100%{transform:scale(1.35);opacity:0;filter:blur(14px)}}`;
+  sheet.textContent += `@keyframes guideFlash{0%{transform:scale(.6);opacity:0;filter:blur(0)}22%{transform:scale(1);opacity:1;filter:blur(0)}62%{transform:scale(1);opacity:1;filter:blur(0)}100%{transform:scale(1.18);opacity:0;filter:blur(12px)}}@keyframes guideTick{0%,12%{stroke-dashoffset:34}38%,100%{stroke-dashoffset:0}}@keyframes guideRing{0%{transform:scale(.8);opacity:.55}100%{transform:scale(1.7);opacity:0}}`;
   document.head.appendChild(sheet);
   const flashEl = document.createElement("div");
   flashEl.setAttribute("aria-hidden", "true");
-  flashEl.style.cssText = `${FIXED};left:50%;top:50%;margin:-60px 0 0 -60px;width:120px;height:120px;border-radius:50%;z-index:${LAYER.guidePulse};pointer-events:none;display:none;align-items:center;justify-content:center;background:${C.green};box-shadow:0 0 40px ${C.greenGlow70};color:#fff;font:700 72px/1 sans-serif`;
-  flashEl.textContent = "✓";
+  // a plain green disc with a thin white check that draws itself, and a soft ring that spreads out from it
+  flashEl.style.cssText = `${FIXED};left:50%;top:50%;margin:-44px 0 0 -44px;width:88px;height:88px;z-index:${LAYER.guidePulse};pointer-events:none;display:none`;
+  flashEl.innerHTML = `<div style="position:absolute;inset:0;border-radius:50%;border:2px solid ${C.green};animation:guideRing ${L.thanksMs}ms ease-out forwards"></div><div style="position:absolute;inset:0;border-radius:50%;background:${C.green};box-shadow:0 8px 28px ${C.greenGlow70}"></div><svg viewBox="0 0 88 88" width="88" height="88" style="position:absolute;inset:0"><path d="M28 45.5 L39.5 57 L61 33" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="34" style="animation:guideTick ${L.thanksMs}ms ease-out forwards"/></svg>`;
   document.body.appendChild(flashEl);
   const flash = (): void => {
     flashEl.style.display = "none";
-    void flashEl.offsetWidth; // (restart the animation)
-    flashEl.style.display = "flex";
+    void flashEl.offsetWidth; // (restart the animations)
+    flashEl.style.display = "block";
     flashEl.style.animation = `guideFlash ${L.thanksMs}ms ease-out forwards`;
+    flashEl.querySelectorAll<HTMLElement | SVGElement>("*").forEach((n) => { const a = n.style.animation; n.style.animation = "none"; void (n as HTMLElement).getBoundingClientRect(); n.style.animation = a; });
   };
   // ---- the pulse over real parts ----
   const NS = "http://www.w3.org/2000/svg";
