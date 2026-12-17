@@ -188,6 +188,22 @@ test("two bodies: the region is of the pulled body alone, and is turned or moved
   standsOnFace(moved, moved.pull.distance!, "two moves");
 });
 
+test("two bodies: the region of the second body is turned, moved or scaled with that body as the first body's is (`in_2997`, after review)", async () => {
+  // (as first built the region came back named as the one body left is, by the first body's name, and the second body's own turn, move or scale made on it was refused: "that body is not there any more".
+  // The region now says whose it is.)
+  const OTHER_START = "x_s_004:start", SCALE = 1.5;
+  const turned = await regionOf(posts, built(posts.commands, [(all) => placing(posts, all, "s_050", "rotate", { axis: 0, value: 20, body: OTHER })]), OTHER_START);
+  assert.deepEqual(after(turned).map((o) => o.id), ["x_s_050"], "the second body's own turn is made on the region");
+  assert.ok(turned.lo[0]! > OTHER_FROM - MESH_NOISE, `the first post is not in the region: it begins at x ${turned.lo[0]}`);
+  standsOnFace(turned, turned.pull.distance!, "the second body's turn");
+  const moved = await regionOf(posts, built(posts.commands, [(all) => placing(posts, all, "s_050", "move", { axis: 1, value: 9, body: OTHER })]), OTHER_START);
+  assert.deepEqual(after(moved).map((o) => o.id), ["x_s_050"], "its own move");
+  standsOnFace(moved, moved.pull.distance!, "the second body's move");
+  const scaled = await regionOf(posts, built(posts.commands, [(all) => placing(posts, all, "s_050", "scale", { axis: 0, value: SCALE, body: OTHER })]), OTHER_START);
+  assert.deepEqual(after(scaled).map((o) => o.mode), ["scale"], "its own scale");
+  standsOnFace(scaled, scaled.pull.distance! * SCALE, "the second body's scale");
+});
+
 test("a region the kernel refuses is no answer; a file is still written from the last body that could be made (`in_2997`)", async () => {
   // the owner's cylinder with two fillets, turned twice, its wall pulled (`in_2977`): the flat end that last pull named has a fillet's ring beside it, which no pull of the face by itself carries on
   const wall = read("tilted-wall-rounds-in_2977.cad.json"), END = "x_s_022:1";

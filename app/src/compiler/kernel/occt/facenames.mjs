@@ -182,7 +182,7 @@ const near = (p, lo, hi, t) => [0, 1, 2].every((k) => p[k] >= lo[k] - t && p[k] 
  *
  * A name stays with its own body (`bodies`, `in_2997`; rows 4 and 15 of `docs/reviews/modelling_session_2026-12-17.md`): `bodies.markers` are the bodies of `shape` (`trackBodies`) and `bodies.before` the names
  * of the bodies there were before the operation. Each name says the body its face is on (`body`), and a name whose body is still there is never given to a face of another body that was there before the
- * operation too (`foreign`). Before this the nearest face on the name's plane took it, of any body: of two blocks of one height, the top of the first pulled up left its name's plane to the second block's
+ * operation too (`foreign`), when the operation was made on one body alone (`bodies.worked`: a pull of a face of one body among several). Before this the nearest face on the name's plane took it, of any body: of two blocks of one height, the top of the first pulled up left its name's plane to the second block's
  * top alone, which took the name, and every later step that named the first block's top was made on the second. A face of a body the operation made (a piece a cut split off, a copy) and a name whose body is
  * gone (joined into another) are matched as before; with no `bodies`, or names that say no body, everything is as before.
  */
@@ -194,7 +194,9 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
   const alive = new Set((bodies?.markers ?? []).map((m) => m.id));
   const before = new Set(bodies?.before ?? []);
   /** Whether face `f` is another body's than name `m`'s: the name's body is still there, and the face is on a different body that was there before the operation. */
-  const foreign = (m, f) => m.body !== undefined && f.body !== undefined && f.body !== m.body && alive.has(m.body) && before.has(f.body);
+  // (After review, `in_2997`: only where the operation was made on one body and left the others as they were, `bodies.worked`. Bodies combined with both names kept trade faces rightly: the part of one that
+  // lies on the other's wall has that wall's name, and files round the edges by it. With every operation meant, those faces got rank names and five of ten such rounds were left out, "line not found".)
+  const foreign = (m, f) => bodies?.worked !== undefined && m.body !== undefined && f.body !== undefined && f.body !== m.body && alive.has(m.body) && before.has(f.body);
   // Which solid is which body is told by a point in it (`trackBodies`), and files made before a step said its body can hand two bodies' names over to each other (`in_2801`, `in_2803`). The faces did not
   // move then, and their names are to stay on them as they did: so a face of another body is kept from a name only on the name's first try (`again` false); on the second, after every name has had its
   // turn, a face that stands at the name's very point (`tol`) and that no name of its own body took is the name's. A face a pull left behind is never at the very point of another body's face that

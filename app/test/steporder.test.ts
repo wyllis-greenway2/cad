@@ -11,7 +11,7 @@ import type { KernelGraph } from "../src/compiler/kernel/adapter.ts";
 import { openSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import type { Command } from "../src/operation/commands.ts";
-import { drawCircle } from "../src/operation/build.ts";
+import { drawCircle, drawRectangle } from "../src/operation/build.ts";
 import { buildGraph, isAside } from "../src/compiler/graph.ts";
 import { graphOf, LEAVES_NO_BODY } from "../src/compiler/compile.ts";
 import { assembly } from "./pieceshelp.ts";
@@ -202,14 +202,14 @@ test("a hole whose mouth touches the line where a fillet ends: the fillet is the
   assert.ok(Math.abs(vol(now) - 23530.044257124355) < SAME_FILE, `${vol(now)}`);
 });
 
-test("files made before the rounds were put last, with a hole whose mouth cuts a fillet's edge, open as they were made (`in_2997`, `in_2951` (2): model_64)", () => {
-  // (before: 7 844.811912 and 9 494.488985, the region round following the hole's mouth)
-  for (const [name, seen] of [["hole-end-d-in_2292.cad.json", 8017.184759828853], ["push-through-in_2071.cad.json", 9548.699821446291]] as const) {
-    const file = read(name), now = openIn(file, file.commands);
-    assert.deepEqual(now.outcome.errors, {}, name);
-    assert.ok(used(now).indexOf("x_s_010") < used(now).indexOf("x_s_014"), `${name}: the fillet before the hole`);
-    assert.ok(Math.abs(vol(now) - seen) < SAME_FILE, `${name}: ${vol(now)} against ${seen}`);
-  }
+test("a file made before the rounds were put last, with a hole whose mouth cuts a fillet's edge and whose wall the fillet meets further on, opens as it was made (`in_2997`, `in_2951` (2): model_64)", () => {
+  // (before: 7 844.811912, the region round following the hole's mouth. `push-through-in_2071`, of the same family, is not among them any more (after review): there the hole only cuts the edge, its wall
+  // touches the edge and nothing the round made meets it elsewhere, so the round is made after the hole as before `in_2997`, 9 494.488985, which `flatpull.test.ts` holds)
+  const name = "hole-end-d-in_2292.cad.json", seen = 8017.184759828853;
+  const file = read(name), now = openIn(file, file.commands);
+  assert.deepEqual(now.outcome.errors, {}, name);
+  assert.ok(used(now).indexOf("x_s_010") < used(now).indexOf("x_s_014"), `${name}: the fillet before the hole`);
+  assert.ok(Math.abs(vol(now) - seen) < SAME_FILE, `${name}: ${vol(now)} against ${seen}`);
 });
 
 test("a hole out of a fillet's reach is still made before it, and one across the round is made after it (`in_2997`)", () => {
@@ -223,6 +223,70 @@ test("a hole out of a fillet's reach is still made before it, and one across the
   const plain = kernel.evaluate(buildGraph(scene(across), undefined, true).graph);
   assert.ok(Math.abs(vol(across) - plain.volume!) < BUILD_NOISE, `${vol(across)} against the list's own order ${plain.volume}`);
   assert.ok(Math.abs(vol(across) - 47781.861299859294) < BUILD_NOISE, `${vol(across)}`);
+});
+
+// ---- after review of `in_2997`: only the round and the step it met change places; nearness alone is nothing ----
+/** a pull of the flat face of that name on the model as it is, as the page writes it after a hole: by the name, not marked as made before the rounds */
+const latePull = (s: Session, id: string, name: string, depth: number): Command => {
+  const m = s.outcome.kernel!.faceNames!.find((x) => x.name === name);
+  assert.ok(m, `the body has the face ${name}`);
+  return { type: "addStep", step: { id, type: "pushPull", parts: [], params: { depth, nx: m.n[0]!, ny: m.n[1]!, nz: m.n[2]!, fd: dot(m.n, m.c), px: m.c[0]!, py: m.c[1]!, pz: m.c[2]!, fname: name, extend: 1 } } } as unknown as Command;
+};
+
+test("a hole near a fillet's edge that the round does not meet stays in front of it, and a pull made after it is made before the round (`in_2997`, after review)", () => {
+  // (a hole of radius 2 at (26, 16): 3.66 mm from the filleted edge at (30, 20), inside the arc of the fillet of 5. As first built, nearness sent the whole model to the list's own order, where the top's
+  // pull was made on the rounded body: 47 839.292007 with a stub standing on the top, no error and no word. Seen now 54 787.577420, the body by arithmetic.)
+  const [HOLE_R, TOP_PULL] = [2, 3];
+  const drilled = BLOCK_VOLUME - Math.PI * HOLE_R * HOLE_R * HIGH;
+  const inArc = holed(openIn(post, block()), "s_041", [26, 16], HOLE_R);
+  assert.deepEqual(used(inArc), ["x_s_015", "x_s_041", "x_s_016"], "the hole, then the round");
+  assert.ok(Math.abs(vol(inArc) - drilled) < BUILD_NOISE, `${vol(inArc)} against ${drilled}`);
+  const pulled = run(inArc, latePull(inArc, "s_042", TOP, TOP_PULL));
+  assert.deepEqual(pulled.outcome.errors, {});
+  assert.deepEqual(used(pulled), ["x_s_015", "x_s_041", "x_s_042", "x_s_016"], "the hole, the pull, then the round");
+  const want = (drilled * (HIGH + TOP_PULL)) / HIGH;
+  assert.ok(Math.abs(vol(pulled) - want) < BUILD_NOISE, `${vol(pulled)} against ${want}`);
+  assert.equal(s_faces(pulled), s_faces(inArc), "as many faces: nothing stands on the top");
+});
+
+test("a round follows its edge when a later step makes the edge longer (`in_2997`, after review; `dec_rounds_belong_to_edges` stage 2)", () => {
+  // (the block made 10 mm taller by its own rectangle drawn on the ground and extruded past the top. As first built, the new faces lay within the round's size of its edge, the round was taken as
+  // having run into them and was made first: it stopped at the old top, 71 892.699082. Seen now 71 839.048623: the round along the whole height.)
+  const TALL = 30;
+  const s0 = openIn(post, block());
+  const r = drawRectangle(scene(s0), "w/XY" as never, [-LONG / 2, -WIDE / 2, 0], [LONG / 2, WIDE / 2, 0], [1, 0, 0], [0, 1, 0]);
+  const tall = run(run(s0, r.command), { type: "addStep", step: { id: "s_043", type: "extrude", parts: r.lines, params: { depth: TALL, mode: "add" } } } as never);
+  assert.deepEqual(tall.outcome.errors, {});
+  assert.deepEqual(used(tall), ["x_s_015", "x_s_043", "x_s_016"], "the taller block, then the round");
+  const want = (LONG * WIDE - filletGap(FILLET)) * TALL;
+  assert.ok(Math.abs(vol(tall) - want) < BUILD_NOISE, `${vol(tall)} against ${want}`);
+});
+
+test("a round the kernel says met a hole is not kept in front of it while a pull stands after the hole: the model is ordered as before (`in_2997`, after review)", () => {
+  // (row 10's file, then the side beside the fillet pushed in by 2, as the page writes it. With the round kept in front of the hole the pull would be made on the rounded body (as first built: 22 303.787481
+  // with two faces at x = 22), or have to go in front of the hole, which is the owner's open question. So the hole, the pull, then the round, as before `in_2997`: seen 22 128.380314, the same as then.)
+  const file = read("modelling-fillet-after-hole-in_2991.cad.json");
+  const drilled = openIn(file, file.commands);
+  const now = run(drilled, latePull(drilled, "s_050", "x_s_015:side:d/e_001.s1", -2));
+  assert.deepEqual(now.outcome.errors, {});
+  assert.deepEqual(used(now), ["x_s_015", "x_s_020", "x_s_050", "x_s_016"], "the hole, the pull, then the round");
+  assert.ok(Math.abs(vol(now) - 22128.380313891113) < SAME_FILE, `${vol(now)}`);
+});
+
+test("two pulls put in front that together take the whole body: the second is the one left out, and the model stays as the first left it (`in_2997`, after review)", () => {
+  // (as first built the first was blamed: of the top pushed in 5 and then 15 on the block 20 high, the pull of 5 was in error and the model became the block 5 high, 11 973.174770, a body that never was)
+  const turned = [...block(), placing(post, block(), "s_030", "rotate", { axis: 0, value: 25 })];
+  for (const [what, before] of [["never turned", block()], ["turned", turned]] as const) {
+    for (const [first, second] of [[-5, -15], [-12, -8], [5, -25]] as const) {
+      const one = [...before, pullOf(post, before, "s_031", TOP, first)];
+      const was = openIn(post, one);
+      const now = openIn(post, [...one, pullOf(post, one, "s_032", TOP, second)]);
+      assert.deepEqual(now.outcome.errors, { s_032: LEAVES_NO_BODY }, `${what}, ${first} then ${second}: the second pull says so, and the first is made`);
+      sameBody(now, was, `${what}, ${first} then ${second}: the model with the first pull`);
+      const want = (BLOCK_VOLUME * (HIGH + first)) / HIGH;
+      assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${what}, ${first} then ${second}: ${vol(now)} against ${want}`);
+    }
+  }
 });
 
 // ---- (E3) rounds of separate parts ----

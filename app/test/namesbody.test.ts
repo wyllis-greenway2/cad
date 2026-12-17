@@ -9,10 +9,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { openSession, scene } from "../src/interaction/session.ts";
+import { openSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import type { Command } from "../src/operation/commands.ts";
 import { linkCommand } from "../src/interaction/linkstate.ts";
+import { drawCircle } from "../src/operation/build.ts";
 
 await kernel.init();
 
@@ -179,6 +180,54 @@ test("row 5: a Move that names the one body there is, or names none, is made as 
   const none = openIn(gone, [...block, move("x_s_077")]);
   assert.deepEqual(none.outcome.errors, { s_090: BODY_GONE }, "a Move that names a body there is not: in error");
   near(none.outcome.kernel!.bbox!.min[2]!, 0, "and the block stays", PLACE_NOISE);
+});
+
+// ---- after review of `in_2997` ----
+/** how many of the file's commands make the two blocks, before any pull */
+const TWO_BLOCKS = 8;
+
+test("a Move that names the second block, the first then cut away whole: the Move is made, the one body left being the block it names (`in_2997`, after review)", () => {
+  // (the one body left carries the first body's name, as it always has; the kernel says beside it which body it is. As first built the Move was refused, "that body is not there any more", and the block
+  // stayed on the ground.)
+  const [CUT_R, HALF] = [20, 4]; // (a circle about the first block's middle that holds the whole of it and none of the second; a cut half the block's height)
+  const s0 = openIn(tops, tops.commands.slice(0, TWO_BLOCKS));
+  const c = drawCircle(scene(s0), "w/XY" as never, [0, 0, 0], CUT_R);
+  const cut = (depth: number): Command => step("s_060", "extrude", [c.circle], { depth, cut: "1" });
+  const move = step("s_061", "move", ["b/body/o"], { axis: 2, value: LIFT, follow: 1, body: SECOND });
+  const half = run(run(run(s0, c.command), cut(HALF)), move);
+  assert.deepEqual(half.outcome.errors, {}, "with both blocks there the Move is made");
+  near(bodyOf(half, SECOND).min[2]!, LIFT, "the second block is lifted", PLACE_NOISE);
+  near(bodyOf(half, FIRST).max[2]!, HIGH, "the first is not", PLACE_NOISE);
+  for (const [what, s] of [["the cut made deeper in History", run(half, setDepth("s_060", HIGH))], ["the cut whole from the start", run(run(run(s0, c.command), cut(HIGH)), move)]] as const) {
+    assert.deepEqual(s.outcome.errors, {}, `${what}: the Move is made`);
+    assert.equal(s.outcome.kernel!.bodies!.length, 1, `${what}: one body`);
+    const b = s.outcome.kernel!.bodies![0]!;
+    near(b.min[2]!, LIFT, `${what}: the block left is lifted (was on the ground, the Move in error)`, PLACE_NOISE);
+    near(b.volume, LONG * WIDE * HIGH, `${what}: and is the second block`);
+  }
+});
+
+test("a file from before a step said its body, its second pull written with the first block's name: made on the block it was written for (`in_2997`, after review)", () => {
+  // (a name was written from 2026-12-07 and the body from 2026-12-14. The name is on its own body's face now, which is not the face the step wrote; the body the name is on has no face at the plane and
+  // point the step wrote and another body has one exactly there, so the step is read by what it wrote. As first built: "face not found", the second block left at 4 800.)
+  const old = clone(tops.commands);
+  for (const at of [AFTER_FIRST_PULL - 1, SECOND_PULL_AT]) delete ((old[at] as StepCommand).step.params as Params).fbody;
+  const saved = openIn(tops, old);
+  assert.deepEqual(saved.outcome.errors, {}, "made");
+  near(volOf(saved, FIRST), LONG * WIDE * (HIGH + FIRST_PULL), "the first block with its pull");
+  near(volOf(saved, SECOND), LONG * WIDE * (HIGH + SECOND_PULL), "the second block with its pull");
+});
+
+test("two bodies combined with both names kept: the part of one that lies on the other's wall keeps that wall's name (`in_2997`, after review)", () => {
+  // (two cylinders that overlap, combined into their regions. A name stays with its body only through a step made on one body alone; here the faces rightly change hands. As first built these two walls
+  // were named by rank, `x_s_006:2` and `x_s_006:3`, and five of the ten rounds a file could have on their edges were left out, "line not found".)
+  const file = read("combine-move-in_298.cad.json");
+  const COMBINED = 6; // (how many of the file's commands make the two cylinders and combine them)
+  const s = openIn(file, file.commands.slice(0, COMBINED));
+  assert.deepEqual(s.outcome.errors, {}, "made");
+  const names = s.outcome.kernel!.faceNames!.map((x) => x.name);
+  for (const wall of ["x_s_003:side:d/e_001.k#1", "x_s_004:side:d/e_002.k", "x_s_003:side:d/e_001.k", "x_s_004:side:d/e_002.k#1"]) assert.ok(names.includes(wall), `the model has the wall ${wall} among ${names.join(", ")}`);
+  assert.deepEqual(names.filter((n) => n.startsWith("x_s_006:")).sort(), ["x_s_006:0", "x_s_006:1"], "only the two faces the combine made are named by it");
 });
 
 // ---- row 17: a rod of diameter 30 (locked on its circle) and 20 high, its rim rounded, a hole cut 5 into its top, then Link; the hole leaves the wall one face with the name of its second half (`...k#1`) ----

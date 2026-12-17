@@ -217,12 +217,14 @@ export const distanceBack = (d: number, after: readonly PlacingOp[]): number => 
  */
 export const WALL_NAME_GONE = /(?:round|flat) face not found \(.+ is not a face of the body any more\)/;
 /**
+ * `held` (`in_2997`, after review): for a round's op, the ops of later steps it is not put behind (`floatRounds`). The kernel said the round, made after such a step, changed a face that step made and that
+ * its edge does not touch (`ranInto`; a hole drilled beside a fillet): the round is made where the list has it as far as that step goes, and everything else is ordered as without it.
  * `failed` (`in_2977`, after review): steps the kernel could not make in a way that takes the steps after them with it, by id, with what it said. Each is left out, as a step in error is, and says that; the
  * body goes on as it was before it. A round wall's pull that was put before the rounds and the turns and whose name is gone: with it in the list the rounds and the turns made on it failed too and the body shown
  * was the one before the rounds, upright; left out, the rounds and turns are made as they stood and one step is in error, the pull. So is every step put in front of the rounds that the kernel refuses, whatever
  * its reason (`ahead`; `in_2992`, after review: a pull the kernel cannot carry the next faces on for put the round and the turn in error with it).
  */
-export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false, failed?: Readonly<Record<string, string>>): GraphResult {
+export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false, failed?: Readonly<Record<string, string>>, held?: Readonly<Record<string, readonly string[]>>): GraphResult {
   const get = lookup(scene);
   const getScene = get;
   // an edge of the body that a shape is made of, found again from its name when the body has no such edge now (`in_2079`): the name holds the two ends and the middle, so a step made of the body's edges, from before shapes were copied into the sketch, is made as it was drawn
@@ -445,7 +447,15 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     // A step with no name (a figure drawn on the body, a wall found by its numbers) is written for the body where it stands: after the whole-body moves made since the rounds. Those moves go in front of the
     // rounds with it, in their order, then the step, then the rounds on the result (`in_2845`; from `in_2916` to `in_2951` the move had gone in front by itself, which is no longer so, see `FLOATS`).
     let first = n0;
-    while (first > 0 && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target) && (ops[first - 1]!.type === "edgeMod" || (named ? over(ops[first - 1]!) : wholeMove(ops[first - 1]!)))) first--;
+    // (a round the kernel said this step's faces are cut by when it is made after the step, `held`: it stays in front of the step, and so does what stands before it. A run of rounds tried together stays
+    // whole on its side of the step: the ones together with a round that stays would otherwise be tried again from a body that has not this step in it.)
+    const mine = held ? new Set(ops.slice(n0).map((o) => o.id)) : null;
+    const stays = (o: KernelOp): boolean => !!mine && o.type === "edgeMod" && !!held![o.id]?.some((id) => mine.has(id));
+    while (first > 0 && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target) && !stays(ops[first - 1]!) && (ops[first - 1]!.type === "edgeMod" || (named ? over(ops[first - 1]!) : wholeMove(ops[first - 1]!)))) first--;
+    if (first > 0 && stays(ops[first - 1]!)) {
+      const headIn = (o: KernelOp, from: number): boolean => { const base = (o as unknown as { together?: { base: string | null } }).together?.base; return base === undefined || ops.slice(from, n0).some((r) => r.type === "edgeMod" && (r as { target?: string | null }).target === base); };
+      while (first < n0 && (ops[first]!.type !== "edgeMod" || !headIn(ops[first]!, first))) first++;
+    }
     while (first < n0 && ops[first]!.type !== "edgeMod") first++; // (a move or a turn with no round before it has nothing to be put in front of)
     if (first === n0 || dependsOnRound(st)) return;
     type Tail = { id: string; type: string; target: string | null; mode?: string; value?: number; body?: string; together?: { base: string | null }; lenient?: true; past?: string[] };
@@ -500,8 +510,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     }
     // (a run of rounds tried together starts from the body its first round is made on now)
     const startsNow = (was: string | null): string | null | undefined => { const head = rounds.find((r) => stood.get(r.id) === was); return head ? head.target : undefined; };
-    // (what was put in front of each round, for the kernel to say when the round then runs into what one of those steps made, `roundRanInto`: only where the list's own order is still to be had, `plain`)
-    const made = inPlain ? [] : fresh.filter((o) => o.type !== "sketch").map((o) => o.id);
+    // (what was put in front of each round, for the kernel to say when the round then cuts into what one of those steps made, `roundRanInto`, and `compile` to keep the round in front of that step, `held`.
+    // Not a pull: a round kept in front of a pull is the pull made on the rounded body, which is what the rounds are put last to avoid.)
+    const made = st.type === "pushPull" ? [] : fresh.filter((o) => o.type !== "sketch").map((o) => o.id);
     for (const r of rounds) {
       r.lenient = true;
       if (made.length) r.past = [...(r.past ?? []), ...made];

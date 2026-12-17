@@ -282,9 +282,9 @@ test("a body never turned: the pull goes in front of the rounds as it did, and s
   assert.equal(op.distance, TOP_PULL);
   const want = (LONG * WIDE - filletGap(FILLET)) * (HIGH + TOP_PULL);
   assert.ok(Math.abs(vol(s) - want) < BUILD_NOISE, `${vol(s)} against ${want}`);
-  // (files with flat pulls by name beside rounds, moves and turns; each volume read with this change and without it, the same to the last digit. `push-through-in_2071` was among them at 9 494.488985:
-  // that was the body with its hole put in front of the fillet whose edge the hole's mouth cuts, the fault of `in_2951` (2); mended (`in_2997`) it opens as it was made, `steporder.test.ts`)
-  for (const [name, seen] of [["wall-pull-pipe-in_2942.cad.json", 22496.922910777746], ["tilted-wall-rounds-in_2977.cad.json", 464928.010555062], ["sketch-on-face.cad.json", 3840.823874775139]] as const) {
+  // (files with flat pulls by name beside rounds, moves and turns; each volume read with this change and without it, the same to the last digit. `push-through-in_2071` is among them again, at the number
+  // this test had before `in_2997`: for a while a fillet near a hole sent the whole model to the list's own order, 9 548.699821, which was taken back after review, `steporder.test.ts`)
+  for (const [name, seen] of [["wall-pull-pipe-in_2942.cad.json", 22496.922910777746], ["tilted-wall-rounds-in_2977.cad.json", 464928.010555062], ["push-through-in_2071.cad.json", 9494.4889854336], ["sketch-on-face.cad.json", 3840.823874775139]] as const) {
     const file = read(name), made = openIn(file, file.commands);
     assert.ok(Math.abs(vol(made) - seen) < SAME_FILE, `${name}: ${vol(made)} against ${seen}`);
   }
