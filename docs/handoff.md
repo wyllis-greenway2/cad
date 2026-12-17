@@ -9735,3 +9735,7 @@ Pull arrow not standing at the click (the owner's report), by reading, not run: 
 ## Handoff 2512
 
 Reflections from more angles (the owner's ask, no new `in_` row): `app/src/ui/view/studio.ts` gets eleven more black panels (low strips round the middle, strips tilted over the body, narrow tilted flags between the standing ones) so a face seen from most angles has dark in its mirror. Not seen in a page (nothing run); the numbers are a first guess and the look is the owner's to judge: more or fewer panels is a matter of editing the list.
+
+## Handoff 2520
+
+The extra black reflection panels of the last entry are taken out again at the owner's word: `app/src/ui/view/studio.ts` is as it was before them.
