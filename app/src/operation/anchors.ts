@@ -291,10 +291,13 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
     const follow = (to: Ref, kept: EdgeAnchor): EdgeAnchor => { const t = turnedWith(scene, { ...rel, params }, kept, to); if (!t) return kept; params = t.params; return t.anchor; };
     for (const [i, ref] of rel.parts.entries()) {
       const kept = rel.anchors[ref];
-      if (!kept || get(ref)) continue; // (not a named part of the body, or still there)
+      const there = get(ref) as { stable?: string } | undefined;
+      // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3036`, item 23)
+      if (!kept || (there && !(kept.name && there.stable && there.stable !== kept.name))) continue;
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
       const same = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane") && p.stable === kept.name) : [];
-      if (same.length === 1) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; continue; }
+      if (same.length === 1 && same[0]!.ref !== ref) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; continue; }
+      if (there) continue; // (it is there under another name and the old name is nowhere or in two places: left as it was, as before)
       const want = carried(scene, kept); // (where the body's moves since have taken it)
       const kind = kindOf(want) as "circle" | "line" | "point" | "face";
       lazy(kind);

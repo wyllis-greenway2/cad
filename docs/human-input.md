@@ -12612,3 +12612,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > 1 I think it is okay to move both bodies if they are linked, it just needs a message saying its linked and offers to unlink. 3,4,5 what do you recommend? 6 Yes position lookups failing is really bad, lets make sure we solve that problem. 7 what is this? 8 what is this? 9 okay lets pin it for now, 10 looks good I checked it. 11 lets do this later.
 
 (the owner's answers to the list of what is left: a side whose sketch line another linked body shares moves both bodies, with a message and an Unlink offer, built; asks the AI's recommendation for the three faults on rounded turned blocks, linked or mirrored bodies and the later-body case; the silent position lookups are to be solved; asks what row 29 and the History box's through-push are; the three `gizmo` failures are pinned; the page checks were done by the owner; the full testing session later.)
+
+## in_3036 — 2026-12-17 — directive
+
+> Start stage 1
+
+(the go-ahead for stage 1 of the position-lookup work: the small guards of the "Suggested order of work" in `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised.)

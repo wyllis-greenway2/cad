@@ -383,7 +383,8 @@ function namedCyl(op, ctx) {
   const target = op.target ? ctx.peek(op.target, "solid") : undefined;
   const names = target?.faceNames;
   const m = namedWall(names, name);
-  const lost = () => { if (ref.moved) throw new Error(`round face not found (${name} is not a face of the body any more)`); return ref; };
+  // (a name the body has lost is an error whenever the body keeps names; the stored numbers stand in only for a body that has none at all, as an old file's, or the nearest wall of that size on that axis line was pulled instead, `in_3036`, item 14)
+  const lost = () => { if (ref.moved || (!m && names?.length)) throw new Error(`round face not found (${name} is not a face of the body any more)`); return ref; };
   if (!m || !m.lo) return lost();
   const axis = m.n.findIndex((v) => Math.abs(Math.abs(v) - 1) <= NAMED_WALL_SAME);
   if (axis >= 0) {
@@ -732,6 +733,10 @@ function circumcentre3(a, b, c) {
  * The edges of the body that `refs` mean: those that match exactly; for a ref that matches none (an earlier step changed the size of the model, so the edge is not where it was), the edge that
  * is nearest to where it was, if it is clearly the nearest (a step then still finds its edge after the sketch under it is resized: `in_173`). Returns the hash codes, or null if one cannot be found.
  */
+/** The most (as a part of the body's diagonal) that the nearest edge may be off the place an edge's lasting name gives, to be taken for it when no edge is exactly there: both are read from the same body, so only rounding stands between them (`in_3036`, item 18: the guess of the old files reached 0.35 of the diagonal and took another body's edge). */
+const NAMED_EDGE_NEAR = 1e-3;
+/** The same for an edge with no name, as an old file has it: the nearest edge within this part of the body's diagonal, if it is clearly nearer than the next. */
+const UNNAMED_EDGE_NEAR = 0.35;
 function resolveEdges(t, refs) {
   const edges = edgesOf(t);
   const box = t.boundingBox.bounds;
@@ -753,7 +758,7 @@ function resolveEdges(t, refs) {
       return { e, score: (ends + 2 * d(m, r.mid)) / 4 };
     }).sort((x, y) => x.score - y.score);
     const [best, next] = scored;
-    if (!best || best.score > 0.35 * diag || (next && next.score < best.score * 1.5)) return null;
+    if (!best || best.score > (r.name ? NAMED_EDGE_NEAR : UNNAMED_EDGE_NEAR) * diag || (next && next.score < best.score * 1.5)) return null;
     out.add(best.e.hashCode);
   }
   return out;
@@ -4285,7 +4290,7 @@ function namedOnBody(op, ctx, results) {
   } catch { /* (the step says why itself, as before) */ }
   return op;
 }
-/** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; a step that says its body, `in_2803`, after review); null when it names none that way or they cannot be read. */
+/** Where the face or the lines a step names by lasting names are in the whole model now, for choosing its body (`run`; first for a step that says its body, `in_2803`, after review, and since `in_3036` for any step with names); null when it names none that way or they cannot be read. */
 function placesNow(op, ctx) {
   try {
     if (FACE_LOCAL[op.type]) return op.ref?.name ? [faceOfStep(op, ctx)?.point].filter(Boolean) : null;
@@ -4332,7 +4337,7 @@ function run(op0, ctx, results) {
   // (`in_2992`: the same for a flat face's pull made before the turns it was recorded after, whether or not it says its body: the named face's own point, not the point the step carries)
   const wall = many ? wallOfStep(op, ctx) : null;
   const flatMoved = many && FACE_LOCAL[op.type] && op.ref?.moved ? faceOfStep(op, ctx) : null;
-  const now = wall ? [[...wall.c]] : flatMoved ? [[...flatMoved.point]] : own >= 0 ? placesNow(op, ctx) : null;
+  const now = wall ? [[...wall.c]] : flatMoved ? [[...flatMoved.point]] : many ? placesNow(op, ctx) : null; // (a step that names its face or lines looks for its body where they are now, whether or not it says its body: with the old point a second body whose box covered the old spot was taken, `in_3036`, item 18)
   const probes = (now?.length ? now : LOCAL[op.type]?.(op) ?? []).filter(Boolean);
   if (probes.length && many) {
     // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor

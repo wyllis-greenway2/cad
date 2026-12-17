@@ -246,8 +246,8 @@ function outlineOf(solid, frame, counts) {
 
 /** The face of the shape that a request names: by the name that lasts where the kernel has one, else where it was last seen. */
 function faceOf(shape, present, q) {
-  const named = q.name ? (present.faceNames ?? []).find((m) => m.name === q.name) : null;
-  if (q.name && present.faceNames && !named && !q.point) return null;
+  const named = q.name ? (present.faceNames ?? []).find((m) => m.name === q.name) ?? (present.faceNames ?? []).find((m) => m.also?.includes(q.name)) : null;
+  if (q.name && present.faceNames?.length && !named) return null; // (a name the body has lost is lost: the face standing where it was last seen is another face, `in_3036`, item 22)
   const target = named ? named.c : q.point;
   const flat = named ? (!named.kind ? unit(named.n) : null) : q.n ? unit(q.n) : null;
   let best = null, bestD = Infinity;
@@ -267,7 +267,8 @@ function faceOf(shape, present, q) {
 }
 /** The edge of the shape that a request names, likewise. */
 function edgeOf(shape, present, q) {
-  const named = q.name ? (present.edgeNames ?? []).find((m) => m.name === q.name) : null;
+  const named = q.name ? (present.edgeNames ?? []).find((m) => m.name === q.name) ?? (present.edgeNames ?? []).find((m) => m.also?.includes(q.name)) : null;
+  if (q.name && present.edgeNames?.length && !named) return null; // (a name the body has lost is lost: the edge standing where it was last seen is another edge, `in_3036`, item 22)
   const want = named ?? q;
   const all = edgesOf(shape).map((e) => { const ad = e._geomAdaptor(), f = ad.FirstParameter(), l = ad.LastParameter(); return { e, s: xyz(ad.Value(f)), t: xyz(ad.Value(l)), m: xyz(ad.Value((f + l) / 2)) }; });
   const same = all.find((x) => dist(x.m, want.mid) < NEAR && ((dist(x.s, want.a) < NEAR && dist(x.t, want.b) < NEAR) || (dist(x.s, want.b) < NEAR && dist(x.t, want.a) < NEAR)));
