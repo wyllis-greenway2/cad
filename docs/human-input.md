@@ -12670,3 +12670,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > okay can you fix them all please?
 
 (the owner's answer, after the AI listed what was left of the tutorial findings: the small wrong words and demos, the solid deadlock, the diameter stuck after undo storms, `faceOrbit`, the circle with no plane, the ring seen as shut; no tests authorised.)
+
+## in_3046 — 2026-12-17 — directive
+(the owner's choice of the next batch of translations, after "Next batch: messages and bars, or the hints?")
+
+> Messages and bars

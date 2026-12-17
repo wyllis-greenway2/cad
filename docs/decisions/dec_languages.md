@@ -3,7 +3,7 @@ id: dec_languages
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3036, in_3038, in_3043, in_3044
+human_input: in_3036, in_3038, in_3043, in_3044, in_3046
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the language is a row of the page, kept as it is changed
@@ -28,6 +28,8 @@ alternative_to:
 - **The components translate:** the ring's bubbles and the ⋯ list pass a label through `t`, buttons already do; so a literal `label: "Rectangle"` that is in the table shows in the language chosen. A component that does not translate shows the English: to be done as each kind of text is taken in.
 - **The first batch:** the ring's and the ⋯ list's item names, the Colour and Glass items, the drawing ring (186 texts, three languages, machine translated). **Next:** the messages and bars, the hints, the panels, the guide; sentences with numbers in them become `t("{0} faces", n)`.
 - `CLAUDE.md` says that new text is registered and that `check_i18n.py` is one of the checks of the record.
+
+**Second batch (`in_3046`): messages and bars.** 91 plain messages (a refusal, a "select a body first", a "nothing to undo"; the ones that are a whole sentence with no number in them) are registered in the three languages. The status bar (`ui/notices.ts`) shows the message and the words on its buttons through `t`, and draws again when the language changes; a refusal is still told by its English opening words. **Not yet:** messages with a number or a name in them (`${...}`, to become `t("{0} ...", n)`), the tooltips (`title:`), the hints, the panels, the guide; a message shown by another route than the status bar stays English.
 
 ## Rationale
 One table per language, keyed by the English, with a check, is the least that keeps them one set when a text changes.
