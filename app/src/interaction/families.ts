@@ -21,7 +21,7 @@ export interface ProfileRest {
   units: NumberSystem; decimals: number | null; kind: NumberKind; denom: Denominator; outlines: boolean; detailed: boolean; snapSketch: boolean; autoConstraints: Auto;
   scrollMode: "auto" | "pan" | "zoom"; panScale: number; middleButton: "pan" | "orbit"; wheelReversed: boolean; spaceFly: "hold" | "toggle";
   /** the settings of `dec_settings_more`: the angle format, the theme, light graphics, zooming toward the pointer, the grid's spacing and the arrow key step (millimetres; null: the usual), and what a new drawing starts with */
-  angle: "decimal" | "dms"; theme: "light" | "dark" | "system"; light: boolean; zoomToCursor: boolean; gridStep: number | null; step: number | null; drawing: DrawingDefaults;
+  angle: "decimal" | "dms"; theme: "light" | "dark" | "system"; light: boolean; plain: boolean; zoomToCursor: boolean; gridStep: number | null; step: number | null; drawing: DrawingDefaults;
 }
 /**
  * A profile the person saved: a name, the keys as they were and (since `dec_settings_profiles`) every other setting of the page as it was (`rest`). One saved before then holds the keys only (`rest` absent):
@@ -46,6 +46,7 @@ export function restFromJSON(x: unknown): Partial<ProfileRest> | undefined {
   if (o.angle === "decimal" || o.angle === "dms") out.angle = o.angle;
   if (o.theme === "light" || o.theme === "dark" || o.theme === "system") out.theme = o.theme;
   if (isBool(o.light)) out.light = o.light;
+  if (isBool(o.plain)) out.plain = o.plain;
   if (isBool(o.zoomToCursor)) out.zoomToCursor = o.zoomToCursor;
   for (const k of ["gridStep", "step"] as const) if (o[k] === null || (typeof o[k] === "number" && Number.isFinite(o[k] as number) && (o[k] as number) > 0)) out[k] = o[k] as number | null;
   const dd = o.drawing as Record<string, unknown> | undefined;

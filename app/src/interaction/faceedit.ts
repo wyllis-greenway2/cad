@@ -228,7 +228,7 @@ const faceOf = (scene: Scene, ref: Ref): Plane | null => { const p = scene.parts
 function endOfPrism(scene: Scene, face: Plane): FaceEdit | null {
   const nf = normalOfPlane(face);
   const found: FaceEdit[] = [];
-  const owner = bodyOfPart(scene, face.ref), here = owner ? (scene.parts[owner] as { id?: string } | undefined)?.id : undefined; // (the body this face is of: a pull that says it was made on another body is not this face's, two bodies with tops level, `in_3036`, item 11)
+  const owner = bodyOfPart(scene, face.ref), here = owner ? (scene.parts[owner] as { id?: string } | undefined)?.id : undefined; // (the body this face is of: a pull that says it was made on another body is not this face's, two bodies with tops level, `in_3037`, item 11)
   for (const st of scene.steps) {
     if (st.type !== "pushPull") continue;
     if (here && st.params.fbody !== undefined && String(st.params.fbody) !== here) continue;

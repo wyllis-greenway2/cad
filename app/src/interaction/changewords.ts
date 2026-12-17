@@ -28,6 +28,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "stretch": return "that scale";
     case "placePlane": return "that move of the plane";
     case "hideBodies": return "that hiding of a body";
+    case "colorBodies": return "that colouring of a body";
     case "addDrawing": return "that new drawing";
     case "setDrawing": return "that change to a drawing";
     case "shareBlock": return "that change of a linked field of the title block";

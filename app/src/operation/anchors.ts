@@ -292,7 +292,7 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
     for (const [i, ref] of rel.parts.entries()) {
       const kept = rel.anchors[ref];
       const there = get(ref) as { stable?: string } | undefined;
-      // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3036`, item 23)
+      // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3037`, item 23)
       if (!kept || (there && !(kept.name && there.stable && there.stable !== kept.name))) continue;
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
       const same = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane") && p.stable === kept.name) : [];

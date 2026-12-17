@@ -12615,6 +12615,12 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 ## in_3036 — 2026-12-17 — directive
 
+> 6 yes build it please, 9 we have a very limited number of total messages and text displayed in the app, why dont we just translate several batches once of it and serve up different ones depending on the language chosen? We would need a system to update in all languages if we ever change one message, because we wouldn't want them to drift if they were updated. 10 okay lets add some cheap knobs for reducing load on low power systems, but lets have how the app currently is as the default and also a clear way to get back to that default if someone touches the settings. 12 okay but do we really need to offer tolorances on drawings? there is already a tolorance field box you can put in the data boxes? how else would you do it? have dimenions specific tolorances written in next to the measured dimension value?
+
+(the owner's answers to the AI's replies: build per-body colours; translate the app's few messages in batches; cheap performance knobs, usual by default with a way back; asks about tolerances on drawings.)
+
+## in_3037 — 2026-12-17 — directive
+
 > Start stage 1
 
 (the go-ahead for stage 1 of the position-lookup work: the small guards of the "Suggested order of work" in `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised.)

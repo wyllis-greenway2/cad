@@ -243,7 +243,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
     let best = -1, bestGap = Infinity;
     if (m.kind === "surf") {
       // (a surface carried through a turn has no box, NaN: every face of its kind then came within the allowed gap and the first of them took the name. It is matched only where it is the one face of its kind
-      // left to take it; with two or more it is not told which, and the name is left to go, `in_3036`, item 4c)
+      // left to take it; with two or more it is not told which, and the name is left to go, `in_3037`, item 4c)
       if (!m.lo.every(Number.isFinite) || !m.hi.every(Number.isFinite)) {
         const only = surfs.filter((i) => !taken.has(i) && faces[i].type === m.type && !barred(m, faces[i], again));
         if (only.length === 1) { taken.add(only[0]); given[only[0]] = m.name; return null; }

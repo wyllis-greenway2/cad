@@ -31,11 +31,27 @@ test("[in_3034] what is kept is read back, and what is not valid is left out", (
 test("[in_3034] a saved profile holds the new settings and taking it changes each as its own row", () => {
   const keys = JSON.parse(JSON.stringify(settings.input.keys)) as Keys;
   const now: SettingsValues = { units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, detailed: false, snapSketch: true, autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, false])) as SettingsValues["autoConstraints"],
-    scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold", angle: "decimal", theme: "light", light: false, zoomToCursor: true, gridStep: null, step: null, drawing: { ...NO_DRAWING_DEFAULTS }, keys };
+    scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold", angle: "decimal", theme: "light", light: false, plain: false, zoomToCursor: true, gridStep: null, step: null, drawing: { ...NO_DRAWING_DEFAULTS }, keys };
   const mine = { ...now, angle: "dms", theme: "dark", light: true, gridStep: 5, step: 0.5, zoomToCursor: false } as SettingsValues;
   const saved = [{ id: "mine", name: "Mine", keys, rest: restOf(mine) }];
   const t = targetOf("mine", keys, saved as never)!;
   assert.deepEqual(rowsOf(t, now).map((r) => r.id).sort(), ["angle", "gridStep", "light", "step", "theme", "zoomToCursor"]);
   const p = patchOf(t, now, new Set(["theme"]));
   assert.equal(p.theme, undefined); assert.equal(p.angle, "dms"); assert.equal(p.gridStep, 5);
+});
+
+import { apply } from "../src/operation/commands.ts";
+import { emptyScene, toJSON, fromJSON } from "../src/operation/scene.ts";
+import type { Ref } from "../src/shared/ref.ts";
+test("[in_3036] a body's colour is kept in the model, saved with it, and taken back by the usual grey", () => {
+  const ref = "b/x/o" as Ref, s0 = emptyScene();
+  const r = apply(s0, { type: "colorBodies", refs: [ref], color: "#4A7FB5" });
+  assert.ok(r.ok);
+  const s1 = r.ok ? r.value : s0;
+  assert.equal(s1.bodyColors?.[ref], "#4a7fb5");
+  assert.equal(fromJSON(toJSON(s1)).bodyColors?.[ref], "#4a7fb5");
+  const back = apply(s1, { type: "colorBodies", refs: [ref], color: null });
+  assert.ok(back.ok && back.value.bodyColors === undefined);
+  const bad = apply(s0, { type: "colorBodies", refs: [ref], color: "red" });
+  assert.ok(bad.ok && bad.value.bodyColors === undefined);
 });
