@@ -9479,3 +9479,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2450
 
 `in_2980`: (1) the step-success mark is now a plain green disc with a thin white check that draws itself and a ring that spreads, then blurs away (`ui/guide.ts`, `guideFlash`/`guideTick`/`guideRing`). (2) The + (and the whole X Y Z row) stood from a `--status-h` that was written a frame late; when a lesson's words wrapped the bar grew and the + sat under it. `controls.ts` now reads `#bottombar`'s live height in `update` and a `ResizeObserver` on the bar re-places the buttons at once. Not seen in a page; typecheck (known guidegame error) and check_docs only.
+
+## Handoff 2451
+
+`in_2981`: (1) The Space bar's hand is a new `grabHand` (`ui/guidedemo.ts`): four fingers side by side, thumb at the left, black and white like the grab cursor but larger; it comes down flat on the bar with an oval press mark (`fingerOn` in `guideworld.ts`, `finger` in `guidedemo.ts`). `pointingHand` stays for other keys' uses. (2) In the touch animation of the circle menu (`ring`) and of the long press that puts a tool away (`rightclick`), the finger stays down about 0.9 s instead of 0.36 s and the ring round it fills in 0.8 s instead of 0.38 s; the menu opens after it (`guideworld.ts`, `long`). The real long press (`longPressMs` 450) is unchanged; the animation now shows longer than the real thing needs. Not seen in a page; typecheck (known guidegame error) and check_docs only.

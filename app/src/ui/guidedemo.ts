@@ -355,10 +355,17 @@ export const pointingHand = (size: number): string => {
   const ink = `fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="${f1(1.5 / size)}" stroke-linejoin="round"`;
   return `<g transform="scale(${size})"><path d="M-4.5 30 V4.5 a4.5 4.5 0 0 1 9 0 V30Z" ${ink}/><rect x="4.5" y="17" width="7.5" height="14" rx="3.75" ${ink}/><rect x="10.5" y="19.5" width="7.5" height="14" rx="3.75" ${ink}/><rect x="16.5" y="22.5" width="7" height="13" rx="3.5" ${ink}/><path d="M-11 31 a8 8 0 0 1 8-8 h20 a8 8 0 0 1 8 8 v7 a10 10 0 0 1-10 10 h-16 a10 10 0 0 1-10-10Z" ${ink}/><rect x="-16" y="28" width="9" height="16" rx="4.5" transform="rotate(14 -11 36)" ${ink}/></g>`;
 };
+/** The grab hand, black and white like the grab cursor but larger: four fingers side by side, the thumb at the left, the middle of the fingertips at (0, 0), the palm below. It comes down flat on the Space bar, which a single finger would hardly press (`in_2981`). Drawn at `size` times its own measure. */
+export const grabHand = (size: number): string => {
+  const ink = `fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="${f1(1.5 / size)}" stroke-linejoin="round"`,
+    tops = [5, 0, 0, 6],
+    fingers = tops.map((top, i) => `<rect x="${-17 + i * 8.6}" y="${top}" width="8" height="${34 - top}" rx="4" ${ink}/>`).join("");
+  return `<g transform="scale(${size})">${fingers}<path d="M-17 30 H17 V44 a12 12 0 0 1-12 12 h-10 a12 12 0 0 1-12-12Z" ${ink}/><rect x="-27" y="31" width="10" height="20" rx="5" transform="rotate(32 -22 33)" ${ink}/></g>`;
+};
 /** a finger on a key (`in_2902`, `in_2906`; a hand in black and white, `in_2928`): the hand comes in slanted from below with its index finger on the key, and a ring spreads under the tip where it presses; lifted it hangs a little above with the ring gone */
 function finger(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 14;
-  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<circle r="9" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(${f1(4)} ${f1(dy)}) rotate(-20)">${pointingHand(0.8)}</g></g>`;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="22" ry="8" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(2 ${f1(dy)}) rotate(-8)">${grabHand(0.85)}</g></g>`;
 }
 /** whether the Space bar's finger is down at `t`: on it while it is held, and lifting off it when it is let go (`released`) */
 const fingerDown = (t: number, press?: KeyPress): boolean => (press === "released" ? t < 0.45 : keyDown(0, 1, t, "held"));

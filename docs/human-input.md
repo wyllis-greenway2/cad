@@ -12292,3 +12292,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Can we have a new green check mark on successful step? maybe something sleeker modern and simple looking. Also there is a problem where the plus icon drops below the full width white box thing. It happens during the messages of the tutorial, it might happen for other messages in the full width white box but I didnt test that specifically.
 
 (a sleeker success check; the + must not drop under the bar when its words wrap)
+
+## in_2981 — 2026-12-17 — directive
+
+> Can we have a new finger hand animation for pushing down the space bar? Maybe something that looks like the finger grab cursor but just larger? Can we have the long press to open circle menu in the mobile animation take longer? I noticed it has a little loady circle around the press, which is nice and helps make it clear that it is a long press, but I think it just needs to take a little longer to make it more obvious
+
+(a larger grab-cursor hand for the Space bar; a slower filling ring for the finger's long press)
