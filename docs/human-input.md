@@ -12385,3 +12385,9 @@ Answering the AI's offer to try the remaining tools by finger.
 Answering the AI's offer to try the remaining tools by finger (a single point by its tab, fillet, offset).
 
 > Try those remaining tools
+
+## in_2996 — 2026-12-17 — directive
+
+> Can you help me test this app in claude/exciting-ptolemy-rdfums branch. Can you run all four tutorial lessons in each input type, mobile, mouse, touch pad etc. Can you please try to be adversarial in the tutorial, don't follow the instructions perfectly, drag the position bar back and forth sometimes, just do some random stuff etc. Try to see if the tutorial ever goes silent, gets stuck in a loop, breaks, etc. We want a robust tutorial that always gives prompts if the tutorial is running, never goes silent, always recovers and completes the lesson, no matter how messy the users inputs are.
+
+(a testing session in a real page, asked for in so many words; record only, `docs/reviews/tutorial_adversarial_2026-12-17.md`.)
