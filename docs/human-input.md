@@ -12783,3 +12783,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Mend serious six
 
 (the owner, answering which of the second pass's findings to mend: the six serious ones, `docs/reviews/tutorial_adversarial_2026-12-17_pass2.md`.)
+
+## in_3066 — 2026-12-17 — directive
+(the owner asks for the part builders' messages to follow the decimal mark too.)
+
+> do the part-builder messages too
