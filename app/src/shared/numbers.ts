@@ -66,7 +66,7 @@ export const angleText = (deg: number): string => placesText(deg, 2);
 export const angleBoxText = (deg: number): string => boxText(deg, 2);
 
 /**
- * How an angle is written (`dec_settings_more`, `in_3031`): decimal degrees, or degrees, minutes and seconds (`30°15'30"`). Only what is shown: a box that is read back stays in decimal degrees (as the length
+ * How an angle is written (`dec_settings_more`, `in_3034`): decimal degrees, or degrees, minutes and seconds (`30°15'30"`). Only what is shown: a box that is read back stays in decimal degrees (as the length
  * boxes stay in decimals), and the model keeps every angle exactly.
  */
 export const angleFormat: { kind: "decimal" | "dms" } = { kind: "decimal" };

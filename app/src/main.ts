@@ -257,7 +257,7 @@ if (Number.isFinite(savedPan) && savedPan > 0) settings.input.trackpadPanScale =
 const MIDDLE_KEY = "cad.middleButton", WHEEL_KEY = "cad.wheelReversed"; // (the middle button and the wheel's direction as other CAD programs have them, `in_2691` question 26)
 if (webStore.get(MIDDLE_KEY) === "orbit") settings.input.middleButton = "orbit";
 if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
-const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3031`)
+const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
 angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
 const keptStep = (key: string): number | null => { const n = Number(webStore.get(key)); return webStore.get(key) !== null && Number.isFinite(n) && n > 0 ? n : null; };
 settings.grid.stepMm = keptStep(GRID_KEY); settings.op.stepMm = keptStep(STEP_KEY);

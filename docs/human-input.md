@@ -12601,3 +12601,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Mend those next
 
 (the owner's answer to "Mend the face-sketch loop and the phone's folded lesson line next?" after the mends of `in_3029`; no tests authorised.)
+
+## in_3034 — 2026-12-17 — directive
+(the owner's answer to the list of settings a real CAD program has: build 1 to 4, not 5 or 7, asks about 6, 8, 9, 10, 12, accepts 11.)
+
+> okay lets do 1 2 3 and 4 but not 5, auto save will be handled when it is on the server, 6 the default should be the grey we already have, but maybe we should offer a color pallet under the view under the circle menu in order to color individual models something different then the default. 7 no I think people could mess this up as a setting, 8 dont we already have this in settings and auto change based off the solidworks fusion profiles we have etc? If not we can add. 9 okay we can add language settings. But wouldn't it make sense for date to always just use the system date? What do you think? 10 are there some low hanging fruits for letting people with light powered systems (low ram laptopts etc) operate better? maybe by using lower rendering resolution? 11 okay, 12 Tolorances would just be a specified display value or actually a tolorance inside our modeling system?
