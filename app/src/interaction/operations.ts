@@ -2,7 +2,7 @@
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, appendLength, units, lengthText, unitName } from "../shared/units.ts";
+import { typedLength, appendLength, units, lengthText, lengthWithUnit, unitName } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { edgeDirection, moveCentre, moveOffset } from "./gizmo.ts";
 import { patternStart, patternCommand } from "./pattern.ts";
@@ -965,7 +965,7 @@ export function scaleRefusal(op: Op): string | null {
 /** What is said of a distance of nothing typed for an extrusion or a push / pull. */
 export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
 /** What is said of a cut typed on a flat face that would go as far as the body does behind it (`in_2692`): `behind`, how much of the body is there (mm). */
-const throughWords = (behind: number): string => `that cut would go right through: there is ${lengthText(behind)} ${unitName("mm")} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)`;
+const throughWords = (behind: number): string => `that cut would go right through: there is ${lengthWithUnit(behind)} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)`;
 /** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
 export function nothingLeft(op: Op): string | null {
   if (op.kind === "scale") return scaleRefusal(op);

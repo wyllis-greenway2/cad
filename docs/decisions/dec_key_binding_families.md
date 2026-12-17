@@ -34,3 +34,5 @@ Everything else that is built (a third button, what Cancel does, the offer of a 
 ## Rationale
 
 The owner's own request. The keys posture (`in_2705`) makes each program's keys complete, so a person may want to try one; a set they made by hand is work, and the question before it is replaced keeps that work without a second step to remember. One family called Default gives a named way back to the app's own sparse keys.
+
+**Widened by `dec_settings_profiles` (`in_3021` to `in_3023`).** The choice of a family now sits at the top of Settings as a *profile* that can hold every setting of the page, with a preview that lets each change be left out. What this entry decided stays true where it still applies: the same Default, program and saved sets; the question "Save your current settings first?"; the key chooser under Keyboard, which still takes the keys and nothing else (now through the same preview, keys only). A set saved before the widening holds the keys only and says so.

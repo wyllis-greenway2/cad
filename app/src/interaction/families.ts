@@ -4,14 +4,46 @@
 import { PRESETS, type PresetId } from "./presets.ts";
 import { AUTO_KINDS, KEY_ACTIONS, keysFromText, keysToText, norm, presetKeys, type Auto, type Keys } from "./preferences.ts";
 import { settings } from "../shared/settings.ts";
+import { DENOMINATORS, NUMBER_KINDS, type Denominator, type NumberKind, type NumberSystem } from "../shared/units.ts";
+import { DECIMAL_CHOICES } from "../shared/numbers.ts";
 
 /**
  * A family the app has: Default, or a CAD program. Its keys are those of its line of the presets' table (`preset`). TAKING A FAMILY SETS THE KEYS AND NOTHING ELSE (after review: `in_2707` asks for a "key
  * binding family", and "Nothing of the person's is lost by taking another family"): the other settings of that line are offered beside it, in words, and set only by their own button (`familySettings`).
  */
 export interface BuiltInFamily { id: string; label: string; preset: PresetId }
-/** A family the person saved: a name and the keys as they were. It holds keys and nothing else. */
-export interface SavedFamily { id: string; name: string; keys: Keys }
+/**
+ * The settings of the page other than the keys, as a profile holds them (`dec_settings_profiles`): all of them in a profile the person saved, the few a program has an opinion on in a CAD program's. `kind` and
+ * `denom` are the length format (`dec_length_formats`).
+ */
+export interface ProfileRest {
+  units: NumberSystem; decimals: number | null; kind: NumberKind; denom: Denominator; outlines: boolean; detailed: boolean; snapSketch: boolean; autoConstraints: Auto;
+  scrollMode: "auto" | "pan" | "zoom"; panScale: number; middleButton: "pan" | "orbit"; wheelReversed: boolean; spaceFly: "hold" | "toggle";
+}
+/**
+ * A profile the person saved: a name, the keys as they were and (since `dec_settings_profiles`) every other setting of the page as it was (`rest`). One saved before then holds the keys only (`rest` absent):
+ * taking it changes the keys only.
+ */
+export interface SavedFamily { id: string; name: string; keys: Keys; rest?: Partial<ProfileRest> }
+
+const isBool = (x: unknown): x is boolean => typeof x === "boolean";
+/** The kept settings read back, field by field: a field that is not readable is left out (so it is not changed when the profile is taken). */
+export function restFromJSON(x: unknown): Partial<ProfileRest> | undefined {
+  if (!x || typeof x !== "object") return undefined;
+  const o = x as Record<string, unknown>, out: Partial<ProfileRest> = {};
+  if (o.units === "mm" || o.units === "in") out.units = o.units;
+  if (o.decimals === null || (typeof o.decimals === "number" && DECIMAL_CHOICES.includes(o.decimals))) out.decimals = o.decimals as number | null;
+  if (NUMBER_KINDS.includes(o.kind as NumberKind)) out.kind = o.kind as NumberKind;
+  if (DENOMINATORS.includes(o.denom as Denominator)) out.denom = o.denom as Denominator;
+  for (const k of ["outlines", "detailed", "snapSketch", "wheelReversed"] as const) if (isBool(o[k])) out[k] = o[k] as boolean;
+  if (o.scrollMode === "auto" || o.scrollMode === "pan" || o.scrollMode === "zoom") out.scrollMode = o.scrollMode;
+  if (typeof o.panScale === "number" && Number.isFinite(o.panScale) && o.panScale > 0 && o.panScale <= 10) out.panScale = o.panScale;
+  if (o.middleButton === "pan" || o.middleButton === "orbit") out.middleButton = o.middleButton;
+  if (o.spaceFly === "hold" || o.spaceFly === "toggle") out.spaceFly = o.spaceFly;
+  const a = o.autoConstraints as Record<string, unknown> | undefined;
+  if (a && typeof a === "object" && AUTO_KINDS.every((k) => isBool(a[k.id]))) out.autoConstraints = Object.fromEntries(AUTO_KINDS.map((k) => [k.id, a[k.id] as boolean])) as Auto;
+  return Object.keys(out).length ? out : undefined;
+}
 
 /** The name of the app's own family (`in_2707`: "we should have our own called default"). */
 export const DEFAULT_FAMILY = "default";
@@ -36,23 +68,6 @@ export function familySettings(id: string): FamilySettings | null {
   if (!p) return null;
   return { autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, p.autoConstraints.includes(k.id)])) as Auto, detailed: p.detailed, middleButton: p.middleButton, wheelReversed: p.wheelReversed };
 }
-/**
- * What setting the family's other settings would change, one line for each row of the Settings page that would be different, in that row's own words (`ui/settings.ts`); none when they are as the
- * family's already, and none for a family the person saved. It is what the offer under the chooser lists, so that nothing is replaced that was not named first.
- */
-export function familySettingsChanges(id: string, now: FamilySettings): string[] {
-  const s = familySettings(id);
-  if (!s) return [];
-  const out: string[] = [];
-  const on = AUTO_KINDS.filter((k) => s.autoConstraints[k.id] && !now.autoConstraints[k.id]).map((k) => k.label), off = AUTO_KINDS.filter((k) => !s.autoConstraints[k.id] && now.autoConstraints[k.id]).map((k) => k.label);
-  if (on.length) out.push(`Constraints made automatically, switched on: ${on.join(", ")}`);
-  if (off.length) out.push(`Constraints made automatically, switched off: ${off.join(", ")}`);
-  if (s.detailed !== now.detailed) out.push(`Detailed display: ${s.detailed ? "On" : "Off"}`);
-  if (s.middleButton !== now.middleButton) out.push(`Middle button drag: ${s.middleButton === "orbit" ? "Rotates" : "Pans"}`);
-  if (s.wheelReversed !== now.wheelReversed) out.push(`Wheel forward: ${s.wheelReversed ? "Zooms out" : "Zooms in"}`);
-  return out;
-}
-
 const copy = (keys: Keys): Keys => Object.fromEntries(Object.entries(keys).map(([a, l]) => [a, [...l]]));
 /** The same bindings: every action of the Keyboard list has the same keys in both, in whatever order they are listed. */
 export function sameKeys(a: Keys, b: Keys): boolean {
@@ -87,18 +102,18 @@ export function nextFamilyName(saved: readonly SavedFamily[]): string {
 /** Why a family cannot be called `name`, in words for the page, or null when it can. `except`: the family being renamed, which may keep its own name. */
 export function familyNameProblem(name: string, saved: readonly SavedFamily[], except: string | null = null): string | null {
   const n = tidy(name);
-  if (!n) return "Type a name for the family.";
+  if (!n) return "Type a name for the profile.";
   if (n.length > settings.input.familyNameMax) return `The name is too long: ${settings.input.familyNameMax} letters at most.`;
   if (BUILT_IN_FAMILIES.some((f) => alike(f.label, n)) || alike(CUSTOM_LABEL, n)) return `"${n}" is a name the app uses. Type another.`;
-  if (saved.some((f) => f.id !== except && alike(f.name, n))) return `There is already a family called "${n}". Type another name.`;
+  if (saved.some((f) => f.id !== except && alike(f.name, n))) return `There is already a profile called "${n}". Type another name.`;
   return null;
 }
 /** The keys saved as a new family called `name` (the name must have no problem: `familyNameProblem`). The new family is last in the list. */
-export function saveFamily(saved: readonly SavedFamily[], name: string, keys: Keys): { saved: SavedFamily[]; id: string } {
+export function saveFamily(saved: readonly SavedFamily[], name: string, keys: Keys, rest?: Partial<ProfileRest>): { saved: SavedFamily[]; id: string } {
   let n = 1;
   while (saved.some((f) => f.id === `own${n}`)) n++;
   const id = `own${n}`;
-  return { saved: [...saved, { id, name: tidy(name), keys: copy(keys) }], id };
+  return { saved: [...saved, { id, name: tidy(name), keys: copy(keys), ...(rest ? { rest: { ...rest, ...(rest.autoConstraints ? { autoConstraints: { ...rest.autoConstraints } } : {}) } } : {}) }], id };
 }
 export const renameFamily = (saved: readonly SavedFamily[], id: string, name: string): SavedFamily[] => saved.map((f) => (f.id === id ? { ...f, name: tidy(name) } : f));
 export const deleteFamily = (saved: readonly SavedFamily[], id: string): SavedFamily[] => saved.filter((f) => f.id !== id);
@@ -108,17 +123,18 @@ export const deleteFamily = (saved: readonly SavedFamily[], id: string): SavedFa
  * key the app gives a new command later is in the family too.
  */
 export const familiesToText = (saved: readonly SavedFamily[], preferred: string | null, usual: Keys): string =>
-  JSON.stringify({ current: preferred, families: saved.map((f) => ({ id: f.id, name: f.name, keys: JSON.parse(keysToText(f.keys, usual)) as unknown })) });
+  JSON.stringify({ current: preferred, families: saved.map((f) => ({ id: f.id, name: f.name, keys: JSON.parse(keysToText(f.keys, usual)) as unknown, ...(f.rest ? { rest: f.rest } : {}) })) });
 /** The kept text read back; anything unreadable is left out (a family with no name, an id used twice or one of the app's own), and a text that cannot be read at all is no saved family. */
 export function familiesFromText(text: string | null, usual: Keys): { saved: SavedFamily[]; preferred: string | null } {
   const saved: SavedFamily[] = [];
   let preferred: string | null = null;
   try {
     const kept = JSON.parse(text ?? "{}") as { current?: unknown; families?: unknown };
-    if (Array.isArray(kept.families)) for (const f of kept.families as { id?: unknown; name?: unknown; keys?: unknown }[]) {
+    if (Array.isArray(kept.families)) for (const f of kept.families as { id?: unknown; name?: unknown; keys?: unknown; rest?: unknown }[]) {
       if (!f || typeof f.id !== "string" || typeof f.name !== "string" || !tidy(f.name)) continue;
       if (BUILT_IN_FAMILIES.some((b) => b.id === f.id) || saved.some((s) => s.id === f.id)) continue;
-      saved.push({ id: f.id, name: tidy(f.name), keys: keysFromText(JSON.stringify(f.keys ?? {}), usual) });
+      const rest = restFromJSON(f.rest);
+      saved.push({ id: f.id, name: tidy(f.name), keys: keysFromText(JSON.stringify(f.keys ?? {}), usual), ...(rest ? { rest } : {}) });
     }
     if (typeof kept.current === "string" && familyLabel(kept.current, saved) !== null) preferred = kept.current;
   } catch { /* not readable: no saved family */ }

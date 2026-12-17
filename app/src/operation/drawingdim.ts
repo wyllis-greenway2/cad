@@ -5,11 +5,12 @@
 // A dimension is stored as what it measures and where it was set down, in the view's own frame (`DimRef`, `Dimension`). The kernel gives the lines of a view no lasting names, so when the views are made again
 // each thing is looked for again: the nearest of the same kind within a tenth of the view's size (a dimension whose thing is not there any more is drawn red and says so).
 import type { DimRef, Dimension, Drawing, Note, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
-import { extentOf, inkOf, layout } from "./drawing.ts";
+import { extentOf, inkOf, layout, styleOf } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import type { Op, P, Pen } from "./sheetops.ts";
 import { circleThrough, opsToSvg } from "./sheetops.ts";
-import { lengthWithUnit } from "../shared/units.ts";
+import { formatLengthWithUnit, styleNow, type NumberStyle } from "../shared/units.ts";
+import { decimals } from "../shared/numbers.ts";
 
 const NOTE: string = SHEET.note, TEAL: string = SHEET.teal, LOST: string = SHEET.lost;
 const TAU = Math.PI * 2;
@@ -132,7 +133,7 @@ export const kindOf = (a: DimRef, b?: DimRef): "length" | "distance" | "angle" |
 // ---- drawing it ----
 const arrow = (tip: P, along: P, color: string, faded?: boolean, k = 1): Op => { const n = left(along); return { k: "fill", pts: [tip, add(add(tip, mul(along, 3.6 * k)), mul(n, 1.1 * k)), add(add(tip, mul(along, 3.6 * k)), mul(n, -1.1 * k))], color, layer: "dim", ...(faded ? { faded } : {}) }; };
 const degrees = (v: number): string => `${+v.toFixed(1)}°`;
-interface Look { /** the words, arrows and stand-offs, and the weight of the lines, as multiples of the usual (`Drawing.ink`) */ k?: number; w?: number; color: string; faded?: boolean; /** the words stay level (ASME / ANSI, third angle) instead of lying along the dimension line (ISO, first angle) */ level?: boolean }
+interface Look { /** how a length is written on the sheet (`Drawing.style`, `dec_length_formats`); absent: as Settings has it */ fmt?: NumberStyle; /** the words, arrows and stand-offs, and the weight of the lines, as multiples of the usual (`Drawing.ink`) */ k?: number; w?: number; color: string; faded?: boolean; /** the words stay level (ASME / ANSI, third angle) instead of lying along the dimension line (ISO, first angle) */ level?: boolean }
 const pensOf = (o: Look): { thin: Pen; dash: Pen; f: { faded?: true } } => { const f = o.faded ? { faded: true as const } : {}, w = o.w ?? 1; return { f, thin: { w: 0.2 * w, color: o.color, layer: "dim", ...f }, dash: { w: 0.25 * w, dash: [1.6, 0.8], color: o.color, layer: "dim", ...f } }; };
 
 /** The marks of one dimension in sheet millimetres (`S` takes a point of the view's frame to the sheet), and the number it says. */
@@ -157,7 +158,7 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
     }
     ops.push({ k: "line", a: A2, b: B2, ...dash });
     if (L > 1e-6) ops.push(arrow(A2, u, o.color, o.faded, K), arrow(B2, mul(u, -1), o.color, o.faded, K));
-    const text = lengthWithUnit(L / scale);
+    const text = formatLengthWithUnit(L / scale, o.fmt ?? styleNow(), decimals.places);
     const t = dot(sub(at, A), u); // (where the pointer is along the line, from its first end)
     let ang = Math.atan2(u[1], u[0]);
     if (ang > Math.PI / 2 + 1e-9 || ang <= -Math.PI / 2 + 1e-9) ang += ang > 0 ? -Math.PI : Math.PI;
@@ -211,7 +212,7 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
   const tip = add(c, mul(dir, r));
   if (shape.full) { ops.push({ k: "line", a: add(c, mul(dir, -r)), b: out ? at : tip, ...dash }, arrow(tip, mul(dir, -1), o.color, o.faded, K), arrow(add(c, mul(dir, -r)), dir, o.color, o.faded, K)); }
   else { ops.push({ k: "line", a: c, b: out ? at : tip, ...dash }, arrow(tip, mul(dir, -1), o.color, o.faded, K), { k: "dot", c, r: 0.5, color: o.color, layer: "dim", ...f }); }
-  const text = `${shape.full ? "Ø" : "R"} ${lengthWithUnit((shape.full ? 2 : 1) * shape.r)}`;
+  const text = `${shape.full ? "Ø" : "R"} ${formatLengthWithUnit((shape.full ? 2 : 1) * shape.r, o.fmt ?? styleNow(), decimals.places)}`;
   word(out ? add(at, mul(dir, 1)) : add(add(c, mul(dir, r * 0.5)), mul(left(dir), 2)), text);
   return { ops, text };
 }
@@ -235,7 +236,7 @@ export interface DimItem { /** the view it is on (it moves with it) */ view: str
 export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; at: P; text?: string } | null; drag?: { id: string; at: P } | null } = {}): DimItem[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const items: DimItem[] = [];
-  const level = d.angle === "third", ink = inkOf(d), ik = { k: ink.text, w: ink.line };
+  const level = d.angle === "third", ink = inkOf(d), ik = { k: ink.text, w: ink.line, fmt: styleOf(d) };
   for (const m0 of d.dims ?? []) {
     const p = placed.get(m0.view);
     if (!p) continue;

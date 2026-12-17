@@ -2,7 +2,7 @@
 import { modelCutsBody } from "../operation/modelkinds.ts";
 import { localOf } from "../operation/part.ts";
 import { roundedText, angleText } from "../shared/numbers.ts";
-import { lengthText, unitName, units } from "../shared/units.ts";
+import { lengthText, lengthWithUnit, unitAfter, unitName, units } from "../shared/units.ts";
 import { GEAR_HINTS, CAM_HINTS, PLANETARY_HINTS, gearTitle, camTitle, boreHint } from "./gearhelp.ts";
 import { genevaCentres } from "../operation/geneva.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -141,7 +141,7 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null): Entry |
   else if (tool.kind === "cam" && tool.cam) {
     const spec = camSpecOf(tool);
     const live = spec ? (spec.kind === "linear" ? [spec.teeth!, spec.pitch!, spec.depth!, spec.hook!, spec.base!, spec.pawl!, spec.width!, spec.turn!] : spec.kind === "geneva" ? [spec.teeth!, spec.crank!, spec.pin!, spec.clearance!, spec.hole >= 0 ? spec.hole : undefined as unknown as number, spec.lock ?? (undefined as unknown as number), ...(spec.layout === "model" ? [spec.layer!, spec.plate!] : [])] : spec.kind === "ratchet" ? [spec.teeth!, spec.diameter, spec.depth!, spec.hook!, spec.hole, spec.pawl!, spec.width!, spec.turn!] : spec.kind === "disc" ? [spec.diameter, spec.lift, spec.rise!, spec.dwell!, spec.ret!, spec.hole, spec.roller ?? 0] : [spec.diameter, spec.lift, spec.hole]) : [];
-    return { gearButtons: { edit: !!tool.cam.editing, changed: gearChanged(scene, tool) }, panel: camTitle(tool.cam.kind, tool.cam.law, spec?.kind === "geneva" && spec.crank && (spec.teeth ?? 0) >= 3 ? `${lengthText(genevaCentres(Math.round(spec.teeth!), spec.crank))} ${unitName("mm")}` : undefined, tool.cam.layout), followUnits: true, fields: camFieldsOf(tool.cam.kind, tool.cam.layout).map((label, i) => ({ hint: CAM_HINTS[label], ...(["Rise", "Dwell", "Return", "Hook", "Angle"].includes(label) ? { unit: "°" } : label === "Teeth" || label === "Slots" ? { unit: "" } : {}), label, value: (tool.cam!.typed[i] ?? "") !== "" ? tool.cam!.typed[i]! : live[i] !== undefined ? roundedText(live[i]!) : "", active: tool.cam!.field === i, typed: (tool.cam!.typed[i] ?? "") !== "" })), unit: "mm" };
+    return { gearButtons: { edit: !!tool.cam.editing, changed: gearChanged(scene, tool) }, panel: camTitle(tool.cam.kind, tool.cam.law, spec?.kind === "geneva" && spec.crank && (spec.teeth ?? 0) >= 3 ? `${lengthWithUnit(genevaCentres(Math.round(spec.teeth!), spec.crank))}` : undefined, tool.cam.layout), followUnits: true, fields: camFieldsOf(tool.cam.kind, tool.cam.layout).map((label, i) => ({ hint: CAM_HINTS[label], ...(["Rise", "Dwell", "Return", "Hook", "Angle"].includes(label) ? { unit: "°" } : label === "Teeth" || label === "Slots" ? { unit: "" } : {}), label, value: (tool.cam!.typed[i] ?? "") !== "" ? tool.cam!.typed[i]! : live[i] !== undefined ? roundedText(live[i]!) : "", active: tool.cam!.field === i, typed: (tool.cam!.typed[i] ?? "") !== "" })), unit: "mm" };
   }
   else if (tool.kind === "gear") {
     const g = tool.gear ?? { internal: false, typed: [] as string[], field: 0 };
@@ -322,9 +322,9 @@ export function inUnits<T extends Entry | null>(e: T): T {
     const u = f.unit ?? e.unit;
     if (u !== "mm") return f;
     const n = Number(f.value);
-    return { ...f, ...(f.typed || f.value === "" || !Number.isFinite(n) ? {} : { value: lengthText(n) }), unit: unitName(u) };
+    return { ...f, ...(f.typed || f.value === "" || !Number.isFinite(n) ? {} : { value: lengthText(n) }), unit: unitAfter(u) };
   });
-  return { ...e, fields, unit: unitName(e.unit) } as T;
+  return { ...e, fields, unit: unitAfter(e.unit) } as T;
 }
 
 /** The bore the gear box has now: as typed, else as shown (for the standard key's line). */
