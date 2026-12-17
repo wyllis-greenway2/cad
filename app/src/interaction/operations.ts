@@ -1069,7 +1069,7 @@ function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (!(hi > lo) || Math.abs(area - 2 * Math.PI * p.radius * (hi - lo)) > 0.03 * area) return null;
   return { axis: p.round.axis, ...(p.round.dir ? { dir: p.round.dir } : {}), center: p.round.center, radius: p.radius, lo, hi, convex: p.round.convex };
 }
-/** The steps that end the list: rounds and chamfers, the pulls and hollows made before them (`early`) and, between them, a whole-body move, turn or scale, which is no change to the body's shape (`dec_rounds_belong_to_edges` stage 1: "and moves"; `compiler/graph.ts`, `floatRounds`, makes the pull before the rounds: a pull of a round wall that has a lasting name also before the moves and turns that stand after the rounds, which stay where they are, `in_2977`). */
+/** The steps that end the list: rounds and chamfers, the pulls and hollows made before them (`early`) and, between them, a whole-body move, turn or scale, which is no change to the body's shape (`dec_rounds_belong_to_edges` stage 1: "and moves"; `compiler/graph.ts`, `floatRounds`, makes the pull before the rounds: a pull of a round wall that has a lasting name also before the moves and turns that stand after the rounds, which stay where they are, `in_2977`; so is a pull of a flat face that has one, `in_2992`). */
 export function roundsTail(steps: readonly Step[]): Step[] {
   let i = steps.length;
   while (i > 0) {

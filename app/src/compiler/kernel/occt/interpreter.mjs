@@ -317,13 +317,18 @@ export function selectFaces(shape, query) {
   return f.find(shape);
 }
 
-/** The face an operation names (`dec_stable_reference_mechanism`): by the name it carries when the body has names, else by the numbers it carries; a name the body no longer has is an error, not another face. */
+/**
+ * The face an operation names (`dec_stable_reference_mechanism`): by the name it carries when the body has names, else by the numbers it carries; a name the body no longer has is an error, not another face.
+ * A pull made before the moves and turns it was recorded after (`ref.moved`, `floatRounds` in `graph.ts`; `in_2992`, as a round wall's, `namedCyl`) has numbers of another place: there only the name finds the
+ * face, a body that keeps no names is an error too, and the error says "flat face" so that `compile` can tell it (`WALL_NAME_GONE` in `graph.ts`: the model is asked again with that step left out).
+ */
 function namedRef(op, ctx) {
   const name = op.ref?.name;
   if (!name) return op.ref;
   const names = op.target ? ctx.peek(op.target, "solid").faceNames : undefined;
   const found = refOfName(names, name);
   if (found) return found;
+  if (op.ref.moved) throw new Error(`flat face not found (${name} is not a face of the body any more)`);
   if (!names) return op.ref; // (no names kept for this body: the numbers it carries)
   throw new Error(`face not found (${name} is not a face of the body any more)`);
 }
@@ -4105,8 +4110,10 @@ function run(op, ctx, results) {
   // earlier move had since taken elsewhere was made on whatever body stood at the old place, or failed for want of the line there. A step that says no body looks where it did, as before.)
   // (`in_2977`, after review: a round wall's step made before the turns it was recorded after looks for its body where the named wall is now, a point of the face itself; the centre it carries is of the place
   // after the turns. Where that point is in the boxes of several bodies, the body that has the face is the one)
+  // (`in_2992`: the same for a flat face's pull made before the turns it was recorded after, whether or not it says its body: the named face's own point, not the point the step carries)
   const wall = many ? wallOfStep(op, ctx) : null;
-  const now = wall ? [[...wall.c]] : own >= 0 ? placesNow(op, ctx) : null;
+  const flatMoved = many && FACE_LOCAL[op.type] && op.ref?.moved ? faceOfStep(op, ctx) : null;
+  const now = wall ? [[...wall.c]] : flatMoved ? [[...flatMoved.point]] : own >= 0 ? placesNow(op, ctx) : null;
   const probes = (now?.length ? now : LOCAL[op.type]?.(op) ?? []).filter(Boolean);
   if (probes.length && many) {
     // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor

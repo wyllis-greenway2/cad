@@ -117,7 +117,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // out each size, and that emptied what was drawn between the kernel's answers, so the body went and came back all through the drag, `in_1942`)
   if (!graph.ops.length) return remembered({ scene: withSketchNames(withDerived(withBody(solved.scene, []))), solve: solved, kernel: null, errors });
   let result = kernel.evaluate(graph);
-  // A round wall's pull that was put before the rounds and the turns and whose wall's name is gone (`in_2977`, after review; `WALL_NAME_GONE`): the rounds and the turns made on it failed with it, and the body
+  // A round wall's pull (or a flat face's, `in_2992`) that was put before the rounds and the turns and whose wall's name is gone (`in_2977`, after review; `WALL_NAME_GONE`): the rounds and the turns made on it failed with it, and the body
   // shown was the last that could be made, the one before the rounds, upright. The model is asked again with that step left out and in error (`failed` of `buildGraph`), so the rounds and turns are made as
   // they stood and the pull alone is in error. Asked again while a further such step shows (a second pull of the same wall, which the first one's failing hid): each time at least one more step is left out.
   const gone: Record<string, string> = {};

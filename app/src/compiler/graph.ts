@@ -209,10 +209,11 @@ export function carriedBack(v: readonly number[], after: readonly PlacingOp[]): 
 /** A distance given on the body after these moves, turns and scales, as it is on the body before them: only a scale changes a distance. */
 export const distanceBack = (d: number, after: readonly PlacingOp[]): number => after.reduce((x, o) => (o.mode === "scale" ? x / o.value : x), d);
 /**
- * What the kernel says of a round wall's step that was made before the moves and turns it was recorded after (`floatRounds`) when the body has no face of the step's name any more (`namedCyl` in the kernel:
- * the numbers such a step carries are of the place after the turns, so it is not made by them). `compile` asks for the model again with such a step left out and in error (`failed` of `buildGraph`).
+ * What the kernel says of a round wall's step, or of a flat face's pull (`in_2992`), that was made before the moves and turns it was recorded after (`floatRounds`) when the body has no face of the step's name
+ * any more (`namedCyl` and `namedRef` in the kernel: the numbers such a step carries are of the place after the turns, so it is not made by them). `compile` asks for the model again with such a step left out
+ * and in error (`failed` of `buildGraph`). A flat face's pull that was not put before a move or a turn says "face not found" as it always did, and is not meant here.
  */
-export const WALL_NAME_GONE = /round face not found \(.+ is not a face of the body any more\)/;
+export const WALL_NAME_GONE = /(?:round|flat) face not found \(.+ is not a face of the body any more\)/;
 /**
  * `failed` (`in_2977`, after review): steps the kernel could not make in a way that takes the steps after them with it, by id, with what it said. Each is left out, as a step in error is, and says that; the
  * body goes on as it was before it. A round wall's pull that was put before the rounds and the turns and whose name is gone: with it in the list the rounds and the turns made on it failed too and the body shown
@@ -407,12 +408,17 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     // a hollow that cannot be offset round it). Only a move and a pull made after the rounds (`early`) still go before them, as before the rounds floated.
     if (plain && !(st.type === "move" || (st.type === "pushPull" && Number(st.params.early) === 1))) return;
     if (st.type !== "pushPull" && st.type !== "move" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
-    // A pull or a sideways move of a round wall that has a lasting name (`in_2977`): the name finds the wall wherever the body stands, and what the step does is the same on the body before it was moved, turned
+    // A pull or a sideways move of a round wall that has a lasting name (`in_2977`; a pull of a flat face that has one, `in_2992`, below): the name finds the wall wherever the body stands, and what the step does is the same on the body before it was moved, turned
     // or scaled (a radius changes by a distance, which a scale divides, `distanceBack`; a move is turned back, `carriedBack`). So the whole-body moves, turns and scales that stand between the rounds and the step
     // are stepped over: the step is made before the rounds, the rounds on it, and the moves and turns after them, as they stood. The rounds stay on the body they were made on (their edges and regions are kept by
     // place, which a turn changes). Nothing else is stepped over (a mirror or a repeat makes more bodies or faces, and is no move of the whole): there the step is made where it stands. A step with no name is
     // found where it was recorded, after the moves and turns, so it stays there too.
-    const n1 = st.type === "pushPull" && st.params.cax !== undefined && st.params.fname !== undefined ? rigidTail(n0, prev0, st.params.fbody !== undefined ? String(st.params.fbody) : undefined) : n0;
+    // A pull of a flat face that has a lasting name is the same (`in_2992`): the kernel finds the face by the name and pulls it along the face's own normal as the body has it (`namedRef`), so only the distance is
+    // carried back, through the scales. Left after the turn it was made on the rounded body: the round on its edge was carried on as a surface (a post grew out of a rounded corner and the face stayed, a chamfer
+    // grew by the pull) or could not be (a rounded rim: refused, `sideOf` in the kernel's `faceExtend`).
+    const pulled = ops[ops.length - 1] as unknown as { type: string; ref?: { name?: string } };
+    const flatNamed = (pulled.type === "faceExtend" || pulled.type === "faceExtrude") && pulled.ref?.name !== undefined;
+    const n1 = st.type === "pushPull" && ((st.params.cax !== undefined && st.params.fname !== undefined) || flatNamed) ? rigidTail(n0, prev0, st.params.fbody !== undefined ? String(st.params.fbody) : undefined) : n0;
     let first = n1;
     while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target)) first--;
     if (first === n1 || dependsOnRound(st)) return;
@@ -421,10 +427,12 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const fresh = ops.slice(n0);
     const base = run[0]!.target, end = prev!;
     for (const o of fresh) retarget(o, prev0, base);
-    if (after.length) for (const o of fresh as unknown as { type: string; ref?: Record<string, unknown>; delta?: unknown }[]) {
-      if (o.type !== "cylRadius" && o.type !== "cylMove") continue;
-      o.ref = { ...o.ref, moved: true }; // (its numbers are of the place after the moves and turns: only the name finds the wall here)
+    if (after.length) for (const o of fresh as unknown as { type: string; ref?: Record<string, unknown>; delta?: unknown; distance?: unknown }[]) {
+      const flat = o.type === "faceExtend" || o.type === "faceExtrude";
+      if (o.type !== "cylRadius" && o.type !== "cylMove" && !flat) continue;
+      o.ref = { ...o.ref, moved: true }; // (its numbers are of the place after the moves and turns: only the name finds the wall, or the flat face, here)
       if (o.type === "cylMove") o.delta = carriedBack(o.delta as number[], after as unknown as PlacingOp[]);
+      else if (flat) o.distance = distanceBack(Number(o.distance), after as unknown as PlacingOp[]); // (along the face's own normal, which the kernel reads from the face where it is)
       else o.delta = distanceBack(Number(o.delta), after as unknown as PlacingOp[]);
     }
     const aside = after.length ? heldPivots(run as unknown as KernelOp[], after, st.id) : [];
