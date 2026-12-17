@@ -12538,3 +12538,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Yes, move parameters into the History list as a tab, also how do you reference the perams to use them?
 
 (the go-ahead to make Parameters a fourth tab of the History list, out of Settings; the question of how a parameter is referred to was answered in words)
+
+## in_3025 — 2026-12-17 — directive
+
+> can we try having history, sketches, bodies, and perams buttons inline side by side?
+
+(the four tab buttons of the History list on one row; a try)
