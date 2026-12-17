@@ -12479,3 +12479,13 @@ Answering the AI's question whether the small labels that sit on the model shoul
 (asks that on a phone a figure being applied also puts the sketch tool away, as the first tap away does.)
 
 > Can we make the mobile system operate slightly different from the other system, so I think it should be that when a sketch operation is applied, it drops the tool. So for example, when you add a circle, the first click out applies and drops the tool as apposed to just applies as it does now.
+
+## in_3014 — 2026-12-17 — approval
+Answering the AI's question whether a line should also drop the tool when its chain is finished.
+
+> lines can be left as is.
+
+## in_3015 — 2026-12-17 — directive
+(asks that on a phone a selection that brings up one pull arrow has the arrow chosen at once, so its tab is there on selection.)
+
+> Okay so on mobile, can we make it so that when a selection has a singular pull arrow, it auto selects the arrow too? Then it will have the tab already there on selection

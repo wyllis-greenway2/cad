@@ -360,8 +360,8 @@ function touchHelperOf(s: AppState, gizmo: { handles: Handle[] } | null): Frame[
   if (s.drag && !("handle" in s.drag) && !("corner" in s.drag) && !("line" in s.drag) && !("rim" in s.drag)) return null;
   if (!gizmo || (s.drag && !("handle" in s.drag))) return !s.op && !s.repeat ? partHelperOf(s) : null;
   const pulls = gizmo.handles.filter((h) => h.kind === "arrow" || h.kind === "ring");
-  // (an operation with one arrow or ring only has it chosen from the start, so its tab is there at once, whatever else stands by it, an orb or a pane, `in_3008`)
-  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : (s.op || s.repeat) && pulls.length === 1 && !s.moverSphere ? pulls[0] : undefined;
+  // (an operation with one arrow or ring only has it chosen from the start, so its tab is there at once, whatever else stands by it, an orb or a pane, `in_3008`; so has a selection that brings up one arrow of itself, a face to push or pull, with no operation open yet, `in_3015`; its number still waits for a tap on it, `in_2138`)
+  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : pulls.length === 1 && !s.moverSphere ? pulls[0] : undefined;
   // a finger-sized tab stands only by what is chosen, not by every arrow and ring (`in_2999`): the arrow tapped; the arrows held with Shift (one tab for all of them, joined to each by a dotted line: the pull is free along the axes held); the one ring a turn is about (a turn is about one axis at a time).
   // The others are not given a tab: a tap near one chooses it (`TouchHelper.handles`).
   const turning = !chosen && s.op && (s.op.kind === "rotate" || s.op.kind === "revolve") ? gizmo.handles.find((h) => h.id === (s.op!.kind === "rotate" ? `rot:${"xyz"[s.op!.axis]}` : `rev:turn:${"xyz"[s.op!.axis]}`)) : undefined;
