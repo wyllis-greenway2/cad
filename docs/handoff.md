@@ -9745,3 +9745,7 @@ Four languages added (`in_3053`): Portuguese (Brasil), Italian, Simplified Chine
 ## Handoff 2515
 
 The extra black reflection panels of the last entry are taken out again at the owner's word: `app/src/ui/view/studio.ts` is as it was before them.
+
+## Handoff 2530
+
+Pull arrow on a fillet or chamfer face, second look (by reading, nothing run): `reopenRound` (`app/src/interaction/roundedit.ts`) found the round's edges in the model before the step and never carried them through the steps that move or turn the body afterwards (`laterMotion`), so on a body moved or turned later the edge arrow, and the click placed on it (`grabMove` in `control/handles.ts`), stood where the body used to be. `withLaterMotion` now brings the edges (middle, direction, ends) to where the body is. Curved rims still keep the arrow in the middle (the edge carries no circle). The cause of "never on a fillet or chamfer" may be more than this; a page check of a fillet, a chamfer and a turned body is the way to know. Touches the shared handles: a testing session is worth asking for.
