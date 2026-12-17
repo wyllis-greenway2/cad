@@ -12705,3 +12705,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Run targeted tests
 
 (the go-ahead to run targeted tests for what is unrun: item 12 of the position lookups (`in_3047`) and the two notes on the bar (`in_3049`); one file at a time; no full suite, no page check.)
+
+## in_3052 — 2026-12-17 — directive
+
+> Start item 3
+
+(the go-ahead for item 3 of `docs/reviews/position_lookups_2026-12-17.md`: role names in place of rank names for the faces of a hollow, a repeat, and the rim, corner and cone faces of a round; no tests authorised.)
