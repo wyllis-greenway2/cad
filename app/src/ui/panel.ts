@@ -106,8 +106,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       }
       if (p.tabs?.length) {
         const bar = document.createElement("div");
-        bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists && p.file === undefined ? ICON_AT.size + 2 : 4}px`;
-        for (const t of p.tabs) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 0 auto;height:32px;padding:0 8px;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
+        bar.style.cssText = `display:flex;flex-wrap:nowrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists && p.file === undefined ? ICON_AT.size + 2 : 4}px`;
+        for (const t of p.tabs) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:32px;padding:0 4px;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
         head.appendChild(bar);
       }
       if (p.actions?.length) {

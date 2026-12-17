@@ -1,4 +1,4 @@
-// Settings profiles (`dec_settings_profiles`, `in_3026`, `in_3022`): a profile is a named set of the Settings page, taken from a chooser at the top of it. A CAD program's profile (SolidWorks, Fusion 360, Onshape) and the app's own
+// Settings profiles (`dec_settings_profiles`, `in_3028`, `in_3022`): a profile is a named set of the Settings page, taken from a chooser at the top of it. A CAD program's profile (SolidWorks, Fusion 360, Onshape) and the app's own
 // (Default) hold only what that program has an opinion on, which is its line of the presets' table (`presets.ts`): the keys, the constraints made by themselves, the detailed display, the middle button and the wheel;
 // never the number system, the decimals, the length format or the look of the model. A profile the person saved holds every setting of the page. TAKING A PROFILE IS NEVER BLIND: `rowsOf` lists each setting that would
 // change, one row each (the keys one row for each group of the Keyboard list), and the person takes the profile with any of the rows left out (`patchOf`). Pure: no DOM, no storage; `main.ts` keeps and sets the values.

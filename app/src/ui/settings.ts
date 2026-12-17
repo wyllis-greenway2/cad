@@ -50,7 +50,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   let showSent = false; // (the list of what would be sent, shown under the usage choice)
   let showOther = false; // (on a touch screen: the mouse and keyboard sections are shown only after the one control at the end of the page is pressed, `in_2808`, `in_2809` item 5)
   // the question open over the page (`in_2707`): save the settings first (`then` is what was asked for: a profile, or every key put back), save them as a profile, rename a saved profile, delete one, or the preview
-  // of what taking a profile would change (`in_3026`), whose rows the person may untick (`skipped`)
+  // of what taking a profile would change (`in_3028`), whose rows the person may untick (`skipped`)
   type Asking = { kind: "saveFirst"; then: string | "usualKeys"; keysOnly: boolean } | { kind: "save" } | { kind: "rename"; id: string } | { kind: "delete"; id: string } | { kind: "preview"; id: string; keysOnly: boolean };
   let asking: Asking | null = null;
   let skipped = new Set<string>();
@@ -103,7 +103,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     // the kept answers have a section (`in_2779`); the named numbers are the Params tab of the History list now (`in_3024`)
     body.append(section("Cache", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, p.canClearCache ? "The answers the kernel worked out are kept between visits so a model opens faster. Clearing them is safe: they are made again when needed." : "No answers are kept in this page."), ...(p.canClearCache ? [textButton("Clear cache", { click: () => { change({ what: "clearCache" }); draw(); } })] : [])));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),
-      // how a length is written (`dec_length_formats`, `in_3026`): in decimals, fractional inches or feet and inches; the two with fractions are inch formats, and round to the smallest fraction chosen
+      // how a length is written (`dec_length_formats`, `in_3028`): in decimals, fractional inches or feet and inches; the two with fractions are inch formats, and round to the smallest fraction chosen
       choice("Length format", [{ v: "decimal", t: "Decimal" }, { v: "fractional", t: "Fractional inches" }, { v: "feet", t: "Feet and inches" }], p.units === "in" ? p.format.kind : "decimal", (v) => { change({ what: "format", kind: v as NumberKind, denom: p.format.denom }); draw(); }, FORMAT_HINT),
       ...(p.units === "in" && p.format.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(p.format.denom), (v) => { change({ what: "format", kind: p.format.kind, denom: Number(v) as Denominator }); draw(); }, "Lengths are rounded to the nearest one of these. 1/16 is the usual for a shop drawing, 1/32 and 1/64 for finer work.")] : []),
       // how many decimal places are shown (`dec_feature_tolerances_decimals`, `in_2703`, `in_2704`): Standard is what the app showed before the choice existed
@@ -167,7 +167,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     askFresh = false;
   };
 
-  // ---- profiles (`dec_settings_profiles`, `in_3026`) and key binding families (`dec_key_binding_families`, `in_2707`) ----
+  // ---- profiles (`dec_settings_profiles`, `in_3028`) and key binding families (`dec_key_binding_families`, `in_2707`) ----
   const ask = (a: Asking, name = ""): void => { asking = a; askName = name; askWhy = ""; askFresh = true; capturing = null; note = ""; draw(); };
   const unask = (): void => { asking = null; askWhy = ""; draw(); };
   const usualKeys = (): void => { const p = read(); change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; draw(); };

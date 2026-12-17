@@ -12539,13 +12539,19 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (the go-ahead to make Parameters a fourth tab of the History list, out of Settings; the question of how a parameter is referred to was answered in words)
 
-## in_3025 — 2026-12-17 — approval
+## in_3025 — 2026-12-17 — directive
+
+> can we try having history, sketches, bodies, and perams buttons inline side by side?
+
+(the four tab buttons of the History list on one row; a try)
+
+## in_3027 — 2026-12-17 — approval
 
 > push it to claude/exciting-ptolemy-rdfums please, and then how can we fix all of the findings?
 
 (after the tutorial adversarial session of `in_3020`: asks for the push and for a plan to fix its findings.)
 
-## in_3026 — 2026-12-17 — approval
+## in_3028 — 2026-12-17 — approval
 
 > yes, start with items 1 to 3 and the phone hang
 

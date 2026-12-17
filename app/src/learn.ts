@@ -716,7 +716,7 @@ export function createLearn(p: LearnParts) {
       const found = pick(progress, lessons, facts, ctx()) ?? (facts.sketching && facts.tool === null && !facts.ring.open && !facts.arrow ? { seq: LEAVE_SEQ, step: LEAVE } : null); // (an open sketch always has its way out offered: nothing else fits, `in_2849`, `in_2850`)
       if (found) lostSince = null;
       else if (lostSince === null) lostSince = now;
-      // nothing fits what the page shows and it has stayed so for a moment (not the gap between two steps, or a model still being made): the guide says what is wrong and the way back, never nothing (`in_3026`, `notice.ts`)
+      // nothing fits what the page shows and it has stayed so for a moment (not the gap between two steps, or a model still being made): the guide says what is wrong and the way back, never nothing (`in_3028`, `notice.ts`)
       const lone = !found && lostSince !== null && now - lostSince > L.noticeMs && !suspended ? noticeFor(facts, progress.env ?? "mouse", lessons.filter((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id)), lessons.map((q) => q.id)) : null,
         got = found ?? (lone ? { seq: NOTICE_SEQ, step: lone } : null),
         want = got?.step ?? null;
