@@ -84,3 +84,7 @@ The guide already found out how the person works by `pointerType` and the wheel 
 
 ### The dragger's tip shows on hover (`in_2878`)
 The words at the bar's line ("Next: <lesson>", "Start over", "All learned") show while the pointer passes over the line, under the pointer, and still while the dragger is dragged (under it); not for a finger, which has no hover. The look is the app's short dark tip, the one of the help on an arrow (`C.noticeDark`). A native `title` could not name the lesson under a moving pointer, so it is the page's own tip in that look. Built by reading and the compile only.
+
+## Rationale
+
+A newcomer cannot be asked to know what to do in a new program, so the guide reads what the person did and teaches the next thing, in the person's own model, with the real parts pulsing. Everything above follows from that: lessons are data read from the page, never a script that the person must follow in order, and the guide never changes the person's own project.

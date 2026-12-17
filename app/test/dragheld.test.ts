@@ -22,7 +22,7 @@ function lockedBox(): AppState {
   let s = createSession(kernel);
   const r = drawSquaredRectangle(scene(s), "w/XY" as never, [0, 0, 0], [40, 20, 0], [1, 0, 0], [0, 1, 0]);
   s = run(s, r.command);
-  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 20, linked: 0 } } }); // (a body not linked to its sketch, as a new extrusion is, `dec_sketch_body_link`: the side of a LINKED body writes the sketch and a locked length holds its arrow, `in_3017`, `test/linkedside.test.ts`)
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 20, linked: 0 } } }); // (a body not linked to its sketch, as a new extrusion is, `dec_sketch_body_link`: the side of a LINKED body writes the sketch and a locked length holds its arrow, `in_3017`, `test/modellinglink.test.ts`)
   const lines = Object.values(scene(s).parts).filter((p) => p.kind === "line" && p.origin === "drawn") as unknown as { ref: string; a: string; b: string }[];
   const at = (id: string) => (scene(s).parts[id as never] as unknown as { at: Vec3 }).at;
   const bottom = lines.find((l) => at(l.a)[1] === 0 && at(l.b)[1] === 0)!;

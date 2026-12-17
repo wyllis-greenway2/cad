@@ -351,7 +351,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Show the sketches",
     say: "Click Sketches.",
     done: ["sketches.open"],
-    when: (f) => f.history && steps(f, "extrude") >= 1,
+    when: (f) => (f.panel === "history" || f.panel === "bodies") && steps(f, "extrude") >= 1, // (the Bodies tab too, which left the lesson with no step, `in_3028`)
     target: [{ dom: ['[data-guide-part="tab:sketches"]'] }],
     demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs" } },
   },
@@ -821,7 +821,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Redo",
     say: "Press Ctrl + Y.",
     done: ["redo.used"],
-    when: (f) => f.redoable || f.steps.length >= 1,
+    when: (f) => f.redoable, // (Redo greyed has nothing to teach: `notice.ts` says to undo first)
     after: ["undo"],
     demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Y"] } },
   },

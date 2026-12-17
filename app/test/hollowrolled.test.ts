@@ -1,3 +1,4 @@
+// (the fixture is the owner's file as it was saved: its fillet is kept by rank, with no lasting name; a hollow is not put in front of such a round, `roundKeepsNames`, review of `in_3017`)
 // A cylinder whose top edge is rolled with a radius nearly its own (a dome, the torus crossing its own axis) can be made hollow, in and out (`in_425`): the boolean of the body and its offset failed or gave the wrong body
 // (the outward offset came back turned inside out), so the wall is checked against the volumes and made of two shells when it does not fit.
 import test from "node:test";

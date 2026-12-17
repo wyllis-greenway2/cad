@@ -117,6 +117,13 @@ The AI's own choices here, for the owner: the words "the body it works on is not
 
 **Not built.** The right-click menu on a row (not approved).
 
+**Since (`in_3017`; the AI's own, not reviewed by the owner; replayed in scratch, no test run, not seen in a page): a Move dragged across a step sketched on a face.** Rows 12 and 27 of `docs/reviews/modelling_session_2026-12-17.md`.
+- **A Move that changes places with a step whose kept figure is on a face of the body it moves** shifts that figure by as much, or back, in the same command as the reorder (`carried` in `interaction/reorder.ts`), so one undo takes both back; the graph gives the kernel the body before the step as the list has it now. Before, the hole was lost and the boss stood 20 mm off, with no word.
+- **A turn or scale dragged across such a step is refused** with the reason ("Rotate cannot go before Extrude 6 mm: that step's sketch is on a face of the body this one turns or scales, and would be left where it was drawn"): the turn's point is the kernel's to work out at its place in the list, so the figure cannot be carried soundly. Whether that will do for now is asked of the owner.
+- **What a step needs no longer reads the body name inside its kept figure** (`namesKept`): that name was only the step before it when the figure was kept, and gave an untrue refusal. The face the figure is on still counts.
+- **A drag can write `takes` on a step of the whole model** (the later-made bodies the person put before it; `dec_stable_reference_mechanism`, "A step of the whole model and bodies made later").
+- *Not covered:* the value of a Move that already stands before such a step edited by its pencil, and a Move put in earlier by rolling History back (position item 6a).
+
 ## Rationale
 
 Switching a step off to see the model without it, and moving a step, are what a person who has used another CAD program's history looks for first. An icon on the row is seen without a menu and works by touch; a drag needs no control at all (the owner: rely on the screen, avoid clutter).

@@ -3,7 +3,7 @@ id: dec_named_parameters
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_612, in_613, in_623, in_2691, in_2696, in_2698
+human_input: in_3024, in_612, in_613, in_623, in_2691, in_2696, in_2698
 date: 2026-11-16
 depends_on:
   - dec_model_panel: the parameters are a tab of that panel
@@ -19,7 +19,7 @@ depends_on:
 1. **A parameter** is a name and a formula text (`wall`, `4`, `wall * 2 + 1`). Names are words of letters, digits and `_` (not starting with a digit; not a function or `pi`). Formulas: numbers, `+ - * / ^`, brackets, a minus, the names of other parameters, `pi`, and `sqrt abs min max round floor ceil sin cos tan` (angles in degrees). Millimetres only; no units in formulas.
 2. **Saved in the scene** (`Scene.parameters`, in the file). The commands `setParameter`, `removeParameter` and `linkParam` (`operation/paramscene.ts`; the formulas are in `operation/parameters.ts`, a small parser of mine with no library).
 3. **A step's number can be tied to a formula** (`Step.links`: key → formula; `params[key]` holds the value now, so everything that reads steps is unchanged). Changing a parameter makes every tied number again; the model is made again from there. One undo takes the change of the parameter and its effects back.
-4. **Where it is done:** the **Parameters** tab of the Model panel (a row for each parameter: its value, its formula to edit, a cross, how many numbers are tied to it; a line to add one), and the **pencil of a step** in Steps: a field takes a number or a formula; a formula ties it, a plain number lets it go.
+4. **Where it is done (`in_3024`: Params is a fourth button of the History list beside History, Sketches and Bodies; it was a section of Settings, and before that a row of ⋯):** the **Parameters** tab of the Model panel (a row for each parameter: its value, its formula to edit, a cross, how many numbers are tied to it; a line to add one), and the **pencil of a step** in Steps: a field takes a number or a formula; a formula ties it, a plain number lets it go.
 5. **Refusals, nothing changes:** a bad name, a mistake in a formula, a name nobody gave, a circle of formulas; taking away a parameter that another formula or a step uses (the message names who).
 6. **A number typed over a tied one lets it go** (`setStepParams`, so a pull of a face that changes the same number does too).
 7. Like step numbers, parameters are changed only at the last step of the history (`dec_history_navigation`).
@@ -44,6 +44,8 @@ depends_on:
 - Units inside a formula (`wall + 1in`), and `^` or a space typed by the keys into an operation's formula (they can be typed in the box itself).
 - A tied step or dimension is not marked in the History row or on the bubble beyond its title (`dec_detailed_display` has the History rows).
 - No test was written and nothing was run; a page check of each of the five points is the owner's to ask for.
+
+**Since (`in_3017`; the AI's own, not reviewed by the owner; no test run): a formula in a pocket's depth.** A name or formula typed for the depth of a step that goes inward, at its pencil or in its box in the History list, is tied the way the step goes: kept as `-(wall)`, shown in the box as `wall` (`formulaGoesWithStep`, `formulaShown` in `operation/scene.ts`), so the pocket stays a pocket when the parameter changes, and a second name typed there is tied the same way. A minus typed is the other way. A formula an old file keeps with its own sign is shown and taken as it is. See `dec_step_reopen`, "The pencil's number is the step's own".
 
 ## Rationale
 

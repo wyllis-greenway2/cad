@@ -45,7 +45,16 @@ function sketchToBody(scene: Scene, st: Scene["steps"][number]): Rigid {
     }
     return m;
   }
-  return laterMotion(scene.steps, scene.steps.indexOf(st));
+  // (the body the step made, when it made one of its own: a step of the whole model that leaves that body as it is, `leftAlone`, has not moved it, so the sketch is under it still, `in_3017` row 11)
+  const own = `x_${st.id}`;
+  return laterMotion(scene.steps, scene.steps.indexOf(st), undefined, true, bodyNames(scene).has(own) ? own : undefined);
+}
+const namesMemo = new WeakMap<Scene, Set<string>>();
+/** The names of the bodies of the model, each as the step that made it names it (`x_<step>`; a piece `x_<step>.2` under its step's name too). */
+function bodyNames(scene: Scene): Set<string> {
+  let names = namesMemo.get(scene);
+  if (!names) { names = new Set(); for (const p of Object.values(scene.parts)) if (p.kind === "body" && typeof p.id === "string") { names.add(p.id); names.add(p.id.split(".")[0]!); } namesMemo.set(scene, names); }
+  return names;
 }
 /** The other way: a place on the body to where the sketch of the step has it. */
 export function bodyToSketch(scene: Scene, st: Scene["steps"][number]): Rigid {

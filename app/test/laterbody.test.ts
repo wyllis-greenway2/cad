@@ -9,12 +9,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kernel } from "../src/compiler/kernel/index.ts";
-import { openSession, scene } from "../src/interaction/session.ts";
+import { openSession, run, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import type { Command } from "../src/operation/commands.ts";
 import type { Step } from "../src/operation/scene.ts";
 import { graphOf } from "../src/compiler/compile.ts";
-import { NONE, addedLater, laterMotion, leftAlone, madeAt } from "../src/operation/frames.ts";
+import { NONE, addedLater, laterMotion, leftAlone, madeAt, takenByDrag } from "../src/operation/frames.ts";
+import { moveCommand } from "../src/interaction/reorder.ts";
+import { bodyToSketch, sketchOfEdge } from "../src/operation/edgesource.ts";
 
 await kernel.init();
 
@@ -79,4 +81,43 @@ test("a model made without rolling History back asks the kernel as it always did
   const now = openIn(file, file.commands);
   assert.ok(!graphOf(scene(now)).ops.some((o) => (o as { except?: unknown }).except !== undefined), "no op is told of a body to leave alone");
   assert.ok(Math.abs(now.outcome.kernel!.volume! - 72660.50601157344) < VOLUME_NOISE, `${now.outcome.kernel!.volume}`);
+});
+
+test("a Move of the whole model dragged below a body made after it takes that body, and so does the body dragged above the Move: the drag says where the step stands (review of `in_3017`, row 11; `dec_feature_history_rows`)", () => {
+  // (the saved model: a block, Move 40 along X `s_016`, a second block `s_031` at the origin. Seen after row 11's mend and before this: either drag was accepted and the second block stayed at
+  // x -10..10 with nothing said, the list showing a Move under a body it did not move)
+  const file = read("modelling-rolled-back-in_2991.cad.json");
+  const s = openIn(file, file.commands), sc = scene(s);
+  near(boxOf(s, "x_s_031"), [-10, -10, 0, 10, 10, 10], "the second block, made after the Move, stands at the origin");
+  const moved = boxOf(s, "x_s_015");
+  for (const [what, id, before] of [["the Move dragged to the end", "s_016", null], ["the second block dragged above the Move", "s_031", "s_016"]] as const) {
+    const made = moveCommand(sc, id, before);
+    assert.ok(made.ok && made.command, `${what}: taken`);
+    const after = run(s, made.command);
+    assert.deepEqual(after.outcome.errors, {}, what);
+    assert.deepEqual(scene(after).steps.map((x) => x.id), ["s_015", "s_031", "s_016"], what);
+    near(boxOf(after, "x_s_015"), moved, `${what}: the first block is where the Move put it`);
+    near(boxOf(after, "x_s_031"), moved, `${what}: the second block is moved too`);
+    assert.equal(addedLater(scene(after).steps, scene(after).steps.find((x) => x.id === "s_016")!).length, 0, `${what}: the Move leaves no body alone`);
+  }
+  // a drag that puts no later-made body before a whole-model step writes nothing on it, and a body drawn with History rolled back stays left alone when another row is dragged
+  const steps = [step("s_015", "extrude"), step("s_046", "extrude", { mode: "new" }), step("s_016", "move"), step("s_050", "extrude", { mode: "new" }), step("s_051", "edgeMod")];
+  assert.deepEqual(takenByDrag(steps, [steps[0]!, steps[1]!, steps[2]!, steps[4]!, steps[3]!]), [], "rows after the Move changed places");
+  assert.deepEqual(takenByDrag(steps, [steps[0]!, steps[1]!, steps[3]!, steps[2]!, steps[4]!]), [{ id: "s_016", takes: "s_050" }], "the body dragged above the Move is taken, the one drawn above it earlier is not");
+});
+
+test("the page compares a body the turn left alone with its sketch where both stand: the block drawn above the turn has its sketch under it, the turned block's is a turn away (review of `in_3017`, row 11)", () => {
+  // (the saved model: a block `s_015`, moved, turned 90 degrees `s_017z0`; a block `s_046` drawn above the turn with History rolled back, which the turn leaves alone, and a block `s_031` after it.
+  // Seen before the mend: the reader of the sketch behind an edge took the turn as having moved `s_046` too, so none of that block's 12 edges found its sketch line)
+  const file = read("modelling-one-body-turn-in_2991.cad.json");
+  const s = openIn(file, file.commands), sc = scene(s);
+  const stepNamed = (id: string) => sc.steps.find((x) => x.id === id)!;
+  assert.equal(bodyToSketch(sc, stepNamed("s_046")), NONE, "nothing has moved the block the turn leaves alone");
+  assert.notEqual(bodyToSketch(sc, stepNamed("s_015")), NONE, "the turned block is a turn away from its sketch");
+  const body = Object.values(sc.parts).find((p) => p.kind === "body" && p.id === "x_s_046");
+  assert.ok(body, "the model has the block");
+  const edges = Object.values(sc.parts).filter((p) => p.kind === "line" && p.origin === "body" && p.of === body.ref);
+  const drawn = edges.filter((e) => sketchOfEdge(sc, e.ref) !== null);
+  assert.equal(edges.length, 12);
+  assert.equal(drawn.length, 8, "the four edges of each end face are the four lines of its rectangle; the four upright edges have no line");
 });

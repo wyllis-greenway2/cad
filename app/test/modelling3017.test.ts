@@ -126,6 +126,28 @@ test("a body linked to its sketch keeps its end pull as an edit of the depth, tu
   assert.deepEqual(begun.op.edit, { kind: "depth", step: "s_003", depth: ROD_TALL, along: 1 });
 });
 
+test("a turned body that has a mirror copy: the end pull changes the extrusion's depth, so the copy grows with the original as it does without the turn (review of `in_3017`, row 13)", () => {
+  // (seen after row 13's mend and before this: the pull was a step of its own at the end of the list, after the mirror, so the original was 50 long and its copy stayed 40, with nothing said)
+  const mirror: Command = { type: "addStep", step: { id: "s_900", type: "pattern", parts: ["b/body/o"], params: { mode: "mirror", px: 3 * ROD_R, py: 0, pz: 0, nx: 1, ny: 0, nz: 0 } } } as unknown as Command;
+  const rodVolume = (tall: number): number => Math.PI * ROD_R * ROD_R * tall;
+  const volumes = (s: Session): number[] => (s.outcome.kernel as unknown as { bodies: { volume: number }[] }).bodies.map((b) => b.volume);
+  for (const [what, commands] of [["turned", [...rod.commands.slice(0, TURNED), mirror]], ["not turned", [...rod.commands.slice(0, TURNED - 1), mirror]]] as const) {
+    const s = openIn(rod, [...commands]);
+    assert.deepEqual(s.outcome.errors, {}, what);
+    assert.equal(volumes(s).length, 2, `${what}: the rod and its copy`);
+    const top = Object.values(scene(s).parts).find((p) => p.origin === "body" && p.kind === "plane" && p.stable === ROD_TOP);
+    assert.ok(top, `${what}: the original's top is there to click`);
+    const begun = startOp(scene(s), [top.ref], "pushpull");
+    assert.ok(begun.ok, what);
+    assert.deepEqual(begun.op.edit, { kind: "depth", step: "s_003", depth: ROD_TALL, along: 1 }, `${what}: the pull is the extrusion's depth`);
+    const made = opCommand(scene(s), { ...begun.op, value: END_PULL, typed: "" })!;
+    assert.equal(made.type, "setStepParams", `${what}: no step is put after the mirror`);
+    const pulled = run(s, made);
+    assert.deepEqual(pulled.outcome.errors, {}, what);
+    for (const v of volumes(pulled)) assert.ok(Math.abs(v - rodVolume(ROD_TALL + END_PULL)) < BUILD_NOISE, `${what}: both bodies are ${ROD_TALL + END_PULL} long: ${volumes(pulled)}`);
+  }
+});
+
 // ---- rows 12 and 27: a block with a hole and a boss sketched on its top, a fillet, a side pulled, a fillet on the boss, then "Move 20 mm X" ----
 const dragged = read("modelling-move-dragged-earlier-in_2991.cad.json");
 const [HOLE, BOSS, FILLET, MOVE, MOVED_BY] = ["s_019", "s_022", "s_023", "s_026", 20];
@@ -228,6 +250,34 @@ test("a hollow with its wall inward, made after a fillet, still goes in front of
   assert.deepEqual(out.outcome.kernel!.ops.filter((o) => !o.id.startsWith("s_")).map((o) => o.id).slice(-3), [hollow, `${hollow}_in0`, "x_s_016"], "the hollow, the round's twin inside, then the round");
 });
 
+/** the same file with its fillet as a file from before the lasting names keeps one: where its edge was and its rank, no name (`enames`) */
+const withFilletByRank = (): Session => {
+  const file = each(filleted, (c) => { const st = stepOf(c); if (st?.type === "edgeMod") { delete st.params.enames; delete st.params.eothers; } });
+  for (let n = 1; n <= file.commands.length; n++) { const s = openIn(file, file.commands.slice(0, n)); if (scene(s).steps.some((x) => x.type === "edgeMod")) return s; }
+  throw new Error("the file has no fillet");
+};
+
+test("a hollow with its wall inward, made after a fillet that is kept without the name of its edge, is made where the list has it: the fillet stays and the wall is even (review of `in_3017`; the cause behind `hollowrolled` on the owner's file of `in_425`)", () => {
+  // (seen before the mend on the owner's rolled cylinder, which keeps its fillet by rank: the hollow went in front, the fillet was "line not found" and left out, 2976.0 mm3 for 2475.6)
+  const s = withFilletByRank();
+  const out = hollowed(s, WALL);
+  assert.equal(out.message, null, "nothing is said");
+  assert.deepEqual(out.outcome.errors, {});
+  assert.equal(out.outcome.skipped, undefined, "the round is not left out");
+  const hollow = scene(out).steps.at(-1)!;
+  assert.equal(hollow.params.early, undefined, "the hollow is not marked to go in front of a round it could not find again");
+  // the wall is what lies between the rounded block and the same block made smaller by the wall all round, its upright edge rounded by the fillet less the wall
+  const quarter = (r: number): number => (1 - Math.PI / 4) * r * r;
+  const inner = (BOX[0]! - 2 * WALL) * (BOX[1]! - 2 * WALL) * (BOX[2]! - 2 * WALL) - quarter(FILLET_R - WALL) * (BOX[2]! - 2 * WALL);
+  assert.ok(Math.abs(vol(out) - (vol(s) - inner)) < BUILD_NOISE, `the wall's volume: ${vol(out)} against ${vol(s) - inner}`);
+  // a file that already has the mark on such a hollow is made the same way
+  const marked = run(out, { type: "setStepParams", id: hollow.id, params: { early: 1 } });
+  assert.deepEqual(marked.outcome.errors, {});
+  assert.equal(marked.outcome.skipped, undefined);
+  assert.deepEqual(marked.outcome.kernel!.ops.filter((o) => !o.id.startsWith("s_")).map((o) => o.id).slice(-2), ["x_s_016", `x_${hollow.id}`], "the hollow is made after the fillet");
+  assert.ok(Math.abs(vol(marked) - vol(out)) < BUILD_NOISE, `${vol(marked)} against ${vol(out)}`);
+});
+
 // ---- a round wall pulled beside a chamfer's cone on a turned body, by a step that keeps the wall by numbers ----
 const coned = read("tilted-chamfer-wall-in_3017.cad.json");
 const [CONE_R, CONE_TALL, CHAMFER] = [24.399381, 56, 15.5];
@@ -244,5 +294,17 @@ test("a round wall of a turned, chamfered cylinder pulled by a step that keeps i
     assert.deepEqual(s.outcome.errors, {}, `${depth}: the pull is made`);
     assert.equal(s.outcome.notes?.s_005, undefined, `${depth}: nothing is said of it`);
     assert.ok(Math.abs(vol(s) - conedVolume(CONE_R + depth)) < BUILD_NOISE, `${depth}: ${vol(s)} against ${conedVolume(CONE_R + depth)}`);
+  }
+});
+
+test("a tilted wall that was made with its recorded axis is made as it was: the wall's own axis is taken only when the faces it ends on could not be joined with the recorded one (review of `in_3017`; the owner's files of `in_2977` and `in_2905`)", () => {
+  // (seen after the mend of the cone above and before this: the wall's own axis was taken for every tilted wall, and the owner's saved bodies changed with nothing said, 464 927.930562 for
+  // 464 928.010555 and 3601.909154 for 3601.909900; `tiltedwall.test.ts` and `flatpull.test.ts` pin the first)
+  /** mm3 the same file made twice may differ by: seen 0. What is guarded against is the 7e-4 and 0.08 the other axis gave. */
+  const SAME_FILE = 1e-6;
+  for (const [name, seen] of [["tilted-wall-rounds-in_2977.cad.json", 464928.010555062], ["tilted-wall-rounded-in_2905.cad.json", 3601.909900130709]] as const) {
+    const file = read(name), s = openIn(file);
+    assert.deepEqual(s.outcome.errors, {}, name);
+    assert.ok(Math.abs(vol(s) - seen) < SAME_FILE, `${name}: ${vol(s)} against ${seen}`);
   }
 });

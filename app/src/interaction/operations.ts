@@ -26,7 +26,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures, hollowGoesFirst, wayOf } from "../operation/scene.ts";
+import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures, hollowGoesFirst, roundKeepsNames, wayOf } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { planeFigure, derivedPlanes, planeWithDerived } from "../operation/tied.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
@@ -117,6 +117,8 @@ export interface Op {
    * this is the word beside it. A number typed is that number the way the step goes (a cut stays a cut, a push a push; a minus is the other way), not a thickness measured behind the face (`asStepNumber`)
    */
   stepNumber?: "Depth" | "Distance";
+  /** with `stepNumber` on the end face of a push / pull: how much of the body stands behind that face as it is now (mm). A number typed that would push the face that far in is the whole body cut away, which is refused in words as it is on a face (`nothingLeft`, `in_2692`) */
+  behind?: number;
   /** a move, turn or scale of a body opened again (`in_2140`): the command that made it (the step and the sketches it carried); the first change takes it out and makes it again with the total, and Esc puts it back */
   wasCmd?: Command;
   patStart?: number[];
@@ -844,7 +846,9 @@ export function asStepNumber(op: Op, step: string): Op {
   const e = op.kind === "pushpull" && !op.noEdit ? op.edit : undefined;
   if (!e || (e.kind !== "depth" && e.kind !== "stepDepth") || e.step !== step || e.depth === 0) return op;
   const { measured: _thickness, ...rest } = op; // (the line through the body that says what a face's size is measured to is not this number's)
-  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance" };
+  // (an extrusion's depth below nothing is the extrusion made the other way, a body still: only the end of a push / pull, a face of the body it was made on, can be pushed right through that body)
+  const behind = e.kind === "stepDepth" && takesInward(op) ? op.dim!.base : undefined;
+  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance", ...(behind !== undefined ? { behind } : {}) };
 }
 /** The number typed is such a cut: a negative on a flat face (the box keeps its minus sign, `entry.ts`). */
 const typedCut = (op: Op): boolean => { const t = takesInward(op) ? typedLength(op.typed) : null; return t !== null && t < 0; };
@@ -960,6 +964,8 @@ export function scaleRefusal(op: Op): string | null {
 }
 /** What is said of a distance of nothing typed for an extrusion or a push / pull. */
 export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
+/** What is said of a cut typed on a flat face that would go as far as the body does behind it (`in_2692`): `behind`, how much of the body is there (mm). */
+const throughWords = (behind: number): string => `that cut would go right through: there is ${lengthWithUnit(behind)} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)`;
 /** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
 export function nothingLeft(op: Op): string | null {
   if (op.kind === "scale") return scaleRefusal(op);
@@ -967,10 +973,16 @@ export function nothingLeft(op: Op): string | null {
   if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2837`)
   // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
   const shown = sizeShown(op);
-  if (op.stepNumber) return shown !== null && Math.abs(shown) < 1e-9 ? ZERO_DISTANCE : null; // (a step's own number, `asStepNumber`: nothing is a step that does nothing, said as for any distance; below nothing is the other way)
+  if (op.stepNumber) {
+    // (a step's own number, `asStepNumber`: nothing is a step that does nothing, said as for any distance; below nothing is the other way)
+    if (shown !== null && Math.abs(shown) < 1e-9) return ZERO_DISTANCE;
+    // (and a number that pushes the step's face in as far as the body goes behind it would take the whole body away with no word: refused as the same cut typed on the face is, `in_2692`; review of `in_3017`)
+    const moved = valueOf(op);
+    return op.behind !== undefined && moved !== null && -moved > op.behind - 1e-9 ? throughWords(op.behind) : null;
+  }
   if (shown === null || shown > 1e-9) return null;
   // (a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases, `in_2692`)
-  return typedCut(op) ? `that cut would go right through: there is ${lengthWithUnit(op.dim.base)} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)` : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
+  return typedCut(op) ? throughWords(op.dim.base) : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
 }
 
 export function typeOp(op: Op, key: string): Op {
@@ -1016,7 +1028,11 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   const made = from >= 0 && ownBody(scene.steps[from]!);
   const oneNumber = edit.kind === "depth" && from >= 0 && isLinked(scene.steps[from]!);
   const another = (x: Scene["steps"][number]): boolean => made && !!x.params.body && x.params.body !== `x_${edit.step}` && !String(x.params.body).startsWith(`x_${edit.step}.`);
-  const turnedOnBox = from >= 0 && !oneNumber && scene.steps.slice(from + 1).some((x) => x.type === "rotate" && (x.params.rx !== undefined || x.params.px === undefined) && !another(x));
+  // Nor when the body has copies (a mirror or a repeat made after the extrusion): the copies are made of the extrusion as it stands where that step is, so a pull at the end of the list would be on the
+  // original alone and the two would no longer be alike, though the same click without the turn changes both (block 20 x 10 x 6, turned, mirrored, its end +3: 1800 and 1200 mm3; review of `in_3017`).
+  // There the depth is changed as it was before row 13's mend, and the turn about the middle follows the new size.
+  const copied = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type === "pattern" && !another(x));
+  const turnedOnBox = from >= 0 && !oneNumber && !copied && scene.steps.slice(from + 1).some((x) => x.type === "rotate" && (x.params.rx !== undefined || x.params.px === undefined) && !another(x));
   return builtOn || turnedOnBox ? undefined : edit;
 }
 /** What is said of a side of a linked body that its sketch cannot take a pull of (`linkedSideHeld`); the bar offers Unlink beside it. */
@@ -1343,7 +1359,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "hollow") {
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
     const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1) || hollowGoesFirst(scene.steps[i - 1]!))) i--; return scene.steps.slice(i); })();
-    const early = tail.some((x) => x.type === "edgeMod");
+    const early = tail.some((x) => x.type === "edgeMod") && tail.every((x) => x.type !== "edgeMod" || roundKeepsNames(x)); // (not in front of a round kept without the names of its edges: it would not be found again on the hollowed body)
     return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
   }
   if (op.kind === "dimension") {
