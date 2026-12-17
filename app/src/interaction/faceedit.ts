@@ -340,7 +340,7 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
     const mode: "fillet" | "chamfer" = st.params.mode === "chamfer" ? "chamfer" : "fillet";
     const reach = Number.isFinite(d2) && d2 > 0 ? Math.min(value, d2) : value;
     const made: FaceEdit = { kind: "edgeSize", step: st.id, value, ...(Number.isFinite(d2) ? { d2 } : {}), mode };
-    if (Number.isFinite(value) && face.stable?.startsWith(`x_${st.id}:round`)) return made; // (a flat face the step itself made carries its name: found by that, not by its extent, which is its distance only where the walls stand square to the axes, `in_2226`)
+    if (Number.isFinite(value) && face.stable?.startsWith(`x_${st.id}:`)) return made; // (a face the step itself made, flat or round, carries its name, `x_<step>:round:...` or `x_<step>:<rank>`: found by that, not by its extent, which is its distance only where the walls stand square to the axes, `in_2226`; two rounds of one size had none found, and a pull of the fillet made a ring about its axis, `in_3046`, item 12)
     if (Number.isFinite(value) && near(reach, size, 2e-3)) found.push(made);
     else if (Number.isFinite(value) && reach > size && size > 1e-6) over.push({ ...made, value: Number.isFinite(d2) && d2 > 0 ? value * (size / reach) : size, ...(Number.isFinite(d2) ? { d2: d2 * (size / reach) } : {}) });
   }
@@ -417,6 +417,10 @@ export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
   // or chamfer made on the copy afterwards is its own step and is still found.
   const copy = isCopyBody(scene, ref);
   if (f.curved) return copy ? null : wallOfCircle(scene, f.curved, f.mesh ? pts() : undefined);
+  // (a round face that a fillet or chamfer made, by its lasting name, is that step's whatever its radius and axis are: a post of the same size on the same line is not it, `in_3046`, item 12)
+  const roundOf = f.rounded && f.stable ? /^x_(s_\d+):/.exec(f.stable) : null;
+  const madeByRound = !!roundOf && scene.steps.some((x) => x.id === roundOf[1] && x.type === "edgeMod");
+  if (f.rounded && madeByRound) return cornerRounds(scene, f, edgeStep(scene, f));
   if (f.rounded) return (!copy && f.round && f.radius ? wallOfCircle(scene, { ...f.round, radius: f.radius, lo: 0, hi: 0 }, f.mesh ? pts() : undefined) : null) ?? (!copy && f.rounded === "SPHERE" ? sphereOfRevolve(scene, f) : null) ?? cornerRounds(scene, f, edgeStep(scene, f)); // (a piece of a round wall, else a fillet or chamfer, with the rounds that meet at it when it is a corner patch)
   if (!f.mesh) return null;
   const n = normalOfPlane(f);

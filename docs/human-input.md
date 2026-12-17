@@ -12670,3 +12670,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > okay can you fix them all please?
 
 (the owner's answer, after the AI listed what was left of the tutorial findings: the small wrong words and demos, the solid deadlock, the diameter stuck after undo storms, `faceOrbit`, the circle with no plane, the ring seen as shut; no tests authorised.)
+
+## in_3046 — 2026-12-17 — directive
+
+> Item 12
+
+(the go-ahead for item 12 of `docs/reviews/position_lookups_2026-12-17.md`: a fillet or chamfer face is found to its step by the face's lasting name, not by its size; no tests authorised.)
