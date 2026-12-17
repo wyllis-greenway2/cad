@@ -101,6 +101,9 @@ export function stackedWallPulls(scene: Scene, id: string): Step[] {
 /** The bar's words after a Link: the standing words, and what was dropped for the body to match its sketch. */
 export const linkedWords = (dropped: number): string => (dropped ? `${LINK_WORDS.linked}. The body now follows the sketch: ${dropped} wall pull${dropped === 1 ? "" : "s"} stacked on it ${dropped === 1 ? "was" : "were"} dropped (Undo brings ${dropped === 1 ? "it" : "them"} back)` : LINK_WORDS.linked);
 
+/** What the bar says of a side of a linked body whose sketch line other linked bodies share (`in_3035`): they change with it; the bar offers Unlink beside it. */
+export const sharedSideNote = (others: number): string => `This side follows the sketch, and ${others} other linked ${others === 1 ? "body is" : "bodies are"} made from the same line: ${others === 1 ? "it changes" : "they change"} with it. Unlink to pull this body alone`;
+
 /** What the bar says after a linked wall was pulled when the same sketch circle also makes other linked bodies: they change with it (`in_2913`, rule 12). It says so and asks nothing. Null when the pull was not of a circle's wall or nothing else shares the circle. */
 export function sharedCircleNote(scene: Scene, edit: { kind: string; circle?: string } | undefined): string | null {
   if (edit?.kind !== "radius" || !edit.circle) return null;
