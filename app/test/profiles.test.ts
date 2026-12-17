@@ -1,4 +1,4 @@
-// Settings profiles (`dec_settings_profiles`, `in_3020` to `in_3022`): what a profile holds, the rows that taking it would change, taking it with rows left out, and which profile the settings are now.
+// Settings profiles (`dec_settings_profiles`, `in_3021` to `in_3023`): what a profile holds, the rows that taking it would change, taking it with rows left out, and which profile the settings are now.
 // The page (`ui/settings.ts`) draws the preview and `main.ts` sets the values; what they are asked with is checked here.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -17,7 +17,7 @@ const own = (): SettingsValues => ({
 });
 const ids = (v: SettingsValues, id: string, saved: SavedFamily[] = [], keysOnly = false): string[] => rowsOf(targetOf(id, usual(), saved)!, v, keysOnly).map((r) => r.id);
 
-test("[in_3021] a CAD program's profile holds its keys and what its line of the table sets, and never the person's units, decimals, format, edge lines, snapping, scrolling or Space", () => {
+test("[in_3022] a CAD program's profile holds its keys and what its line of the table sets, and never the person's units, decimals, format, edge lines, snapping, scrolling or Space", () => {
   for (const f of BUILT_IN_FAMILIES) {
     const t = targetOf(f.id, usual(), [])!;
     assert.deepEqual(Object.keys(t.rest).sort(), ["autoConstraints", "detailed", "middleButton", "wheelReversed"], f.id);
@@ -31,7 +31,7 @@ test("[in_3021] a CAD program's profile holds its keys and what its line of the 
   }
 });
 
-test("[in_3021] taking a program lists each setting that would change, one row each, and the keys one row for each group of the Keyboard list", () => {
+test("[in_3022] taking a program lists each setting that would change, one row each, and the keys one row for each group of the Keyboard list", () => {
   const rows = rowsOf(targetOf("solidworks", usual(), [])!, own());
   const sw = PRESETS.find((p) => p.id === "solidworks")!;
   for (const k of sw.autoConstraints) assert.ok(rows.some((r) => r.id === `auto:${k}`), k);
@@ -44,7 +44,7 @@ test("[in_3021] taking a program lists each setting that would change, one row e
   assert.equal(new Set(rows.map((r) => r.id)).size, rows.length, "a row is listed once");
 });
 
-test("[in_3021] nothing is listed that is already so: Default on the app's own settings has no rows, and a program taken in full has none afterwards", () => {
+test("[in_3022] nothing is listed that is already so: Default on the app's own settings has no rows, and a program taken in full has none afterwards", () => {
   assert.deepEqual(rowsOf(targetOf(DEFAULT_FAMILY, usual(), [])!, own()), []);
   for (const f of BUILT_IN_FAMILIES) {
     const t = targetOf(f.id, usual(), [])!, now = own();
@@ -55,7 +55,7 @@ test("[in_3021] nothing is listed that is already so: Default on the app's own s
   }
 });
 
-test("[in_3021] a row left out is left as it is: the others are taken, and the settings are then none of the profiles", () => {
+test("[in_3022] a row left out is left as it is: the others are taken, and the settings are then none of the profiles", () => {
   const t = targetOf("fusion", usual(), [])!, now = own();
   const all = rowsOf(t, now).map((r) => r.id);
   assert.ok(all.includes("wheelReversed"));
@@ -70,7 +70,7 @@ test("[in_3021] a row left out is left as it is: the others are taken, and the s
   assert.deepEqual(patchOf(t, now, new Set(all)), {});
 });
 
-test("[in_3021] one group of keys can be left out: the keys of another group are set and the left-out group keeps its own", () => {
+test("[in_3022] one group of keys can be left out: the keys of another group are set and the left-out group keeps its own", () => {
   const t = targetOf("solidworks", usual(), [])!, now = own();
   const groups = rowsOf(t, now).filter((r) => r.id.startsWith("keys:"));
   assert.ok(groups.length >= 2, "more than one group of keys changes");
@@ -88,14 +88,14 @@ test("[in_3021] one group of keys can be left out: the keys of another group are
   assert.deepEqual(out.toolCircle, [], "no two actions share a key");
 });
 
-test("[in_3021] the chooser in Keyboard takes the keys of a profile and nothing else", () => {
+test("[in_3022] the chooser in Keyboard takes the keys of a profile and nothing else", () => {
   const rows = ids(own(), "solidworks", [], true);
   assert.ok(rows.length > 0 && rows.every((r) => r.startsWith("keys:")), rows.join(" "));
   const patch = patchOf(targetOf("solidworks", usual(), [])!, own(), new Set(), true);
   assert.deepEqual(Object.keys(patch), ["keys"]);
 });
 
-test("[in_3022] a profile the person saved holds every setting; taking it restores them, units and format included", () => {
+test("[in_3023] a profile the person saved holds every setting; taking it restores them, units and format included", () => {
   const mine: SettingsValues = { ...own(), units: "in", kind: "feet", denom: 32, decimals: 3, outlines: false, scrollMode: "pan", panScale: 0.5, spaceFly: "toggle", detailed: true };
   const { saved, id } = saveFamily([], "Shop", mine.keys, restOf(mine));
   const t = targetOf(id, usual(), saved)!;
@@ -111,7 +111,7 @@ test("[in_3022] a profile the person saved holds every setting; taking it restor
   assert.equal(t.rest.autoConstraints!.horizontal, false);
 });
 
-test("[in_3022] a profile saved before the page was widened holds its keys only, and taking it changes nothing else", () => {
+test("[in_3023] a profile saved before the page was widened holds its keys only, and taking it changes nothing else", () => {
   const byHand = usual(); byHand.toolLine = ["alt+shift+l"];
   const { saved, id } = saveFamily([], "Old", byHand);
   assert.equal(saved[0]!.rest, undefined);
@@ -121,7 +121,7 @@ test("[in_3022] a profile saved before the page was widened holds its keys only,
   assert.ok(rows.length > 0 && rows.every((r) => r.id.startsWith("keys:")));
 });
 
-test("[in_3021] which profile the settings are is read off them: Default at first, a program once taken, none once anything it holds is changed by hand; the one last taken wins a tie", () => {
+test("[in_3022] which profile the settings are is read off them: Default at first, a program once taken, none once anything it holds is changed by hand; the one last taken wins a tie", () => {
   assert.equal(currentProfile(own(), usual(), [], null), DEFAULT_FAMILY);
   for (const f of BUILT_IN_FAMILIES) {
     const after: SettingsValues = { ...own(), ...patchOf(targetOf(f.id, usual(), [])!, own(), new Set()) };
@@ -137,7 +137,7 @@ test("[in_3021] which profile the settings are is read off them: Default at firs
   assert.equal(currentProfile(own(), usual(), b.saved, a.id), a.id);
 });
 
-test("[in_3022] what is kept with the browser comes back the same, the other settings of a saved profile included; a field that cannot be read is left out, so it is not changed", () => {
+test("[in_3023] what is kept with the browser comes back the same, the other settings of a saved profile included; a field that cannot be read is left out, so it is not changed", () => {
   const mine: SettingsValues = { ...own(), units: "in", kind: "fractional", denom: 8, decimals: 1, panScale: 0.3 };
   const { saved, id } = saveFamily([], "Shop", mine.keys, restOf(mine));
   const read = familiesFromText(familiesToText(saved, id, usual()), usual());

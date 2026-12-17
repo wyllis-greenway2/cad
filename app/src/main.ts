@@ -359,7 +359,7 @@ const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFor
 /** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
 const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys });
 /**
- * A profile taken (`dec_settings_profiles`, `in_3020`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
+ * A profile taken (`dec_settings_profiles`, `in_3021`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
  * would set it. `keysOnly`: the keys of the profile and nothing else (the chooser in Keyboard). The profile is marked as the last taken either way; whether the settings are still its is read off them.
  */
 const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): void => {

@@ -1,4 +1,4 @@
-// Length formats (`dec_length_formats`, `in_3020`, `in_3022`): fractional inches and feet and inches, rounded to a fraction; what is typed for them; what a drawing sheet with a format of its own writes. The model stays millimetres.
+// Length formats (`dec_length_formats`, `in_3021`, `in_3023`): fractional inches and feet and inches, rounded to a fraction; what is typed for them; what a drawing sheet with a format of its own writes. The model stays millimetres.
 import { test, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { units, lengthFormat, lengthText, lengthWithUnit, lengthBoxText, roughLength, typedLength, appendLength, unitAfter, fractionText, formatLength, formatLengthWithUnit, formatToText, formatFromText, styleNow } from "../src/shared/units.ts";
@@ -9,7 +9,7 @@ import { styleOf, type Drawing } from "../src/operation/drawing.ts";
 afterEach(() => { units.system = "mm"; lengthFormat.kind = "decimal"; lengthFormat.denom = 16; decimals.places = null; });
 const IN = 25.4;
 
-test("[in_3022] fractional inches are written in lowest terms, to the nearest fraction, with the inch mark", () => {
+test("[in_3023] fractional inches are written in lowest terms, to the nearest fraction, with the inch mark", () => {
   assert.equal(fractionText(1.375, 16, false), `1 3/8"`);
   assert.equal(fractionText(0.375, 16, false), `3/8"`);
   assert.equal(fractionText(2, 16, false), `2"`);
@@ -23,7 +23,7 @@ test("[in_3022] fractional inches are written in lowest terms, to the nearest fr
   assert.equal(fractionText(10 / IN, 64, false), `25/64"`);
 });
 
-test("[in_3022] feet and inches: under a foot as inches, from a foot as feet and inches", () => {
+test("[in_3023] feet and inches: under a foot as inches, from a foot as feet and inches", () => {
   assert.equal(fractionText(63.5, 16, true), `5'-3 1/2"`);
   assert.equal(fractionText(12, 16, true), `1'-0"`);
   assert.equal(fractionText(12.5, 16, true), `1'-1/2"`);
@@ -33,7 +33,7 @@ test("[in_3022] feet and inches: under a foot as inches, from a foot as feet and
   assert.equal(fractionText(11.999, 16, true), `1'-0"`, "rounds up into the foot");
 });
 
-test("[in_3022] the length shown follows the format in force, which is only in force in inches; millimetres, and the model, are as they were", () => {
+test("[in_3023] the length shown follows the format in force, which is only in force in inches; millimetres, and the model, are as they were", () => {
   lengthFormat.kind = "fractional";
   assert.equal(lengthText(25.4), "25.4", "in millimetres a fractional format is not in force");
   assert.equal(styleNow().kind, "decimal");
@@ -51,13 +51,13 @@ test("[in_3022] the length shown follows the format in force, which is only in f
   assert.equal(unitAfter("mm"), "in");
 });
 
-test("[in_3022] a box that is read back is never in fractions: it stays decimal inches, so Enter cannot round a size", () => {
+test("[in_3023] a box that is read back is never in fractions: it stays decimal inches, so Enter cannot round a size", () => {
   units.system = "in"; lengthFormat.kind = "fractional";
   assert.equal(lengthBoxText(10), "0.3937");
   assert.ok(Math.abs(typedLength(lengthBoxText(10))! - 10) < 0.01, "what the box says is read back as the size it was");
 });
 
-test("[in_3022] what is typed: fractions, mixed numbers, feet and inches; always inches when a foot mark or a fraction is typed, whatever the number system", () => {
+test("[in_3023] what is typed: fractions, mixed numbers, feet and inches; always inches when a foot mark or a fraction is typed, whatever the number system", () => {
   const near = (a: number | null, b: number): void => { assert.ok(a !== null && Math.abs(a - b) < 1e-9, `${a} is not ${b}`); };
   near(typedLength(`5'`), 60 * IN);
   near(typedLength(`5'3`), 63 * IN);
@@ -77,7 +77,7 @@ test("[in_3022] what is typed: fractions, mixed numbers, feet and inches; always
   near(typedLength(`5'`), 60 * IN);
 });
 
-test("[in_3022] the foot mark can be typed after a number, once, and the inch mark after the inches", () => {
+test("[in_3023] the foot mark can be typed after a number, once, and the inch mark after the inches", () => {
   assert.equal(appendLength("5", "'"), "5'");
   assert.equal(appendLength("5'", "-"), "5'-");
   assert.equal(appendLength("5'-3", `"`), `5'-3"`);
@@ -86,7 +86,7 @@ test("[in_3022] the foot mark can be typed after a number, once, and the inch ma
   assert.equal(appendLength("5mm", "'"), null);
 });
 
-test("[in_3022] a style of its own: the same writer serves a sheet, whatever Settings has", () => {
+test("[in_3023] a style of its own: the same writer serves a sheet, whatever Settings has", () => {
   assert.equal(formatLength(25.4, { system: "mm", kind: "decimal", denom: 16 }, null), "25.4");
   assert.equal(formatLength(25.4, { system: "in", kind: "decimal", denom: 16 }, null), "1");
   assert.equal(formatLength(25.4, { system: "in", kind: "decimal", denom: 16 }, 2), "1");
@@ -97,7 +97,7 @@ test("[in_3022] a style of its own: the same writer serves a sheet, whatever Set
   assert.equal(formatLengthWithUnit(30, { system: "in", kind: "fractional", denom: 32 }, null), `1 3/16"`);
 });
 
-test("[in_3022] the format is kept as text and read back; anything else kept is decimal", () => {
+test("[in_3023] the format is kept as text and read back; anything else kept is decimal", () => {
   for (const f of [{ kind: "decimal", denom: 16 }, { kind: "fractional", denom: 8 }, { kind: "feet", denom: 64 }] as const) {
     const back = formatFromText(formatToText(f));
     assert.equal(back.kind, f.kind);
@@ -111,7 +111,7 @@ test("[in_3022] the format is kept as text and read back; anything else kept is 
 const sheet = (extra: Partial<Drawing> = {}): Drawing => ({ id: "d1", name: "Drawing 1", size: "A4", portrait: false, angle: "first", block: { title: "", company: "", drawnBy: "", date: "", material: "", revision: "" }, views: [], ...extra } as Drawing);
 const scene = {} as never;
 
-test("[in_3022] a sheet has a Dimension format of its own, kept in the drawing; Same as Settings takes it away; the smallest fraction is a row only while the sheet's own format uses fractions", () => {
+test("[in_3023] a sheet has a Dimension format of its own, kept in the drawing; Same as Settings takes it away; the smallest fraction is a row only while the sheet's own format uses fractions", () => {
   const rows = (d: Drawing) => drawingPanel([d], d, null, { error: null }).sections.flatMap((s) => s.rows);
   const row = (d: Drawing, id: string) => rows(d).find((r) => "id" in r && r.id === id);
   assert.equal((row(sheet(), "style") as { value: string }).value, "same");
@@ -132,7 +132,7 @@ test("[in_3022] a sheet has a Dimension format of its own, kept in the drawing; 
   assert.ok(!panelChange(scene, sheet(), null, "styleDenom", "32", {}).ok, "no smallest fraction without a format of its own");
 });
 
-test("[in_3022] a sheet writes its lengths in its own style, and in Settings' while it has none", () => {
+test("[in_3023] a sheet writes its lengths in its own style, and in Settings' while it has none", () => {
   units.system = "in"; lengthFormat.kind = "feet";
   assert.deepEqual(styleOf(sheet()), styleNow());
   const own = { system: "mm", kind: "decimal", denom: 16 } as const;

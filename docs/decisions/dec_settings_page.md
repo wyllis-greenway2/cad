@@ -38,4 +38,4 @@ alternative_to:
 
 The human wanted one place for the choices that are about the person and not the model (look, devices, keys, units), and a menu that does not change shape under their hand: an icon that comes and goes cannot be learned, one that is dimmed can. Converting only at the edge (what is read and what is typed) keeps the model, the files and every test in millimetres, so the number system can be added to without touching the kernel or the steps.
 
-Update (in_3020 to in_3022): the page opens with a **Profile** section (`dec_settings_profiles`), and Numbers has a **Length format** (`dec_length_formats`).
+Update (in_3021 to in_3023): the page opens with a **Profile** section (`dec_settings_profiles`), and Numbers has a **Length format** (`dec_length_formats`).

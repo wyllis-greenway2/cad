@@ -21,7 +21,7 @@ export type Change =
 
 /** The question asked before keys that match no family are replaced (`in_2707`: "say save your current settings first?"). */
 export const SAVE_FIRST_TITLE = "Save your current settings first?";
-/** The card that lists what taking a profile would change (`in_3021`: "a preview which shows everything changed and allows you to cancel individual changes"). */
+/** The card that lists what taking a profile would change (`in_3022`: "a preview which shows everything changed and allows you to cancel individual changes"). */
 export const PREVIEW_WORDS = "These settings would change. Untick any you want to keep as they are; nothing else is touched.";
 /** What the profile chooser says under its buttons. */
 export const PROFILE_HINT = "A profile is a named set of these settings. Default is the app's own. A CAD program's profile sets only what that program has a habit for (its keys, mouse and wheel, constraints and display), never your units or number format, and is close to the program, not the same. Taking one shows what would change first, and you can leave any of it as it is. Your own profiles hold every setting.";
@@ -50,7 +50,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   let showSent = false; // (the list of what would be sent, shown under the usage choice)
   let showOther = false; // (on a touch screen: the mouse and keyboard sections are shown only after the one control at the end of the page is pressed, `in_2808`, `in_2809` item 5)
   // the question open over the page (`in_2707`): save the settings first (`then` is what was asked for: a profile, or every key put back), save them as a profile, rename a saved profile, delete one, or the preview
-  // of what taking a profile would change (`in_3020`), whose rows the person may untick (`skipped`)
+  // of what taking a profile would change (`in_3021`), whose rows the person may untick (`skipped`)
   type Asking = { kind: "saveFirst"; then: string | "usualKeys"; keysOnly: boolean } | { kind: "save" } | { kind: "rename"; id: string } | { kind: "delete"; id: string } | { kind: "preview"; id: string; keysOnly: boolean };
   let asking: Asking | null = null;
   let skipped = new Set<string>();
@@ -104,7 +104,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     body.append(section("Parameters", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, "The named numbers of the model, which sizes can use. The list opens beside the model and this page closes."), textButton("Open the list of parameters", { click: () => { close(); change({ what: "parameters" }); } })));
     body.append(section("Cache", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, p.canClearCache ? "The answers the kernel worked out are kept between visits so a model opens faster. Clearing them is safe: they are made again when needed." : "No answers are kept in this page."), ...(p.canClearCache ? [textButton("Clear cache", { click: () => { change({ what: "clearCache" }); draw(); } })] : [])));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),
-      // how a length is written (`dec_length_formats`, `in_3020`): in decimals, fractional inches or feet and inches; the two with fractions are inch formats, and round to the smallest fraction chosen
+      // how a length is written (`dec_length_formats`, `in_3021`): in decimals, fractional inches or feet and inches; the two with fractions are inch formats, and round to the smallest fraction chosen
       choice("Length format", [{ v: "decimal", t: "Decimal" }, { v: "fractional", t: "Fractional inches" }, { v: "feet", t: "Feet and inches" }], p.units === "in" ? p.format.kind : "decimal", (v) => { change({ what: "format", kind: v as NumberKind, denom: p.format.denom }); draw(); }, FORMAT_HINT),
       ...(p.units === "in" && p.format.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(p.format.denom), (v) => { change({ what: "format", kind: p.format.kind, denom: Number(v) as Denominator }); draw(); }, "Lengths are rounded to the nearest one of these. 1/16 is the usual for a shop drawing, 1/32 and 1/64 for finer work.")] : []),
       // how many decimal places are shown (`dec_feature_tolerances_decimals`, `in_2703`, `in_2704`): Standard is what the app showed before the choice existed
@@ -168,7 +168,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     askFresh = false;
   };
 
-  // ---- profiles (`dec_settings_profiles`, `in_3020`) and key binding families (`dec_key_binding_families`, `in_2707`) ----
+  // ---- profiles (`dec_settings_profiles`, `in_3021`) and key binding families (`dec_key_binding_families`, `in_2707`) ----
   const ask = (a: Asking, name = ""): void => { asking = a; askName = name; askWhy = ""; askFresh = true; capturing = null; note = ""; draw(); };
   const unask = (): void => { asking = null; askWhy = ""; draw(); };
   const usualKeys = (): void => { const p = read(); change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; draw(); };
@@ -228,7 +228,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     rows.push(pickers, el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`, `Keys now: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}. ${FAMILY_HINT}`));
     return rows;
   };
-  /** The preview of what a profile would change (`in_3021`): each setting with what it is now and what it would be, a box to leave it as it is, and the number that will change. */
+  /** The preview of what a profile would change (`in_3022`): each setting with what it is now and what it would be, a box to leave it as it is, and the number that will change. */
   const previewBody = (p: Prefs, a: Extract<Asking, { kind: "preview" }>, card: HTMLElement): void => {
     const t = targetOf(a.id, p.usualKeys, p.families);
     const rows: Row[] = t ? rowsOf(t, valuesOf(p), a.keysOnly) : [];

@@ -3,7 +3,7 @@ id: dec_settings_profiles
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3020, in_3021, in_3022
+human_input: in_3021, in_3022, in_3023
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the profile chooser is the top section of that page and a profile holds that page's settings
@@ -13,7 +13,7 @@ alternative_to:
 ---
 # Settings profiles: Default, the CAD programs and the person's own, for the whole Settings page, taken with a preview
 
-**The owner's questions and answer (`in_3020`, `in_3021`, `in_3022`).** The choice of SolidWorks, Fusion 360, Onshape and the person's own saved sets was under Keyboard. The owner asked whether it should be for all settings of the page, and restated the answer as: "families including fusion etc are set for the whole settings system at the top, however they dont flip all settings onky the ones applicable to them, also it would show a preview which shows everything changed and allows you to cancel individual changes". "yes record it that way and build it please".
+**The owner's questions and answer (`in_3021`, `in_3022`, `in_3023`).** The choice of SolidWorks, Fusion 360, Onshape and the person's own saved sets was under Keyboard. The owner asked whether it should be for all settings of the page, and restated the answer as: "families including fusion etc are set for the whole settings system at the top, however they dont flip all settings onky the ones applicable to them, also it would show a preview which shows everything changed and allows you to cancel individual changes". "yes record it that way and build it please".
 
 **Decided.**
 - **A Profile section at the top of Settings** with a button for Default (the app's own), one for each CAD program the presets know, and one for each profile the person saved. The one the settings are now is lit; settings that match none are "Custom (not saved)", with a **Save as a profile** button.

@@ -3,7 +3,7 @@ id: dec_length_formats
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3020, in_3021, in_3022
+human_input: in_3021, in_3022, in_3023
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the format is a row of its Numbers section and is read through the one place the number system is converted
@@ -13,7 +13,7 @@ alternative_to:
 ---
 # Length formats: decimal, fractional inches, feet and inches; in the model and, separately, on each drawing sheet
 
-**The owner's questions and answer (`in_3020`, `in_3022`).** "do you think we should offer standard formats for inches or feet etc? like fractional inches rounded to the nearest 1/16 or 1/32 and formatted in fractions and with \" symbols or ' if feet? I think this would be needing for the drawings area, and maybe for the model too ... I kind of feel like we should have a display format in the drawing menu as well that would be specific format for that sheet." Approved with "yes record it that way and build it please".
+**The owner's questions and answer (`in_3021`, `in_3023`).** "do you think we should offer standard formats for inches or feet etc? like fractional inches rounded to the nearest 1/16 or 1/32 and formatted in fractions and with \" symbols or ' if feet? I think this would be needing for the drawings area, and maybe for the model too ... I kind of feel like we should have a display format in the drawing menu as well that would be specific format for that sheet." Approved with "yes record it that way and build it please".
 
 **Decided.**
 - **Settings, Numbers, Length format:** **Decimal** (as the number system says, at the Decimals choice), **Fractional inches** (`1 3/8"`, `3/8"`, `0"`) and **Feet and inches** (`5'-3 1/2"`, `1'-0"`; under a foot as inches only). The two with fractions round to the nearest 1/8, 1/16, 1/32 or 1/64 of an inch (**Smallest fraction**, 1/16 at first), written in lowest terms.
