@@ -12716,3 +12716,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner asks for four more languages.)
 
 > add Portuguese, Italian, Chinese and Japanese
+
+## in_3054 — 2026-12-17 — directive
+(the owner asks for five more languages and Hindi.)
+
+> add Korean, Turkish, Traditional Chinese, Dutch and Polish, also I think that students and hobbyiest are the perfect audience for me so maybe we should offer a Hindi UI ?
