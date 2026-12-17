@@ -3,15 +3,15 @@ id: dec_sketch_pulse
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2983
+human_input: in_2984, in_2983
 date: 2026-12-17
 depends_on:
-  - dec_ui_unification: the cue is blue, the app's one "this is on" colour
+  - dec_ui_unification: the cue is the app's one "selected, on" teal
 alternative_to:
 ---
-# A faint blue pulse on the plane being sketched on
+# A faint teal wave on the plane being sketched on
 
-While a sketch is open, a small blue circle stands at the middle of its plane and faint blue rings spread from it over the plane and fade, over and over (`ui/view.ts`, `sketchPulseTick`; a shader on a plane-sized quad, `main.ts` draws it each frame while `sketchOn`). It is there so that it is plain, at a glance, that the app is in sketch mode and on which plane. It is not drawn in a drawing sheet. It keeps the page drawing every frame while a sketch is open.
+While a sketch is open, a small teal circle (the app's selected teal, `HEX.teal`) stands at the middle of its plane and very wide, very faint, smooth gradient waves run outward from it over the plane, one nine seconds long after another and overlapping, so that the plane is never quite bare (`ui/view.ts`, `sketchPulseTick`; a shader on a plane-sized quad, `main.ts` draws it each frame while `sketchOn`). It is there so that it is plain, at a glance, that the app is in sketch mode and on which plane. It is not drawn in a drawing sheet. It keeps the page drawing every frame while a sketch is open.
 
 ## Rationale
 

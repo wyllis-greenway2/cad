@@ -797,22 +797,18 @@ export function createView(host: HTMLElement) {
     renderer.autoClear = ac;
   }
   resize();
-  // ---- the pulse of an open sketch (`in_2983`): a small blue circle at the middle of the plane being sketched on, and faint rings that spread from it over the plane and fade, over and over, so that it is plain which plane the sketch is on
+  // ---- the pulse of an open sketch (`in_2983`): a small teal circle at the middle of the plane being sketched on, and wide faint waves that spread from it over the plane and fade, over and over, so that it is plain which plane the sketch is on
   const pulseMat = new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(HEX.blue) } },
+    uniforms: { uT: { value: 0 }, uCol: { value: new THREE.Color(HEX.teal) } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
     fragmentShader: `uniform float uT; uniform vec3 uCol; varying vec2 vUv;
       void main() {
         float d = length(vUv - 0.5) * 2.0;
         if (d > 1.0) discard;
-        float a = 0.0;
-        for (int k = 0; k < 3; k++) {
-          float p = fract(uT / 3.6 + float(k) / 3.0);
-          float w = 0.035 + 0.05 * p;
-          float x = (d - p) / w; a += exp(-x * x) * 0.34 * pow(1.0 - p, 1.4) * smoothstep(0.0, 0.08, p);
-        }
-        float core = 1.0 - smoothstep(0.03, 0.04, d);
-        a = max(a, core * (0.5 + 0.2 * sin(uT * 2.4)));
+        // one wide, soft wave after another, running outward and overlapping so that the plane is never quite bare: the next gradient begins as the last one goes
+        float w = 0.5 + 0.5 * cos(6.2831853 * (d * 0.9 - uT / 9.0));
+        float a = (0.035 + 0.12 * w * w) * (1.0 - smoothstep(0.55, 1.0, d));
+        a = max(a, (1.0 - smoothstep(0.025, 0.045, d)) * (0.3 + 0.1 * sin(uT * 0.9)));
         gl_FragColor = vec4(uCol, a);
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,

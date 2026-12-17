@@ -9491,3 +9491,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2453
 
 `in_2983`: (1) A faint blue pulse on the plane being sketched on: a small blue circle at the plane's `at` point and three rings spreading and fading (`ui/view.ts` `sketchPulseTick`, a shader on a quad scaled by the camera distance; `main.ts` calls it each frame while `state.sketchOn && !dctx.open` and keeps the page drawing). New `dec_sketch_pulse` (provisional). Risks: the circle is at the plane's own point (`sketchPlane.at`), which may not be the middle of what is drawn; the page now draws every frame in a sketch (battery on a phone); strength and period are guesses. (2) The finger's line tool: a tap sets the first point and holds the second under the cursor, and the check ran `finish` on the points only, so a line with one point made nothing and said "nothing is made: the size must be above 0". `modal.ts` (the Enter path) now ends the line at the held cursor when no length is typed. Not seen in a page. Left as is: the device-based sizes and words (`in_2983`), as I proposed.
+
+## Handoff 2454
+
+`in_2984`: the sketch pulse reworked (`ui/view.ts` `pulseMat`): the app's teal (`HEX.teal`, not `blue`), a continuous cosine wave of one crest every 9 s running outward (about 1 wave per 1.1 radii), alpha 0.035 at its lowest to about 0.155 at a crest and fading to nothing at the edge, so one wave begins as the last goes and the plane is never bare; the centre circle is teal at 0.3 to 0.4. Strengths are guesses; not seen in a page. `dec_sketch_pulse` updated.

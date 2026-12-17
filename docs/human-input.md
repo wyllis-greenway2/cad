@@ -12316,3 +12316,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > No those changes on the device make sense, it doesn't have to be 100% window based. Can we try something creative to make it obvious when you are in sketch mode? Can we have a faint blue pulse emanate from a central circle and move outward on the sketch plane being sketched on while in sketch mode? Also the line tool in mobile sketching doesn't work no matter how far about you draw the lines it says "nothing is made, size must be above 0"
 
 (the device-based sizes and words stay; a pulse on the sketch plane in sketch mode; the line tool on a finger makes nothing)
+
+## in_2984 — 2026-12-17 — directive
+
+> okay it needs some work, I think you invented a new blue rather than our normal selected teal color, also I think it needs to be really faded and light, also I think the wave needs to be very large and gradient smooth, so the rings eminating are large smooth gradiant waves rather than the tighter lines you have now, also the speed needs to be much slower. It basically needs to be so smooth that it is always slightly blue because once one gradient stops the other starts again
+
+(the sketch pulse: the selected teal, much fainter, wide smooth waves, much slower, never bare)
