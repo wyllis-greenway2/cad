@@ -9732,7 +9732,10 @@ Pull arrow not standing at the click (the owner's report), by reading, not run: 
 ## Handoff 2510
 
 `in_3051`: **targeted tests of item 12 and of the two notes on the bar run, as the owner asked**: 25 files, each alone; 22 pass whole, 3 failed. **One was mine** (`chamferwhy` 1, from stage 1: the tight reach for a named edge in `resolveEdges`), found by bisecting (`c9dae79b` passes, `78bbdc95` fails), mended by taking that reach back (the constant is now `EDGE_NEAR`, one value for named and unnamed edges); passes 2/2. Two were there before and are pinned (`reopen` 1, `chamfer2` 2). The rest of item 18 (a step that names its face looks for its body where the name is now) stays. Counts: the roadmap bullet "Targeted tests of item 12 and of the two notes on the bar". Not run: page steps, the full `npm test`.
+## Handoff 2512
 
-## Handoff 2511
+Reflections from more angles (the owner's ask, no new `in_` row): `app/src/ui/view/studio.ts` gets eleven more black panels (low strips round the middle, strips tilted over the body, narrow tilted flags between the standing ones) so a face seen from most angles has dark in its mirror. Not seen in a page (nothing run); the numbers are a first guess and the look is the owner's to judge: more or fewer panels is a matter of editing the list.
+
+## Handoff 2513
 
 `in_3052`: **item 3, first piece: a hollow's inner flat faces are named `<step>:in:<name of the outer face>`** (`shellRoles`, `facenames.mjs`; `interpreter.mjs`), with the rank name kept as an `also` and the other new faces' ranks unchanged, so old files still find their faces. Not done: round faces of a hollow, repeat copies, rim, corner and cone faces of a round, combine, reshape, import. **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code: `nameFaces` (`key` moved up, `preRank`), every step's names. The roadmap bullet "Position lookups, item 3, first piece" lists what to run first.
