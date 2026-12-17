@@ -9755,3 +9755,6 @@ Pull arrow on a fillet or chamfer face, second look (by reading, nothing run): `
 ## Handoff 2518
 
 `in_3055`: **targeted tests of item 3, first piece (`in_3052`) run, as the owner asked**: 12 files, each alone; 11 pass whole, `perbody` 5 of 6 (the failure pinned since `in_3042`, there before stage 1). No code changed. No test names the new `in:` faces; nothing seen in a page. Not run: page steps, the full `npm test`.
+
+## Handoff 2519
+Eight languages added (`in_3056`): Indonesian (`id`), Vietnamese (`vi`), Thai (`th`), Bengali (`bn`), Swedish (`sv`), Danish (`da`), Finnish (`fi`), Czech (`cs`). Each `locales/<code>.ts` holds all 1,333 texts, machine translated, checked for the same keys and `{n}` pieces. 21 languages in all. `check_i18n` OK; typecheck only the known guidegame error. Nothing run in a page. Unchecked: Thai and Bengali fonts, Thai has no spaces between words so line breaking may look odd; Czech has three plural forms and the `{1}` plural trick handles two. The owner also asked why right-to-left would be hard; answered in chat (not built). The translations need a reader of each language.

@@ -12728,3 +12728,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Run targeted tests
 
 (the go-ahead to run the targeted tests of item 3, first piece, `in_3052`: the files the roadmap bullet names; one at a time; no full suite, no page check.)
+
+## in_3056 — 2026-12-17 — directive
+(the owner asks for eight more languages, and asks why right-to-left would be hard.)
+
+> add Indonesian, Vietnamese, Thai and Bengali, add swedesh, danish, finnish, and czech too please. For 3 and 4 why would it be so hard just to flip the read order from right to left?
