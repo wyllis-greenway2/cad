@@ -12716,3 +12716,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner asks for four more languages.)
 
 > add Portuguese, Italian, Chinese and Japanese
+
+## in_3054 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted tests of item 3, first piece, `in_3052`: the files the roadmap bullet names; one at a time; no full suite, no page check.)

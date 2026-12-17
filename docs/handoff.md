@@ -9745,3 +9745,7 @@ Four languages added (`in_3053`): Portuguese (Brasil), Italian, Simplified Chine
 ## Handoff 2515
 
 The extra black reflection panels of the last entry are taken out again at the owner's word: `app/src/ui/view/studio.ts` is as it was before them.
+
+## Handoff 2514
+
+`in_3054`: **targeted tests of item 3, first piece (`in_3052`) run, as the owner asked**: 12 files, each alone; 11 pass whole, `perbody` 5 of 6 (the failure pinned since `in_3042`, there before stage 1). No code changed. No test names the new `in:` faces; nothing seen in a page. Not run: page steps, the full `npm test`.
