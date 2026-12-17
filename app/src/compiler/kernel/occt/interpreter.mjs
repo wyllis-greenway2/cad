@@ -1426,7 +1426,11 @@ const OPS = {
     }
     // "new" (`in_295`): a piece that stood apart when it was made stays a body of its own, however the others grow later: no join, one compound
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode === "cut") { const tool = toolOf(back); const t = keptThrough(tool); return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), ...saidThrough(t) }; }
+    if (op.mode === "cut") {
+      const tool = toolOf(back); const t = keptThrough(tool);
+      const crossed = op.over?.length ? pullsMet(target, targetValue.faceNames, t?.tool ?? tool, op.over) : null; // (read before the cut: the tool is given to the kernel by it)
+      return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), ...saidThrough(t), ...(crossed ? { crossed } : {}) };
+    }
     return orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) }));
   },
 
@@ -2126,8 +2130,9 @@ const OPS = {
     const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
     if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
     bodyGone(op, target.markers ?? []);
-    const t = one ? one.lump : target.shape;
-    const again = (shape) => (one ? makeCompound([...one.rest, ...lumpsOf(shape)]) : shape);
+    const part = one ? null : withoutLater(target, op); // (a repeat of the whole model leaves the bodies made later than itself as they are, `in_3017`)
+    const t = one ? one.lump : part ? part.lump : target.shape;
+    const again = (shape) => (one ? makeCompound([...one.rest, ...lumpsOf(shape)]) : part ? makeCompound([...part.rest, ...lumpsOf(shape)]) : shape);
     let out = t.clone(); // (a boolean uses up what it is given, so the body is copied for every copy that is joined)
     if (op.mode === "linear") {
       const n = [op.nx, op.ny, op.nz].map((v) => Math.max(1, Math.round(resolve(v, ctx.params))));
@@ -2189,16 +2194,17 @@ const OPS = {
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
     bodyGone(op, markers);
-    const t = one ? one.lump : target.shape;
+    const part = one ? null : withoutLater(target, op); // (a step of the whole model leaves the bodies made later than itself as they are, `in_3017`)
+    const t = one ? one.lump : part ? part.lump : target.shape;
     const v = resolve(op.value, ctx.params);
     if (!Number.isFinite(v)) throw new Error("bad number");
     // the middle of the body's box is only asked for when there is no pivot to turn or scale about: finding a box takes as long as the move itself (`in_251`: it was most of the time of a history of moves)
     const middle = () => { const b = bounds(t); return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2); };
     const axis = [0, 0, 0];
     axis[op.axis] = 1;
-    const again = (moved) => (one ? makeCompound([...one.rest, moved]) : moved);
-    const only = one ? op.body : null;
-    const was = one ? quickBox(t) : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
+    const again = (moved) => (one ? makeCompound([...one.rest, moved]) : part ? makeCompound([...part.rest, ...lumpsOf(moved)]) : moved);
+    const only = one ? op.body : part ? part.ids : null;
+    const was = one ? quickBox(t) : part ? part.boxes : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
     // (a move by a vector, from dragging the body free, `in_291`: `op.vec`; else along one axis)
     if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was } }; }
     // a pivot kept relative (`dec_sketch_body_link`, `in_2862`): the middle of the body's box as it stood before the step (or before the first of the turns made together: `op.pivotFrom.op`) and the offset kept from it, so
@@ -2211,7 +2217,7 @@ const OPS = {
       const lump = op.body && mk.length > 1 ? lumpOf(w.shape, mk, op.body) : null;
       if (op.body && mk.length > 1 && !lump) throw new Error("that body is not there any more");
       bodyGone(op, mk);
-      const b = bounds(lump ? lump.lump : w.shape);
+      const b = bounds(lump ? lump.lump : (withoutLater(w, op)?.lump ?? w.shape)); // (the middle of the bodies the step works on: one made later than the step is not among them)
       return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2 + Number(from.offset[i] ?? 0));
     };
     if (op.mode === "rotate") { const pivot = relative() ?? op.pivot ?? middle(); const about = op.dir ?? axis; return { kind: "solid", shape: again(t.rotate(v, pivot, about)), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was } }; } // (`op.dir`: a turn about any axis, `in_417`)
@@ -3956,6 +3962,54 @@ function roundRanInto(t, made, edges, names, past) {
     }
     return hit.size ? [...hit] : null;
   } catch { return null; } // (what cannot be read is not said: the round is as it was made)
+}
+/**
+ * The pulls a cut does not stand clear of, of the pulls of flat faces that were put in front of it (`op.over` of an extrusion that cuts: each pull's op, its face's lasting name and its distance where
+ * the cut stands; `floatRounds` and `cutsPassed` in `graph.ts`, `in_3017`). The list has such a pull after the cut, and what the person saw was the pull made on the body with the cut in it. Made before
+ * the cut it gives the same body when the cut took nothing of the face (the pull then moved the whole of it) and its tool takes nothing of what the pull added:
+ * - a face pulled out: the tool is at a distance from the slab between the face as it was and the face as it is (the face's own prism, back by the distance; its far end is the face as it was);
+ * - a face pushed in: the tool is at a distance from the face as it was. What the push took and what the cut takes may then overlap, and the body is the same in either order.
+ * `target` is the body the cut is made on, which has the pull in it, and `names` its faces' lasting names: the face is read where it is now. `tool` is what the cut takes (its longer tool when it is
+ * kept through). A pull whose face cannot be read, or measured against, counts as met: `compile` then has it made where the list has it (`standing` of `buildGraph`). Null when every pull is clear.
+ */
+function pullsMet(target, names, tool, over) {
+  const met = [];
+  for (const p of over) {
+    let clear = false;
+    try {
+      const ref = refOfName(names, p.name);
+      if (ref && Number.isFinite(p.distance)) {
+        const face = findFace(target, ref);
+        const fn = face.normalAt(), fl = Math.hypot(fn.x, fn.y, fn.z);
+        const back = [fn.x, fn.y, fn.z].map((v) => (-v / fl) * p.distance);
+        const was = p.distance > 0 ? basicFaceExtrusion(face.clone(), new Vector(back)) : face.clone().translate(back);
+        clear = measureDistanceBetween(tool, was) > EDGE_TOUCHES;
+      }
+    } catch { clear = false; }
+    if (!clear) met.push(p.pull);
+  }
+  return met.length ? met : null;
+}
+/**
+ * The bodies a step of the whole model works on when bodies made later than the step stand before it in the list (`op.except`: the ops of the steps that added those bodies, `addedLater` in
+ * `operation/frames.ts`; `in_3017`, row 11 of the modelling session of `in_2991`). A move, turn, scale, mirror or repeat that names no body was made for the bodies the model had then. With History
+ * rolled back, a body drawn above it stood in the model when the step was made again, and was moved, turned or copied with the rest; a turn about the middle of the model was about the middle of both.
+ * A body is named after the step that made it (`x_<step>`, `x_<step>.<n>`), so the bodies left alone are the ones named after a step of `except`.
+ * Gives the solid, or the compound of the solids, to work on (`lump`), the solids left as they are (`rest`), and the ids and boxes of the bodies worked on (for the markers and the lasting names, which
+ * move with them and with no other body: `moveMarkers`, `carried`). Null when there is nothing to leave out, which is every model made without rolling History back. When every body the step was made
+ * for is gone and only later ones stand, the step has nothing to work on and says so, as a step that names a body which is gone does.
+ */
+function withoutLater(target, op) {
+  const markers = target.markers ?? [];
+  if (op.body || !op.except?.length || markers.length < 2) return null;
+  const later = (m) => op.except.some((x) => m.id === x || m.id.startsWith(`${x}.`));
+  const skip = markers.filter(later);
+  if (!skip.length) return null;
+  const keep = markers.filter((m) => !later(m));
+  if (!keep.length) throw new Error("that body is not there any more");
+  const found = lumpsByName(target.shape, markers, skip.map((m) => m.id));
+  if (!found || !found.rest.length) return null;
+  return { lump: found.rest.length === 1 ? found.rest[0] : makeCompound(found.rest), rest: found.picked, ids: keep.map((m) => m.id), boxes: found.rest.map((l) => quickBox(l)) };
 }
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {

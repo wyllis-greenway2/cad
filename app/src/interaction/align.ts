@@ -206,7 +206,7 @@ const unstood = (e: Aligned): Aligned => { const { stood: _was, ...rest } = e; r
 /** All the moves and turns of a body so far, one after another (what a mate reads its faces through, `mates.ts` `predicted`); null for a body that cannot be told. */
 function motionSoFar(scene: Scene, body: Ref): Rigid | null {
   const b = bodyPart(scene, body);
-  return b?.id ? laterMotion(scene.steps, -1, (id) => id === b.id) : null;
+  return b?.id ? laterMotion(scene.steps, -1, (id) => id === b.id, true, b.id) : null;
 }
 const sameMotion = (a: Rigid, b: Rigid): boolean => a.turn.every((x, i) => Math.abs(x - b.turn[i]!) < 1e-9) && a.shift.every((x, i) => Math.abs(x - b.shift[i]!) < 1e-9);
 /** How far from true an entry's row is between its two parts as they stand (mm, or degrees, `AlignRow.off`). */

@@ -193,7 +193,7 @@ export function heldWhy(s: AppState, op: Op): string | null {
   // (an operation that made its step by a drag: the step is taken out and made again with the whole value, `commitOp`, so the whole is from where the body stood before it, while what is held was found where
   // the body stands now; what is asked is only what the new step adds to the one there. Without this the step already made was counted twice, and Enter after a drag that snapped was refused)
   const before = op.made ? sceneOf(beforeStep(s.session)) : sc, whole = bodyMotion(before, op);
-  const soFar = (of: Scene): Rigid => { const id = bodies[0] ? bodyPart(sc, bodies[0])?.id : undefined; return laterMotion(of.steps, -1, (x) => x === id); };
+  const soFar = (of: Scene): Rigid => { const id = bodies[0] ? bodyPart(sc, bodies[0])?.id : undefined; return laterMotion(of.steps, -1, (x) => x === id, true, id); };
   const motion = whole && op.made ? compose(inverse(compose(inverse(soFar(before)), soFar(sc))), whole) : whole;
   const name = motion ? heldBroken(sc, s.aligned, bodies, motion) : null;
   return name ? `"${name}" holds this body while it stays selected, and this would undo it: it goes only where that stays true (click away from the body to let go of it)` : null;

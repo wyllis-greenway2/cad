@@ -1041,7 +1041,7 @@ function standingOf(scene: Scene, ref: Ref): { moved: boolean; mated: boolean } 
   if (!p || p.origin !== "body" || p.kind === "body") return null;
   const body = objectOf(scene, ref);
   const id = (scene.parts[body] as { id?: string } | undefined)?.id;
-  const m = laterMotion(scene.steps, -1, (b) => b === id);
+  const m = laterMotion(scene.steps, -1, (b) => b === id, true, id);
   const moved = m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) > 1e-9);
   const canon = canonBody(scene, body);
   const mated = mateStatus(scene).some((x) => x.standing && x.state !== "lost" && (x.mover?.body === canon || x.other?.body === canon));
@@ -1060,7 +1060,7 @@ function leftBehind(scene: Scene, figure: readonly Ref[], wall: Ref, whole: bool
   const centre = first.kind === "circle" ? first.center : undefined;
   const made = scene.steps.flatMap((st, i) => (usesFigures(st) && figureRefs(st).some((r) => { const q = scene.parts[r]; return figure.includes(r) || (!!centre && q?.kind === "line" && !!q.derived && q.center === centre); }) ? [i] : []));
   if (!made.length) return whole;
-  return made.some((i) => { const m = laterMotion(scene.steps, i, (b) => b === id); return m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) > 1e-9); });
+  return made.some((i) => { const m = laterMotion(scene.steps, i, (b) => b === id, true, id); return m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) > 1e-9); });
 }
 function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (p.kind !== "plane" || p.origin !== "body") return null;
