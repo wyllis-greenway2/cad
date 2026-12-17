@@ -988,7 +988,7 @@ export function nothingLeft(op: Op): string | null {
 export function typeOp(op: Op, key: string): Op {
   if (key === "ArrowUp" || key === "ArrowDown") {
     const inches = units.system === "in" && (op.unit ?? OP_UNIT[op.kind]) === "mm"; // (the same small step, in the system in use: a tenth of a millimetre, a hundredth of an inch, `in_661`)
-    const step = (settings.op.stepMm ?? (op.kind === "edge" ? settings.op.sizeStep : settings.op.distanceStep) * (inches ? 2.54 : 1)) * (key === "ArrowUp" ? 1 : -1); // (a step the person set, in millimetres, `in_3045`)
+    const step = (settings.op.stepMm ?? (op.kind === "edge" ? settings.op.sizeStep : settings.op.distanceStep) * (inches ? 2.54 : 1)) * (key === "ArrowUp" ? 1 : -1); // (a step the person set, in millimetres, `in_3034`)
     return { ...op, typed: "", value: Math.round(((valueOf(op) ?? 0) + step) * 1e6) / 1e6 };
   }
   // (digits, a point or comma, + - * / and brackets: `12,5` is 12.5 and `10+5` is 15, `in_2578`; a length may carry its unit, `1in`, `10mm`, `in_2691` question 11 a, `in_2689`, `precise-units-dropped-in-tool-fields`)
