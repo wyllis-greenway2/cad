@@ -461,7 +461,7 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
  * Answers { ok: false, error } when there is nothing to export (no body, a step that failed, or a body with nothing in it).
  */
 export function exportMesh(graph, quality) {
-  const picked = exportShape(graph, quality.bodies);
+  const picked = exportShape(graph, quality.bodies, undefined, quality.last);
   if (!picked.ok) return picked;
   const { shape, box } = picked;
   const m = shape.mesh({ tolerance: quality.tolerance, angularTolerance: quality.angular });
@@ -515,11 +515,14 @@ export function exportViews(graph, requests) {
 }
 
 /** What an export is made of: the final solid of the graph, or the solids of the bodies named, and its box; or why there is nothing. */
-function exportShape(graph, only, names) {
+function exportShape(graph, only, names, last = false) {
   const called = (id) => (names && typeof names[id] === "string" && names[id] ? names[id] : id);
   const results = compile(graph);
   const failed = graph.ops.map((o) => ({ id: o.id, error: results.get(o.id)?.error ?? null })).find((o) => o.error);
   const fin = finalSolid(graph, results);
+  // (`last`, `ExportQuality`: only what the graph's last op made will do. A file is written from the last body that could be made; a pull's region is the answer of its own op and of the moves and turns
+  // made on it, and the body that stood before a region the kernel refused is no region)
+  if (last && fin?.id !== graph.ops[graph.ops.length - 1]?.id) return { ok: false, error: results.get(graph.ops[graph.ops.length - 1]?.id)?.error ?? failed?.error ?? "the last step made nothing" };
   if (!fin) return { ok: false, error: failed ? failed.error : "nothing to export yet: make a body" };
   let box = null;
   try { const b = boxOf(fin.shape); box = [b.min, b.max]; } catch { box = null; } // (the exact box for a body of 300 faces or fewer; a quick one round a body of more: the exact box of a 100 tooth worm wheel took 6.7 s of an 11 s export, `in_899`)

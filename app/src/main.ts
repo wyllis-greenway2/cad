@@ -228,7 +228,7 @@ const notReady: Kernel = {
 };
 let engine: Kernel = notReady; // the kernel in use: on its own thread when that could start (`boot`), else the one in this page (loaded only then: it is most of the app's code, `in_990`)
 let dirty = true;
-useRegions((g) => engine.exportMesh(g, { tolerance: 0.02, angular: 0.1 }), () => { dirty = true; }); // (the kernel's region of a pull, asked once for the preview, `dec_tool_region`)
+useRegions((g) => engine.exportMesh(g, { tolerance: 0.02, angular: 0.1, last: true }), () => { dirty = true; }); // (the kernel's region of a pull, asked once for the preview, `dec_tool_region`)
 
 const SCROLL_KEY = "cad.scrollMode";
 const savedScroll = webStore.get(SCROLL_KEY);

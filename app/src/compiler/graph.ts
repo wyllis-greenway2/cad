@@ -473,6 +473,18 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (apart.length && o.type !== "cylMove") o.apart = apart;
       }
       const aside = placings.length ? heldPivots(tail as unknown as KernelOp[], st.id) : [];
+      if (fresh.some((o) => (o as { region?: boolean }).region)) {
+        // The pull is asked for its region alone (the drag preview, `regionGraph` in `interaction/frame.ts`; `dec_tool_region`): the piece the pull would add, which is no body. No round is made on it, and
+        // it is put where the person sees the body: by the moves, turns and scales of the face's own body that the pull was put in front of, each on the one before, the turns about the points they keep
+        // (`heldPivots` above: the middle of the body as it stood, not of the region). Another body's move did nothing to the face and is left out. Before (`in_2992`, open point iii; mended `in_2997`), the
+        // region was asked for on the body before the rounds and turns and drawn on the body after them: the region of an upright body beside a turned one.
+        after = carried as unknown as Tail[];
+        let on = end;
+        for (const m of after) { m.target = on; on = m.id; }
+        ops.splice(first, ops.length - first, ...aside, ...fresh, ...(after as unknown as typeof ops));
+        prev = on;
+        return;
+      }
       tail[0]!.target = end;
       after = tail;
       ops.splice(first, ops.length - first, ...aside, ...fresh, ...(after as unknown as typeof ops));

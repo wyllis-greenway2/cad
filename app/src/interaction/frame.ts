@@ -73,7 +73,7 @@ import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
 import { SCALE_POINT_WORDS, scalesBody, sizeTypedNow } from "./scalepoint.ts";
 import { mirrorPlane } from "./mirror.ts";
-import { roundsTail, takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap } from "./operations.ts";
+import { takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap } from "./operations.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
@@ -1313,24 +1313,31 @@ function askRegionEarly(s: AppState, op: Op | null): void {
   const k = before.outcome.kernel;
   if (k && !k.stale && k.mesh && k.mesh.triangles.length) regionState(op, before, k.mesh, false);
 }
-/** The kernel's graph for a face's region: the steps before the pull (without the rounds that end the list when the pull is made before them, `early`), then the pull to a far reach with the `region` mark. */
-function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["mesh"]>): KernelGraph | null {
+/** The id of the step a region is asked with (`regionGraph`): no step of the model's. */
+export const REGION_STEP = "s_region";
+/**
+ * The kernel's graph for a face's region: the model as it is, then the pull to a far reach with the `region` mark, as the step itself would be added (`opCommand`: with its `early` mark when rounds end the list).
+ * The compiler puts such a pull where it puts the step (`floatRounds` in `compiler/graph.ts`): before the rounds that end the list, and before the moves, turns and scales that stand after them, which it then
+ * makes on the region, so that the region stands where the body on the screen does (the face's normal and point the view clips it by, `regionTool`, are of that body). Before (`in_2992`, open point iii;
+ * mended `in_2997`), the rounds and what stands among them were left out of the graph (`roundsTail`), turns included, and the region of a turned body was the region of the upright one.
+ * The graph ends at the region, or at the last move, turn or scale made on it.
+ */
+export function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["mesh"]>): KernelGraph | null {
   const cmd = opCommand(scene, { ...op, value: 1, typed: "" }, { preview: true }); // (any value: the depth is set to the far reach below; an arrow that is shown and not yet pressed has none, and no command was made for it, so the ask at the arrow's showing failed, `in_2533`)
   if (!cmd || cmd.type !== "addStep" || cmd.step.type !== "pushPull") return null;
   const v = baseMesh.vertices;
   const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
   for (let i = 0; i + 2 < v.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a]!, v[i + a]!); hi[a] = Math.max(hi[a]!, v[i + a]!); }
   const reach = 2 * Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) + 20;
-  const { early: _e, locked: _l, ...rest } = cmd.step.params;
-  const step: Step = { ...cmd.step, id: "s_region", params: { ...rest, depth: reach, region: 1 } };
-  let keep = scene.steps.length;
-  if (Number(cmd.step.params.early) === 1) keep -= roundsTail(scene.steps).length;
-  const g = graphOf({ ...scene, steps: [...scene.steps.slice(0, keep), step] });
-  // (the compiler puts a pull before the rounds that end the list, `floatRounds`: the graph for the region is what stands up to the pull)
+  const { locked: _l, ...rest } = cmd.step.params;
+  const step: Step = { ...cmd.step, id: REGION_STEP, params: { ...rest, depth: reach, region: 1 } };
+  const g = graphOf({ ...scene, steps: [...scene.steps, step] });
   const at = g.ops.findIndex((o) => (o as { region?: boolean }).region);
-  return at >= 0 ? { ...g, ops: g.ops.slice(0, at + 1) } : null;
+  if (at < 0) return null;
+  let end = at;
+  while (end + 1 < g.ops.length && g.ops[end + 1]!.type === "transform" && (g.ops[end + 1] as { target?: string | null }).target === g.ops[end]!.id) end++; // (the moves, turns and scales the pull was put in front of, made on the region)
+  return { ...g, ops: g.ops.slice(0, end + 1) };
 }
-
 let prismMemo: { tris: object; mesh: object | null; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null; surfaces: Surface[][] | null } | null = null;
 let revolveMemo: { mesh: object; key: string; found: ReturnType<typeof revolveOf> } | null = null;
 /** the body (its picture before the step) whose sampled tool did not match the kernel's answer in the drag going on, and the answers already compared (`in_2538`) */

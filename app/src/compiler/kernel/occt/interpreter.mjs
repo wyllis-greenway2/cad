@@ -4203,6 +4203,9 @@ function run(op0, ctx, results) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       op = apartScale(op, from, here.index);
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
+      // (a pull asked for its region alone, `op.region`, `dec_tool_region`: the piece the pull would add to this one body, with no other body beside it. Before (`in_2997`), the other bodies were handed back
+      // with it as with a step's answer, and the preview that is clipped from the region had them in it; a move or a turn made on the region next, `floatRounds`, then found no body of its name.)
+      if (op.region && value.kind === "solid") return value;
       const rest = here.rest.map((l) => l.clone());
       // (the step says its body and that body is the one worked on, `in_2803`: the other bodies are said to be the very solids they are, `pins`, as a boolean says of a body it keeps, `in_2705`. Their points do
       // not always say: of two bodies in the same place both points are in both, and where a pull made the body so much lower that its old middle is outside it, that point is in the other body, which
