@@ -12562,3 +12562,36 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Mend those next
 
 (the owner's answer to "Should I mend the diameter lesson and the open-sketch trap next?" after the first mends of `in_3028`; no tests authorised.)
+
+## in_3030 — 2026-12-17 — directive
+(after the page check: the tick boxes of the profile preview are to be teal; asks what other settings a real CAD program would have.)
+
+> yes change the tick boxes to teal, okay so what next, what other settings would be needed for the settings in a real cad program?
+
+## in_3031 — 2026-12-17 — directive
+
+> okay fable is basically entirely out of credits, is there a prompt you can give me that I can hand off to sonnet to pick up fixing things where you left off?
+
+(said to the earlier session, which ran out of credits and did not record it; recorded now by the session that took over.)
+
+## in_3032 — 2026-12-17 — directive
+
+> can you help me with branch claude/exciting-ptolemy-rdfums, Here is the prompt the last claude wrote for you..... You are picking up work on the CAD app from another Claude session that ran out of credits. Work on branch claude/exciting-ptolemy-rdfums (make sure it is checked out and up to date; many sessions push to it, so always fetch and merge before pushing, never force-push or rebase).
+>
+> Start as CLAUDE.md says: read CLAUDE.md, the last entries of docs/handoff.md (Handoff 2488 is the one to pick up from; 2482, 2478, 2466 and 2460 are the rounds before it), then docs/roadmap.md, then run python3 tools/check_docs.py. Record my words verbatim in docs/human-input.md before acting, including this message and my previous one to the other session, which it did not record: "okay fable is basically entirely out of credits, is there a prompt you can give me that I can hand off to sonnet to pick up fixing things where you left off?"
+>
+> What was done today (all in app/, all pushed): mends for faults found by modelling new parts in a real page. The full list of faults is docs/reviews/modelling_session_2026-12-17.md; the roadmap bullets "Mended (in_2977)", "Mended (in_2992)", "Mended (in_2997)", "Targeted tests (in_3012)" and "Mended (in_3017)" say what was mended, what was left and why.
+>
+> Your job, in this order:
+>
+> 1. TARGETED TESTS of the last round (in_3017), which has never been run. I authorise this: run, one file at a time from app/ with node --test test/<name>.test.ts, the files listed under "To test together (in_3017)" in docs/roadmap.md (five new files: modelling3017, pullpastcut, laterbody, pencilnumber, modellinglink; plus the five changed ones named there), and then the 26 files of the earlier targeted run listed under "Targeted tests (in_3012)". Not the full npm test, no page check. Before that run, 24 of the 26 passed in full; hollowrolled (5) and apartfuse (1) failed and were then mended untested, so they should pass now. For every failure: find out whether the code or the test is wrong and whether it failed before today's work (compare against commit f9e4281f, the commit before the last round). Mend code faults at the cause; bring a test up to date only when it checks something changed on purpose, and say what; never weaken a test; pin failures that are not from this work in docs/roadmap.md. Re-run the affected files and report the counts.
+>
+> 2. Then STOP AND ASK ME before anything else. Report in plain short words: counts, what failed, what you mended. Then ask me:
+>    - whether to run page checks of the mended behaviour (the page steps are in the same roadmap list; the things most in need of a real page are the keyboard staying in the History number box, Enter applying and closing, the diameter bubble on a wall's pull arrow, no "R" value on a plain click of a circle, bodies staying visible while a step is edited by its pencil, and the phone keypad);
+>    - the eleven "Questions for the owner (in_3017)" in the roadmap, a few at a time, most important first (a push right through a body; the end pull on a linked or mirrored body; whether a slower pull edit with many holes is acceptable).
+>
+> 3. Still open, do NOT start without my word: a pull that meets a hole on a rounded, turned block (wrong body, no message); the end pull sliding the far end on a linked body or one with a mirror or repeat; the mirror case of "a step made with one body catches a body added later" (half cured); the remaining silent position lookups in docs/reviews/position_lookups_2026-12-17.md; a full testing session.
+>
+> Rules that matter here: no tests, page checks or browser beyond what I authorise above; an authorisation for one case does not carry to the next. npm run typecheck is always allowed (one known unrelated error at test/guidegame.test.ts(25,3)), as are tools/check_docs.py, check_spec.py and check_words.py. Design choices the previous session made on my behalf are listed in the roadmap as "The AI's recommendations built under in_3017"; they are not yet approved by me, so do not mark them accepted. No hardcoded values. We always offer, never auto. Keep answers short and in plain words. End the session with a handoff entry, check_docs, commit and push.
+
+(the owner hands the work to a second session and authorises one thing: the targeted unit tests of `in_3017` and of the earlier 26 files, one file at a time, no full suite, no page check; then stop and ask.)

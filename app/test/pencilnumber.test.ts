@@ -99,7 +99,7 @@ test("the pencil of \"Push / pull 5 mm\": the bubble has the pull's own 5 and 10
 });
 
 test("a number typed at the pencil of a Push / pull that would push its face right through the body is refused in words, the body stays; a smaller one is made (review of `in_3017`; `in_2692`, `dec_edits_saturate`)", () => {
-  // (block 60 x 40 x 30 with its +X side pulled 5: 65 mm of body behind the face. Seen before the mend: -60 typed made the step 60 the other way, the body was gone and nothing was said)
+  // (block 60 x 40 x 30 with its +X side pulled 5: 65 mm of body behind the face. A typed number is the step's new depth, so with the step at -5 the first number that goes through is 60 (the block's own length: moved 55, as much as is behind), and 55 leaves 5 mm. Seen before the mend: -60 typed made the step 60 the other way, the body was gone and nothing was said)
   const SIDE = 40 * 30, PULLED: Command = { type: "addStep", step: { id: "s_024", type: "pushPull", parts: ["b/body/f@1,0,0,30"], params: { depth: 5, nx: 1, ny: 0, nz: 0, fd: 30, px: 30, py: 0, pz: 15, fname: "x_s_015:side:d/e_001.s1", extend: 1 } } } as unknown as Command;
   const file = read("pocket-pencil-sign");
   const block = (depth: number): AppState => {
@@ -107,7 +107,7 @@ test("a number typed at the pencil of a Push / pull that would push its face rig
     const s = (openSession(kernel, JSON.stringify({ format: file.format, version: file.version, base: file.base, commands, cursor: commands.length })) as unknown as { value: Session }).value;
     return { ...createState(s), cam: homeCamera(), panel: "history" };
   };
-  for (const [depth, through, least] of [[5, ["-60", "-65", "-70"], "-55"], [-5, ["55", "70"], "54"]] as const) {
+  for (const [depth, through, least] of [[5, ["-60", "-65", "-70"], "-55"], [-5, ["60", "70"], "54"]] as const) {
     const was = block(depth);
     near(vol(was), (60 + depth) * SIDE, `${depth}: the block as pulled`);
     for (const number of through) {
