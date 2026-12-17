@@ -426,7 +426,8 @@ function findFace(shape, ref) {
     if (Math.abs(n[0] * c.x + n[1] * c.y + n[2] * c.z - d) > tol) continue;
     const [lo, hi] = f.boundingBox.bounds;
     if (ref.point.some((p, i) => p < lo[i] - tol || p > hi[i] + tol)) continue;
-    const area = (hi[0] - lo[0] + 1e-6) * (hi[1] - lo[1] + 1e-6) * (hi[2] - lo[2] + 1e-6);
+    // (the smallest box that holds the point; but a ring and the island in it, in one plane round one middle, both hold it, and the smallest is always the island: with the name's own box, the face whose box is most like it, `in_3040`)
+    const area = ref.lo && ref.hi ? Math.max(...[0, 1, 2].flatMap((k) => [Math.abs(lo[k] - ref.lo[k]), Math.abs(hi[k] - ref.hi[k])])) : (hi[0] - lo[0] + 1e-6) * (hi[1] - lo[1] + 1e-6) * (hi[2] - lo[2] + 1e-6);
     if (!best || area < best.area) best = { f, area };
   }
   if (best) return best.f;

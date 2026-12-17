@@ -9691,3 +9691,7 @@ Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.t
 ## Handoff 2500
 
 `in_3039`: **targeted tests of stage 1 (`in_3037`) and of the shared-side mend (`in_3035`) run, as the owner asked**: 15 files, each alone, all pass (counts in the roadmap bullet "Position lookups, stage 1"), `modellinglink` 11/11 among them. No code changed. Not run: the page steps, the full `npm test`. Next, if the owner says: stage 2 (the kernel sends each face's name with the face), or 6b after a replay.
+
+## Handoff 2501
+
+`in_3040`: **stage 2 of the position lookups: a name keeps the face itself** (items 1 and 2, half of 12 not done). The name table keeps a flat face's box; `findFace` (the pull of a named face), `place` (carrying names step to step) and `stableOf` (the name of a clicked face) use it to tell two faces in one plane round one middle apart (a ring and its island). Detail, the risk and the files to run: the roadmap bullet "Position lookups, stage 2". **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code touched: `nameFaces`, `carried`, `findFace`, `stableOf`. Not started: the kernel's own record of what each face and solid became (item 4 whole), the round face to its step (12).
