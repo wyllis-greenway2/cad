@@ -9703,3 +9703,7 @@ Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.t
 ## Handoff 2503
 
 `in_3042`: **targeted tests of stage 2 (`in_3041`) run, as the owner asked**: 9 files, each alone; 8 pass whole, `perbody` 5 of 6. `perbody` 5 (a `lump` index of the surfaces list, 1 for 0) fails the same before stage 1 and before the last round, so it is pinned in the roadmap, not mended. No code changed. Not run: page steps, the full `npm test`.
+
+## Handoff 2504
+
+`in_3043`, `in_3044`: **glass icons** (tinted: a glass with a colour dot; clear: a glass; solid again: a cube) and **every shown text registered** (`dec_languages`): `tools/check_i18n.py` now fails on a display text that is not in `locales/en.ts`, not `t(...)`, not `// i18n:ok`, and not in `tools/i18n_baseline.json` (935 not yet translated, shrinking only); the first batch (ring and ⋯ list names, the Colour and Glass items, the drawing ring: 186 texts in es, fr, de) and the ring and menu pass labels through `t`. `CLAUDE.md` names the check. Compiled and the record checks only; not seen in a page. Next batches: messages and bars, hints, panels, guide.
