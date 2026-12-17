@@ -12375,3 +12375,8 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 Answering the AI's offer to try trim, dragging parts and typed numbers by finger.
 
 > Try those tools
+
+## in_2994 — 2026-12-17 — approval
+Answering the AI's offer to try the remaining tools by finger.
+
+> Try the arc bow and circle tabs

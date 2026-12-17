@@ -9531,3 +9531,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2463
 
 `in_2993`: the rest of the finger's sketching tried on a phone-size page (touch emulation, 390 x 780, one targeted page check, scratch script, nothing kept): **trim** by a tap on the lower half of a crossing line cuts it to the crossing; a selected line **dragged by its tab** moves (a 50 px pull moved it 9.7 mm); the length bubble tapped opens the **keypad**, 3 then 0 and the check made the line 30 long (kept centred). No page errors. Not tried: an arc's bow, a circle's tabs after it is made, dragging a point (not a line) by its tab, the fillet and offset tools. `dec_touch_sketching` unchanged (all of this was already its design).
+
+## Handoff 2464
+
+`in_2994`: the arc's bow and the circle's tabs tried on a phone-size page (touch emulation, one targeted scratch script). **Arc:** start tap, end tab pulled and set, then the bow tab pulled to the middle of the chord's far side and set: a semicircle of the right centre (about (0, -10), the chord's middle). **Circle:** centre tap, the held tab sets the radius (aimed 10, made 10.09); with a second circle the centre's tab moved the whole circle to the aimed place with its radius kept (6.01). No page errors. Not tried: dragging a single point by its tab, fillet, offset.
