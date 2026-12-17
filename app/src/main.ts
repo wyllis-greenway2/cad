@@ -6,7 +6,7 @@ import { typedLength } from "./shared/units.ts";
 import { createBus } from "./shared/events.ts";
 import type { RawInput } from "./shared/input.ts";
 import type { Intent } from "./shared/input.ts";
-import { settings } from "./shared/settings.ts";
+import { settings, setReach } from "./shared/settings.ts";
 import { createRecorder, clean } from "./shared/usage.ts";
 import { watchFriction } from "./shared/friction.ts";
 import { createOutbox } from "./shared/outbox.ts";
@@ -1942,6 +1942,7 @@ function dispatch(i: Intent, again = false) {
 // which kind of device was used last: a laptop can have a mouse and a touch screen, so it is the event itself that says, not the machine (`in_160`)
 let lastDevice: "mouse" | "touch" | "pen" = COARSE ? "touch" : "mouse"; // (a phone is a finger from the first frame: its words are a finger's before it has touched anything, `in_2809` item 4)
 setDevice(lastDevice);
+setReach(lastDevice === "touch"); // (a finger pulls a point to places from further than a mouse does, `in_2985`)
 /** A hole of the fastener tool's preview picked up with the pointer and moved over the surface (`in_965`); true when the pointer's event was for it and the view is not to have it. */
 function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
   if (!hardware || dialog.isOpen || state.exploded !== null) return false;
@@ -2016,7 +2017,7 @@ function holesFaceAt(x: number, y: number): Vec3 | null {
 let gameOn = false;
 const gestureWatch = createGestureWatch(); // (a tap of two or three fingers, a double click of the middle button, that did nothing, `dec_feedback_and_friction` point 3)
 bus.on("input", (raw) => {
-  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
+  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); setReach(raw.device === "touch"); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)

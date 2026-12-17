@@ -196,3 +196,16 @@ export const settings = {
     flySec: 0.4, // game mode: how long the flying keys must move the view before flying counts as done (a tap is not flying; turning the view there counts after `scrollPx` of the pointer, the arrow keys on the same scale)
   },
 };
+
+/**
+ * A finger is not a pointer (`in_2812`, `in_2985`): it lands within a few pixels of where it means to, and the tab it drags stands apart from the point, so the places a point is pulled to (a corner, a line or a circle, a level or upright guide, a picked point) reach further while the last hand in use was a finger. A mouse or a pen is exact: its own numbers
+ * (`settings.sketch.snapPx`, `alignPx`, `settings.pick.pointPx`) come back. The numbers of a finger are the AI's own guesses, to be tried on a phone.
+ */
+export const fingerReach = { snapPx: 22, alignPx: 12, pointPx: 18 };
+const pointerReach = { snapPx: settings.sketch.snapPx, alignPx: settings.sketch.alignPx, pointPx: settings.pick.pointPx };
+export function setReach(finger: boolean): void {
+  const r = finger ? fingerReach : pointerReach;
+  settings.sketch.snapPx = r.snapPx;
+  settings.sketch.alignPx = r.alignPx;
+  settings.pick.pointPx = r.pointPx;
+}

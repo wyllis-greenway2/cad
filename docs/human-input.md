@@ -12322,3 +12322,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > okay it needs some work, I think you invented a new blue rather than our normal selected teal color, also I think it needs to be really faded and light, also I think the wave needs to be very large and gradient smooth, so the rings eminating are large smooth gradiant waves rather than the tighter lines you have now, also the speed needs to be much slower. It basically needs to be so smooth that it is always slightly blue because once one gradient stops the other starts again
 
 (the sketch pulse: the selected teal, much fainter, wide smooth waves, much slower, never bare)
+
+## in_2985 — 2026-12-17 — directive
+
+> Can you help me work on this app? You should be working on branch claude/exciting-ptolemy-rdfums. Can you help me try it on mobile and see if everything works? A few problems I already found is that sketch snapping doesn't seem to work on mobile. It should basically be the same as desktop, except the method to set the start and finish point of a sketch has the mobile tabs to pull since there is no hover and mouse. Can you check that sketching works properly on mobile?
+
+(try the app on a phone; sketch snapping on a finger; the start and finish tabs stay the way a finger sets the points; check sketching works)
