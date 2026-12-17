@@ -9491,3 +9491,19 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2453
 
 `in_2983`: (1) A faint blue pulse on the plane being sketched on: a small blue circle at the plane's `at` point and three rings spreading and fading (`ui/view.ts` `sketchPulseTick`, a shader on a quad scaled by the camera distance; `main.ts` calls it each frame while `state.sketchOn && !dctx.open` and keeps the page drawing). New `dec_sketch_pulse` (provisional). Risks: the circle is at the plane's own point (`sketchPlane.at`), which may not be the middle of what is drawn; the page now draws every frame in a sketch (battery on a phone); strength and period are guesses. (2) The finger's line tool: a tap sets the first point and holds the second under the cursor, and the check ran `finish` on the points only, so a line with one point made nothing and said "nothing is made: the size must be above 0". `modal.ts` (the Enter path) now ends the line at the held cursor when no length is typed. Not seen in a page. Left as is: the device-based sizes and words (`in_2983`), as I proposed.
+
+## Handoff 2454
+
+`in_2984`: the sketch pulse reworked (`ui/view.ts` `pulseMat`): the app's teal (`HEX.teal`, not `blue`), a continuous cosine wave of one crest every 9 s running outward (about 1 wave per 1.1 radii), alpha 0.035 at its lowest to about 0.155 at a crest and fading to nothing at the edge, so one wave begins as the last goes and the plane is never bare; the centre circle is teal at 0.3 to 0.4. Strengths are guesses; not seen in a page. `dec_sketch_pulse` updated.
+
+## Handoff 2455
+
+`in_2985`: the sketch pulse of Handoff 2453 and 2454 is taken out (`ui/view.ts` `sketchPulseTick`, its call in `main.ts`, and `dec_sketch_pulse`, deleted); the line-tool fix of `in_2983` stays. Exit sketch now breathes only while the apply button (`tick`) is not shown: `fit()` in `toolchip.ts` sets `leave.style.animation` to none or its breath each time. Note the earlier `in_2967` rule (Exit sketch always pulses) is changed by this; the guide's Exit sketch step still points at it, and when a tool is in hand the check pulses instead. Not seen in a page.
+
+## Handoff 2456
+
+`in_2986`: the tutorial's circle-menu press (`ring`) and the right click that has no part to aim at (`rightclick`) were drawn at the model's middle, where the origin dot stands. `WorldFrame.avoid` (learn.ts, the origin on the screen) and `clearOfOrb` (`ui/guideworld.ts`) move the press 48 px off the dot, away from it (up and right if exactly on it), only when it is within 48 px; otherwise it stays as it was. Not seen in a page.
+
+## Handoff 2457
+
+`in_2987`: `toolchip.ts` `tickLive` (an operation open and not cancel-only, `drawing`, `done`, or `tool.made > 0`) decides whether the apply button breathes; `fit()` gives it its breath or none, and Exit sketch breathes when the apply button is not (it was: when the apply button was not shown). Reverses the "pulses at once on choosing a tool" part of `in_2956`/`in_2971`: the button shows at once, breathes later. Not seen in a page.

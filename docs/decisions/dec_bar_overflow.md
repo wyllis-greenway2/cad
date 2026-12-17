@@ -54,3 +54,11 @@ The swipe up and the grip are gone. With a finger the row of Shift, Redo, X Y Z,
 ## One layout for every device; the window decides (`in_2982`)
 
 The bar and the X Y Z row are the same on a desktop and on a phone. Only the size of the window changes them (`smallWindow()` in `ui/look.ts`: 600 px wide or 480 px high or less): then the bar is there only while it holds something, the row of Shift, Redo, X, Y, Z, Undo and Delete folds behind the + (a drag down on a button puts it away), and a name is typed in a box over the keypad. A big window shows the row whole, with Shift and Delete when something is selected, whatever the device. The finger still makes buttons 44 px (`BAR_BTN`) and picks the words (tap or click) and the keypad: those follow the input, not the window. Exit sketch is the last child of the bar (`order: 2`) in every window. The tutorial's lessons stay special by input type.
+
+## One pulsing button at a time (`in_2985`)
+
+Exit sketch breathes only while no apply button (the check of a tool or an operation) is on the bar; while one is there, Exit sketch stands still, so the one thing that pulses is the one to press (`ui/toolchip.ts`, `fit`).
+
+## The apply button breathes only with something to apply (`in_2987`)
+
+A tool's apply button still shows from the moment the tool is chosen (`in_2971`), but it breathes only once there is something to apply: an operation open, a figure half drawn, or a figure made. Until then Exit sketch is the one that breathes (`in_2985`: one pulsing button at a time). `ui/toolchip.ts`, `tickLive`.

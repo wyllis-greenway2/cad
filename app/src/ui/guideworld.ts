@@ -20,6 +20,7 @@ export interface WorldFrame {
   /** the guide lines the app draws when a circle's centre comes onto another's (the two axes of its plane through that centre, as they look from here); null: none */ snap?: readonly (readonly [P2, P2])[] | null;
   /** the items of the page's ring at a level (the ring that opens in the world is drawn from them) */ ringItems(level: string): readonly RingItem[];
   /** the real parts the lesson points at, when it has found them */ shapes: readonly Shape[];
+  /** where the world's origin dot (the orb) stands on the screen: a press drawn on it would be a press on the dot, so the pictures keep clear of it */ avoid?: P2 | null;
 }
 const BLUE = settings.learn.blue,
   clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
@@ -144,6 +145,15 @@ function fingerOn(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 24;
   return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="34" ry="12" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}<g transform="translate(3 ${f1(dy)}) rotate(-8)">${grabHand(1.45)}</g></g>`;
 }
+/** A point for the picture's press that is not on the origin dot: where it is, or a little way off if it is within 48 px of the dot. */
+function clearOfOrb(p: P2, fr: WorldFrame): P2 {
+  const o = fr.avoid;
+  if (!o) return p;
+  const dx = p[0] - o[0], dy = p[1] - o[1], d = Math.hypot(dx, dy), need = 48;
+  if (d >= need) return p;
+  const [ux, uy] = d < 1 ? [0.7071, -0.7071] : [dx / d, dy / d];
+  return [Math.max(40, Math.min(fr.w - 40, o[0] + ux * need)), Math.max(40, Math.min(fr.h - 40, o[1] + uy * need))];
+}
 export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
   inHand = fr.env === "pen" && (a.kind === "pan" || a.kind === "zoom") ? "touch" : fr.env; // (a pen pans and pinches with the fingers of the other hand)
   sideButton = fr.env === "pen" && (a.kind === "rightclick" || a.kind === "ring");
@@ -192,7 +202,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     case "rightclick": {
       // putting a tool away: the pointer goes from the model out to free space with the tool's icon on it, the right button is pressed there, and the icon is gone
       const free: P2 = ([[fr.w - 110, fr.h - 110], [110, fr.h - 110], [fr.w - 110, 140], [110, 140]] as P2[]).reduce((best, q) => (Math.hypot(q[0] - cx, q[1] - cy) > Math.hypot(best[0] - cx, best[1] - cy) ? q : best)), // (the corner of the screen farthest from the model: free space)
-        to = a.drop || a.free ? free : aim(fr.shapes) ?? [cx, cy],
+        to = a.drop || a.free ? free : aim(fr.shapes) ?? clearOfOrb([cx, cy], fr),
         from: P2 = a.drop || a.free ? [cx, cy] : startOf(to, 90, 70, fr.w, fr.h),
         k = ease(prog(t, 0.1, 0.5)),
         p: P2 = [lerp(from[0], to[0], k), lerp(from[1], to[1], k)],
@@ -250,7 +260,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
     case "ring": {
       // the right click opens the ring, as the app opens it: the bubbles of the real ring come out from the middle, and the pencil is lit
       const long = fr.env === "touch", // (a finger holds longer: the ring round it fills slowly, so it is clear that it is a long press)
-        at: P2 = [cx, cy],
+        at: P2 = clearOfOrb([cx, cy], fr),
         items = fr.ringItems("root"),
         bloom = ease(prog(t, long ? 0.47 : 0.22, long ? 0.7 : 0.45)),
         most = (function depthN(list: readonly RingItem[]): number { return Math.max(list.length + 1, ...list.map((i) => (i.children ? depthN(i.children) : 0))); })(items),

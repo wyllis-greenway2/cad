@@ -12316,3 +12316,27 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > No those changes on the device make sense, it doesn't have to be 100% window based. Can we try something creative to make it obvious when you are in sketch mode? Can we have a faint blue pulse emanate from a central circle and move outward on the sketch plane being sketched on while in sketch mode? Also the line tool in mobile sketching doesn't work no matter how far about you draw the lines it says "nothing is made, size must be above 0"
 
 (the device-based sizes and words stay; a pulse on the sketch plane in sketch mode; the line tool on a finger makes nothing)
+
+## in_2984 — 2026-12-17 — directive
+
+> okay it needs some work, I think you invented a new blue rather than our normal selected teal color, also I think it needs to be really faded and light, also I think the wave needs to be very large and gradient smooth, so the rings eminating are large smooth gradiant waves rather than the tighter lines you have now, also the speed needs to be much slower. It basically needs to be so smooth that it is always slightly blue because once one gradient stops the other starts again
+
+(the sketch pulse: the selected teal, much fainter, wide smooth waves, much slower, never bare)
+
+## in_2985 — 2026-12-17 — directive
+
+> I think it is a bad idea, lets undo it. Can we try something else, can we make it so that the blue exit sketch button only pulses when there isn't an active tool operation button already pulsing?
+
+(take the sketch pulse out; Exit sketch breathes only while no apply button does)
+
+## in_2986 — 2026-12-17 — directive
+
+> There is a problem where the tutorial seems to put the long press to open circle menu directly over the world view xyz center orb thing, can we make it so that it does what it normally does now except shifts slightly to avoid that if it happens to be right under the animated blue circle thingy?
+
+(the tutorial's press for the circle menu keeps off the origin dot)
+
+## in_2987 — 2026-12-17 — directive
+
+> Can we make the operation icon not start pulsing until it actually has something to apply?
+
+(the apply button breathes only once there is something to apply)
