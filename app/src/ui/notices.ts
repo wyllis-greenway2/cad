@@ -2,6 +2,7 @@
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
 import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, pulseWarn, roundButton, onPress } from "./look.ts";
 import { iconSvg } from "./icons.ts";
+import { t as tr, language } from "../shared/i18n.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
@@ -100,19 +101,19 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       lastText = st?.text ?? "";
       const hidden = foldable && folded;
       inlineNow = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
-      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.also?.label ?? "", ctx.touch || COARSE, foldable]);
+      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.also?.label ?? "", ctx.touch || COARSE, foldable, language.code]);
       if (stSig !== statusShown) {
         statusShown = stSig;
-        const words = hidden ? "" : st?.text ?? "";
+        const plain = hidden ? "" : st?.text ?? "", words = tr(plain); // (in the language chosen, `dec_languages`; the refusal is told by its English words)
         status.textContent = "";
         if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2814`)
         if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
-        status.style.color = ERROR_WORDS.test(words) ? C.red : ""; // (a refusal in red, a success as it is)
+        status.style.color = ERROR_WORDS.test(plain) ? C.red : ""; // (a refusal in red, a success as it is)
         const stay = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
         if (stay.length) {
           const row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
-          choiceRow(row, stay.map((a, k) => ({ id: String(k), text: a.label, title: a.title, on: false })), (id) => fire(stay[Number(id)]!));
+          choiceRow(row, stay.map((a, k) => ({ id: String(k), text: tr(a.label), title: a.title, on: false })), (id) => fire(stay[Number(id)]!));
           stay.forEach((a, k) => { if (a.pulse === "warn") pulseWarn(row.children[k] as HTMLElement); });
           status.append(row);
         }
