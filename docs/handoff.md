@@ -9511,3 +9511,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2458
 
 `in_2988`: a new step `historyClose` (`lessons.ts`, after `sketchEdit`, `once`): "Click the History icon again." when a sketch is open for editing and a History panel (History or its Sketches filter) is still shown; it points at the History icon; done by the new fact `history.closed` (`facts.ts`: the panel went from shown to none). It comes before the steps that follow (view in 3D, cut) and holds them back until the list is closed, or is skipped. The touch words are made as for the other steps; not looked at. Not seen in a page; no tests brought up to date for the new step id.
+
+## Handoff 2459
+
+`in_2989`: a guess from reading, not seen in a page. `sidePick` and `diameter` are told apart only by `f.pick.faces` (`read.ts`, selected body planes). If that count drops to 0 while the arrow is dragged, `sidePick` is the first step that fits again and the picture goes back to "click the side", then to the pull when the count returns: the loop. Now `sidePick` also needs `!f.arrow && !f.pending`, and `diameter` stands while a pick, an arrow or a pending value is there (`stay: true`, as the round's step has it). If the loop is still there in a page, the next thing to look at is what the selection is during the drag (`pick.faces`) and the animation's own loop in `guideworld.ts` `pull`.
