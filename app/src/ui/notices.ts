@@ -1,11 +1,11 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { PILL, ICON_AT, COARSE, TOUCH_MIN, choiceRow, roundButton, onPress } from "./look.ts";
+import { PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, roundButton, onPress } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import type { Intent } from "../shared/input.ts";
-import { C, LAYER, PULSE_ROOM, RADIUS, fontOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, fontOf } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
@@ -40,10 +40,13 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   // what the app did by itself, with the button that takes it back (`in_1997`): a pill to the right of the History icon, upper left, with a small arrow at the icon, because that is where the thing went
   // (`in_2001`). It comes from the place in the scene the thing was, so the eye is led from there to the icon.
   const done = document.createElement("div");
-  done.style.cssText = PILL + `;top:${ICON_AT.top + 2}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal`; // (the words wrap, never cut off, `in_2809` item 3)
+  // (white, as high as the button in it, level with the History icon: a white strip with the arrow, the words and the button, `in_3002`)
+  const DONE_TOP = ICON_AT.top + Math.round((ICON_AT.size - BAR_BTN) / 2), ARROW_TOP = Math.round(BAR_BTN / 2 - 7);
+  done.style.cssText = PILL + `;top:${DONE_TOP}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${BAR_BTN}px;padding:0 0 0 14px;gap:0;white-space:normal;background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button}`; // (the words wrap, never cut off, `in_2809` item 3)
   const dArrow = document.createElement("div");
-  dArrow.style.cssText = `position:absolute;left:-7px;top:11px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid ${C.pill}`; // (to the right of the icon, pointing at it, `in_2003`; the base goes 4 px in under the pill's body, `in_2952`: at 8 px it could show a seam)
+  dArrow.style.cssText = `position:absolute;left:-7px;top:${ARROW_TOP}px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid ${C.paper}`; // (to the right of the icon, pointing at it, `in_2003`; the base goes 4 px in under the pill's body, `in_2952`: at 8 px it could show a seam)
   const dText = document.createElement("span");
+  dText.style.cssText = "padding:4px 10px 4px 0";
   const dButtons = document.createElement("span");
   done.append(dArrow, dText, dButtons);
   let doneHold: (() => void) | null = null;
@@ -145,23 +148,24 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         doneHold = act?.hold ? () => send(act.hold!) : null;
         const menuSide = d.side === "menu"; // (beside the ⋯ button, to its left, the arrow on the right: the same pill)
         const envRect = d.side === "env" ? document.querySelector('[data-guide="env"]')?.getBoundingClientRect() : null; // (under the guide bar's button of the way of working, the arrow up at it, `in_2875`)
-        done.style.top = `${ICON_AT.top + 2}px`;
-        Object.assign(dArrow.style, { top: "11px", borderTop: "7px solid transparent", borderBottom: "7px solid transparent" });
+        done.style.top = `${DONE_TOP}px`;
+        Object.assign(dArrow.style, { top: `${ARROW_TOP}px`, borderTop: "7px solid transparent", borderBottom: "7px solid transparent" });
         const noTarget = d.side === "env" && (!envRect || envRect.width < 4); // (the bar is not there: nothing to point at)
         if (noTarget) { /* hidden below */ }
         else if (envRect) {
           done.style.top = `${Math.round(envRect.bottom + 10)}px`;
           done.style.left = "auto";
           done.style.right = `${Math.max(4, Math.round(innerWidth - envRect.right))}px`;
-          Object.assign(dArrow.style, { top: "-8px", left: "auto", right: `${Math.max(6, Math.round(envRect.width / 2 - 7))}px`, borderTop: "0", borderBottom: `11px solid ${C.pill}`, borderLeft: "7px solid transparent", borderRight: "7px solid transparent" });
-        } else if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `11px solid ${C.pill}` }); }
-        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `11px solid ${C.pill}` }); }
+          Object.assign(dArrow.style, { top: "-8px", left: "auto", right: `${Math.max(6, Math.round(envRect.width / 2 - 7))}px`, borderTop: "0", borderBottom: `11px solid ${C.paper}`, borderLeft: "7px solid transparent", borderRight: "7px solid transparent" });
+        } else if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `11px solid ${C.paper}` }); }
+        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `11px solid ${C.paper}` }); }
         const sig = JSON.stringify([d.text, act?.label, d.side ?? ""]);
         if (sig !== doneShown) {
           doneShown = sig;
           done.style.display = "flex";
           dText.textContent = forDevice(d.text); // (the words of the device in use, `in_2809` item 4)
-          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }] : [], () => fire(act!));
+          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }] : [], () => fire(act!), true);
+          dText.style.paddingRight = act ? "10px" : "14px";
           const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)
             const box = done.getBoundingClientRect();

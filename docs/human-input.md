@@ -12417,3 +12417,8 @@ After the AI listed the awkward things found on the phone. (It says tapping free
 (asks for the keypad to always be put away without applying anything: the blue key called Enter and the size of the other keys, an angle-down key above it, and Enter to enter and close instead of going to the next box.)
 
 > Okay It is awkward that you can get stuck in the keyboard, and the only way out is to click on the world and that also applies an operation. Can we make it so that the keyboard can always just be put away, lets have the blue button actually just be called enter, then be normal size and any other button in the keyboard, and then we can a collapse keyboard icon above it that looks like a little > styled down angle arrow thingy. Also lets change the behavior of the keyboard, isntead of enter going to the next field, I think it should just enter and close the keyboard, the user can tap on the next field if they actually want to input something there.
+
+## in_3002 — 2026-12-17 — directive
+(asks for the "done" message that floats by the History or ⋯ icon, with its button, to be white, as high as its button, level with the icon, instead of dark with a white button in it.)
+
+> Okay can we change the styling of the tab message thing that floats to the history or the ... icon button. Right now it is black with a white button in it and a little arrow thing on one side. Instead can we make it white, and have the same height as the button that lives in it, so it is just a white thing with an arrow, a message in it, and the button, and it is inline with the history and ... icon.
