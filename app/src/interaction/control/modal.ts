@@ -88,6 +88,7 @@ import { PROJECT_ID } from "../project.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
+import { isTouch } from "../../shared/words.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
 const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, model: true, text: true };
@@ -229,8 +230,8 @@ export function doBegin(s: AppState, name: Extract<Intent, { type: "begin" }>["n
 }
 
 /** Put a finished figure into the scene and hand back to normal selection with the figure selected. */
-/** The tool stays on after a figure is made, ready on the same plane for the next, until a right click or the cancel icon at the top puts it away (`in_193`). */
-const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) } : null);
+/** The tool stays on after a figure is made, ready on the same plane for the next, until a right click or the cancel icon at the top puts it away (`in_193`). **On a finger it is put away as the figure is made** (the tap that applies, the check, a typed Enter), except a line, whose chain goes on (`in_3013`). */
+const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" && !(isTouch() && t.kind !== "line") ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) } : null);
 
 /** A model is made a part at a time (`dec_gear_models`): the first part now, and each next one when the kernel has answered for the one before (the page draws between, so the parts are seen going in) */
 function startBuilding(s: AppState): AppState {

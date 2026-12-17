@@ -12474,3 +12474,8 @@ Answering the AI's question whether the small labels that sit on the model shoul
 > can we to targeted tests? we dont need to do full suite tests do we?
 
 (the answer to "Should I test what is in now and then fix the rest?": taken as the go-ahead for targeted tests of this session's mends only: the test files of the area, one at a time; no full suite, no page check.)
+
+## in_3013 — 2026-12-17 — directive
+(asks that on a phone a figure being applied also puts the sketch tool away, as the first tap away does.)
+
+> Can we make the mobile system operate slightly different from the other system, so I think it should be that when a sketch operation is applied, it drops the tool. So for example, when you add a circle, the first click out applies and drops the tool as apposed to just applies as it does now.
