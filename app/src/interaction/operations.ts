@@ -17,7 +17,7 @@ import type { FaceEdit } from "./faceedit.ts";
 import type { OffsetSource } from "./offset.ts";
 import { offsetSource, offsetCommand } from "./offset.ts";
 import { faceCapabilities, type FaceCaps } from "../operation/facecaps.ts";
-import { faceEdit, editCommand, arcRadiusCommand, figureBehindFace } from "./faceedit.ts";
+import { faceEdit, editCommand, arcRadiusCommand, figureBehindFace, linkedSideHeld } from "./faceedit.ts";
 import { faceEdges } from "./offsetbody.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
@@ -26,7 +26,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures, hollowGoesFirst } from "../operation/scene.ts";
+import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures, hollowGoesFirst, wayOf } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { planeFigure, derivedPlanes, planeWithDerived } from "../operation/tied.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
@@ -112,6 +112,11 @@ export interface Op {
   roundStep?: string;
   /** an extrusion opened again (`in_2139`): the step whose depth it changes */
   stepOpen?: string;
+  /**
+   * a step opened again by its pencil (`in_3017`, rows 6, 7 and 19 of `docs/reviews/modelling_session_2026-12-17.md`): the number in the bubble is the step's own, the one its row of the History list shows, and
+   * this is the word beside it. A number typed is that number the way the step goes (a cut stays a cut, a push a push; a minus is the other way), not a thickness measured behind the face (`asStepNumber`)
+   */
+  stepNumber?: "Depth" | "Distance";
   /** a move, turn or scale of a body opened again (`in_2140`): the command that made it (the step and the sketches it carried); the first change takes it out and makes it again with the total, and Esc puts it back */
   wasCmd?: Command;
   patStart?: number[];
@@ -613,8 +618,12 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     // then, and the later steps are made again on that: the floor of a pocket with 7.3 mm under it, 5.3 of them put there later, went right through at 2 mm (the human's model_32). Then the pull is a step of its own at the end.
     // A sketch is changed only by changing the sketch (`in_2035`, `in_2036`): the side of an extruded figure pulled is a change to the body, a step of its own, and the figure's corners stay where they were drawn
     // (`side` moved them, `in_173`: the sketch then said what the body is, but the pull was done to the model as it was when the figure was extruded, and constraints nobody was looking at held it back).
+    // But the side of a body LINKED to its sketch is the sketch's line (`dec_sketch_body_link` rules 3 and 6, `in_2913`: "their values are synced as if the user is actually always modifying the sketch"; the
+    // recommendation taken by the owner, `in_3017`): the pull moves the line, as its round wall writes the circle and its end the depth (`sideOfSketch` finds a side of a linked extrusion only). A side the sketch
+    // cannot take is not pulled at all, and it is said with Unlink offered (`LINKED_SIDE`), not stacked on a body that is its sketch's output (`in_2991` row 8).
+    if (linkedSideHeld(scene, f.ref)) return { ok: false, why: LINKED_SIDE };
     const edit0 = faceEdit(scene, f.ref) ?? undefined;
-    const edit = edit0?.kind === "side" ? undefined : inOrder(scene, edit0);
+    const edit = inOrder(scene, edit0);
     // the size across the body along the face's normal: from its far side to this face (typing 20 makes a 20 mm block however far the face is now)
     // (`in_2021`: from the far side of ITS body to THIS face, not the whole extent of every body: the floor of a pocket 2.5 deep in an 18 mm cylinder read 18, and is 15.5)
     const own = bodyOfPart(scene, f.ref);
@@ -823,7 +832,20 @@ function variableEnd(op: Op, v: number): number | null {
   return t !== null && t > 0 && Math.abs(t - Math.abs(v)) > 1e-9 ? t : null;
 }
 /** A push / pull of a flat face of a body whose number is the thickness behind it: there a typed negative is a cut that far inward from the face (`in_2692`). Not a round wall (its number is a diameter) nor a round or chamfer face (its number is its size). */
-export const takesInward = (op: Op): boolean => op.kind === "pushpull" && !!op.dim && op.dim.scale === 1 && op.face?.kind === "flat" && !op.rounded && !op.curved;
+export const takesInward = (op: Op): boolean => op.kind === "pushpull" && !!op.dim && op.dim.scale === 1 && op.face?.kind === "flat" && !op.rounded && !op.curved && !op.stepNumber; // (not the number of a step opened by its pencil: that is the step's own, and its minus is the other way)
+/**
+ * The operation of a step opened again by its pencil, with its number being the step's own (`in_3017`, the owner takes the recommendation: "the number typed at a step's pencil is that step's own value, the one
+ * the row shows, with the same sign and the same measure"). `dim` is what turns the distance the face or the figure is moved into the number shown and back (`valueOf`, `sizeShown`): the step's depth without
+ * its sign, growing the way the step goes. An extrusion opened on its figure (`reopenExtrude`: the value is the depth itself) and the end face of an extrusion or of a push / pull (`edit`: the value is how far
+ * the face moves) are told apart by the edit. Anything else (a round's face, whose number is its size already; a face that no longer edits this step) is given back as it is.
+ */
+export function asStepNumber(op: Op, step: string): Op {
+  if (op.kind === "extrude" && op.stepOpen === step && op.value !== null && op.value !== 0) return { ...op, dim: { base: 0, scale: wayOf(op.value) }, stepNumber: "Depth" };
+  const e = op.kind === "pushpull" && !op.noEdit ? op.edit : undefined;
+  if (!e || (e.kind !== "depth" && e.kind !== "stepDepth") || e.step !== step || e.depth === 0) return op;
+  const { measured: _thickness, ...rest } = op; // (the line through the body that says what a face's size is measured to is not this number's)
+  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance" };
+}
 /** The number typed is such a cut: a negative on a flat face (the box keeps its minus sign, `entry.ts`). */
 const typedCut = (op: Op): boolean => { const t = takesInward(op) ? typedLength(op.typed) : null; return t !== null && t < 0; };
 /** A fillet or chamfer size that was typed above the most the edges can take, which `valueOf` lowers to that limit (`in_2015`): the limit and the size asked for, so the step can say it (`in_2689`, `change-typed-number-on-edge-silently-becomes-another-size`). Null when nothing was lowered. */
@@ -856,6 +878,11 @@ export function lockStepOf(scene: Scene, op: Op | null): string | null {
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
 export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); if (wallRelation(scene, op)) return true; const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
+/**
+ * How far (mm) a face's own plane, as the kernel has it, may stand from the triangles drawn of that face and still be taken for it: the triangles are single precision, and a lasting name is given to the face found
+ * on its plane to this much (`compiler/body.ts`, `stableOf`). A distance worked out from two named planes that differs from the one the triangles give by more is not of those two faces, and the triangles' is kept.
+ */
+const DRAWN_OFF = 1e-3;
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -879,7 +906,7 @@ function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
  * thick at that spot. A round wall keeps its diameter and a round or chamfer its size. Nothing behind the spot (an open sheet): the op as it was.
  */
 export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point: Vec3 } | null): Op | null {
-  if (!op || op.kind !== "pushpull" || !op.dim || op.dim.scale !== 1 || op.face?.kind !== "flat" || !op.origin || !op.normal) return op;
+  if (!op || op.kind !== "pushpull" || !op.dim || op.dim.scale !== 1 || op.face?.kind !== "flat" || !op.origin || !op.normal || op.stepNumber) return op; // (a step opened by its pencil shows its own number, not what is behind the face, `asStepNumber`)
   const face = scene.parts[op.parts[0]!];
   if (face?.kind !== "plane" || face.origin !== "body" || !face.mesh) return op;
   const memo = measuredMemo.get(scene) ?? new Map<string, Op["measured"] | null>();
@@ -893,11 +920,20 @@ export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point:
     const onFace = (p: Vec3): boolean => rayMesh(fm, add(p, n), scale(n, -1)) !== null;
     const from = clicked ?? (onFace(op.origin) ? op.origin : fm.length >= 9 ? ([(fm[0]! + fm[3]! + fm[6]!) / 3, (fm[1]! + fm[4]! + fm[7]!) / 3, (fm[2]! + fm[5]! + fm[8]!) / 3] as Vec3) : op.origin);
     const own = bodyOfPart(scene, face.ref), back = scale(n, -1);
-    let t: number | null = null;
+    let t: number | null = null, behind: typeof face | null = null;
     for (const p of Object.values(scene.parts)) {
       if (p.kind !== "plane" || p.origin !== "body" || p.ref === face.ref || !p.mesh || (own && bodyOfPart(scene, p.ref) !== own)) continue;
       const h = rayMesh(p.mesh, from, back);
-      if (h !== null && (t === null || h < t)) t = h;
+      if (h !== null && (t === null || h < t)) { t = h; behind = p; }
+    }
+    // The triangles say which face is behind the spot; how far it is, is read from the two faces' own planes where the kernel named them (`Plane.kernelPlane`), from the spot put on this face's plane straight back to
+    // that plane. Read off the triangles (single precision) the 20 mm of a turned block was 20.000001, and a typed 26 was kept as 25.999999 (`in_3017`, row 30 of `docs/reviews/modelling_session_2026-12-17.md`).
+    // Only while the two agree as far as triangles can (`DRAWN_OFF`): a name given to another face of the same plane must not move the number.
+    if (t !== null && behind?.kernelPlane && face.kernelPlane) {
+      const [a, b] = [face.kernelPlane, behind.kernelPlane];
+      const on = sub(from, scale(a.n, dot(a.n, from) - a.d)), leaving = -dot(b.n, a.n);
+      const far = leaving > 0 ? (b.d - dot(b.n, on)) / leaving : null; // (the plane behind is left through its outward side: `on` going back by `far` is on it)
+      if (far !== null && Math.abs(far - t) < DRAWN_OFF) t = far;
     }
     got = t === null ? null : { from, to: add(from, scale(back, t)) };
     memo.set(key, got);
@@ -922,6 +958,8 @@ export function scaleRefusal(op: Op): string | null {
   const bad = f.find((k) => !(k >= least)) ?? 0;
   return bad <= 0 ? "a scale of 0 or below makes no body: type a number above 0 (1 keeps the size, 2 makes it twice as big)" : `that scale would make the body too small to be a solid: the least is ${least} (a thousandth of its size)`;
 }
+/** What is said of a distance of nothing typed for an extrusion or a push / pull. */
+export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
 /** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
 export function nothingLeft(op: Op): string | null {
   if (op.kind === "scale") return scaleRefusal(op);
@@ -929,6 +967,7 @@ export function nothingLeft(op: Op): string | null {
   if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2837`)
   // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
   const shown = sizeShown(op);
+  if (op.stepNumber) return shown !== null && Math.abs(shown) < 1e-9 ? ZERO_DISTANCE : null; // (a step's own number, `asStepNumber`: nothing is a step that does nothing, said as for any distance; below nothing is the other way)
   if (shown === null || shown > 1e-9) return null;
   // (a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases, `in_2692`)
   return typedCut(op) ? `that cut would go right through: there is ${lengthText(op.dim.base)} ${unitName("mm")} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)` : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
@@ -980,6 +1019,8 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   const turnedOnBox = from >= 0 && !oneNumber && scene.steps.slice(from + 1).some((x) => x.type === "rotate" && (x.params.rx !== undefined || x.params.px === undefined) && !another(x));
   return builtOn || turnedOnBox ? undefined : edit;
 }
+/** What is said of a side of a linked body that its sketch cannot take a pull of (`linkedSideHeld`); the bar offers Unlink beside it. */
+export const LINKED_SIDE = "This side follows the sketch, but no single sketch line can be moved for it. Change the sketch, or Unlink to pull the body alone";
 /** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */
 /** a figure made by a record (a gear, cam, bore, repeat, text: its parts are `d/…`, but not `d/e_…`, the copies of a body's edges) keeps its body following the record's numbers, so such a step stays linked; others start unlinked (`dec_sketch_body_link`) */
 const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_)/.test(r))) ? {} : { linked: 0 });
@@ -1041,7 +1082,7 @@ function standingOf(scene: Scene, ref: Ref): { moved: boolean; mated: boolean } 
   if (!p || p.origin !== "body" || p.kind === "body") return null;
   const body = objectOf(scene, ref);
   const id = (scene.parts[body] as { id?: string } | undefined)?.id;
-  const m = laterMotion(scene.steps, -1, (b) => b === id);
+  const m = laterMotion(scene.steps, -1, (b) => b === id, true, id);
   const moved = m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, i) => Math.abs(v - (i % 4 === 0 ? 1 : 0)) > 1e-9);
   const canon = canonBody(scene, body);
   const mated = mateStatus(scene).some((x) => x.standing && x.state !== "lost" && (x.mover?.body === canon || x.other?.body === canon));
@@ -1060,7 +1101,7 @@ function leftBehind(scene: Scene, figure: readonly Ref[], wall: Ref, whole: bool
   const centre = first.kind === "circle" ? first.center : undefined;
   const made = scene.steps.flatMap((st, i) => (usesFigures(st) && figureRefs(st).some((r) => { const q = scene.parts[r]; return figure.includes(r) || (!!centre && q?.kind === "line" && !!q.derived && q.center === centre); }) ? [i] : []));
   if (!made.length) return whole;
-  return made.some((i) => { const m = laterMotion(scene.steps, i, (b) => b === id); return m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) > 1e-9); });
+  return made.some((i) => { const m = laterMotion(scene.steps, i, (b) => b === id, true, id); return m.shift.some((v) => Math.abs(v) > 1e-9) || m.turn.some((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) > 1e-9); });
 }
 function wholeWall(p: Part, scene?: Scene): Curved | null {
   if (p.kind !== "plane" || p.origin !== "body") return null;
@@ -1206,7 +1247,21 @@ function markedPreview(c: Command | null): Command | null {
 export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   // one place for every step made from drawn figures (extrude, revolve, loft, sweep): a figure that has sides cut from the body's edges is drawn again as sketch lines before the step is made, so no operation has to remember it (`in_2217`)
   const c = opCommandCore(scene, op, opts);
-  return c && !opts.raw ? materializedSteps(scene, c) : c;
+  const made = c && !opts.raw ? materializedSteps(scene, c) : c;
+  return made && !opts.raw && !opts.preview ? withWallLock(scene, op, made) : made;
+}
+/**
+ * A round wall of a body that keeps its diameter by a lock (a diameter relation on the wall, `wallRelation`; `dec_sketch_body_link` rules 6 and 14) and is given a new size: the lock takes the new number in the same
+ * command, one step of the history, so the lock never says a size the wall does not have. The arrow is refused before it gets here (`doOpDrag`), so this is a number typed, which is an edit of that number and no
+ * violation (rule 6). Before, the wall went to 40, its lock still said 30, and Link was then refused over a lock nobody could see was stale (`in_2991` row 18, `in_3017`).
+ */
+function withWallLock(scene: Scene, op: Op, cmd: Command): Command {
+  const rel = op.dim ? wallRelation(scene, op) : undefined;
+  const v = rel ? valueOf(op) : null;
+  if (!rel || !op.dim || v === null || v === 0) return cmd;
+  const size = Math.round((op.dim.base + op.dim.scale * v) * 1e6) / 1e6;
+  if (!(size > 0) || size === rel.value) return cmd;
+  return { type: "batch", commands: [...(cmd.type === "batch" ? cmd.commands : [cmd]), { type: "setRelationValue", id: rel.id, value: size, locked: true }] };
 }
 function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   if (opts.preview && op.kind === "extrude") return markedPreview(opCommand(scene, op, { raw: true }));
@@ -1323,7 +1378,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     if (v === 0) return null;
     return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), ...bodyOfParts(scene, [op.parts[k]]), extend: 1 } } })) };
   }
-  if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode);
+  if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode, op.typed !== "");
   if (op.kind === "pushpull") {
     if (v === 0) return null;
     const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts), extend: 1 };

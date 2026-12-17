@@ -204,8 +204,8 @@ const panel = createPanel(document.body, {
   tab: (id) => { if (state.panel !== id) dispatch({ type: "panel", name: id as "history" | "bodies" | "sketches" }); }, // (the three buttons of the History list, `in_1988`)
   go: (id, before) => dispatch({ type: "stepGo", id, ...(before === "start" ? { start: true } : before ? { before: true } : {}) }),
   edit: (id) => dispatch({ type: "stepEdit", id }),
-  set: (id, key, value) => dispatch({ type: "stepSet", id, key, value }),
-  link: (id, key, expr) => dispatch({ type: "stepLink", id, key, expr }),
+  set: (id, key, value, entered) => dispatch({ type: "stepSet", id, key, value, ...(entered ? { entered: true } : {}) }),
+  link: (id, key, expr, entered) => dispatch({ type: "stepLink", id, key, expr, ...(entered ? { entered: true } : {}) }),
   param: (name, expr) => dispatch({ type: "paramSet", name, expr }),
   rename: (id, name) => dispatch({ type: "rename", id, name }),
   unparam: (name) => dispatch({ type: "paramRemove", name }),

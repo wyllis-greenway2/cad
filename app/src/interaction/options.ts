@@ -42,13 +42,13 @@ export function sizeKinds(s: AppState): SizeKind[] | null {
   const wall = at < 0 ? undefined : steps.slice(0, at).reverse().find((st) => st.type === "hollow");
   const hollowed = !on && !op.twoDist && !!wall && Math.abs(Number(wall.params.thickness ?? 0)) > 1e-9;
   const even: SizeKind[] = hollowed ? [{ id: "evenWall", label: "Even wall", title: "Round or bevel the hollow's inside too", on: op.evenWall !== false }] : [];
-  if (!op.round.vary) return even.length ? even : null; // (edges that are not all straight or all whole rims: no choice of kind or of a changing size, only the switch)
+  if (!op.round.kinds) return even.length ? even : null; // (edges that are not all straight or all rims: no choice of kind or of a changing size, only the switch)
   return [
     // the setting of the bar (`in_2130`): a typed number is of the kind that is on; pulling the arrow still turns it from one to the other
     { id: "fillet", label: "Fillet", title: "Round: a typed number makes a fillet", on: !chamfer },
     { id: "chamfer", label: "Chamfer", title: "Bevel: a typed number makes a chamfer", on: chamfer },
-    { id: "constant", label: "Constant", title: "The same size all along the edge", on: !on && !op.twoDist },
-    { id: "variable", label: "Variable", title: "Size that varies along the edge", on },
+    // (a size that changes along the edge: only where every edge has ends of its own or is one closed rim, `RoundCaps.vary`; a rim in two half circles has the kind to choose and one size)
+    ...(op.round.vary ? [{ id: "constant" as const, label: "Constant", title: "The same size all along the edge", on: !on && !op.twoDist }, { id: "variable" as const, label: "Variable", title: "Size that varies along the edge", on }] : []),
     ...(op.round?.twoDistances ? [{ id: "twoDistances" as const, label: "Two distances", title: "Two-distance chamfer (Tab switches)", on: !!op.twoDist }] : []),
     ...(op.round?.swap && op.twoDist ? [{ id: "swap" as const, label: "Swap faces", title: "Measure the first distance along the other face", on: false }] : []),
     ...even,

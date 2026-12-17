@@ -3,7 +3,7 @@
 // Plain numbers and replicad faces; nothing leaves the kernel folder.
 import { facesOf, edgesOf, solidsOf } from "./topo.mjs";
 import { getOC } from "replicad";
-import { moveMarkers } from "./bodies.mjs";
+import { moveMarkers, onlyHas } from "./bodies.mjs";
 
 const TOL = 1e-3;
 /** More freeform faces than this in a shape and their boxes are the quick ones. */
@@ -152,7 +152,8 @@ function carried(names, tf) {
   if (!tf) return names;
   // one body of several was moved, turned or scaled (`tf.only`, and `tf.box` where it stood): the names of its faces go with it and the names of the other bodies' faces stay. (The motion is told the body's name and a name is not a body's name: every name was left where it was, and the faces of the moved body that stand across the motion lost theirs, `in_999`.)
   // (a name that says its body, `body`, goes with that body and no other: the box of the moved body also holds the faces of a body that stands in it or against it, and their names went with it)
-  const mine = (m) => !tf.only || !tf.box || (m.body !== undefined ? m.body === tf.only : [0, 1, 2].every((i) => m.c[i] >= tf.box.min[i] - 1e-6 && m.c[i] <= tf.box.max[i] + 1e-6));
+  // (several bodies of more, `in_3017`: a step of the whole model that does not work on a body made later than itself; `tf.only` is then their names and `tf.box` the box of each)
+  const mine = (m) => !tf.only || !tf.box || (m.body !== undefined ? onlyHas(tf.only, m.body) : [].concat(tf.box).some((b) => [0, 1, 2].every((i) => m.c[i] >= b.min[i] - 1e-6 && m.c[i] <= b.max[i] + 1e-6)));
   const go = tf.only && tf.box ? { ...tf, only: null } : tf;
   const at = moveMarkers(names.map((m) => ({ id: m.name, at: m.c })), go);
   const tip = moveMarkers(names.map((m) => ({ id: m.name, at: [m.c[0] + m.n[0], m.c[1] + m.n[1], m.c[2] + m.n[2]] })), go);

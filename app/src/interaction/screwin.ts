@@ -10,7 +10,7 @@ import type { Scene, Step } from "../operation/scene.ts";
 import { lookup, isSuppressed } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { NONE, motionOf, compose, applyPoint, applyDir } from "../operation/frames.ts";
+import { NONE, motionOf, compose, applyPoint, applyDir, leftAlone } from "../operation/frames.ts";
 import type { Part } from "../operation/part.ts";
 import { roundOf } from "../operation/part.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
@@ -42,7 +42,7 @@ function since(steps: readonly Step[], index: number, body: string | null, what:
     if (st.params.body) {
       if (body === null) return `a body was moved after ${was}, and which body that was cannot be told: ${what === "screw" ? "add the screw again" : "cut the hole again"}`;
       if (String(st.params.body) !== body) continue;
-    }
+    } else if (body !== null && leftAlone(steps, st, body)) continue; // (a step of the whole model leaves a body made later than itself as it is, `in_3017`, `leftAlone`)
     if (st.type === "scale") return what === "screw" ? "the screw was scaled after it was made, so it is no longer the size it was made as: add a screw of the size you want" : "this body was scaled after a fastener hole was cut in it, so the hole is no longer the size it was cut as: cut the hole again with the Fastener tool";
     const s = motionOf(st);
     if (!s) return `${it} was turned after ${was}, about a point that was not recorded, so where ${what === "screw" ? "it stands" : "the hole is"} now cannot be told: take that Rotate step out of the History list, or ${what === "screw" ? "add the screw again" : "cut the hole again"}`;

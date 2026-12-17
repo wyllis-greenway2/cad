@@ -5,7 +5,7 @@ import type { Scene, Relation, EdgeAnchor } from "./scene.ts";
 import { lookup } from "./scene.ts";
 import type { Plane } from "./part.ts";
 import { normalOfPlane, roundOf, traceOfFace } from "./part.ts";
-import { NONE, applyPoint, applyDir, compose, motionOf } from "./frames.ts";
+import { NONE, applyPoint, applyDir, compose, motionOf, leftAlone } from "./frames.ts";
 import type { Rigid } from "./frames.ts";
 
 export interface AnchorRound { ref: Ref; center: Vec3; radius: number; /** how far the edge is from the plane, along its facing (0: in it) */ offset: number }
@@ -229,6 +229,7 @@ function carried(scene: Scene, a: EdgeAnchor): EdgeAnchor {
   let m: Rigid = NONE;
   for (const st of scene.steps.slice(from + 1)) {
     if (st.params.body && st.params.body !== a.body) continue; // (a move of another body alone)
+    if (!st.params.body && a.body && leftAlone(scene.steps, st, String(a.body))) continue; // (a step of the whole model leaves a body made later than itself as it is, `in_3017`, `leftAlone`)
     const r = motionOf(st);
     if (r) m = compose(m, r);
   }

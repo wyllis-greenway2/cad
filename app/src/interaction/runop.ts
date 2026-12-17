@@ -136,9 +136,10 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
   // (a fillet or chamfer face has no prism to fall back on)
   // "cannot be made" is said only of a step that was not made: the change refused, or a step left with an error. A note on a step that WAS made (the fillet made as a region, `dec_edits_saturate` B) is passed on as it is
   // (`in_2689`, `change-oversize-fillet-is-applied-as-another-shape`, `in_2692` question 13: the oversize fillet is kept as made, the words are mended)
-  if (op.rounded) return { session: edited.history === sess.history || Object.keys(edited.outcome.errors).some((id) => !(id in sess.outcome.errors)) ? { ...edited, message: `that size cannot be made: ${edited.message}` } : edited, cmd };
-  // the wall of one arc of a circle (a tooth of a gear): a prism of its circle would be a ring round the whole circle, all the teeth, not that wall (`in_265`)
-  if (ofCircle) return { session: { ...edited, message: `that size cannot be made: ${edited.message}` }, cmd };
+  // the wall of one arc of a circle (a tooth of a gear, the round wall of a turned body): a prism of its circle would be a ring round the whole circle, all the teeth, not that wall (`in_265`). The same rule for
+  // its words: it said "that size cannot be made" of every change that came with a word, also one that was made and only carried a note of another step (a fillet beside the wall made as a region), so the
+  // change stood in the History and the bar said it could not be (`in_3017`; the owner's file of `in_2978`)
+  if (op.rounded || ofCircle) return { session: edited.history === sess.history || Object.keys(edited.outcome.errors).some((id) => !(id in sess.outcome.errors)) ? { ...edited, message: `that size cannot be made: ${edited.message}` } : edited, cmd };
   const prism = opCommand(sceneOf(sess), { ...op, noEdit: true });
   if (!prism) return { session: edited, cmd };
   const made = run(sess, prism);

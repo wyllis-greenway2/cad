@@ -56,9 +56,11 @@ const boxHolding = (boxes, p, claimed = new Set()) => {
 /** The solids of a shape (a compound of bodies, or a single solid). */
 export const lumpsOf = (shape) => shape.solids;
 
-/** Where a marker goes when an operation moves, turns or scales the bodies it names (`only`: one body's id, else all of them). */
+/** Whether a move, turn or scale that says which bodies it was of (`only`: one body's id, or the ids of several, `withoutLater` in the interpreter) was of the body of that id. */
+export const onlyHas = (only, id) => (Array.isArray(only) ? only.includes(id) : only === id);
+/** Where a marker goes when an operation moves, turns or scales the bodies it names (`only`: one body's id, or the ids of several; else all of them). */
 export function moveMarkers(markers, tf) {
-  if (tf.mode === "reshape") return markers.map((m) => (tf.only && m.id !== tf.only ? m : { ...m, at: tf.at, box: undefined, key: undefined })); // (the body's shape changed: it is found by its new middle)
+  if (tf.mode === "reshape") return markers.map((m) => (tf.only && !onlyHas(tf.only, m.id) ? m : { ...m, at: tf.at, box: undefined, key: undefined })); // (the body's shape changed: it is found by its new middle)
   const go = (p) => {
     if (tf.mode === "move") { if (tf.vec) return [0, 1, 2].map((i) => p[i] + tf.vec[i]); const q = [...p]; q[tf.axis] += tf.v; return q; }
     const d = [0, 1, 2].map((i) => p[i] - tf.pivot[i]);
@@ -77,7 +79,7 @@ export function moveMarkers(markers, tf) {
     e[j] = d[i] * s + d[j] * c;
     return [0, 1, 2].map((k) => tf.pivot[k] + e[k]);
   };
-  return markers.map((m) => (tf.only && m.id !== tf.only ? m : { ...m, at: go(m.at), box: undefined, key: undefined })); // (the box it had is not where it is now, nor is it the solid it was)
+  return markers.map((m) => (tf.only && !onlyHas(tf.only, m.id) ? m : { ...m, at: go(m.at), box: undefined, key: undefined })); // (the box it had is not where it is now, nor is it the solid it was)
 }
 
 /**

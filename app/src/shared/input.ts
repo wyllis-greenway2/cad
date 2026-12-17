@@ -130,8 +130,8 @@ export type Intent =
   | { type: "stepInsert" }
   /** a step's row of the History list dragged to another place (`dec_feature_history_rows`, `in_2705`): it, or the steps of the gear, cam or planetary set it belongs to, is put before the step `before`, or at the end when that is null */
   | { type: "stepMove"; id: string; before: string | null }
-  | { type: "stepSet"; id: string; key: string; value: number }
-  | { type: "stepLink"; id: string; key: string; expr: string }
+  | { type: "stepSet"; id: string; key: string; value: number; /** given with Enter, not by leaving the box: when it is made the step's numbers are closed, and a model shown at that step goes back to the end (`in_3017`) */ entered?: true }
+  | { type: "stepLink"; id: string; key: string; expr: string; entered?: true }
   | { type: "paramSet"; name: string; expr: string }
   | { type: "rename"; id: string; name: string }
   /** the name typed in the bar for a sketch that has no figure yet, so no id: kept until the first figure gives it one, then it is its name (`in_2816`) */

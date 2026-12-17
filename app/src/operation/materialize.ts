@@ -85,7 +85,15 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
       return dot(sub(st.mid, add(a, scale(chord, 0.5))), perp) / len;
     });
     for (const q of sourcesOf(scene, refs)) used.add(q);
-    const drawn = drawChain(sc, plane, kept.steps.map((st): Vec3 => st.at), true, { bulges, exacts: kept.exacts });
+    const drawn0 = drawChain(sc, plane, kept.steps.map((st): Vec3 => st.at), true, { bulges, exacts: kept.exacts });
+    // The copy is of the sketch the pieces were cut from ("drawn again as lines and arcs of the sketch itself", `dec_body_edge_pieces`): when the drawn lines behind the figure are all of one sketch, the copy is
+    // marked as that sketch's, so the step stands under the sketch the person drew. With no mark the session gave it the sketch that was open, and with none open a new one: a rectangle drawn over the edge of
+    // a face and cut was listed as a "Sketch 3" nobody drew, and the person's Sketch 2 came last with no step (`in_2991` row 28, `in_3017`). A region of nothing but the body's edges has no sketch behind it
+    // and is as before (`in_2077`: the open sketch, else a new one).
+    const behind = [...new Set(sourcesOf(scene, refs).map((r) => scene.parts[r]?.sketch))];
+    const own = behind.length === 1 ? behind[0] : undefined;
+    const marked = (c: Command): Command => (c.type === "batch" ? { ...c, commands: c.commands.map(marked) } : own && c.type === "addPart" && (c.part.kind === "corner" || c.part.kind === "line" || c.part.kind === "circle") && !c.part.sketch ? { ...c, part: { ...c.part, sketch: own } } : c);
+    const drawn = { ...drawn0, command: marked(drawn0.command) };
     const next = apply(sc, drawn.command);
     if (!next.ok) return [...refs];
     sc = next.value;

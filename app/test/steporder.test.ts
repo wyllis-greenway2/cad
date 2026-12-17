@@ -272,15 +272,16 @@ test("a round follows its edge when a later step makes the edge longer (`in_2997
   assert.ok(Math.abs(vol(tall) - want) < BUILD_NOISE, `${vol(tall)} against ${want}`);
 });
 
-test("a round the kernel says met a hole is not kept in front of it while a pull stands after the hole: the model is ordered as before (`in_2997`, after review)", () => {
-  // (row 10's file, then the side beside the fillet pushed in by 2, as the page writes it. With the round kept in front of the hole the pull would be made on the rounded body (as first built: 22 303.787481
-  // with two faces at x = 22), or have to go in front of the hole, which is the owner's open question. So the hole, the pull, then the round, as before `in_2997`: seen 22 128.380314, the same as then.)
+test("a round the kernel says met a hole is kept in front of it when a pull of a flat face stands after the hole: the pull goes in front of both (`in_3017`; before, `in_2997` after review, the model was ordered as before)", () => {
+  // (row 10's file, then the side beside the fillet pushed in by 2, as the page writes it. Until `in_3017` a pull after the hole sent the round back behind the hole, since the pull would have been made
+  // on the rounded body or had to go in front of the hole, the owner's open question then: the hole, the pull, the round, 22 128.380314 with the bulge beside the hole. The owner took the
+  // recommendation (`in_3017`): the pull goes in front of the cut, which stays what it was (`test/pullpastcut.test.ts`). Seen now 22 128.381719, the body got by pushing the side before the hole.)
   const file = read("modelling-fillet-after-hole-in_2991.cad.json");
   const drilled = openIn(file, file.commands);
   const now = run(drilled, latePull(drilled, "s_050", "x_s_015:side:d/e_001.s1", -2));
   assert.deepEqual(now.outcome.errors, {});
-  assert.deepEqual(used(now), ["x_s_015", "x_s_020", "x_s_050", "x_s_016"], "the hole, the pull, then the round");
-  assert.ok(Math.abs(vol(now) - 22128.380313891113) < SAME_FILE, `${vol(now)}`);
+  assert.deepEqual(used(now), ["x_s_015", "x_s_050", "x_s_016", "x_s_020"], "the pull, the round, then the hole");
+  assert.ok(Math.abs(vol(now) - 22128.381719) < BUILD_NOISE, `${vol(now)}`);
 });
 
 test("two pulls put in front that together take the whole body: the second is the one left out, and the model stays as the first left it (`in_2997`, after review)", () => {

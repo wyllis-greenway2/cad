@@ -12,7 +12,7 @@ import { crownOf } from "./crown.ts";
 import { spiralOf } from "./spiralscene.ts";
 import { faceGearOf } from "./facescene.ts";
 import { then } from "../math/rotation.ts";
-import { motionOf, applyPoint, applyDir } from "./frames.ts";
+import { motionOf, applyPoint, applyDir, leftAlone } from "./frames.ts";
 import type { Rigid } from "./frames.ts";
 
 export interface GearShape {
@@ -137,7 +137,7 @@ function movedShape(sc: Scene, g: GearShape, index: number): GearShape {
     const st = sc.steps[i]!;
     if (st.type !== "move" && st.type !== "rotate" && st.type !== "scale") continue;
     const mine = st.params.body ? String(st.params.body) === body : st.parts.some((r) => String(r) === `b/${body}/o` || (String(r) === "b/body/o" && sc.gears?.length === 1)); // (`b/body/o`: the body, when there is one gear to be it)
-    if (!mine) continue;
+    if (!mine || (!st.params.body && leftAlone(sc.steps, st, body))) continue; // (a step of the whole model leaves a body made later than itself as it is, `in_3017`, `leftAlone`)
     const r = motionOf(st);
     if (!r) return g;
     m = m ? { turn: then(m.turn, r.turn), shift: applyPoint(r, m.shift), k: m.k * r.k } : r;
