@@ -31,7 +31,7 @@ export function targetOf(id: string, usual: Keys, saved: readonly SavedFamily[])
 const same = (a: Keys, b: Keys, id: string): boolean => (a[id] ?? []).map(norm).sort().join(" ") === (b[id] ?? []).map(norm).sort().join(" ");
 const keysWords = (l: readonly string[]): string => (l.length ? l.map(specText).join(", ") : "no key");
 /** The actions of the Keyboard list whose keys differ between `a` and `b`, by group, in the list's order. */
-export const keyDifferences = (a: Keys, b: Keys): { group: string; actions: string[] }[] =>
+const keyDifferences = (a: Keys, b: Keys): { group: string; actions: string[] }[] =>
   KEY_GROUPS.map((group) => ({ group, actions: KEY_ACTIONS.filter((x) => x.group === group && !same(a, b, x.id)).map((x) => x.id) })).filter((g) => g.actions.length > 0);
 
 /**

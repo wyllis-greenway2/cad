@@ -12557,13 +12557,24 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (the owner's answer to the AI's plan: a last-resort prompt when no step fits, steps whose target is out of sight, learned flags set by no-op actions, and the phone page hang; no tests authorised, no testing session asked.)
 
-## in_3029 — 2026-12-17 — directive
+## in_3029 — 2026-12-17 — approval
+
+> Mend those next
+
+(the owner's answer to "Should I mend the diameter lesson and the open-sketch trap next?" after the first mends of `in_3028`; no tests authorised.)
+
+## in_3030 — 2026-12-17 — directive
+(after the page check: the tick boxes of the profile preview are to be teal; asks what other settings a real CAD program would have.)
+
+> yes change the tick boxes to teal, okay so what next, what other settings would be needed for the settings in a real cad program?
+
+## in_3031 — 2026-12-17 — directive
 
 > okay fable is basically entirely out of credits, is there a prompt you can give me that I can hand off to sonnet to pick up fixing things where you left off?
 
 (said to the earlier session, which ran out of credits and did not record it; recorded now by the session that took over.)
 
-## in_3030 — 2026-12-17 — directive
+## in_3032 — 2026-12-17 — directive
 
 > can you help me with branch claude/exciting-ptolemy-rdfums, Here is the prompt the last claude wrote for you..... You are picking up work on the CAD app from another Claude session that ran out of credits. Work on branch claude/exciting-ptolemy-rdfums (make sure it is checked out and up to date; many sessions push to it, so always fetch and merge before pushing, never force-push or rebase).
 >

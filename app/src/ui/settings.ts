@@ -243,7 +243,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       const row = document.createElement("label");
       row.style.cssText = `display:flex;align-items:flex-start;gap:${SPACE.row};padding:7px 0;border-top:${lineOf(C.rule)};cursor:pointer;min-height:${COARSE ? TOUCH_MIN : 32}px`;
       const box = document.createElement("input");
-      box.type = "checkbox"; box.checked = !skipped.has(r.id); box.style.cssText = `margin:3px 0 0;width:18px;height:18px;flex:none`;
+      box.type = "checkbox"; box.checked = !skipped.has(r.id); box.style.cssText = `margin:3px 0 0;width:18px;height:18px;flex:none;accent-color:${C.teal}`; // (the app's teal, not the browser's blue, `in_3030`)
       box.addEventListener("change", () => { if (box.checked) skipped.delete(r.id); else skipped.add(r.id); label(); });
       const words = el("div", "flex:1;min-width:0");
       words.append(el("div", "", r.from ? `${r.label}: ${r.from} → ${r.to}` : `${r.label}: ${r.to} change`));
