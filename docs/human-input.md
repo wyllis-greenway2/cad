@@ -12364,3 +12364,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Is it all fixed? Can you see if we have other problems like this? try some modeling please and see if weird stuff happens.
 
 (after the tilted wall pull was mended: authorises modelling in a real page, on models made new, to look for more faults of this kind; taken as page checks of that modelling only, no unit suites.)
+
+## in_2992 — 2026-12-17 — approval
+
+> Fix flat-face pull
+
+(the owner's answer, by the button, to "Should I fix the flat-face pull after a turn next?": rows 1, 2 and 14 of `docs/reviews/modelling_session_2026-12-17.md`; a flat face pulled after a turn is to bring its fillets and chamfers as a round wall does since `in_2977`. No tests authorised.)
