@@ -468,7 +468,10 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       if (o.slant || !drawn.length || !drawn.every((q) => q.on?.name === name && !q.on.via)) { out?.set(o.id, { ...o, over: [...(o.over ?? []), { pull, name, distance: d }] } as unknown as KernelOp); continue; }
       const moved = (v: number): number => v - d; // (from the moved face to where the figure ended: along the face's own facing, which is the figure's plane's)
       const kept = (v: number): boolean => Math.sign(moved(v)) === Math.sign(v) && Math.abs(moved(v)) > MIN_DEPTH;
-      if (![o.distance, ...(o.also ?? []).flatMap((f) => (f.distance === undefined ? [] : [f.distance]))].every(kept)) return false;
+      const ds = [o.distance, ...(o.also ?? []).flatMap((f) => (f.distance === undefined ? [] : [f.distance]))];
+      // A cut that ends above the moved face, wholly in the air now (the face pushed in past the cut's bottom, `in_3059`): there is nothing of it left, so it is dropped (`gone`) and the pull is in front of it.
+      if (ds.every((v) => Math.sign(moved(v)) !== Math.sign(v) || Math.abs(moved(v)) <= MIN_DEPTH) && ds.every((v) => Math.abs(v) < Math.abs(d) + MIN_DEPTH && Math.sign(v) === Math.sign(d))) { out?.set(o.id, { ...o, gone: true } as unknown as KernelOp); continue; }
+      if (!ds.every(kept)) return false;
       out?.set(o.id, { ...o, distance: moved(o.distance), ...(o.also ? { also: o.also.map((f) => (f.distance === undefined ? f : { ...f, distance: moved(f.distance) })) } : {}) } as unknown as KernelOp);
     }
     return true;
@@ -563,7 +566,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (apart.length && o.type !== "cylMove") o.apart = apart;
       }
       const aside = placings.length ? heldPivots(tail as unknown as KernelOp[], st.id) : [];
-      if (mayPass) { const kept = new Map<string, KernelOp>(); cutsPassed(tail as unknown as KernelOp[], pulled.id, pulled.ref!.name!, depth0, own, kept); for (let i = 0; i < tail.length; i++) { const now = kept.get(tail[i]!.id); if (now) tail[i] = now as unknown as Tail; } } // (after the copies beside the model were made: those are the cuts as they stood, without the pull)
+      if (mayPass) { const kept = new Map<string, KernelOp>(); cutsPassed(tail as unknown as KernelOp[], pulled.id, pulled.ref!.name!, depth0, own, kept); for (let i = 0; i < tail.length; i++) { const now = kept.get(tail[i]!.id); if (now) tail[i] = now as unknown as Tail; } for (const [id, o] of kept) if ((o as { gone?: boolean }).gone) { const at = tail.findIndex((q) => q.id === id), figs = figuresIn(o); let start = at; while (start > 0 && (tail[start - 1] as unknown as KernelOp).type === "sketch" && figs.has(tail[start - 1]!.id)) start--; tail.splice(start, at - start + 1); } } // (a cut with nothing left of it is not made, and nor are its figures) // (after the copies beside the model were made: those are the cuts as they stood, without the pull)
       if (fresh.some((o) => (o as { region?: boolean }).region)) {
         // The pull is asked for its region alone (the drag preview, `regionGraph` in `interaction/frame.ts`; `dec_tool_region`): the piece the pull would add, which is no body. No round is made on it, and
         // it is put where the person sees the body: by the moves, turns and scales of the face's own body that the pull was put in front of, each on the one before, the turns about the points they keep

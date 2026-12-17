@@ -9785,3 +9785,8 @@ Answer 1 built (`WHOLE_BODY_CUT`, `bodyGoneBy`, `pushedThrough` for typed number
 
 ## Handoff 2525
 Decimal mark (`in_3063`, `dec_number_marks`): a Settings row (Same as the language / Point / Comma), part of profiles (`ProfileRest.mark`, `rowsOf`, `patchOf`), kept as `cad.decimalMark`. `toPlaces` in `shared/numbers.ts` writes the mark, so every length, angle and area shown follows it; `withMark` covers hand-built texts (drawing degrees, scale, sheet size list, gear key message, export sizes). Typing reads both marks as before; files and exports keep the point. Not covered: about 80 `toFixed` numbers in the part builders' messages in `operation/` (gear, bearing, piston, planetary...). Four new texts in all 21 languages (written by the AI, to be read by speakers). `test/numbermark.test.ts` written, not run. `check_i18n` OK (1337 texts); typecheck only the known guidegame error (the two test value objects gained `mark`). Nothing run in a page: a thing to look at is a box that shows `12,5` and is read back, and the title block, which shows the mark of the moment.
+
+
+## Handoff 2526
+
+Piece 6 built: `graph.ts` `cutsPassed` drops a cut with nothing left; `compile.ts` keeps a crossed pull in front when the rounds are made last, and says so on the pull. `pullpastcut` 5 and 6 updated on purpose. Next: piece 7 (speed of a pull in front of many cuts).

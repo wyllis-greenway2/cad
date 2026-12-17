@@ -61,7 +61,7 @@ const leftOut = new WeakMap<Scene, Readonly<Record<string, string>>>();
 /** The rounds that were kept in front of a later step in the graph a scene's model was made of (`held` of `buildGraph`, `heldRounds`), so `graphOf` gives the same graph. */
 const heldBack = new WeakMap<Scene, Readonly<Record<string, readonly string[]>>>();
 /** What a pull says when it is made after a cut it meets on a rounded, turned body, where the body may not be the right one (`in_3049`). */
-export const TURNED_PULL_NOTE = "This pull meets a cut on a rounded, turned body, so it is made after the cut and the body may be wrong. Look at it, or undo";
+export const TURNED_PULL_NOTE = "A cut made before this pull reaches what the pull adds, so the cut goes through the new part too. Look at it, or undo";
 
 /** The pulls that were made where the list has them, after a cut they cross, in the graph a scene's model was made of (`standing` of `buildGraph`, `crossedPulls`), so `graphOf` gives the same graph. */
 const stoodBehind = new WeakMap<Scene, ReadonlySet<string>>();
@@ -274,8 +274,13 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // A pull that was put in front of a cut the kernel then said it crosses (`crossedPulls`; `in_3017`): the cut made after such a pull is not the cut the person made, so the model is asked again with
   // that pull where the list has it, after the cut, as before `in_3017` (and a round that was kept in front of the cut for it goes back behind it, `withHeld`). Asked while a further such pull shows:
   // each time at least one more pull stands, so it ends.
+  const meetsCut = new Set<string>(); // (pulls put in front of a cut the kernel says meets what they add, on a body whose rounds were made last)
   while (!result.stale) {
-    const met = crossedPulls(result, solved.scene.steps).filter((id) => !standing?.has(id));
+    const crossed = crossedPulls(result, solved.scene.steps).filter((id) => !standing?.has(id));
+    // On a body whose rounds were made last, the pull made after the cut is made on the rounded body, where it is wrong by thousands of mm3 (`in_3059`, piece 6; the same block gave 47 327 for 54 850): so the pull stays in front
+    // of the cut it meets, the cut is made as it was after it, and the step says the cut goes through what the pull added. A body with no rounds made last keeps the pull where the list has it, as before.
+    const met = built.floated ? [] : crossed;
+    for (const id of crossed) if (built.floated) meetsCut.add(id);
     if (!met.length) break;
     standing = new Set([...(standing ?? []), ...met]);
     const base = buildGraph(withDerived(solved.scene), undefined, false, without, undefined, standing);
@@ -298,7 +303,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   const problems: Record<string, Ref[]> = {};
   const notes: Record<string, string> = {};
   // A pull that stands behind a cut it meets, on a body whose rounds were made last and that was turned (`in_3049`, the pinned case of `in_3017`): the body is made on the rounded one and may be wrong with no error to say so (the bottom pulled +5 under a through hole gave 47 280 for 58 609 mm3). The step says so, in words, and the person can look, undo or Unlink.
-  if (built.floated && standing?.size && solved.scene.steps.some((x) => x.type === "rotate")) for (const id of standing) if (solved.scene.steps.some((x) => x.id === id)) notes[id] = TURNED_PULL_NOTE;
+  for (const id of meetsCut) if (solved.scene.steps.some((x) => x.id === id)) notes[id] = TURNED_PULL_NOTE;
   const skipped: Record<string, string> = {};
   const modes: Record<string, "cut" | "add" | "new"> = {};
   const cuts: Record<string, string[]> = {};

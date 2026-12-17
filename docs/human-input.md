@@ -12770,3 +12770,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > does the language selection need to change number format too? like . and , swapping etc?
 
 > yes build it, list the places first
+
+
+## in_3064 — 2026-12-17 — directive
+
+> Start piece 6
+
+(the owner's go-ahead for piece 6, the pull behind a cut it cannot go in front of, answered "Mend it as its own order work, soon" in `in_3059`; asked by button after the AI said 6 and 7 need a choice.)
