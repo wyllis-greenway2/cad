@@ -12562,3 +12562,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Mend those next
 
 (the owner's answer to "Should I mend the diameter lesson and the open-sketch trap next?" after the first mends of `in_3028`; no tests authorised.)
+
+## in_3030 — 2026-12-17 — directive
+(after the page check: the tick boxes of the profile preview are to be teal; asks what other settings a real CAD program would have.)
+
+> yes change the tick boxes to teal, okay so what next, what other settings would be needed for the settings in a real cad program?
+
