@@ -12627,6 +12627,12 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 ## in_3038 — 2026-12-17 — directive
 
+> okay lets build 9 and 12
+
+(the owner's go-ahead for the translation batches and the tolerances.)
+
+## in_3039 — 2026-12-17 — directive
+
 > Run targeted tests
 
 (the go-ahead to run the targeted test files named for stage 1 of the position lookups, `in_3037`, one file at a time; no full suite, no page check.)

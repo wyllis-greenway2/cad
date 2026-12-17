@@ -5,7 +5,7 @@ import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, gridOf, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS, extentOf } from "../operation/drawing.ts";
+import { SHEET_SIZES, styleOf, gridOf, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS, extentOf } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
 import { applyAction, applyProperties, projectFrom, withBlock, withHidden, withScale } from "./drawings.ts";
 import { pathOf as piecePath } from "../operation/sheetsvg.ts";
@@ -104,6 +104,18 @@ export function sheetToolWhy(id: string, d: Drawing | null, selected: string | n
  * The ring of the right click on the sheet (`in_2720`), kept small: **Measure** (the dimension tool, the tool of rest: in hand whenever no other is, `in_2741`) and **Add a view**; with a view selected also its **Scale**, its
  * **Hidden lines** and **Delete view**; with a dimension selected, **Delete dimension**. The rest (the way back, updating, the sheet's settings) is in the ⋯ list, the bar and the panel.
  */
+/** The tolerances the ring offers on a dimension (`dec_dimension_tolerance`), in the sheet's units: none, the same either way, and one way only; the ids carry millimetres. */
+const tolChoices = (system: "mm" | "in"): RingNode[] => {
+  const sym = system === "in" ? [["0.001", 0.0254], ["0.005", 0.127], ["0.010", 0.254], ["0.030", 0.762]] as const : [["0.05", 0.05], ["0.1", 0.1], ["0.2", 0.2], ["0.5", 0.5]] as const;
+  const mark = system === "in" ? '"' : " mm";
+  const one = sym[1]!;
+  return [
+    { id: "drawing:tol:none", label: "No tolerance", icon: "dimension", enabled: true, why: null },
+    ...sym.map(([name, mm]) => ({ id: `drawing:tol:${mm}:${mm}`, label: `±${name}${mark}`, icon: "dimension", enabled: true, why: null })),
+    { id: `drawing:tol:${one[1]}:0`, label: `+${one[0]} / 0`, icon: "dimension", enabled: true, why: null },
+    { id: `drawing:tol:0:${one[1]}`, label: `0 / −${one[0]}`, icon: "dimension", enabled: true, why: null },
+  ];
+};
 export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null, dim: string | null = null): RingNode[] {
   if (!d) return [{ id: "drawing:new", label: "New drawing", icon: "add", enabled: true, why: null }];
   const view = d.views.find((v) => v.id === selected) ?? null;
@@ -120,6 +132,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
       { id: "drawing:hidden", label: hiddenOn ? "Hide the hidden lines" : "Show the hidden lines", icon: hiddenOn ? "hiddenHide" : "hiddenShow", enabled: true, why: null },
       { id: "drawing:delete", label: "Delete this view", icon: "trash", enabled: true, why: null },
     ] : []),
+    ...(dim ? [{ id: "drawing:tol", label: "Tolerance", icon: "dimension", enabled: true, why: null, children: tolChoices(styleOf(d).system) }] : []),
     ...(dim ? [{ id: "drawing:delete", label: "Delete this dimension", icon: "trash", enabled: true, why: null }] : []),
     { id: "drawing:pages", label: "Pages: the drawings, and a new page", icon: "insertfile", enabled: true, why: null },
     { id: "drawing:sheet", label: "Sheet: its text, lines, paper and projection", icon: "paint", enabled: true, why: null },
@@ -140,6 +153,7 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
   if (kind === "dimension") return { kind: "tool", tool: "dimension" };
   if (kind === "note") return { kind: "tool", tool: "note" };
   if (kind === "hidden" && d) return { kind: "action", action: { kind: "hidden", on: !(d.views.length > 0 && d.views.every((v) => v.hidden)) } };
+  if (kind === "tol" && dim) { const [, , p, q] = id.split(":"); return { kind: "action", action: { kind: "tolerance", id: dim, tol: p === "none" ? null : { plus: Number(p), minus: Number(q) } } }; }
   if (kind === "delete" && dim) return { kind: "action", action: { kind: "deleteDim", id: dim } };
   if (kind === "delete" && selected) return { kind: "action", action: { kind: "deleteView", view: selected } };
   if (kind === "zoom" || kind === "close" || kind === "panel" || kind === "update" || kind === "new" || kind === "views" || kind === "pages" || kind === "sheet") return { kind: "ui", what: kind };

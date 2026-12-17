@@ -53,7 +53,8 @@ export interface DrawingView {
  */
 export type DimRef = { k: "point"; p: [number, number] } | { k: "line"; a: [number, number]; b: [number, number] } | { k: "curve"; c: [number, number]; r: number; full: boolean };
 /** A dimension on a sheet (`in_2717`): one thing measured (a line's length, a curve's radius or diameter) or two (the distance between two corners, a corner and a line, two parallel lines; the angle between two lines that are not), and `at`, the place it was set down at (the view's frame), which gives how far it stands off and where its number is. */
-export interface Dimension { id: string; view: string; a: DimRef; b?: DimRef; at: [number, number] }
+/** `tol`: what the part may differ from the measure by, in millimetres (`dec_dimension_tolerance`): above and below, written beside the dimension; absent: none */
+export interface Dimension { id: string; view: string; a: DimRef; b?: DimRef; at: [number, number]; tol?: { plus: number; minus: number } }
 /** A note on a sheet (`in_2721`): words with an arrow to a place of a view (`tip`, in the view's frame), the words standing at `at` (the same frame); dragged like a dimension. */
 export interface Note { id: string; view: string; tip: [number, number]; at: [number, number]; text: string }
 export interface Drawing {
