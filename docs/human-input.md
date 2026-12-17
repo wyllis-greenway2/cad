@@ -12451,3 +12451,8 @@ Answering the AI's question whether the small labels that sit on the model shoul
 (asks that on a phone an operation with a single pull arrow shows with its pull tab at once.)
 
 > Can we make it so that on mobile so that the pull arrows that are singular then they just already load with a pull tag on them
+
+## in_3009 — 2026-12-17 — directive
+(asks for every page of the keypad to have the same places: the swap between numbers, signs and letters at the lower left, Backspace above Enter, the collapse key left of Enter; on the numbers the minus at the upper right with the point under it.)
+
+> Okay can we make all our keyboards more stable? So for example we have our numbers, special characters, and the letter keyboard, so I think to keep it more stable, lets have the swap button in the lower left, so swapping from numbers to special characters to letters happens in the lower left button. So for example in the number pad, the mm / can replace the - symbol, and the - can go in the upper right there. Then lets put the backspace button above the enter button, lets put the . symbol below the - and above the backspace  button, then lets put the collapse keyboard button to the left of the enter button

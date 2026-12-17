@@ -135,40 +135,45 @@ export function createKeypad(host: HTMLElement): Keypad {
     const enterKey = (area: string): HTMLElement => key("Enter", { area, tone: "go", title: "Enter", press: enter });
     const hide = (area: string): HTMLElement => key({ html: iconSvg("collapse") }, { area, tone: "quiet", title: "Put the keypad away", onClick: true, press: () => cur?.blur() }); // (always a way out that applies nothing, `in_3001`)
     const bs = (r: number): HTMLElement => key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { area: at(r, 4), title: "Backspace", hold: true, press: back });
+    // THE SWAP IS ALWAYS AT THE LOWER LEFT (`in_3009`): numbers, then units and signs (a box of sums), then letters (a box of words), then the numbers again, each press taking the next; the label says which comes. Backspace is above Enter, the collapse key is left of it.
+    const order: ("numbers" | "symbols" | "letters")[] = words ? ["numbers", "symbols", "letters"] : kind === "name" ? ["numbers", "letters"] : ["numbers"];
+    const nextPage = order[(order.indexOf(page) + 1) % order.length]!;
+    const swapKey = (narrow?: number, area?: string): HTMLElement | null => order.length < 2 ? null : key(nextPage === "numbers" ? "123" : nextPage === "symbols" ? "mm /" : "abc", { ...(area ? { area } : {}), ...(narrow ? { narrow } : {}), tone: "quiet", title: nextPage === "numbers" ? "The numbers" : nextPage === "symbols" ? "Units and signs: mm, in, /, ( )" : "Letters", onClick: true, press: () => { page = nextPage; build(kind, opts); } });
     if (page === "letters") { // (the letters, `in_2955`: a phone's own keyboard is as tall as the page; this one is four rows)
       const L = (c: string): string => (shift ? c.toUpperCase() : c);
       const typed = (c: string): void => { put(c); if (shift) { shift = false; build(kind, opts); } };
       const letterRow = (cs: string, pad = 0): HTMLElement => { const r = row(...cs.split("").map((c) => key(L(c), { narrow: 1, title: c, press: () => typed(L(c)) }))); if (pad) r.style.padding = `0 ${pad}%`; return r; };
-      const back3 = key("123", { narrow: 1.6, tone: "quiet", title: "The numbers", onClick: true, press: () => { page = "numbers"; build(kind, opts); } });
+      const back3 = swapKey(1.6)!;
       pad.replaceChildren(
         letterRow("qwertyuiop"), letterRow("asdfghjkl", 5),
-        row(key("⇧", { narrow: 1.5, tone: shift ? "go" : "quiet", title: "Capital", onClick: true, press: () => { shift = !shift; build(kind, opts); } }), ...("zxcvbnm".split("").map((c) => key(L(c), { narrow: 1, title: c, press: () => typed(L(c)) }))), key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { narrow: 1.5, title: "Backspace", hold: true, press: back })),
+        row(key("⇧", { narrow: 1.6, tone: shift ? "go" : "quiet", title: "Capital", onClick: true, press: () => { shift = !shift; build(kind, opts); } }), ...("zxcvbnm".split("").map((c) => key(L(c), { narrow: 1, title: c, press: () => typed(L(c)) }))), key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { narrow: 1.8, title: "Backspace", hold: true, press: back })),
         row(back3, key("_", { narrow: 1, title: "underscore", press: () => put("_") }), key("space", { narrow: 4, title: "space", press: () => put(" ") }), key(".", { narrow: 1, title: "point", press: () => put(".") }), key({ html: iconSvg("collapse") }, { narrow: 1, tone: "quiet", title: "Put the keypad away", onClick: true, press: () => cur?.blur() }), key("Enter", { narrow: 1.8, tone: "go", title: "Enter", press: enter })),
       );
       return;
     }
     if (words && page === "symbols") { // (a length may have its unit after it, a number may be a sum or a fraction: the letters and signs the typed-number reader knows)
-      const keys: [string, string, string][] = [["mm", "mm", "mm"], ["cm", "cm", "cm"], ["m", "m", "m"], ["in", "in", "in"], ['"', '"', "inches"], ["abc", "", "Letters"], ["(", "(", "("], [")", ")", ")"], ["/", "/", "divided by (a fraction)"], ["+", "+", "+"], ["−", "-", "minus"], ["×", "*", "times"]];
-      keys.forEach(([l, v, t], i) => grid.appendChild(key(l, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: t, ...(v ? { press: () => put(v) } : { onClick: true as const, press: () => { page = "letters"; build(kind, opts); } }) })));
-      grid.appendChild(key("123", { area: at(1, 4), tone: "quiet", title: "The numbers", onClick: true, press: () => { page = "numbers"; build(kind, opts); } }));
-      grid.appendChild(bs(2));
-      grid.appendChild(hide(at(3, 4)));
+      const keys: [string, string, string][] = [["mm", "mm", "mm"], ["cm", "cm", "cm"], ["m", "m", "m"], ["in", "in", "in"], ['"', '"', "inches"], ["(", "(", "("], [")", ")", ")"], ["/", "/", "divided by (a fraction)"], ["+", "+", "+"], ["−", "-", "minus"], ["×", "*", "times"]];
+      const slots: [number, number][] = [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3], [3, 1], [3, 2], [3, 3], [1, 4], [2, 4]];
+      keys.forEach(([l, v, t], i) => grid.appendChild(key(l, { area: at(...slots[i]!), title: t, press: () => put(v) })));
+      grid.appendChild(key("0", { area: at(4, 2), title: "0", press: () => put("0") }));
+      grid.appendChild(swapKey(undefined, at(4, 1))!);
+      grid.appendChild(bs(3));
+      grid.appendChild(hide(at(4, 3)));
       grid.appendChild(enterKey(at(4, 4)));
       pad.replaceChildren(grid);
       return;
     }
     "789456123".split("").forEach((d, i) => grid.appendChild(key(d, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: d, press: () => put(d) })));
-    // one keypad for every box (`in_2953`): the numbers, a minus, 0 and a point at the bottom, Backspace under the upper right key, the check below it; a box that takes units and sums has the swap to them at the upper right
-    if (kind === "whole") grid.appendChild(key("0", { area: at(4, 1, 4), title: "0", press: () => put("0") })); // (a count: no minus, no point)
-    else {
-      grid.appendChild(key("−", { area: at(4, 1), title: "Minus", press: () => put("-") }));
-      grid.appendChild(key("0", { area: at(4, 2), title: "0", press: () => put("0") }));
-      grid.appendChild(key(".", { area: at(4, 3), title: "point", press: () => put(".") }));
+    // one keypad for every box (`in_2953`, `in_3009`): the digits; at the right a minus, a point, Backspace and Enter, one under the other; at the bottom the swap to the other pages at the left, 0, and the key that puts the keypad away left of Enter. A count has no minus and no point.
+    const swap = swapKey(undefined, at(4, 1));
+    if (swap) grid.appendChild(swap);
+    grid.appendChild(key("0", { area: swap ? at(4, 2) : at(4, 1, 3), title: "0", press: () => put("0") }));
+    if (kind !== "whole") {
+      grid.appendChild(key("−", { area: at(1, 4), title: "Minus", press: () => put("-") }));
+      grid.appendChild(key(".", { area: at(2, 4), title: "point", press: () => put(".") }));
     }
-    if (kind === "name") grid.appendChild(key("abc", { area: at(1, 4), tone: "quiet", title: "Letters", onClick: true, press: () => { page = "letters"; build(kind, opts); } }));
-    if (words) grid.appendChild(key("mm /", { area: at(1, 4), tone: "quiet", title: "Units and signs: mm, in, /, ( )", onClick: true, press: () => { page = "symbols"; build(kind, opts); } }));
-    grid.appendChild(bs(2));
-    grid.appendChild(hide(at(3, 4)));
+    grid.appendChild(bs(3));
+    grid.appendChild(hide(at(4, 3)));
     grid.appendChild(enterKey(at(4, 4)));
     pad.replaceChildren(grid);
   };
