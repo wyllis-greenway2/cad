@@ -484,6 +484,10 @@ const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(
  */
 const backup = createBackup(webStore);
 let backupLast: { at: number; n: number } | null = null; // (the last backup the page made by itself: whether the browser let it through is not known, so a button of the person's own stays beside it)
+/** The short words of the unsaved-files message (`in_3019`). */
+const unsavedWords = (n: number): string => `Backup lost connection to server. There ${n === 1 ? "is 1 unsaved file" : `are ${n} unsaved files`}.`;
+/** The same message when projects are only in this browser while the connection is up (`projectsHint`): kept until they are saved. */
+let hintNote: Notice | null = null;
 let backupNote: Notice | null = null, backupTimer: ReturnType<typeof setTimeout> | null = null, backupAt = 0, backupFirst = true;
 const stampOf = (t: Date): string => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}-${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`;
 /** The projects with a change that is in no backup and that no server has (all of them with `all`). */
@@ -546,15 +550,16 @@ async function checkBackup(): Promise<void> {
   const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download every project as a file", run: () => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); } };
   if (!offline) backupLast = null;
-  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`, action: yours } : null;
+  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`, action: yours } : hintNote;
   else {
-    const n = due.length, words = `${n} project${n === 1 ? " has" : "s have"} changes that are only in this browser`;
-    if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Back up to Downloads automatically while this lasts?`, action: { label: "Allow", title: "Back up to Downloads now and after changes", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If the browser asks, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
-    else if (backup.auto === "declined") backupNote = { kind: "status", text: `No connection: ${words}.`, action: { label: "Save backup", title: "Download changed projects (a zip if several)", run: () => { void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); void checkBackup(); }); } } };
-    else { // (allowed: a backup a little after the last change, and not more often than once in a minute)
-      backupNote = { kind: "status", text: `No connection: ${words}. A backup is going to Downloads; the browser may block it`, action: { label: "Save now", title: "Download a file of the changed projects", run: () => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } };
+    const n = due.length;
+    const save = (label: string, title: string, k0: () => void): NonNullable<Notice["action"]> => ({ label, title, pulse: "warn", run: k0 });
+    const download = (): void => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; hintNote = null; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); };
+    const text = unsavedWords(n); // (the one short message, `in_3019`)
+    if (backup.auto === "allowed") { // (allowed: a backup a little after the last change, and not more often than once in a minute)
+      backupNote = { kind: "status", text, action: save("Save", "Download the unsaved projects", download) };
       if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) backupLast = { at: Date.now(), n: k }; if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
-    }
+    } else backupNote = { kind: "status", text, action: save("Save", "Download the unsaved projects", download) };
   }
   if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
 }
@@ -2047,7 +2052,7 @@ const resultStoreOn = (): boolean => { const q = new URLSearchParams(location.se
 let inPage = false; // (the kernel runs on the page's own thread: nothing can stop a long operation there, not even Cancel, as the page itself is what is busy)
 /** The copy of the last session (`in_997`): asked about at the start, and when the page stopped on a step it is the project without that step (`dec_frozen_page_recovery`). Not now: the copy stays for the next start. */
 /** With projects kept and nothing begun, one line says where they are. */
-const projectsHint = (): void => { void backupDue().then((due) => { void projects.list().then((l) => { if (!l.length || state.session.message || state.session.history.commands.length) return; const old = due.filter((m) => Date.now() - m.changedAt > 3 * 86400000).length; if (old) say(`${old} project${old === 1 ? " is" : "s are"} only in this browser, in no file: ⋯ then Open then Back up all projects makes a zip`); }, () => {}); }, () => {}); };
+const projectsHint = (): void => { void backupDue().then((due) => { void projects.list().then((l) => { if (!l.length || state.session.message || state.session.history.commands.length) return; const old = due.filter((m) => Date.now() - m.changedAt > 3 * 86400000).length; if (old) { hintNote = { kind: "status", text: unsavedWords(old), action: { label: "Save", title: "Download the unsaved projects", pulse: "warn", run: () => { void runBackup().then((k) => { if (k) { hintNote = null; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } }; void checkBackup(); } }, () => {}); }, () => {}); };
 /**
  * The copy of the last session (`in_2730`): every edit is already in the project's own store, so the copy is only worth asking about when it holds something the store does not: the project as it was before the step the page
  * stopped on (a freeze, `dec_frozen_page_recovery`: opened from Open the project would bring the step back and stop the page again), or work that has no project of its own. Otherwise it is let go with no question.

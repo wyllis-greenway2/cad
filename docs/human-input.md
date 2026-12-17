@@ -12506,3 +12506,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (asks that the Shift and trash keys beside X Y Z show only on a touch device.)
 
 > can we have it so that the shift icon and trash icon in the lower icon set next to ZYX only show up for mobile or touch devices?
+
+## in_3019 — 2026-12-17 — directive
+(a screenshot of the strip "7 projects are only in this browser, in no file: ⋯ then Open then Back up all projects makes a zip" with a cross; asks for the message about unsaved work to be short, with a Save button that pulses yellow.)
+
+> I think this screenshot is the message for when data needs to be saved? Lets simplify the message and just say, Backup lost connection to server. There are [x] unsaved files. [Save button]. It should probably pulse yellow

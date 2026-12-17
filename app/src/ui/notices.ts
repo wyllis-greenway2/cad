@@ -1,6 +1,6 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, roundButton, onPress } from "./look.ts";
+import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, pulseWarn, roundButton, onPress } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
@@ -113,6 +113,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
           choiceRow(row, stay.map((a, k) => ({ id: String(k), text: a.label, title: a.title, on: false })), (id) => fire(stay[Number(id)]!));
+          stay.forEach((a, k) => { if (a.pulse === "warn") pulseWarn(row.children[k] as HTMLElement); });
           status.append(row);
         }
       } else if (!st && Array.from(status.childNodes).some((n) => n !== lead)) { status.textContent = ""; if (lead) status.append(lead); } // (the words of an old message go; the wait sign stays, `in_2817`)

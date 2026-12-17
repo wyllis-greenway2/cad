@@ -57,6 +57,17 @@ export function pulsePill(el: HTMLElement): void {
   }
   el.style.animation = "sketchBreath 2.6s ease-in-out infinite";
 }
+let breathesWarn = false;
+/** Makes a button breathe yellow, as pulsePill does blue: something needs doing that is not the usual next step (work not saved, `in_3019`). */
+export function pulseWarn(el: HTMLElement): void {
+  if (!breathesWarn && typeof document !== "undefined") {
+    breathesWarn = true;
+    const st = document.createElement("style");
+    st.textContent = `@keyframes warnBreath{0%,100%{box-shadow:0 0 0 0 transparent;background:${C.paper}}50%{box-shadow:0 0 0 4px ${C.amberRing};background:${C.amberFill}}}`;
+    document.head.appendChild(st);
+  }
+  el.style.animation = "warnBreath 2.2s ease-in-out infinite";
+}
 /** One choice in a pill: teal when on, pale when off. */
 const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:${lineOf(light ? C.ink : C.onDark, "bold")};outline-offset:1px;` : ""}${pillCss(on ? "accent" : "light", undefined, live)}`;
 /** A pill that is a row of choices: `onPick` is told which was clicked. Taps and presses on it do not reach the view. */
