@@ -1,5 +1,9 @@
 // fi: all display texts, machine translated (Finnish) and to be read by a person who reads fi (`dec_languages`).
 export const FI: Record<string, string> = {
+  "Decimal mark": "Desimaalimerkki",
+  "Same as the language": "Kielen mukaan",
+  "Point (12.5)": "Piste (12.5)",
+  "Comma (12,5)": "Pilkku (12,5)",
   "Angle format": "Kulmamuoto",
   "Arrow key step": "Nuolinäppäinten askel",
   "Automatic": "Automaattinen",

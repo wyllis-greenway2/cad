@@ -31,7 +31,7 @@ test("[in_3034] what is kept is read back, and what is not valid is left out", (
 test("[in_3034] a saved profile holds the new settings and taking it changes each as its own row", () => {
   const keys = JSON.parse(JSON.stringify(settings.input.keys)) as Keys;
   const now: SettingsValues = { units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, detailed: false, snapSketch: true, autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, false])) as SettingsValues["autoConstraints"],
-    scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold", angle: "decimal", theme: "light", light: false, plain: false, zoomToCursor: true, gridStep: null, step: null, drawing: { ...NO_DRAWING_DEFAULTS }, keys };
+    scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold", angle: "decimal", mark: "auto", theme: "light", light: false, plain: false, zoomToCursor: true, gridStep: null, step: null, drawing: { ...NO_DRAWING_DEFAULTS }, keys };
   const mine = { ...now, angle: "dms", theme: "dark", light: true, gridStep: 5, step: 0.5, zoomToCursor: false } as SettingsValues;
   const saved = [{ id: "mine", name: "Mine", keys, rest: restOf(mine) }];
   const t = targetOf("mine", keys, saved as never)!;

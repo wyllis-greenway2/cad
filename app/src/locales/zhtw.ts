@@ -1,5 +1,9 @@
 // zhtw: all display texts, machine translated (Traditional Chinese) and to be read by a person who reads zhtw (`dec_languages`).
 export const ZHTW: Record<string, string> = {
+  "Decimal mark": "小數點",
+  "Same as the language": "與語言一致",
+  "Point (12.5)": "句點 (12.5)",
+  "Comma (12,5)": "逗號 (12,5)",
   "Angle format": "角度格式",
   "Arrow key step": "方向鍵步距",
   "Automatic": "自動",

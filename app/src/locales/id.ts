@@ -1,5 +1,9 @@
 // id: all display texts, machine translated (Indonesian) and to be read by a person who reads id (`dec_languages`).
 export const ID: Record<string, string> = {
+  "Decimal mark": "Tanda desimal",
+  "Same as the language": "Sama dengan bahasa",
+  "Point (12.5)": "Titik (12.5)",
+  "Comma (12,5)": "Koma (12,5)",
   "Angle format": "Format sudut",
   "Arrow key step": "Langkah tombol panah",
   "Automatic": "Otomatis",

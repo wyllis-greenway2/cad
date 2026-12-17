@@ -1,5 +1,6 @@
 // Export the body as a binary STL file (`dec_export_stl`): the kernel meshes the final body of the model at the history's cursor, finely (not the screen's coarse mesh), and the mesh is written as bytes.
 import type { Kernel, ExportQuality } from "./engine.ts";
+import { withMark } from "../shared/numbers.ts";
 import { graphOf } from "./engine.ts";
 import { stlBytes, openEdges } from "./enginefiles.ts";
 import type { Session } from "./session.ts";
@@ -16,7 +17,7 @@ export type ExportOutcome =
   | { ok: true; name: string; bytes: Uint8Array; triangles: number; size: [number, number, number]; open: number; message: string }
   | { ok: false; error: string };
 
-const kb = (n: number) => (n < 1e6 ? `${(n / 1e3).toFixed(1)} KB` : `${(n / 1e6).toFixed(1)} MB`);
+const kb = (n: number) => withMark(n < 1e6 ? `${(n / 1e3).toFixed(1)} KB` : `${(n / 1e6).toFixed(1)} MB`);
 
 /**
  * Which bodies a file has: the one place that says (`in_271`). Undefined is all of them, which is the rule for now; to change it (one file for each body, or for the selected ones) change what this returns, or call `exportStl` with the names.
@@ -39,7 +40,7 @@ export async function exportStl(s: Session, kernel: Kernel, name = EXPORT_NAME, 
   const bytes = stlBytes(m.vertices, m.triangles, name.replace(/\.stl$/i, ""));
   const size = [0, 1, 2].map((i) => m.bbox.max[i]! - m.bbox.min[i]!) as [number, number, number];
   const open = openEdges(m.vertices, m.triangles);
-  const dims = size.map((v) => +v.toFixed(2)).join(" × ");
+  const dims = size.map((v) => withMark(String(+v.toFixed(2)))).join(" × ");
   const message = `exported ${name}: ${triangles.toLocaleString("en-US")} triangles, ${dims} mm, ${kb(bytes.length)}${open ? `; the mesh has ${open} open edge${open === 1 ? "" : "s"}: check it in the slicer` : ""}`;
   return { ok: true, name, bytes, triangles, size, open, message };
 }

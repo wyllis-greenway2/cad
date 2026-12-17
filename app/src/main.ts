@@ -88,7 +88,7 @@ import { restFromJSON, familyOfPreset, familyKeys, familySettings, familiesFromT
 import { units, lengthFormat, formatFromText, formatToText, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
 import { targetOf, patchOf, restOf, type SettingsValues } from "./interaction/profiles.ts";
 import { pickOpts, surfacePoint } from "./interaction/control/state.ts";
-import { angleFormat, angleFormatFromText, decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
+import { decimalMark, markFromText, angleFormat, angleFormatFromText, decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
 import { createTiming } from "./interaction/timing.ts";
 import { buildStats } from "./ui/view/content.ts";
@@ -263,6 +263,8 @@ const LANG_KEY = "cad.language";
 if (isLanguage(webStore.get(LANG_KEY))) language.code = webStore.get(LANG_KEY) as typeof language.code;
 const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
 angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
+const MARK_KEY = "cad.decimalMark"; // (`dec_number_marks`, `in_3057`)
+decimalMark.choice = markFromText(webStore.get(MARK_KEY));
 const keptStep = (key: string): number | null => { const n = Number(webStore.get(key)); return webStore.get(key) !== null && Number.isFinite(n) && n > 0 ? n : null; };
 settings.grid.stepMm = keptStep(GRID_KEY); settings.op.stepMm = keptStep(STEP_KEY);
 if (webStore.get(ZOOMTO_KEY) === "0") settings.input.zoomToCursor = false;
@@ -389,7 +391,7 @@ const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFor
   if (kind !== "decimal" && units.system !== "in") { units.system = "in"; webStore.set(UNITS_KEY, "in"); }
 };
 /** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
-const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
+const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys });
 /**
  * A profile taken (`dec_settings_profiles`, `in_3028`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
  * would set it. `keysOnly`: the keys of the profile and nothing else (the chooser in Keyboard). The profile is marked as the last taken either way; whether the settings are still its is read off them.
@@ -411,6 +413,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
   if (p.wheelReversed !== undefined) { settings.input.wheelReversed = p.wheelReversed; webStore.set(WHEEL_KEY, p.wheelReversed ? "1" : "0"); }
   if (p.spaceFly !== undefined) { settings.input.spaceFly = p.spaceFly; webStore.set(SPACE_KEY, p.spaceFly); }
   if (p.angle !== undefined) { angleFormat.kind = p.angle; webStore.set(ANGLE_KEY, p.angle); }
+  if (p.mark !== undefined) { decimalMark.choice = p.mark; webStore.set(MARK_KEY, p.mark); }
   if (p.theme !== undefined) setTheme(p.theme);
   if (p.light !== undefined) setLightGraphics(p.light);
   if (p.plain !== undefined) setPlainSurfaces(p.plain);
@@ -423,7 +426,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 };
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
@@ -440,6 +443,7 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
   else if (c.what === "language") { language.code = c.value; webStore.set(LANG_KEY, c.value); refreshTranslation(); }
   else if (c.what === "angle") { angleFormat.kind = c.value; webStore.set(ANGLE_KEY, c.value); }
+  else if (c.what === "mark") { decimalMark.choice = c.value; webStore.set(MARK_KEY, c.value); }
   else if (c.what === "theme") setTheme(c.value);
   else if (c.what === "light") setLightGraphics(c.value);
   else if (c.what === "plain") setPlainSurfaces(c.value);

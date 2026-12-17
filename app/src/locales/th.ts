@@ -1,5 +1,9 @@
 // th: all display texts, machine translated (Thai) and to be read by a person who reads th (`dec_languages`).
 export const TH: Record<string, string> = {
+  "Decimal mark": "เครื่องหมายทศนิยม",
+  "Same as the language": "ตามภาษา",
+  "Point (12.5)": "จุด (12.5)",
+  "Comma (12,5)": "จุลภาค (12,5)",
   "Angle format": "รูปแบบมุม",
   "Arrow key step": "ระยะต่อการกดปุ่มลูกศร",
   "Automatic": "อัตโนมัติ",

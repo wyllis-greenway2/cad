@@ -1,5 +1,6 @@
 // What each number of the gear box means, in a line (`in_685`): the box is a panel with every number named and explained, not a row of bare numbers. Words only; the numbers are `tools.ts`'s.
 import type { GearKey } from "./tools.ts";
+import { withMark } from "../shared/numbers.ts";
 import { KEYS, standardKey } from "../operation/bore.ts";
 
 /** What each number of a cam says, in a line (`dec_spline_and_cams`), by the label the box shows */
@@ -104,6 +105,6 @@ export function gearTitle(g: { planetary?: true; face?: "gear" | "pinion"; spira
 export function boreHint(key: GearKey, bore: number): string | null {
   if (key !== "key" && key !== "keydepth") return null;
   const k = standardKey(bore);
-  if (!k) return bore > 0 ? `No DIN 6885 key for a ${+bore.toFixed(2)} mm bore (the table is for ${KEYS[0]!.over} to ${KEYS[KEYS.length - 1]!.upto} mm): type the width and the depth.` : null;
-  return `For a ${+bore.toFixed(2)} mm bore the standard key is ${k.b} wide and the keyway ${k.t2} deep.`;
+  if (!k) return bore > 0 ? `No DIN 6885 key for a ${withMark(String(+bore.toFixed(2)))} mm bore (the table is for ${KEYS[0]!.over} to ${KEYS[KEYS.length - 1]!.upto} mm): type the width and the depth.` : null;
+  return `For a ${withMark(String(+bore.toFixed(2)))} mm bore the standard key is ${k.b} wide and the keyway ${k.t2} deep.`;
 }

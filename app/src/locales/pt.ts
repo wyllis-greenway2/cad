@@ -1,5 +1,9 @@
 // pt: all display texts, machine translated (Portuguese (Brasil)) and to be read by a person who reads pt (`dec_languages`).
 export const PT: Record<string, string> = {
+  "Decimal mark": "Separador decimal",
+  "Same as the language": "Igual ao idioma",
+  "Point (12.5)": "Ponto (12.5)",
+  "Comma (12,5)": "Vírgula (12,5)",
   "Angle format": "Formato de ângulo",
   "Arrow key step": "Passo das setas",
   "Automatic": "Automático",

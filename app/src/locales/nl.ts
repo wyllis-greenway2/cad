@@ -1,5 +1,9 @@
 // nl: all display texts, machine translated (Dutch) and to be read by a person who reads nl (`dec_languages`).
 export const NL: Record<string, string> = {
+  "Decimal mark": "Decimaalteken",
+  "Same as the language": "Zelfde als de taal",
+  "Point (12.5)": "Punt (12.5)",
+  "Comma (12,5)": "Komma (12,5)",
   "Angle format": "Hoekformaat",
   "Arrow key step": "Stap met pijltoetsen",
   "Automatic": "Automatisch",

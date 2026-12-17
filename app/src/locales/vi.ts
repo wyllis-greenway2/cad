@@ -1,5 +1,9 @@
 // vi: all display texts, machine translated (Vietnamese) and to be read by a person who reads vi (`dec_languages`).
 export const VI: Record<string, string> = {
+  "Decimal mark": "Dấu thập phân",
+  "Same as the language": "Theo ngôn ngữ",
+  "Point (12.5)": "Dấu chấm (12.5)",
+  "Comma (12,5)": "Dấu phẩy (12,5)",
   "Angle format": "Định dạng góc",
   "Arrow key step": "Bước phím mũi tên",
   "Automatic": "Tự động",

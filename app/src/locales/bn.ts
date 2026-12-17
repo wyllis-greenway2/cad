@@ -1,5 +1,9 @@
 // bn: all display texts, machine translated (Bengali) and to be read by a person who reads bn (`dec_languages`).
 export const BN: Record<string, string> = {
+  "Decimal mark": "দশমিক চিহ্ন",
+  "Same as the language": "ভাষার মতো",
+  "Point (12.5)": "বিন্দু (12.5)",
+  "Comma (12,5)": "কমা (12,5)",
   "Angle format": "কোণের ফরম্যাট",
   "Arrow key step": "অ্যারো কী ধাপ",
   "Automatic": "স্বয়ংক্রিয়",

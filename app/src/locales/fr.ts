@@ -1,5 +1,9 @@
 // fr: the first batch (the Settings page's short texts), machine translated and to be read by a person who reads fr (`q_languages`).
 export const FR: Record<string, string> = {
+  "Decimal mark": "Séparateur décimal",
+  "Same as the language": "Comme la langue",
+  "Point (12.5)": "Point (12.5)",
+  "Comma (12,5)": "Virgule (12,5)",
   "Angle format": "Format des angles",
   "Arrow key step": "Pas des flèches",
   "Automatic": "Automatique",

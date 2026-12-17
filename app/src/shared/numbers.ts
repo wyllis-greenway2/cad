@@ -1,4 +1,18 @@
 // Small number helpers that more than one layer needs (one copy each, `in_282`).
+import { language } from "./i18n.ts";
+
+/**
+ * The decimal mark (`dec_number_marks`, `in_3057`): the point or the comma a number is SHOWN with. Auto follows the language chosen (a comma for the languages that write one), Point and Comma are the person's own choice.
+ * Only what is shown changes: files, exports and the model keep the point, and typing reads both (`typedNumber`).
+ */
+export type MarkChoice = "auto" | "point" | "comma";
+export const decimalMark: { choice: MarkChoice } = { choice: "auto" };
+const COMMA_LANGUAGES: ReadonlySet<string> = new Set(["es", "fr", "de", "pt", "it", "nl", "pl", "tr", "id", "vi", "sv", "da", "fi", "cs"]);
+export const markNow = (): "." | "," => (decimalMark.choice === "comma" || (decimalMark.choice === "auto" && COMMA_LANGUAGES.has(language.code)) ? "," : ".");
+export const markToText = (c: MarkChoice): string => c;
+export const markFromText = (t: string | null): MarkChoice => (t === "point" || t === "comma" ? t : "auto");
+/** A number already written with a point (`12.5`) written with the mark in use (`12,5`); every number in the text is changed, and text with none is as it was. */
+export const withMark = (s: string): string => (markNow() === "," ? s.replace(/(\d)\.(\d)/g, "$1,$2") : s);
 
 /** The value of typed arithmetic: `10+5`, `20*2`, `1/2`, `(3+4)*2`, a decimal comma as `12,5`; null when it is not a whole sum yet (`10/`, `(3`) or not arithmetic at all. */
 export function arithmetic(text: string): number | null {
@@ -52,7 +66,7 @@ export const DECIMAL_CHOICES: readonly (number | null)[] = [null, 0, 1, 2, 3, 4]
 /** What is kept in the browser for the choice, and read back; anything else kept there is Standard. */
 export const decimalsToText = (p: number | null): string => (p === null ? "standard" : String(p));
 export const decimalsFromText = (t: string | null): number | null => { const n = t === null || t === "" ? NaN : Number(t); return DECIMAL_CHOICES.includes(n) ? n : null; };
-export const toPlaces = (v: number, places: number): string => { const k = 10 ** places; return String(Math.round(v * k) / k + 0); }; // (+ 0: a small negative that rounds to nothing is 0, not -0)
+export const toPlaces = (v: number, places: number): string => { const k = 10 ** places; return withMark(String(Math.round(v * k) / k + 0)); }; // (+ 0: a small negative that rounds to nothing is 0, not -0)
 /** A number at the places chosen, `usual` places while the choice is Standard. Shown only: use `boxText` for text that is read back. */
 export const placesText = (v: number, usual: number): string => toPlaces(v, decimals.places ?? usual);
 /**

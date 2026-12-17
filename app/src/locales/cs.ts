@@ -1,5 +1,9 @@
 // cs: all display texts, machine translated (Czech) and to be read by a person who reads cs (`dec_languages`).
 export const CS: Record<string, string> = {
+  "Decimal mark": "Desetinný znak",
+  "Same as the language": "Podle jazyka",
+  "Point (12.5)": "Tečka (12.5)",
+  "Comma (12,5)": "Čárka (12,5)",
   "Angle format": "Formát úhlů",
   "Arrow key step": "Krok šipek",
   "Automatic": "Automaticky",

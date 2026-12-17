@@ -1,5 +1,9 @@
 // it: all display texts, machine translated (Italian) and to be read by a person who reads it (`dec_languages`).
 export const IT: Record<string, string> = {
+  "Decimal mark": "Separatore decimale",
+  "Same as the language": "Come la lingua",
+  "Point (12.5)": "Punto (12.5)",
+  "Comma (12,5)": "Virgola (12,5)",
   "Angle format": "Formato angoli",
   "Arrow key step": "Passo tasti freccia",
   "Automatic": "Automatico",

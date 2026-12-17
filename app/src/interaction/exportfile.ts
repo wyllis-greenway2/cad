@@ -1,5 +1,6 @@
 // Export in the formats the app writes (`dec_export_stl`, `dec_export_formats`): STL and 3MF from the kernel's fine mesh, STEP from the kernel's exact solid. One place that says what each is called and what it says when done.
 import type { Kernel, StepSchema } from "./engine.ts";
+import { withMark } from "../shared/numbers.ts";
 import { graphOf } from "./engine.ts";
 import { stlBytes, openEdges } from "./enginefiles.ts";
 import { objBytes } from "./enginefiles.ts";
@@ -27,7 +28,7 @@ const QUALITY: Record<Quality, { tolerance: number; angular: number }> = { fine:
 export interface ExportChoices { units?: Units; quality?: Quality; /** an IGES file: the faces as trimmed surfaces (the usual: nearly every program reads them), or the solids as B-rep solids (the better programs only) */ iges?: "surfaces" | "solids"; /** a STEP file's schema (`dec_export_more`) */ schema?: StepSchema }
 export type FileOutcome = { ok: true; name: string; bytes: Uint8Array; mime: string; message: string } | { ok: false; error: string };
 
-const kb = (n: number) => (n < 1e6 ? `${(n / 1e3).toFixed(1)} KB` : `${(n / 1e6).toFixed(1)} MB`);
+const kb = (n: number) => withMark(n < 1e6 ? `${(n / 1e3).toFixed(1)} KB` : `${(n / 1e6).toFixed(1)} MB`);
 
 /** The file name for a format: `name` (or `model`, or `model-<bodies>`) with the format's own ending. */
 export const fileName = (format: ExportFormat, only?: string[], base = "model"): string => `${only ? `${base}-${only.join("-")}` : base}.${FORMATS[format].ext}`;
@@ -45,7 +46,7 @@ export async function exportFile(s: Session, kernel: Kernel, format: ExportForma
     const r = await kernel.exportStep(graphOf(s.history.scene), only, format === "brep" ? undefined : units === "in" ? "in" : undefined, exact, names);
     if (!r.ok) return { ok: false, error: r.error };
     const kk = format === "brep" ? 1 : k; // (a BREP has no unit: millimetres)
-    const dims = [0, 1, 2].map((i) => +((r.bbox.max[i]! - r.bbox.min[i]!) * kk).toFixed(units === "in" && format !== "brep" ? 3 : 2)).join(" × ");
+    const dims = [0, 1, 2].map((i) => withMark(String(+((r.bbox.max[i]! - r.bbox.min[i]!) * kk).toFixed(units === "in" && format !== "brep" ? 3 : 2)))).join(" × ");
     return { ok: true, name, bytes: r.bytes, mime: FORMATS[format].mime, message: `exported ${name}: the exact body (not a mesh), ${dims} ${format === "brep" ? "mm (a BREP has no unit)" : units}, ${format === "brep" ? "OpenCASCADE BREP" : format === "iges" ? (choices.iges === "solids" ? "IGES, B-rep solids" : "IGES, trimmed surfaces") : (choices.schema ?? "ap214").toUpperCase()}, ${kb(r.bytes.length)}` };
   }
   const q = QUALITY[choices.quality ?? "fine"];
@@ -59,7 +60,7 @@ export async function exportFile(s: Session, kernel: Kernel, format: ExportForma
   const open = openEdges(m.vertices, m.triangles);
   const vertices = k === 1 ? m.vertices : m.vertices.map((x) => x * k); // (in inches the numbers are the millimetres over 25.4)
   const bytes = format === "stl" ? stlBytes(vertices, m.triangles, title, units) : format === "obj" ? objBytes(vertices, m.triangles, title, units) : threeMfBytes(vertices, m.triangles, title, units);
-  const dims = [0, 1, 2].map((i) => +((m.bbox.max[i]! - m.bbox.min[i]!) * k).toFixed(units === "in" ? 3 : 2)).join(" × ");
+  const dims = [0, 1, 2].map((i) => withMark(String(+((m.bbox.max[i]! - m.bbox.min[i]!) * k).toFixed(units === "in" ? 3 : 2)))).join(" × ");
   return { ok: true, name, bytes, mime: FORMATS[format].mime, message: `exported ${name} (${label}): ${triangles.toLocaleString("en-US")} triangles, ${dims} ${units}, ${kb(bytes.length)}${open ? `; the mesh has ${open} open edge${open === 1 ? "" : "s"}: check it in the slicer` : ""}` };
 }
 
@@ -79,6 +80,6 @@ async function exportObjects3mf(s: Session, kernel: Kernel, ids: string[], q: { 
   }
   if (!objects.length) return { ok: false, error: EXPORT_NOTHING };
   const bytes = threeMfObjects(objects, name.replace(/\.[^.]*$/, ""), units);
-  const dims = [0, 1, 2].map((i) => +((box.max[i]! - box.min[i]!) * k).toFixed(units === "in" ? 3 : 2)).join(" × ");
+  const dims = [0, 1, 2].map((i) => withMark(String(+((box.max[i]! - box.min[i]!) * k).toFixed(units === "in" ? 3 : 2)))).join(" × ");
   return { ok: true, name, bytes, mime: FORMATS["3mf"].mime, message: `exported ${name} (3MF): ${objects.length} objects (${objects.map((o) => o.name).join(", ")}), ${triangles.toLocaleString("en-US")} triangles, ${dims} ${units}, ${kb(bytes.length)}${open ? `; ${open} open edge${open === 1 ? "" : "s"} in the meshes: check them in the slicer` : ""}` };
 }

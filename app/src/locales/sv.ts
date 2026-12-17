@@ -1,5 +1,9 @@
 // sv: all display texts, machine translated (Swedish) and to be read by a person who reads sv (`dec_languages`).
 export const SV: Record<string, string> = {
+  "Decimal mark": "Decimaltecken",
+  "Same as the language": "Som språket",
+  "Point (12.5)": "Punkt (12.5)",
+  "Comma (12,5)": "Komma (12,5)",
   "Angle format": "Vinkelformat",
   "Arrow key step": "Stegstorlek för piltangenter",
   "Automatic": "Automatisk",

@@ -1,5 +1,9 @@
 // The English texts that have been translated (`q_languages`, `in_3036`): the source of every other language. A text is its own key; `tools/check_i18n.py` fails when the English changes in the code and the other languages have not followed.
 export const EN: readonly string[] = [
+  "Decimal mark",
+  "Same as the language",
+  "Point (12.5)",
+  "Comma (12,5)",
   "Angle format",
   "Arrow key step",
   "Automatic",
