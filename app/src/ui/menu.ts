@@ -1,6 +1,7 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
 import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
 import { C, LAYER, RADIUS, TEXT_SIZE, WEIGHT } from "../shared/style.ts";
+import { t as tr } from "../shared/i18n.ts";
 import { iconSvg } from "./icons.ts";
 export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string; /** an icon of the app's set at the row's start; `detail`: words at its end; `warn`: both in the warning colour (`in_2759`) */ icon?: string; detail?: string; warn?: boolean }
 
@@ -30,10 +31,10 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
           const i = document.createElement("span");
           i.style.cssText = `display:inline-flex;width:18px;height:18px;flex:none;color:${r.warn ? C.amberLine : C.ink}`;
           if (icon) i.innerHTML = iconSvg(icon);
-          const t = document.createElement("span"); t.textContent = r.label; t.style.cssText = "flex:1;min-width:0";
+          const t = document.createElement("span"); t.textContent = tr(r.label); t.style.cssText = "flex:1;min-width:0";
           b.append(...(anyIcon ? [i] : []), t);
           if (r.detail) { const d = document.createElement("span"); d.textContent = r.detail; d.style.cssText = `flex:none;font-size:${TEXT_SIZE.note};color:${r.warn ? C.amberInk : C.textMuted};${r.warn ? `font-weight:${WEIGHT.strong}` : ""}`; b.append(d); }
-        } else b.textContent = r.label;
+        } else b.textContent = tr(r.label);
         b.style.cssText += `;${WINDOW_ROW};cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.4}`; // tap targets of about 44 px
         if (r.enabled) {
           b.addEventListener("pointerenter", () => (b.style.background = ROW_HOVER));

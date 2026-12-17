@@ -71,7 +71,7 @@ function runLengths(list: readonly number[]): Float32Array {
 export function bodyMaterial(envMap: THREE.Texture): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.view.plainSurfaces ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.view.plainSurfaces ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
 }
-export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ tint: (items: { tris: [number, number][]; color: string }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
+export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
   pen.reset();
@@ -200,24 +200,6 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     body.add(farLines);
   }
   const material = bodyMaterial(envMap);
-  // a body with a colour of its own (`dec_body_colours`): the vertices of its triangles get that colour, the rest the usual grey; the material takes the colours only while some body has one, so with none the picture is what it always was
-  const tint = (items: { tris: [number, number][]; color: string }[] | null): void => {
-    const on = !!items && items.length > 0;
-    if (on) {
-      const n = mesh.vertices.length / 3, col = new Float32Array(n * 3), c = new THREE.Color();
-      c.setHex(settings.theme.bodyColor); for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
-      for (const it of items!) {
-        c.set(it.color);
-        for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) for (let q = 0; q < 3; q++) { const v = mesh.triangles[3 * t + q]; if (v !== undefined) col.set([c.r, c.g, c.b], v * 3); }
-      }
-      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-    } else g.deleteAttribute("color");
-    mover.traverse((o) => { if (o instanceof THREE.Mesh && o.material === material) { const at = g.getAttribute("color"); if (at) o.geometry.setAttribute("color", at); else o.geometry.deleteAttribute("color"); } });
-    material.vertexColors = on;
-    material.color.setHex(on ? 0xffffff : settings.theme.bodyColor);
-    material.userData.base = material.color.getHex();
-    material.needsUpdate = true;
-  };
   body.add(new THREE.Mesh(g, material));
   const mover = new THREE.Group(); // (one body of several, being dragged: its triangles and outline in a group of its own, so a matrix can move it alone, `in_273`)
   mover.matrixAutoUpdate = false;
@@ -230,19 +212,21 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   let visibleIndex = fullIndex; // (the triangles drawn in full: all, less the hidden bodies')
   let hiddenTri: Uint8Array | null = null; // (a flag for each triangle of `fullIndex` that is a hidden body's)
   let edgeBase: Float32Array = edgeOrig; // (the outline lines of what is drawn in full)
+  const solidOf = (idx: Uint32Array): Uint32Array => { const out: number[] = []; for (let t = 0; t < idx.length / 3; t++) if (!(glassTri && glassTri[t])) out.push(idx[3 * t]!, idx[3 * t + 1]!, idx[3 * t + 2]!); return Uint32Array.from(out); };
   const faint = new THREE.Group();
   content.add(faint);
   let hideSig = "";
   let veils: THREE.Mesh[] = [];
   // a hidden body is not drawn at all (`in_2005`; it was a faint ghost): `alpha` is how much of it still shows while it fades out, or already shows while it fades back in; the view runs that
   const hide = (items: { tris: [number, number][]; alpha?: number }[] | null) => {
+    lastHide = items;
     const sig = items && items.length ? JSON.stringify(items.map((it) => it.tris)) : "";
     const look = () => { items?.forEach((it, k) => { const v = veils[k]; if (v) { v.visible = (it.alpha ?? 0) > 0.003; (v.material as THREE.MeshBasicMaterial).opacity = it.alpha ?? 0; } }); };
     if (sig === hideSig) { look(); return; }
     hideSig = sig;
     clearGroup(faint);
     veils = [];
-    if (!sig) { visibleIndex = fullIndex; hiddenTri = null; edgeBase = edgeOrig; }
+    if (!sig) { hiddenTri = null; edgeBase = edgeOrig; visibleIndex = glassTri ? solidOf(fullIndex) : fullIndex; }
     else {
       const flags = new Uint8Array(Math.ceil(fullIndex.length / 3));
       const whose = new Int32Array(flags.length).fill(-1);
@@ -250,7 +234,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       const shown: number[] = [];
       const gone: number[] = [];
       const each: number[][] = items!.map(() => []);
-      for (let t = 0; t < flags.length; t++) { const tri = [fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!] as const; (flags[t] ? gone : shown).push(...tri); if (flags[t]) each[whose[t]!]!.push(...tri); }
+      for (let t = 0; t < flags.length; t++) { const tri = [fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!] as const; (flags[t] ? gone : glassTri && glassTri[t] ? [] : shown).push(...tri); if (flags[t]) each[whose[t]!]!.push(...tri); }
       hiddenTri = flags;
       visibleIndex = Uint32Array.from(shown);
       const { stay } = ownSegments(edgeOrig, orig, gone, shown);
@@ -273,6 +257,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     splitSig = "\u0000"; // (the next `split` goes over the new base)
     split(null);
     splitSig = "";
+    setGlassIndex(null);
   };
   const kids: THREE.Group[] = [];
   const split = (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => {
@@ -282,12 +267,13 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     clearGroup(mover);
     kids.length = 0;
     if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", edgePos);
-    if (!items || !items.length) { g.setIndex(new THREE.BufferAttribute(visibleIndex, 1)); return; }
+    if (!items || !items.length) { g.setIndex(new THREE.BufferAttribute(visibleIndex, 1)); setGlassIndex(null); return; }
     const owner = new Int16Array(Math.ceil(fullIndex.length / 3)).fill(-1);
     items.forEach((it, k) => { for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) owner[t] = k; });
     const rest: number[] = [];
     const mine: number[][] = items.map(() => []);
-    for (let t = 0; t < owner.length; t++) { if (hiddenTri && hiddenTri[t]) continue; (owner[t]! >= 0 ? mine[owner[t]!]! : rest).push(fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!); }
+    setGlassIndex(owner);
+    for (let t = 0; t < owner.length; t++) { if (hiddenTri && hiddenTri[t]) continue; if (glassTri && glassTri[t] && owner[t]! < 0) continue; (owner[t]! >= 0 ? mine[owner[t]!]! : rest).push(fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!); }
     g.setIndex(new THREE.BufferAttribute(Uint32Array.from(rest), 1));
     let remaining: number[] | Float32Array = edgeBase;
     items.forEach((_, k) => {
@@ -311,6 +297,57 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       }
     });
     if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(remaining), 3));
+  };
+  // a body with a colour of its own, or glass (`dec_body_colours`): a colour is on the vertices of the body's triangles and the material takes colours only while some body has one, so with none the picture is what it always was.
+  // A glass body's triangles are left out of the solid mesh and drawn by a mesh of their own that lets the light through (a colour with some alpha, or clear), with the same gloss and reflection.
+  const glassMat = bodyMaterial(envMap);
+  // glass is drawn as real glass: the light goes through it (`transmission`) and its gloss and the studio's reflection stay as on any body; only a computer set to Light graphics gets the cheaper see-through by alpha
+  const byLight = settings.view.lightGraphics;
+  Object.assign(glassMat, { vertexColors: true, side: THREE.DoubleSide, envMapIntensity: Math.min(2, glassMat.envMapIntensity * 1.6) },
+    byLight ? { transparent: true, depthWrite: false } : { transmission: 0.92, ior: 1.45, thickness: 0.6, roughness: 0.08, transparent: false, depthWrite: true });
+  glassMat.color.setHex(0xffffff); glassMat.userData.base = 0xffffff;
+  const gGlass = new THREE.BufferGeometry();
+  gGlass.setAttribute("position", g.getAttribute("position")!);
+  gGlass.setAttribute("normal", g.getAttribute("normal")!);
+  const glassMesh = new THREE.Mesh(gGlass, glassMat);
+  glassMesh.renderOrder = 2; glassMesh.visible = false;
+  body.add(glassMesh);
+  let glassTri: Uint8Array | null = null; // (a flag for each triangle of `fullIndex` that is a glass body's)
+  const setGlassIndex = (owner: Int16Array | null): void => {
+    glassMesh.visible = !!glassTri;
+    if (!glassTri) return;
+    const idx: number[] = [];
+    for (let t = 0; t < glassTri.length; t++) if (glassTri[t] && !(hiddenTri && hiddenTri[t]) && !(owner && owner[t]! >= 0)) idx.push(fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!);
+    gGlass.setIndex(new THREE.BufferAttribute(Uint32Array.from(idx), 1));
+  };
+  let lastHide: { tris: [number, number][]; alpha?: number }[] | null = null;
+  const tint = (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null): void => {
+    const solid = (items ?? []).filter((it) => !it.glass && it.color), glassy = (items ?? []).filter((it) => it.glass);
+    const n = mesh.vertices.length / 3, c = new THREE.Color();
+    const each = (list: typeof solid, fn: (v: number, it: (typeof solid)[number]) => void): void => { for (const it of list) for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) for (let q = 0; q < 3; q++) { const v = mesh.triangles[3 * t + q]; if (v !== undefined) fn(v, it); } };
+    if (solid.length) {
+      const col = new Float32Array(n * 3);
+      c.setHex(settings.theme.bodyColor); for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+      each(solid, (v, it) => { c.set(it.color!); col.set([c.r, c.g, c.b], v * 3); });
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    } else g.deleteAttribute("color");
+    material.vertexColors = solid.length > 0;
+    material.color.setHex(solid.length ? 0xffffff : settings.theme.bodyColor);
+    material.userData.base = material.color.getHex();
+    material.needsUpdate = true;
+    mover.traverse((o) => { if (o instanceof THREE.Mesh && o.material === material) { const at = g.getAttribute("color"); if (at) o.geometry.setAttribute("color", at); else o.geometry.deleteAttribute("color"); } });
+    if (glassy.length) {
+      const col = new Float32Array(n * 4);
+      glassTri = new Uint8Array(Math.ceil(fullIndex.length / 3));
+      for (const it of glassy) {
+        if (it.glass === "tint") { c.set(it.color ?? "#" + settings.theme.bodyColor.toString(16).padStart(6, "0")); c.lerp(new THREE.Color(1, 1, 1), 0.3); } else c.setRGB(0.93, 0.94, 0.95); // (clear glass is very slightly grey)
+        const a = byLight ? (it.glass === "tint" ? 0.42 : 0.16) : 1;
+        for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) { glassTri[t] = 1; for (let q = 0; q < 3; q++) { const v = mesh.triangles[3 * t + q]; if (v !== undefined) col.set([c.r, c.g, c.b, a], v * 4); } }
+      }
+      gGlass.setAttribute("color", new THREE.BufferAttribute(col, 4));
+    } else { glassTri = null; gGlass.deleteAttribute("color"); }
+    glassMat.needsUpdate = true;
+    hideSig = "\u0001"; hide(lastHide); // (the solid mesh is drawn again without the glass bodies' triangles)
   };
   buildStats.runs++; buildStats.totalMs = performance.now() - tBuild;
   // a pull's tool stands on the old face: the old face's outline is not an edge of the result, so the lines that satisfy `pred` at both ends are left out while it is drawn (`dec_tool_preview`); null puts them back

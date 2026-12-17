@@ -3,7 +3,7 @@ id: dec_languages
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3036, in_3038
+human_input: in_3036, in_3038, in_3043, in_3044, in_3046, in_3050
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the language is a row of the page, kept as it is changed
@@ -21,6 +21,20 @@ alternative_to:
 - **The first batch** is the Settings page's short texts: section titles, row names, options, buttons (79). Buttons everywhere pass through `t`, so a later batch is added to the tables and shows at once. **Not yet translated:** the explaining hints of the Settings page, the ring, the bars, messages, the guide.
 - **Not part of a profile**; kept as `cad.language`; English by default.
 - **The date** is the system's date in ISO form, as before; no language changes it.
+
+**Added by `in_3043`, `in_3044`: every text shown is registered.**
+- **The rule:** a text that is shown to people (a `label:`, `title:`, `hint:`, `message:`, `say:`, `why:`, `note:`, `text:` or `reason:` string, `textContent =`, `notify(`, `flash(`, `refuse(`) is in `locales/en.ts` and each language, or is `t("...")`, or says why not (`// i18n:ok <reason>`: a unit, a name, a formula). `tools/check_i18n.py` fails on one that is none of these, so new text of a new part of the app cannot be added unregistered. No audit by hand.
+- **The baseline:** `tools/i18n_baseline.json` lists the texts that were not translated yet when the check was made (935 at first). It only ever shrinks (`--update`); a text is taken out of it by registering it.
+- **The components translate:** the ring's bubbles and the ⋯ list pass a label through `t`, buttons already do; so a literal `label: "Rectangle"` that is in the table shows in the language chosen. A component that does not translate shows the English: to be done as each kind of text is taken in.
+- **The first batch:** the ring's and the ⋯ list's item names, the Colour and Glass items, the drawing ring (186 texts, three languages, machine translated). **Next:** the messages and bars, the hints, the panels, the guide; sentences with numbers in them become `t("{0} faces", n)`.
+- `CLAUDE.md` says that new text is registered and that `check_i18n.py` is one of the checks of the record.
+
+**Second batch (`in_3046`): messages and bars.** 91 plain messages (a refusal, a "select a body first", a "nothing to undo"; the ones that are a whole sentence with no number in them) are registered in the three languages. The status bar (`ui/notices.ts`) shows the message and the words on its buttons through `t`, and draws again when the language changes; a refusal is still told by its English opening words. **Not yet:** messages with a number or a name in them (`${...}`, to become `t("{0} ...", n)`), the tooltips (`title:`), the hints, the panels, the guide; a message shown by another route than the status bar stays English.
+
+**Everything catalogued (`in_3050`).** Every text of the code that is shown to people is now in `locales/en.ts` and the three languages: 1,332 texts, including those with numbers and names in them (a piece `${...}` is `{0}`, `{1}` in the key). The baseline is empty, so the check is strict: **a new text that is not registered fails it** (a session that adds text registers it in the same change; the tables are filled by `check_i18n.py --export` for the texts to translate and `--merge` for the translations, which refuses one with other `{n}` pieces).
+- **The page is translated as it is drawn.** `ui/translate.ts` watches the page in any language but English, and looks each text node and tooltip (`title`, `aria-label`, `placeholder`) up as it stands, by the whole text or, for a text with pieces, by pattern (`translateText`). So text needs only to be in the tables to show in the language chosen, wherever it is drawn. In English nothing is watched. Going back to English puts the originals back.
+- **Not translated:** text drawn on a canvas (the sheet, the 3D labels), what a person types, and a text built from parts in code that is not one string.
+- **The 975 new translations were made by machine** (seven helpers, one list each) and are **to be read by a person who reads each language**, like the rest.
 
 ## Rationale
 One table per language, keyed by the English, with a check, is the least that keeps them one set when a text changes.

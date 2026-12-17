@@ -31,7 +31,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScr
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
+import { farEndSlides, FAR_END_MOVES, opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -432,13 +432,14 @@ export function commitOp(s0: AppState): AppState {
   const lim = made0.message ? null : limitedBy(s.op);
   const shared = lim || made0.message ? null : sharedCircleNote(sceneOf(made0), s.op.edit); // (a wall of a circle that other linked bodies are made from: said, nothing asked, `in_2913`)
   const sharedSide = shared || s.op.kind !== "pushpull" ? null : sharedSideOf(sceneOf(sess), s.op.edit, s.op.stable); // (a side of a linked body whose sketch line other linked bodies share: said with Unlink beside it, `in_3035`)
-  const next = shared ? { ...made0, message: shared } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
+  const slides = shared || sharedSide || s.op.kind !== "pushpull" ? null : farEndSlides(sceneOf(sess), s.op.edit); // (a body turned about its middle whose end pull edits the step's depth: the other end moves, said, `in_3049`)
+  const next = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
   const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
-  const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
+  const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), ...(slides === "linked" && s.op.edit && "step" in s.op.edit ? { linkNote: { step: s.op.edit.step, text: `${FAR_END_MOVES}. Unlink to pull the body alone`, to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
   // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
   return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;
 }
@@ -1126,6 +1127,12 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!refs.length) return { ...closed, session: { ...s.session, message: "select a body to colour" } };
     const hex = id === "colour:usual" ? null : `#${id.slice(7)}`;
     return withSession({ ...closed, menu: null }, { ...run(s.session, { type: "colorBodies", refs, color: hex }), message: hex ? "coloured: Colour, Usual grey takes it back" : "back to the usual grey" });
+  }
+  if (id.startsWith("glass:")) { // glass keeps the colour the body has and lets the light through; clear glass has none (`dec_body_colours`, `in_3040`)
+    const sc = sceneOf(s.session), refs = selectedBodies(sc, selectionOf(s.session));
+    if (!refs.length) return { ...closed, session: { ...s.session, message: "select a body first" } };
+    const kind = id.slice(6), glass = kind === "tint" || kind === "clear" ? kind : null;
+    return withSession({ ...closed, menu: null }, { ...run(s.session, { type: "glassBodies", refs, glass }), message: glass === "clear" ? "clear glass: Solid again takes it back" : glass ? "tinted glass: Solid again takes it back" : "solid again" });
   }
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);

@@ -310,13 +310,15 @@ function exitScene(t: number, ms: number): string {
   const down = t > 0.5 && t < 0.62;
   return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? V.tealPressed : V.fillPale}" stroke="${t < 0.5 ? BLUE : V.line}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="${V.ink}" font-family="${FONT}">Exit sketch</text>`;
 }
-/** the Sketches list with one sketch's row: its pencil lights, is pressed, and the row is marked open */
-function sketchRowScene(t: number, ms: number): string {
-  const opened = t >= 0.5;
+/** the Sketches list with one sketch's row: the icon the step is about (the eye, or the pencil) lights and is pressed; the pencil's press marks the row open, the eye's shows the sketch (`in_3045`: the eye's steps drew the pencil) */
+function sketchRowScene(t: number, ms: number, what: "eye" | "pencil"): string {
+  const opened = t >= 0.5,
+    at = what === "eye" ? 150 : 174,
+    lit = (name: "eye" | "eyeOff" | "pencil", x: number, on: boolean) => icon(name, x, 71, on ? BLUE : INK);
   return `<rect x="40" y="26" width="160" height="78" rx="10" fill="${V.paper}"/><text x="54" y="46" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Sketches</text>
-    <rect x="48" y="56" width="144" height="30" rx="8" fill="${opened ? V.rowHover : V.demoCard}" stroke="${opened ? BLUE : V.demoCardLine}"/>
-    <text x="58" y="75" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>${opened ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="${FONT}" font-weight="700">open</text>` : ""}
-    ${t < 0.45 ? `<circle cx="174" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${icon("pencil", 174, 71, opened ? BLUE : INK)}`;
+    <rect x="48" y="56" width="144" height="30" rx="8" fill="${opened && what === "pencil" ? V.rowHover : V.demoCard}" stroke="${opened && what === "pencil" ? BLUE : V.demoCardLine}"/>
+    <text x="58" y="75" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>${opened && what === "pencil" ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="${FONT}" font-weight="700">open</text>` : ""}
+    ${t < 0.45 ? `<circle cx="${at}" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${lit(what === "eye" && opened ? "eyeOff" : "eye", 150, what === "eye" && opened)}${lit("pencil", 174, what === "pencil" && opened)}`;
 }
 /** a name in the history, double-clicked: it becomes a box with the new name typed in */
 function renameScene(t: number, ms: number): string {
@@ -518,7 +520,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       break;
     }
     case "sketchRow":
-      body = sketchRowScene(t, ms);
+      body = sketchRowScene(t, ms, s.what ?? "pencil");
       break;
     case "rename":
       body = renameScene(t, ms);

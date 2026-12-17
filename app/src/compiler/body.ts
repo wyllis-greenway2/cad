@@ -25,6 +25,8 @@ const key = (p: readonly number[]) => p.map((v) => String(r4(v) + 0)).join(",");
  * radius to four, its box to three): `along`, the two directions (their product against 1); `radius`, in mm, as for a wall along a world axis; `place`, in mm, the named face's axis point off the wall's axis line and
  * its surface point outside the wall's box or beyond the wall's ends along its axis (read from the wall's triangles).
  */
+/** mm within which the middles of two names are the one place (`key` writes a middle to four places): of two such names the face is told by its box (`in_3041`) */
+const SAME_MIDDLE = 1e-4;
 const TILTED_WALL = { along: 1e-5, radius: 1e-4, place: 1e-3 } as const;
 
 /** The whole body as one part (a single body for now). */
@@ -116,13 +118,18 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
     if (!names?.length || !mesh.length) return {};
     let x = 0, y = 0, z = 0; const k = mesh.length / 3;
     for (let i = 0; i < mesh.length; i += 3) { x += mesh[i]!; y += mesh[i + 1]!; z += mesh[i + 2]!; }
-    let best: { name: string; n: readonly number[]; c: readonly number[] } | undefined; let gap = Infinity;
+    let best: { name: string; n: readonly number[]; c: readonly number[] } | undefined; let gap = Infinity, bestLike = Infinity;
     const on: { name: string; c: readonly number[] }[] = [];
+    // (the box of the triangles shown, to tell two faces in one plane round one middle apart, a ring and its island: by their middles alone they are as near as each other, `in_3041`)
+    const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < mesh.length; i += 3) for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j]!, mesh[i + j]!); hi[j] = Math.max(hi[j]!, mesh[i + j]!); }
     for (const q of names) {
       if ((q as { kind?: string }).kind || q.n[0] * n[0] + q.n[1] * n[1] + q.n[2] * n[2] < 1 - 1e-6 || Math.abs(q.n[0] * q.c[0] + q.n[1] * q.c[1] + q.n[2] * q.c[2] - d) > 1e-3) continue;
       on.push(q);
       const g = Math.hypot(q.c[0] - x / k, q.c[1] - y / k, q.c[2] - z / k);
-      if (g < gap) { gap = g; best = q; }
+      const box = q as { lo?: readonly number[]; hi?: readonly number[] };
+      const like = box.lo && box.hi ? Math.max(...[0, 1, 2].flatMap((j) => [Math.abs(box.lo![j]! - lo[j]!), Math.abs(box.hi![j]! - hi[j]!)])) : 0;
+      if (g < gap - SAME_MIDDLE || (g <= gap + SAME_MIDDLE && like < bestLike)) { gap = Math.min(g, gap); bestLike = like; best = q; }
     }
     if (!best) return {};
     const at = key(best.c), stable = best.name;
@@ -170,10 +177,13 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       // where the wall stood): the round face the kernel named on this axis line with this radius, a point of which lies in the wall's box and, as for a wall along a world axis, between the wall's two ends along
       // the axis (after review: the boxes of two pieces of one tilted wall, one above the other with a groove between, overlap, so by the box alone each piece had the other's name too; the ends are read from
       // the corners of the wall's own triangles, which lie on its rims). One face, or the halves of one wall, as for a wall along a world axis.
-      const tilt = f.surface === "CYLINDRE" && typeof f.radius === "number" ? (f.axisOf as { center: Vec3; dir?: Vec3 } | undefined) : undefined;
+      const tilt = f.surface === "CYLINDRE" && typeof f.radius === "number" ? (f.axisOf as { center: Vec3; dir?: Vec3; axis?: number } | undefined) : undefined;
       let stable: string | undefined;
-      if (tilt?.dir) {
-        const d = tilt.dir, r = f.radius as number;
+      // (a round about an axis along the world's: named too when it is the round of a fillet or chamfer, `x_<step>:round:...`, so that the step that made it is found by the name and not by the size, which two rounds of one size share, `in_3047`, item 12)
+      const axisWorld = tilt && !tilt.dir && typeof tilt.axis === "number" ? ([0, 1, 2].map((i) => (i === tilt.axis ? 1 : 0)) as unknown as Vec3) : undefined;
+      const along = tilt?.dir ?? axisWorld;
+      if (tilt && along) {
+        const d = along, r = f.radius as number;
         const offLine = (q: readonly number[]): number => { const o = [q[0]! - tilt.center[0], q[1]! - tilt.center[1], q[2]! - tilt.center[2]]; const t = o[0]! * d[0] + o[1]! * d[1] + o[2]! * d[2]; return Math.hypot(o[0]! - t * d[0], o[1]! - t * d[1], o[2]! - t * d[2]); };
         let [from, to] = [Infinity, -Infinity];
         for (let i = 0; i + 2 < mesh.length; i += 3) { const t = mesh[i]! * d[0] + mesh[i + 1]! * d[1] + mesh[i + 2]! * d[2]; if (t < from) from = t; if (t > to) to = t; }
@@ -181,6 +191,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
         const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[0]! * d[0] + q.n[1]! * d[1] + q.n[2]! * d[2]) - 1) < TILTED_WALL.along && Math.abs((q.r ?? -1) - r) < TILTED_WALL.radius && offLine(q.o) < TILTED_WALL.place && [0, 1, 2].every((i) => q.c[i]! > lo[i]! - TILTED_WALL.place && q.c[i]! < hi[i]! + TILTED_WALL.place) && between(q.c));
         const noRank = (n: string): string => n.replace(/#\d+$/, "");
         stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
+        if (axisWorld && stable && !/^x_s_\d+:round:/.test(stable)) stable = undefined; // (a plain wall along a world axis is a post or a hole of a sketch, found by its circle as before)
       }
       out.push({ ...base, ref: bodyRef("body", `s@${String(f.surface)},${key([...lo, ...hi])}`), kind: "plane", at: mid, u: [1, 0, 0], v: [0, 1, 0], rounded: String(f.surface), ...(stable ? { stable } : {}), ...(typeof f.radius === "number" ? { radius: f.radius } : {}), ...(f.centre ? { sphere: f.centre as Vec3 } : {}), ...(f.cone ? { cone: f.cone as { apex: Vec3; axis: Vec3; semi: number } } : {}), ...(f.axisOf ? { round: f.axisOf as { axis: 0 | 1 | 2; center: Vec3; convex: boolean; dir?: Vec3 } } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
       continue;

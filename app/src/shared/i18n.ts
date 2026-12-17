@@ -14,3 +14,50 @@ export function t(text: string, ...args: (string | number)[]): string {
   const out = TABLES[language.code]?.[text] ?? text;
   return args.length ? out.replace(/\{(\d+)\}/g, (m, i: string) => String(args[Number(i)] ?? m)) : out;
 }
+
+// ---- text that is already on the page ----
+// The English text is the key, so a text of the page, as it is drawn, is looked up as it stands: the whole text, or, when the key has pieces ({0}, {1}), a pattern whose pieces are the numbers and names in it.
+// This is what `ui/translate.ts` uses for every text node and tooltip of the page (`dec_languages`): nothing has to be wrapped in `t` for it to be shown in the language chosen, it only has to be in the tables.
+type Pattern = { re: RegExp; order: number[]; to: string; fixed: number };
+const compiled = new Map<string, Pattern[]>();
+const cache = new Map<string, string | null>();
+const patternsOf = (code: string): Pattern[] => {
+  let list = compiled.get(code);
+  if (list) return list;
+  list = [];
+  for (const [key, to] of Object.entries(TABLES[code] ?? {})) {
+    if (!/\{\d+\}/.test(key)) continue;
+    const order: number[] = []; let src = "", last = 0;
+    for (const m of key.matchAll(/\{(\d+)\}/g)) { src += key.slice(last, m.index).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(.+?)"; order.push(Number(m[1])); last = m.index + m[0].length; }
+    src += key.slice(last).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    list.push({ re: new RegExp(`^${src}$`, "s"), order, to, fixed: key.replace(/\{\d+\}/g, "").length });
+  }
+  list.sort((a, b) => b.fixed - a.fixed);
+  compiled.set(code, list);
+  return list;
+};
+const lookup = (text: string): string | null => {
+  const table = TABLES[language.code];
+  if (!table) return null;
+  const hit = table[text];
+  if (hit !== undefined) return hit;
+  if (text.length < 4 || !/[A-Za-z]{3}/.test(text)) return null;
+  for (const p of patternsOf(language.code)) {
+    const m = p.re.exec(text);
+    if (m) return p.to.replace(/\{(\d+)\}/g, (x, i: string) => { const at = p.order.indexOf(Number(i)); return at < 0 ? x : m[at + 1]!; });
+  }
+  return null;
+};
+/** A text of the page in the language chosen, or null when it has no translation (a text that starts with a capital where its key does not, or the reverse, is found too). */
+export function translateText(text: string): string | null {
+  if (language.code === "en") return null;
+  const key = language.code + "|" + text;
+  const kept = cache.get(key);
+  if (kept !== undefined) return kept;
+  let out = lookup(text);
+  if (out === null && /^[A-Z]/.test(text)) { const low = lookup(text[0]!.toLowerCase() + text.slice(1)); if (low !== null) out = low[0]!.toUpperCase() + low.slice(1); }
+  else if (out === null && /^[a-z]/.test(text)) { const up = lookup(text[0]!.toUpperCase() + text.slice(1)); if (up !== null) out = up[0]!.toLowerCase() + up.slice(1); }
+  if (cache.size > 4000) cache.clear();
+  cache.set(key, out);
+  return out;
+}

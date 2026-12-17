@@ -12626,6 +12626,76 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the go-ahead for stage 1 of the position-lookup work: the small guards of the "Suggested order of work" in `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised.)
 
 ## in_3038 — 2026-12-17 — directive
-(the owner's go-ahead for the translation batches and the tolerances.)
 
 > okay lets build 9 and 12
+
+(the owner's go-ahead for the translation batches and the tolerances.)
+
+## in_3039 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted test files named for stage 1 of the position lookups, `in_3037`, one file at a time; no full suite, no page check.)
+
+## in_3040 — 2026-12-17 — directive
+
+> okay for the colors, can we have the icon be a paint pallet, not a paint roller, and can we have the icons in that menu just be the colors themselves? and also can one of them be rainbow which opens a thing to choose your own colors? also can we have one that is a glass symbol which if applied keeps whatever color it has but makes it transparent like colored glass? I think when it is selected it should have the option to be truly clear, or colored with whatever color you have, it should still be reflective like normal body surfaces.
+
+(the owner's changes to the colours of the View ring: a paint palette icon, the colours as the icons, a rainbow that opens any colour, and glass.)
+
+## in_3041 — 2026-12-17 — directive
+
+> Start stage 2
+
+(the go-ahead for stage 2 of the position-lookup work: the kernel sends each face's name with the face, and a name keeps the face itself, items 1, 2 and 12 of `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised beyond what the owner names later.)
+
+## in_3042 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted test files named for stage 2 of the position lookups, `in_3041`, one file at a time; no full suite, no page check.)
+
+## in_3043 — 2026-12-17 — directive
+(the owner's change to the glass icons, and the question about translating all the text: whether it is practical, and how new text is kept registered.)
+
+> Okay lets change the tinted glass logos a bit, lets do the glass with color dot for tinted, glass alone, then for solid it should just be a cube logo again I think. Okay lets go further on the languages, we need to make sure we capture I think literally all text that is used in display, and map it to a table, and make sure it stays synced, and stuff etc? Do you think this is a practical thing to do as the app keeps growing? and what happens when new parts of the app is invented that has text? will we need to audit the system? or should we have some method to make new text get registered properly?
+
+## in_3044 — 2026-12-17 — approval
+(the owner's answer to "Should I go ahead with the check and the first batch?")
+
+> yes build the check and the first batch
+
+## in_3045 — 2026-12-17 — approval
+
+> okay can you fix them all please?
+
+(the owner's answer, after the AI listed what was left of the tutorial findings: the small wrong words and demos, the solid deadlock, the diameter stuck after undo storms, `faceOrbit`, the circle with no plane, the ring seen as shut; no tests authorised.)
+
+## in_3046 — 2026-12-17 — directive
+
+> Messages and bars
+
+(the owner's choice of the next batch of translations, after "Next batch: messages and bars, or the hints?")
+
+## in_3047 — 2026-12-17 — directive
+
+> Item 12
+
+(the go-ahead for item 12 of `docs/reviews/position_lookups_2026-12-17.md`: a fillet or chamfer face is found to its step by the face's lasting name, not by its size; no tests authorised.)
+
+## in_3048 — 2026-12-17 — directive
+
+> Not yet
+
+(the answer to "Run targeted tests for item 12?": not now; no tests authorised for item 12, `in_3047`.)
+
+## in_3049 — 2026-12-17 — directive
+
+> can you do all of them next?
+
+(the owner asks for all that was listed as open after item 12: the rank names of rim, corner and cone faces (item 3), the face name through a later scale (6b), the kernel's own record of what each face and solid became (item 4), the three faults on rounded, linked or mirrored bodies, and the ring and island test.)
+
+## in_3050 — 2026-12-17 — directive
+(the owner asks for every remaining text to be catalogued and translated, then changes to the glass.)
+
+> can you run through and do all of them please? We need to get all of them catalogued and a translated version for them. Also after that, just a few changes, the dot on the glass of tinted glass icon should be a colored dot, also the glass clear thing doesn't seem to really behave just like a transparent body? Maybe it is but it just doesn't seem like it is glossy anymore? maybe it is just because i cant see the gloss as well? Maybe the the transparent should still be very slightly grey as well.

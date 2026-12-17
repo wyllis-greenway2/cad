@@ -60,6 +60,9 @@ const plainRounds = new WeakSet<Scene>();
 const leftOut = new WeakMap<Scene, Readonly<Record<string, string>>>();
 /** The rounds that were kept in front of a later step in the graph a scene's model was made of (`held` of `buildGraph`, `heldRounds`), so `graphOf` gives the same graph. */
 const heldBack = new WeakMap<Scene, Readonly<Record<string, readonly string[]>>>();
+/** What a pull says when it is made after a cut it meets on a rounded, turned body, where the body may not be the right one (`in_3049`). */
+export const TURNED_PULL_NOTE = "This pull meets a cut on a rounded, turned body, so it is made after the cut and the body may be wrong. Look at it, or undo";
+
 /** The pulls that were made where the list has them, after a cut they cross, in the graph a scene's model was made of (`standing` of `buildGraph`, `crossedPulls`), so `graphOf` gives the same graph. */
 const stoodBehind = new WeakMap<Scene, ReadonlySet<string>>();
 
@@ -294,6 +297,8 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   const T3 = performance.now();
   const problems: Record<string, Ref[]> = {};
   const notes: Record<string, string> = {};
+  // A pull that stands behind a cut it meets, on a body whose rounds were made last and that was turned (`in_3049`, the pinned case of `in_3017`): the body is made on the rounded one and may be wrong with no error to say so (the bottom pulled +5 under a through hole gave 47 280 for 58 609 mm3). The step says so, in words, and the person can look, undo or Unlink.
+  if (built.floated && standing?.size && solved.scene.steps.some((x) => x.type === "rotate")) for (const id of standing) if (solved.scene.steps.some((x) => x.id === id)) notes[id] = TURNED_PULL_NOTE;
   const skipped: Record<string, string> = {};
   const modes: Record<string, "cut" | "add" | "new"> = {};
   const cuts: Record<string, string[]> = {};
