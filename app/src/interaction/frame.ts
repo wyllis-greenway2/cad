@@ -60,6 +60,7 @@ import { sweepChips } from "./sweep.ts";
 import { sizeKinds, optionsOf, similarOf, autoRoundOp } from "./options.ts";
 import { noticesOf, SLOW_ANSWER_MS } from "./notice.ts";
 import { LINK_WORDS } from "./linkstate.ts";
+import { linkedSideHeld } from "./faceedit.ts";
 import { isLinked } from "../operation/scene.ts";
 import { prismBase, prismTool, tubeTool, revolveTool, regionTool, prismDrop, tubeDrop, keysDrop, type ToolFrame, type PrismBase, type ToolShape } from "./toolpreview.ts";
 import { sweepOf, revolveOf } from "./lean.ts";
@@ -73,7 +74,7 @@ import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
 import { SCALE_POINT_WORDS, scalesBody, sizeTypedNow } from "./scalepoint.ts";
 import { mirrorPlane } from "./mirror.ts";
-import { roundsTail, takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap } from "./operations.ts";
+import { takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap, LINKED_SIDE } from "./operations.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
@@ -227,7 +228,7 @@ export interface Frame {
    * figure being drawn (the first point is set and the next held: each has a drag icon, the held one moves like a hover, a placed one moves that point; a tap sets the held point). `handle`: an arrow or ring that has been tapped (or the only one there is) of an operation (the drag icon
    * drags it, as the mouse would; a tap away from it applies the operation when one is open). `points` say where the icons are; `handles` every handle there (a tap on one selects it).
    */
-  touchHelper: { kind: "figure" | "handle"; /** each point a drag icon stands by: `index` is the placed point it moves (0 the first), or -1 for the cursor (the next point, held) / the handle */ points: { at: Vec3; index: number; /** a finger-sized pad at the tip of a pull arrow or the head of a ring (`in_2809`): `chosen` is the one that is chosen now */ pad?: { chosen: boolean }; /** the point of the arrow or ring just before its tip: the pad stands off the tip along the line from it (`in_2954`) */ from?: Vec3 }[]; handles: Vec3[][]; applies: boolean } | null;
+  touchHelper: { kind: "figure" | "handle"; /** each point a drag icon stands by: `index` is the placed point it moves (0 the first), or -1 for the cursor (the next point, held) / the handle */ points: { at: Vec3; index: number; /** a finger-sized pad at the tip of a pull arrow or the head of a ring (`in_2809`): `chosen` is the one that is chosen now */ pad?: { chosen: boolean }; /** the point of the arrow or ring just before its tip: the pad stands off the tip along the line from it (`in_2954`) */ from?: Vec3; /** more arrows held together (Shift): the one pad is joined to each of their tips by a dotted line (`in_2999`) */ also?: { at: Vec3; from: Vec3 }[] }[]; handles: Vec3[][]; applies: boolean } | null;
   /** whether there is something to undo / redo (the undo and redo buttons of a touch screen, `in_283`) */
   undoRedo: { undo: boolean; redo: boolean };
   /** the rectangle of a drag select being drawn, in pixels (`in_230`); `touching`: it was dragged from the right, so what it only touches is picked too */
@@ -359,10 +360,24 @@ function touchHelperOf(s: AppState, gizmo: { handles: Handle[] } | null): Frame[
   if (s.tool) return s.tool.held && s.tool.cursor ? { kind: "figure", points: [...s.tool.points.map((at, index) => ({ at, index })), { at: s.tool.cursor, index: -1 }], handles: [], applies: false } : null; // (a finger holds the next point: it and the points already set each have a drag icon, and a tap sets the one held, `in_286`, `in_288`)
   if (s.drag && !("handle" in s.drag) && !("corner" in s.drag) && !("line" in s.drag) && !("rim" in s.drag)) return null;
   if (!gizmo || (s.drag && !("handle" in s.drag))) return !s.op && !s.repeat ? partHelperOf(s) : null;
-  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : (s.op || s.repeat) && gizmo.handles.length === 1 ? gizmo.handles[0] : undefined;
-  // a pull arrow and a turning ring each have a finger-sized pad at the tip from the moment they show, chosen or not (`in_2808`, `in_2809`); a tap on an arrow selects it and, with an operation open, a tap anywhere else is a right click (`in_292`)
+  const pulls = gizmo.handles.filter((h) => h.kind === "arrow" || h.kind === "ring");
+  // (an operation with one arrow or ring only has it chosen from the start, so its tab is there at once, whatever else stands by it, an orb or a pane, `in_3008`; so has a selection that brings up one arrow of itself, a face to push or pull, with no operation open yet, `in_3015`; its number still waits for a tap on it, `in_2138`)
+  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : pulls.length === 1 && !s.moverSphere ? pulls[0] : undefined;
+  // a finger-sized tab stands only by what is chosen, not by every arrow and ring (`in_2999`): the arrow tapped; the arrows held with Shift (one tab for all of them, joined to each by a dotted line: the pull is free along the axes held); the one ring a turn is about (a turn is about one axis at a time).
+  // The others are not given a tab: a tap near one chooses it (`TouchHelper.handles`).
+  const turning = !chosen && s.op && (s.op.kind === "rotate" || s.op.kind === "revolve") ? gizmo.handles.find((h) => h.id === (s.op!.kind === "rotate" ? `rot:${"xyz"[s.op!.axis]}` : `rev:turn:${"xyz"[s.op!.axis]}`)) : undefined;
+  const family = (id: string): string => id.replace(/:[xyz]$/, "");
+  const picked = new Set<Handle>();
+  if (chosen) picked.add(chosen);
+  if (turning) picked.add(turning);
+  if (s.lockAxes.length && (!chosen || (chosen.kind === "arrow" && chosen.axis !== null))) {
+    for (const h of gizmo.handles) if (h.kind === "arrow" && h.axis !== null && s.lockAxes.includes(h.axis) && (chosen ? family(h.id) === family(chosen.id) : /^(move|piv|scale):/.test(h.id))) picked.add(h);
+  }
+  // a pull arrow and a turning ring (`in_2808`, `in_2809`); a tap on an arrow selects it and, with an operation open, a tap anywhere else is a right click (`in_292`)
   const handles = gizmo.handles.filter((h) => h.kind !== "pane").map((h) => h.points); // (a pane is big enough to touch itself: a finger needs no proxy for it)
-  const pads = gizmo.handles.flatMap((h) => h.kind === "arrow" || h.kind === "ring" ? [{ at: handleTip(h), index: -1, pad: { chosen: h === chosen }, from: h.kind === "ring" ? h.points[Math.max(0, Math.min(h.head ?? 0, h.points.length - 1) - 1)]! : h.points[0]! }] : []);
+  const tabbed = gizmo.handles.filter((h) => (h.kind === "arrow" || h.kind === "ring") && picked.has(h));
+  const fromOf = (h: Handle): Vec3 => (h.kind === "ring" ? h.points[Math.max(0, Math.min(h.head ?? 0, h.points.length - 1) - 1)]! : h.points[0]!);
+  const pads = tabbed.length ? [{ at: handleTip(tabbed[0]!), index: -1, pad: { chosen: true }, from: fromOf(tabbed[0]!), ...(tabbed.length > 1 ? { also: tabbed.slice(1).map((h) => ({ at: handleTip(h), from: fromOf(h) })) } : {}) }] : [];
   const proxy = chosen && chosen.kind !== "arrow" && chosen.kind !== "ring" && chosen.kind !== "pane" ? [{ at: handleMiddle(chosen), index: -1 }] : []; // (the orb: the one icon below it, as before)
   const points = [...pads, ...proxy];
   if (!points.length) return s.op || s.repeat ? { kind: "handle", points: [], handles, applies: true } : null;
@@ -611,9 +626,11 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
   const sc0 = sceneOf(s.session), picked = selectionOf(s.session);
   const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;
   const ofStep = one?.kind === "body" && typeof one.id === "string" && one.id.startsWith("x_") ? sc0.steps.find((x) => x.id === one.id!.slice(2) && x.type === "extrude") : undefined;
+  const heldSide = !s.op && !s.tool && one?.kind === "plane" && one.origin === "body" ? linkedSideHeld(sc0, one.ref) : null;
   const linkWords: Notice | null = s.op && !(s.op.kind === "extrude" && s.linkNote) ? null // (an extrude pulled by its arrow stays open after the step is made: the words stand while the arrow is up, `in_2908`)
     : s.linkNote ? { kind: "status", text: s.linkNote.text, action: linkAction(s.linkNote.to, s.linkNote.step) }
-    : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) } : null;
+    : ofStep ? { kind: "status", text: isLinked(ofStep) ? LINK_WORDS.linked : LINK_WORDS.fresh, action: linkAction(isLinked(ofStep) ? "unlink" : "link", ofStep.id) }
+    : heldSide ? { kind: "status", text: LINKED_SIDE, action: linkAction("unlink", heldSide) } : null; // (a side of a linked body with no arrow: why, and the way on, `in_3017`)
   // whole bodies, or a sketch, are selected: the bottom line has a Hide button after what else it offers (`in_2879`)
   const base = linkWords ?? continueNote(s, touch);
   const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked) ?? (s.justHid && !picked.length ? { label: "Show", icon: "eyeOff", title: "Show it again", intent: { type: "runAction", id: "view:unhide" } } : null);
@@ -1313,24 +1330,31 @@ function askRegionEarly(s: AppState, op: Op | null): void {
   const k = before.outcome.kernel;
   if (k && !k.stale && k.mesh && k.mesh.triangles.length) regionState(op, before, k.mesh, false);
 }
-/** The kernel's graph for a face's region: the steps before the pull (without the rounds that end the list when the pull is made before them, `early`), then the pull to a far reach with the `region` mark. */
-function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["mesh"]>): KernelGraph | null {
+/** The id of the step a region is asked with (`regionGraph`): no step of the model's. */
+export const REGION_STEP = "s_region";
+/**
+ * The kernel's graph for a face's region: the model as it is, then the pull to a far reach with the `region` mark, as the step itself would be added (`opCommand`: with its `early` mark when rounds end the list).
+ * The compiler puts such a pull where it puts the step (`floatRounds` in `compiler/graph.ts`): before the rounds that end the list, and before the moves, turns and scales that stand after them, which it then
+ * makes on the region, so that the region stands where the body on the screen does (the face's normal and point the view clips it by, `regionTool`, are of that body). Before (`in_2992`, open point iii;
+ * mended `in_2997`), the rounds and what stands among them were left out of the graph (`roundsTail`), turns included, and the region of a turned body was the region of the upright one.
+ * The graph ends at the region, or at the last move, turn or scale made on it.
+ */
+export function regionGraph(scene: Scene, op: Op, baseMesh: NonNullable<KernelResult["mesh"]>): KernelGraph | null {
   const cmd = opCommand(scene, { ...op, value: 1, typed: "" }, { preview: true }); // (any value: the depth is set to the far reach below; an arrow that is shown and not yet pressed has none, and no command was made for it, so the ask at the arrow's showing failed, `in_2533`)
   if (!cmd || cmd.type !== "addStep" || cmd.step.type !== "pushPull") return null;
   const v = baseMesh.vertices;
   const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
   for (let i = 0; i + 2 < v.length; i += 3) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a]!, v[i + a]!); hi[a] = Math.max(hi[a]!, v[i + a]!); }
   const reach = 2 * Math.hypot(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!) + 20;
-  const { early: _e, locked: _l, ...rest } = cmd.step.params;
-  const step: Step = { ...cmd.step, id: "s_region", params: { ...rest, depth: reach, region: 1 } };
-  let keep = scene.steps.length;
-  if (Number(cmd.step.params.early) === 1) keep -= roundsTail(scene.steps).length;
-  const g = graphOf({ ...scene, steps: [...scene.steps.slice(0, keep), step] });
-  // (the compiler puts a pull before the rounds that end the list, `floatRounds`: the graph for the region is what stands up to the pull)
+  const { locked: _l, ...rest } = cmd.step.params;
+  const step: Step = { ...cmd.step, id: REGION_STEP, params: { ...rest, depth: reach, region: 1 } };
+  const g = graphOf({ ...scene, steps: [...scene.steps, step] });
   const at = g.ops.findIndex((o) => (o as { region?: boolean }).region);
-  return at >= 0 ? { ...g, ops: g.ops.slice(0, at + 1) } : null;
+  if (at < 0) return null;
+  let end = at;
+  while (end + 1 < g.ops.length && g.ops[end + 1]!.type === "transform" && (g.ops[end + 1] as { target?: string | null }).target === g.ops[end]!.id) end++; // (the moves, turns and scales the pull was put in front of, made on the region)
+  return { ...g, ops: g.ops.slice(0, end + 1) };
 }
-
 let prismMemo: { tris: object; mesh: object | null; base: PrismBase | null; drop: ToolFrame["drop"]; lean: (Vec3 | null)[] | null; surfaces: Surface[][] | null } | null = null;
 let revolveMemo: { mesh: object; key: string; found: ReturnType<typeof revolveOf> } | null = null;
 /** the body (its picture before the step) whose sampled tool did not match the kernel's answer in the drag going on, and the answers already compared (`in_2538`) */

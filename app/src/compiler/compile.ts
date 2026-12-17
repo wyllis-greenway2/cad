@@ -7,7 +7,8 @@ import { withSketchNames } from "../operation/sketchnames.ts";
 import type { Kernel, KernelGraph, KernelResult } from "./kernel/adapter.ts";
 import { solveScene } from "./solve.ts";
 import type { SolveOutcome } from "./solve.ts";
-import { buildGraph, isAside, WALL_NAME_GONE } from "./graph.ts";
+import { buildGraph, isAside } from "./graph.ts";
+import type { GraphResult } from "./graph.ts";
 import { cuttingSheets } from "../operation/cutface.ts";
 import { withWalls } from "../operation/throughcut.ts";
 import type { Sheet } from "../operation/cutface.ts";
@@ -57,6 +58,10 @@ const settled = new WeakMap<Scene, SolveOutcome>();
 const plainRounds = new WeakSet<Scene>();
 /** The steps that were left out of the graph a scene's model was made of, with what each says (`failed` of `buildGraph`: a round wall's pull whose name is gone), so `graphOf` gives the same graph. */
 const leftOut = new WeakMap<Scene, Readonly<Record<string, string>>>();
+/** The rounds that were kept in front of a later step in the graph a scene's model was made of (`held` of `buildGraph`, `heldRounds`), so `graphOf` gives the same graph. */
+const heldBack = new WeakMap<Scene, Readonly<Record<string, readonly string[]>>>();
+/** The pulls that were made where the list has them, after a cut they cross, in the graph a scene's model was made of (`standing` of `buildGraph`, `crossedPulls`), so `graphOf` gives the same graph. */
+const stoodBehind = new WeakMap<Scene, ReadonlySet<string>>();
 
 /** Where the time of each compile went (ms), the last few and the total since the page began: what a snapshot says when a change is slow (`in_448`). */
 const recent: { at: number; solveMs: number; graphMs: number; kernelMs: number; placeMs: number; totalMs: number; ops: number }[] = [];
@@ -93,11 +98,57 @@ function bodyPartsOf(result: KernelResult, sheets: Sheet[], gears: GearShape[]):
 const outcomes = new WeakMap<Scene, CompileOutcome>();
 export const registerOutcome = (o: CompileOutcome): void => { outcomes.set(o.scene, o); };
 export const outcomeOfScene = (s: Scene): CompileOutcome | undefined => outcomes.get(s);
+/** What is said of a step that was made before the rounds and the turns the list has before it (`floatRounds`) and left no body for them to be made on: the step is left out and the model stays as it stood. */
+export const LEAVES_NO_BODY = "this would take the whole body away, so it was not made";
+/** What the kernel says of an op whose body an earlier op left nothing of (`ctx.get` in `kernel/occt/interpreter.mjs`, `in_2073`). */
+const BODY_CUT_AWAY = "an earlier step cut the whole body away";
+/** The op a failed op says it failed behind (`upstream <id> failed`, the same place), or null. */
+const upstreamOf = (error: string): string | null => /^upstream (\S+) failed$/.exec(error)?.[1] ?? null;
 /**
  * How many steps of the kernel's answer failed or were left out (a round that could not be made on the body a later step left). What is made beside the model is no step (`isAside`; `in_2977`, after review): a
  * round left out there is left out of the model as well and was counted twice, which could give the model to the second try for a fault it has too.
  */
 export const troubles = (r: Pick<KernelResult, "ops">): number => r.ops.filter((o) => (!!o.error || !!o.skipped) && !isAside(o.id)).length;
+/**
+ * The rounds that are to stay in front of a later step (`held` of `buildGraph`), from the kernel's answer for the model with the rounds last: each round that, made after such a step, changed a face the
+ * step made and that the round's edge does not touch (`ranInto`; row 10 of the modelling session of `in_2991`, a hole drilled 3 mm from the edge of a fillet of 6). Only that round and that step change
+ * places; every other round goes on following its edge. (As first built in `in_2997`, such a round sent the whole model to the list's own order, where a pull made after the rounds is made on the rounded
+ * body: after review.)
+ * A pull the list has after such a step is made before the rounds (`floatRounds`); with the round kept in front of the step, the pull has to go in front of the step as well, or it would be made on the
+ * rounded body. A pull of a flat face that has a lasting name does go in front of a cut (`in_3017`, `cutsPassed` in `graph.ts`). Where a pull cannot (a round wall's, one the kernel says the cut
+ * crosses), the round is not kept in front of that step and the model is ordered as before `in_2997`, the round after the step: `compile` looks at the graph it would ask for (`withHeld` there).
+ */
+export function heldRounds(r: Pick<KernelResult, "ops">, steps: readonly { id: string; type: string }[]): Record<string, string[]> | null {
+  const out: Record<string, string[]> = {};
+  for (const o of r.ops) {
+    if (!o.ranInto?.length || isAside(o.id)) continue;
+    const ids = o.ranInto.filter((id) => steps.some((s) => id === `x_${s.id}` || id.startsWith(`x_${s.id}_`)));
+    if (ids.length) out[o.id] = ids;
+  }
+  return Object.keys(out).length ? out : null;
+}
+/**
+ * The pulls, by step id, that were put in front of a cut which then did not stand clear of them (`crossed` of the kernel's answer, `pullsMet` there; `in_3017`): each is to be made where the list has it,
+ * after the cut (`standing` of `buildGraph`). What is made beside the model is no step's and says nothing here.
+ */
+export function crossedPulls(r: Pick<KernelResult, "ops">, steps: readonly { id: string }[]): string[] {
+  const out = new Set<string>();
+  for (const o of r.ops) if (o.crossed?.length && !isAside(o.id)) for (const id of o.crossed) { const st = steps.find((s) => id === `x_${s.id}`); if (st) out.add(st.id); }
+  return [...out];
+}
+/**
+ * The rounds that are to stay in front of a pull that was put in front of them (`held` of `buildGraph`), from the kernel's answer: a pull of a flat side whose round walls beside it could not move with it
+ * (`parted` of `faceExtend`: the face's own prism, a step between the side and each wall). The edges of the side ran smoothly into the walls' and a round on one ran on round the walls; made after such a
+ * pull it stops at the step, and the walls lose their round (`hollow-rotated`: a pull of 0.001 mm changed the volume by 106 mm3). The pull is then made where the list has it, on the rounded body.
+ */
+export function partedRounds(r: Pick<KernelResult, "ops">): Record<string, string[]> | null {
+  const out: Record<string, string[]> = {};
+  r.ops.forEach((o, i) => {
+    if (!o.parted || isAside(o.id)) return;
+    for (const later of r.ops.slice(i + 1)) if (later.type === "edgeMod" && !isAside(later.id)) out[later.id] = [...(out[later.id] ?? []), o.id];
+  });
+  return Object.keys(out).length ? out : null;
+}
 export function compile(scene: Scene, kernel: Kernel, second = false): CompileOutcome {
   const T0 = performance.now();
   const known = settled.get(scene);
@@ -117,35 +168,128 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // out each size, and that emptied what was drawn between the kernel's answers, so the body went and came back all through the drag, `in_1942`)
   if (!graph.ops.length) return remembered({ scene: withSketchNames(withDerived(withBody(solved.scene, []))), solve: solved, kernel: null, errors });
   let result = kernel.evaluate(graph);
-  // A round wall's pull (or a flat face's, `in_2992`) that was put before the rounds and the turns and whose wall's name is gone (`in_2977`, after review; `WALL_NAME_GONE`): the rounds and the turns made on it failed with it, and the body
-  // shown was the last that could be made, the one before the rounds, upright. The model is asked again with that step left out and in error (`failed` of `buildGraph`), so the rounds and turns are made as
-  // they stood and the pull alone is in error. Asked again while a further such step shows (a second pull of the same wall, which the first one's failing hid): each time at least one more step is left out.
+  // A step that was put in front of the rounds and the turns and that the kernel could not make (`ahead` of `buildGraph`): the rounds and the turns made on it failed with it, and the body shown was the last
+  // that could be made, the one before the rounds, upright. The model is asked again with that step left out and in error (`failed` of `buildGraph`), so the rounds and turns are made as they stood and the
+  // step alone is in error. First for a round wall's pull whose name is gone (`in_2977`, after review); after review of `in_2992` for whatever the kernel says of such a step (a pull that it cannot carry the
+  // next faces on for), since the second try below puts the step in front again and is no help. Only what the step itself could not do counts: when the body it is made on failed, it is not the one to leave
+  // out. Asked again while a further such step shows (a second pull of the same wall, which the first one's failing hid): each time at least one more step is left out.
+  // A step put in front that the kernel did make, but that left no body for the rounds and the turns put behind it (a top pushed in by the body's height: `in_2992`, open item ii): they failed, "an earlier
+  // step cut the whole body away", and the errors stood on the fillet and the turn, which the person had made before and which were right. They are that step's doing, so it is the one left out and in
+  // error (`LEAVES_NO_BODY`) and the model stays as it stood without it. A round is never such a failure when there is a body (it is left out and said, `lenient`); so what fails behind the step is a body
+  // gone. Should one of them fail without the step as well, the step was not the cause: it is put back and not asked about again (`cleared`).
   const gone: Record<string, string> = {};
+  const cleared = new Set<string>();
+  const blamed = new Map<string, string[]>(); // (a step left out for what failed behind it -> those ops)
   const moreGone = (r: KernelResult): boolean => {
     let more = false;
-    for (const op of r.ops) {
-      if (!op.error || !WALL_NAME_GONE.test(op.error)) continue;
-      const step = solved.scene.steps.find((x) => `x_${x.id}` === op.id);
-      if (step && gone[step.id] === undefined) { gone[step.id] = op.error; more = true; }
+    const failedOps = new Set(r.ops.filter((o) => !!o.error).map((o) => o.id));
+    // (After the targeted tests of `in_3012`.) What failed for want of a body: an op the kernel says it of (`BODY_CUT_AWAY`), and each op that failed behind such a one. A step that failed for a reason of
+    // its own (a pull whose wall's name is gone) also fails the rounds and the turns behind it, and those are behind every step put in front before it too: they are no sign that one of those took the
+    // body away. As built, the last step made before it was left out for it (the owner's file with a pull by a lost name: `s_018`, "this would take the whole body away").
+    const bodyGone = new Set<string>();
+    for (const o of r.ops) { if (!o.error) continue; const up = upstreamOf(o.error); if (o.error === BODY_CUT_AWAY || (up !== null && bodyGone.has(up))) bodyGone.add(o.id); }
+    const bad = new Set(failedOps); // (and the steps found in this pass: a step made on one of them is judged in the next, on the model without it)
+    // (After review, `in_2997`.) Several steps put in front have the same rounds and turns behind them, so the same failure shows behind each. The one that took the body away is the last of them that was
+    // itself made: the ones before it left a body, or it could not have been. As first built the first was taken: of a top pushed in 5 and then 15 on a block 20 high, the pull of 5 was left out and in
+    // error, and the model became the block 5 high, a body that never was. When the model still fails without the last, it is put back (`cleared`) and the one before it is next.
+    let last: { id: string; op: string; after: string[] } | null = null;
+    const blame = (): void => { if (!last) return; gone[last.id] = LEAVES_NO_BODY; blamed.set(last.id, last.after); more = true; bad.add(last.op); last = null; };
+    for (const id of built.ahead ?? []) {
+      if (gone[id] !== undefined) continue;
+      const op = r.ops.find((o) => o.id === `x_${id}`);
+      const target = (built.graph.ops.find((o) => o.id === `x_${id}`) as { target?: string | null } | undefined)?.target;
+      if (!op || (target && bad.has(target))) continue;
+      if (op.error) {
+        if (last && target === last.op && bodyGone.has(op.id)) { blame(); continue; } // (it could not be made on what the step before it left: that one's doing, and this one is judged in the next pass, on the model without it)
+        gone[id] = op.error; more = true; bad.add(op.id); continue;
+      }
+      const after = cleared.has(id) ? [] : (built.behind?.[id] ?? []).filter((b) => bodyGone.has(b));
+      if (after.length) last = { id, op: op.id, after };
     }
+    blame();
     return more;
   };
-  while (!result.stale && moreGone(result)) {
+  const askWithout = (): boolean => {
     built = buildGraph(withDerived(solved.scene), undefined, false, gone);
-    if (!built.graph.ops.length) break;
+    if (!built.graph.ops.length) return false;
     errors = built.errors;
     graph = asking(built.graph);
     result = kernel.evaluate(graph);
+    return true;
+  };
+  while (!result.stale && moreGone(result)) {
+    if (!askWithout()) break;
+    if (result.stale) break;
+    let back = false;
+    for (const [id, after] of blamed) if (after.some((b) => !!result.ops.find((o) => o.id === b)?.error)) { delete gone[id]; cleared.add(id); back = true; }
+    blamed.clear();
+    if (back && !askWithout()) break;
   }
   const without = Object.keys(gone).length ? gone : undefined;
+  // A round that cut into what a later step made when it was made after that step is kept in front of it (`heldRounds`), and the model asked again: used unless more of it fails or is left out that way.
+  let held: Record<string, string[]> | undefined;
+  let standing: Set<string> | undefined;
+  let cutHeld: Record<string, string[]> | null = null;
+  // The graph with these rounds kept in front of later steps. A round is not kept in front of a cut when that leaves a pull behind: a pull the list has after the cut, which the graph without the hold
+  // (`base`) makes before the round, and which with the hold would be made after it, on the rounded body (a pull that cannot be put in front of the cut; `heldRounds`). Such a hold is dropped and the
+  // graph built again, until none is.
+  const withHeld = (ran: Record<string, string[]>, base: GraphResult): { built: GraphResult; held: Record<string, string[]> | undefined } => {
+    const steps = solved.scene.steps;
+    const was = new Map(base.graph.ops.map((o, i) => [o.id, i]));
+    let h: Record<string, string[]> = ran;
+    for (;;) {
+      const again = buildGraph(withDerived(solved.scene), undefined, false, without, h, standing);
+      const at = new Map(again.graph.ops.map((o, i) => [o.id, i]));
+      const before = (m: Map<string, number>, a: string, b: string): boolean => m.has(a) && m.has(b) && m.get(a)! < m.get(b)!;
+      const leftBehind = (round: string, id: string): boolean => {
+        const i = steps.findIndex((s) => id === `x_${s.id}` || id.startsWith(`x_${s.id}_`));
+        return i >= 0 && steps.slice(i + 1).some((s) => s.type === "pushPull" && before(was, `x_${s.id}`, round) && !before(at, `x_${s.id}`, round));
+      };
+      const next: Record<string, string[]> = {};
+      let dropped = false;
+      for (const [round, ids] of Object.entries(h)) {
+        const keep = ids.filter((id) => !(cutHeld?.[round]?.includes(id) && leftBehind(round, id)));
+        if (keep.length !== ids.length) dropped = true;
+        if (keep.length) next[round] = keep;
+      }
+      if (!dropped) return { built: again, held: h };
+      if (!Object.keys(next).length) return { built: base, held: undefined };
+      h = next;
+    }
+  };
+  if (built.floated && !result.stale) {
+    const cut = heldRounds(result, solved.scene.steps), parted = partedRounds(result);
+    const ran = cut || parted ? { ...cut, ...parted } : null;
+    cutHeld = cut;
+    const fit = ran ? withHeld(ran, built) : null;
+    if (fit?.held) {
+      const graph2 = asking(fit.built.graph);
+      const result2 = kernel.evaluate(graph2);
+      if (result2.stale || troubles(result2) <= troubles(result)) { built = fit.built; graph = graph2; result = result2; errors = fit.built.errors; held = fit.held; }
+    }
+  }
+  // A pull that was put in front of a cut the kernel then said it crosses (`crossedPulls`; `in_3017`): the cut made after such a pull is not the cut the person made, so the model is asked again with
+  // that pull where the list has it, after the cut, as before `in_3017` (and a round that was kept in front of the cut for it goes back behind it, `withHeld`). Asked while a further such pull shows:
+  // each time at least one more pull stands, so it ends.
+  while (!result.stale) {
+    const met = crossedPulls(result, solved.scene.steps).filter((id) => !standing?.has(id));
+    if (!met.length) break;
+    standing = new Set([...(standing ?? []), ...met]);
+    const base = buildGraph(withDerived(solved.scene), undefined, false, without, undefined, standing);
+    const fit: { built: GraphResult; held: Record<string, string[]> | undefined } = held ? withHeld(held, base) : { built: base, held: undefined };
+    if (!fit.built.graph.ops.length) break;
+    built = fit.built; held = fit.held; errors = built.errors;
+    graph = asking(built.graph);
+    result = kernel.evaluate(graph);
+  }
   // The second try (`dec_rounds_belong_to_edges`): rounds are made last, past the steps that came after them; when the kernel's answer for that has a step that failed or was left out, the model is asked again with the
   // rounds where they stood, and the answer with fewer such steps is the one used (the first when they are equal). While the second answer is awaited it is the one that is waited for, so the page asks again when it comes.
   let plain = false;
   if (built.floated && !result.stale && troubles(result) > 0) {
-    const again = buildGraph(withDerived(solved.scene), undefined, true, without);
+    const again = buildGraph(withDerived(solved.scene), undefined, true, without, undefined, standing);
     const graph2 = asking(again.graph);
     const result2 = kernel.evaluate(graph2);
-    if (result2.stale || troubles(result2) < troubles(result)) { graph = graph2; result = result2; errors = again.errors; plain = true; }
+    if (result2.stale || troubles(result2) < troubles(result)) { graph = graph2; result = result2; errors = again.errors; plain = true; held = undefined; }
   }
   const T3 = performance.now();
   const problems: Record<string, Ref[]> = {};
@@ -182,7 +326,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
   if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true);
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
-  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without));
+  return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
 }
 /**
  * The sketches drawn on a face that the kernel placed again where the face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): their plane and what is drawn on it are put there in the scene too, so the drawing is
@@ -202,7 +346,7 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
     const pl = on ? scene.parts[on.plane] : undefined;
     if (!on || !pl || pl.kind !== "plane" || done.has(pl.ref)) continue;
     done.add(pl.ref);
-    const fwd = laterMotion(scene.steps, scene.steps.findIndex((s) => s.id === on.step), (b) => pl.body === b, false); // (the kernel's answer is for the sketch as its step has it: taken through the moves of its body since)
+    const fwd = laterMotion(scene.steps, scene.steps.findIndex((s) => s.id === on.step), (b) => pl.body === b, false, pl.body); // (the kernel's answer is for the sketch as its step has it: taken through the moves of its body since)
     const n = normalOfPlane(pl), v = applyDir(fwd, r.shift as unknown as Vec3);
     const by = (v[0] * n[0] + v[1] * n[1] + v[2] * n[2]) * fwd.k;
     if (Math.abs(by) < 1e-7) continue;
@@ -236,17 +380,19 @@ function onFaces(scene: Scene, graph: KernelGraph, result: KernelResult): { scen
   }
   return { scene: parts ? { ...scene, parts } : scene, adrift };
 }
-function remembered(o: CompileOutcome, plain = false, without?: Readonly<Record<string, string>>): CompileOutcome {
+function remembered(o: CompileOutcome, plain = false, without?: Readonly<Record<string, string>>, held?: Readonly<Record<string, readonly string[]>>, standing?: ReadonlySet<string>): CompileOutcome {
   settled.set(o.scene, { ...o.solve, scene: o.scene, moves: [] });
   if (plain) plainRounds.add(o.scene);
   if (without) leftOut.set(o.scene, without);
+  if (held) heldBack.set(o.scene, held);
+  if (standing) stoodBehind.set(o.scene, standing);
   return o;
 }
 
 /** The graph the kernel is given for a scene (the same as `compile` builds): for asking it something else of the same model, such as a mesh for a file. */
 export function graphOf(scene: Scene): KernelGraph {
   const known = settled.get(scene);
-  return buildGraph(withDerived((known ? { ...known, scene } : solveScene(scene)).scene), undefined, plainRounds.has(scene), leftOut.get(scene)).graph;
+  return buildGraph(withDerived((known ? { ...known, scene } : solveScene(scene)).scene), undefined, plainRounds.has(scene), leftOut.get(scene), heldBack.get(scene), stoodBehind.get(scene)).graph;
 }
 
 /** The sketch figures each of the given extrusions is made of now, as the text an unlinked step keeps (`dec_sketch_body_link`): the same as the graph asks the kernel, taken before anything else is changed. Steps that cannot be made are left out. */

@@ -118,7 +118,7 @@ export function mateRelation(id: string, mode: MateMode, gap: number, mover: Mat
 function predicted<W extends { point: Vec3; dir: Vec3; radius: number }>(scene: Scene, body: Ref, want: W, from: number | undefined): W {
   const b = bodyPart(scene, body);
   if (from === undefined || !b?.id) return want;
-  const rigid = laterMotion(scene.steps.slice(from), -1, (id) => id === b.id);
+  const rigid = laterMotion(scene.steps.slice(from), -1, (id) => id === b.id, true, b.id);
   return { ...want, point: applyPoint(rigid, want.point), dir: applyDir(rigid, want.dir) };
 }
 const angle = (a: Vec3, b: Vec3) => Math.acos(Math.max(-1, Math.min(1, dot(normalize(a), normalize(b)))));

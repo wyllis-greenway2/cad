@@ -287,7 +287,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
         tick.dataset.mode = confirm ? "apply" : drawing ? "drawing" : "done";
         tick.dataset.guidePart = "barCheck"; // (the guide points at it on a finger)
         icon.style.display = tick.style.display === "none" ? "inline-flex" : "none"; // (the operation's icon is the button while there is something to apply)
-        x.style.display = !rest && (confirm || !done || drawing) ? "inline-flex" : "none"; // (a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`; an operation: apply or cancel; a tool: the check once there is something done, else the cross)
+        x.style.display = !rest || tick.style.display !== "none" ? "inline-flex" : "none"; // (the apply button always has its cross beside it, `in_3003`: it went when a tool had made something, leaving the check pulsing alone; a mode that is done, such as Tape, Drag select or Align, has its cross too, `in_2755`; only a sheet's Measure at rest has neither)
       toWindow(!!confirm && (opts.length > TOO_BIG.options || opts.reduce((n, o) => n + o.label.length, 0) > TOO_BIG.letters));
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
       madeSeen = tool ? tool.made ?? 0 : 0;

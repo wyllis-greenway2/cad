@@ -1,6 +1,6 @@
-# Tutorial adversarial session, 2026-12-17 (`in_2996`)
+# Tutorial adversarial session, 2026-12-17 (`in_3000`)
 
-**A record only; nothing mended, no app code changed.** Real page (`npm run dev`), four input types (mouse, trackpad, touch on a 390x780 phone, pen), for each: a messy walker, a seeded fuzzer (12+ seeds of 60 actions) and an independent verifier that tried to refute each finding on a fresh page. The harness and every repro script are in the session's scratch folder and are not kept. No unit test, dev check or page check of the suites was run. The aim (the owner's words, `in_2996`): the tutorial always prompts while it runs, never loops, always recovers.
+**A record only; nothing mended, no app code changed.** Real page (`npm run dev`), four input types (mouse, trackpad, touch on a 390x780 phone, pen), for each: a messy walker, a seeded fuzzer (12+ seeds of 60 actions) and an independent verifier that tried to refute each finding on a fresh page. The harness and every repro script are in the session's scratch folder and are not kept. No unit test, dev check or page check of the suites was run. The aim (the owner's words, `in_3000`): the tutorial always prompts while it runs, never loops, always recovers.
 
 ## Result in one line
 The tutorial **does go silent** in many reachable states. Nearly all of them are one design gap: `pick()` (`interaction/guide/progress.ts` ~73-86) returns `null` when no step of any unlearned sequence fits (or fits but its target is off screen), and the only fallbacks are BACKOUT (needs a tool or ring) and LEAVE (needs an open sketch).

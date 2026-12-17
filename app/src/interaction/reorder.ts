@@ -16,11 +16,14 @@
 //    (after review). Steps that stand apart (`mode: "new"`) change places freely, with each other and with the first step of the list, which says nothing of its own (it had nothing to cut or join): whichever
 //    comes first makes the first body and the other stands apart from it either way. So that this stays so, a first step that says nothing and is no longer first after the move is made to say that it
 //    stands apart, in the same command as the move (`apart`): left unsaid, the kernel would judge it at its new place, and a block could come out as a cut of the body now before it.
+//  - a move that changes places with a step whose kept figure (an unlinked extrusion's, `params.frozen`) is on a face of the body it moves carries that figure, in the same command (`carried`, `in_2991`
+//    row 12); a turn or a scale and such a step do not change places, because the point a turn is about is the kernel's to say at the turn's place in the list.
 // A sketch is not a step and has no place of its own in the order (its row stands before the first step made from it, wherever that step goes), so a step cannot be put before its sketch.
 // What cannot be told from the model's own records is not refused: a later step that then cannot be made is kept, red, with why, as after any change (`dec_history_navigation`, `dec_insert_step`).
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
-import { figureRefs, usesFigures, isSuppressed } from "../operation/scene.ts";
+import { figureRefs, usesFigures, isSuppressed, frozenOf } from "../operation/scene.ts";
+import { motionOf } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
 import { movedSteps } from "../operation/commands.ts";
 import { bodiesOfSelection } from "./objects.ts";
@@ -85,6 +88,17 @@ function stepsNamed(text: string, ids: ReadonlySet<string>): string[] {
   return out;
 }
 /**
+ * A step's numbers without what is no name of anything it needs (`in_2991` row 27): the figures an unlinked extrusion keeps (`params.frozen`) say, for a figure on a face, the body that stood before the step
+ * when they were kept (`on.body`: the step just before it then, whatever that step was). The kernel is given the body before the step as it is now instead (`compiler/graph.ts`), so that is not a step this
+ * one works on: read as one, the hole made just before a boss could not go after it "because the boss works on a face the hole makes". The face the figure is on (`on.name`) stays: that is a need.
+ */
+function namesKept(st: Step): Step["params"] {
+  const fz = frozenOf(st);
+  if (!fz) return st.params;
+  const ops = fz.ops.map((o) => { const on = (o as { on?: Record<string, unknown> }).on; if (!on) return o; const { body: _body, ...rest } = on; return { ...(o as object), on: rest }; });
+  return { ...st.params, frozen: JSON.stringify({ ...fz, ops }) };
+}
+/**
  * For each step, the steps it needs before it and why (see the top of the file), read from the scene as it is. A step that names one more than one way is said by the first of: its body, its sketch's face,
  * a face or an edge.
  */
@@ -113,7 +127,7 @@ export function needsOf(scene: Scene): Map<string, Map<string, Need>> {
       }
     }
     // the step it edits: every other name of a step's making in its numbers (a pull's face, a fillet's edges) and its parts
-    for (const id of stepsNamed(`${JSON.stringify(st.params)} ${st.parts.join(" ")}`, ids)) add(id, "part");
+    for (const id of stepsNamed(`${JSON.stringify(namesKept(st))} ${st.parts.join(" ")}`, ids)) add(id, "part");
     out.set(st.id, mine);
   }
   memo.set(scene, out);
@@ -146,9 +160,56 @@ const firstWithoutBody = (order: readonly Step[]): Step | null => {
   return null;
 };
 
+/** The frame of a kept figure, as the kernel's sketch operation has it. */
+type Frame = { origin: number[]; xDir: number[]; normal: number[] };
+/** The kept figures of an unlinked extrusion that are drawn on a face of a body (`on`), or none. */
+const faceFigures = (st: Step): { on: { plane?: string }; frame: Frame }[] => (frozenOf(st)?.ops ?? []).flatMap((o) => { const q = o as { on?: { plane?: string }; frame?: Frame }; return q.on && q.frame ? [{ on: q.on, frame: q.frame }] : []; });
+/** Why a turn or a scale and a step whose kept figure is on a face of the body it turns do not change places. */
+const CARRY_WORDS = {
+  it: "its sketch is on a face of the body that step turns or scales, and would be left where it was drawn",
+  that: "that step's sketch is on a face of the body this one turns or scales, and would be left where it was drawn",
+} as const;
+/**
+ * The kept figures that go with the body when a move changes places with their step (`in_2991` row 12, `in_3017`). An unlinked extrusion is made of the figures it kept, and a figure on a face is kept where the
+ * face stood when the step was made, in the numbers of the body as it is at the step's place in the list. A move of that body made after the step leaves those numbers right; the same move put before the
+ * step moves the body away from them, and the kernel brings a figure back to its face only along the way the face looks: the hole stayed in the world and was lost, the boss stood 20 mm off. So a move
+ * that now comes before the step carries its figures on a face by as much, and one that now comes after takes them back, in the same command as the change of places (one undo). The sketch itself needs
+ * nothing: it was carried when the move was made (`transformFigure`), and a linked step reads it back through the moves that come after it.
+ * A turn or a scale is not carried: it is about a point the kernel takes from the body's box as it stands at the turn's place in the list, which is not known here, so the two do not change places and why
+ * is said. Only a step that moves the whole model, or the body the figure's plane is on, counts. Returns the steps' new figures, or the words of the refusal.
+ */
+function carried(scene: Scene, order: readonly Step[], dragged: ReadonlySet<string>): { ok: true; frozen: { id: string; frozen: string }[] } | { ok: false; why: string } {
+  const was = new Map(scene.steps.map((x, i) => [x.id, i])), now = new Map(order.map((x, i) => [x.id, i]));
+  const motions = scene.steps.filter((x) => !isSuppressed(x) && (x.type === "move" || x.type === "rotate" || x.type === "scale"));
+  const frozen: { id: string; frozen: string }[] = [];
+  for (const st of scene.steps) {
+    const figs = faceFigures(st);
+    if (!figs.length) continue;
+    const drawn = scene.parts[figureRefs(st)[0] ?? ""];
+    const plane = scene.parts[(drawn?.plane ?? figs[0]!.on.plane ?? "") as Ref];
+    const body = plane?.kind === "plane" ? plane.body : undefined;
+    const by = [0, 0, 0];
+    for (const m of motions) {
+      const [before, after] = [was.get(m.id)! < was.get(st.id)!, now.get(m.id)! < now.get(st.id)!];
+      if (before === after || (m.params.body && m.params.body !== body)) continue;
+      if (m.type !== "move") {
+        const mine = dragged.has(m.id) ? m : st, other = mine === m ? st : m;
+        return { ok: false, why: `${nameOf(scene, mine)} cannot go ${now.get(mine.id)! < now.get(other.id)! ? "before" : "after"} ${nameOf(scene, other)}: ${mine === st ? CARRY_WORDS.it : CARRY_WORDS.that}` };
+      }
+      const shift = motionOf(m)!.shift;
+      for (let k = 0; k < by.length; k++) by[k]! += (after ? 1 : -1) * shift[k]!;
+    }
+    if (by.every((v) => v === 0)) continue;
+    const fz = frozenOf(st)!;
+    const ops = fz.ops.map((o) => { const q = o as { on?: unknown; frame?: Frame }; return q.on && q.frame ? { ...q, frame: { ...q.frame, origin: q.frame.origin.map((v, k) => v + by[k]!) } } : o; });
+    frozen.push({ id: st.id, frozen: JSON.stringify({ ...fz, ops }) });
+  }
+  return { ok: true, frozen };
+}
+
 export type MovePlan =
   /** the steps `ids` are put before `before` (null: at the end); `same`: they stand there already, nothing is to be done */
-  | { ok: true; ids: string[]; before: string | null; same: boolean; /** the step that made the first body and said nothing of its own, when it is no longer first: the move makes it say that it stands apart */ apart?: string }
+  | { ok: true; ids: string[]; before: string | null; same: boolean; /** the step that made the first body and said nothing of its own, when it is no longer first: the move makes it say that it stands apart */ apart?: string; /** the kept figures on a face that a move now before them, or now after them, carries (`carried`): each step's figures as they are after the change of places */ frozen?: { id: string; frozen: string }[] }
   | { ok: false; why: string };
 
 /**
@@ -202,7 +263,10 @@ export function movePlan(scene: Scene, id: string, before: string | null): MoveP
   }
   // the first step of the list, which says nothing of its own, is no longer first: it is made to say that it stands apart, as it did
   const apart = first && firstMaker(order) !== first && usesFigures(first) && first.params.mode === undefined ? first.id : null;
-  return { ok: true, ids, before, same: false, ...(apart !== null ? { apart } : {}) };
+  // a move that changes places with a step whose kept figure is on a face of the body it moves carries the figure; a turn or a scale does not change places with one
+  const carry = carried(scene, order, moved);
+  if (!carry.ok) return carry;
+  return { ok: true, ids, before, same: false, ...(apart !== null ? { apart } : {}), ...(carry.frozen.length ? { frozen: carry.frozen } : {}) };
 }
 
 /** Why the row of step `id` may not be let go before `before` (null: at the end), or null when it may: what the line under the pointer says while the row is dragged. */
@@ -214,7 +278,8 @@ export function moveCommand(scene: Scene, id: string, before: string | null): { 
   if (!p.ok) return p;
   if (p.same) return { ok: true, ids: p.ids, command: null };
   const move: Command = { type: "moveSteps", ids: p.ids, before: p.before };
-  return { ok: true, ids: p.ids, command: p.apart === undefined ? move : { type: "batch", commands: [move, { type: "setStepParams", id: p.apart, params: { mode: "new" } }] } };
+  const more: Command[] = [...(p.apart === undefined ? [] : [{ type: "setStepParams", id: p.apart, params: { mode: "new" } } as Command]), ...(p.frozen ?? []).map((f): Command => ({ type: "setStepParams", id: f.id, params: { frozen: f.frozen } }))];
+  return { ok: true, ids: p.ids, command: more.length ? { type: "batch", commands: [move, ...more] } : move };
 }
 
 /** What is said when a step was moved: what moved (a set by how many steps it is) and where it stands now. `scene` is the scene before the move. */

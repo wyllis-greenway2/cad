@@ -3,7 +3,7 @@
 // Plain numbers and replicad faces; nothing leaves the kernel folder.
 import { facesOf, edgesOf, solidsOf } from "./topo.mjs";
 import { getOC } from "replicad";
-import { moveMarkers } from "./bodies.mjs";
+import { moveMarkers, onlyHas } from "./bodies.mjs";
 
 const TOL = 1e-3;
 /** More freeform faces than this in a shape and their boxes are the quick ones. */
@@ -44,11 +44,11 @@ export function surfacesOf(shape, quickFrom = QUICK_FROM) {
   const infos = solids.map(infoOf);
   const quick = infos.reduce((a, i) => a + i.freeform, 0) > quickFrom;
   const out = [];
-  for (const info of infos) {
+  infos.forEach((info, lump) => {
     // the faces of a body, with what each is, found once for the body (`dec_per_body_checks`): a step that adds or changes another body leaves this one's faces as they were
     const list = (info.lists[quick] ??= surfacesOfFaces(info.faces, quick));
-    for (const e of list) out.push({ ...cloneFacts(e), owner: info });
-  }
+    for (const e of list) out.push({ ...cloneFacts(e), owner: info, lump }); // (`lump`: the place of the face's solid among the shape's solids)
+  });
   return out;
 }
 
@@ -127,11 +127,33 @@ function keepFacts(f, quick, entry) {
 }
 const cloneFacts = (e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]));
 
+/** The body a name says its face is on, to be written into the name it becomes; nothing for a name that does not say. */
+const bodySaid = (m) => (m.body !== undefined ? { body: m.body } : {});
+
+/**
+ * Which body each face of a shape is on, for `nameFaces` (`in_2997`, row 4 of `docs/reviews/modelling_session_2026-12-17.md`): `bodies.markers` are the bodies of the shape as `trackBodies` told them apart, each
+ * with the place of its solid among the shape's solids (`lump`) and what that solid is known by (`key`, which begins with the solid's identity number). A face says its solid (`owner`, `lump`, from
+ * `surfacesOf`); the body is taken only where the marker's solid is that very solid by its identity number, so a shape whose solids are not listed the same way twice names no body at all, and is as before.
+ */
+function bodiesOfFaces(faces, bodies) {
+  const of = new Map(); // a face's solid (`owner`) -> the body's name
+  if (!bodies?.markers?.length) return of;
+  const at = new Map(); // place among the shape's solids -> that solid
+  for (const f of faces) if (f.owner && !at.has(f.lump)) at.set(f.lump, f.owner);
+  for (const m of bodies.markers) {
+    const owner = Number.isInteger(m.lump) ? at.get(m.lump) : undefined;
+    if (owner && typeof m.key === "string" && m.key.startsWith(`${owner.solid.hashCode}|`)) of.set(owner, m.id);
+  }
+  return of;
+}
+
 /** A name moved with the body: the point and the end of its normal are carried by the same motion (`tf`, as `moveMarkers` takes it). */
 function carried(names, tf) {
   if (!tf) return names;
   // one body of several was moved, turned or scaled (`tf.only`, and `tf.box` where it stood): the names of its faces go with it and the names of the other bodies' faces stay. (The motion is told the body's name and a name is not a body's name: every name was left where it was, and the faces of the moved body that stand across the motion lost theirs, `in_999`.)
-  const mine = (m) => !tf.only || !tf.box || [0, 1, 2].every((i) => m.c[i] >= tf.box.min[i] - 1e-6 && m.c[i] <= tf.box.max[i] + 1e-6);
+  // (a name that says its body, `body`, goes with that body and no other: the box of the moved body also holds the faces of a body that stands in it or against it, and their names went with it)
+  // (several bodies of more, `in_3017`: a step of the whole model that does not work on a body made later than itself; `tf.only` is then their names and `tf.box` the box of each)
+  const mine = (m) => !tf.only || !tf.box || (m.body !== undefined ? onlyHas(tf.only, m.body) : [].concat(tf.box).some((b) => [0, 1, 2].every((i) => m.c[i] >= b.min[i] - 1e-6 && m.c[i] <= b.max[i] + 1e-6)));
   const go = tf.only && tf.box ? { ...tf, only: null } : tf;
   const at = moveMarkers(names.map((m) => ({ id: m.name, at: m.c })), go);
   const tip = moveMarkers(names.map((m) => ({ id: m.name, at: [m.c[0] + m.n[0], m.c[1] + m.n[1], m.c[2] + m.n[2]] })), go);
@@ -140,11 +162,11 @@ function carried(names, tf) {
     const d = [tip[i].at[0] - at[i].at[0], tip[i].at[1] - at[i].at[1], tip[i].at[2] - at[i].at[2]];
     const l = Math.hypot(...d) || 1;
     if (m.kind === "surf") { // (a surface of another kind is carried as its box: by a move or a scale it stays a box; by a turn it does not, and is not matched)
-      if (tf.mode !== "move" && tf.mode !== "scale") return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [NaN, NaN, NaN], hi: [NaN, NaN, NaN], ...(m.also ? { also: m.also } : {}) };
+      if (tf.mode !== "move" && tf.mode !== "scale") return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [NaN, NaN, NaN], hi: [NaN, NaN, NaN], ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
       const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at];
-      return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k])), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k])), ...(m.also ? { also: m.also } : {}) };
+      return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k])), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k])), ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
     }
-    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...(m.also ? { also: m.also } : {}) };
+    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
     if (m.kind === "cyl") { q.kind = "cyl"; q.o = moveMarkers([{ id: "o", at: m.o }], go)[0].at; q.r = tf.mode === "scale" ? m.r * tf.v : m.r; }
     return q;
   });
@@ -158,10 +180,35 @@ const near = (p, lo, hi, t) => [0, 1, 2].every((k) => p[k] >= lo[k] - t && p[k] 
  * The names of the faces of `shape` after an operation: `prev` are the names before it (`tf`: the motion the operation made of the whole body, if it was one). A face that is on the plane of a name, with the name's
  * point inside its box, is that name's (of two, the nearer); a face that matches none is new and is named `<opId>:<rank>`, the rank by the order of its normal and then of its place, so a change of a size makes the
  * same names. Returns the names in the order of the faces of `shape`, each with its normal and a point.
+ *
+ * A name stays with its own body (`bodies`, `in_2997`; rows 4 and 15 of `docs/reviews/modelling_session_2026-12-17.md`): `bodies.markers` are the bodies of `shape` (`trackBodies`) and `bodies.before` the names
+ * of the bodies there were before the operation. Each name says the body its face is on (`body`), and a name whose body is still there is never given to a face of another body that was there before the
+ * operation too (`foreign`), when the operation was made on one body alone (`bodies.worked`: a pull of a face of one body among several). Before this the nearest face on the name's plane took it, of any body: of two blocks of one height, the top of the first pulled up left its name's plane to the second block's
+ * top alone, which took the name, and every later step that named the first block's top was made on the second. A face of a body the operation made (a piece a cut split off, a copy) and a name whose body is
+ * gone (joined into another) are matched as before; with no `bodies`, or names that say no body, everything is as before.
  */
-export function nameFaces(prev, tf, shape, opId, roles, pulled) {
+export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
   const faces = surfacesOf(shape);
   const old = carried(prev ?? [], tf);
+  const bodyOf = bodiesOfFaces(faces, bodies);
+  for (const f of faces) { const b = bodyOf.get(f.owner); if (b !== undefined) f.body = b; }
+  const alive = new Set((bodies?.markers ?? []).map((m) => m.id));
+  const before = new Set(bodies?.before ?? []);
+  /** Whether face `f` is another body's than name `m`'s: the name's body is still there, and the face is on a different body that was there before the operation. */
+  // (After review, `in_2997`: only where the operation was made on one body and left the others as they were, `bodies.worked`. Bodies combined with both names kept trade faces rightly: the part of one that
+  // lies on the other's wall has that wall's name, and files round the edges by it. With every operation meant, those faces got rank names and five of ten such rounds were left out, "line not found".)
+  const foreign = (m, f) => bodies?.worked !== undefined && m.body !== undefined && f.body !== undefined && f.body !== m.body && alive.has(m.body) && before.has(f.body);
+  // Which solid is which body is told by a point in it (`trackBodies`), and files made before a step said its body can hand two bodies' names over to each other (`in_2801`, `in_2803`). The faces did not
+  // move then, and their names are to stay on them as they did: so a face of another body is kept from a name only on the name's first try (`again` false); on the second, after every name has had its
+  // turn, a face that stands at the name's very point (`tol`) and that no name of its own body took is the name's. A face a pull left behind is never at the very point of another body's face that
+  // has no name: such a face has its own name, which took it on the first try.
+  let wasBarred = false;
+  const barred = (m, f, again) => {
+    if (!foreign(m, f)) return false;
+    if (again && Math.hypot(m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]) <= tol) return false;
+    wasBarred = true;
+    return true;
+  };
   const diag = (() => { let m = 0; for (const f of faces) m = Math.max(m, Math.hypot(f.hi[0] - f.lo[0], f.hi[1] - f.lo[1], f.hi[2] - f.lo[2])); return m || 1; })();
   const tol = TOL + 1e-6 * diag;
   const taken = new Set();
@@ -187,54 +234,63 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
       const f = faces[i];
       if (i < 0 || !taken.has(i) || !given[i]) continue;
       const same = m.kind === "cyl" ? f.kind === "cyl" && sameCyl(f, m) : f.kind !== "cyl" && f.kind !== "surf" && dot(f.n, m.n) >= 1 - 1e-6 && Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) <= tol;
-      if (!same || !near(m.c, f.lo, f.hi, tol)) continue;
+      if (!same || !near(m.c, f.lo, f.hi, tol) || foreign(m, f)) continue;
       alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), m.name, ...(m.also ?? [])])].filter((x) => x !== given[i]));
       return;
     }
   };
-  for (const m of old) {
+  const place = (m, again) => {
     let best = -1, bestGap = Infinity;
     if (m.kind === "surf") {
       for (const i of surfs) {
         const f = faces[i];
-        if (taken.has(i) || f.type !== m.type) continue;
+        if (taken.has(i) || f.type !== m.type || barred(m, f, again)) continue;
         // (the largest difference of the two boxes' corners, given up as soon as it is more than is allowed or than the best so far: a body of five thousand faces looked at every old name against every face, building arrays, was seconds, `in_857`)
         const limit = Math.min(tol * 2, bestGap);
         let gap = 0;
         for (let k = 0; k < 3 && gap <= limit; k++) { const a = Math.abs(f.lo[k] - m.lo[k]), b = Math.abs(f.hi[k] - m.hi[k]); if (a > gap) gap = a; if (b > gap) gap = b; }
         if (gap <= tol * 2 && gap < bestGap) { best = i; bestGap = gap; }
       }
-      if (best >= 0) { taken.add(best); given[best] = m.name; }
-      continue;
+      if (best >= 0) { taken.add(best); given[best] = m.name; return null; }
+      return []; // (a surface of another kind answers to no other name's face: nothing for `merged` to look through)
     }
     if (m.kind === "cyl") {
       const am = axisOf(m.n);
       const pool = am < 0 ? [...cyls, ...[...cylBuckets.values()].flat()] : [...cyls, ...[-1, 0, 1].flatMap((dr) => [-1, 0, 1].flatMap((dx) => [-1, 0, 1].flatMap((dy) => cylBuckets.get(cylKey(am, m.o, m.r, dx, dy, dr)) ?? [])))];
       for (const i of pool) {
         const f = faces[i];
-        if (taken.has(i) || !sameCyl(f, m)) continue;
+        if (taken.has(i) || !sameCyl(f, m) || barred(m, f, again)) continue;
         const gap = Math.hypot(m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]);
         const score = near(m.c, f.lo, f.hi, tol) ? gap : gap + 1e6;
         if (score < bestGap) { best = i; bestGap = score; }
       }
-      if (best >= 0) { taken.add(best); given[best] = m.name; }
-      else merged(pool, m);
-      continue;
+      if (best >= 0) { taken.add(best); given[best] = m.name; return null; }
+      return pool;
     }
     const d0 = Math.round(dot(m.n, m.c) / 0.05);
     const a0 = bucket(m.n, 0).slice(0, 2);
     for (const dk of [d0 - 1, d0, d0 + 1]) for (const i of buckets.get(`${a0}${dk}`) ?? []) {
       const f = faces[i];
-      if (taken.has(i) || dot(f.n, m.n) < 1 - 1e-6) continue;
+      if (taken.has(i) || dot(f.n, m.n) < 1 - 1e-6 || barred(m, f, again)) continue;
       if (Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) > tol) continue; // not on its plane
       const inBox = near(m.c, f.lo, f.hi, tol);
       const gap = Math.hypot(m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]);
       const score = inBox ? gap : gap + 1e6; // (a face the name's point is in, else the nearest on the plane: a face that was split, or grew round it)
       if (score < bestGap) { best = i; bestGap = score; }
     }
-    if (best >= 0) { taken.add(best); given[best] = m.name; }
-    else merged([...[d0 - 1, d0, d0 + 1].flatMap((dk) => buckets.get(`${a0}${dk}`) ?? [])], m);
+    if (best >= 0) { taken.add(best); given[best] = m.name; return null; }
+    return [...[d0 - 1, d0, d0 + 1].flatMap((dk) => buckets.get(`${a0}${dk}`) ?? [])];
+  };
+  // Each name in the order it was made. A name that found no face while a face of another body was kept from it is tried once more when every name has had its turn (`held`): a face of another body that
+  // stands at the name's very point, and that no name took, is its face after all (`barred`). A name with no face is then one its face answers to, where another name has the face (`merged`).
+  const held = [];
+  for (const m of old) {
+    wasBarred = false;
+    const pool = place(m, false);
+    if (pool === null) continue;
+    if (wasBarred) held.push(m); else merged(pool, m);
   }
+  for (const m of held) { const pool = place(m, true); if (pool !== null) merged(pool, m); }
   // the faces no name matched that lie on the plane of a role (the sketch's own edge, a cap): named by the role
   if (roles?.length) {
     const used = new Map(); // role index -> how many faces it has named (a round face the kernel made of two halves is two faces of one role: the second is `#1`)
@@ -297,15 +353,16 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
     // the names that were on what was pulled and are on nothing now, and the new faces that stand where the pull put it (a round wall can be two halves before and one face after, or the other way round)
     let olds, news;
     if (pulled.cyl) {
-      olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) <= 1e-6 && Math.abs(m.r - pulled.r0) <= tol && lineGap(pulled.o, pulled.n, m.o) <= tol);
       news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, pulled.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - pulled.r1) <= tol && lineGap(pulled.o1 ?? pulled.o, pulled.n, faces[i].o) <= tol);
+      olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) <= 1e-6 && Math.abs(m.r - pulled.r0) <= tol && lineGap(pulled.o, pulled.n, m.o) <= tol && !news.every((i) => foreign(m, faces[i]))); // (never the name of another body's wall about the same line)
     } else {
       const to = [0, 1, 2].map((k) => pulled.c[k] + pulled.n[k] * pulled.dist);
       const on = (c, at) => Math.abs(dot(pulled.n, [c[0] - at[0], c[1] - at[1], c[2] - at[2]])) <= tol;
-      const one = old.filter((m) => !m.kind && !has.has(m.name) && dot(m.n, pulled.n) >= 1 - 1e-6 && on(m.c, pulled.c)).sort((x, y) => gap(x.c, pulled.c) - gap(y.c, pulled.c))[0];
-      olds = one ? [one] : [];
       const got = faces.map((f, i) => i).filter((i) => faces[i].kind !== "cyl" && faces[i].kind !== "surf" && isNew(i) && dot(faces[i].n, pulled.n) >= 1 - 1e-6 && on(faces[i].c, to)).sort((x, y) => gap(faces[x].c, to) - gap(faces[y].c, to))[0];
       news = got === undefined ? [] : [got];
+      // (never the name of another body's face on the plane the pull left: a block's top level with the pulled one)
+      const one = old.filter((m) => !m.kind && !has.has(m.name) && dot(m.n, pulled.n) >= 1 - 1e-6 && on(m.c, pulled.c) && !(got !== undefined && foreign(m, faces[got]))).sort((x, y) => gap(x.c, pulled.c) - gap(y.c, pulled.c))[0];
+      olds = one ? [one] : [];
     }
     olds.sort((x, y) => x.name.length - y.name.length || (x.name < y.name ? -1 : 1)); // (the plain name before its `#1`)
     const left = [...olds];
@@ -314,7 +371,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled) {
     else for (const i of news) { if (!left.length) break; let k = 0; left.forEach((m, j) => { if (gap(m.c, faces[i].c) < gap(left[k].c, faces[i].c)) k = j; }); took.set(i, left.splice(k, 1)); }
     for (const [i, ms] of took) { const asNew = given[i]; given[i] = ms[0].name; alsoOf.set(ms[0].name, [...new Set([...(alsoOf.get(ms[0].name) ?? []), ...ms.slice(1).map((m) => m.name), ...ms.flatMap((m) => m.also ?? []), asNew])].filter((x) => x !== ms[0].name)); }
   }
-  const names = faces.map((f, i) => ({ ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
+  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
   return { faces: names, get edges() { return (edges ??= nameEdges(faces, given, alsoOf)); } };

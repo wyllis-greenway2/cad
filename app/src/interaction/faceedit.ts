@@ -262,6 +262,38 @@ function sideOfSketch(scene: Scene, face: Plane): FaceEdit | null {
   return owners.size === 1 ? { kind: "side", corners: [...corners], normal } : null;
 }
 
+/**
+ * The locked lengths a side of a sketch is measured by: of each straight line that has one end on the side and runs along the side's normal (the two sides of a rectangle that meet it), the locked `length`
+ * relation, with the way it changes when the side goes out (`grows`: 1 when the line's other end is behind the side, as it is for a figure the side bounds).
+ */
+function sideLengths(scene: Scene, edit: Extract<FaceEdit, { kind: "side" }>): { rel: Scene["relations"][number]; grows: 1 | -1 }[] {
+  const on = new Set(edit.corners);
+  const out: { rel: Scene["relations"][number]; grows: 1 | -1 }[] = [];
+  for (const l of Object.values(scene.parts)) {
+    if (l.kind !== "line" || l.origin !== "drawn" || l.center || l.bulge || l.spline || l.exact || on.has(l.a) === on.has(l.b)) continue;
+    const [here, far] = [scene.parts[on.has(l.a) ? l.a : l.b], scene.parts[on.has(l.a) ? l.b : l.a]];
+    if (here?.kind !== "corner" || far?.kind !== "corner") continue;
+    const dir = sub(here.at, far.at), len = Math.hypot(...dir), along = dot(edit.normal, dir);
+    if (len < 1e-9 || !near(Math.abs(along), len)) continue; // (a line that meets the side at a slant changes by another amount: it is left to the solver)
+    const rel = scene.relations.find((r) => r.kind === "length" && r.parts.length === 1 && r.parts[0] === l.ref && r.value !== undefined && r.locked !== false);
+    if (rel) out.push({ rel, grows: along > 0 ? 1 : -1 });
+  }
+  return out;
+}
+/**
+ * A flat side of an extrusion linked to its sketch that the sketch cannot take a pull of: the kernel names the face as the side the extrusion made of one of its lines (`x_<step>:side:<line>`), the step is
+ * linked, and there is no single straight line of one figure to move (`sideOfSketch`: an arc or a curve, corners that are not free, a line two linked extrusions share). The step, so that it can be said and
+ * Unlink offered in place of a pull stacked on a body that is its sketch's output (`dec_sketch_body_link` rules 6 and 9, `in_3017`). Null for any other face.
+ */
+export function linkedSideHeld(scene: Scene, ref: Ref): string | null {
+  const f = faceOf(scene, ref);
+  if (!f || f.origin !== "body" || f.curved || f.rounded || !f.mesh) return null;
+  const named = /^x_(s_\d+):side:/.exec(f.stable ?? "");
+  const st = named ? scene.steps.find((x) => x.id === named[1]) : undefined;
+  if (!st || st.type !== "extrude" || !isLinked(st) || isCopyBody(scene, ref)) return null;
+  return faceEdit(scene, ref) ? null : st.id; // (a side its sketch takes, or the end of a pull that already stands on it, has its own edit)
+}
+
 /** The step that rounded or bevelled the edge this face is the fillet or chamfer of: the one whose size is the smallest extent of the face, if exactly one is. */
 function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
   const m = face.mesh;
@@ -374,7 +406,7 @@ function isCopyBody(scene: Scene, ref: Ref): boolean {
 }
 
 /** The command that moves the face by `v` along its outward normal (a negative `v` pushes it in), or null when that is no size at all. */
-export function editCommand(scene: Scene, edit: FaceEdit, v: number, mode?: "fillet" | "chamfer"): Command | null {
+export function editCommand(scene: Scene, edit: FaceEdit, v: number, mode?: "fillet" | "chamfer", typed = false): Command | null {
   if (edit.kind === "stepDepth") {
     const depth = edit.depth + v;
     // pulled all the way back to nothing: it is a sketch again, the step that extruded it goes and the drawing stays (`in_387`)
@@ -404,6 +436,12 @@ export function editCommand(scene: Scene, edit: FaceEdit, v: number, mode?: "fil
   if (edit.kind === "side") {
     const nf = edit.normal;
     const moved = new Set(edit.corners);
+    // A number typed on the side of a body linked to its sketch is an edit of the sketch's own number (`dec_sketch_body_link` rule 6: one dimension, two bubbles; typing it is no violation of its lock): the locked
+    // lengths of the lines that run from this side straight back into the figure take the new size in the same command, and the corners are moved as well, so it is this side that goes and not the one across.
+    // Pulled by its arrow the lengths are left alone, and a locked one puts the corners back: refused, the constraint flashing (`in_208`). Before, the side of a linked box with typed sizes stacked a pull and the
+    // sketch kept its length (`in_2991` row 8, `in_3017`).
+    const numbers: Command[] = typed ? sideLengths(scene, edit).map(({ rel, grows }): Command => ({ type: "setRelationValue", id: rel.id, value: Math.round((rel.value! + grows * v) * 1e6) / 1e6, locked: true })) : [];
+    if (numbers.some((c) => c.type === "setRelationValue" && !(c.value > 1e-6))) return null;
     const moves = edit.corners.flatMap((ref): Command[] => {
       const c = scene.parts[ref];
       if (c?.kind !== "corner") return [];
@@ -463,9 +501,9 @@ export function editCommand(scene: Scene, edit: FaceEdit, v: number, mode?: "fil
     if (moves.length && scene.relations.some((r) => r.kind === "tangent")) {
       const first = apply(scene, { type: "batch", commands: moves });
       const settled = first.ok ? solvedMoves(scene, first.value) : null;
-      if (settled?.length) return { type: "batch", commands: settled };
+      if (settled?.length) return { type: "batch", commands: [...numbers, ...settled] };
     }
-    return moves.length ? { type: "batch", commands: moves } : null;
+    return moves.length ? { type: "batch", commands: [...numbers, ...moves] } : null;
   }
   if (edit.kind === "depth") {
     const depth = Math.round((edit.depth + v * edit.along) * 1e6) / 1e6;

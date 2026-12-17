@@ -10,9 +10,18 @@ import { C, V, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, 
 import { plainField } from "./plainfield.ts";
 
 export interface PanelData { kind: string; title: string; /** the project's name, shown beside the corner's cross on the three lists, and edited by a click on it (`in_2752`) */ file?: string; rows: { /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** an extrusion's sketch row: the link icon, lit when the body is linked to its sketch (`dec_sketch_body_link`) */ link?: boolean; linked?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
-export interface PanelHandlers { /** the project was given this name by a click on it in the corner (`in_2752`) */ renameFile(name: string): void; row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; set(id: string, key: string, value: number): void; link(id: string, key: string, expr: string): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
+export interface PanelHandlers { /** the project was given this name by a click on it in the corner (`in_2752`) */ renameFile(name: string): void; row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; /** a number of a step was given in its box; `entered`: with Enter, which also closes the step's numbers (the box left by a click elsewhere keeps them open for the next one, `in_3017`) */ set(id: string, key: string, value: number, entered?: boolean): void; link(id: string, key: string, expr: string, entered?: boolean): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
 /** What the list is told about a place a dragged row is held over. */
 export interface RowMoveAsk { why: string | null; ids: string[]; same: boolean }
+
+/** The name a number box of an open step is found again by when the list is built anew: its step and which of the step's numbers it is. */
+const fieldName = (step: string, key: string): string => `${step}|${key}`;
+/** The number box of an open step that has the keyboard now, in the list `el`: which one, the text in it and where the caret or the marked text stands; null when the keys are elsewhere. */
+function heldBox(el: HTMLElement): { field: string; text: string; from: number; to: number } | null {
+  const at = el.ownerDocument?.activeElement as HTMLInputElement | null | undefined;
+  const field = at && el.contains(at) ? at.dataset?.stepField : undefined;
+  return at && field ? { field, text: at.value, from: at.selectionStart ?? at.value.length, to: at.selectionEnd ?? at.value.length } : null;
+}
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
   const el = document.createElement("div");
@@ -51,6 +60,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       if (now === sig) return;
       sig = now;
       dragOff?.(); // (the rows a drag was begun on are about to be replaced)
+      // a number box of an open step that has the keyboard keeps it, with what is typed in it and where the caret stands, when the list is built again under it (the flash of a changed row ends and the rows are
+      // made anew): the box was replaced by one without the keyboard, and the digits typed next went to the page, where they moved the body (`in_3017`, rows 9 and 16 of `docs/reviews/modelling_session_2026-12-17.md`)
+      const typing = heldBox(el);
       const top = !wasShut && live && kindWas === p.kind ? live.scrollTop : 0; // (a row clicked far down the list stays under the pointer: the list jumped back to its top, `in_2689`)
       const { head, body } = windowFrame(el); // (a header that stays and a body that scrolls under it, `in_2123`: the cross and the tabs do not scroll over the rows)
       live = body; kindWas = p.kind;
@@ -60,7 +72,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       el.appendChild(fade);
       const more = (): void => { fade.style.display = body.scrollHeight - body.scrollTop - body.clientHeight > 2 ? "block" : "none"; };
       body.addEventListener("scroll", more);
-      let barEl: HTMLElement | null = null, seen: HTMLElement | null = null, madeRow: HTMLElement | null = null, madeId = "", typeIn: HTMLInputElement | null = null;
+      let barEl: HTMLElement | null = null, seen: HTMLElement | null = null, madeRow: HTMLElement | null = null, madeId = "", typeIn: HTMLInputElement | null = null, keptBox: HTMLInputElement | null = null;
       const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
       el.style.width = `${SLOT.width}px`;
@@ -396,10 +408,15 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             const input = document.createElement("input");
             input.type = "text"; input.value = f.expr ?? String(f.value); plainField(input, "text"); input.title = f.expr ? `a formula: now ${f.value}` : "a number, or a name or formula of parameters";
             input.style.cssText = `width:84px;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("note")}`;
-            const commit = () => { const t = input.value.trim(); if (t === "" || t === (f.expr ?? String(f.value))) return; if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) h.set(r.id, f.key, Number(t)); else h.link(r.id, f.key, t); };
-            input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { commit(); input.blur(); } else if (e.key === "Escape") { input.value = f.expr ?? String(f.value); h.edit(r.id); } /* (Esc in the box gives the numbers up, as the pencil pressed again does: the box has the keys now, `in_2689`) */ });
-            input.addEventListener("change", commit);
+            // (Enter applies and puts the keyboard away, `in_3017`: it is given once, as entered. The box losing the keyboard right after fired `change` and gave the same number a second time)
+            let entered = false;
+            const commit = (byEnter = false): boolean => { const t = input.value.trim(); if (entered || t === "" || t === (f.expr ?? String(f.value))) return false; entered = byEnter; if (/^-?(\d+\.?\d*|\.\d+)$/.test(t)) h.set(r.id, f.key, Number(t), byEnter); else h.link(r.id, f.key, t, byEnter); return true; };
+            input.addEventListener("input", () => { entered = false; });
+            input.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Enter") { entered = false; const sent = commit(true); input.blur(); if (!sent) h.edit(r.id); /* (nothing to change: Enter still closes the numbers, as the pencil pressed again does, and a model shown at that step goes back to the end) */ } else if (e.key === "Escape") { input.value = f.expr ?? String(f.value); h.edit(r.id); } /* (Esc in the box gives the numbers up, as the pencil pressed again does: the box has the keys now, `in_2689`) */ });
+            input.addEventListener("change", () => commit());
             input.addEventListener("click", (e) => e.stopPropagation());
+            input.dataset.stepField = fieldName(r.id, f.key);
+            if (typing && typing.field === input.dataset.stepField) { input.value = typing.text; keptBox = input; }
             if (!typeIn && r.id !== openWas) typeIn = input; // (the numbers were just opened: what is typed next is for them, `in_2689`)
             line.append(name, input);
             box.appendChild(line);
@@ -434,7 +451,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       more();
       // the numbers of a step, just opened in the list: its first box takes what is typed (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`: the box of a round whose edge is gone did not take the keys, they went to the page)
       const box0 = typeIn as HTMLInputElement | null;
+      const kept = keptBox as HTMLInputElement | null;
       if (box0) { box0.focus(); box0.select(); }
+      else if (kept && typing) { kept.focus(); kept.setSelectionRange?.(typing.from, typing.to); }
       openWas = p.rows.find((r) => r.open && r.fields?.length)?.id ?? "";
     },
   };

@@ -1,13 +1,13 @@
 // The bar of a joint that is played or scrubbed (`dec_mechanism_motion`, stage 1): play and pause, a slider over the joint's range, what it is doing, a switch between turning and sliding, keep and close. It only shows what the
 // frame says and sends intents; nothing here knows about joints. Built on the toolpath preview's bar (`previewbar.ts`).
-import { PILL } from "./look.ts";
+import { WHITE_PILL } from "./look.ts";
 import type { Frame } from "../interaction/frame.ts";
-import { C, RADIUS, SPACE, TEXT_SIZE, lineOf } from "../shared/style.ts";
+import { C, RADIUS, SHADOW, SPACE, TEXT_SIZE, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 
 export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt"; amount: number } | { type: "motionPlay" } | { type: "motionKind"; kind: "turn" | "slide" } | { type: "motionKeep" } | { type: "motionFix"; act: "open" | "apply" | "skip" | "close" } | { type: "motionReverse" } | { type: "motionSpeed"; k: number } | { type: "motionShowClash" } | { type: "motionRest"; ref: string; rest: number | null } | { type: "motionLink"; id: string; ratio?: number; kind?: "turn" | "slide"; remove?: true } | { type: "motionClose" }) => void) {
   const bar = document.createElement("div");
-  bar.style.cssText = PILL + `;bottom:calc(60px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:${SPACE.loose};display:none`;
+  bar.style.cssText = WHITE_PILL + `;bottom:calc(60px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:${SPACE.loose};display:none`;
   bar.setAttribute("data-motion-bar", "");
   const btn = (text: string, title: string): HTMLSpanElement => { const b = document.createElement("span"); b.textContent = text; b.title = title; b.style.cssText = "cursor:pointer;padding:0 4px;user-select:none"; return b; };
   const play = btn("⏸", "Play or pause the motion");
@@ -19,13 +19,13 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
   const links = document.createElement("span"); links.style.cssText = `display:flex;gap:${SPACE.row};align-items:center`;
   let linkKey = "";
   const note = document.createElement("div"); // (what is said about the motion: above the bar and out of its layout, so a long message does not move the bar)
-  note.style.cssText = `position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);max-width:min(80vw,640px);padding:4px 12px;border-radius:${RADIUS.chip};background:${C.bar};color:${C.onDark};font-size:${TEXT_SIZE.notice};white-space:normal;text-align:center;opacity:0;transition:opacity .35s ease;pointer-events:none`;
+  note.style.cssText = `position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);max-width:min(80vw,640px);padding:4px 12px;border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button};font-size:${TEXT_SIZE.notice};white-space:normal;text-align:center;opacity:0;transition:opacity .35s ease;pointer-events:none`;
   // the offer to put joints in the place of the push (`in_1122`): a card under the bar; while the walk is open it shows the joint offered, with Apply and Skip
   const card = document.createElement("div");
-  card.style.cssText = `position:absolute;bottom:calc(100% + 46px);left:50%;transform:translateX(-50%);display:none;gap:${SPACE.loose};align-items:center;padding:6px 12px;border-radius:${RADIUS.chip};background:${C.barStrong};color:${C.onDark};font-size:${TEXT_SIZE.notice};width:max-content;max-width:min(86vw,720px);white-space:normal`;
+  card.style.cssText = `position:absolute;bottom:calc(100% + 46px);left:50%;transform:translateX(-50%);display:none;gap:${SPACE.loose};align-items:center;padding:6px 12px;border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button};font-size:${TEXT_SIZE.notice};width:max-content;max-width:min(86vw,720px);white-space:normal`;
   card.setAttribute("data-fix-card", "");
   const cardText = document.createElement("span");
-  const cardBtn = (text: string, title: string, act: "open" | "apply" | "skip" | "close", strong = false): HTMLSpanElement => { const b = btn(text, title); b.style.cssText += `;border:${lineOf(C.barButtonLine)};border-radius:${RADIUS.small};padding:1px 8px;${strong ? `background:${C.go};border-color:${C.go}` : ""}`; b.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionFix", act }); }); return b; };
+  const cardBtn = (text: string, title: string, act: "open" | "apply" | "skip" | "close", strong = false): HTMLSpanElement => { const b = btn(text, title); b.style.cssText += `;border:${lineOf(C.line)};border-radius:${RADIUS.small};padding:1px 8px;${strong ? `background:${C.go};border-color:${C.go};color:${C.inkOnTeal}` : ""}`; b.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionFix", act }); }); return b; };
   const applyB = cardBtn("Apply", "Make this joint; the motion then runs on it", "apply", true);
   const skipB = cardBtn("Skip", "Leave this one to the push", "skip");
   const closeB = cardBtn("✕", "Leave this", "close");

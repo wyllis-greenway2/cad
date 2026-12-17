@@ -10,6 +10,7 @@ import {
   draw,
   makeCylinder,
   measureArea,
+  measureDistanceBetween,
   makeSphere,
   makeBox,
   makeCompound,
@@ -45,7 +46,7 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { clearNameCaches, nameFaces, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { clearNameCaches, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -472,12 +473,39 @@ function revolvedArcs(items, axis, at) {
 /** The area of a face, or NaN when the kernel cannot say. */
 function faceArea(f) { try { return measureArea(f); } catch { return NaN; } }
 
+/** How near a tilted wall's recorded axis must be to a round face's own for the face's to be taken (`ownAxis`): `along`, one less the cosine between them; `off`, the recorded centre's distance from the face's axis in mm. The same as `findCylinder` allows once the body is turned. */
+const WALL_AXIS = { along: 1e-6, off: 1e-3 };
+/**
+ * The axis a tilted wall really has (the owner's file of `in_2942`, the fallback note of `in_2977`): a step that keeps its wall by numbers (no lasting name) has the direction rounded to six places, a
+ * millionth of a turn off the wall's own. The body was then turned by that, the wall stood a few hundred-thousandths of a mm askew in the turned frame, and the faces carried on to its new place (a
+ * chamfer's cone, made about the frame's axis) no longer joined it: "the kernel could not join the wall at its new place to the faces it ends on", and the wall was moved between its two ends only. So
+ * the direction and the centre are taken from the body's own round face about that axis (any of them: the walls of one axis share it); the recorded ones stand when there is none. A wall found by its
+ * name has its own numbers already.
+ */
+function ownAxis(t, ref) {
+  const want = ref.dir.map(Number), len = Math.hypot(...want), c0 = ref.center.map(Number);
+  let best = null;
+  for (const f of facesOf(t)) {
+    if (f.geomType !== "CYLINDRE") continue;
+    const ax = f._geomAdaptor().Cylinder().Axis(), D = ax.Direction(), L = ax.Location();
+    let d = [D.X(), D.Y(), D.Z()];
+    const cos = (d[0] * want[0] + d[1] * want[1] + d[2] * want[2]) / len;
+    if (!(1 - Math.abs(cos) <= WALL_AXIS.along)) continue;
+    if (cos < 0) d = d.map((v) => -v);
+    const o = [c0[0] - L.X(), c0[1] - L.Y(), c0[2] - L.Z()], along = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+    const off = Math.hypot(o[0] - along * d[0], o[1] - along * d[1], o[2] - along * d[2]);
+    if (off <= WALL_AXIS.off && (!best || off < best.off)) best = { off, dir: d, center: [L.X() + along * d[0], L.Y() + along * d[1], L.Z() + along * d[2]] };
+  }
+  return best ? { dir: best.dir, center: best.center } : {};
+}
+
 /**
  * A round-wall op on a wall about a tilted axis (`ref.dir`, a turned body, `dec_surfaces_by_geometry`): the shape is turned so the axis lies along the nearest world axis, `fn(shape, ref, turn)` is done there
  * (`turn` carries a vector from the model's axes into the turned ones), and the result is turned back. `ref.lo` and `ref.hi` are then taken along the axis direction.
  */
 function inAxisFrame(t, ref, fn) {
   if (!ref.dir) return fn(t, ref, null);
+  ref = { ...ref, ...ownAxis(t, ref) };
   let dir = ref.dir.map(Number);
   const len = Math.hypot(...dir);
   dir = dir.map((v) => v / len);
@@ -1173,6 +1201,7 @@ const OPS = {
       // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
       // moved along its facing (the body under it made taller, a face pushed) the sketch's plane is moved by as much, and how much is said. A face that is gone, or that turned, leaves the sketch where it was drawn.
       let origin = op.frame.origin, shift = null, adrift = null; // (`adrift`: the body has names and none is this face's, or the face faces another way now, `in_1978`)
+      let xDir = op.frame.xDir, normal = op.frame.normal;
       if (op.on?.body && op.on.name) {
         let names = null;
         try { names = ctx.peek(op.on.body, "solid").faceNames; } catch { names = null; }
@@ -1187,9 +1216,17 @@ const OPS = {
             const m = via?.turn, here = m ? [m[0] * shift[0] + m[1] * shift[1] + m[2] * shift[2], m[3] * shift[0] + m[4] * shift[1] + m[5] * shift[2], m[6] * shift[0] + m[7] * shift[1] + m[8] * shift[2]] : shift;
             origin = origin.map((v, k) => v + here[k]);
           }
+          // The plane is the face's own, exactly (`in_2991` row 3): the frame was written from numbers rounded for the screen, so on a body that was turned it leans a few ten-millionths off the face and
+          // lies some millionths of a mm under it on one side and over it on the other. A cut begun there kept a skin over its mouth, or not, by where the figure was drawn. The facing is the face's as the
+          // body has it, the origin is brought onto the face along it, and the x direction is kept square to it. (A copy placed by a repeat, `via`, has another facing than the face found: left as written.)
+          if (!via) {
+            const fn = found.n, off = found.d - (origin[0] * fn[0] + origin[1] * fn[1] + origin[2] * fn[2]), along = xDir[0] * fn[0] + xDir[1] * fn[1] + xDir[2] * fn[2];
+            const xs = xDir.map((v, k) => v - along * fn[k]), xl = Math.hypot(...xs);
+            if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
+          }
         } else if (names) adrift = found ? "turned" : "gone";
       }
-      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
+      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, xDir, normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
     }
     return { kind: "sketch", drawing, ...other, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
   },
@@ -1389,7 +1426,11 @@ const OPS = {
     }
     // "new" (`in_295`): a piece that stood apart when it was made stays a body of its own, however the others grow later: no join, one compound
     if (op.mode === "new") { if (!isValidSolid(solid)) throw new Error("kernel returned an invalid solid"); return { kind: "solid", shape: makeCompound([...target.solids, ...(solid.solids ?? [solid])]), checked: true }; } // (the bodies it stands beside were checked when they were made: only the new piece is)
-    if (op.mode === "cut") { const tool = toolOf(back); const t = keptThrough(tool); return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), ...saidThrough(t) }; }
+    if (op.mode === "cut") {
+      const tool = toolOf(back); const t = keptThrough(tool);
+      const crossed = op.over?.length ? pullsMet(target, targetValue.faceNames, t?.tool ?? tool, op.over) : null; // (read before the cut: the tool is given to the kernel by it)
+      return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), ...saidThrough(t), ...(crossed ? { crossed } : {}) };
+    }
     return orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) }));
   },
 
@@ -1685,7 +1726,9 @@ const OPS = {
     });
     if (unlevel || cornerRounds) {
       // walls beside the face whose axes are not level with each other cannot move with it (`in_2363`): the face's prism is added or taken, as a face no step made always was (`in_2417`)
-      return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled };
+      // (`parted`: the round walls that ran smoothly into the face now end at a step beside it, so an edge of the face no longer runs on into theirs: a round made after this on such an edge stops at the step.
+      // `compile` keeps the rounds in front of this pull then, `partedRounds`)
+      return { kind: "solid", shape: dist >= 0 ? t.fuse(earlyPrism, { optimisation: "commonFace" }) : meshedCut(t, earlyPrism), pulled, ...(unlevel ? { parted: true } : {}) };
     }
     if (tangentWalls.length) {
       const levels = tangentWalls.map((a) => a.along);
@@ -1939,7 +1982,8 @@ const OPS = {
         const w = narrowFace(t, found, rel ? v * Math.max(...rel.map(([, r]) => r)) : v);
         if (w !== null) note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the ${op.mode === "chamfer" ? "chamfer" : "round"} goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
       }
-      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}) };
+      const ranInto = !op.inner && found && Array.isArray(op.past) && op.past.length ? roundRanInto(t, shape, edgesOf(t).filter((x) => found.has(x.hashCode)), ctx.peek(op.target, "solid").faceNames, op.past) : null;
+      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(ranInto ? { ranInto } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
       if (!e.final && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);
@@ -2085,8 +2129,10 @@ const OPS = {
     const target = ctx.get(op.target, "solid");
     const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
     if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
-    const t = one ? one.lump : target.shape;
-    const again = (shape) => (one ? makeCompound([...one.rest, ...lumpsOf(shape)]) : shape);
+    bodyGone(op, target.markers ?? []);
+    const part = one ? null : withoutLater(target, op); // (a repeat of the whole model leaves the bodies made later than itself as they are, `in_3017`)
+    const t = one ? one.lump : part ? part.lump : target.shape;
+    const again = (shape) => (one ? makeCompound([...one.rest, ...lumpsOf(shape)]) : part ? makeCompound([...part.rest, ...lumpsOf(shape)]) : shape);
     let out = t.clone(); // (a boolean uses up what it is given, so the body is copied for every copy that is joined)
     if (op.mode === "linear") {
       const n = [op.nx, op.ny, op.nz].map((v) => Math.max(1, Math.round(resolve(v, ctx.params))));
@@ -2147,16 +2193,18 @@ const OPS = {
     // one body of several: only that solid is moved, turned or scaled (`op.body`: the body's name); a step with no body does the whole shape, as before (`in_270`)
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
-    const t = one ? one.lump : target.shape;
+    bodyGone(op, markers);
+    const part = one ? null : withoutLater(target, op); // (a step of the whole model leaves the bodies made later than itself as they are, `in_3017`)
+    const t = one ? one.lump : part ? part.lump : target.shape;
     const v = resolve(op.value, ctx.params);
     if (!Number.isFinite(v)) throw new Error("bad number");
     // the middle of the body's box is only asked for when there is no pivot to turn or scale about: finding a box takes as long as the move itself (`in_251`: it was most of the time of a history of moves)
     const middle = () => { const b = bounds(t); return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2); };
     const axis = [0, 0, 0];
     axis[op.axis] = 1;
-    const again = (moved) => (one ? makeCompound([...one.rest, moved]) : moved);
-    const only = one ? op.body : null;
-    const was = one ? quickBox(t) : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
+    const again = (moved) => (one ? makeCompound([...one.rest, moved]) : part ? makeCompound([...part.rest, ...lumpsOf(moved)]) : moved);
+    const only = one ? op.body : part ? part.ids : null;
+    const was = one ? quickBox(t) : part ? part.boxes : undefined; // (where the body stood: the names of its faces move with it and no other body's do, `in_999`)
     // (a move by a vector, from dragging the body free, `in_291`: `op.vec`; else along one axis)
     if (op.mode === "move") { const by = op.vec ?? axis.map((a) => a * v); return { kind: "solid", shape: again(t.translate(by)), tf: { mode: "move", axis: op.axis, v, vec: op.vec, only, box: was } }; }
     // a pivot kept relative (`dec_sketch_body_link`, `in_2862`): the middle of the body's box as it stood before the step (or before the first of the turns made together: `op.pivotFrom.op`) and the offset kept from it, so
@@ -2168,7 +2216,8 @@ const OPS = {
       const mk = w.markers ?? [];
       const lump = op.body && mk.length > 1 ? lumpOf(w.shape, mk, op.body) : null;
       if (op.body && mk.length > 1 && !lump) throw new Error("that body is not there any more");
-      const b = bounds(lump ? lump.lump : w.shape);
+      bodyGone(op, mk);
+      const b = bounds(lump ? lump.lump : (withoutLater(w, op)?.lump ?? w.shape)); // (the middle of the bodies the step works on: one made later than the step is not among them)
       return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2 + Number(from.offset[i] ?? 0));
     };
     if (op.mode === "rotate") { const pivot = relative() ?? op.pivot ?? middle(); const about = op.dir ?? axis; return { kind: "solid", shape: again(t.rotate(v, pivot, about)), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was } }; } // (`op.dir`: a turn about any axis, `in_417`)
@@ -2191,6 +2240,7 @@ const OPS = {
     const markers = target.markers ?? [];
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
+    bodyGone(op, markers);
     const t = one ? one.lump : target.shape.solids.length === 1 ? target.shape.solids[0] : target.shape;
     const made = reshape(t, op.moves);
     const b = bounds(made);
@@ -3867,6 +3917,100 @@ function diagnose(make, refs, count, v) {
 function ownCopy(shape) {
   try { const c = shape.clone().translate([0, 0, 0]); return c && facesOf(c).length === facesOf(shape).length ? c : shape; } catch { return shape; }
 }
+/** How near the point of a lasting name and the point of a face must be for the face to be the name's (both are read from the same body, so only rounding stands between them; as `NAMED_WALL_SAME`). */
+const PAST_FACE_SAME = 1e-6;
+/** mm within which a face and an edge touch: the faces a rounded edge lies on, and the ones it ends at, are at no distance from it, and only the kernel's rounding stands between that and nothing. */
+const EDGE_TOUCHES = 1e-6;
+/** How alike two faces' surfaces must be to be the same surface, before a round and after it (mm for a place, a radius and a box; the same number for how far two unit directions may differ): the round made the body again, so the same surface is read twice and only rounding is between them. */
+const SAME_SURFACE = 1e-6;
+/**
+ * The steps whose faces a round reached although its edge has nothing to do with them, when the round is made after steps the list has after it (`op.past`: those steps' ops, `floatRounds` in `graph.ts`;
+ * `in_2951` (2), rows 10 and 26 of the modelling session of `in_2991`). A round is put behind a later step so that it follows its edge when that step moves the edge or makes it longer. A step that made
+ * something of its own which the round then meets is another matter (a hole drilled 3 mm from the edge of a fillet of 6): made after it, the round bulged beside the hole and the body was not the one the
+ * person built (22 923.82 mm3 for 22 909.26). Those steps' ids are said back (`ranInto`), and `compile` asks again with this round kept in front of them (`held` of `buildGraph`).
+ * Read from the body the round is made on (`t`) and the body it left (`made`): `names` are the lasting names of the faces of `t`, of which the ones a past step made begin with that step's id; `edges` are
+ * the edges being rounded. A face of a past step counts when both hold:
+ * - it does not touch a rounded edge. The faces beside the edge and the ones it ends at are the round's own business: a step that made the edge longer made them, and the round is to follow there (after
+ *   review of `in_2997`: nearness alone took the round off a block made taller, 71 892.70 mm3 for 71 839.05);
+ * - a face the round made (one of `made` whose surface no face of `t` has) is at no distance from it. A hole that stands near the edge but inside the round's arc is not met and does not count (after
+ *   review: nearness alone sent such a model to the list's own order, where a later pull was made on the rounded body).
+ * A hole whose mouth cuts the rounded edge in pieces touches it, so it is not said here: that round is as it was before `in_2997`.
+ */
+function roundRanInto(t, made, edges, names, past) {
+  try {
+    const mine = (names ?? []).filter((m) => m.c && past.some((id) => m.name.startsWith(`${id}:`)));
+    if (!mine.length || !edges.length) return null;
+    const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const offLine = (o, n, p) => { const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]], k = dot3(d, n); return Math.hypot(d[0] - n[0] * k, d[1] - n[1] * k, d[2] - n[2] * k); };
+    const sameSurface = (a, b) => a.kind === b.kind && (a.kind === "plane" ? dot3(a.n, b.n) >= 1 - SAME_SURFACE && Math.abs(dot3(a.n, [a.c[0] - b.c[0], a.c[1] - b.c[1], a.c[2] - b.c[2]])) <= SAME_SURFACE
+      : a.kind === "cyl" ? Math.abs(Math.abs(dot3(a.n, b.n)) - 1) <= SAME_SURFACE && Math.abs(a.r - b.r) <= SAME_SURFACE && offLine(a.o, a.n, b.o) <= SAME_SURFACE
+      : a.type === b.type && gap(a.lo, b.lo) <= SAME_SURFACE && gap(a.hi, b.hi) <= SAME_SURFACE);
+    const faces = surfacesOf(t);
+    const fresh = surfacesOf(made).filter((x) => !faces.some((f) => sameSurface(x, f))); // (what the round made)
+    if (!fresh.length) return null;
+    const apart = (a, b) => [0, 1, 2].some((k) => a.lo[k] > b.hi[k] + EDGE_TOUCHES || a.hi[k] < b.lo[k] - EDGE_TOUCHES); // (their boxes alone say they do not meet)
+    const hit = new Set();
+    for (const m of mine) {
+      const id = past.find((x) => m.name.startsWith(`${x}:`));
+      if (hit.has(id)) continue;
+      const f = faces.find((x) => x.kind === (m.kind ?? "plane") && gap(x.c, m.c) <= PAST_FACE_SAME);
+      if (!f) continue; // (not a face of this body: the round is made on one body of several)
+      const met = fresh.filter((x) => !apart(x, f));
+      if (!met.length || edges.some((e) => measureDistanceBetween(e, f.face) <= EDGE_TOUCHES)) continue; // (out of the round's way; or beside the edge, or at its end)
+      if (met.some((x) => measureDistanceBetween(x.face, f.face) <= EDGE_TOUCHES)) hit.add(id);
+    }
+    return hit.size ? [...hit] : null;
+  } catch { return null; } // (what cannot be read is not said: the round is as it was made)
+}
+/**
+ * The pulls a cut does not stand clear of, of the pulls of flat faces that were put in front of it (`op.over` of an extrusion that cuts: each pull's op, its face's lasting name and its distance where
+ * the cut stands; `floatRounds` and `cutsPassed` in `graph.ts`, `in_3017`). The list has such a pull after the cut, and what the person saw was the pull made on the body with the cut in it. Made before
+ * the cut it gives the same body when the cut took nothing of the face (the pull then moved the whole of it) and its tool takes nothing of what the pull added:
+ * - a face pulled out: the tool is at a distance from the slab between the face as it was and the face as it is (the face's own prism, back by the distance; its far end is the face as it was);
+ * - a face pushed in: the tool is at a distance from the face as it was. What the push took and what the cut takes may then overlap, and the body is the same in either order.
+ * `target` is the body the cut is made on, which has the pull in it, and `names` its faces' lasting names: the face is read where it is now. `tool` is what the cut takes (its longer tool when it is
+ * kept through). A pull whose face cannot be read, or measured against, counts as met: `compile` then has it made where the list has it (`standing` of `buildGraph`). Null when every pull is clear.
+ */
+function pullsMet(target, names, tool, over) {
+  const met = [];
+  for (const p of over) {
+    let clear = false;
+    try {
+      const ref = refOfName(names, p.name);
+      if (ref && Number.isFinite(p.distance)) {
+        const face = findFace(target, ref);
+        const fn = face.normalAt(), fl = Math.hypot(fn.x, fn.y, fn.z);
+        const back = [fn.x, fn.y, fn.z].map((v) => (-v / fl) * p.distance);
+        const was = p.distance > 0 ? basicFaceExtrusion(face.clone(), new Vector(back)) : face.clone().translate(back);
+        clear = measureDistanceBetween(tool, was) > EDGE_TOUCHES;
+      }
+    } catch { clear = false; }
+    if (!clear) met.push(p.pull);
+  }
+  return met.length ? met : null;
+}
+/**
+ * The bodies a step of the whole model works on when bodies made later than the step stand before it in the list (`op.except`: the ops of the steps that added those bodies, `addedLater` in
+ * `operation/frames.ts`; `in_3017`, row 11 of the modelling session of `in_2991`). A move, turn, scale, mirror or repeat that names no body was made for the bodies the model had then. With History
+ * rolled back, a body drawn above it stood in the model when the step was made again, and was moved, turned or copied with the rest; a turn about the middle of the model was about the middle of both.
+ * A body is named after the step that made it (`x_<step>`, `x_<step>.<n>`), so the bodies left alone are the ones named after a step of `except`.
+ * Gives the solid, or the compound of the solids, to work on (`lump`), the solids left as they are (`rest`), and the ids and boxes of the bodies worked on (for the markers and the lasting names, which
+ * move with them and with no other body: `moveMarkers`, `carried`). Null when there is nothing to leave out, which is every model made without rolling History back. When every body the step was made
+ * for is gone and only later ones stand, the step has nothing to work on and says so, as a step that names a body which is gone does.
+ */
+function withoutLater(target, op) {
+  const markers = target.markers ?? [];
+  if (op.body || !op.except?.length || markers.length < 2) return null;
+  const later = (m) => op.except.some((x) => m.id === x || m.id.startsWith(`${x}.`));
+  const skip = markers.filter(later);
+  if (!skip.length) return null;
+  const keep = markers.filter((m) => !later(m));
+  if (!keep.length) throw new Error("that body is not there any more");
+  const found = lumpsByName(target.shape, markers, skip.map((m) => m.id));
+  if (!found || !found.rest.length) return null;
+  return { lump: found.rest.length === 1 ? found.rest[0] : makeCompound(found.rest), rest: found.picked, ids: keep.map((m) => m.id), boxes: found.rest.map((l) => quickBox(l)) };
+}
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {
   if (e?.detail && op?.type === "edgeMod") {
@@ -3997,6 +4141,18 @@ const LOCAL = {
   OPS.sweep = (op, ctx) => { const sink = {}; ctx.sweepNote = sink; try { const v = sweep0(op, ctx); return sink.note && v?.kind === "solid" ? { ...v, note: sink.note } : v; } finally { ctx.sweepNote = null; } };
 }
 
+/**
+ * A step that names its body (`op.body`: a move, a turn, a scale, a repeat or a reshape of one body) when the model has one body left, and it is another (`in_2997`, row 5 of
+ * `docs/reviews/modelling_session_2026-12-17.md`): the body the step names is gone, which is an error on the step, as it is among several bodies. Before, a named body was only looked up among several, and
+ * with one left the step was done to that one: a copy of a repeat lifted by a Move, the repeat then changed so its copies ran into one body, and the whole body was lifted with no word. A step that names no
+ * body (every step made with one body), and a body that is told by no marker, are as before.
+ */
+/** Whether the model has one body left and it is another than the one named (the one body left carries the first body's name; where it is plainly another of them it says which, `is`, `oneLeft` in `bodies.mjs`: a step that names that one names the body that is there). */
+const namesAnother = (body, markers) => !!body && markers?.length === 1 && markers[0].id !== body && markers[0].is !== body;
+function bodyGone(op, markers) {
+  if (namesAnother(op.body, markers)) throw new Error("that body is not there any more");
+}
+
 /** The steps of `LOCAL` that name a flat face ({ n, d, point } or a name): their body is told by that face when the point is in the boxes of several (`faceOfStep`). */
 const FACE_LOCAL = { faceExtrude: true, faceExtend: true, faceTilt: true };
 /**
@@ -4059,21 +4215,53 @@ function alikeOfStep(op, ctx) {
   try { const refs = linesOfStep(op, ctx); return (a, b) => refs.every((r) => sidesOfLine(a, r) === sidesOfLine(b, r)); } catch { return null; }
 }
 /**
+ * A step that names a flat face and says no body, written while a name could go over to another body's face (`nameFaces` before `in_2997`; the body was not written before 2026-12-14, the name from
+ * 2026-12-07 on): of two level blocks, the first top pulled, the pull of the second top was written with the first top's name and the second top's plane and point. The name is on its own body's face again
+ * now, which is not the face the step wrote, and the step was refused ("face not found"); before, it was made. Such a step is told by both of these: the body the name is on has no face at the plane and
+ * point the step wrote, and another body has one exactly there. It is then read by what it wrote, as a step with no name is. A face that only moved (the name's body made taller) has no other body's face
+ * at its old point, and goes by its name as before; so does a pull made before the moves it was recorded after (`moved`: its numbers are of another place).
+ */
+function swappedName(op, results) {
+  if (!FACE_LOCAL[op.type] || !op.ref?.name || op.ref.moved || !op.ref.point || !(op.ref.n || op.ref.axis !== undefined) || !op.target) return op;
+  const from = results.get(op.target)?.value;
+  if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
+  try {
+    const at = (from.faceNames ?? []).find((x) => x.name === op.ref.name) ?? (from.faceNames ?? []).find((x) => x.also?.includes(op.ref.name));
+    const own = at?.body !== undefined ? lumpOf(from.shape, from.markers, at.body) : null;
+    if (!own) return op;
+    const fit = faceFit(op.ref), there = (solid) => { const v = fit(solid); return v !== null && v <= BOX_SLACK; };
+    if (there(own.lump) || !own.rest.some(there)) return op;
+    const { name: _name, others: _others, ...ref } = op.ref;
+    return { ...op, ref };
+  } catch { return op; }
+}
+/**
  * A step that says which body it is on (`op.ofBody`) and names a face or lines by lasting names, with the names it was given of the other faces (lines) that lay in exactly the same place when it was made
  * (`others`; `in_2803`, after review): the step as it reads with, of those names, the one whose face (every line) the step's body has now, exactly. The app has one part for two faces in the same place and one
  * name for it, which may be the other body's; while the two bodies stand in the same place either name finds the same place and the first is kept, and once they do not (an earlier move changed, left out, or
  * the step put before it) the name of the step's own body is the one that is on it. A step with no such names, or whose body has none of them, is as it was written.
  */
 function namedOnBody(op, ctx, results) {
+  if (!op.ofBody) return swappedName(op, results);
   const from = op.ofBody && LOCAL[op.type] && op.target ? results.get(op.target)?.value : null;
   if (from?.kind !== "solid" || (from.markers?.length ?? 0) < 2) return op;
   try {
     const solid = lumpOf(from.shape, from.markers, op.ofBody)?.lump;
     if (!solid) return op;
-    if (FACE_LOCAL[op.type] && op.ref?.name && op.ref.others?.length) {
+    if (FACE_LOCAL[op.type] && op.ref?.name) {
       const has = (name) => { const ref = refOfName(from.faceNames, name); const v = ref ? faceFit(ref)(solid) : null; return v !== null && v <= BOX_SLACK; };
-      const name = [op.ref.name, ...op.ref.others].find(has);
-      return name && name !== op.ref.name ? { ...op, ref: { ...op.ref, name } } : op;
+      const name = [op.ref.name, ...(op.ref.others ?? [])].find(has);
+      if (name) return name !== op.ref.name ? { ...op, ref: { ...op.ref, name } } : op;
+      // The step's body has no face of the name, and the name is on a face of another body (`in_2997`, row 4 of `docs/reviews/modelling_session_2026-12-17.md`): a file made while a name could go over to
+      // another body's face (`nameFaces` before it kept a name with its body) wrote that name for a face of this body. The name is not this step's face, and it is not a name the body has lost either: while
+      // the step's own body has the face at the plane and point the step wrote, that is the face, as for a step that wrote no name. Where it has none there (the face moved, or it is on a piece a cut
+      // split off), and for a pull made before the moves it was recorded after (`moved`: its numbers are of another place), the step is as it was written.
+      const at = (from.faceNames ?? []).find((x) => x.name === op.ref.name) ?? (from.faceNames ?? []).find((x) => x.also?.includes(op.ref.name));
+      if (!op.ref.moved && at && at.body !== undefined && at.body !== op.ofBody && op.ref.point && (op.ref.n || op.ref.axis !== undefined)) {
+        const v = faceFit(op.ref)(solid);
+        if (v !== null && v <= BOX_SLACK) { const { name: _name, others: _others, ...ref } = op.ref; return { ...op, ref }; }
+      }
+      return op;
     }
     if (op.type === "edgeMod" && from.edgeNames && [].concat(op.ref ?? []).some((r) => r?.name && r.others?.length)) {
       const edges = edgesOf(solid);
@@ -4100,8 +4288,27 @@ function unasked(op) {
   const through = kept && Object.keys(kept).length ? kept : undefined;
   return { ...op, through, ...(!through && op.also ? { also: op.also.map((f) => { if (!f.back) return f; const { back: _b, ...rest } = f; return rest; }) } : {}) };
 }
-function run(op, ctx, results) {
-  const from = op.target ? results.get(op.target)?.value : null;
+/**
+ * A pull that the graph put in front of another body's scale (`apart` on the op: each such scale's body and factor; `floatRounds` in `graph.ts`, question 2 of `in_2977`) keeps its distance, as that scale
+ * was of another body. Whether it is another body is known only here: a scale that names a body scales the whole model when the one body left is that body (`transform`; when it is another, the scale is in error, `bodyGone`), and the body it names may be the one the
+ * pulled face is on (`on`: that body's place among the model's, null when the pull is made on the whole). The distance is divided by every such scale that does act on the pulled face's body, as the graph
+ * divides it by a scale of the whole model (`distanceBack`).
+ */
+function apartScale(op, from, on) {
+  if (!Array.isArray(op.apart) || !op.apart.length || from?.kind !== "solid") return op;
+  const many = (from.markers?.length ?? 0) > 1;
+  let k = 1;
+  for (const a of op.apart) {
+    if (!(a.scale > 0)) continue;
+    // (with one body left the scale acts on it only when it names that body; when it names another it is in error and scales nothing, `bodyGone`: the distance is then the step's own)
+    if (many ? on !== null && lumpOf(from.shape, from.markers, a.body)?.index === on : !namesAnother(a.body, from.markers)) k *= a.scale;
+  }
+  if (k === 1) return op;
+  return op.type === "cylRadius" ? { ...op, delta: op.delta / k } : { ...op, distance: op.distance / k };
+}
+function run(op0, ctx, results) {
+  const from = op0.target ? results.get(op0.target)?.value : null;
+  let op = op0;
   const many = !!LOCAL[op.type] && from?.kind === "solid" && (from.markers?.length ?? 0) > 1;
   // (the body the step says its face is on, `op.ofBody`, `in_2803`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
   // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
@@ -4126,7 +4333,13 @@ function run(op, ctx, results) {
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
     if (here && (face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
+      op = apartScale(op, from, here.index);
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
+      // (a pull asked for its region alone, `op.region`, `dec_tool_region`: the piece the pull would add to this one body, with no other body beside it. Before (`in_2997`), the other bodies were handed back
+      // with it as with a step's answer, and the preview that is clipped from the region had them in it; a move or a turn made on the region next, `floatRounds`, then found no body of its name.)
+      // (after review: the region says whose it is, `alone`, and is named as that body. With no word it was named as the one body left is, by the first body's name, and a move, turn or scale of the face's own
+      // body, which is what is carried onto the region, was refused for any body but the first: "that body is not there any more", `bodyGone`.)
+      if (op.region && value.kind === "solid") { const alone = from.markers.find((m) => m.lump === here.index)?.id; return alone !== undefined ? { ...value, alone } : value; }
       const rest = here.rest.map((l) => l.clone());
       // (the step says its body and that body is the one worked on, `in_2803`: the other bodies are said to be the very solids they are, `pins`, as a boolean says of a body it keeps, `in_2705`. Their points do
       // not always say: of two bodies in the same place both points are in both, and where a pull made the body so much lower that its old middle is outside it, that point is in the other body, which
@@ -4140,10 +4353,12 @@ function run(op, ctx, results) {
       // (the one body is cut away whole: the others stay; they went with it, `in_270`, `in_2689`. `gone` is the name of the body that went, so that its marker is not handed on: with it, the one body left took the name of
       // the body cut away, and of several the first whose box held its old middle did; and the step says that a body went)
       if (value.kind === "empty" && rest.length) { const gone = from.markers.find((m) => m.lump === here.index)?.id; return { kind: "solid", shape: makeCompound(rest), ...(gone ? { gone } : {}), ...said, ...(value.through !== undefined ? { through: value.through } : {}), ...(value.walls ? { walls: value.walls } : {}), note: "this cut one body away whole; the other bodies stay" }; }
-      return value.kind === "solid" ? { ...value, ...said, shape: makeCompound([...rest, ...lumpsOf(value.shape)]) } : value;
+      // (`worked`: the one body this step was made on, the others being as they were: for the names of the faces, `nameFaces`)
+      const worked = from.markers.find((m) => m.lump === here.index)?.id;
+      return value.kind === "solid" ? { ...value, ...said, ...(worked !== undefined ? { worked } : {}), shape: makeCompound([...rest, ...lumpsOf(value.shape)]) } : value;
     }
   }
-  return OPS[op.type](op, ctx);
+  return OPS[op.type](apartScale(op, from, null), ctx);
 }
 
 /** The roles of a figure's faces; never fails the step (with none, its faces are named by their rank). */
@@ -4164,7 +4379,7 @@ export function compile(graph, quick = false) {
       const r = results.get(id);
       if (!r) throw new Error(`${id} not found (ops must be ordered after their dependencies)`);
       if (r.error) throw new Error(`upstream ${id} failed`);
-      if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`)
+      if (kind === "solid" && r.value.kind === "empty") throw new Error("an earlier step cut the whole body away"); // (`in_2073`; `compile.ts` reads these words, `BODY_CUT_AWAY`, and the `upstream` ones above, `upstreamOf`: change them there too)
       if (kind && r.value.kind !== kind) throw new Error(`${id} is a ${r.value.kind}, expected ${kind}`);
       return r.value.kind === "solid" ? { ...r.value, shape: r.value.shape.clone() } : r.value; // a copy: what an op does to it must not touch the kept one
     },
@@ -4209,13 +4424,15 @@ export function compile(graph, quick = false) {
         let prev = value.tf ? moveMarkers(from?.markers ?? [], value.tf) : from?.markers ?? [];
         const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && !r.error && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
+        const before = prev.map((m) => m.id); // (the bodies there were before this step, for the names of their faces: `nameFaces`)
+        if (value.alone !== undefined) prev = prev.filter((m) => m.id === value.alone); // (a pull's region, handed back without the other bodies: it is of this body)
         if (value.gone) prev = prev.filter((m) => m.id !== value.gone); // (the body this step cut away whole: its name goes with it, `in_2689`)
         if (value.first) prev = [...prev.filter((m) => m.id === value.first), ...prev.filter((m) => m.id !== value.first)]; // (the body that stays keeps its name when bodies are combined)
         const tM = performance.now();
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
         value.markers = trackBodies(prev, value.shape, op.id, value.pins);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : null, value.pulled); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : null, value.pulled, { markers: value.markers, before, worked: value.worked }); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();

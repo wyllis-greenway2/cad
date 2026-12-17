@@ -64,6 +64,13 @@ export interface Step {
 }
 /** Whether a step is suppressed: kept in the list and left out of the model (`dec_feature_history_rows`). */
 export const isSuppressed = (st: Step | undefined): boolean => st?.suppressed === true;
+/**
+ * Whether a hollow is made in front of the rounds and chamfers that stand just before it (`dec_hollow_remakes_rounds`): it is marked so (`early`, written when it is made after rounds) and its wall goes
+ * inward. A wall outward (a negative thickness) leaves the body as the hollow's inside and makes a new outside round it, on which no edge has the name a round before it kept: made in front, every such
+ * round was "line not found" and left out (a filleted block of 60 x 40 x 20 with a wall of 2 outward: 19 584 mm3, the square shell). So an outward wall is made where the list has it, on the rounded
+ * body, whose offset is the even wall. Read from the thickness as it is now, since a hollow opened again keeps its mark and may change its sign.
+ */
+export const hollowGoesFirst = (st: Step): boolean => st.type === "hollow" && Number(st.params.early) === 1 && Number(st.params.thickness ?? 0) > 0;
 /** A figure an extrude uses: the refs of its sides (or its circle), and those of each figure drawn inside it, which are holes. */
 export interface Figure { outer: Ref[]; holes: Ref[][] }
 /** A list of refs written as one string for a step's numbers: joined by commas, or, when a ref has a comma in it (a piece named after a body's edge, `body/e@12.2,25.3,5~...`), by the unit separator, which no name has (`in_1363`). */
@@ -96,6 +103,13 @@ export function figureParams(figs: Figure[]): Record<string, string> {
 }
 /** A step made from drawn figures (an extrude, a revolve): its figures are used up by it. */
 export const usesFigures = (st: Step): boolean => st.type === "extrude" || st.type === "revolve" || st.type === "loft" || st.type === "sweep";
+/**
+ * The way a step's depth goes, as a factor: -1 when the step keeps a number below nothing (a cut down into the body, a push inward), else 1. The History list shows the number without it ("Extrude 5 mm" for a
+ * pocket 5 deep), so a number given for the step is taken with it (`in_3017`: a pocket shown as 5 and typed 9 was made 9 the other way, into the air, and was gone).
+ */
+export const wayOf = (depth: number): 1 | -1 => (depth < 0 ? -1 : 1);
+/** The same for one number of a step: the depth of an extrusion or of a push / pull has a way, every other number is as it is kept. */
+export const stepWay = (st: Step, key: string): 1 | -1 => ((st.type === "extrude" || st.type === "pushPull") && key === "depth" ? wayOf(Number(st.params.depth)) : 1);
 /** An extrusion is linked to its sketch (the body is made from the sketch as it is now) unless it says `linked: 0`; a step of a file made before has no mark and is linked (`dec_sketch_body_link`, `in_2862`). */
 export const isLinked = (st: Step): boolean => st.type !== "extrude" || Number(st.params.linked ?? 1) !== 0;
 /** The sketch figures an unlinked extrusion was made from, as they were when it was unlinked (the kernel's sketch operations and the figures made of them, as JSON), or null (linked, nothing kept, or not readable). */

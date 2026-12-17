@@ -12388,6 +12388,132 @@ Answering the AI's offer to try the remaining tools by finger (a single point by
 
 ## in_2996 — 2026-12-17 — directive
 
+> okay should we fix the other open items first? Then test everything together once it is done?
+
+(after the flat face pull was mended; the answer offered a quick check first or the fixes first.)
+
+## in_2997 — 2026-12-17 — approval
+
+> Fix the rest first
+
+(by the button: the open items that need no decision are mended first, with no tests run, and everything is tested together after. Named in the answer: another body's turn or scale between the fillet and the pull; the two equal blocks fault; the drag preview on a turned body; errors naming the fillet instead of the pull; the three regressions from the floated fillets. Left for the owner's word: a hole cut between a turn and a later pull; a linked box's side face.)
+
+## in_2998 — 2026-12-17 — directive
+Asking for the other operations to be tried on a phone-size page.
+
+> can you test other operations in the phone? body operations, loft rotate repeat etc? Make sure all operations could reasonably be completed with inputs available for a phone.
+
+## in_2999 — 2026-12-17 — directive
+After the AI listed the awkward things found on the phone. (It says tapping free space to apply an operation is deliberate, and asks for one pull tab for what is chosen on the mover orb.)
+
+> Okay I am not sure, a lot of these things you are saying are bad are actual deliberate features that people want, like clicking in free space to apply an operation. So lets work on some other things first while I test these areas you mentioned myself to see how it is. One clear problem we need to fix is that there are million of pull tabs on some operations. For example the mover orb has three, or 6 pull tabs for the orb when it is in rotate and move orient mode. I think the over and orb needs a rule that only the selected arrow offers a pull tab, you could technically select more arrows though just like in desktop where you can shift select multiple, however in that case I think it still needs one pull tab but with an dashed line that connects the one tab to one or more arrows because the xyz thing works such that the number of arrows selected opens them for freedom of movement. So the single tab pulls with freedom of movement on the selected axis. The rotation is a bit different, it can only rotate in one at a time, and so only the selected one should have a pull tab. .
+
+## in_3000 — 2026-12-17 — directive
+(asks for the read-only R number that shows when a curved wall is selected to be taken away; the number belongs to the pull arrow's own bubble.)
+
+> Also I noticed that selecting a curved surface shows a R value for a curved wall. Its not supposed to do that. Its supposed to show the value when you click on the pull arrow, which is supposed to show the value of the dashed amber line which is usually the diameter I believe. Can we get rid of that R value showing up?
+
+## in_3001 — 2026-12-17 — directive
+(asks for the keypad to always be put away without applying anything: the blue key called Enter and the size of the other keys, an angle-down key above it, and Enter to enter and close instead of going to the next box.)
+
+> Okay It is awkward that you can get stuck in the keyboard, and the only way out is to click on the world and that also applies an operation. Can we make it so that the keyboard can always just be put away, lets have the blue button actually just be called enter, then be normal size and any other button in the keyboard, and then we can a collapse keyboard icon above it that looks like a little > styled down angle arrow thingy. Also lets change the behavior of the keyboard, isntead of enter going to the next field, I think it should just enter and close the keyboard, the user can tap on the next field if they actually want to input something there.
+
+## in_3002 — 2026-12-17 — directive
+(asks for the "done" message that floats by the History or ⋯ icon, with its button, to be white, as high as its button, level with the icon, instead of dark with a white button in it.)
+
+> Okay can we change the styling of the tab message thing that floats to the history or the ... icon button. Right now it is black with a white button in it and a little arrow thing on one side. Instead can we make it white, and have the same height as the button that lives in it, so it is just a white thing with an arrow, a message in it, and the button, and it is inline with the history and ... icon.
+
+## in_3003 — 2026-12-17 — directive
+(asks that the pulsing apply icon of an operation is never shown without its cancel.)
+
+> There seems to be a state where the operation apply icon is still pulsing but the cancel is gone. I think we should have the operation apply icon always paired with the cancel.
+
+## in_3004 — 2026-12-17 — directive
+(asks that the edge a fillet or chamfer was made from is not shown blue for a moment after it is made.)
+
+> After you make a chamfer or fillet, it seems to flash the original blue edge it was made from, can we make it not show that edge, it should just go to the chamfer fillet render.
+
+## in_3005 — 2026-12-17 — directive
+(asks for the other floating messages outside the full width bottom bar, such as the one that deletes constraints, to take the white tag look of in_3002, without the arrow.)
+
+> Okay can we see if there are other message types that need to be unified with our white tag type we just made? For example there is a delete constraint message? and I think some others that are not in the full width bottom wide box thing, can we make those use the styling except not with the little arrow on the side of the white box message.
+
+## in_3006 — 2026-12-17 — approval
+Answering the AI's question whether the small labels that sit on the model should be white too.
+
+> Yes, make those model labels white too
+
+## in_3007 — 2026-12-17 — directive
+
+> Make the guide tag white too
+
+## in_3008 — 2026-12-17 — directive
+(asks that on a phone an operation with a single pull arrow shows with its pull tab at once.)
+
+> Can we make it so that on mobile so that the pull arrows that are singular then they just already load with a pull tag on them
+
+## in_3009 — 2026-12-17 — directive
+(asks for every page of the keypad to have the same places: the swap between numbers, signs and letters at the lower left, Backspace above Enter, the collapse key left of Enter; on the numbers the minus at the upper right with the point under it.)
+
+> Okay can we make all our keyboards more stable? So for example we have our numbers, special characters, and the letter keyboard, so I think to keep it more stable, lets have the swap button in the lower left, so swapping from numbers to special characters to letters happens in the lower left button. So for example in the number pad, the mm / can replace the - symbol, and the - can go in the upper right there. Then lets put the backspace button above the enter button, lets put the . symbol below the - and above the backspace  button, then lets put the collapse keyboard button to the left of the enter button
+
+## in_3010 — 2026-12-17 — directive
+
+> okay so is testing done? Did we fix everything?
+
+(after the rest was mended under `in_2997`; the answer: no test has been run yet, and not everything is mended.)
+
+## in_3011 — 2026-12-17 — directive
+
+> maybe we should fix the not fixed stuff first then we should run tests on it?
+
+(a question to the AI; answered with a recommendation, nothing built on it yet.)
+
+## in_3012 — 2026-12-17 — approval
+
+> can we to targeted tests? we dont need to do full suite tests do we?
+
+(the answer to "Should I test what is in now and then fix the rest?": taken as the go-ahead for targeted tests of this session's mends only: the test files of the area, one at a time; no full suite, no page check.)
+
+## in_3013 — 2026-12-17 — directive
+(asks that on a phone a figure being applied also puts the sketch tool away, as the first tap away does.)
+
+> Can we make the mobile system operate slightly different from the other system, so I think it should be that when a sketch operation is applied, it drops the tool. So for example, when you add a circle, the first click out applies and drops the tool as apposed to just applies as it does now.
+
+## in_3014 — 2026-12-17 — approval
+Answering the AI's question whether a line should also drop the tool when its chain is finished.
+
+> lines can be left as is.
+
+## in_3015 — 2026-12-17 — directive
+(asks that on a phone a selection that brings up one pull arrow has the arrow chosen at once, so its tab is there on selection.)
+
+> Okay so on mobile, can we make it so that when a selection has a singular pull arrow, it auto selects the arrow too? Then it will have the tab already there on selection
+
+## in_3016 — 2026-12-17 — directive
+
+> okay so what are the problems we need to fix next?
+
+(after the targeted tests; answered with the list in four groups: 1 wrong bodies fixable now, 2 waiting on the owner's decision, 3 misleading or cosmetic, 4 larger and later.)
+
+## in_3017 — 2026-12-17 — directive
+
+> 1 okay lets fix, but clicking enter on the keyboard is suppposed to apply and close keyboard rather than go tab to next input btw. I dont know if that is what you are reffering to. 2 I will take your recommendations on this and let you fix. 3 I believe we already removed the r value on a circle click, its suppsed to be that the value only shows up when you click the pull arrow on a curve, and it is supposed to be the diameter. I had a fillet and chamfered offered on cylinder rim last time I checked. Sketch editing isn't supposed to hide bodies, althought there shuold be cut to plane which we have that does cut bodies to the sketch plane. Okay I will let you fix, I will take your recommendations, or if you are unsure you can ask me.
+
+(the numbers are the groups of the list given for `in_3016`: group 1 is to be mended; for group 2 the owner takes the AI's recommendations, so what is built there stays the AI's proposal under this word and is listed for the owner to see; group 3 is to be mended, with the owner's own rules: Enter applies and closes the keyboard, it does not go to the next input; no R value on a click of a circle, the value shows only when the pull arrow on a curve is clicked and it is the diameter; Fillet and Chamfer are offered on a cylinder's rim; editing a sketch does not hide bodies, Cut to plane is the thing that cuts bodies to the sketch plane. No tests or page checks are named.)
+
+## in_3018 — 2026-12-17 — directive
+(asks that the Shift and trash keys beside X Y Z show only on a touch device.)
+
+> can we have it so that the shift icon and trash icon in the lower icon set next to ZYX only show up for mobile or touch devices?
+
+## in_3019 — 2026-12-17 — directive
+(a screenshot of the strip "7 projects are only in this browser, in no file: ⋯ then Open then Back up all projects makes a zip" with a cross; asks for the message about unsaved work to be short, with a Save button that pulses yellow.)
+
+> I think this screenshot is the message for when data needs to be saved? Lets simplify the message and just say, Backup lost connection to server. There are [x] unsaved files. [Save button]. It should probably pulse yellow
+
+## in_3000 — 2026-12-17 — directive
+
 > Can you help me test this app in claude/exciting-ptolemy-rdfums branch. Can you run all four tutorial lessons in each input type, mobile, mouse, touch pad etc. Can you please try to be adversarial in the tutorial, don't follow the instructions perfectly, drag the position bar back and forth sometimes, just do some random stuff etc. Try to see if the tutorial ever goes silent, gets stuck in a loop, breaks, etc. We want a robust tutorial that always gives prompts if the tutorial is running, never goes silent, always recovers and completes the lesson, no matter how messy the users inputs are.
 
-(a testing session in a real page, asked for in so many words; record only, `docs/reviews/tutorial_adversarial_2026-12-17.md`.)
+(a testing session in a real page, asked for in so many words; record only, `docs/reviews/tutorial_adversarial_2026-12-17.md`. Numbered `in_3000` after a merge settled a clash with `in_2996`.)

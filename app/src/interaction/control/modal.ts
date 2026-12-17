@@ -31,7 +31,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScr
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { opCommand, planeMadeBy, startOp, nothingLeft, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop } from "../operations.ts";
+import { opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -57,8 +57,8 @@ import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
 import { diskFaceRef } from "../../operation/loops.ts";
 import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, selectedBodies } from "./bodies.ts";
-import { faceEdit } from "../faceedit.ts";
-import { doParamRemove, doStepGo, stepChangedLater, doStepEnd } from "./history.ts";
+import { faceEdit, linkedSideHeld } from "../faceedit.ts";
+import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
 import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, stepLabel } from "../panels.ts";
 import { plainError } from "../stepwords.ts";
@@ -88,6 +88,7 @@ import { PROJECT_ID } from "../project.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
 import { groupsOf, membersOf } from "../../operation/groups.ts";
+import { isTouch } from "../../shared/words.ts";
 
 /** The sketch group (`in_229`): the tools that draw on a plane, and the operations that work in one. Every member follows the group's rules below, so a new tool is added here (the records name every kind, so the compiler asks which group it is in) and gets them all. */
 const IS_SKETCH_TOOL: Record<ToolKind, true> = { rect: true, circle: true, polygon: true, line: true, arc: true, spline: true, cam: true, trim: true, construction: true, gear: true, model: true, text: true };
@@ -229,8 +230,8 @@ export function doBegin(s: AppState, name: Extract<Intent, { type: "begin" }>["n
 }
 
 /** Put a finished figure into the scene and hand back to normal selection with the figure selected. */
-/** The tool stays on after a figure is made, ready on the same plane for the next, until a right click or the cancel icon at the top puts it away (`in_193`). */
-const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) } : null);
+/** The tool stays on after a figure is made, ready on the same plane for the next, until a right click or the cancel icon at the top puts it away (`in_193`). **On a finger it is put away as the figure is made** (the tap that applies, the check, a typed Enter), except a line, whose chain goes on (`in_3013`). */
+const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" && !(isTouch() && t.kind !== "line") ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) } : null);
 
 /** A model is made a part at a time (`dec_gear_models`): the first part now, and each next one when the kernel has answered for the one before (the page draws between, so the parts are seen going in) */
 function startBuilding(s: AppState): AppState {
@@ -418,7 +419,7 @@ export function commitOp(s0: AppState): AppState {
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing: it passes the middle. Type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
-    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? "a distance of 0 makes nothing: type a number above or below 0"
+    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.stepNumber && valueOf(s.op) === 0 ? `the step is ${lengthText(s.op.dim?.base ?? 0)} ${unitName("mm")} already: type another number` /* (a step opened by its pencil: the number is the step's own, `in_3017`) */ : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? ZERO_DISTANCE
       : (k === "edge" || k === "hollow") && Math.abs(valueOf(s.op) ?? 0) > 0 && Math.abs(valueOf(s.op) ?? 0) < MIN_ROUND_MM ? `that is under ${lengthSetText(MIN_ROUND_MM)} ${unitName("mm")}, the least a ${k === "hollow" ? "wall" : "fillet or a chamfer"} can be: type a larger size` /* (the floor is named: it said only "that number makes nothing here", `in_2689`, `precise-min-size-and-hidden-reason`) */
       : "that number makes nothing here";
     return { ...s, session: { ...s.session, message: `nothing is made: ${why}` } };
@@ -435,7 +436,7 @@ export function commitOp(s0: AppState): AppState {
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
-  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft";
+  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
   const done: AppState = { ...s, ...settled, session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
   // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
   return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;
@@ -542,7 +543,9 @@ function typedFormula(s: AppState, key: string): AppState | null {
   if (made.session.history === s.session.history) return named(made);
   const h1 = made.session.history;
   const end = h1.cursor < h1.commands.length ? { ...goToCursor(made.session, h1.commands.length), click: made.session.click } : made.session;
-  const again: Command[] = [{ type: "linkParam", id: stepOf(op)!, key: k, expr: text }, ...copyLinks(sceneOf(end), op, stepOf(op)!, k, shown, text)];
+  // (the step's own number, the way the step goes (`asStepNumber`): the formula is tied with that way, or the pocket made 9 deep by the name would be 9 into the air at the next change of the parameter, `in_3017`)
+  const tied = op.stepNumber && op.dim && op.dim.scale < 0 ? againstWay(text) : text;
+  const again: Command[] = [{ type: "linkParam", id: stepOf(op)!, key: k, expr: tied }, ...copyLinks(sceneOf(end), op, stepOf(op)!, k, shown, text)];
   const linked = run(end, again.length === 1 ? again[0]! : { type: "batch", commands: again });
   return linked.message ? { ...made, session: { ...made.session, message: linked.message } } : { ...made, session: linked };
 }
@@ -672,6 +675,7 @@ function typedKey(s: AppState, key: string): AppState {
     // `multi-two-circles-in-one-sketch-cut-one`: points, or a figure with a line or with a face of the body, and the depth typed did nothing). Not while a repeat, the mover or a cut has the keys.
     if (sel.length && !s.repeat && !s.moverSphere && !s.cut) {
       const kinds = sel.map((r) => sc.parts[r]);
+      if (sel.length === 1 && linkedSideHeld(sc, sel[0]!)) return { ...s, session: { ...s.session, message: LINKED_SIDE } }; // (the side of a linked body its sketch cannot take: said as the bar says it, `in_3017`)
       const why = kinds.every((p) => p?.kind === "corner") ? "a point has no size of its own (click inside the figure to pull it, or select two points for the distance between them)"
         : sel.every(own) && dim && !dim.ok ? dim.why
         : kinds.some((p) => p?.kind === "face") ? "a figure is selected with something that is not one (select only the figures to make a solid of them: click inside each, with Shift for more than one)"
@@ -1668,7 +1672,29 @@ function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
   const on = [...bodiesOfSelection(sc, st.parts)];
   return on.length ? on : st.parts.filter((r) => r in sc.parts);
 }
+/** What is said while a step's pencil shows the model as it was at that step: the bodies and steps made after it are out of view, and how they come back. */
+export const SHOWN_AT_STEP = "Shown as it was at this step. Enter or Esc brings the later steps back";
+/**
+ * The pencil of a step (`dec_history_navigation`): the model goes to that step and the step is opened again as it was made, or its numbers in the list. While it is open at an earlier step the later steps and
+ * the bodies they made are not in view; the bar of the list and the badge showed that, and no words did, so a second body was "gone" (`in_3017`, row 21 of `docs/reviews/modelling_session_2026-12-17.md`).
+ * It is said, with the way back, wherever closing what was opened brings the model back to the end: an operation (`stepBack`) and the numbers in the list (Enter there, `doStepNumber`; Esc, `doEscape`).
+ */
 export function doStepPencil(s: AppState, id: string | null, now = 0): AppState {
+  const out = openStep(s, id, now);
+  const h = out.session.history;
+  return id !== null && (out.stepBack || out.stepEdit !== null) && h.cursor < h.commands.length && !out.session.message ? { ...out, session: { ...out.session, message: SHOWN_AT_STEP } } : out;
+}
+/**
+ * After a number of a step was given in its box of the list. Entered (Enter, not the box merely left: another number of the step may be next) and made: the numbers are closed and, opened at an earlier step,
+ * the model goes back to the end, as it does when a step opened as an operation is kept (`dec_history_navigation`: "When that is closed, kept or given up, the model goes back to the end"). It stayed as it
+ * was at that step until Esc (`in_3017`, row 21). A change that was refused leaves the box open with the reason; a box that was left stays open, and what is shown is still said.
+ */
+export function doStepNumber(was: AppState, s: AppState, id: string, entered: boolean): AppState {
+  const h = s.session.history;
+  if (entered && s.stepEdit === id && h !== was.session.history) { const message = s.session.message; const end = doStepPencil(s, id); return message ? { ...end, session: { ...end.session, message } } : end; }
+  return s.stepEdit !== null && h.cursor < h.commands.length && !s.session.message ? { ...s, session: { ...s.session, message: SHOWN_AT_STEP } } : s;
+}
+function openStep(s: AppState, id: string | null, now = 0): AppState {
   // (the pencil again closes the numbers; and when they were open at a step gone back to, the model goes back to the end, as it does when a step opened as an operation is closed, `in_2689`, `change-esc-from-broken-step-pencil-leaves-model-rolled-back`)
   if (id === null || id === s.stepEdit) return s.stepEdit ? { ...doStepEnd(s), stepEdit: null } : { ...s, stepEdit: null };
   if (s.repeat) return doStepGo(s, id); // (a repeat is open: said)
@@ -1718,7 +1744,11 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
   for (const p of Object.values(sc.parts)) if (p.kind === "plane" && p.origin === "body") { const k = rank(p.ref); if (k > best) { best = k; face = p.ref; } }
   if (face) {
     const begun = beginOp({ ...gone, grab: null, session: { ...gone.session, click: { ...gone.session.click, selection: [face] }, message: null } }, "pushpull", now);
-    if (begun.op) return { ...begun, stepEdit: null, stepBack: begun.session.history.cursor < begun.session.history.commands.length };
+    // The number of the arrow is the step's own, the one its row shows (`asStepNumber`; `in_3017`, the recommendation taken): it was the thickness behind the face's middle, so 10 typed at "Push / pull 5 mm" cut the
+    // block down to 10 mm in front of a hole (row 7 of `docs/reviews/modelling_session_2026-12-17.md`), and 10 typed at a step cut 5 deep left 10 mm under it (row 19). An extrusion or a push / pull whose end
+    // face no longer changes this step (the pull would be a step of its own on top, `inOrder`) is not opened as that other thing under this step's pencil: its number is in its box in the list.
+    const own = begun.op ? asStepNumber(begun.op, id) : null;
+    if (own && (own.stepNumber || (kind !== "extrude" && kind !== "pushPull"))) return { ...begun, op: own, stepEdit: null, stepBack: begun.session.history.cursor < begun.session.history.commands.length };
   }
   return { ...gone, stepSel: id, stepEdit: id }; // (the step whose numbers are opened is the chosen one, as on every other way out of here: a row chosen before, a step just moved, stayed the chosen one, and Delete in the list would have taken that one out, `in_2740`)
 }
@@ -1806,8 +1836,10 @@ function doRepeatBegin(s: AppState, kind: "linear" | "circular"): AppState {
     pivot = made.parts;
   }
   const what = featureSaid(sceneOf(s.session), r.op); // (which of the two is repeated, or why the whole body is: never chosen without a word)
-  return { ...s, menu: null, op: null, tool: null, session: { ...session, message: [what, kind === "circular" ? "Round repeat: type the number of copies and press Enter. To turn them about another point, click the ball at the centre, click that point and press Enter" /* (it began with no word of how its centre is set, `in_2689`, `onshape-sketch-round-repeat-centre-hidden`) */ : null].filter((x) => !!x).join(". ") || null }, repeat: { op: r.op, pivot, chosen: kind === "linear" ? `cnt:${"xyz"[r.op.along ?? 0]}` : null, help: null } };
+  return { ...s, menu: null, op: null, tool: null, session: { ...session, message: [what, kind === "circular" ? "Round repeat: type the number of copies and press Enter. To turn them about another point, click the ball at the centre, click that point and press Enter" /* (it began with no word of how its centre is set, `in_2689`, `onshape-sketch-round-repeat-centre-hidden`) */ : null].filter((x) => !!x).join(". ") || null }, repeat: { op: r.op, pivot, chosen: kind === "linear" ? repeatArrow(r.op) : null, help: null } };
 }
+/** The arrow of a line repeat that is in use as it opens: the one that counts the copies along the direction they go. */
+const repeatArrow = (op: Op): string => `cnt:${"xyz"[op.along ?? 0]}`;
 /** Change an open repeat to the other kind (`in_382`): what was set for the one it leaves is kept, so coming back finds it as it was; a circular one's pivot parts go and come back with it. */
 function doRepeatSwitch(s: AppState, to: "linear" | "circular"): AppState {
   const r = s.repeat!;
@@ -1863,7 +1895,9 @@ function openRepeat(s: AppState, op: Op): AppState {
     session = next;
     pivot = made.parts;
   }
-  const r: Repeat = { op, pivot, chosen: null, help: null };
+  // (a line repeat opened again stands as it did when it was made (`doRepeatBegin`): the arrow along which its copies go is the one in use, so its two number bubbles are up, Tab goes between them and the bar says
+  // which number a typed one is. It opened with no arrow in use: no bubbles, and a number typed went to the distance without a word, `in_3017`, row 23 of `docs/reviews/modelling_session_2026-12-17.md`)
+  const r: Repeat = { op, pivot, chosen: op.kind === "linear" ? repeatArrow(op) : null, help: null };
   return { ...s, menu: null, op: null, tool: null, session: { ...session, message: null }, repeat: advanceHelp(r) };
 }
 export function doRepeatApply(s: AppState): AppState {

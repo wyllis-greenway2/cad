@@ -56,9 +56,11 @@ const boxHolding = (boxes, p, claimed = new Set()) => {
 /** The solids of a shape (a compound of bodies, or a single solid). */
 export const lumpsOf = (shape) => shape.solids;
 
-/** Where a marker goes when an operation moves, turns or scales the bodies it names (`only`: one body's id, else all of them). */
+/** Whether a move, turn or scale that says which bodies it was of (`only`: one body's id, or the ids of several, `withoutLater` in the interpreter) was of the body of that id. */
+export const onlyHas = (only, id) => (Array.isArray(only) ? only.includes(id) : only === id);
+/** Where a marker goes when an operation moves, turns or scales the bodies it names (`only`: one body's id, or the ids of several; else all of them). */
 export function moveMarkers(markers, tf) {
-  if (tf.mode === "reshape") return markers.map((m) => (tf.only && m.id !== tf.only ? m : { ...m, at: tf.at, box: undefined, key: undefined })); // (the body's shape changed: it is found by its new middle)
+  if (tf.mode === "reshape") return markers.map((m) => (tf.only && !onlyHas(tf.only, m.id) ? m : { ...m, at: tf.at, box: undefined, key: undefined })); // (the body's shape changed: it is found by its new middle)
   const go = (p) => {
     if (tf.mode === "move") { if (tf.vec) return [0, 1, 2].map((i) => p[i] + tf.vec[i]); const q = [...p]; q[tf.axis] += tf.v; return q; }
     const d = [0, 1, 2].map((i) => p[i] - tf.pivot[i]);
@@ -77,7 +79,7 @@ export function moveMarkers(markers, tf) {
     e[j] = d[i] * s + d[j] * c;
     return [0, 1, 2].map((k) => tf.pivot[k] + e[k]);
   };
-  return markers.map((m) => (tf.only && m.id !== tf.only ? m : { ...m, at: go(m.at), box: undefined, key: undefined })); // (the box it had is not where it is now, nor is it the solid it was)
+  return markers.map((m) => (tf.only && !onlyHas(tf.only, m.id) ? m : { ...m, at: go(m.at), box: undefined, key: undefined })); // (the box it had is not where it is now, nor is it the solid it was)
 }
 
 /**
@@ -92,10 +94,23 @@ export function moveMarkers(markers, tf) {
 export function trackBodies(prev, shape, opId, pins = []) {
   try { return tracked(prev, shape, opId, pins); } finally { heirs.clear(); } // (what the operation said is of this shape only)
 }
+/**
+ * The one body left of several carries the first body's name, whichever it is (`tracked`, below: so it has been since the bodies had names, and files are written with that name). When it is plainly another
+ * of them, that is said beside the name (`is` on the marker; `in_2997`, after review): a cut took the first block away whole and the second stayed, and a Move that named the second, made while both stood,
+ * was refused as naming a body that is gone (`bodyGone` in the interpreter) though it was the one body there. Plainly another: the solid is the very solid one of the others had, or was made of it by the
+ * operation (`cameFrom`); or, where no solid says, its box holds the point of exactly one body and that is not the first. Kept while the body stays alone; among several bodies each has its own name again.
+ */
+function oneLeft(prev, key, b) {
+  if (prev.length < 2) return prev[0]?.is;
+  const said = (m) => m.is ?? m.id;
+  const solid = prev.filter((m) => m.key && (m.key === key || heirs.get(key) === m.key));
+  const one = solid.length === 1 ? solid[0] : solid.length ? null : (() => { const held = prev.filter((m) => inside(b, m.at)); return held.length === 1 ? held[0] : null; })();
+  return one && said(one) !== prev[0].id ? said(one) : undefined;
+}
 function tracked(prev, shape, opId, pins) {
   const lumps = lumpsOf(shape);
   if (!lumps.length) return [];
-  if (lumps.length === 1 && !pins.length) { const b = quickBox(lumps[0]); return [{ id: prev[0]?.id ?? opId, at: centre(b), box: b, lump: 0, key: keyWith(lumps[0], b) }]; } // (the marker only has to lie in the body's box: a quick box serves, the exact one of a body of freeform faces is far the dearer)
+  if (lumps.length === 1 && !pins.length) { const b = quickBox(lumps[0]), key = keyWith(lumps[0], b), is = oneLeft(prev, key, b); return [{ id: prev[0]?.id ?? opId, at: centre(b), box: b, lump: 0, key, ...(is !== undefined ? { is } : {}) }]; } // (the marker only has to lie in the body's box: a quick box serves, the exact one of a body of freeform faces is far the dearer)
   const keys = lumps.map(solidKey);
   const boxes = lumps.map((l, k) => boxKeyed(l, keys[k]));
   const claimed = new Set();

@@ -10,7 +10,7 @@ import type { Scene, Step } from "./scene.ts";
 import { isSuppressed } from "./scene.ts";
 import { placements, MOST } from "./repeat.ts";
 import type { Rigid } from "./frames.ts";
-import { NONE, compose, motionOf } from "./frames.ts";
+import { NONE, compose, motionOf, leftAlone } from "./frames.ts";
 
 /** The feature a repeat step repeats (the id of its step), or null for a repeat of the body. An empty word is none: a repeat opened again and switched back to the whole body. */
 export const featureOf = (st: Pick<Step, "type" | "params">): string | null => (st.type === "pattern" && typeof st.params.feature === "string" && st.params.feature ? st.params.feature : null);
@@ -115,7 +115,7 @@ export function motionBetween(steps: readonly Step[], from: number, to: number, 
     if (st.params.body) {
       if (body === null) return "a body was moved after the feature was made, and the feature does not say which body it is on: repeat the feature before the move, or repeat the whole body";
       if (String(st.params.body) !== body) continue;
-    }
+    } else if (body !== null && leftAlone(steps, st, body)) continue; // (a step of the whole model leaves a body made later than itself as it is, `in_3017`, `leftAlone`)
     if (st.type === "scale") return "the body was scaled after the feature was made: a feature cannot be repeated across a scale yet (repeat it before the scale, or repeat the whole body)";
     const s = motionOf(st);
     if (!s) return "the body was turned after the feature was made, about a point that was not recorded: repeat the feature before the turn, or repeat the whole body";

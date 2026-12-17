@@ -6,6 +6,8 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { openSession, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import { faceEdit, arcRadiusCommand } from "../src/interaction/faceedit.ts";
+import { linkCommand } from "../src/interaction/linkstate.ts";
+import { isLinked } from "../src/operation/scene.ts";
 import { consumed } from "../src/operation/ownership.ts";
 import { sketchOfEdge } from "../src/operation/edgesource.ts";
 import { actionsFor } from "../src/interaction/actions.ts";
@@ -26,6 +28,21 @@ import { normalOfPlane } from "../src/operation/part.ts";
 await kernel.init();
 /** The same project before the body was turned: the commands up to the first turn. */
 const unturned = () => { const file = JSON.parse(readFileSync(new URL("./fixtures/hollow-rotated.cad.json", import.meta.url), "utf8")) as { commands: { type: string; commands?: { type: string; step?: { type: string } }[] }[]; cursor: number }; const n = file.commands.findIndex((c) => c.commands?.some((x) => x.step?.type === "rotate")); return (openSession(kernel, JSON.stringify({ ...file, commands: file.commands.slice(0, n), cursor: n })) as unknown as { value: Session }).value; };
+/**
+ * The body let go of its sketch (Unlink of each of its extrusions, the body as it is, `dec_sketch_body_link`). These files were made before a body was linked or not, and so read as linked; a flat side pulled
+ * as a step of the body (`in_2036`) is what a body NOT linked does, which every new one is. Since `in_3017` (row 8 of `docs/reviews/modelling_session_2026-12-17.md`) the side of a linked body writes its sketch
+ * (`test/modellinglink.test.ts`), so the tests of the pull as a step unlink first; what they check of that pull is as it was.
+ */
+const unlinkAll = (s: Session): Session => {
+  let out = s;
+  for (const st of scene(s).steps) {
+    if (st.type !== "extrude" || !isLinked(st)) continue;
+    const c = linkCommand(scene(out), st.id, false);
+    assert.ok("cmd" in c, "why" in c ? c.why : "");
+    if ("cmd" in c) out = run(out, c.cmd);
+  }
+  return out;
+};
 const open = () => (openSession(kernel, readFileSync(new URL("./fixtures/hollow-rotated.cad.json", import.meta.url), "utf8")) as unknown as { value: Session }).value;
 
 test("the fillets of a body that has been turned still find their step (the face is measured where the step made it)", () => {
@@ -42,10 +59,12 @@ const areaOf = (p: Part): number => { const m = (p as { mesh?: readonly number[]
 const drawnOf = (sc: ReturnType<typeof scene>): string => JSON.stringify((Object.values(sc.parts) as Part[]).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => [p.ref, (p as unknown as { at: number[] }).at]));
 
 test("a side next to arcs, in a body that has been turned: pulled, it is a push / pull step at the end, the prism the side sweeps, added or cut; the sketch and its constraints stay as they were and nothing is refused (`in_208`, `in_229`, `in_2036`)", () => {
-  const s = open();
+  const s0 = open();
+  const sc0 = scene(s0);
+  // (the side is told by the sketch line it was extruded from while the body is linked, as the file reads; then the body is let go of its sketch, and pulling the side does not move that line)
+  const outer = (Object.values(sc0.parts) as Part[]).find((p) => p.kind === "plane" && p.origin === "body" && faceEdit(sc0, p.ref)?.kind === "side" && (faceEdit(sc0, p.ref) as { corners: string[] }).corners.some((c) => c.startsWith("d/e_013")))!;
+  const s = unlinkAll(s0);
   const sc = scene(s);
-  // (the side is still told by the sketch line it was extruded from; pulling it no longer moves that line)
-  const outer = (Object.values(sc.parts) as Part[]).find((p) => p.kind === "plane" && p.origin === "body" && faceEdit(sc, p.ref)?.kind === "side" && (faceEdit(sc, p.ref) as { corners: string[] }).corners.some((c) => c.startsWith("d/e_013")))!;
   const st = startOp(sc, [outer.ref], "pushpull") as { ok: true; op: Parameters<typeof valueOf>[0] };
   assert.ok(st.ok);
   assert.equal(st.op.edit, undefined, "no step is changed: the sketch's side is not moved");
@@ -175,7 +194,7 @@ test("the middle point drawn on a selected curved edge of the body can be picked
 
 test("the thin-wall body (`in_229`, `in_2036`): a side of a trimmed sketch pulled out or pushed in is a push / pull step at the end (the prism the side sweeps; the sketch and the steps before stay as they were); the open operation shows the body as it would be, and the first undo puts the open operation away instead of undoing the step before it", () => {
   const r = openSession(kernel, readFileSync(new URL("./fixtures/thin-wall.cad.json", import.meta.url), "utf8")) as unknown as { value: Session };
-  const s = r.value;
+  const s = unlinkAll(r.value);
   const sc = scene(s);
   const side = "b/body/f@0.5264,-0.838,0.1437,4.5712" as never;
   const area = areaOf(sc.parts[side] as Part);
@@ -251,10 +270,11 @@ test("an arc's radius that its tangent lines cannot follow is refused, with the 
 
 test("a flat side of an extrusion whose walls are tangent to arcs, in a body that has been turned, can be pulled: it is a push / pull step at the end, the prism the side sweeps; the sketch stays as drawn (the arcs keep their size) and every step keeps its shape (`in_231`, `in_2036`)", () => {
   const r = openSession(kernel, readFileSync(new URL("./fixtures/inset-chamfer.cad.json", import.meta.url), "utf8")) as unknown as { value: Session };
-  const s = r.value;
+  const sc0 = scene(r.value);
+  // (the side is told by the sketch line it was extruded from while the body is linked, as the file reads; then the body is let go of its sketch, and pulling the side does not move that line)
+  const side = (Object.values(sc0.parts) as Part[]).find((p) => p.kind === "plane" && p.origin === "body" && !p.rounded && faceEdit(sc0, p.ref)?.kind === "side" && Math.abs(p.at[0]) > 0 && p.ref.includes("f@-0.1761"))!;
+  const s = unlinkAll(r.value);
   const sc = scene(s);
-  // (the side is still told by the sketch line it was extruded from; pulling it no longer moves that line)
-  const side = (Object.values(sc.parts) as Part[]).find((p) => p.kind === "plane" && p.origin === "body" && !p.rounded && faceEdit(sc, p.ref)?.kind === "side" && Math.abs(p.at[0]) > 0 && p.ref.includes("f@-0.1761"))!;
   assert.ok(side, "the flat wall of the rounded extrusion");
   const op = startOp(sc, [side.ref], "pushpull");
   assert.ok(op.ok);

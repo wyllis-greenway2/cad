@@ -44,6 +44,17 @@ function box(): AppState {
   s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
   return { ...createState(s), cam: homeCamera() };
 }
+/**
+ * The same block as a body NOT linked to its sketch, which is what a new extrusion is (`dec_sketch_body_link`, `in_2862`; `box()` adds its step with no mark, which reads as linked). The tests of a side pulled
+ * as a step of the body (`in_2036`) are about this body: since `in_3017` (row 8 of `docs/reviews/modelling_session_2026-12-17.md`) the side of a LINKED body writes its sketch (`test/linkedside.test.ts`).
+ */
+function freeBox(): AppState {
+  let s = createSession(kernel);
+  const r = drawSquaredRectangle(scene(s), XY, [0, 0, 0], [40, 20, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 20, linked: 0 } } });
+  return { ...createState(s), cam: homeCamera() };
+}
 const select = (st: AppState, refs: string[]): AppState => ({ ...st, session: { ...st.session, click: { ...st.session.click, selection: refs as never } } });
 const click = (st: AppState, x: number, y: number) => reduce(st, { type: "click", x, y, count: 1, shift: false }, env);
 const px = (st: AppState, p: Vec3) => projector(st.cam, env.w, env.h).project(p);
@@ -1341,7 +1352,7 @@ test("a hole's wall: pulling it changes the hole in the body with a push / pull 
 const drawnCorners = (st: AppState) => Object.values(scene(st.session).parts).filter((p) => p.kind === "corner" && p.origin === "drawn").map((p) => (p as { at: Vec3 }).at.map((v) => Math.round(v * 1e6) / 1e6));
 
 test("pulling the side of an extruded rectangle is a change to the body, a push / pull step at the end: the sketch stays as drawn and the body is a bigger block; pulled again, that step is changed (`in_2036`)", () => {
-  let st = box(); // 40 x 20 x 20 from the origin
+  let st = freeBox(); // 40 x 20 x 20 from the origin
   const sideAt = (x: AppState, at: number) => Object.values(scene(x.session).parts).find((p) => p.kind === "plane" && p.origin === "body" && !p.curved && Math.abs(p.at[0] - at) < 1e-6 && p.u[0] === 0 && p.v[0] === 0)!;
   const drawn = drawnCorners(st);
   st = select(st, [sideAt(st, 40).ref]);
@@ -1370,7 +1381,7 @@ test("pulling the side of an extruded rectangle is a change to the body, a push 
 });
 
 test("a rectangle with a locked width can be stretched from its side: the pull is a step of the body, nothing is refused or flashes, and the lock still holds in the sketch (`in_208`, `in_2036`)", () => {
-  let st = box();
+  let st = freeBox();
   // lock the width: the two vertical lines' distance
   const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
   assert.ok(lines.length >= 4);
@@ -1398,7 +1409,7 @@ test("a rectangle with a locked width can be stretched from its side: the pull i
 });
 
 test("a side whose length is locked in the sketch is pulled like any other: no refusal notice and no button to delete the constraint, and one undo takes the pull back and leaves the constraint (`in_665`, `in_2036`)", () => {
-  let st = box();
+  let st = freeBox();
   const lines = Object.values(scene(st.session).parts).filter((p) => p.kind === "line" && p.origin === "drawn");
   const bottom = lines.find((l) => { if (l.kind !== "line") return false; const [a, b] = [scene(st.session).parts[l.a] as { at: Vec3 }, scene(st.session).parts[l.b] as { at: Vec3 }]; return a.at[1] === 0 && b.at[1] === 0; })!;
   st = { ...st, session: run(st.session, actionsFor(scene(st.session), [bottom.ref]).find((x) => x.id === "length")!.run(40)) };
@@ -1462,7 +1473,7 @@ test("pulling a side of an extruded hexagon repositions that side and carries it
   const pts: Vec3[] = Array.from({ length: 6 }, (_, k) => [R * Math.cos((k * Math.PI) / 3), R * Math.sin((k * Math.PI) / 3), 0]);
   const h = drawChain(scene(s), XY, pts, true);
   s = run(s, h.command);
-  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: h.lines, params: { depth: 5 } } });
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: h.lines, params: { depth: 5, linked: 0 } } }); // (not linked to its sketch, as a new extrusion is: a linked body's side writes the sketch, `in_3017`)
   // the side between the corners at 0 and 60 degrees: the face facing 30 degrees
   const faces = Object.values(scene(s).parts).filter((p) => p.kind === "plane" && p.origin === "body" && !p.curved && p.mesh && Math.abs(normalOfPlane(p)[2]) < 1e-6);
   const face = faces.find((p) => { if (p.kind !== "plane") return false; const n = normalOfPlane(p); return Math.abs(n[0] - Math.cos(Math.PI / 6)) < 1e-3 && Math.abs(n[1] - Math.sin(Math.PI / 6)) < 1e-3; })!;

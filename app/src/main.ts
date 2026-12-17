@@ -204,8 +204,8 @@ const panel = createPanel(document.body, {
   tab: (id) => { if (state.panel !== id) dispatch({ type: "panel", name: id as "history" | "bodies" | "sketches" }); }, // (the three buttons of the History list, `in_1988`)
   go: (id, before) => dispatch({ type: "stepGo", id, ...(before === "start" ? { start: true } : before ? { before: true } : {}) }),
   edit: (id) => dispatch({ type: "stepEdit", id }),
-  set: (id, key, value) => dispatch({ type: "stepSet", id, key, value }),
-  link: (id, key, expr) => dispatch({ type: "stepLink", id, key, expr }),
+  set: (id, key, value, entered) => dispatch({ type: "stepSet", id, key, value, ...(entered ? { entered: true } : {}) }),
+  link: (id, key, expr, entered) => dispatch({ type: "stepLink", id, key, expr, ...(entered ? { entered: true } : {}) }),
   param: (name, expr) => dispatch({ type: "paramSet", name, expr }),
   rename: (id, name) => dispatch({ type: "rename", id, name }),
   unparam: (name) => dispatch({ type: "paramRemove", name }),
@@ -228,7 +228,7 @@ const notReady: Kernel = {
 };
 let engine: Kernel = notReady; // the kernel in use: on its own thread when that could start (`boot`), else the one in this page (loaded only then: it is most of the app's code, `in_990`)
 let dirty = true;
-useRegions((g) => engine.exportMesh(g, { tolerance: 0.02, angular: 0.1 }), () => { dirty = true; }); // (the kernel's region of a pull, asked once for the preview, `dec_tool_region`)
+useRegions((g) => engine.exportMesh(g, { tolerance: 0.02, angular: 0.1, last: true }), () => { dirty = true; }); // (the kernel's region of a pull, asked once for the preview, `dec_tool_region`)
 
 const SCROLL_KEY = "cad.scrollMode";
 const savedScroll = webStore.get(SCROLL_KEY);
@@ -484,6 +484,10 @@ const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(
  */
 const backup = createBackup(webStore);
 let backupLast: { at: number; n: number } | null = null; // (the last backup the page made by itself: whether the browser let it through is not known, so a button of the person's own stays beside it)
+/** The short words of the unsaved-files message (`in_3019`). */
+const unsavedWords = (n: number): string => `Backup lost connection to server. There ${n === 1 ? "is 1 unsaved file" : `are ${n} unsaved files`}.`;
+/** The same message when projects are only in this browser while the connection is up (`projectsHint`): kept until they are saved. */
+let hintNote: Notice | null = null;
 let backupNote: Notice | null = null, backupTimer: ReturnType<typeof setTimeout> | null = null, backupAt = 0, backupFirst = true;
 const stampOf = (t: Date): string => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}-${String(t.getHours()).padStart(2, "0")}${String(t.getMinutes()).padStart(2, "0")}`;
 /** The projects with a change that is in no backup and that no server has (all of them with `all`). */
@@ -546,15 +550,16 @@ async function checkBackup(): Promise<void> {
   const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download every project as a file", run: () => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); } };
   if (!offline) backupLast = null;
-  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`, action: yours } : null;
+  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`, action: yours } : hintNote;
   else {
-    const n = due.length, words = `${n} project${n === 1 ? " has" : "s have"} changes that are only in this browser`;
-    if (backup.auto === null) backupNote = { kind: "status", text: `No connection: ${words}. Back up to Downloads automatically while this lasts?`, action: { label: "Allow", title: "Back up to Downloads now and after changes", run: () => { backup.auto = "allowed"; void runBackup().then((k) => { backupFirst = false; say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads. If the browser asks, choose Allow`); void checkBackup(); }); } }, also: { label: "I will do it", title: "Keep a Save backup button here instead", run: () => { backup.auto = "declined"; void checkBackup(); } } };
-    else if (backup.auto === "declined") backupNote = { kind: "status", text: `No connection: ${words}.`, action: { label: "Save backup", title: "Download changed projects (a zip if several)", run: () => { void runBackup().then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); void checkBackup(); }); } } };
-    else { // (allowed: a backup a little after the last change, and not more often than once in a minute)
-      backupNote = { kind: "status", text: `No connection: ${words}. A backup is going to Downloads; the browser may block it`, action: { label: "Save now", title: "Download a file of the changed projects", run: () => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } };
+    const n = due.length;
+    const save = (label: string, title: string, k0: () => void): NonNullable<Notice["action"]> => ({ label, title, pulse: "warn", run: k0 });
+    const download = (): void => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; hintNote = null; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); };
+    const text = unsavedWords(n); // (the one short message, `in_3019`)
+    if (backup.auto === "allowed") { // (allowed: a backup a little after the last change, and not more often than once in a minute)
+      backupNote = { kind: "status", text, action: save("Save", "Download the unsaved projects", download) };
       if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) backupLast = { at: Date.now(), n: k }; if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
-    }
+    } else backupNote = { kind: "status", text, action: save("Save", "Download the unsaved projects", download) };
   }
   if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
 }
@@ -2047,7 +2052,7 @@ const resultStoreOn = (): boolean => { const q = new URLSearchParams(location.se
 let inPage = false; // (the kernel runs on the page's own thread: nothing can stop a long operation there, not even Cancel, as the page itself is what is busy)
 /** The copy of the last session (`in_997`): asked about at the start, and when the page stopped on a step it is the project without that step (`dec_frozen_page_recovery`). Not now: the copy stays for the next start. */
 /** With projects kept and nothing begun, one line says where they are. */
-const projectsHint = (): void => { void backupDue().then((due) => { void projects.list().then((l) => { if (!l.length || state.session.message || state.session.history.commands.length) return; const old = due.filter((m) => Date.now() - m.changedAt > 3 * 86400000).length; if (old) say(`${old} project${old === 1 ? " is" : "s are"} only in this browser, in no file: ⋯ then Open then Back up all projects makes a zip`); }, () => {}); }, () => {}); };
+const projectsHint = (): void => { void backupDue().then((due) => { void projects.list().then((l) => { if (!l.length || state.session.message || state.session.history.commands.length) return; const old = due.filter((m) => Date.now() - m.changedAt > 3 * 86400000).length; if (old) { hintNote = { kind: "status", text: unsavedWords(old), action: { label: "Save", title: "Download the unsaved projects", pulse: "warn", run: () => { void runBackup().then((k) => { if (k) { hintNote = null; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } }; void checkBackup(); } }, () => {}); }, () => {}); };
 /**
  * The copy of the last session (`in_2730`): every edit is already in the project's own store, so the copy is only worth asking about when it holds something the store does not: the project as it was before the step the page
  * stopped on (a freeze, `dec_frozen_page_recovery`: opened from Open the project would bring the step back and stop the page again), or work that has no project of its own. Otherwise it is let go with no question.
@@ -2402,7 +2407,7 @@ function frame(now: number) {
     // a finger has no hover and cannot drag small arrows: each point of a figure being drawn (the ones set, and the next one, held) has a drag icon, joined to it by a dotted line, and so has an arrow or ring that was tapped; a tap anywhere else sets the point held, or applies (`in_283`..`in_288`)
     const th = lastDevice === "touch" ? f.touchHelper : null;
     const clampTo = (q: [number, number]): [number, number] => [Math.max(30, Math.min(size.w - 30, q[0])), Math.max(30, Math.min(size.h - 30, q[1]))];
-    const anchors = th ? th.points.map((p) => ({ index: p.index, anchor: project(p.at) as [number, number], pad: p.pad, from: p.from ? (project(p.from) as [number, number]) : null })).filter((a) => Number.isFinite(a.anchor[0]) && Number.isFinite(a.anchor[1])) : [];
+    const anchors = th ? th.points.map((p) => ({ index: p.index, anchor: project(p.at) as [number, number], pad: p.pad, from: p.from ? (project(p.from) as [number, number]) : null, also: (p.also ?? []).map((o) => ({ anchor: project(o.at) as [number, number], from: project(o.from) as [number, number] })) })).filter((a) => Number.isFinite(a.anchor[0]) && Number.isFinite(a.anchor[1])) : [];
     // (`in_2809`: on a touch screen every pull arrow has a finger-sized pad at its tip from the moment it shows; two that would lie on each other are pushed apart, along the line between them, which is about the way the arrows run, so each can be pressed alone)
     const PAD_APART = 50; // (the pad is 48 wide)
     const padAt = new Map<number, [number, number]>();
@@ -2418,11 +2423,14 @@ function frame(now: number) {
       for (const k of padKs) {
         // the pad stands off the tip, along the way the arrow points, joined to it by a dashed line, so it does not cover what it moves (`in_2954`)
         const A = anchors[k]!, fr = A.from, STAND = 70;
-        let [ux, uy] = fr ? [A.anchor[0] - fr[0], A.anchor[1] - fr[1]] : [0, 0];
+        // (arrows held together share one pad: it stands off the middle of their tips, along the mean of the ways they point, `in_2999`)
+        const ways = [A, ...A.also].map((o) => { const f = o === A ? fr : o.from; const [wx, wy] = f ? [o.anchor[0] - f[0], o.anchor[1] - f[1]] : [0, 0]; const wl = Math.hypot(wx, wy); return wl > 1 ? [wx / wl, wy / wl] : [0, 0]; });
+        const mid: [number, number] = [[A, ...A.also].reduce((t, o) => t + o.anchor[0], 0) / (1 + A.also.length), [A, ...A.also].reduce((t, o) => t + o.anchor[1], 0) / (1 + A.also.length)];
+        let [ux, uy] = [ways.reduce((t, w) => t + w[0]!, 0), ways.reduce((t, w) => t + w[1]!, 0)];
         const ul = Math.hypot(ux, uy);
-        [ux, uy] = ul > 1 ? [ux / ul, uy / ul] : [0, 1];
-        let c = clampTo([A.anchor[0] + ux * STAND, A.anchor[1] + uy * STAND]);
-        if (Math.hypot(c[0] - A.anchor[0], c[1] - A.anchor[1]) < 40) c = clampTo([A.anchor[0] - ux * STAND, A.anchor[1] - uy * STAND]); // (no room that way: the other side of the tip)
+        [ux, uy] = ul > 0.3 ? [ux / ul, uy / ul] : [0, 1];
+        let c = clampTo([mid[0] + ux * STAND, mid[1] + uy * STAND]);
+        if (Math.hypot(c[0] - mid[0], c[1] - mid[1]) < 40) c = clampTo([mid[0] - ux * STAND, mid[1] - uy * STAND]); // (no room that way: the other side of the tip)
         for (let pass = 0; pass < 3; pass++) for (const o of placed) {
           const d = Math.hypot(c[0] - o[0], c[1] - o[1]);
           if (d >= PAD_APART) continue;
@@ -2453,7 +2461,7 @@ function frame(now: number) {
     const rects = icons.map((c) => new DOMRect(c.icon[0] + page.left - 26, c.icon[1] + page.top - 26, 52, 52));
     const touchMoved = JSON.stringify(rects) !== JSON.stringify(touchRects); // (the bubbles and suggestions are laid out again round them next frame)
     touchRects = rects;
-    touchHandle.update(icons.map((c) => ({ icon: [c.icon[0] + page.left, c.icon[1] + page.top] as [number, number], target: [c.anchor[0] + page.left, c.anchor[1] + page.top] as [number, number], vertex: th?.kind === "figure", kind: th?.kind ?? "", index: c.index })));
+    touchHandle.update(icons.map((c) => ({ icon: [c.icon[0] + page.left, c.icon[1] + page.top] as [number, number], target: [c.anchor[0] + page.left, c.anchor[1] + page.top] as [number, number], vertex: th?.kind === "figure", kind: th?.kind ?? "", index: c.index, also: c.also.map((o) => [o.anchor[0] + page.left, o.anchor[1] + page.top] as [number, number]) })));
     boxView.update(f.box, page.left, page.top);
     host.style.cursor = f.cursor;
     const tBuilt = performance.now();
@@ -2468,7 +2476,8 @@ function frame(now: number) {
     if (waiting && staleSince === null) staleSince = tFrame;
     else if (!waiting && staleSince !== null) { timing.add("edit: waiting for the kernel until its answer is drawn", tEnd - staleSince); staleSince = null; }
     if (state.building && !waiting) { dispatch({ type: "buildNext" }); dirty = true; } // (a model made a part at a time: the part that was made is drawn, now the next, `dec_gear_models`)
-    controls.keysShown(!dctx.open); controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
+    controls.keysShown(!dctx.open && lastDevice === "touch"); // (Shift and Delete are a finger's keys: a mouse and a keyboard have their own, `in_3018`)
+    controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
     dirty = panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse

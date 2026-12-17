@@ -30,6 +30,13 @@ export function freezeNew(scene: Scene, c: Command): Command {
   return sets.length ? { type: "batch", commands: [c, ...sets] } : c;
 }
 
+/**
+ * Whether a body part's lasting name is the round wall the extrusion made of that circle (`wall`: `x_<step>:side:<circle>`). The kernel makes a whole round wall as two halves, `side:<circle>` and
+ * `side:<circle>#1`, which are one wall (`compiler/body.ts` reads them so); a later step that makes the two one face (a hole cut in the top) leaves it the name of either half, and the second half's is
+ * the `#1` (`in_2997`, row 17 of `docs/reviews/modelling_session_2026-12-17.md`: Unlink looked for the exact name and gave the body no diameter lock). The rank is the only thing taken off.
+ */
+export const isWallNamed = (stable: string | undefined, wall: string): boolean => stable !== undefined && (stable === wall || stable.replace(/#\d+$/, "") === wall);
+
 /** The locked diameters a body keeps on the round walls of this extrusion (relations on the wall, found by its lasting name `x_<step>:side:<circle>`, `in_2936`), with the circle each is the wall of. */
 function wallDiameters(scene: Scene, st: Step): { rel: Scene["relations"][number]; circle: Extract<Scene["parts"][string], { kind: "circle" }> }[] {
   const out: { rel: Scene["relations"][number]; circle: Extract<Scene["parts"][string], { kind: "circle" }> }[] = [];
@@ -37,7 +44,7 @@ function wallDiameters(scene: Scene, st: Step): { rel: Scene["relations"][number
     const circle = scene.parts[ref];
     if (circle?.kind !== "circle") continue;
     const name = `x_${st.id}:side:${ref}`;
-    const rel = scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.value !== undefined && r.locked !== false && (r.anchors?.[r.parts[0]!]?.name === name || (scene.parts[r.parts[0]!] as { stable?: string } | undefined)?.stable === name));
+    const rel = scene.relations.find((r) => r.kind === "diameter" && r.parts.length === 1 && r.value !== undefined && r.locked !== false && (isWallNamed(r.anchors?.[r.parts[0]!]?.name, name) || isWallNamed((scene.parts[r.parts[0]!] as { stable?: string } | undefined)?.stable, name)));
     if (rel) out.push({ rel, circle });
   }
   return out;
@@ -78,7 +85,7 @@ export function linkCommand(scene: Scene, id: string, on: boolean, force = false
     if (circle?.kind !== "circle") continue;
     if (!scene.relations.some((r) => r.kind === "diameter" && r.parts.length === 1 && r.parts[0] === ref && r.locked !== false)) continue;
     const name = `x_${id}:side:${ref}`;
-    const wall = Object.values(scene.parts).find((p) => p.origin === "body" && (p as { stable?: string }).stable === name);
+    const wall = Object.values(scene.parts).find((p) => p.origin === "body" && isWallNamed((p as { stable?: string }).stable, name));
     if (wall && !scene.relations.some((r) => r.kind === "diameter" && r.parts[0] === wall.ref)) added.push({ type: "addRelation", relation: { id: formatId("r", scene.counter + 1 + added.length), kind: "diameter", parts: [wall.ref], value: Math.round(2 * circle.radius * 1e6) / 1e6, locked: true } });
   }
   const unlink: Command = { type: "setStepParams", id, params: { linked: 0, frozen: kept } };

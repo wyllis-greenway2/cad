@@ -5,7 +5,7 @@ import { C, SHADOW, LAYER, halfOf } from "../shared/style.ts";
 
 export function createToolCursor(host: HTMLElement) {
   const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:0;top:0;display:none;width:22px;height:22px;box-sizing:border-box;padding:3px;border-radius:${halfOf(22)};background:${C.cursorChip};color:${C.onDark};pointer-events:none;z-index:${LAYER.window};box-shadow:${SHADOW.knob}`;
+  el.style.cssText = `position:fixed;left:0;top:0;display:none;width:22px;height:22px;box-sizing:border-box;padding:3px;border-radius:${halfOf(22)};background:${C.paper};color:${C.ink};border:1px solid ${C.line};pointer-events:none;z-index:${LAYER.window};box-shadow:${SHADOW.knob}`;
   host.appendChild(el);
   let on = false;
   let at: [number, number] | null = null;

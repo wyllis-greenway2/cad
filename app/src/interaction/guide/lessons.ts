@@ -897,7 +897,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   through: { say: "Tap inside the circle, then drag the arrow's tab down through the part.", target: [{ tab: "handle" }, { region: true }, { arrow: true }] },
   undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
   redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
-  move: { say: "Drag an arrow's tab.", target: [{ tab: "handle" }, { mover: "arrows" }] },
+  move: { say: "Tap an arrow, then drag its tab.", target: [{ tab: "handle" }, { mover: "arrows" }] }, // (only the arrow chosen has a tab, `in_2999`)
   moveBack: { say: "Tap the icon on the orb until the straight arrows come back.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="modeSwitch"]'] }] },
   turnMode: { say: "Tap the icon on the orb." },
   turn: { say: "Drag a curved arrow's tab.", target: [{ tab: "handle" }, { mover: "turns" }] },

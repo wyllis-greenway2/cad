@@ -33,7 +33,10 @@ export const TOUCH_MIN = 44;
 /** The one size of a control in the full width bar: the tool's icon, its check and cross, X Y Z, Undo and Redo, and the height of every word button there; a finger gets 44 (`in_2770`). */
 export const BAR_BTN = COARSE ? TOUCH_MIN : 34;
 /** The dark pill that holds a label and its choices. */
+/** The white tag (`in_3002`, `in_3005`): the pill of a message or a bar that floats over the view, white with ink text and the buttons' shadow; its button stands in it as high as it. */
+export const PILL_WHITE_CSS = `;background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button}`;
 export const PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.pill};color:${C.onDark};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+export const WHITE_PILL = PILL + PILL_WHITE_CSS;
 /**
  * THE BUTTON WITH WORDS (`in_2962`, `in_2965`, `dec_ui_unification`): one shape, the long round button of "Exit sketch", for every button that has words, at one size, in two colours: `light` (the white one) and
  * `accent` (the blue one: what goes on, a choice that is on, Link), and `pulsePill` makes either breathe blue. The tutorial bar, the notices, the pages and the sketch bar all draw it from here.
@@ -53,6 +56,17 @@ export function pulsePill(el: HTMLElement): void {
     document.head.appendChild(st);
   }
   el.style.animation = "sketchBreath 2.6s ease-in-out infinite";
+}
+let breathesWarn = false;
+/** Makes a button breathe yellow, as pulsePill does blue: something needs doing that is not the usual next step (work not saved, `in_3019`). */
+export function pulseWarn(el: HTMLElement): void {
+  if (!breathesWarn && typeof document !== "undefined") {
+    breathesWarn = true;
+    const st = document.createElement("style");
+    st.textContent = `@keyframes warnBreath{0%,100%{box-shadow:0 0 0 0 transparent;background:${C.paper}}50%{box-shadow:0 0 0 4px ${C.amberRing};background:${C.amberFill}}}`;
+    document.head.appendChild(st);
+  }
+  el.style.animation = "warnBreath 2.2s ease-in-out infinite";
 }
 /** One choice in a pill: teal when on, pale when off. */
 const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:${lineOf(light ? C.ink : C.onDark, "bold")};outline-offset:1px;` : ""}${pillCss(on ? "accent" : "light", undefined, live)}`;
