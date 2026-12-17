@@ -12370,3 +12370,18 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Fix flat-face pull
 
 (the owner's answer, by the button, to "Should I fix the flat-face pull after a turn next?": rows 1, 2 and 14 of `docs/reviews/modelling_session_2026-12-17.md`; a flat face pulled after a turn is to bring its fillets and chamfers as a round wall does since `in_2977`. No tests authorised.)
+
+## in_2993 — 2026-12-17 — approval
+Answering the AI's offer to try trim, dragging parts and typed numbers by finger.
+
+> Try those tools
+
+## in_2994 — 2026-12-17 — approval
+Answering the AI's offer to try the remaining tools by finger.
+
+> Try the arc bow and circle tabs
+
+## in_2995 — 2026-12-17 — approval
+Answering the AI's offer to try the remaining tools by finger (a single point by its tab, fillet, offset).
+
+> Try those remaining tools
