@@ -12269,7 +12269,7 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (asks for a bigger success mark between tutorial steps)
 
-## in_2978 — 2026-12-17 — directive
+## in_2979 — 2026-12-17 — directive
 
 > Well we made some decisions that made it so basically old models arent supported anymore. I think the only proof of error would be if we could get these same problems modeling new models from scratch. So maybe we try that, before we do though, what is going on with this model? Pulling an edge is supposed to bring the fillets with but it didnt. It did several times in history, but then I rotated and pulled and it didnt.
 
