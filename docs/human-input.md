@@ -12699,3 +12699,15 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner asks for every remaining text to be catalogued and translated, then changes to the glass.)
 
 > can you run through and do all of them please? We need to get all of them catalogued and a translated version for them. Also after that, just a few changes, the dot on the glass of tinted glass icon should be a colored dot, also the glass clear thing doesn't seem to really behave just like a transparent body? Maybe it is but it just doesn't seem like it is glossy anymore? maybe it is just because i cant see the gloss as well? Maybe the the transparent should still be very slightly grey as well.
+
+## in_3051 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run targeted tests for what is unrun: item 12 of the position lookups (`in_3047`) and the two notes on the bar (`in_3049`); one file at a time; no full suite, no page check.)
+
+## in_3052 — 2026-12-17 — directive
+
+> Start item 3
+
+(the go-ahead for item 3 of `docs/reviews/position_lookups_2026-12-17.md`: role names in place of rank names for the faces of a hollow, a repeat, and the rim, corner and cone faces of a round; no tests authorised.)

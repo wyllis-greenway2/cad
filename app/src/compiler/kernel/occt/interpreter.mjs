@@ -46,7 +46,7 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { clearNameCaches, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { clearNameCaches, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -734,10 +734,8 @@ function circumcentre3(a, b, c) {
  * The edges of the body that `refs` mean: those that match exactly; for a ref that matches none (an earlier step changed the size of the model, so the edge is not where it was), the edge that
  * is nearest to where it was, if it is clearly the nearest (a step then still finds its edge after the sketch under it is resized: `in_173`). Returns the hash codes, or null if one cannot be found.
  */
-/** The most (as a part of the body's diagonal) that the nearest edge may be off the place an edge's lasting name gives, to be taken for it when no edge is exactly there: both are read from the same body, so only rounding stands between them (`in_3037`, item 18: the guess of the old files reached 0.35 of the diagonal and took another body's edge). */
-const NAMED_EDGE_NEAR = 1e-3;
-/** The same for an edge with no name, as an old file has it: the nearest edge within this part of the body's diagonal, if it is clearly nearer than the next. */
-const UNNAMED_EDGE_NEAR = 0.35;
+/** The most (as a part of the body's diagonal) that the nearest edge may be off where the edge was, to be taken for it when no edge is exactly there and the other ways have found none. A named edge has the same reach: the search for the most a round can be meets the edge where the rounds before it have moved it (`in_3051`: a tighter reach for named edges, tried in `in_3037`, made a gear's "the most that works" say "at any size"). */
+const EDGE_NEAR = 0.35;
 function resolveEdges(t, refs) {
   const edges = edgesOf(t);
   const box = t.boundingBox.bounds;
@@ -759,7 +757,7 @@ function resolveEdges(t, refs) {
       return { e, score: (ends + 2 * d(m, r.mid)) / 4 };
     }).sort((x, y) => x.score - y.score);
     const [best, next] = scored;
-    if (!best || best.score > (r.name ? NAMED_EDGE_NEAR : UNNAMED_EDGE_NEAR) * diag || (next && next.score < best.score * 1.5)) return null;
+    if (!best || best.score > EDGE_NEAR * diag || (next && next.score < best.score * 1.5)) return null;
     out.add(best.e.hashCode);
   }
   return out;
@@ -4450,7 +4448,7 @@ export function compile(graph, quick = false) {
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
         value.markers = trackBodies(prev, value.shape, op.id, value.pins);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : null, value.pulled, { markers: value.markers, before, worked: value.worked }); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : null, value.pulled, { markers: value.markers, before, worked: value.worked }); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();
