@@ -9777,3 +9777,8 @@ Answer 11 built (box of an open pull on a locked number is taken; test `lockedbo
 ## Handoff 2523
 
 Answer 1 built (`WHOLE_BODY_CUT`, `bodyGoneBy`, `pushedThrough` for typed numbers; message translated; test `pushwhole`). Next: 6 (the pull behind a cut), 7 (speed).
+
+
+## Handoff 2524
+
+`in_3061`: the `beforeunload` handler of `main.ts` returns until the page has booted (no page error on an early leave; the error itself was not seen to start with). Also: a source-wide slip of mine undone, the renumbering of my ids had overwritten `in_3034` in 11 other files' comments; restored. The second adversarial pass ran (12 agents, 4 input types): `docs/reviews/tutorial_adversarial_2026-12-17_pass2.md`, about 35 findings (several real: trackpad-F1 the wall arrow never finishes the side step, touch-F1 silence with the keypad open, a pull of the flat top counted as diameter, the circle tool key learning the plane lesson, advice in notices that cannot work: Home in a straight view, Undo with nothing to undo). Nothing of the pass fixed yet; the owner picks.

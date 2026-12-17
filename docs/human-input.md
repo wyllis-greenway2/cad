@@ -12757,3 +12757,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > run targeted unit tests (one file at a time, no full suite, no page checks) after each piece, and use scratch replays through the kernel
 
 (the owner's standing go-ahead, given after the AI said what stopped it working without prompting: after each piece built, the targeted unit test files of its area, one file at a time; scratch replays through the kernel; not the full suite, not page checks. Recorded as standing for this work until the owner says otherwise.)
+
+## in_3061 — 2026-12-17 — directive
+
+> Fix the beforeunload guard, then run the adversarial pass
+
+(the owner, after the list of what is left in the tutorial work: the unload guard in `main.ts` and a second adversarial pass over the four input types.)
