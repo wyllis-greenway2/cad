@@ -9745,3 +9745,6 @@ Four languages added (`in_3053`): Portuguese (Brasil), Italian, Simplified Chine
 ## Handoff 2515
 
 The extra black reflection panels of the last entry are taken out again at the owner's word: `app/src/ui/view/studio.ts` is as it was before them.
+
+## Handoff 2516
+Six languages added (`in_3054`): Korean, Turkish, Traditional Chinese (code `zhtw`), Dutch, Polish, Hindi. `locales/{ko,tr,zhtw,nl,pl,hi}.ts` hold all 1,333 texts, machine translated and checked for the same keys and `{n}` pieces. The app now has 13 languages. Not said by the owner: the Traditional Chinese code `zhtw` and Taiwan wording. `check_i18n` OK (13 languages); typecheck only the known guidegame error. Nothing run in a page. Unchecked: Hindi/Korean fonts, layout widths; Polish has three plural forms and the `{1}` plural trick handles only two, so a few count texts may read slightly off in Polish. The translations need a reader of each language.
