@@ -12412,3 +12412,8 @@ After the AI listed the awkward things found on the phone. (It says tapping free
 (asks for the read-only R number that shows when a curved wall is selected to be taken away; the number belongs to the pull arrow's own bubble.)
 
 > Also I noticed that selecting a curved surface shows a R value for a curved wall. Its not supposed to do that. Its supposed to show the value when you click on the pull arrow, which is supposed to show the value of the dashed amber line which is usually the diameter I believe. Can we get rid of that R value showing up?
+
+## in_3001 — 2026-12-17 — directive
+(asks for the keypad to always be put away without applying anything: the blue key called Enter and the size of the other keys, an angle-down key above it, and Enter to enter and close instead of going to the next box.)
+
+> Okay It is awkward that you can get stuck in the keyboard, and the only way out is to click on the world and that also applies an operation. Can we make it so that the keyboard can always just be put away, lets have the blue button actually just be called enter, then be normal size and any other button in the keyboard, and then we can a collapse keyboard icon above it that looks like a little > styled down angle arrow thingy. Also lets change the behavior of the keyboard, isntead of enter going to the next field, I think it should just enter and close the keyboard, the user can tap on the next field if they actually want to input something there.

@@ -168,6 +168,7 @@ Object.assign(ICONS, {
   plus: svg('<path d="M8 3v10M3 8h10"/>'),
   minus: svg('<path d="M3 8h10"/>'),
   check: svg('<path d="M3 8.5l3.2 3.2L13 4.5"/>'),
+  collapse: svg('<path d="M3 5.5l5 5 5-5"/>'), // (a down angle: put the keypad away, `in_3001`)
   // paint (`in_2748`): a paint roller, for a sheet's look (its text, lines, paper and title block)
   // the ⋯ list's own rows (`in_2759`)
   save: svg('<path d="M3 2.5h8.2l2.3 2.3V13a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V3a.5.5 0 0 1 .5-.5z"/><path d="M5 2.5v3.3h5V2.5"/><path d="M5 13.5V9.5h6v4"/>'),

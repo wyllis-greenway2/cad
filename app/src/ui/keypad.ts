@@ -1,6 +1,6 @@
 // THE APP'S OWN KEYPAD (`in_2817`): on a touch screen a box that takes a number, a sum or a unit does not ask the phone for its keyboard (`inputmode="none"`: the caret and the selection still work), and a
 // panel of keys docked at the bottom of the screen types for it instead. It takes up less room than the phone's keyboard, has nothing in it that is not wanted (no suggestions, no emoji, no clipboard), and is the same on
-// every phone. Every key writes into the box as typing does and sends a real `input` event, so what already listens (the bubble's entry, the panels' parsers) runs exactly as for typed keys; Enter sends the Enter key.
+// every phone. Every key writes into the box as typing does and sends a real `input` event, so what already listens (the bubble's entry, the panels' parsers) runs exactly as for typed keys; Enter sends the Enter key and puts the keypad away; the angle key above it puts it away alone (`in_3001`).
 // A mouse and a hardware keyboard are untouched: nothing here is used unless the device is a finger (`useKeypad`).
 //
 // WHAT HAS IT: every box the app makes (`plainField`, and a box of several lines through `attachKeypad`, its Enter a new line), a name and a file name and the title block of a sheet too (`in_2961`); the only boxes left to the phone are those that are not typed in (a slider, a file chooser). While it is up the white bar is under it (`html[data-keypad]`), and the box typed in is never under it: scrolled clear, or lifted just above it.
@@ -9,8 +9,7 @@ import { iconSvg } from "./icons.ts";
 import { device } from "../shared/words.ts";
 import type { FieldKind } from "./plainfield.ts";
 
-/** What a box may ask of the keypad: `sign`: `minus` inserts a minus at the caret, `flip` is a ± that turns the whole number's sign, `none` has no sign key (a count, or a box whose bubble has its own ±); `next`: the
- *  Enter key goes to the next box of its bubble (Tab) and says so. */
+/** What a box may ask of the keypad: `sign`: `minus` inserts a minus at the caret, `flip` is a ± that turns the whole number's sign, `none` has no sign key (a count, or a box whose bubble has its own ±); `next` is no longer used: Enter enters and closes (`in_3001`). */
 export interface KeypadOptions { sign?: "minus" | "flip" | "none"; next?: boolean }
 
 const KEY = 44; // (a finger needs 44 px)
@@ -101,9 +100,8 @@ export function createKeypad(host: HTMLElement): Keypad {
   const enter = (): void => {
     const input = cur; if (!input) return;
     if (input instanceof HTMLTextAreaElement) { put("\n"); return; }
-    const e = entries.get(input);
-    const taken = !input.dispatchEvent(new KeyboardEvent("keydown", { key: e?.opts.next ? "Tab" : "Enter", bubbles: true, cancelable: true })); // (the handlers the box has for the key run as they do for the real one)
-    if (!taken && document.activeElement === input) input.blur(); // (a box with no key handler of its own: Done leaves it, as the real Enter does for a box that is read when it changes, which also closes the keypad)
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })); // (the handlers the box has for the key run as they do for the real one)
+    if (document.activeElement === input) input.blur(); // (Enter is entered and puts the keypad away; the next box is tapped if it is wanted, `in_3001`)
   };
   const key = (label: string | { html: string }, o: { area?: string; tone?: "go" | "quiet"; hold?: boolean; title: string; press(): void; onClick?: true; /** a letter key: as narrow as the row needs, with a weight (`flex`) */ narrow?: number }): HTMLElement => {
     const b = document.createElement("div");
@@ -134,7 +132,8 @@ export function createKeypad(host: HTMLElement): Keypad {
     const grid = document.createElement("div");
     grid.style.cssText = `display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,${KEY}px);gap:${GAP}px`;
     const at = (r: number, c: number, c2 = c + 1, r2 = r + 1): string => `${r}/${c}/${r2}/${c2}`;
-    const done = (r: number): HTMLElement => key(opts.next ? { html: `<span style="font:${fontOf("body", "strong")}">Next</span>` } : { html: iconSvg("check") }, { area: at(r, 4, 5, 5), tone: "go", title: opts.next ? "Next box" : "Done", press: enter });
+    const enterKey = (area: string): HTMLElement => key("Enter", { area, tone: "go", title: "Enter", press: enter });
+    const hide = (area: string): HTMLElement => key({ html: iconSvg("collapse") }, { area, tone: "quiet", title: "Put the keypad away", onClick: true, press: () => cur?.blur() }); // (always a way out that applies nothing, `in_3001`)
     const bs = (r: number): HTMLElement => key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { area: at(r, 4), title: "Backspace", hold: true, press: back });
     if (page === "letters") { // (the letters, `in_2955`: a phone's own keyboard is as tall as the page; this one is four rows)
       const L = (c: string): string => (shift ? c.toUpperCase() : c);
@@ -144,7 +143,7 @@ export function createKeypad(host: HTMLElement): Keypad {
       pad.replaceChildren(
         letterRow("qwertyuiop"), letterRow("asdfghjkl", 5),
         row(key("⇧", { narrow: 1.5, tone: shift ? "go" : "quiet", title: "Capital", onClick: true, press: () => { shift = !shift; build(kind, opts); } }), ...("zxcvbnm".split("").map((c) => key(L(c), { narrow: 1, title: c, press: () => typed(L(c)) }))), key({ html: `<span style="font-size:${TEXT_SIZE.key}">⌫</span>` }, { narrow: 1.5, title: "Backspace", hold: true, press: back })),
-        row(back3, key("_", { narrow: 1, title: "underscore", press: () => put("_") }), key("space", { narrow: 4, title: "space", press: () => put(" ") }), key(".", { narrow: 1, title: "point", press: () => put(".") }), key(opts.next ? { html: `<span style="font:${fontOf("body", "strong")}">Next</span>` } : { html: iconSvg("check") }, { narrow: 1.6, tone: "go", title: opts.next ? "Next box" : "Done", press: enter })),
+        row(back3, key("_", { narrow: 1, title: "underscore", press: () => put("_") }), key("space", { narrow: 4, title: "space", press: () => put(" ") }), key(".", { narrow: 1, title: "point", press: () => put(".") }), key({ html: iconSvg("collapse") }, { narrow: 1, tone: "quiet", title: "Put the keypad away", onClick: true, press: () => cur?.blur() }), key("Enter", { narrow: 1.8, tone: "go", title: "Enter", press: enter })),
       );
       return;
     }
@@ -153,7 +152,8 @@ export function createKeypad(host: HTMLElement): Keypad {
       keys.forEach(([l, v, t], i) => grid.appendChild(key(l, { area: at(1 + Math.floor(i / 3), 1 + (i % 3)), title: t, ...(v ? { press: () => put(v) } : { onClick: true as const, press: () => { page = "letters"; build(kind, opts); } }) })));
       grid.appendChild(key("123", { area: at(1, 4), tone: "quiet", title: "The numbers", onClick: true, press: () => { page = "numbers"; build(kind, opts); } }));
       grid.appendChild(bs(2));
-      grid.appendChild(done(3));
+      grid.appendChild(hide(at(3, 4)));
+      grid.appendChild(enterKey(at(4, 4)));
       pad.replaceChildren(grid);
       return;
     }
@@ -168,7 +168,8 @@ export function createKeypad(host: HTMLElement): Keypad {
     if (kind === "name") grid.appendChild(key("abc", { area: at(1, 4), tone: "quiet", title: "Letters", onClick: true, press: () => { page = "letters"; build(kind, opts); } }));
     if (words) grid.appendChild(key("mm /", { area: at(1, 4), tone: "quiet", title: "Units and signs: mm, in, /, ( )", onClick: true, press: () => { page = "symbols"; build(kind, opts); } }));
     grid.appendChild(bs(2));
-    grid.appendChild(done(3));
+    grid.appendChild(hide(at(3, 4)));
+    grid.appendChild(enterKey(at(4, 4)));
     pad.replaceChildren(grid);
   };
 
