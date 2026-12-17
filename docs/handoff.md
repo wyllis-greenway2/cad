@@ -9758,3 +9758,7 @@ Pull arrow on a fillet or chamfer face, second look (by reading, nothing run): `
 
 ## Handoff 2519
 Eight languages added (`in_3056`): Indonesian (`id`), Vietnamese (`vi`), Thai (`th`), Bengali (`bn`), Swedish (`sv`), Danish (`da`), Finnish (`fi`), Czech (`cs`). Each `locales/<code>.ts` holds all 1,333 texts, machine translated, checked for the same keys and `{n}` pieces. 21 languages in all. `check_i18n` OK; typecheck only the known guidegame error. Nothing run in a page. Unchecked: Thai and Bengali fonts, Thai has no spaces between words so line breaking may look odd; Czech has three plural forms and the `{1}` plural trick handles two. The owner also asked why right-to-left would be hard; answered in chat (not built). The translations need a reader of each language.
+
+## Handoff 2520
+
+`in_3057`, `in_3058`, `in_3059`: **the eleven questions of `in_3017` asked and answered**, by button; recorded, nothing built. Roadmap bullet "The eleven questions of `in_3017`, answered by the owner". To build: the vanish word and the History box refusal (1), the pull behind a cut as its own order work (6), a cheaper way for a pull in front of many cuts (7), old files linked only by the Link button (10), the open pull's box moving the lock (11). The decisions that carry these questions (`dec_face_edit_by_step`, `dec_step_reopen`, `dec_history_navigation`, `dec_sketch_body_link`) are not yet edited to say the owner chose.
