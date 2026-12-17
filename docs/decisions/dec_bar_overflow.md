@@ -50,3 +50,7 @@ The bar's row of controls is the chamfer's layout for everything: a cross that s
 ## A small + for the view's buttons, and the icons all in one row (`in_2970`)
 
 The swipe up and the grip are gone. With a finger the row of Shift, Redo, X Y Z, Undo and Delete is put away to begin with and a small + stands in the middle; pressing it opens the row (always centred) and it goes; a drag down on a button of the row puts the row away and brings the + back. The round buttons of the bottom line's status (a selected sketch's pencil and eye) stand in the bar's row after the name, not in the words' line.
+
+## One layout for every device; the window decides (`in_2982`)
+
+The bar and the X Y Z row are the same on a desktop and on a phone. Only the size of the window changes them (`smallWindow()` in `ui/look.ts`: 600 px wide or 480 px high or less): then the bar is there only while it holds something, the row of Shift, Redo, X, Y, Z, Undo and Delete folds behind the + (a drag down on a button puts it away), and a name is typed in a box over the keypad. A big window shows the row whole, with Shift and Delete when something is selected, whatever the device. The finger still makes buttons 44 px (`BAR_BTN`) and picks the words (tap or click) and the keypad: those follow the input, not the window. Exit sketch is the last child of the bar (`order: 2`) in every window. The tutorial's lessons stay special by input type.

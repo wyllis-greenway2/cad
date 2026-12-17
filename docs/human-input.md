@@ -12304,3 +12304,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Can we have a new finger hand animation for pushing down the space bar? Maybe something that looks like the finger grab cursor but just larger? Can we have the long press to open circle menu in the mobile animation take longer? I noticed it has a little loady circle around the press, which is nice and helps make it clear that it is a long press, but I think it just needs to take a little longer to make it more obvious
 
 (a larger grab-cursor hand for the Space bar; a slower filling ring for the finger's long press)
+
+## in_2982 — 2026-12-17 — directive
+
+> Also can we normalize the button layout in desktop and mobile a bit? for example the exit sketch should always be on the bottom under the other icons and buttons, why is it on the top on desktop? smells like duplicate code. The only real difference should be how the plus icon hides extra icons once the screen gets too small. What are some other difference between mobile and desktop that you think we should standardize? I want it to mostly be the same and only change based of window size, even if it is a small device window that is not mobile. the tutorial of course needs to be special depending on input type.
+
+(one button layout for every device; only a small window folds the row behind the +; asks which other differences to standardize)

@@ -2016,7 +2016,7 @@ function holesFaceAt(x: number, y: number): Vec3 | null {
 let gameOn = false;
 const gestureWatch = createGestureWatch(); // (a tap of two or three fingers, a double click of the middle button, that did nothing, `dec_feedback_and_friction` point 3)
 bus.on("input", (raw) => {
-  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); dirty = true; if (raw.device === "mouse" && (state.keys.shift || state.keys.ctrl)) dispatch({ type: "latch", key: "shift", on: false }); /* (the keys are hidden for a mouse: a latch that cannot be seen is let go, `in_2815`) */ } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
+  if ("device" in raw && raw.device !== lastDevice) { lastDevice = raw.device; setDevice(raw.device); dirty = true; } // (the words follow the hand in use: tap and the check where a mouse says click and Enter, `shared/words.ts`, `in_2809` item 4)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && holesPointer(raw)) return; // (a previewed hole moved by hand is not a click or a drag of the view)
   if ((raw.kind === "down" || raw.kind === "move" || raw.kind === "up" || raw.kind === "cancel") && insertPointer(raw)) return; // (the click that places a file that waits for it, `dec_feature_assembly_aids`)
   if (raw.kind === "key" && raw.key === "Escape" && raw.down && pendingInsert) { dropInsert(); return; } // (Esc gives up the file that waited for its click)
@@ -2467,7 +2467,7 @@ function frame(now: number) {
     if (waiting && staleSince === null) staleSince = tFrame;
     else if (!waiting && staleSince !== null) { timing.add("edit: waiting for the kernel until its answer is drawn", tEnd - staleSince); staleSince = null; }
     if (state.building && !waiting) { dispatch({ type: "buildNext" }); dirty = true; } // (a model made a part at a time: the part that was made is drawn, now the next, `dec_gear_models`)
-    controls.keysShown(lastDevice === "touch" && !dctx.open); controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
+    controls.keysShown(!dctx.open); controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
     dirty = panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse

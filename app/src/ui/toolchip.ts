@@ -1,7 +1,7 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, pillCss, pulsePill, scrollCue, roundButton, textButton, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
+import { choiceRow, pillCss, pulsePill, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
@@ -119,7 +119,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       const input = plainField(document.createElement("input"), "name");
       input.type = "text"; input.maxLength = 60; input.value = target.name; editing = true;
       // on a finger the box floats above the keypad (the bar is out of sight while the keypad is up, and a box in it would be under the keys; moving the bar's own box lost the focus, `in_2955`)
-      const floating = COARSE || small || forceFloat;
+      const floating = smallWindow() || forceFloat;
       input.style.cssText = floating ? `box-sizing:border-box;height:${BAR_BTN}px;flex:1;min-width:0;padding:0 12px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")}` : `box-sizing:border-box;height:${BAR_BTN}px;width:180px;padding:0 10px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
       let editor: HTMLElement | null = null;
       let done = false;
@@ -159,13 +159,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
   ];
-  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
+  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); leave.style.order = "2"; /* (always the last thing in the bar, whatever is added to it later) */ // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
   let fitSig = "";
   let small = false;
   const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
   function fit(): void {
     if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
-    small = COARSE || innerWidth <= 600;
+    small = smallWindow();
     const live = items.filter((it) => !it.away?.());
     const sig = `${small}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
     if (sig !== fitSig) {

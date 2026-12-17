@@ -1,5 +1,5 @@
 import { iconSvg } from "./icons.ts";
-import { COARSE, TOUCH_MIN, BAR_BTN } from "./look.ts";
+import { COARSE, TOUCH_MIN, BAR_BTN, smallWindow } from "./look.ts";
 import { C, SHADOW, V, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
 const B40 = COARSE ? TOUCH_MIN : 40, B34 = BAR_BTN; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
@@ -77,7 +77,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
-  let shown = true, keysOn = false, away = false, hasSel = false, collapsed = true;
+  let shown = true, keysOn = false, away = false, hasSel = false, collapsed = true, wasSmall = false;
   /** every control of the row, left to right: Shift, Undo, X, Y, Z, Redo, the trash */
   const rowEls = (): HTMLElement[] => [keys[0]!, steps[1]!, ...buttons, steps[0]!, keys[1]!];
   // THE + (`in_2970`): with a finger the row is put away to begin with, and a little + stands in its middle; pressing it opens the row and it goes; a drag down on any button of the row (a swipe is no press of the button it began on) puts the
@@ -95,7 +95,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const swipe = (el: HTMLElement): void => {
     let y0: number | null = null;
     el.addEventListener("click", (e) => { if (performance.now() - swipedAt < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-    el.addEventListener("pointerdown", (e) => { if (!keysOn) return; y0 = e.clientY; try { el.setPointerCapture(e.pointerId); } catch { /* (a pointer that is gone) */ } });
+    el.addEventListener("pointerdown", (e) => { if (!keysOn || !smallWindow()) return; y0 = e.clientY; try { el.setPointerCapture(e.pointerId); } catch { /* (a pointer that is gone) */ } });
     el.addEventListener("pointerup", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; if (dy >= 24) { swipedAt = performance.now(); collapsed = true; again(); } });
     el.addEventListener("pointercancel", () => { y0 = null; });
   };
@@ -170,12 +170,16 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       if (away) { row = null; plus.style.display = "none"; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
-      const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
+      const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn && smallWindow() ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn && smallWindow() ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
       const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 : 1) * step; // (X stands after Redo, and after Shift too with the keys: the row of five or seven is centred, `in_2972`)
       button = size;
       const topPx = pageH - margin - button - (document.getElementById("bottombar")?.offsetHeight ?? (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
-      plus.style.display = keysOn && collapsed ? "flex" : "none";
-      if (keysOn && collapsed) { plus.style.left = `${Math.round(pageW / 2 - B34 / 2)}px`; plus.style.top = top; row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
+      const sm = smallWindow();
+      if (sm && !wasSmall) collapsed = true; // (the window became small: the row folds behind the +)
+      wasSmall = sm;
+      const fold = keysOn && sm && collapsed; // (only a small window folds the row; a big one shows it whole)
+      plus.style.display = fold ? "flex" : "none";
+      if (fold) { plus.style.left = `${Math.round(pageW / 2 - B34 / 2)}px`; plus.style.top = top; row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       row = { left: left - (kv ? 2 : 1) * step, top: topPx, right: left + (kv ? 4 : 3) * step + button, bottom: topPx + button };
       keys.forEach((b, i) => { // (Shift on the left of Undo, Ctrl on the right of Redo)
         b.style.display = kv ? "flex" : "none";
@@ -185,7 +189,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       });
       buttons.forEach((b, i) => {
         b.style.display = shown ? "flex" : "none";
-        if (keysOn) { b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); } // (the keys' row can make them 40 px, `in_2815`)
+        if (keysOn && sm) { b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); } // (the keys' row can make them 40 px, `in_2815`)
         b.style.left = `${left + i * step}px`;
         b.style.top = top;
       });
