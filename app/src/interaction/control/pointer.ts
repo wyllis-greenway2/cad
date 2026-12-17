@@ -339,7 +339,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
         ...BODY_COLOURS.map((c) => ({ id: `colour:${c.id}`, label: c.label, icon: `c:${c.hex ?? "#" + HEX_USUAL}`, enabled: true, why: null })),
         { id: "colour:custom", label: "Own colour", icon: "c:rainbow", enabled: true, why: null },
         category("glass", "Glass", "glass", [
-          { id: "glass:tint", label: "Tinted glass", icon: "glass", enabled: true, why: null }, { id: "glass:clear", label: "Clear glass", icon: "glass", enabled: true, why: null }, { id: "glass:off", label: "Solid again", icon: "eye", enabled: true, why: null },
+          { id: "glass:tint", label: "Tinted glass", icon: "glassTint", enabled: true, why: null }, { id: "glass:clear", label: "Clear glass", icon: "glass", enabled: true, why: null }, { id: "glass:off", label: "Solid again", icon: "cube", enabled: true, why: null },
         ]),
       ]), // (a body's own colour or glass, `dec_body_colours`, `in_3036`, `in_3040`)
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },

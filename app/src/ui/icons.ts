@@ -180,6 +180,8 @@ Object.assign(ICONS, {
   gradcap: svg('<path d="M8 3L1.5 6.2 8 9.4l6.5-3.2z"/><path d="M4 7.6v3c0 1 1.8 2 4 2s4-1 4-2v-3"/><path d="M14.5 6.2v4"/>'),
   warn: svg('<path d="M8 2.5v7.2"/><circle cx="8" cy="12.7" r="1.1" fill="currentColor"/>'),
   palette: svg('<path d="M8 2C4.4 2 2 4.6 2 7.6c0 3.2 2.6 5.6 5.6 5.6 1 0 1.5-.6 1.5-1.3 0-.9-.8-1.1-.8-1.9 0-.7.6-1.2 1.3-1.2h1.7c1.6 0 2.7-1 2.7-2.6C14 3.6 11.5 2 8 2z"/><circle cx="5" cy="7" r=".6"/><circle cx="7.3" cy="4.6" r=".6"/><circle cx="10.4" cy="5" r=".6"/>'),
+  glassTint: svg('<path d="M4 2.5h8l-.9 6.3a3.1 3.1 0 0 1-6.2 0z"/><path d="M8 11.9v2.1M5.6 14h4.8M4.6 5.4h6.8"/><circle cx="8" cy="7.4" r="1.5" fill="currentColor" stroke="none"/>'),
+  cube: svg('<path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M2.6 4.9L8 8l5.4-3.1M8 8v6.2"/>'),
   glass: svg('<path d="M4 2.5h8l-.9 6.3a3.1 3.1 0 0 1-6.2 0z"/><path d="M8 11.9v2.1M5.6 14h4.8M4.6 5.4h6.8"/>'),
   paint: svg('<rect x="2.5" y="2.2" width="9.5" height="3.8" rx="1"/><path d="M12 4.1h1.7v3.5H8.6v2"/><rect x="7.2" y="9.6" width="2.8" height="4.4" rx=".8"/>'),
   forward: svg('<path d="M3 8h9.5M8.5 3.8L12.7 8l-4.2 4.2"/>'),
