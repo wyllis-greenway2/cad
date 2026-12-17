@@ -12456,3 +12456,15 @@ Answering the AI's question whether the small labels that sit on the model shoul
 (asks for every page of the keypad to have the same places: the swap between numbers, signs and letters at the lower left, Backspace above Enter, the collapse key left of Enter; on the numbers the minus at the upper right with the point under it.)
 
 > Okay can we make all our keyboards more stable? So for example we have our numbers, special characters, and the letter keyboard, so I think to keep it more stable, lets have the swap button in the lower left, so swapping from numbers to special characters to letters happens in the lower left button. So for example in the number pad, the mm / can replace the - symbol, and the - can go in the upper right there. Then lets put the backspace button above the enter button, lets put the . symbol below the - and above the backspace  button, then lets put the collapse keyboard button to the left of the enter button
+
+## in_3010 — 2026-12-17 — directive
+
+> okay so is testing done? Did we fix everything?
+
+(after the rest was mended under `in_2997`; the answer: no test has been run yet, and not everything is mended.)
+
+## in_3011 — 2026-12-17 — directive
+
+> maybe we should fix the not fixed stuff first then we should run tests on it?
+
+(a question to the AI; answered with a recommendation, nothing built on it yet.)
