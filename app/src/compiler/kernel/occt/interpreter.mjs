@@ -359,12 +359,24 @@ function axisEnds(shape, m) {
  * the body does not have (or one that is not a straight round face) leaves the numbers as they are: they find the wall as they did, and `findCylinder` refuses what is not clear. But a step made before the moves and
  * turns it was recorded after (`ref.moved`, `floatRounds` in `graph.ts`) has numbers of another place: there a name the body has lost is an error, never another wall.
  */
+/** The round face of that lasting name among the names a body keeps, or undefined. */
+const namedWall = (names, name) => (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
+/**
+ * A round wall's step that is made before the moves and turns it was recorded after (`ref.moved`), for choosing its body among several (`run`; `in_2977`, after review): the named face as the model has it now, or
+ * null (no such step, or the name is gone: the step says so itself). The centre the step carries is of the place after the turns, where another body may have stood before them.
+ */
+function wallOfStep(op, ctx) {
+  if (!op.ref?.moved || !op.ref.name || !op.target) return null;
+  try { return namedWall(ctx.peek(op.target, "solid").faceNames, op.ref.name) ?? null; } catch { return null; }
+}
+/** How well a solid has the named round face `m` (for `lumpAt`, as `faceFit`): 0 when one of its round faces has the name's own point, null when none has. */
+const wallFit = (m) => (solid) => (facesOf(solid).some((f) => { if (f.geomType !== "CYLINDRE") return false; const p = f.pointOnSurface(0.5, 0.5); return Math.hypot(p.x - m.c[0], p.y - m.c[1], p.z - m.c[2]) <= NAMED_WALL_SAME; }) ? 0 : null);
 function namedCyl(op, ctx) {
   const ref = op.ref, name = ref?.name;
   if (!name) return ref;
   const target = op.target ? ctx.peek(op.target, "solid") : undefined;
   const names = target?.faceNames;
-  const m = (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
+  const m = namedWall(names, name);
   const lost = () => { if (ref.moved) throw new Error(`round face not found (${name} is not a face of the body any more)`); return ref; };
   if (!m || !m.lo) return lost();
   const axis = m.n.findIndex((v) => Math.abs(Math.abs(v) - 1) <= NAMED_WALL_SAME);
@@ -4091,7 +4103,10 @@ function run(op, ctx, results) {
   const own = many && op.ofBody ? lumpOf(from.shape, from.markers, op.ofBody)?.index ?? -1 : -1;
   // (after review: such a step looks for its body where its face or its lines are now, by their lasting names, not where they were when it was made. With the place it was made at, a step whose body an
   // earlier move had since taken elsewhere was made on whatever body stood at the old place, or failed for want of the line there. A step that says no body looks where it did, as before.)
-  const now = own >= 0 ? placesNow(op, ctx) : null;
+  // (`in_2977`, after review: a round wall's step made before the turns it was recorded after looks for its body where the named wall is now, a point of the face itself; the centre it carries is of the place
+  // after the turns. Where that point is in the boxes of several bodies, the body that has the face is the one)
+  const wall = many ? wallOfStep(op, ctx) : null;
+  const now = wall ? [[...wall.c]] : own >= 0 ? placesNow(op, ctx) : null;
   const probes = (now?.length ? now : LOCAL[op.type]?.(op) ?? []).filter(Boolean);
   if (probes.length && many) {
     // (a step that names a face works on the body that has that face: the point alone chose the body whose box middle was nearest, and with the point in the boxes of two bodies the pull of a plate's top moved the floor
@@ -4099,9 +4114,10 @@ function run(op, ctx, results) {
     const face = faceOfStep(op, ctx);
     const same = own >= 0 && !face ? sameOfStep(op, ctx) : null;
     const alike = same ? alikeOfStep(op, ctx) : null;
-    const here = lumpAt(from.shape, probes[0], face ? faceFit(face) : undefined, own, same, alike);
+    const fit = face ? faceFit(face) : wall ? wallFit(wall) : undefined;
+    const here = lumpAt(from.shape, probes[0], fit, own, same, alike);
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
-    if (here && (face || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
+    if (here && (face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
       const rest = here.rest.map((l) => l.clone());

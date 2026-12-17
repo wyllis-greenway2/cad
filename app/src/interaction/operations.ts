@@ -960,8 +960,10 @@ const bodyOfParts = (scene: Scene, refs: readonly (Ref | undefined)[]): Record<s
 /**
  * With it (`fothers`, `in_2803`, after review; the names joined by a space): the lasting names of the other faces in exactly the same place, which the one part stands for too (two bodies in the same place). The
  * name kept as `fname` may be the other body's; the kernel takes, of all of them, the one that is on the body the step says (`fbody`) once the two no longer stand in the same place.
+ * Only of a flat face: a round wall has a lasting name too (along a world axis `curved`, about a tilted axis `rounded`, `in_2977`), which is a round face's and is given by the round wall's own builders; as a
+ * flat face's name it would give the wall's axis for the way the face looks (after review).
  */
-const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}) } : {}; };
+const stableName = (scene: Scene, ref: Ref | undefined): Record<string, string> => { const p = ref ? scene.parts[ref] : undefined; return p?.kind === "plane" && p.stable && !p.curved && !p.rounded ? { fname: p.stable, ...(p.stableOthers?.length ? { fothers: p.stableOthers.join(" ") } : {}) } : {}; };
 /** The edit of a step's depth, or none when a step made after it has built on it (`builtOn`): then the pull is a step of its own at the end. Any other edit is given back as it is. */
 function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   if (!edit || (edit.kind !== "depth" && edit.kind !== "stepDepth")) return edit;
