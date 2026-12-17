@@ -622,8 +622,8 @@ export function createLearn(p: LearnParts) {
         viewMovedAt = performance.now();
         zoom += Math.abs(Math.log(i.factor));
         if (zoom > L.zoomLog) did("view.zoom");
-      } else if (i.type === "undo") did("undo.used");
-      else if (i.type === "redo") did("redo.used");
+      } else if (i.type === "undo") { if (p.state().session.history.cursor > 0 || p.state().op) did("undo.used"); } // (an undo with nothing to take back, or a redo with nothing to bring back, is not learning them, `in_3033`)
+      else if (i.type === "redo") { if (fnow().redoable) did("redo.used"); }
       else if (i.type === "rename") did("history.rename");
       else if (i.type === "stepSet") did("history.number");
       else if (i.type === "swivel" || i.type === "turn" || i.type === "walk") flight = flightDid(flying(), i, { turnPx: L.scrollPx, radPerPx: settings.view.orbitRadPerPx, flySec: L.flySec }, { look: !thanks && current?.counts === "look", pointer: progress.env === "mouse" || progress.env === undefined, fly: !thanks && current?.counts === "fly" }); // (game mode's looking and flying: each counted only while the step that asks for it is on show, so neither is passed in the second between Space going down and its tag coming; read as facts by the next picture, `dec_game_mode_lesson`)

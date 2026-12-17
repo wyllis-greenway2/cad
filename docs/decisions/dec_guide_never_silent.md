@@ -3,7 +3,7 @@ id: dec_guide_never_silent
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3020, in_3028, in_3029
+human_input: in_3020, in_3028, in_3029, in_3033
 date: 2026-12-17
 depends_on:
   - dec_learn_guide: the notice is taken by the guide's `learn.ts` when `pick` finds no step; a change to how steps are picked changes when it is needed
@@ -17,7 +17,9 @@ Built (`in_3028`): `interaction/guide/notice.ts` says what is wrong and the way 
 
 Also (`in_3029`): a cylinder's wall pulled sets its circle's radius and adds no Push / pull step, so the diameter lesson never saw `face.pulled`; the facts now count the size commands of the history (`sizes`) and a rise outside a sketch, on a body, is `face.pulled`. The "turn the view into 3D" step (`view3d`) is no longer asked in an open sketch (the view stays flat there; Exit sketch is offered).
 
-Not built yet: the face-sketch loop (`facePick` takes the chamfer cone or a leftover whole-body pick), the phone's folded lesson line and refusal message, the small wrong words, and the `faceOrbit` step, which the testers also named but which the walker passed (not looked at again) (all in the review).
+Also (`in_3033`): the face lessons tell a flat face from a round wall and from a cone or a fillet (`pick.flat`, `pick.side`, `read.ts`): "Pick the top" is done by a flat face (`face.flat`), the ring and the pencil steps need one, so a picked chamfer cone or the whole body no longer ends in "Put this away first" and back; "Pick the side" is asked while no round wall is picked, and "Change the diameter" only for a wall (a flat face's arrow says "That pulls the top", `notice.ts`). On a phone the lesson's line is never folded away (`lesson` on the notice), a refusing message ("Nothing more to undo") holds it for 4 s only, the touch Undo and Redo steps stand when the keypad is folded behind the +, and Undo and Redo are really learned only when they took a step back or brought one back (the tap in `learn.ts`; the earlier edit of `in_3028` had not applied).
+
+Not built yet: the small wrong words (trackpad wording of later lessons, the demo of "Show the sketch", "Choose a plane" after game-mode flight, short key taps in game mode with no hint) and the `faceOrbit` step, which the testers named but the walker passed (all in the review).
 
 ## Rationale
 

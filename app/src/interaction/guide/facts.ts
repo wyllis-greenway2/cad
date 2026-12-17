@@ -26,7 +26,7 @@ export interface Facts {
   /** an arrow to pull stands (an operation is open with one) */
   arrow: boolean;
   /** what is picked on a body: a face, edges, the whole body */
-  pick: { whole: boolean; faces: number; edges: number };
+  pick: { whole: boolean; faces: number; edges: number; /** of the faces, the flat ones (a top, a bottom), and the round walls that are pulled to change a diameter (a cylinder's side); a cone or a fillet is neither, `in_3033` */ flat: number; side: number };
   /** the mover of a body is up (the orb in the middle of the body) and which of its modes it is in: its straight arrows (`move`) or its curved ones (`rotate`); `none`: no body is picked for it (an edge picked has the arrow of a round, not this) */
   mover: "none" | "move" | "rotate";
   /** drawn circles that are picked */
@@ -90,6 +90,7 @@ export const ACTIONS = {
   "sketch.row": { how: "observed", where: "a row of the Sketches list is chosen, so its eye and pencil show (a finger)" },
   "sketch.left": { how: "observed", where: "a sketch opened again (from the History) is left (Exit sketch)" },
   "face.picked": { how: "observed", where: "a face of a body is picked" },
+  "face.flat": { how: "observed", where: "a flat face of a body is picked (not a cone, a fillet or a wall)" },
   "edge.picked": { how: "observed", where: "an edge of a body is picked" },
   "face.ring": { how: "observed", where: "the ring opens while a face is picked" },
   "face.pencil": { how: "observed", where: "the Sketch group opens while a face is picked" },
@@ -161,6 +162,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (prev.sketching && !cur.sketching) out.push("sketch.exit");
   if (prev.sketching && !cur.sketching && prev.editing && prev.offsets >= 1) out.push("sketch.left");
   if (cur.pick.faces > prev.pick.faces) out.push("face.picked");
+  if (cur.pick.flat > prev.pick.flat) out.push("face.flat");
   if (cur.pick.edges > prev.pick.edges) out.push("edge.picked");
   if (!prev.ring.open && cur.ring.open && cur.pick.faces > 0) out.push("face.ring");
   if (cur.ring.open && cur.ring.level === "sketch" && !(prev.ring.open && prev.ring.level === "sketch") && cur.pick.faces > 0) out.push("face.pencil");
