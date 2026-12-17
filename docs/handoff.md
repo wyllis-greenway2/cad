@@ -9714,4 +9714,8 @@ Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.t
 
 ## Handoff 2506
 
-`in_3046`: **item 12 of the position lookups: a fillet or chamfer face is found to its step by its name.** `faceedit.ts` `edgeStep` (a face named `x_<step>:...` is that step's), `faceEdit` (a round face with such a name goes to that step before the circle-by-size guess), `body.ts` (a round about a world axis is named when its name is a round's). Detail, what only a run can say, and the files to run: the roadmap bullet "Position lookups, item 12". **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code: `faceEdit`, `edgeStep`, the face parts `body.ts` makes.
+`in_3046`: second language batch, **messages and bars**: 91 whole-sentence messages in es, fr, de (machine translated); the status bar and its button words pass through `t` (`ui/notices.ts`). Baseline 863 display texts left (it shrinks only). Compiled and the record checks only; not seen in a page. Next: messages with numbers in them, tooltips, hints, panels, guide.
+
+## Handoff 2507
+
+`in_3047`: **item 12 of the position lookups: a fillet or chamfer face is found to its step by its name.** `faceedit.ts` `edgeStep` (a face named `x_<step>:...` is that step's), `faceEdit` (a round face with such a name goes to that step before the circle-by-size guess), `body.ts` (a round about a world axis is named when its name is a round's). Detail, what only a run can say, and the files to run: the roadmap bullet "Position lookups, item 12". **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code: `faceEdit`, `edgeStep`, the face parts `body.ts` makes.

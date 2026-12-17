@@ -179,7 +179,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       // the corners of the wall's own triangles, which lie on its rims). One face, or the halves of one wall, as for a wall along a world axis.
       const tilt = f.surface === "CYLINDRE" && typeof f.radius === "number" ? (f.axisOf as { center: Vec3; dir?: Vec3; axis?: number } | undefined) : undefined;
       let stable: string | undefined;
-      // (a round about an axis along the world's: named too when it is the round of a fillet or chamfer, `x_<step>:round:...`, so that the step that made it is found by the name and not by the size, which two rounds of one size share, `in_3046`, item 12)
+      // (a round about an axis along the world's: named too when it is the round of a fillet or chamfer, `x_<step>:round:...`, so that the step that made it is found by the name and not by the size, which two rounds of one size share, `in_3047`, item 12)
       const axisWorld = tilt && !tilt.dir && typeof tilt.axis === "number" ? ([0, 1, 2].map((i) => (i === tilt.axis ? 1 : 0)) as unknown as Vec3) : undefined;
       const along = tilt?.dir ?? axisWorld;
       if (tilt && along) {
