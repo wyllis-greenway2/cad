@@ -118,7 +118,9 @@ export function gizmoOf(s: AppState): Gizmo | null {
     }
     if ((op.kind === "pushpull" || op.kind === "extrude") && op.origin && op.normal && op.face?.kind !== "wall" && !(face?.kind === "plane" && face.rounded)) { // (a flat chamfer face too: its arrow is moved across it)
       const d = sub(p, op.origin), off = dot(d, op.normal);
-      if (Math.abs(off) > tol) return null; // (not on this face's plane: a click from before, on something else)
+      // (the face's own click is on it by the pick, whatever its plane's rounded numbers say: `at` and the normal of a tilted face are rounded for its name, and the click is on its single precision triangles, so
+      // they stand more than `tol` apart on a turned body and the arrow stayed in the middle; a click on another part is still left alone)
+      if (s.grab.ref !== op.parts[0] && Math.abs(off) > tol) return null; // (not on this face's plane: a click from before, on something else)
       const by = sub(d, scale(op.normal, off));
       return (q) => add(q, by);
     }
@@ -135,7 +137,14 @@ export function gizmoOf(s: AppState): Gizmo | null {
       // (after the round or chamfer is made the edge that was clicked is gone from the body: it is looked for in the model before the step, so the arrow stays where it was clicked and does not jump to the middle of the edge when the pointer is let go, `in_1996`)
       const from = s.grab.ref in sceneNow.parts || !op.made ? sceneNow : sceneOf(beforeStep(s.session));
       const e = op.edges.at(-1)!, l = from.parts[s.grab.ref];
-      if (!l || l.kind !== "line") return null;
+      if (!l) return null;
+      if (l.kind === "plane" && l.origin === "body") {
+        // the face of a round or chamfer that was clicked (its step opened again, `in_2139`): the operation is the edge's, and the face is not one of its edges, so the arrow slides along the straight edge to where the face was clicked
+        if (!e.ends) return null;
+        const u = normalize(sub(e.ends[1], e.ends[0]));
+        return (q) => add(q, scale(u, dot(sub(p, e.mid), u)));
+      }
+      if (l.kind !== "line") return null;
       if (l.circle) {
         const n = normalize(l.circle.normal), c = l.circle.center;
         const [a, b] = [sub(e.mid, c), sub(p, c)];
