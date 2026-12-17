@@ -12385,3 +12385,15 @@ Answering the AI's offer to try the remaining tools by finger.
 Answering the AI's offer to try the remaining tools by finger (a single point by its tab, fillet, offset).
 
 > Try those remaining tools
+
+## in_2993 — 2026-12-17 — directive
+
+> okay should we fix the other open items first? Then test everything together once it is done?
+
+(after the flat face pull was mended; the answer offered a quick check first or the fixes first.)
+
+## in_2994 — 2026-12-17 — approval
+
+> Fix the rest first
+
+(by the button: the open items that need no decision are mended first, with no tests run, and everything is tested together after. Named in the answer: another body's turn or scale between the fillet and the pull; the two equal blocks fault; the drag preview on a turned body; errors naming the fillet instead of the pull; the three regressions from the floated fillets. Left for the owner's word: a hole cut between a turn and a later pull; a linked box's side face.)
