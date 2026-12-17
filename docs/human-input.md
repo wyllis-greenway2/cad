@@ -12397,3 +12397,8 @@ Answering the AI's offer to try the remaining tools by finger (a single point by
 > Fix the rest first
 
 (by the button: the open items that need no decision are mended first, with no tests run, and everything is tested together after. Named in the answer: another body's turn or scale between the fillet and the pull; the two equal blocks fault; the drag preview on a turned body; errors naming the fillet instead of the pull; the three regressions from the floated fillets. Left for the owner's word: a hole cut between a turn and a later pull; a linked box's side face.)
+
+## in_2998 — 2026-12-17 — directive
+Asking for the other operations to be tried on a phone-size page.
+
+> can you test other operations in the phone? body operations, loft rotate repeat etc? Make sure all operations could reasonably be completed with inputs available for a phone.
