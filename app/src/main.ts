@@ -686,7 +686,7 @@ const inGame = (): boolean => recognizer.game && document.pointerLockElement !==
 let sketchFading = false; // (a sketch that went out of view is still fading: keep drawing, `in_1997`)
 let offer: Notice | null = null; // (a question the bottom bar asks and waits on: restoring the last session, `in_2725`)
 let doneWas = ""; // (the notice of a sketch put away that is up: its coming flashes the History icon once, `in_2001`)
-let refusedText = "", refusedAt = 0; // (the bottom line holds a refusing message over the lesson's line for a while only, `in_3030`)
+let refusedText = "", refusedAt = 0; // (the bottom line holds a refusing message over the lesson's line for a while only, `in_3033`)
 let panesFading = false; // (the world panes are fading in or out: keep drawing, `in_442`)
 /** The boxes of the parts of a project that is being opened, drawn while its commands are replayed (`dec_progressive_open`, `in_1058`); null when nothing is being opened or the project has none. */
 let openingGhosts: StandIn[] | null = null;
@@ -2425,7 +2425,7 @@ function frame(now: number) {
         const st = l.find((n) => n.kind === "status"),
           refused = !!st && /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text);
         if (!refused) refusedText = "";
-        else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3030`)
+        else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
         return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l.filter((n) => n.kind !== "status")] : l;
       };
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());

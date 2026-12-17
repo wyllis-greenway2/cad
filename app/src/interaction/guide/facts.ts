@@ -26,7 +26,7 @@ export interface Facts {
   /** an arrow to pull stands (an operation is open with one) */
   arrow: boolean;
   /** what is picked on a body: a face, edges, the whole body */
-  pick: { whole: boolean; faces: number; edges: number; /** of the faces, the flat ones (a top, a bottom), and the round walls that are pulled to change a diameter (a cylinder's side); a cone or a fillet is neither, `in_3030` */ flat: number; side: number };
+  pick: { whole: boolean; faces: number; edges: number; /** of the faces, the flat ones (a top, a bottom), and the round walls that are pulled to change a diameter (a cylinder's side); a cone or a fillet is neither, `in_3033` */ flat: number; side: number };
   /** the mover of a body is up (the orb in the middle of the body) and which of its modes it is in: its straight arrows (`move`) or its curved ones (`rotate`); `none`: no body is picked for it (an edge picked has the arrow of a round, not this) */
   mover: "none" | "move" | "rotate";
   /** drawn circles that are picked */

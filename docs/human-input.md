@@ -12595,3 +12595,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Rules that matter here: no tests, page checks or browser beyond what I authorise above; an authorisation for one case does not carry to the next. npm run typecheck is always allowed (one known unrelated error at test/guidegame.test.ts(25,3)), as are tools/check_docs.py, check_spec.py and check_words.py. Design choices the previous session made on my behalf are listed in the roadmap as "The AI's recommendations built under in_3017"; they are not yet approved by me, so do not mark them accepted. No hardcoded values. We always offer, never auto. Keep answers short and in plain words. End the session with a handoff entry, check_docs, commit and push.
 
 (the owner hands the work to a second session and authorises one thing: the targeted unit tests of `in_3017` and of the earlier 26 files, one file at a time, no full suite, no page check; then stop and ask.)
+
+## in_3033 — 2026-12-17 — approval
+
+> Mend those next
+
+(the owner's answer to "Mend the face-sketch loop and the phone's folded lesson line next?" after the mends of `in_3029`; no tests authorised.)

@@ -94,7 +94,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const foldable = !!st && !st.action && !st.also && !st.lesson && !ERROR_WORDS.test(st.text) && !!st.text; // (the tutorial's own line is never folded: it stayed folded for every later step and the guide went quiet, `in_3030`)
+      const foldable = !!st && !st.action && !st.also && !st.lesson && !ERROR_WORDS.test(st.text) && !!st.text; // (the tutorial's own line is never folded: it stayed folded for every later step and the guide went quiet, `in_3033`)
       if (!foldable) { folded = false; foldDot = false; }
       else if (folded && st!.text !== foldedText) { foldedText = st!.text; foldDot = true; }
       lastText = st?.text ?? "";

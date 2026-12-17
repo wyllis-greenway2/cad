@@ -510,7 +510,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick the side",
     say: "Click the curved side.",
     done: ["face.picked", "face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.side === 0 && !f.sketching && !(f.arrow && f.pick.flat === 0) && !f.pending, // (a flat face picked is not the side: the lesson asks for the side again, `in_3030`; not while the side is being pulled: its pick is not counted for a moment then, and the step fell back to "pick the side" in a loop, `in_2989`)
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.side === 0 && !f.sketching && !(f.arrow && f.pick.flat === 0) && !f.pending, // (a flat face picked is not the side: the lesson asks for the side again, `in_3033`; not while the side is being pulled: its pick is not counted for a moment then, and the step fell back to "pick the side" in a loop, `in_2989`)
     target: [{ face: "side" }],
     world: { kind: "click" },
     demo: { track: [[0, 80, 100], [0.4, 128, 70], [1, 128, 70]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "side" } },
@@ -522,7 +522,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Change the diameter",
     say: "Drag the arrow.",
     done: ["face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && (f.pick.side >= 1 || ((f.arrow || f.pending) && f.pick.flat === 0)) && !f.sketching, // (the arrow of a flat face changes a height, not a diameter, `in_3030`)
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && (f.pick.side >= 1 || ((f.arrow || f.pending) && f.pick.flat === 0)) && !f.sketching, // (the arrow of a flat face changes a height, not a diameter, `in_3033`)
     stay: true, // (it stands while the arrow is dragged, whatever is counted as picked then)
     target: [{ arrow: true }],
     world: { kind: "pull" },
@@ -669,7 +669,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick the top",
     say: "Click the flat circle on top.",
     done: ["face.flat", "face.sketch"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.flat === 0 && !f.sketching && !f.ring.open && f.tool === null, // (a cone, a fillet or the whole body picked is not a flat face to sketch on: the pencil did nothing and "Put this away first" came back in a loop, `in_3030`)
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.flat === 0 && !f.sketching && !f.ring.open && f.tool === null, // (a cone, a fillet or the whole body picked is not a flat face to sketch on: the pencil did nothing and "Put this away first" came back in a loop, `in_3033`)
     target: [{ face: "top" }],
     world: { kind: "click" },
     demo: { track: [[0, 80, 100], [0.4, 120, 46], [1, 120, 46]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "top" } },
