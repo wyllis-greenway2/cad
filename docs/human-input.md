@@ -12334,3 +12334,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > There is a problem where the tutorial seems to put the long press to open circle menu directly over the world view xyz center orb thing, can we make it so that it does what it normally does now except shifts slightly to avoid that if it happens to be right under the animated blue circle thingy?
 
 (the tutorial's press for the circle menu keeps off the origin dot)
+
+## in_2987 — 2026-12-17 — directive
+
+> Can we make the operation icon not start pulsing until it actually has something to apply?
+
+(the apply button breathes only once there is something to apply)

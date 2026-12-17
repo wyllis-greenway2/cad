@@ -9503,3 +9503,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2456
 
 `in_2986`: the tutorial's circle-menu press (`ring`) and the right click that has no part to aim at (`rightclick`) were drawn at the model's middle, where the origin dot stands. `WorldFrame.avoid` (learn.ts, the origin on the screen) and `clearOfOrb` (`ui/guideworld.ts`) move the press 48 px off the dot, away from it (up and right if exactly on it), only when it is within 48 px; otherwise it stays as it was. Not seen in a page.
+
+## Handoff 2457
+
+`in_2987`: `toolchip.ts` `tickLive` (an operation open and not cancel-only, `drawing`, `done`, or `tool.made > 0`) decides whether the apply button breathes; `fit()` gives it its breath or none, and Exit sketch breathes when the apply button is not (it was: when the apply button was not shown). Reverses the "pulses at once on choosing a tool" part of `in_2956`/`in_2971`: the button shows at once, breathes later. Not seen in a page.

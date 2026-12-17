@@ -58,3 +58,7 @@ The bar and the X Y Z row are the same on a desktop and on a phone. Only the siz
 ## One pulsing button at a time (`in_2985`)
 
 Exit sketch breathes only while no apply button (the check of a tool or an operation) is on the bar; while one is there, Exit sketch stands still, so the one thing that pulses is the one to press (`ui/toolchip.ts`, `fit`).
+
+## The apply button breathes only with something to apply (`in_2987`)
+
+A tool's apply button still shows from the moment the tool is chosen (`in_2971`), but it breathes only once there is something to apply: an operation open, a figure half drawn, or a figure made. Until then Exit sketch is the one that breathes (`in_2985`: one pulsing button at a time). `ui/toolchip.ts`, `tickLive`.

@@ -72,6 +72,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   pulsePill(leave);
   const leaveBreath = leave.style.animation; // (it breathes only while no apply button does: one pulsing button at a time, `in_2985`)
   pulsePill(tick);
+  const tickBreath = tick.style.animation;
+  let tickLive = false; // (the apply button breathes only when there is something to apply: an operation open, a figure half drawn or made, a tool with something made; a tool just chosen shows the button still, `in_2987`)
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
   cutB.style.display = "none";
@@ -178,7 +180,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       chipEmpty = !ghostEl && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
     chip.style.display = (wantChip || ghostEl || inlineRuns.length) && !chipEmpty ? "flex" : "none";
-    leave.style.animation = shownNow(tick) ? "none" : leaveBreath;
+    const ticking = shownNow(tick) && tickLive;
+    tick.style.animation = ticking ? tickBreath : "none";
+    leave.style.animation = ticking ? "none" : leaveBreath;
     // the white bar: only on a small screen is it there just while it holds something
     if (small) {
       const needed = Array.from(host.children).some((c) => getComputedStyle(c).display !== "none");
@@ -279,6 +283,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
         const rest = !confirm && !!tool?.rest; // (a sheet's Measure when nothing else is in hand: the icon says what a click does, there is no cross to press, `in_2741`)
         const drawing = !confirm && !!tool?.drawing; // (a figure is half drawn: the spline's points, a line's chain, a polygon's centre: the check finishes it like Enter and the cross gives it up like Esc, so a finger never needs a key)
         tick.style.display = (confirm && !confirm.cancelOnly) || (tool && !rest) || done || drawing ? "inline-flex" : "none"; // (a tool is applied from the moment it is chosen: the button pulses at once, and pressing it with nothing drawn puts the tool away, `in_2971`) // (every operation has its check, on every device: a tap away from it still applies, like a right click, `in_664`)
+        tickLive = (!!confirm && !confirm.cancelOnly) || drawing || done || (tool?.made ?? 0) > 0;
         tick.dataset.mode = confirm ? "apply" : drawing ? "drawing" : "done";
         tick.dataset.guidePart = "barCheck"; // (the guide points at it on a finger)
         icon.style.display = tick.style.display === "none" ? "inline-flex" : "none"; // (the operation's icon is the button while there is something to apply)
