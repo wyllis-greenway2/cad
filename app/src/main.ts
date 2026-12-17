@@ -493,6 +493,15 @@ function ringPick(id: string): void {
   ring.hide();
   if (id.startsWith("drawing:")) { drawingRingChoice(id); return; } // (the right click on a sheet: its own tools, `dec_drawings`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
+  if (id === "colour:custom") { // any colour: the page's own chooser, and the body takes the colour chosen (`dec_body_colours`, `in_3039`)
+    const input = document.createElement("input");
+    input.type = "color"; input.value = "#4a7fb5"; input.style.cssText = "position:fixed;left:50%;top:50%;opacity:0;pointer-events:none";
+    document.body.append(input);
+    input.addEventListener("change", () => { dispatch({ type: "runAction", id: `colour:${input.value.slice(1)}` }); input.remove(); });
+    input.addEventListener("cancel", () => input.remove());
+    if (typeof input.showPicker === "function") input.showPicker(); else input.click();
+    return;
+  }
   if (id === "groups") { dispatch({ type: "panel", name: "groups" }); return; } // (in the View ring, `in_2122`)
   if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
   if (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)

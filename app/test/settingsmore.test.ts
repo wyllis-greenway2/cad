@@ -76,3 +76,15 @@ test("[in_3038] a text is in the language chosen, and in English when that langu
     language.code = "en"; assert.equal(t("Theme"), "Theme"); assert.equal(t("{0} of {1}", 2, 5), "2 of 5");
   } finally { language.code = "en"; }
 });
+
+test("[in_3039] glass is kept in the model and saved with it, and taken back by Solid again", () => {
+  const ref = "b/x/o" as Ref, s0 = emptyScene();
+  const r = apply(s0, { type: "glassBodies", refs: [ref], glass: "tint" });
+  const s1 = r.ok ? r.value : s0;
+  assert.equal(s1.bodyGlass?.[ref], "tint");
+  assert.equal(fromJSON(toJSON(s1)).bodyGlass?.[ref], "tint");
+  const clear = apply(s1, { type: "glassBodies", refs: [ref], glass: "clear" });
+  assert.ok(clear.ok && clear.value.bodyGlass?.[ref] === "clear");
+  const back = apply(s1, { type: "glassBodies", refs: [ref], glass: null });
+  assert.ok(back.ok && back.value.bodyGlass === undefined);
+});
