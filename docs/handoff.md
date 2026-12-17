@@ -9736,6 +9736,12 @@ Pull arrow not standing at the click (the owner's report), by reading, not run: 
 
 Reflections from more angles (the owner's ask, no new `in_` row): `app/src/ui/view/studio.ts` gets eleven more black panels (low strips round the middle, strips tilted over the body, narrow tilted flags between the standing ones) so a face seen from most angles has dark in its mirror. Not seen in a page (nothing run); the numbers are a first guess and the look is the owner's to judge: more or fewer panels is a matter of editing the list.
 
-## Handoff 2520
+## Handoff 2513
+
+`in_3052`: **item 3, first piece: a hollow's inner flat faces are named `<step>:in:<name of the outer face>`** (`shellRoles`, `facenames.mjs`; `interpreter.mjs`), with the rank name kept as an `also` and the other new faces' ranks unchanged, so old files still find their faces. Not done: round faces of a hollow, repeat copies, rim, corner and cone faces of a round, combine, reshape, import. **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code: `nameFaces` (`key` moved up, `preRank`), every step's names. The roadmap bullet "Position lookups, item 3, first piece" lists what to run first.
+
+## Handoff 2514
+Four languages added (`in_3053`): Portuguese (Brasil), Italian, Simplified Chinese, Japanese. `locales/{pt,it,zh,ja}.ts` hold all 1,333 texts, machine translated in three chunks per language and checked for the same keys and `{n}` pieces; `shared/i18n.ts` lists them. Not said by the owner: the choice of Brasil Portuguese and Simplified Chinese. `check_i18n`: OK, 7 languages; `check_docs` OK; typecheck only the known guidegame error. Nothing run in a page. Unchecked: CJK fonts and widths in the layout; the drawing sheet's canvas text, dates, numbers and plurals are not per language. The translations need a reader of each language.
+## Handoff 2515
 
 The extra black reflection panels of the last entry are taken out again at the owner's word: `app/src/ui/view/studio.ts` is as it was before them.
