@@ -2,7 +2,7 @@
 
 Asked for by the owner (`in_2991`): "Is it all fixed? Can you see if we have other problems like this? try some modeling please and see if weird stuff happens."
 
-**Short answer.** The two mends hold: a pull of a round wall after moves (`in_2942`) and after turns (`in_2977`) takes its fillets and chamfers with it, on every new model tried, the owner's second case included. But there are other problems of the same kind. The nearest one: the *flat end face* of a turned body with a fillet or chamfer is still pulled after the rounds (rows 1, 2, 14; roadmap question 3 of `in_2977`). **Nothing is mended and no code is changed by this record.**
+**Short answer.** The two mends hold: a pull of a round wall after moves (`in_2942`) and after turns (`in_2977`) takes its fillets and chamfers with it, on every new model tried, the owner's second case included. But there are other problems of the same kind. The nearest one: the *flat end face* of a turned body with a fillet or chamfer is still pulled after the rounds (rows 1, 2, 14; roadmap question 3 of `in_2977`). **Nothing is mended and no code is changed by this record.** *Since (`in_2992`, "Fix flat-face pull"):* rows 1, 2 and 14 are mended in the kernel graph, seen in scratch replays only, not in a page and by no test run; `docs/roadmap.md`, "Mended (`in_2992`)", has what was done and what is left open.
 
 How it was made: five testers each built new parts in the real page of `app/` (`npm run dev`), by clicks and typed numbers as a person does, and checked volumes against hand arithmetic. A second tester then repeated every finding from a fresh page and read the code for the cause. No unit test, dev check or typecheck was run. Themes: turned bodies (tilted), rounds, several bodies, sketches on faces, the sketch-body link and History.
 
@@ -18,8 +18,8 @@ Models: each fault's saved model is in `app/test/fixtures/` as `modelling-<name>
 
 | # | A person does | What goes wrong | Responsible | Known? | Model |
 |---|---|---|---|---|---|
-| 1 | Fillets a corner of a block, turns the block, pulls its top face up | The top does not move; a round post the size of the fillet grows out of the corner | `compiler/graph.ts` `floatRounds` (a flat named pull is not stepped over a turn); kernel `faceExtend`/`sideOf` | Partly: roadmap question 3 of `in_2977`; the post is not written | `tilted-top-post` |
-| 2 | Chamfers a top edge 4 mm, turns the block, pulls the top up 6 | The chamfer becomes 10 mm; History still says 4 mm | same `floatRounds`; `faceExtend` carries the slanted face on | Partly, same | `tilted-chamfer-grows` |
+| 1 | **[Mended, `in_2992`; not seen in a page]** Fillets a corner of a block, turns the block, pulls its top face up | The top does not move; a round post the size of the fillet grows out of the corner | `compiler/graph.ts` `floatRounds` (a flat named pull is not stepped over a turn); kernel `faceExtend`/`sideOf` | Partly: roadmap question 3 of `in_2977`; the post is not written | `tilted-top-post` |
+| 2 | **[Mended, `in_2992`; not seen in a page]** Chamfers a top edge 4 mm, turns the block, pulls the top up 6 | The chamfer becomes 10 mm; History still says 4 mm | same `floatRounds`; `faceExtend` carries the slanted face on | Partly, same | `tilted-chamfer-grows` |
 | 3 | Turns a block 25 degrees about X, draws a circle a little off the middle of the top, cuts deeper than the block | The hole is open below but a skin closes its mouth on top; typing the exact thickness is refused as "not a solid". Depends on where the circle is | kernel `extrude` (the cut of a figure on a face, `BACK`) | New | `tilted-hole-lid` |
 | 4 | Makes two blocks of one height, pulls each top, changes the first block's height in History | The first block takes both pulls, the second loses its own | kernel `facenames.mjs` `nameFaces` (a name takes the nearest face on its plane, of any body) | Partly: P item 4 is the mechanism, not this case | `level-tops-swap` |
 | 5 | Lifts one copy of a line repeat, then changes the repeat so the copies merge into one body | The whole merged body is lifted; the Move row stays black | kernel move/turn/scale op (a named body is not looked up when one body is left) | New | `gone-copy-move` |
@@ -36,7 +36,7 @@ Models: each fault's saved model is in `app/test/fixtures/` as `modelling-<name>
 
 | # | A person does | What goes wrong | Responsible | Known? | Model |
 |---|---|---|---|---|---|
-| 14 | Rounds a cylinder's top rim, turns it, pulls the wall, then pulls the top face | Refused: "a face next to it is slanted round or curved". Without the turn it works | same cause as rows 1 and 2 (`floatRounds`) | Partly, same | `tilted-end-refused` |
+| 14 | **[Mended, `in_2992`; not seen in a page]** Rounds a cylinder's top rim, turns it, pulls the wall, then pulls the top face | Refused: "a face next to it is slanted round or curved". Without the turn it works | same cause as rows 1 and 2 (`floatRounds`) | Partly, same | `tilted-end-refused` |
 | 15 | Rounds an edge on each of two equal blocks, pulls one top | That block's round vanishes, its row turns red, the message bar says nothing. (Three and ten blocks: first tester only) | same cause as row 4 (`nameFaces`) | Partly: P item 4 | `round-lost` |
 | 16 | Presses the pencil on a step cut made from a region, types a second later | The "Depth (mm)" box has lost the keyboard: nothing changes, nothing says so | same cause as row 9 (`ui/panel.ts`) | New | `depth-box-keys` |
 | 17 | Cylinder with a locked diameter, a hole cut in its top, Link then Unlink | The body does not keep the locked diameter: the outer wall's name became `...k#1` and Unlink looks for the exact name | `facenames.mjs` `nameFaces` (the `#1`), `linkstate.ts` `linkCommand` | Not as such (near P items 4, 14) | `unlink-no-lock` |
@@ -134,4 +134,4 @@ All from a new project; "block" is a rectangle on the ground plane extruded; a n
 
 ## For the owner
 
-Nothing is decided here. Questions this raises: whether a flat face pulled after a turn should go before the rounds as round walls now do (roadmap question 3 of `in_2977`; rows 1, 2, 14 are what a person gets today); which record wins for a linked box's side face (row 8); whether a region of body edges should take the click from its face (row 22); what the pencil's number should mean on a cut and on a pull (rows 6, 7, 19).
+Nothing is decided here. Questions this raises: whether a flat face pulled after a turn should go before the rounds as round walls now do (roadmap question 3 of `in_2977`; rows 1, 2, 14 are what a person got that day; answered and built since, `in_2992`); which record wins for a linked box's side face (row 8); whether a region of body edges should take the click from its face (row 22); what the pencil's number should mean on a cut and on a pull (rows 6, 7, 19).
