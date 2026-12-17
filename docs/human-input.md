@@ -12629,3 +12629,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner's go-ahead for the translation batches and the tolerances.)
 
 > okay lets build 9 and 12
+
+## in_3039 — 2026-12-17 — approval
+
+> okay can you fix them all please?
+
+(the owner's answer, after the AI listed what was left of the tutorial findings: the small wrong words and demos, the solid deadlock, the diameter stuck after undo storms, `faceOrbit`, the circle with no plane, the ring seen as shut; no tests authorised.)

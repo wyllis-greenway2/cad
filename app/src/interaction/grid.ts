@@ -37,7 +37,7 @@ export function gridFor(cam: Camera, plane: Plane, widthPx: number, heightPx: nu
   const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
   const span = Math.max(x1 - x0, y1 - y0);
   let step = niceStep(span, settings.grid.divisions);
-  // a spacing the person set (`in_3034`): it is kept while the lines would be at least a few pixels apart, and doubled until they are (the grid is finer as you zoom in, as it always was)
+  // a spacing the person set (`in_3039`): it is kept while the lines would be at least a few pixels apart, and doubled until they are (the grid is finer as you zoom in, as it always was)
   if (settings.grid.stepMm !== null) { step = settings.grid.stepMm; while (span / step > settings.grid.divisions * 3) step *= 2; }
   const minor: number[] = [];
   const major: number[] = [];

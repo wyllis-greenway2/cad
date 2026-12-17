@@ -93,7 +93,7 @@ export const viewArea = (d: Pick<Drawing, "size" | "portrait" | "block" | "grid"
 
 /** The sheet a person gets first: A sizes in millimetres, ANSI in inches (`dec_drawings`, the unit setting decides), third angle for ANSI and first angle for ISO. */
 /**
- * What a new drawing starts with, when the person has said (`dec_settings_more`, `in_3034`: Settings, New drawings): the paper, the projection, the size of the words and the weight of the lines in points, and how
+ * What a new drawing starts with, when the person has said (`dec_settings_more`, `in_3039`: Settings, New drawings): the paper, the projection, the size of the words and the weight of the lines in points, and how
  * lengths are written on it. Each is null while it follows the usual: the paper and projection follow the number system, the words and lines the usual ink, the format Settings'.
  */
 export interface DrawingDefaults { size: SheetSize | null; angle: ProjectionAngle | null; textPt: number | null; linePt: number | null; style: NumberStyle | null }
