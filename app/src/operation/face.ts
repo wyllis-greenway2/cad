@@ -8,6 +8,7 @@ import { ok, err } from "../shared/result.ts";
 import { bulgeOf } from "./arcs.ts";
 import type { P } from "./arcs.ts";
 import type { GearSpec } from "./gear.ts";
+import { fx } from "../shared/numbers.ts";
 
 type V3 = [number, number, number];
 const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -29,8 +30,8 @@ function facePairOf(z1: number, z2: number, m: number, bl: number, inner?: numbe
   if (!(bl >= 0 && bl <= 0.5 * m)) return err("the backlash must be from 0 to half a module");
   const R2 = (m * z2) / 2;
   const [i, o] = [inner ?? R2, outer ?? R2 + FACE.outer * m];
-  if (!(i >= R2 - FACE.innerBelow * m)) return err(`the inner radius is at least ${(R2 - FACE.innerBelow * m).toFixed(1)} mm (the pitch radius less a module): inside it the pinion cannot generate the tooth`);
-  if (!(o <= R2 + FACE.outerLimit * m)) return err(`the outer radius is at most ${(R2 + FACE.outerLimit * m).toFixed(1)} mm (the pitch radius and ${FACE.outerLimit} modules): beyond it the teeth are pointed`);
+  if (!(i >= R2 - FACE.innerBelow * m)) return err(`the inner radius is at least ${fx((R2 - FACE.innerBelow * m), 1)} mm (the pitch radius less a module): inside it the pinion cannot generate the tooth`);
+  if (!(o <= R2 + FACE.outerLimit * m)) return err(`the outer radius is at most ${fx((R2 + FACE.outerLimit * m), 1)} mm (the pitch radius and ${FACE.outerLimit} modules): beyond it the teeth are pointed`);
   if (!(o >= i + 2 * m)) return err("the teeth are at least two modules long");
   const t = thick ?? FACE.plate * m;
   if (!(t >= 0.5 * m)) return err("the plate must be at least half a module thick");
@@ -61,7 +62,7 @@ export function faceFor(spec: GearSpec): Result<{ pair: FacePair; role: "gear" |
   }
   const p = facePairOf(z1, z2, spec.module, bl, spec.crown?.inner, spec.crown?.outer, thick, ch * spec.module);
   if (p.ok && b.facegear === "pinion" && chAll > 0 && !(chAll * spec.module * 2 < pinionWidth(p.value))) return err("the chamfer is deeper than half the thickness of the pinion");
-  if (p.ok && ch > 0 && !(p.value.outer - p.value.inner >= shortestFor(ch * spec.module, spec.module))) return err(`the chamfer is too deep for teeth ${(p.value.outer - p.value.inner).toFixed(1)} mm long: at most ${Math.max(0, (p.value.outer - p.value.inner - 0.1 * spec.module) / 2 - 0.25 * spec.module).toFixed(1)} mm`);
+  if (p.ok && ch > 0 && !(p.value.outer - p.value.inner >= shortestFor(ch * spec.module, spec.module))) return err(`the chamfer is too deep for teeth ${fx((p.value.outer - p.value.inner), 1)} mm long: at most ${fx(Math.max(0, (p.value.outer - p.value.inner - 0.1 * spec.module) / 2 - 0.25 * spec.module), 1)} mm`);
   return p.ok ? ok({ pair: p.value, role: b.facegear }) : p;
 }
 

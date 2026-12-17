@@ -99,3 +99,8 @@ export const angleMark = (): string => (angleFormat.kind === "dms" ? "" : "°");
 export const angleWithUnit = (deg: number): string => `${angleShown(deg)}${angleMark()}`;
 export const angleFormatToText = (k: "decimal" | "dms"): string => k;
 export const angleFormatFromText = (t: string | null): "decimal" | "dms" => (t === "dms" ? "dms" : "decimal");
+
+/** A number at fixed places as part of a shown text (`${fx(x, 2)}`), with the mark in use; the places are kept (2.50). */
+export const fx = (x: number, places: number): string => withMark(x.toFixed(places));
+/** As `fx`, but a trailing zero is dropped (`+x.toFixed(2)`: 2.5). */
+export const fxn = (x: number, places: number): string => withMark(String(+x.toFixed(places)));

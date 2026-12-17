@@ -7,6 +7,7 @@ import { bulgeOf } from "./arcs.ts";
 import type { Place, ModelBuild } from "./modelparts.ts";
 import { pistonFit, ringBelt, pistonShell } from "./pistondesign.ts";
 import type { RingBelt, Shell } from "./pistondesign.ts";
+import { fx } from "../shared/numbers.ts";
 
 export interface PistonSpec {
   /** the cylinder's bore (mm) and the piston pin's diameter (mm) */ bore: number; pin: number;
@@ -131,29 +132,29 @@ export function pistonProblem(p: PistonSpec): string | null {
   if (!Number.isInteger(p.valveReliefs) || p.valveReliefs < 0 || p.valveReliefs > 2) return "the valve reliefs are 0 to 2";
   if (p.retention !== 0 && p.retention !== 1) return "the pin retention is 0 (none) or 1 (circlips)";
   if (p.bore < 12) return "the bore must be 12 mm or more";
-  if (p.pin < 0.18 * p.bore || p.pin > 0.4 * p.bore) return `the pin is 0.18 to 0.4 of the bore: ${(0.18 * p.bore).toFixed(1)} to ${(0.4 * p.bore).toFixed(1)} mm (0.25 to 0.3 is usual)`;
+  if (p.pin < 0.18 * p.bore || p.pin > 0.4 * p.bore) return `the pin is 0.18 to 0.4 of the bore: ${fx((0.18 * p.bore), 1)} to ${fx((0.4 * p.bore), 1)} mm (0.25 to 0.3 is usual)`;
   const g = pistonGeometry(p);
-  for (const l of g.lands) if (l.radius < g.rp - g.belt.depth + 0.3) return `the lands are cut too far below the skirt for the groove floors: ${((g.rp - g.belt.depth + 0.3 - l.radius) * 2).toFixed(2)} mm less relief`;
+  for (const l of g.lands) if (l.radius < g.rp - g.belt.depth + 0.3) return `the lands are cut too far below the skirt for the groove floors: ${fx(((g.rp - g.belt.depth + 0.3 - l.radius) * 2), 2)} mm less relief`;
   if (g.shell.innerBelt < 2) return "the walls and the ring grooves leave no room inside the piston: a bigger bore, a thinner wall or fewer rings";
   if (g.belt.depth > g.rp - 2) return "the ring grooves are too deep for the bore: a bigger bore";
-  if (p.pinHeight > 0 && g.ch < g.belt.length + p.pin / 2 + 1) return `the pin height is too small for the ring belt: ${(g.belt.length + p.pin / 2 + 1).toFixed(1)} mm or more, or the pin hole would run into a ring groove`;
-  if (p.pinHeight > 0 && g.ch < g.shell.crown + p.pin / 2 + 0.5) return `the pin height is too small for the crown: ${(g.shell.crown + p.pin / 2 + 0.5).toFixed(1)} mm or more`;
-  if (g.sk < p.pin / 2 + 1) return `the skirt below the pin is too short for the pin: ${(p.pin / 2 + 1).toFixed(1)} mm or more`;
+  if (p.pinHeight > 0 && g.ch < g.belt.length + p.pin / 2 + 1) return `the pin height is too small for the ring belt: ${fx((g.belt.length + p.pin / 2 + 1), 1)} mm or more, or the pin hole would run into a ring groove`;
+  if (p.pinHeight > 0 && g.ch < g.shell.crown + p.pin / 2 + 0.5) return `the pin height is too small for the crown: ${fx((g.shell.crown + p.pin / 2 + 0.5), 1)} mm or more`;
+  if (g.sk < p.pin / 2 + 1) return `the skirt below the pin is too short for the pin: ${fx((p.pin / 2 + 1), 1)} mm or more`;
   if (g.zoff < 1 || g.zoff > g.shell.innerBelt - 1) return "the gap between the pin bosses is 2 mm or more and must leave the bosses room inside the piston";
-  if (p.pinLen > 0 && (p.pinLen < 2 * g.zoff + 2 || p.pinLen > 2 * g.rp)) return `the pin is ${(2 * g.zoff + 2).toFixed(1)} mm to ${(2 * g.rp).toFixed(1)} mm long (through both bosses, inside the piston's width)`;
-  if (g.pinBore > 0 && g.pinBore > p.pin - 2 * Math.max(1, 0.08 * p.pin)) return `the pin's bore leaves too thin a wall: ${(p.pin - 2 * Math.max(1, 0.08 * p.pin)).toFixed(1)} mm or less`;
-  if (g.oval > 0.01 * p.bore || g.taper > 0.01 * p.bore) return `the skirt's oval and taper are ${(0.01 * p.bore).toFixed(2)} mm across or less (0.01 of the bore)`;
-  if (g.chamfer > g.sk / 2) return `the foot's chamfer is ${(g.sk / 2).toFixed(1)} mm or less (half the skirt)`;
+  if (p.pinLen > 0 && (p.pinLen < 2 * g.zoff + 2 || p.pinLen > 2 * g.rp)) return `the pin is ${fx((2 * g.zoff + 2), 1)} mm to ${fx((2 * g.rp), 1)} mm long (through both bosses, inside the piston's width)`;
+  if (g.pinBore > 0 && g.pinBore > p.pin - 2 * Math.max(1, 0.08 * p.pin)) return `the pin's bore leaves too thin a wall: ${fx((p.pin - 2 * Math.max(1, 0.08 * p.pin)), 1)} mm or less`;
+  if (g.oval > 0.01 * p.bore || g.taper > 0.01 * p.bore) return `the skirt's oval and taper are ${fx((0.01 * p.bore), 2)} mm across or less (0.01 of the bore)`;
+  if (g.chamfer > g.sk / 2) return `the foot's chamfer is ${fx((g.sk / 2), 1)} mm or less (half the skirt)`;
   for (const [v, what] of [[p.archHeight, "the arch's height"], [p.flatDepth, "the flat's depth"], [p.flatWidth, "the flat's width"]] as const) if (v < 0) return `${what} is 0 (auto) or more`;
   if (p.bossShape !== 0 && p.bossShape !== 1) return "the pin bosses are block pads (0) or round with a rib (1)";
   if (p.ribWidth < 0) return "the rib's thickness is 0 (auto) or more";
-  if (p.bossShape === 1 && p.ribWidth > 0 && (p.ribWidth < 0.5 || p.ribWidth > 2 * g.shell.boss)) return `the rib is 0.5 to ${(2 * g.shell.boss).toFixed(1)} mm thick`;
+  if (p.bossShape === 1 && p.ribWidth > 0 && (p.ribWidth < 0.5 || p.ribWidth > 2 * g.shell.boss)) return `the rib is 0.5 to ${fx((2 * g.shell.boss), 1)} mm thick`;
   if (![0, 1, 2, 3].includes(p.pinFlat)) return "the pin's flats are 0 (none), 1 (flat), 2 (flat with a ramp) or 3 (scoop)";
   if (p.scoopRun < 0) return "the scoop's run is 0 (auto) or more";
   if (p.flatRamp < 0 || p.flatRamp > 80) return "the ramp's angle is 0 (auto) to 80 degrees";
-  if (g.arch.on && !g.arch.fits && g.arch.h > g.sk - g.shell.boss - 0.3 + 1e-9) return `the arch reaches the pin bosses: ${Math.max(0, g.sk - g.shell.boss - 0.3).toFixed(1)} mm high or less`;
+  if (g.arch.on && !g.arch.fits && g.arch.h > g.sk - g.shell.boss - 0.3 + 1e-9) return `the arch reaches the pin bosses: ${fx(Math.max(0, g.sk - g.shell.boss - 0.3), 1)} mm high or less`;
   if (g.ear.on && !g.ear.fits) {
-    if (g.ear.h > g.sk - g.shell.boss - 0.3 + 1e-9) return `the curved ears reach the pin bosses: ${Math.max(0, g.sk - g.shell.boss - 0.3).toFixed(1)} mm high or less`;
+    if (g.ear.h > g.sk - g.shell.boss - 0.3 + 1e-9) return `the curved ears reach the pin bosses: ${fx(Math.max(0, g.sk - g.shell.boss - 0.3), 1)} mm high or less`;
     if (g.ear.h < 2) return "the curved ears rise 2 mm or more";
     return "the curved ears start between 1 mm from the thrust plane and a millimetre inside the skirt's radius";
   }
@@ -167,15 +168,15 @@ export function pistonProblem(p: PistonSpec): string | null {
     if (g.flat.yf < p.pin / 2 + 1) return "the flat is narrower than the pin bore: a wider flat";
   }
   const cr = g.cr, flatR = g.rt - cr.edge;
-  if (cr.edge > g.shell.crown / 2 || cr.edge > g.rt / 4) return `the crown's edge chamfer is ${Math.min(g.shell.crown / 2, g.rt / 4).toFixed(2)} mm or less`;
+  if (cr.edge > g.shell.crown / 2 || cr.edge > g.rt / 4) return `the crown's edge chamfer is ${fx(Math.min(g.shell.crown / 2, g.rt / 4), 2)} mm or less`;
   if (cr.shape !== 0) {
-    if (cr.radius > flatR - 0.5) return `the crown shape is ${(2 * (flatR - 0.5)).toFixed(1)} mm across or less (it must leave a flat band at the edge)`;
-    if (cr.shape === 1 && cr.height > 0.3 * p.bore) return `a dome is ${(0.3 * p.bore).toFixed(1)} mm high or less (0.3 of the bore)`;
-    if (cr.shape !== 1 && cr.height > g.shell.crown - 1.5) return `a ${cr.shape === 2 ? "dish" : "bowl"} is ${Math.max(0, g.shell.crown - 1.5).toFixed(1)} mm deep or less: it must leave 1.5 mm of crown (a thicker crown allows a deeper one)`;
+    if (cr.radius > flatR - 0.5) return `the crown shape is ${fx((2 * (flatR - 0.5)), 1)} mm across or less (it must leave a flat band at the edge)`;
+    if (cr.shape === 1 && cr.height > 0.3 * p.bore) return `a dome is ${fx((0.3 * p.bore), 1)} mm high or less (0.3 of the bore)`;
+    if (cr.shape !== 1 && cr.height > g.shell.crown - 1.5) return `a ${cr.shape === 2 ? "dish" : "bowl"} is ${fx(Math.max(0, g.shell.crown - 1.5), 1)} mm deep or less: it must leave 1.5 mm of crown (a thicker crown allows a deeper one)`;
   }
   if (cr.reliefs.n > 0) {
     if (cr.shape !== 0) return "valve reliefs go in a flat crown (not a dome, dish or bowl)";
-    if (cr.reliefs.depth > g.shell.crown - 1.5) return `a valve relief is ${Math.max(0, g.shell.crown - 1.5).toFixed(1)} mm deep or less: it must leave 1.5 mm of crown`;
+    if (cr.reliefs.depth > g.shell.crown - 1.5) return `a valve relief is ${fx(Math.max(0, g.shell.crown - 1.5), 1)} mm deep or less: it must leave 1.5 mm of crown`;
     if (cr.reliefs.off + cr.reliefs.r > flatR - 0.5) return "the valve reliefs are too far out or too big for the crown: they must stay inside its flat";
     if (cr.reliefs.n === 2 && cr.reliefs.off < cr.reliefs.r + 0.25) return "the two valve reliefs overlap: a smaller diameter or a greater distance from the axis";
   }
@@ -185,7 +186,7 @@ export function pistonProblem(p: PistonSpec): string | null {
     if (p.clipEdge > 0 && p.clipEdge < 0.5) return "the circlip groove is 0.5 mm or more from the face (0: auto)";
     if (c.z < g.zoff + 1) return "the circlip grooves leave no room for the pin between the bosses: a bigger bore, a narrower groove or a smaller gap between the bosses";
     if (c.z < g.shell.inner && c.bore + c.depth + 0.2 > (g.round.on ? g.shell.boss : yw)) return "the circlip groove is deeper than the pin boss is wide: a shallower groove or a longer boss reach";
-    if (g.pinHalf > c.z) return `the pin is too long for the circlips: ${(2 * c.z).toFixed(1)} mm or less`;
+    if (g.pinHalf > c.z) return `the pin is too long for the circlips: ${fx((2 * c.z), 1)} mm or less`;
   }
   return null;
 }

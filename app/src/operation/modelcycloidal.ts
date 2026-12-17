@@ -4,6 +4,7 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { Builder, disc, outline, box } from "./modelparts.ts";
 import type { Place, ModelBuild } from "./modelparts.ts";
+import { fx } from "../shared/numbers.ts";
 
 export interface CycloidalSpec {
   /** the ring pins (the disc has one lobe fewer) */ pins: number;
@@ -53,14 +54,14 @@ export function cycloidalProblem(s: CycloidalSpec): string | null {
   if (!Number.isInteger(s.outPins) || s.outPins < 3) return "the output needs 3 or more pins";
   if (![s.circle, s.pin, s.ecc, s.disc, s.outCircle, s.outPin, s.shaft, s.cam, s.plate].every((v) => v > 0)) return "the sizes must be more than 0";
   if (s.play < 0 || s.gap < 0 || s.room < 0) return "the rooms must be 0 or more";
-  if (s.circle <= s.ecc * s.pins) return `the eccentricity is too big for the pins' circle: it must be under ${(s.circle / s.pins).toFixed(2)} mm (the radius over the number of pins) or the outline loops`;
+  if (s.circle <= s.ecc * s.pins) return `the eccentricity is too big for the pins' circle: it must be under ${fx((s.circle / s.pins), 2)} mm (the radius over the number of pins) or the outline loops`;
   const sh = shape(s);
-  if (s.pin / 2 + s.play >= sh.curvature) return `the pins are too big for the disc's lobes: the curve bends to ${sh.curvature.toFixed(2)} mm radius, the pin and room need less than that`;
+  if (s.pin / 2 + s.play >= sh.curvature) return `the pins are too big for the disc's lobes: the curve bends to ${fx(sh.curvature, 2)} mm radius, the pin and room need less than that`;
   if (s.circle - s.pin / 2 <= s.ecc * 4) return "the pins stand too close to the middle for this eccentricity";
   const hole = s.outPin / 2 + s.ecc + s.gap;
-  if (s.cam < s.shaft / 2 + s.ecc + 1) return `the eccentric is too small for the shaft: its radius must be ${(s.shaft / 2 + s.ecc + 1).toFixed(1)} mm or more to hold the shaft and the eccentricity`;
+  if (s.cam < s.shaft / 2 + s.ecc + 1) return `the eccentric is too small for the shaft: its radius must be ${fx((s.shaft / 2 + s.ecc + 1), 1)} mm or more to hold the shaft and the eccentricity`;
   if (s.outCircle - hole < s.cam + s.gap + 1.2) return "the output pins' holes would run into the eccentric's hole: a bigger circle for the output pins";
-  if (s.outCircle + hole + 1.2 > sh.least) return `the output pins' holes would run through the disc's edge: a smaller circle for the output pins (the disc is ${sh.least.toFixed(1)} mm from its middle at the least)`;
+  if (s.outCircle + hole + 1.2 > sh.least) return `the output pins' holes would run through the disc's edge: a smaller circle for the output pins (the disc is ${fx(sh.least, 1)} mm from its middle at the least)`;
   return null;
 }
 /** the speed ratio of the drive: input over output (the output turns the other way) */
