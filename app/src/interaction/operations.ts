@@ -26,7 +26,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures, hollowGoesFirst } from "../operation/scene.ts";
+import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures, hollowGoesFirst, wayOf } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { planeFigure, derivedPlanes, planeWithDerived } from "../operation/tied.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
@@ -112,6 +112,11 @@ export interface Op {
   roundStep?: string;
   /** an extrusion opened again (`in_2139`): the step whose depth it changes */
   stepOpen?: string;
+  /**
+   * a step opened again by its pencil (`in_3017`, rows 6, 7 and 19 of `docs/reviews/modelling_session_2026-12-17.md`): the number in the bubble is the step's own, the one its row of the History list shows, and
+   * this is the word beside it. A number typed is that number the way the step goes (a cut stays a cut, a push a push; a minus is the other way), not a thickness measured behind the face (`asStepNumber`)
+   */
+  stepNumber?: "Depth" | "Distance";
   /** a move, turn or scale of a body opened again (`in_2140`): the command that made it (the step and the sketches it carried); the first change takes it out and makes it again with the total, and Esc puts it back */
   wasCmd?: Command;
   patStart?: number[];
@@ -823,7 +828,20 @@ function variableEnd(op: Op, v: number): number | null {
   return t !== null && t > 0 && Math.abs(t - Math.abs(v)) > 1e-9 ? t : null;
 }
 /** A push / pull of a flat face of a body whose number is the thickness behind it: there a typed negative is a cut that far inward from the face (`in_2692`). Not a round wall (its number is a diameter) nor a round or chamfer face (its number is its size). */
-export const takesInward = (op: Op): boolean => op.kind === "pushpull" && !!op.dim && op.dim.scale === 1 && op.face?.kind === "flat" && !op.rounded && !op.curved;
+export const takesInward = (op: Op): boolean => op.kind === "pushpull" && !!op.dim && op.dim.scale === 1 && op.face?.kind === "flat" && !op.rounded && !op.curved && !op.stepNumber; // (not the number of a step opened by its pencil: that is the step's own, and its minus is the other way)
+/**
+ * The operation of a step opened again by its pencil, with its number being the step's own (`in_3017`, the owner takes the recommendation: "the number typed at a step's pencil is that step's own value, the one
+ * the row shows, with the same sign and the same measure"). `dim` is what turns the distance the face or the figure is moved into the number shown and back (`valueOf`, `sizeShown`): the step's depth without
+ * its sign, growing the way the step goes. An extrusion opened on its figure (`reopenExtrude`: the value is the depth itself) and the end face of an extrusion or of a push / pull (`edit`: the value is how far
+ * the face moves) are told apart by the edit. Anything else (a round's face, whose number is its size already; a face that no longer edits this step) is given back as it is.
+ */
+export function asStepNumber(op: Op, step: string): Op {
+  if (op.kind === "extrude" && op.stepOpen === step && op.value !== null && op.value !== 0) return { ...op, dim: { base: 0, scale: wayOf(op.value) }, stepNumber: "Depth" };
+  const e = op.kind === "pushpull" && !op.noEdit ? op.edit : undefined;
+  if (!e || (e.kind !== "depth" && e.kind !== "stepDepth") || e.step !== step || e.depth === 0) return op;
+  const { measured: _thickness, ...rest } = op; // (the line through the body that says what a face's size is measured to is not this number's)
+  return { ...rest, dim: { base: Math.abs(e.depth), scale: (wayOf(e.depth) * (e.kind === "depth" ? e.along : 1)) as 1 | -1 }, stepNumber: e.kind === "depth" ? "Depth" : "Distance" };
+}
 /** The number typed is such a cut: a negative on a flat face (the box keeps its minus sign, `entry.ts`). */
 const typedCut = (op: Op): boolean => { const t = takesInward(op) ? typedLength(op.typed) : null; return t !== null && t < 0; };
 /** A fillet or chamfer size that was typed above the most the edges can take, which `valueOf` lowers to that limit (`in_2015`): the limit and the size asked for, so the step can say it (`in_2689`, `change-typed-number-on-edge-silently-becomes-another-size`). Null when nothing was lowered. */
@@ -856,6 +874,11 @@ export function lockStepOf(scene: Scene, op: Op | null): string | null {
   return e && (e.kind === "depth" || e.kind === "stepDepth" || e.kind === "edgeSize") && e.step && scene.steps.some((x) => x.id === e.step) ? e.step : null;
 }
 export const isLocked = (scene: Scene, op: Op | null): boolean => { const w = op?.edit?.kind === "radius" && !op.edit.arc ? op.edit : null; if (w) return !!wallDiameter(scene, w); if (wallRelation(scene, op)) return true; const id = lockStepOf(scene, op); return !!id && Number(scene.steps.find((x) => x.id === id)?.params.locked) === 1; }; // (a wall's lock is looked for by its circle each time: the relation a lock click made after the operation opened is the lock too)
+/**
+ * How far (mm) a face's own plane, as the kernel has it, may stand from the triangles drawn of that face and still be taken for it: the triangles are single precision, and a lasting name is given to the face found
+ * on its plane to this much (`compiler/body.ts`, `stableOf`). A distance worked out from two named planes that differs from the one the triangles give by more is not of those two faces, and the triangles' is kept.
+ */
+const DRAWN_OFF = 1e-3;
 const measuredMemo = new WeakMap<Scene, Map<string, Op["measured"] | null>>();
 /** Where a ray from `o` along `d` first meets a triangle of the flat list `m` (nine numbers a triangle): how far, or null. */
 function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
@@ -879,7 +902,7 @@ function rayMesh(m: ArrayLike<number>, o: Vec3, d: Vec3): number | null {
  * thick at that spot. A round wall keeps its diameter and a round or chamfer its size. Nothing behind the spot (an open sheet): the op as it was.
  */
 export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point: Vec3 } | null): Op | null {
-  if (!op || op.kind !== "pushpull" || !op.dim || op.dim.scale !== 1 || op.face?.kind !== "flat" || !op.origin || !op.normal) return op;
+  if (!op || op.kind !== "pushpull" || !op.dim || op.dim.scale !== 1 || op.face?.kind !== "flat" || !op.origin || !op.normal || op.stepNumber) return op; // (a step opened by its pencil shows its own number, not what is behind the face, `asStepNumber`)
   const face = scene.parts[op.parts[0]!];
   if (face?.kind !== "plane" || face.origin !== "body" || !face.mesh) return op;
   const memo = measuredMemo.get(scene) ?? new Map<string, Op["measured"] | null>();
@@ -893,11 +916,20 @@ export function measuredAt(scene: Scene, op: Op | null, spot: { ref: Ref; point:
     const onFace = (p: Vec3): boolean => rayMesh(fm, add(p, n), scale(n, -1)) !== null;
     const from = clicked ?? (onFace(op.origin) ? op.origin : fm.length >= 9 ? ([(fm[0]! + fm[3]! + fm[6]!) / 3, (fm[1]! + fm[4]! + fm[7]!) / 3, (fm[2]! + fm[5]! + fm[8]!) / 3] as Vec3) : op.origin);
     const own = bodyOfPart(scene, face.ref), back = scale(n, -1);
-    let t: number | null = null;
+    let t: number | null = null, behind: typeof face | null = null;
     for (const p of Object.values(scene.parts)) {
       if (p.kind !== "plane" || p.origin !== "body" || p.ref === face.ref || !p.mesh || (own && bodyOfPart(scene, p.ref) !== own)) continue;
       const h = rayMesh(p.mesh, from, back);
-      if (h !== null && (t === null || h < t)) t = h;
+      if (h !== null && (t === null || h < t)) { t = h; behind = p; }
+    }
+    // The triangles say which face is behind the spot; how far it is, is read from the two faces' own planes where the kernel named them (`Plane.kernelPlane`), from the spot put on this face's plane straight back to
+    // that plane. Read off the triangles (single precision) the 20 mm of a turned block was 20.000001, and a typed 26 was kept as 25.999999 (`in_3017`, row 30 of `docs/reviews/modelling_session_2026-12-17.md`).
+    // Only while the two agree as far as triangles can (`DRAWN_OFF`): a name given to another face of the same plane must not move the number.
+    if (t !== null && behind?.kernelPlane && face.kernelPlane) {
+      const [a, b] = [face.kernelPlane, behind.kernelPlane];
+      const on = sub(from, scale(a.n, dot(a.n, from) - a.d)), leaving = -dot(b.n, a.n);
+      const far = leaving > 0 ? (b.d - dot(b.n, on)) / leaving : null; // (the plane behind is left through its outward side: `on` going back by `far` is on it)
+      if (far !== null && Math.abs(far - t) < DRAWN_OFF) t = far;
     }
     got = t === null ? null : { from, to: add(from, scale(back, t)) };
     memo.set(key, got);
@@ -922,6 +954,8 @@ export function scaleRefusal(op: Op): string | null {
   const bad = f.find((k) => !(k >= least)) ?? 0;
   return bad <= 0 ? "a scale of 0 or below makes no body: type a number above 0 (1 keeps the size, 2 makes it twice as big)" : `that scale would make the body too small to be a solid: the least is ${least} (a thousandth of its size)`;
 }
+/** What is said of a distance of nothing typed for an extrusion or a push / pull. */
+export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
 /** Why a push / pull cannot be made, or null: a size of nothing (or less) would take the whole body away, which is refused in words, not done (`dec_edits_saturate`: a refusal for an edit that would leave nothing of the body; `in_2578`). */
 export function nothingLeft(op: Op): string | null {
   if (op.kind === "scale") return scaleRefusal(op);
@@ -929,6 +963,7 @@ export function nothingLeft(op: Op): string | null {
   if (op.edit?.kind === "edgeSize" && !op.noEdit) return null; // (a typed 0 on a fillet or chamfer face takes that round away: it is the size of the round that is typed, the body stays, `in_2837`)
   // (a typed size: the size asked for; a pull made by dragging stops where the face meets the other side)
   const shown = sizeShown(op);
+  if (op.stepNumber) return shown !== null && Math.abs(shown) < 1e-9 ? ZERO_DISTANCE : null; // (a step's own number, `asStepNumber`: nothing is a step that does nothing, said as for any distance; below nothing is the other way)
   if (shown === null || shown > 1e-9) return null;
   // (a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases, `in_2692`)
   return typedCut(op) ? `that cut would go right through: there is ${lengthText(op.dim.base)} ${unitName("mm")} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)` : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";

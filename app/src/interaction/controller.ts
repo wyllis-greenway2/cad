@@ -28,7 +28,7 @@ import { solveContact } from "./contact.ts";
 import { doStepGo, doStepEdit, doStepInsert, doStepSet, doStepLink, doParamSet, doParamRemove } from "./control/history.ts";
 import { sketchLabel } from "./panels.ts";
 import { turnToPlane } from "./control/section.ts";
-import { formulaTyping, formulaValue, numberTyping, doStepPencil, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
+import { formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
 import { whileExploded, doExplodeAt } from "./control/assembly.ts";
@@ -507,8 +507,8 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepEdit": return doStepPencil(i.list && i.id !== null ? { ...s, panel: "history" } : s, i.id, env.now);
     case "stepInsert": return doStepInsert(s);
     case "stepMove": return doStepMove(s, i.id, i.before);
-    case "stepSet": return doStepSet(s, i.id, i.key, i.value);
-    case "stepLink": return doStepLink(s, i.id, i.key, i.expr);
+    case "stepSet": return doStepNumber(s, doStepSet(s, i.id, i.key, i.value), i.id, !!i.entered);
+    case "stepLink": return doStepNumber(s, doStepLink(s, i.id, i.key, i.expr), i.id, !!i.entered);
     case "paramSet": return doParamSet(s, i.name, i.expr);
     case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
     case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`)

@@ -4,7 +4,7 @@ import { featOfStep } from "./featurerepeat.ts";
 import type { Session } from "./session.ts";
 import { scene as sceneOf, goToCursor } from "./session.ts";
 import type { Op } from "./operations.ts";
-import { startOp } from "./operations.ts";
+import { startOp, asStepNumber } from "./operations.ts";
 import { viewAxes } from "./camera.ts";
 import type { Camera } from "./camera.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -61,7 +61,7 @@ export function roundOpOf(session: Session, id: string, cam: Camera): Op | null 
 }
 
 /**
- * An extrusion opened again (`dec_step_reopen`, `in_2139`): the extrude operation on its figure as it stood before the step, with the depth it has (and the way it went, a negative depth); what it makes
+ * An extrusion opened again (`dec_step_reopen`, `in_2139`): the extrude operation on its figure as it stood before the step, with the depth it has (and the way it went, which a number typed keeps, `in_3017`); what it makes
  * changes the depth of the step and nothing else, so what the step decided when it was made (adding, taking away, a body of its own) and its holes stay. Null for what is not one plain figure (several
  * figures extruded together, a figure made of a body's edges): those are opened by the face as before.
  */
@@ -89,7 +89,7 @@ export function reopenExtrude(session: Session, id: string, cam: Camera): Op | n
   if (!before.parts[face]) return null;
   const r = startOp(before, [face], "extrude", viewAxes(cam));
   if (!r.ok || r.op.parts.length !== st.parts.length || r.op.parts.some((q, i) => q !== st.parts[i])) return null; // (the figure is the one the step was made of)
-  return { ...r.op, auto: false, stepOpen: id, value: depth, typed: "" };
+  return asStepNumber({ ...r.op, auto: false, stepOpen: id, value: depth, typed: "" }, id); // (the number shown and typed is the step's own, the way the step goes: a pocket typed deeper stays a pocket, `in_3017`)
 }
 
 /**

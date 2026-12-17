@@ -3,7 +3,7 @@ import { scene as sceneOf, run, goToCursor, clearSelection, toggleInserting } fr
 import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
 import { sketchesOfStep, sourcesOf } from "../../operation/ownership.ts";
-import { figureRefs, splitRefs } from "../../operation/scene.ts";
+import { figureRefs, splitRefs, stepWay } from "../../operation/scene.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { movesSteps, cursorOfList, standsAsList } from "../../operation/history.ts";
 import { stepLabel, panelOf } from "../panels.ts";
@@ -123,14 +123,20 @@ export function doStepSet(s: AppState, id: string, key: string, value: number): 
   if (h.cursor < h.commands.length && !h.inserting) return { ...s, session: { ...s.session, message: "steps are undone: redo, or go to a step, to change numbers" } }; // (at a step gone to from the list the change goes in there and the later steps are made again, `in_1992`)
   if (!Number.isFinite(value)) return s;
   const step = sceneOf(s.session).steps.find((x) => x.id === id);
-  if (!step || (Number(step.params[key]) === value && !step.links?.[key])) return s;
-  return withSession({ ...s, menu: null }, run(s.session, { type: "setStepParams", id, params: { [key]: value } }));
+  const kept = step ? value * stepWay(step, key) : value; // (the box shows the number as the row does, without the way it goes: a pocket's depth typed deeper stays a pocket, `in_3017`)
+  if (!step || (Number(step.params[key]) === kept && !step.links?.[key])) return s;
+  return withSession({ ...s, menu: null }, run(s.session, { type: "setStepParams", id, params: { [key]: kept } }));
 }
+/** A formula with the other sign: what a number that goes the other way follows (a pocket's depth tied to `wall` is `-(wall)`). */
+export const againstWay = (expr: string): string => `-(${expr.trim().replace(/^=/, "")})`;
 
 /** Tie one number of a step to a formula of named parameters (`dec_named_parameters`): the command `linkParam`, at the last step only. */
 export function doStepLink(s: AppState, id: string, key: string, expr: string): AppState {
   const h = s.session.history;
   if (h.cursor < h.commands.length && !h.inserting) return { ...s, session: { ...s.session, message: "steps are undone: redo, or go to a step, to change numbers" } }; // (at a step gone to from the list the change goes in there and the later steps are made again, `in_1992`)
+  // (a name typed in a box that shows the number without the way it goes is that number the same way, as a plain number typed there is, `doStepSet`: the formula is kept with its sign, and shown so)
+  const st = sceneOf(s.session).steps.find((x) => x.id === id);
+  if (st && !st.links?.[key] && stepWay(st, key) < 0) expr = againstWay(expr);
   const made = run(s.session, { type: "linkParam", id, key, expr });
   if (!made.message || h.cursor >= h.commands.length) return withSession({ ...s, menu: null }, made);
   // (at an earlier step gone to, a parameter added since is not there yet and the name was refused: all steps see the parameters as they are now, `dec_named_parameters`, so the link is put on at the end of the history, after
