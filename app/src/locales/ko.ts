@@ -1,5 +1,9 @@
 // ko: all display texts, machine translated (Korean) and to be read by a person who reads ko (`dec_languages`).
 export const KO: Record<string, string> = {
+  "Decimal mark": "소수점 표시",
+  "Same as the language": "언어와 동일",
+  "Point (12.5)": "점 (12.5)",
+  "Comma (12,5)": "쉼표 (12,5)",
   "Angle format": "각도 형식",
   "Arrow key step": "화살표 키 간격",
   "Automatic": "자동",

@@ -1,5 +1,9 @@
 // pl: all display texts, machine translated (Polish) and to be read by a person who reads pl (`dec_languages`).
 export const PL: Record<string, string> = {
+  "Decimal mark": "Znak dziesiętny",
+  "Same as the language": "Jak język",
+  "Point (12.5)": "Kropka (12.5)",
+  "Comma (12,5)": "Przecinek (12,5)",
   "Angle format": "Format kąta",
   "Arrow key step": "Krok klawiszy strzałek",
   "Automatic": "Automatycznie",

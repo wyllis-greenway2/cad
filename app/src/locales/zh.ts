@@ -1,5 +1,9 @@
 // zh: all display texts, machine translated (Simplified Chinese) and to be read by a person who reads zh (`dec_languages`).
 export const ZH: Record<string, string> = {
+  "Decimal mark": "小数点",
+  "Same as the language": "与语言一致",
+  "Point (12.5)": "句点 (12.5)",
+  "Comma (12,5)": "逗号 (12,5)",
   "Angle format": "角度格式",
   "Arrow key step": "方向键步长",
   "Automatic": "自动",

@@ -14,7 +14,7 @@ const own = (): SettingsValues => ({
   units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, detailed: false, snapSketch: true,
   autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, false])) as SettingsValues["autoConstraints"],
   scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold",
-  angle: "decimal", theme: "light", light: false, plain: false, zoomToCursor: true, gridStep: null, step: null, drawing: { size: null, angle: null, textPt: null, linePt: null, style: null }, keys: usual(),
+  angle: "decimal", mark: "auto", theme: "light", light: false, plain: false, zoomToCursor: true, gridStep: null, step: null, drawing: { size: null, angle: null, textPt: null, linePt: null, style: null }, keys: usual(),
 });
 const ids = (v: SettingsValues, id: string, saved: SavedFamily[] = [], keysOnly = false): string[] => rowsOf(targetOf(id, usual(), saved)!, v, keysOnly).map((r) => r.id);
 

@@ -1,5 +1,9 @@
 // tr: all display texts, machine translated (Turkish) and to be read by a person who reads tr (`dec_languages`).
 export const TR: Record<string, string> = {
+  "Decimal mark": "Ondalık işareti",
+  "Same as the language": "Dille aynı",
+  "Point (12.5)": "Nokta (12.5)",
+  "Comma (12,5)": "Virgül (12,5)",
   "Angle format": "Açı biçimi",
   "Arrow key step": "Ok tuşu adımı",
   "Automatic": "Otomatik",

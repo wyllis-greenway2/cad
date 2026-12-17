@@ -1,5 +1,9 @@
 // hi: all display texts, machine translated (Hindi) and to be read by a person who reads hi (`dec_languages`).
 export const HI: Record<string, string> = {
+  "Decimal mark": "दशमलव चिह्न",
+  "Same as the language": "भाषा के अनुसार",
+  "Point (12.5)": "बिंदु (12.5)",
+  "Comma (12,5)": "अल्पविराम (12,5)",
   "Angle format": "कोण का फ़ॉर्मैट",
   "Arrow key step": "तीर कुंजी स्टेप",
   "Automatic": "स्वचालित",

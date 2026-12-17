@@ -1,5 +1,9 @@
 // da: all display texts, machine translated (Danish) and to be read by a person who reads da (`dec_languages`).
 export const DA: Record<string, string> = {
+  "Decimal mark": "Decimaltegn",
+  "Same as the language": "Som sproget",
+  "Point (12.5)": "Punktum (12.5)",
+  "Comma (12,5)": "Komma (12,5)",
   "Angle format": "Vinkelformat",
   "Arrow key step": "Piletrin",
   "Automatic": "Automatisk",

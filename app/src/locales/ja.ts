@@ -1,5 +1,9 @@
 // ja: all display texts, machine translated (Japanese) and to be read by a person who reads ja (`dec_languages`).
 export const JA: Record<string, string> = {
+  "Decimal mark": "小数点の記号",
+  "Same as the language": "言語に合わせる",
+  "Point (12.5)": "ピリオド (12.5)",
+  "Comma (12,5)": "カンマ (12,5)",
   "Angle format": "角度の形式",
   "Arrow key step": "矢印キーの移動量",
   "Automatic": "自動",

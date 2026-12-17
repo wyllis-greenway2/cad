@@ -1,5 +1,9 @@
 // es: the first batch (the Settings page's short texts), machine translated and to be read by a person who reads es (`q_languages`).
 export const ES: Record<string, string> = {
+  "Decimal mark": "Marca decimal",
+  "Same as the language": "Igual que el idioma",
+  "Point (12.5)": "Punto (12.5)",
+  "Comma (12,5)": "Coma (12,5)",
   "Angle format": "Formato de ángulo",
   "Arrow key step": "Paso de las flechas",
   "Automatic": "Automático",
