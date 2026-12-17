@@ -157,6 +157,7 @@ import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 import { C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
 import { isLanguage, language } from "./shared/i18n.ts";
+import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
 
 const host = document.getElementById("view")!;
@@ -437,7 +438,7 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
-  else if (c.what === "language") { language.code = c.value; webStore.set(LANG_KEY, c.value); }
+  else if (c.what === "language") { language.code = c.value; webStore.set(LANG_KEY, c.value); refreshTranslation(); }
   else if (c.what === "angle") { angleFormat.kind = c.value; webStore.set(ANGLE_KEY, c.value); }
   else if (c.what === "theme") setTheme(c.value);
   else if (c.what === "light") setLightGraphics(c.value);
@@ -2591,3 +2592,4 @@ function frame(now: number) {
 }
 window.addEventListener("resize", () => { view.resize(); dirty = true; });
 void boot();
+refreshTranslation(); // (the page in the language chosen, `dec_languages`)
