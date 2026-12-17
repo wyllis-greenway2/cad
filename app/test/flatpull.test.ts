@@ -282,8 +282,9 @@ test("a body never turned: the pull goes in front of the rounds as it did, and s
   assert.equal(op.distance, TOP_PULL);
   const want = (LONG * WIDE - filletGap(FILLET)) * (HIGH + TOP_PULL);
   assert.ok(Math.abs(vol(s) - want) < BUILD_NOISE, `${vol(s)} against ${want}`);
-  // (files with flat pulls by name beside rounds, moves and turns; each volume read with this change and without it, the same to the last digit)
-  for (const [name, seen] of [["wall-pull-pipe-in_2942.cad.json", 22496.922910777746], ["tilted-wall-rounds-in_2977.cad.json", 464928.010555062], ["push-through-in_2071.cad.json", 9494.4889854336], ["sketch-on-face.cad.json", 3840.823874775139]] as const) {
+  // (files with flat pulls by name beside rounds, moves and turns; each volume read with this change and without it, the same to the last digit. `push-through-in_2071` was among them at 9 494.488985:
+  // that was the body with its hole put in front of the fillet whose edge the hole's mouth cuts, the fault of `in_2951` (2); mended (`in_2997`) it opens as it was made, `steporder.test.ts`)
+  for (const [name, seen] of [["wall-pull-pipe-in_2942.cad.json", 22496.922910777746], ["tilted-wall-rounds-in_2977.cad.json", 464928.010555062], ["sketch-on-face.cad.json", 3840.823874775139]] as const) {
     const file = read(name), made = openIn(file, file.commands);
     assert.ok(Math.abs(vol(made) - seen) < SAME_FILE, `${name}: ${vol(made)} against ${seen}`);
   }
@@ -310,14 +311,20 @@ const [POST_HIGH, END_PULL] = [30, 5];
 /** the highest point of a body of the model, by its name */
 const topOf = (s: Session, id: string): number => s.outcome.kernel!.bodies!.find((b) => b.id === id)!.max[2]!;
 
-test("a turn or a scale of ANOTHER body between the round and the pull is not stepped over: the pull stands where it was made, by the distance it says (`in_2992`)", () => {
+test("a turn or a scale of ANOTHER body between the round and the pull does not change the pull: it is made by the distance it says (`in_2992`)", () => {
+  // (brought up to date, `in_2997`: the pull is now put in front of the round and of the other body's turn or scale, which stays as it stood; until then it stood where it was made, after them, on the
+  // rounded body, where the kernel refused it ("this face cannot be moved by itself": the rim's torus beside it), question 2 of `in_2977`. The distance is still the step's own.)
   for (const [type, params] of [["rotate", { axis: 0, value: 20, body: OTHER }], ["scale", { axis: 0, value: 2, body: OTHER }]] as const) {
     const placed = built(posts.commands, [(all) => placing(posts, all, "s_050", type, params)]);
     const now = openIn(posts, [...placed, pullOf(posts, placed, "s_051", POST_END, END_PULL, { fbody: MINE })]);
-    assert.deepEqual(order(now).slice(-3), ["x_s_005:edgeMod", "x_s_050:transform", "x_s_051:faceExtend"], `${type}: as it was recorded`);
+    assert.deepEqual(now.outcome.errors, {}, `${type}: made`);
+    assert.deepEqual(model(now).slice(-3), ["x_s_051:faceExtend", "x_s_005:edgeMod", "x_s_050:transform"], `${type}: the pull before the round and the other body's ${type}`);
     const op = buildGraph(scene(now)).graph.ops.find((o) => o.id === "x_s_051") as unknown as { distance: number; ref: { moved?: boolean } };
     assert.equal(op.distance, END_PULL, "the distance is not divided by the other body's scale");
-    assert.equal(op.ref.moved, undefined, "the step is as it was written");
+    assert.equal(op.ref.moved, true, "the step is found by its name only, as every pull put in front of a move or a turn is");
+    assert.ok(Math.abs(topOf(now, MINE) - (POST_HIGH + END_PULL)) < PLACE_NOISE, `${type}: the filleted post is ${END_PULL} mm taller: ${topOf(now, MINE)}`);
+    // the same model with the pull made first, then the other body's step
+    sameBody(now, openIn(posts, [...posts.commands, pullOf(posts, posts.commands, "s_051", POST_END, END_PULL, { fbody: MINE }), placed[placed.length - 1]!]), `${type}: against the pull made first`);
   }
 });
 

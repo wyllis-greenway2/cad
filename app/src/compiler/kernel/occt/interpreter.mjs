@@ -10,6 +10,7 @@ import {
   draw,
   makeCylinder,
   measureArea,
+  measureDistanceBetween,
   makeSphere,
   makeBox,
   makeCompound,
@@ -45,7 +46,7 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { clearNameCaches, nameFaces, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { clearNameCaches, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -1939,7 +1940,8 @@ const OPS = {
         const w = narrowFace(t, found, rel ? v * Math.max(...rel.map(([, r]) => r)) : v);
         if (w !== null) note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the ${op.mode === "chamfer" ? "chamfer" : "round"} goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
       }
-      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}) };
+      const ranInto = !op.inner && found && Array.isArray(op.past) && op.past.length ? roundRanInto(t, edgesOf(t).filter((x) => found.has(x.hashCode)), Math.max(v, rel ? v * Math.max(...rel.map(([, r]) => r)) : 0, op.dist2 ? resolve(op.dist2, ctx.params) : 0), ctx.peek(op.target, "solid").faceNames, op.past) : false;
+      return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(ranInto ? { ranInto: true } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
       if (!e.final && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);
@@ -3867,6 +3869,37 @@ function diagnose(make, refs, count, v) {
 function ownCopy(shape) {
   try { const c = shape.clone().translate([0, 0, 0]); return c && facesOf(c).length === facesOf(shape).length ? c : shape; } catch { return shape; }
 }
+/** How near the point of a lasting name and the point of a face must be for the face to be the name's (both are read from the same body, so only rounding stands between them; as `NAMED_WALL_SAME`). */
+const PAST_FACE_SAME = 1e-6;
+/** mm by which a face may lie beyond a round's reach and still count as reached: a hole whose mouth just touches the line where the round ends (3 mm from the edge of a 3 mm fillet) is reached, and what stands between the two numbers there is rounding. */
+const REACH_SLACK = 1e-6;
+/**
+ * Whether a round that is made after steps the list has after it (`op.past`: those steps' ops, `floatRounds` in `graph.ts`) reaches a face one of those steps made (`in_2951` (2); rows 10 and 26 of the
+ * modelling session of `in_2991`). A round is put behind a later step so that it follows its edge when that step moves the edge. A step that makes something of its own within the round's reach of the
+ * edge is another matter (a hole drilled 3 mm from a fillet of 6, a hole whose mouth cuts the edge in pieces): made after it, the round bulged beside the hole, followed its mouth, or could not be made
+ * as a smooth round at all, and the body was not the one the person built (22 923.82 mm3 for 22 909.26; 7 844.81 for 8 017.18). That is said back (`ranInto`); `compile` counts it as a trouble of this
+ * order and asks for the list's own.
+ * Read from the body the round is made on: `names` are the lasting names of its faces, of which the ones a past step made begin with that step's id; `edges` are the edges being rounded and `reach` the size
+ * of the round, which is how far from its edge it changes the faces beside it (for a square corner; where the faces meet at a sharper angle a fillet's line lies further out than its radius, and a face
+ * that stands in that margin is not seen here). Nearness is all that is asked: a hole that stands within that distance and inside the round's arc, which the round would not touch, counts too. What is
+ * then used is the order the person made the steps in, which is the same body there.
+ */
+function roundRanInto(t, edges, reach, names, past) {
+  try {
+    const mine = (names ?? []).filter((m) => m.c && past.some((id) => m.name.startsWith(`${id}:`)));
+    if (!mine.length || !edges.length) return false;
+    const near = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= PAST_FACE_SAME;
+    const faces = surfacesOf(t);
+    const boxes = edges.map((e) => e.boundingBox.bounds);
+    const far = (f) => boxes.every(([lo, hi]) => [0, 1, 2].some((k) => f.lo[k] > hi[k] + reach + REACH_SLACK || f.hi[k] < lo[k] - reach - REACH_SLACK)); // (the boxes alone say it is out of reach)
+    for (const m of mine) {
+      const f = faces.find((x) => x.kind === (m.kind ?? "plane") && near(x.c, m.c));
+      if (!f || far(f)) continue; // (not a face of this body: the round is made on one body of several; or out of reach)
+      if (edges.some((e) => measureDistanceBetween(e, f.face) <= reach + REACH_SLACK)) return true;
+    }
+    return false;
+  } catch { return false; } // (what cannot be read is not said: the round is as it was made)
+}
 /** OCCT in WASM can throw opaque WebAssembly.Exception objects with no message; say so plainly. */
 function describeError(e, op) {
   if (e?.detail && op?.type === "edgeMod") {
@@ -4100,8 +4133,26 @@ function unasked(op) {
   const through = kept && Object.keys(kept).length ? kept : undefined;
   return { ...op, through, ...(!through && op.also ? { also: op.also.map((f) => { if (!f.back) return f; const { back: _b, ...rest } = f; return rest; }) } : {}) };
 }
-function run(op, ctx, results) {
-  const from = op.target ? results.get(op.target)?.value : null;
+/**
+ * A pull that the graph put in front of another body's scale (`apart` on the op: each such scale's body and factor; `floatRounds` in `graph.ts`, question 2 of `in_2977`) keeps its distance, as that scale
+ * was of another body. Whether it is another body is known only here: a scale that names a body scales the whole model when it has one body left (`transform`), and the body it names may be the one the
+ * pulled face is on (`on`: that body's place among the model's, null when the pull is made on the whole). The distance is divided by every such scale that does act on the pulled face's body, as the graph
+ * divides it by a scale of the whole model (`distanceBack`).
+ */
+function apartScale(op, from, on) {
+  if (!Array.isArray(op.apart) || !op.apart.length || from?.kind !== "solid") return op;
+  const many = (from.markers?.length ?? 0) > 1;
+  let k = 1;
+  for (const a of op.apart) {
+    if (!(a.scale > 0)) continue;
+    if (!many || (on !== null && lumpOf(from.shape, from.markers, a.body)?.index === on)) k *= a.scale;
+  }
+  if (k === 1) return op;
+  return op.type === "cylRadius" ? { ...op, delta: op.delta / k } : { ...op, distance: op.distance / k };
+}
+function run(op0, ctx, results) {
+  const from = op0.target ? results.get(op0.target)?.value : null;
+  let op = op0;
   const many = !!LOCAL[op.type] && from?.kind === "solid" && (from.markers?.length ?? 0) > 1;
   // (the body the step says its face is on, `op.ofBody`, `in_2803`: of two bodies in the same place, which have the same face in the same place, the first in the list was taken whichever was picked. It is
   // taken only where it answers no worse than the solid found without it, `lumpAt`; a step that does not say, and a body that is not there, are as before)
@@ -4126,6 +4177,7 @@ function run(op, ctx, results) {
     // (only when everything the step names is in that one body: edges of two bodies are rounded together, on the whole shape)
     if (here && (face || wall || probes.every((p) => lumpAt(from.shape, p, undefined, own, same, alike)?.lump.hashCode === here.lump.hashCode))) {
       const only = { ...ctx, get: (id, kind) => (id === op.target ? { kind: "solid", shape: here.lump.clone(), markers: [] } : ctx.get(id, kind)) };
+      op = apartScale(op, from, here.index);
       const value = OPS[op.type](op.together ? { ...op, together: undefined } : op, only);
       const rest = here.rest.map((l) => l.clone());
       // (the step says its body and that body is the one worked on, `in_2803`: the other bodies are said to be the very solids they are, `pins`, as a boolean says of a body it keeps, `in_2705`. Their points do
@@ -4143,7 +4195,7 @@ function run(op, ctx, results) {
       return value.kind === "solid" ? { ...value, ...said, shape: makeCompound([...rest, ...lumpsOf(value.shape)]) } : value;
     }
   }
-  return OPS[op.type](op, ctx);
+  return OPS[op.type](apartScale(op, from, null), ctx);
 }
 
 /** The roles of a figure's faces; never fails the step (with none, its faces are named by their rank). */

@@ -254,11 +254,14 @@ test("a turn between two pulls of a tilted wall: the second pull's rounds and tu
 const posts = read("two-posts-rounds-in_2977.cad.json");
 const POST_A = { cax: 2, ccx: 10, ccy: 20, ccz: 0, cr: 20, clo: 0, chi: 27, cconvex: 1, fname: "x_s_002:side:d/e_001.k", fbody: "x_s_002", extend: 1, early: 1 };
 
-test("a scale of another body is not stepped over: the pull of this body's wall is by the distance it says (`in_2977`, after review)", () => {
+test("a scale of another body does not change the pull: the pull of this body's wall is by the distance it says (`in_2977`, after review)", () => {
   // (the other body's scale by 2 was stepped over and the pull's 4 mm made 2)
   const now = openIn(posts, [...posts.commands, scaleStep("s_050", { value: 2, body: "x_s_004" }), pullStep("s_051", { depth: 4, ...POST_A })]);
   assert.deepEqual(now.outcome.errors, {}, "made");
-  assert.deepEqual(order(now).slice(-3), ["x_s_005:edgeMod", "x_s_050:transform", "x_s_051:cylRadius"], "the pull stands where it was made, as before");
+  // (brought up to date, `in_2997`: the pull is now put in front of the round and of the other body's scale, which stays as it stood, with its distance as it is; until then it stood where it was made,
+  // after the scale, on the rounded body: question 2 of `in_2977`. `steporder.test.ts` has the rest.)
+  assert.deepEqual(order(now).filter((o) => !isAside(o.split(":")[0]!)).slice(-3), ["x_s_051:cylRadius", "x_s_005:edgeMod", "x_s_050:transform"], "the pull before the round and the other body's scale");
+  assert.equal((buildGraph(scene(now)).graph.ops.find((o) => o.id === "x_s_051") as unknown as { delta: number }).delta, 4, "the distance is not divided by the other body's scale");
   assert.equal(wallOf(now, 24).r > 0, true, "the wall is 4 mm further out");
   assert.equal(walls(now).filter((w) => Math.abs(w.r - 22) < RADIUS_NOISE).length, 0, "(what is guarded against: 2 mm)");
 });

@@ -25,7 +25,7 @@ import { featureOf, whyNotFeature, placesOf, tooManyCopies, placeOfPath, placePo
 import type { Place } from "../operation/featurerepeat.ts";
 export { loopOf };
 
-export interface GraphResult { graph: KernelGraph; errors: Record<string, string>; /** some step was made before rounds that the list has before it (`floatRounds`): `plain` asks for the graph with the rounds where they stood */ floated?: true; /** the steps that were put in front of rounds (and of the moves and turns after them) and that the graph with the rounds where they stood (`plain`) puts there too: what the kernel cannot make of one takes the rounds and the turns with it in both, so `compile` asks again with that step left out (`in_2992`, after review) */ ahead?: string[] }
+export interface GraphResult { graph: KernelGraph; errors: Record<string, string>; /** some step was made before rounds that the list has before it (`floatRounds`): `plain` asks for the graph with the rounds where they stood */ floated?: true; /** the steps that were put in front of rounds (and of the moves and turns after them) and that the graph with the rounds where they stood (`plain`) puts there too: what the kernel cannot make of one takes the rounds and the turns with it in both, so `compile` asks again with that step left out (`in_2992`, after review) */ ahead?: string[]; /** for each of those steps, the ops that were put behind it (the rounds, and the moves and turns it was stepped over): when the step leaves no body for them, the failure they then report is the step's (`compile`) */ behind?: Record<string, string[]> }
 
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
 // (the frame is read back through the moves that came after it, which gives the same numbers to about 1e-14 whichever moves they are: rounded, so that the kernel's memory of what it made from it can tell it is the same sketch, `in_252`)
@@ -354,8 +354,12 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   // after the round, where it stands; so is every step that is not listed in `FLOATS`. A round that cannot be made on the new body is left out and said (`lenient`), not a failure of the step.
   let floated = false;
   const ahead: string[] = [];
+  const behind: Record<string, string[]> = {};
   const roundIds: string[] = [];
-  const FLOATS = new Set(["extrude", "revolve", "loft", "sweep", "pushPull", "move"]);
+  // (A move is not among them, `in_2951` (1): it shapes nothing, so on its own it stays where it stands. Put in front of the rounds, as it was from `in_2916` on, the rounds were made again on the moved body
+  // for nothing: a fillet with no lasting names was looked for where it had been, made as a region, then lost, and the volume changed with every move. A move goes in front only with a later step that
+  // shapes the body and is drawn where the move put it, or stays behind a pull that finds its face by name: `floatRounds`.)
+  const FLOATS = new Set(["extrude", "revolve", "loft", "sweep", "pushPull"]);
   const dependsOnRound = (st: Step): boolean => {
     if (!roundIds.length) return false;
     const faces = st.parts.flatMap((r) => { const pl = getScene(r)?.plane; const f = pl ? (getScene(pl) as { face?: string } | undefined)?.face : undefined; return f ? [f] : []; });
@@ -366,13 +370,27 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { if (v[i] === from) v[i] = to; else retarget(v[i], from, to); } return; }
     if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) { const o = v as Record<string, unknown>; for (const k of Object.keys(o)) { if (o[k] === from) o[k] = to; else retarget(o[k], from, to); } }
   };
-  // Whether an op is a whole-body move, turn or scale that a named pull may be put in front of (`floatRounds`). They change where the body stands and how big it is, and nothing of its shape
-  // (the kernel's scale is by one factor in every direction: a round wall stays a round wall). A move, turn or scale of one body of several (`body`) is among them only when it is of the body the step says its
-  // wall is on (`own`, the step's `fbody`): of another body it did nothing to the wall, so the step's direction and distance are not to be carried back over it, and whether its name is another body's cannot be
-  // told here for sure (with one body left the kernel moves that one whatever the name), so the step stays where it stands, as it did before `in_2977` (after review).
-  const placing = (op: KernelOp, own: string | undefined): boolean => {
+  // Whether an op is a move, turn or scale that a named pull may be put in front of (`floatRounds`), and whose it is. They change where a body stands and how big it is, and nothing of its shape
+  // (the kernel's scale is by one factor in every direction: a round wall stays a round wall).
+  // "own": of the whole model, or of the body the step says its face is on (`own`, the step's `fbody`): the step's direction and distance are carried back over it (`carriedBack`, `distanceBack`).
+  // "apart": of another body by name (the step says its body and the move says another). It did nothing to the face, so the step is put in front of it with its distance as it is, and the move, turn or scale
+  // stays as it stood (before, such a step ended the run and the pull was made on the rounded body: question 2 of `in_2977`). The two names are not proof that they are two bodies when the model is made: with
+  // one body left the kernel moves that one whatever the name. A move or a turn is rigid, so a pull along the face's own normal, or of a radius, is the same before it and after it whichever body it moved;
+  // a scale is not, so the kernel is told of each such scale (`apart` on the pull) and divides the distance by the ones that do act on the pull's body (`apartScale` in the kernel's `run`).
+  // null: not such an op, or of a body by name when the step says none (which body the face is on cannot be told here: the step stays where it stands, as before).
+  const placing = (op: KernelOp, own: string | undefined): "own" | "apart" | null => {
     const o = op as unknown as PlacingOp & { body?: string };
-    return (o.body === undefined || o.body === own) && o.type === "transform" && (o.mode === "move" || o.mode === "rotate" || (o.mode === "scale" && o.value > MIN_SCALE));
+    if (o.type !== "transform" || !(o.mode === "move" || o.mode === "rotate" || (o.mode === "scale" && o.value > MIN_SCALE))) return null;
+    if (o.body === undefined || o.body === own) return "own";
+    return own !== undefined ? "apart" : null;
+  };
+  /** A move of the whole model along a line (no body named): the one step a figure-made step, drawn where the body stands after it, takes in front of the rounds with it (`floatRounds`). */
+  const wholeMove = (op: KernelOp): boolean => { const o = op as unknown as PlacingOp & { body?: string }; return o.type === "transform" && o.mode === "move" && o.body === undefined; };
+  /** Whether a round finds every one of its edges by a lasting name (its own, and those of its twin inside a hollow): such a round can be made on the body where a move has put it; one found by place cannot. */
+  const namedRound = (op: KernelOp): boolean => {
+    const o = op as unknown as { ref?: unknown; inner?: { ref?: unknown } };
+    const refs = [o.ref, o.inner?.ref].flatMap((r) => (Array.isArray(r) ? r : r ? [r] : [])) as { name?: string }[];
+    return refs.length > 0 && refs.every((r) => !!r?.name);
   };
   // A turn (or a scale) that is stepped over keeps the point it was about (`in_2977`). A turn with no point of its own is about the middle of the box of the body it was made on (or of the body before the first of the turns made
   // together, with an offset: `pivotFrom`), and that body now has the pull in it: the box of a wall that grew is another, so the body would be turned about another point and stand somewhere else than where the
@@ -403,9 +421,10 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     if (!prev0) return;
     if (st.type === "pushPull" && st.params.fname === undefined && st.params.cax === undefined) return; // (a flat face with no lasting name: found where it was drawn, so after the rounds)
     // The second try (`dec_rounds_belong_to_edges`): `plain` is the graph with the rounds where they stood, asked for when the kernel could not make the model with them floated (a round that a later cut breaks the edge of,
-    // a hollow that cannot be offset round it). Only a move and a pull made after the rounds (`early`) still go before them, as before the rounds floated.
-    if (plain && !(st.type === "move" || (st.type === "pushPull" && Number(st.params.early) === 1))) return;
-    if (st.type !== "pushPull" && st.type !== "move" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
+    // a hollow that cannot be offset round it). Only a pull made after the rounds (`early`) still goes before them, as before the rounds floated.
+    const inPlain = st.type === "pushPull" && Number(st.params.early) === 1;
+    if (plain && !inPlain) return;
+    if (st.type !== "pushPull" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
     // A pull or a sideways move of a round wall that has a lasting name (`in_2977`; a pull of a flat face that has one, `in_2992`, below): the name finds the wall wherever the body stands, and what the step does is the same on the body before it was moved, turned
     // or scaled (a radius changes by a distance, which a scale divides, `distanceBack`; a move is turned back, `carriedBack`). So the whole-body moves, turns and scales that stand between the rounds and the step
     // are stepped over: the step is made before the rounds, the rounds on it, and the moves and turns after them, as they stood. The rounds stay on the body they were made on (their edges and regions are kept by
@@ -418,35 +437,72 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     const flatNamed = (pulled.type === "faceExtend" || pulled.type === "faceExtrude") && pulled.ref?.name !== undefined;
     // After review (`in_2992`): the rounds and the moves and turns need not stand in two runs, the rounds first. A round made after a turn (round, turn, round, then the pull) left the pull after the turn and
     // the first round, on the rounded body again. So what the step is put in front of is every round and every whole-body move, turn and scale that ends the list, in whatever order they stand, one made on the
-    // other, from the first round on (`tail`): each is then made as it stood, a round made after a turn on the turned body as before. A step with no name goes in front of the rounds that end the list only.
+    // other, from the first round on (`tail`): each is then made as it stood, a round made after a turn on the turned body as before. Another body's move, turn or scale is among them (`placing`, "apart").
     const named = st.type === "pushPull" && ((st.params.cax !== undefined && st.params.fname !== undefined) || flatNamed);
     const own = st.params.fbody !== undefined ? String(st.params.fbody) : undefined;
+    // (a wall moved sideways goes by a direction in the world, which another body's turn or scale would have to be carried back over if it acted on this body after all: only its move is stepped over)
+    const over = (op: KernelOp): boolean => { const kind = placing(op, own); return kind === "own" || (kind === "apart" && (pulled.type !== "cylMove" || (op as unknown as PlacingOp).mode === "move")); };
+    // A step with no name (a figure drawn on the body, a wall found by its numbers) is written for the body where it stands: after the whole-body moves made since the rounds. Those moves go in front of the
+    // rounds with it, in their order, then the step, then the rounds on the result (`in_2845`; from `in_2916` to `in_2951` the move had gone in front by itself, which is no longer so, see `FLOATS`).
     let first = n0;
-    while (first > 0 && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target) && (ops[first - 1]!.type === "edgeMod" || (named && placing(ops[first - 1]!, own)))) first--;
+    while (first > 0 && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target) && (ops[first - 1]!.type === "edgeMod" || (named ? over(ops[first - 1]!) : wholeMove(ops[first - 1]!)))) first--;
     while (first < n0 && ops[first]!.type !== "edgeMod") first++; // (a move or a turn with no round before it has nothing to be put in front of)
     if (first === n0 || dependsOnRound(st)) return;
-    const tail = ops.slice(first, n0) as unknown as { id: string; type: string; target: string | null; together?: { base: string | null }; lenient?: true }[];
-    const after = tail.filter((o) => o.type !== "edgeMod") as unknown as PlacingOp[]; // (the moves and turns stepped over, in their order)
+    type Tail = { id: string; type: string; target: string | null; mode?: string; value?: number; body?: string; together?: { base: string | null }; lenient?: true; past?: string[] };
+    const tail = ops.slice(first, n0) as unknown as Tail[];
+    const rounds = tail.filter((o) => o.type === "edgeMod"), placings = tail.filter((o) => o.type !== "edgeMod");
+    // (a round found by where its edge was cannot be made on the body a move has put elsewhere: the step then stays where it stands, after the rounds, as the list has it)
+    if (!named && placings.length && !rounds.every((r) => namedRound(r as unknown as KernelOp))) return;
     const fresh = ops.slice(n0);
     const base = tail[0]!.target, end = prev!;
-    for (const o of fresh) retarget(o, prev0, base);
-    if (after.length) for (const o of fresh as unknown as { type: string; ref?: Record<string, unknown>; delta?: unknown; distance?: unknown }[]) {
-      const flat = o.type === "faceExtend" || o.type === "faceExtrude";
-      if (o.type !== "cylRadius" && o.type !== "cylMove" && !flat) continue;
-      o.ref = { ...o.ref, moved: true }; // (its numbers are of the place after the moves and turns: only the name finds the wall, or the flat face, here)
-      if (o.type === "cylMove") o.delta = carriedBack(o.delta as number[], after);
-      else if (flat) o.distance = distanceBack(Number(o.distance), after); // (along the face's own normal, which the kernel reads from the face where it is)
-      else o.delta = distanceBack(Number(o.delta), after);
+    /** the body each round of the run was made on, as the list has it: a round tried together with the ones before it (`together`) starts from the body before the first of them, which is another now */
+    const stood = new Map(rounds.map((r) => [r.id, r.target]));
+    let after: Tail[];
+    if (named) {
+      // the pull, the rounds on it, and the moves and turns after them as they stood
+      for (const o of fresh) retarget(o, prev0, base);
+      const carried = placings.filter((o) => placing(o as unknown as KernelOp, own) === "own") as unknown as PlacingOp[]; // (the moves and turns of the face's own body that are stepped over, in their order)
+      const apart = placings.filter((o) => o.mode === "scale" && placing(o as unknown as KernelOp, own) === "apart").map((o) => ({ body: o.body!, scale: o.value! }));
+      if (placings.length) for (const o of fresh as unknown as { type: string; ref?: Record<string, unknown>; delta?: unknown; distance?: unknown; apart?: unknown }[]) {
+        const flat = o.type === "faceExtend" || o.type === "faceExtrude";
+        if (o.type !== "cylRadius" && o.type !== "cylMove" && !flat) continue;
+        o.ref = { ...o.ref, moved: true }; // (its numbers are of the place after the moves and turns: only the name finds the wall, or the flat face, here)
+        if (o.type === "cylMove") o.delta = carriedBack(o.delta as number[], carried);
+        else if (flat) o.distance = distanceBack(Number(o.distance), carried); // (along the face's own normal, which the kernel reads from the face where it is)
+        else o.delta = distanceBack(Number(o.delta), carried);
+        if (apart.length && o.type !== "cylMove") o.apart = apart;
+      }
+      const aside = placings.length ? heldPivots(tail as unknown as KernelOp[], st.id) : [];
+      tail[0]!.target = end;
+      after = tail;
+      ops.splice(first, ops.length - first, ...aside, ...fresh, ...(after as unknown as typeof ops));
+    } else {
+      // the whole-body moves made since the rounds, the step on the moved body, then the rounds, each on the one before
+      let from = base;
+      for (const m of placings) { m.target = from; from = m.id; }
+      if (from !== prev0) for (const o of fresh) retarget(o, prev0, from);
+      let on: string | null = end;
+      for (const r of rounds) { r.target = on; on = r.id; }
+      after = rounds;
+      ops.splice(first, ops.length - first, ...(placings as unknown as typeof ops), ...fresh, ...(after as unknown as typeof ops));
     }
-    const aside = after.length ? heldPivots(tail as unknown as KernelOp[], st.id) : [];
-    for (const r of tail) if (r.type === "edgeMod") { r.lenient = true; if (r.together && r.together.base === base) r.together = { ...r.together, base: end }; }
-    tail[0]!.target = end;
-    if (chain && chain.base === base) chain = { ...chain, base: end };
-    ops.splice(first, ops.length - first, ...aside, ...fresh, ...(tail as unknown as typeof ops));
+    // (a run of rounds tried together starts from the body its first round is made on now)
+    const startsNow = (was: string | null): string | null | undefined => { const head = rounds.find((r) => stood.get(r.id) === was); return head ? head.target : undefined; };
+    // (what was put in front of each round, for the kernel to say when the round then runs into what one of those steps made, `roundRanInto`: only where the list's own order is still to be had, `plain`)
+    const made = inPlain ? [] : fresh.filter((o) => o.type !== "sketch").map((o) => o.id);
+    for (const r of rounds) {
+      r.lenient = true;
+      if (made.length) r.past = [...(r.past ?? []), ...made];
+      if (r.together) { const now = startsNow(r.together.base); if (now !== undefined) r.together = { ...r.together, base: now }; }
+    }
+    // The rounds that end the list go on being tried together with a round made next only when what was put in front of them is a pull, which was so before the rounds floated (`early`). A figure-made step
+    // that stood between two rounds parted them in the list, and still does (`in_2951` (3)): with the run kept across it, the rounds of separate parts of an assembly were tied `together`, a fallback none of
+    // them needed, and the model could no longer be opened part by part (`planPieces` refuses a graph with such a round).
+    if (chain) { const now = st.type === "pushPull" ? startsNow(chain.base) : undefined; chain = st.type !== "pushPull" ? null : now !== undefined ? { ...chain, base: now } : chain; }
     floated = true;
     // (after review, `in_2992`) a step that the second try puts in front too (`plain` above): when the kernel cannot make it, the second try is no help, and `compile` asks again without it (`ahead`)
-    if (st.type === "move" || (st.type === "pushPull" && Number(st.params.early) === 1)) ahead.push(st.id);
-    prev = prev0; // (the body after this step is the last round's, or the last move's or turn's, as it was before the step was put in front of them)
+    if (inPlain) { ahead.push(st.id); behind[st.id] = after.map((o) => o.id); }
+    prev = after[after.length - 1]!.id; // (the body after this step is the last round's, or the last move's or turn's, as it was before the step was put in front of them)
   };
   for (const st of scene.steps) {
     // a suppressed step is left out (`dec_feature_history_rows`, `in_2704`): nothing is asked of the kernel for it and the body goes on as it was before it, the way it does past a step that could not be made
@@ -848,7 +904,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     }
   }
   flush();
-  return { graph: { params: {}, ops, names: true }, errors, ...(floated ? { floated: true as const } : {}), ...(ahead.length ? { ahead } : {}) };
+  return { graph: { params: {}, ops, names: true }, errors, ...(floated ? { floated: true as const } : {}), ...(ahead.length ? { ahead, behind } : {}) };
 }
 
 /**

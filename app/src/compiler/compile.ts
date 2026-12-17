@@ -93,11 +93,14 @@ function bodyPartsOf(result: KernelResult, sheets: Sheet[], gears: GearShape[]):
 const outcomes = new WeakMap<Scene, CompileOutcome>();
 export const registerOutcome = (o: CompileOutcome): void => { outcomes.set(o.scene, o); };
 export const outcomeOfScene = (s: Scene): CompileOutcome | undefined => outcomes.get(s);
+/** What is said of a step that was made before the rounds and the turns the list has before it (`floatRounds`) and left no body for them to be made on: the step is left out and the model stays as it stood. */
+export const LEAVES_NO_BODY = "this would take the whole body away, so it was not made";
 /**
  * How many steps of the kernel's answer failed or were left out (a round that could not be made on the body a later step left). What is made beside the model is no step (`isAside`; `in_2977`, after review): a
  * round left out there is left out of the model as well and was counted twice, which could give the model to the second try for a fault it has too.
+ * A round that ran into what a step put in front of it made (`ranInto`, `in_2951` (2)) is one too: the order with the rounds last is then not the body the person built, and the list's own order has no such round.
  */
-export const troubles = (r: Pick<KernelResult, "ops">): number => r.ops.filter((o) => (!!o.error || !!o.skipped) && !isAside(o.id)).length;
+export const troubles = (r: Pick<KernelResult, "ops">): number => r.ops.filter((o) => (!!o.error || !!o.skipped || !!o.ranInto) && !isAside(o.id)).length;
 export function compile(scene: Scene, kernel: Kernel, second = false): CompileOutcome {
   const T0 = performance.now();
   const known = settled.get(scene);
@@ -122,25 +125,43 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // step alone is in error. First for a round wall's pull whose name is gone (`in_2977`, after review); after review of `in_2992` for whatever the kernel says of such a step (a pull that it cannot carry the
   // next faces on for), since the second try below puts the step in front again and is no help. Only what the step itself could not do counts: when the body it is made on failed, it is not the one to leave
   // out. Asked again while a further such step shows (a second pull of the same wall, which the first one's failing hid): each time at least one more step is left out.
+  // A step put in front that the kernel did make, but that left no body for the rounds and the turns put behind it (a top pushed in by the body's height: `in_2992`, open item ii): they failed, "an earlier
+  // step cut the whole body away", and the errors stood on the fillet and the turn, which the person had made before and which were right. They are that step's doing, so it is the one left out and in
+  // error (`LEAVES_NO_BODY`) and the model stays as it stood without it. A round is never such a failure when there is a body (it is left out and said, `lenient`); so what fails behind the step is a body
+  // gone. Should one of them fail without the step as well, the step was not the cause: it is put back and not asked about again (`cleared`).
   const gone: Record<string, string> = {};
+  const cleared = new Set<string>();
+  const blamed = new Map<string, string[]>(); // (a step left out for what failed behind it -> those ops)
   const moreGone = (r: KernelResult): boolean => {
     let more = false;
     const failedOps = new Set(r.ops.filter((o) => !!o.error).map((o) => o.id));
+    const bad = new Set(failedOps); // (and the steps found in this pass: a step made on one of them is judged in the next, on the model without it)
     for (const id of built.ahead ?? []) {
       if (gone[id] !== undefined) continue;
       const op = r.ops.find((o) => o.id === `x_${id}`);
       const target = (built.graph.ops.find((o) => o.id === `x_${id}`) as { target?: string | null } | undefined)?.target;
-      if (!op?.error || (target && failedOps.has(target))) continue;
-      gone[id] = op.error; more = true;
+      if (!op || (target && bad.has(target))) continue;
+      if (op.error) { gone[id] = op.error; more = true; bad.add(op.id); continue; }
+      const after = cleared.has(id) ? [] : (built.behind?.[id] ?? []).filter((b) => failedOps.has(b));
+      if (after.length) { gone[id] = LEAVES_NO_BODY; blamed.set(id, after); more = true; bad.add(op.id); }
     }
     return more;
   };
-  while (!result.stale && moreGone(result)) {
+  const askWithout = (): boolean => {
     built = buildGraph(withDerived(solved.scene), undefined, false, gone);
-    if (!built.graph.ops.length) break;
+    if (!built.graph.ops.length) return false;
     errors = built.errors;
     graph = asking(built.graph);
     result = kernel.evaluate(graph);
+    return true;
+  };
+  while (!result.stale && moreGone(result)) {
+    if (!askWithout()) break;
+    if (result.stale) break;
+    let back = false;
+    for (const [id, after] of blamed) if (after.some((b) => !!result.ops.find((o) => o.id === b)?.error)) { delete gone[id]; cleared.add(id); back = true; }
+    blamed.clear();
+    if (back && !askWithout()) break;
   }
   const without = Object.keys(gone).length ? gone : undefined;
   // The second try (`dec_rounds_belong_to_edges`): rounds are made last, past the steps that came after them; when the kernel's answer for that has a step that failed or was left out, the model is asked again with the
