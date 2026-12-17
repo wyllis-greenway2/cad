@@ -12532,3 +12532,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (approves recording it as the AI described it, including leaving a changed profile as "Custom", and asks for it to be built.)
 
 > yes record it that way and build it please
+
+## in_3024 — 2026-12-17 — directive
+
+> Yes, move parameters into the History list as a tab, also how do you reference the perams to use them?
+
+(the go-ahead to make Parameters a fourth tab of the History list, out of Settings; the question of how a parameter is referred to was answered in words)
