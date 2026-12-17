@@ -70,6 +70,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
   pulsePill(leave);
+  const leaveBreath = leave.style.animation; // (it breathes only while no apply button does: one pulsing button at a time, `in_2985`)
   pulsePill(tick);
   // the cut view on and off while sketching (`in_1377`): the same cross section as the ring's, here along the sketch plane
   const cutB = round("section", "Cross section", cutView);
@@ -177,6 +178,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       chipEmpty = !ghostEl && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
     chip.style.display = (wantChip || ghostEl || inlineRuns.length) && !chipEmpty ? "flex" : "none";
+    leave.style.animation = shownNow(tick) ? "none" : leaveBreath;
     // the white bar: only on a small screen is it there just while it holds something
     if (small) {
       const needed = Array.from(host.children).some((c) => getComputedStyle(c).display !== "none");

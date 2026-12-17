@@ -9495,3 +9495,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2454
 
 `in_2984`: the sketch pulse reworked (`ui/view.ts` `pulseMat`): the app's teal (`HEX.teal`, not `blue`), a continuous cosine wave of one crest every 9 s running outward (about 1 wave per 1.1 radii), alpha 0.035 at its lowest to about 0.155 at a crest and fading to nothing at the edge, so one wave begins as the last goes and the plane is never bare; the centre circle is teal at 0.3 to 0.4. Strengths are guesses; not seen in a page. `dec_sketch_pulse` updated.
+
+## Handoff 2455
+
+`in_2985`: the sketch pulse of Handoff 2453 and 2454 is taken out (`ui/view.ts` `sketchPulseTick`, its call in `main.ts`, and `dec_sketch_pulse`, deleted); the line-tool fix of `in_2983` stays. Exit sketch now breathes only while the apply button (`tick`) is not shown: `fit()` in `toolchip.ts` sets `leave.style.animation` to none or its breath each time. Note the earlier `in_2967` rule (Exit sketch always pulses) is changed by this; the guide's Exit sketch step still points at it, and when a tool is in hand the check pulses instead. Not seen in a page.

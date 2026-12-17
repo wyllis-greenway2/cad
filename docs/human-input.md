@@ -12322,3 +12322,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > okay it needs some work, I think you invented a new blue rather than our normal selected teal color, also I think it needs to be really faded and light, also I think the wave needs to be very large and gradient smooth, so the rings eminating are large smooth gradiant waves rather than the tighter lines you have now, also the speed needs to be much slower. It basically needs to be so smooth that it is always slightly blue because once one gradient stops the other starts again
 
 (the sketch pulse: the selected teal, much fainter, wide smooth waves, much slower, never bare)
+
+## in_2985 — 2026-12-17 — directive
+
+> I think it is a bad idea, lets undo it. Can we try something else, can we make it so that the blue exit sketch button only pulses when there isn't an active tool operation button already pulsing?
+
+(take the sketch pulse out; Exit sketch breathes only while no apply button does)

@@ -2232,7 +2232,6 @@ function frame(now: number) {
     view.setPreview(f.preview, state.cam);
     sketchFading = view.fadeTick(now, f.fadeHold);
     if (view.bodyFadeTick(now)) sketchFading = true; // (a body just hidden or shown, `in_2005`)
-    if (view.sketchPulseTick(state.sketchOn && !dctx.open ? f.sketchPlane : null, state.cam, now)) sketchFading = true; // (an open sketch: a faint blue pulse spreads over its plane, `in_2983`)
     if (view.undoGhostTick(now)) sketchFading = true; // (what an undo took away, red and fading, `in_2670`)
     if (view.pullFadeTick(now)) sketchFading = true; // (the last kernel answer's body fading over the new one while a face is pulled, `in_2554`)
     view.setGizmo(f.gizmo, state.cam);
