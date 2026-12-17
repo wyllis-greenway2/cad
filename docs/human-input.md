@@ -12624,3 +12624,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Start stage 1
 
 (the go-ahead for stage 1 of the position-lookup work: the small guards of the "Suggested order of work" in `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised.)
+
+## in_3038 — 2026-12-17 — directive
+(the owner's go-ahead for the translation batches and the tolerances.)
+
+> okay lets build 9 and 12
