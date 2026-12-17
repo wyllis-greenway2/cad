@@ -435,7 +435,7 @@ export function commitOp(s0: AppState): AppState {
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
-  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft";
+  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
   const done: AppState = { ...s, ...settled, session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
   // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
   return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;

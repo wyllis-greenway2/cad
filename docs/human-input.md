@@ -12427,3 +12427,8 @@ After the AI listed the awkward things found on the phone. (It says tapping free
 (asks that the pulsing apply icon of an operation is never shown without its cancel.)
 
 > There seems to be a state where the operation apply icon is still pulsing but the cancel is gone. I think we should have the operation apply icon always paired with the cancel.
+
+## in_3004 — 2026-12-17 — directive
+(asks that the edge a fillet or chamfer was made from is not shown blue for a moment after it is made.)
+
+> After you make a chamfer or fillet, it seems to flash the original blue edge it was made from, can we make it not show that edge, it should just go to the chamfer fillet render.
