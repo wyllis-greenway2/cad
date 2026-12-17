@@ -473,12 +473,39 @@ function revolvedArcs(items, axis, at) {
 /** The area of a face, or NaN when the kernel cannot say. */
 function faceArea(f) { try { return measureArea(f); } catch { return NaN; } }
 
+/** How near a tilted wall's recorded axis must be to a round face's own for the face's to be taken (`ownAxis`): `along`, one less the cosine between them; `off`, the recorded centre's distance from the face's axis in mm. The same as `findCylinder` allows once the body is turned. */
+const WALL_AXIS = { along: 1e-6, off: 1e-3 };
+/**
+ * The axis a tilted wall really has (the owner's file of `in_2942`, the fallback note of `in_2977`): a step that keeps its wall by numbers (no lasting name) has the direction rounded to six places, a
+ * millionth of a turn off the wall's own. The body was then turned by that, the wall stood a few hundred-thousandths of a mm askew in the turned frame, and the faces carried on to its new place (a
+ * chamfer's cone, made about the frame's axis) no longer joined it: "the kernel could not join the wall at its new place to the faces it ends on", and the wall was moved between its two ends only. So
+ * the direction and the centre are taken from the body's own round face about that axis (any of them: the walls of one axis share it); the recorded ones stand when there is none. A wall found by its
+ * name has its own numbers already.
+ */
+function ownAxis(t, ref) {
+  const want = ref.dir.map(Number), len = Math.hypot(...want), c0 = ref.center.map(Number);
+  let best = null;
+  for (const f of facesOf(t)) {
+    if (f.geomType !== "CYLINDRE") continue;
+    const ax = f._geomAdaptor().Cylinder().Axis(), D = ax.Direction(), L = ax.Location();
+    let d = [D.X(), D.Y(), D.Z()];
+    const cos = (d[0] * want[0] + d[1] * want[1] + d[2] * want[2]) / len;
+    if (!(1 - Math.abs(cos) <= WALL_AXIS.along)) continue;
+    if (cos < 0) d = d.map((v) => -v);
+    const o = [c0[0] - L.X(), c0[1] - L.Y(), c0[2] - L.Z()], along = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+    const off = Math.hypot(o[0] - along * d[0], o[1] - along * d[1], o[2] - along * d[2]);
+    if (off <= WALL_AXIS.off && (!best || off < best.off)) best = { off, dir: d, center: [L.X() + along * d[0], L.Y() + along * d[1], L.Z() + along * d[2]] };
+  }
+  return best ? { dir: best.dir, center: best.center } : {};
+}
+
 /**
  * A round-wall op on a wall about a tilted axis (`ref.dir`, a turned body, `dec_surfaces_by_geometry`): the shape is turned so the axis lies along the nearest world axis, `fn(shape, ref, turn)` is done there
  * (`turn` carries a vector from the model's axes into the turned ones), and the result is turned back. `ref.lo` and `ref.hi` are then taken along the axis direction.
  */
 function inAxisFrame(t, ref, fn) {
   if (!ref.dir) return fn(t, ref, null);
+  ref = { ...ref, ...ownAxis(t, ref) };
   let dir = ref.dir.map(Number);
   const len = Math.hypot(...dir);
   dir = dir.map((v) => v / len);
@@ -1174,6 +1201,7 @@ const OPS = {
       // a sketch drawn on a face of the body goes where that face is now (`dec_normal_cad_sketches` stage 6, `in_1975`): the face is found by its lasting name on the body as it is before this step, and when it has
       // moved along its facing (the body under it made taller, a face pushed) the sketch's plane is moved by as much, and how much is said. A face that is gone, or that turned, leaves the sketch where it was drawn.
       let origin = op.frame.origin, shift = null, adrift = null; // (`adrift`: the body has names and none is this face's, or the face faces another way now, `in_1978`)
+      let xDir = op.frame.xDir, normal = op.frame.normal;
       if (op.on?.body && op.on.name) {
         let names = null;
         try { names = ctx.peek(op.on.body, "solid").faceNames; } catch { names = null; }
@@ -1188,9 +1216,17 @@ const OPS = {
             const m = via?.turn, here = m ? [m[0] * shift[0] + m[1] * shift[1] + m[2] * shift[2], m[3] * shift[0] + m[4] * shift[1] + m[5] * shift[2], m[6] * shift[0] + m[7] * shift[1] + m[8] * shift[2]] : shift;
             origin = origin.map((v, k) => v + here[k]);
           }
+          // The plane is the face's own, exactly (`in_2991` row 3): the frame was written from numbers rounded for the screen, so on a body that was turned it leans a few ten-millionths off the face and
+          // lies some millionths of a mm under it on one side and over it on the other. A cut begun there kept a skin over its mouth, or not, by where the figure was drawn. The facing is the face's as the
+          // body has it, the origin is brought onto the face along it, and the x direction is kept square to it. (A copy placed by a repeat, `via`, has another facing than the face found: left as written.)
+          if (!via) {
+            const fn = found.n, off = found.d - (origin[0] * fn[0] + origin[1] * fn[1] + origin[2] * fn[2]), along = xDir[0] * fn[0] + xDir[1] * fn[1] + xDir[2] * fn[2];
+            const xs = xDir.map((v, k) => v - along * fn[k]), xl = Math.hypot(...xs);
+            if (xl > 0) { origin = origin.map((v, k) => v + off * fn[k]); xDir = xs.map((v) => v / xl); normal = fn; }
+          }
         } else if (names) adrift = found ? "turned" : "gone";
       }
-      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, op.frame.xDir, op.frame.normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
+      return { kind: "sketch", drawing, ...other, plane: new Plane(origin, xDir, normal), origin: undefined, sides: op.sides, ...(shift ? { shift } : {}), ...(adrift ? { adrift } : {}) };
     }
     return { kind: "sketch", drawing, ...other, plane: op.plane ?? "XY", origin: p("origin") ?? 0, sides: op.sides };
   },

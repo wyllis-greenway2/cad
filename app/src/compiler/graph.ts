@@ -5,7 +5,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { normalize, sub, cross } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
-import { lookup, figuresOf, figureDepths, isSuppressed, frozenOf } from "../operation/scene.ts";
+import { lookup, figuresOf, figureDepths, isSuppressed, frozenOf, hollowGoesFirst } from "../operation/scene.ts";
 import type { Plane, Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, loopSteps } from "../operation/part.ts";
 import { sketchSide } from "../operation/exactside.ts";
@@ -548,7 +548,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         let bad = "";
         const fz = frozenOf(st); // (an unlinked extrusion is made of the figures it kept, not of the sketch as it is now)
         const opsFrom = ops.length;
-        if (fz) { ops.push(...(fz.ops as KernelOp[])); made.push(...fz.made); }
+        // (a kept figure drawn on a face says the body it was on when it was kept, `on.body`, which was the body before this step then. It is the body before this step now that the kernel is to find the face
+        // on, as for a figure read from the sketch (`profile`): a step put before this one, taken away or moved in the list since has changed which that is, `in_2991` rows 12 and 27)
+        if (fz) { ops.push(...(fz.ops as KernelOp[]).map((o) => { const on = (o as { on?: { body?: string } }).on; return on && prev && on.body !== prev ? ({ ...o, on: { ...on, body: prev } } as KernelOp) : o; })); made.push(...fz.made); }
         else figuresOf(st).forEach((fig, n) => {
           if (bad) return;
           const sk = profile(st, fig.outer, n ? `s_${st.id}_f${n}` : `s_${st.id}`);
@@ -678,7 +680,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         // shell's does (`dec_hollow_remakes_rounds`). The way it is done for a pull (`early`, above): the hollow goes in front of the run of `edgeMod` ops that ends the list and takes what the first of them was made on.
         const before = prev;
         prev = xid;
-        if (Number(p.early) === 1) {
+        if (hollowGoesFirst(st)) { // (marked `early`, and its wall inward: an outward wall is made where it stands)
           let first = ops.length - 1;
           while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === ops.length - 1 ? before : (ops[first] as { target?: string }).target)) first--;
           if (first < ops.length - 1) {

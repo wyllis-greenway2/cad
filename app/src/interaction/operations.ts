@@ -26,7 +26,7 @@ import { planetaryOfGear } from "../operation/planetary.ts";
 import type { GearRecord } from "../operation/gearscene.ts";
 import type { Scene, Relation, Step } from "../operation/scene.ts";
 import { surfaceTriangles } from "./surfaces.ts";
-import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures } from "../operation/scene.ts";
+import { isLinked, lookup, nextId, figureParams, figureRefs, figuresOf, joinRefs, usesFigures, hollowGoesFirst } from "../operation/scene.ts";
 import { materializeFigures, materializedSteps } from "../operation/materialize.ts";
 import { planeFigure, derivedPlanes, planeWithDerived } from "../operation/tied.ts";
 import { rimRanks, edgeSignatures } from "../operation/rims.ts";
@@ -970,7 +970,15 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   const from = scene.steps.findIndex((x) => x.id === edit.step);
   const ownBody = (x: Scene["steps"][number]): boolean => Object.values(scene.parts).some((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${x.id}` || p.id.startsWith(`x_${x.id}.`))); // (a step that made a body of its own did not build on this one)
   const builtOn = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type !== "move" && x.type !== "rotate" && x.type !== "edgeMod" && !ownBody(x)); // (moving and turning change no shape; a round or a chamfer follows its edge)
-  return builtOn ? undefined : edit;
+  // A turn about the middle of the body has built on the body's size (`in_2991` row 13, `in_3017`): its point is the middle of the body's box as the body stands before the turn (`compiler/graph.ts`:
+  // `pivotFrom`, or no point at all), so a new depth turns the body about another point and the end that was not pulled slides away (2.6 mm for 10 mm more on a body turned 30 degrees). The pull is then a
+  // step of its own, which the kernel makes with the turn about the point it had (`heldPivots`). A turn about a point the step gives, and a turn of another body than the one this step made, built on nothing.
+  // Not for an extrusion linked to its sketch: its depth is the one number the body's end has (`dec_sketch_body_link` rules 3 and 6), so the pull of its end stays an edit of that depth.
+  const made = from >= 0 && ownBody(scene.steps[from]!);
+  const oneNumber = edit.kind === "depth" && from >= 0 && isLinked(scene.steps[from]!);
+  const another = (x: Scene["steps"][number]): boolean => made && !!x.params.body && x.params.body !== `x_${edit.step}` && !String(x.params.body).startsWith(`x_${edit.step}.`);
+  const turnedOnBox = from >= 0 && !oneNumber && scene.steps.slice(from + 1).some((x) => x.type === "rotate" && (x.params.rx !== undefined || x.params.px === undefined) && !another(x));
+  return builtOn || turnedOnBox ? undefined : edit;
 }
 /** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */
 /** a figure made by a record (a gear, cam, bore, repeat, text: its parts are `d/…`, but not `d/e_…`, the copies of a body's edges) keeps its body following the record's numbers, so such a step stays linked; others start unlinked (`dec_sketch_body_link`) */
@@ -1074,7 +1082,7 @@ export function roundsTail(steps: readonly Step[]): Step[] {
   let i = steps.length;
   while (i > 0) {
     const x = steps[i - 1]!;
-    if (x.type === "edgeMod" || x.type === "move" || x.type === "rotate" || x.type === "scale" || ((x.type === "pushPull" || x.type === "hollow") && Number(x.params.early) === 1)) i--; else break;
+    if (x.type === "edgeMod" || x.type === "move" || x.type === "rotate" || x.type === "scale" || (x.type === "pushPull" && Number(x.params.early) === 1) || hollowGoesFirst(x)) i--; else break;
   }
   while (i < steps.length && (steps[i]!.type === "move" || steps[i]!.type === "rotate" || steps[i]!.type === "scale")) i++; // (a move with no round before it is not part of the run)
   return steps.slice(i);
@@ -1279,7 +1287,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "hollow" && op.stepOpen) return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "setStepParams", id: op.stepOpen, params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...hollowBody(scene, op.parts) } } : null; // (opened again: the wall, the mode and the open faces of the step)
   if (op.kind === "hollow") {
     // rounds and chamfers made just before it are made again on the hollowed body, with a twin inside (`early`, read by `compiler/graph.ts`, `dec_hollow_remakes_rounds`)
-    const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || ((scene.steps[i - 1]!.type === "pushPull" || scene.steps[i - 1]!.type === "hollow") && Number(scene.steps[i - 1]!.params.early) === 1))) i--; return scene.steps.slice(i); })();
+    const tail = (() => { let i = scene.steps.length; while (i > 0 && (scene.steps[i - 1]!.type === "edgeMod" || (scene.steps[i - 1]!.type === "pushPull" && Number(scene.steps[i - 1]!.params.early) === 1) || hollowGoesFirst(scene.steps[i - 1]!))) i--; return scene.steps.slice(i); })();
     const early = tail.some((x) => x.type === "edgeMod");
     return Math.abs(v) >= MIN_ROUND_MM && (op.hollowMode === "closed" || op.openFaces) ? { type: "addStep", step: { id, type: "hollow", parts: [], params: { thickness: v, mode: op.hollowMode ?? "open", faces: op.openFaces ?? "", ...hollowPoint(op, scene), ...(early ? { early: 1 } : {}), ...(Object.keys(hollowBody(scene, op.parts)).length ? hollowBody(scene, op.parts) : bodyOfParts(scene, op.parts)) } } } : null; // (a wall inward is positive, outward negative)
   }
