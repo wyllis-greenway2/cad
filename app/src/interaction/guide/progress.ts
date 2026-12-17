@@ -69,7 +69,7 @@ export function enter(q: Sequence, f: Facts, c: PickCtx): Lesson | null {
   for (let i = 0; i < q.steps.length; i++) {
     const s = q.steps[i]!;
     if (!s.when(f) || (s.once && c.ran.has(s.id))) continue;
-    for (let j = i; j >= 0; j--) if (c.canShow(q.steps[j]!)) return q.steps[j]!;
+    for (let j = i; j >= 0; j--) if ((j === i || q.steps[j]!.when(f)) && c.canShow(q.steps[j]!)) return q.steps[j]!; // (an earlier step stands in only while it still holds: not one whose list has gone, `in_3061`)
     return null;
   }
   return null;
@@ -85,7 +85,7 @@ export function pick(p: Progress, seqs: readonly Sequence[], f: Facts, c: PickCt
     if (step) return { seq: q, step };
   }
   const act = c.active ? seqs.find((q) => q.id === c.active) : undefined;
-  if (act && !off(act) && act.steps.length > 1 && (f.tool !== null || f.ring.open)) return { seq: act, step: BACKOUT };
+  if (act && !off(act) && act.steps.length > 1 && (f.tool !== null || f.ring.open) && !f.typing) return { seq: act, step: BACKOUT }; // (not while a number is being typed: the tool is in hand for it)
   return null;
 }
 
