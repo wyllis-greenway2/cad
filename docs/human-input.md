@@ -12512,7 +12512,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 > I think this screenshot is the message for when data needs to be saved? Lets simplify the message and just say, Backup lost connection to server. There are [x] unsaved files. [Save button]. It should probably pulse yellow
 
-## in_3000 — 2026-12-17 — directive
+## in_3020 — 2026-12-17 — directive
 
 > Can you help me test this app in claude/exciting-ptolemy-rdfums branch. Can you run all four tutorial lessons in each input type, mobile, mouse, touch pad etc. Can you please try to be adversarial in the tutorial, don't follow the instructions perfectly, drag the position bar back and forth sometimes, just do some random stuff etc. Try to see if the tutorial ever goes silent, gets stuck in a loop, breaks, etc. We want a robust tutorial that always gives prompts if the tutorial is running, never goes silent, always recovers and completes the lesson, no matter how messy the users inputs are.
 
