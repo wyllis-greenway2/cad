@@ -673,7 +673,7 @@ addEventListener("online", () => void checkBackup());
 addEventListener("offline", () => void checkBackup());
 setInterval(() => void checkBackup(), 30000);
 // closing the tab with changes that neither this browser nor a file holds: the browser asks first (`in_2759`)
-addEventListener("beforeunload", (e) => { const n = state.session.history.commands.length; if (projects.status().kind === "unsaved" && n > 0 && (fileSavedSteps === null || n > fileSavedSteps)) { e.preventDefault(); e.returnValue = ""; } });
+addEventListener("beforeunload", (e) => { if (!state) return; const n = state.session.history.commands.length; if (projects.status().kind === "unsaved" && n > 0 && (fileSavedSteps === null || n > fileSavedSteps)) { e.preventDefault(); e.returnValue = ""; } });
 const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
 projects.onChange(() => { const t = projects.unnamed ? "CAD" : `${projects.name} · CAD`; if (document.title !== t) document.title = t; }); // (the tab says which project it holds once it has a name of its own, `in_2689`, `print-projects-cannot-be-named`)
 /** The project's name as a file's (`f360-export-names`): none while it is only "Project" and a time, or the word a restore or an open gave it. */
