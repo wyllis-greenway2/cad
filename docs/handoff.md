@@ -9767,3 +9767,8 @@ Eight languages added (`in_3056`): Indonesian (`id`), Vietnamese (`vi`), Thai (`
 ## Handoff 2521
 
 Answer 10 built: `operation/file.ts` writes `linkMark: 1`; a file without it reads unmarked extrusions as `linked: 0`. `dec_sketch_body_link` line updated. Targeted unit files pass (see the roadmap bullet); nothing seen in a page. Next: answer 11 (open pull's number box on a locked number), then 1, 6, 7.
+
+
+## Handoff 2522
+
+Answer 11 built (box of an open pull on a locked number is taken; test `lockedbox`). The 140 test fixtures were marked `linkMark: 1` so answer 10 does not change what they test. `reorder` 14 pinned (a message wording). Next: 1 (a push right through a body), 6, 7.
