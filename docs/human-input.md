@@ -12358,3 +12358,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Can you help me work on this app? You should be working on branch claude/exciting-ptolemy-rdfums. Can you help me try it on mobile and see if everything works? A few problems I already found is that sketch snapping doesn't seem to work on mobile. It should basically be the same as desktop, except the method to set the start and finish point of a sketch has the mobile tabs to pull since there is no hover and mouse. Can you check that sketching works properly on mobile?
 
 (try the app on a phone; sketch snapping on a finger; the start and finish tabs stay the way a finger sets the points; check sketching works)
+
+## in_2991 — 2026-12-17 — directive
+
+> Is it all fixed? Can you see if we have other problems like this? try some modeling please and see if weird stuff happens.
+
+(after the tilted wall pull was mended: authorises modelling in a real page, on models made new, to look for more faults of this kind; taken as page checks of that modelling only, no unit suites.)
