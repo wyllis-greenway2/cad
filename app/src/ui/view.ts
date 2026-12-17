@@ -190,9 +190,9 @@ export function createView(host: HTMLElement) {
   let bodyMatrix: number[] | null = null;
   type Part = { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } };
   let splitter: ((items: Part[] | null) => void) | null = null;
-  let tinter: ((items: { tris: [number, number][]; color: string }[] | null) => void) | null = null;
-  let tintNow: { tris: [number, number][]; color: string }[] | null = null; // (the bodies with a colour of their own, `dec_body_colours`: kept so a picture built again has them)
-  function setBodyColors(items: { tris: [number, number][]; color: string }[] | null) { tintNow = items && items.length ? items : null; tinter?.(tintNow); }
+  let tinter: ((items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void) | null = null;
+  let tintNow: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null = null; // (the bodies with a colour of their own, `dec_body_colours`: kept so a picture built again has them)
+  function setBodyColors(items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) { tintNow = items && items.length ? items : null; tinter?.(tintNow); }
   let hider: ((items: { tris: [number, number][] }[] | null) => void) | null = null;
   let hiddenNow: { tris: [number, number][] }[] | null = null; // (the hidden bodies, `dec_hidden_bodies`: kept so a picture built again has them)
   /** The bodies that are hidden: drawn very faintly, out of the body. */
@@ -748,7 +748,7 @@ export function createView(host: HTMLElement) {
     renderer.setSize(w, h);
     pen.setSize(w, h);
   }
-  /** The look that follows Settings (`in_3039`): the picture's sharpness (light graphics draw one pixel to a screen pixel) and the colour behind the model (the theme's). */
+  /** The look that follows Settings (`in_3043`): the picture's sharpness (light graphics draw one pixel to a screen pixel) and the colour behind the model (the theme's). */
   function applyDisplay(): void {
     renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setClearColor(settings.theme.background);

@@ -3,7 +3,7 @@ id: dec_body_colours
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3034, in_3036
+human_input: in_3034, in_3036, in_3040
 date: 2026-12-17
 depends_on:
   - dec_hidden_bodies: a colour is kept in the model like the hiding of a body, as how it is looked at and not a step
@@ -21,6 +21,12 @@ alternative_to:
 - **Not said by the owner (the AI's choice):** the twelve colours, the wording, that the see-through look darkens a colour with it.
 
 **Not built.** A colour picker for any colour, a colour for a face, a material that sets the colour.
+
+**Changed by `in_3040`.**
+- The Colour item's icon is a **paint palette**; each colour's icon **is the colour**.
+- **Own colour** (a rainbow icon) opens the browser's own colour chooser; the body takes the colour chosen.
+- **Glass** (a glass icon, with Tinted glass, Clear glass and Solid again): tinted keeps the colour the body has (the usual grey if none) and lets the light through; clear is clear. Kept in the model as `bodyGlass`. A glass body is drawn by a mesh of its own, with the same gloss and reflection of the studio as other bodies (its reflection is a little stronger, because the see-through takes some away).
+- **Not said by the owner (the AI's choice):** how see-through (42 % and 12 %); while a glass body is dragged it is drawn solid; glass is not sorted against other glass bodies.
 
 ## Rationale
 One property per body, kept like the hiding of a body, and a look only: nothing in the geometry changes.

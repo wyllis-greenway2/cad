@@ -310,7 +310,7 @@ function exitScene(t: number, ms: number): string {
   const down = t > 0.5 && t < 0.62;
   return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? V.tealPressed : V.fillPale}" stroke="${t < 0.5 ? BLUE : V.line}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="${V.ink}" font-family="${FONT}">Exit sketch</text>`;
 }
-/** the Sketches list with one sketch's row: the icon the step is about (the eye, or the pencil) lights and is pressed; the pencil's press marks the row open, the eye's shows the sketch (`in_3039`: the eye's steps drew the pencil) */
+/** the Sketches list with one sketch's row: the icon the step is about (the eye, or the pencil) lights and is pressed; the pencil's press marks the row open, the eye's shows the sketch (`in_3043`: the eye's steps drew the pencil) */
 function sketchRowScene(t: number, ms: number, what: "eye" | "pencil"): string {
   const opened = t >= 0.5,
     at = what === "eye" ? 150 : 174,

@@ -3,7 +3,7 @@ id: dec_guide_never_silent
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3020, in_3028, in_3029, in_3033, in_3039
+human_input: in_3020, in_3028, in_3029, in_3033, in_3043
 date: 2026-12-17
 depends_on:
   - dec_learn_guide: the notice is taken by the guide's `learn.ts` when `pick` finds no step; a change to how steps are picked changes when it is needed
@@ -19,7 +19,7 @@ Also (`in_3029`): a cylinder's wall pulled sets its circle's radius and adds no 
 
 Also (`in_3033`): the face lessons tell a flat face from a round wall and from a cone or a fillet (`pick.flat`, `pick.side`, `read.ts`): "Pick the top" is done by a flat face (`face.flat`), the ring and the pencil steps need one, so a picked chamfer cone or the whole body no longer ends in "Put this away first" and back; "Pick the side" is asked while no round wall is picked, and "Change the diameter" only for a wall (a flat face's arrow says "That pulls the top", `notice.ts`). On a phone the lesson's line is never folded away (`lesson` on the notice), a refusing message ("Nothing more to undo") holds it for 4 s only, the touch Undo and Redo steps stand when the keypad is folded behind the +, and Undo and Redo are really learned only when they took a step back or brought one back (the tap in `learn.ts`; the earlier edit of `in_3028` had not applied).
 
-Also (`in_3039`): the trackpad's later lessons say two-finger click and press and drag; the eye's steps draw the eye (not the pencil); the pen's pan is Alt + Shift and drag (Space held is game mode); a ring on the page counts as open for the guide even if the page's own flag says shut (`learn.ts`, seen after fast right clicks with a pen); "Draw a circle" needs an open sketch, else a notice says there is no plane to draw on; a flat tap on a flying key says to hold it (`tapUntil`); an off-screen origin with nothing drawn says to press the Z key or button; the notice for a part out of sight names the fit key; the solid lesson is known when a solid stands (`satisfied`), so it no longer holds back the rest; the "turn the view into 3D" step of the face sketch is removed (the view is locked flat in a new face sketch, a seen fact: elevation does not change), "Leave the sketch" stands on its own.
+Also (`in_3043`): the trackpad's later lessons say two-finger click and press and drag; the eye's steps draw the eye (not the pencil); the pen's pan is Alt + Shift and drag (Space held is game mode); a ring on the page counts as open for the guide even if the page's own flag says shut (`learn.ts`, seen after fast right clicks with a pen); "Draw a circle" needs an open sketch, else a notice says there is no plane to draw on; a flat tap on a flying key says to hold it (`tapUntil`); an off-screen origin with nothing drawn says to press the Z key or button; the notice for a part out of sight names the fit key; the solid lesson is known when a solid stands (`satisfied`), so it no longer holds back the rest; the "turn the view into 3D" step of the face sketch is removed (the view is locked flat in a new face sketch, a seen fact: elevation does not change), "Leave the sketch" stands on its own.
 
 Not done: nothing known is left from the review; the diameter pull after a storm of undo and redo was not seen again (its cause, the missing `face.pulled`, is mended); only a fresh adversarial run can say what else there is.
 

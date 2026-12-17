@@ -84,6 +84,7 @@ export type Command =
   /** hide bodies or show them again (`dec_hidden_bodies`): `refs` are the bodies' refs; how the model is looked at, not a step */
   | { type: "hideBodies"; refs: Ref[]; hidden: boolean }
   | { type: "colorBodies"; refs: Ref[]; color: string | null }
+  | { type: "glassBodies"; refs: Ref[]; glass: "tint" | "clear" | null }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
   | { type: "sketchEyes"; set: Record<string, boolean> }
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
@@ -544,6 +545,12 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       for (const r of c.refs) { if (c.color && /^#[0-9a-f]{6}$/i.test(c.color)) now[r] = c.color.toLowerCase(); else delete now[r]; }
       const { bodyColors: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyColors: now } : rest);
+    }
+    case "glassBodies": {
+      const now = { ...(s.bodyGlass ?? {}) };
+      for (const r of c.refs) { if (c.glass) now[r] = c.glass; else delete now[r]; }
+      const { bodyGlass: _old, ...rest } = s;
+      return ok(Object.keys(now).length ? { ...rest, bodyGlass: now } : rest);
     }
     case "sketchEyes": return ok({ ...s, sketchEyes: { ...(s.sketchEyes ?? {}), ...c.set } });
     case "held": return ok(s);

@@ -12626,11 +12626,36 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the go-ahead for stage 1 of the position-lookup work: the small guards of the "Suggested order of work" in `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised.)
 
 ## in_3038 — 2026-12-17 — directive
-(the owner's go-ahead for the translation batches and the tolerances.)
 
 > okay lets build 9 and 12
 
-## in_3039 — 2026-12-17 — approval
+(the owner's go-ahead for the translation batches and the tolerances.)
+
+## in_3039 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted test files named for stage 1 of the position lookups, `in_3037`, one file at a time; no full suite, no page check.)
+
+## in_3040 — 2026-12-17 — directive
+
+> okay for the colors, can we have the icon be a paint pallet, not a paint roller, and can we have the icons in that menu just be the colors themselves? and also can one of them be rainbow which opens a thing to choose your own colors? also can we have one that is a glass symbol which if applied keeps whatever color it has but makes it transparent like colored glass? I think when it is selected it should have the option to be truly clear, or colored with whatever color you have, it should still be reflective like normal body surfaces.
+
+(the owner's changes to the colours of the View ring: a paint palette icon, the colours as the icons, a rainbow that opens any colour, and glass.)
+
+## in_3041 — 2026-12-17 — directive
+
+> Start stage 2
+
+(the go-ahead for stage 2 of the position-lookup work: the kernel sends each face's name with the face, and a name keeps the face itself, items 1, 2 and 12 of `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised beyond what the owner names later.)
+
+## in_3042 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted test files named for stage 2 of the position lookups, `in_3041`, one file at a time; no full suite, no page check.)
+
+## in_3043 — 2026-12-17 — approval
 
 > okay can you fix them all please?
 

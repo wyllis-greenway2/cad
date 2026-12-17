@@ -179,6 +179,10 @@ Object.assign(ICONS, {
   chat: svg('<path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3.2 2.6V11.5H2.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M5 6.6h6M5 8.8h3.6"/>'),
   gradcap: svg('<path d="M8 3L1.5 6.2 8 9.4l6.5-3.2z"/><path d="M4 7.6v3c0 1 1.8 2 4 2s4-1 4-2v-3"/><path d="M14.5 6.2v4"/>'),
   warn: svg('<path d="M8 2.5v7.2"/><circle cx="8" cy="12.7" r="1.1" fill="currentColor"/>'),
+  palette: svg('<path d="M8 2C4.4 2 2 4.6 2 7.6c0 3.2 2.6 5.6 5.6 5.6 1 0 1.5-.6 1.5-1.3 0-.9-.8-1.1-.8-1.9 0-.7.6-1.2 1.3-1.2h1.7c1.6 0 2.7-1 2.7-2.6C14 3.6 11.5 2 8 2z"/><circle cx="5" cy="7" r=".6"/><circle cx="7.3" cy="4.6" r=".6"/><circle cx="10.4" cy="5" r=".6"/>'),
+  glassTint: svg('<path d="M4 2.5h8l-.9 6.3a3.1 3.1 0 0 1-6.2 0z"/><path d="M8 11.9v2.1M5.6 14h4.8M4.6 5.4h6.8"/><circle cx="8" cy="7.4" r="1.5" fill="currentColor" stroke="none"/>'),
+  cube: svg('<path d="M8 1.8l5.4 3.1v6.2L8 14.2l-5.4-3.1V4.9z"/><path d="M2.6 4.9L8 8l5.4-3.1M8 8v6.2"/>'),
+  glass: svg('<path d="M4 2.5h8l-.9 6.3a3.1 3.1 0 0 1-6.2 0z"/><path d="M8 11.9v2.1M5.6 14h4.8M4.6 5.4h6.8"/>'),
   paint: svg('<rect x="2.5" y="2.2" width="9.5" height="3.8" rx="1"/><path d="M12 4.1h1.7v3.5H8.6v2"/><rect x="7.2" y="9.6" width="2.8" height="4.4" rx=".8"/>'),
   forward: svg('<path d="M3 8h9.5M8.5 3.8L12.7 8l-4.2 4.2"/>'),
   back: svg('<path d="M13 8H3.5M7.5 3.8L3.3 8l4.2 4.2"/>'),
@@ -250,4 +254,8 @@ let useCount = 0;
 /** An icon's picture. One that has ids in it (a mask) gets new ones for each use, so a copy that is hidden or shown again does not lose its mask. */
 /** An icon that is words: the key `t:` and the words ("1:2", "5:1"), as small as they must be to stand in the 16 square (the scales of a drawing's ring, `in_2733`). */
 const wordsIcon = (text: string): string => { const n = text.length, size = n <= 2 ? 9 : n === 3 ? 7.4 : n === 4 ? 6 : 5; return `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><text x="8" y="${8 + size * 0.36}" font-size="${size}" font-weight="600" text-anchor="middle" fill="currentColor" font-family="${FONT}">${text.replace(/[&<>]/g, "")}</text></svg>`; };
-export const iconSvg = (key: string): string => { if (key.startsWith("t:")) return wordsIcon(key.slice(2)); const s = ICONS[key] ?? ICONS.dimension!; return s.includes("K-") ? s.replaceAll("K-", `K${++useCount}-`) : s; };
+/** A colour as its own icon (`dec_body_colours`): the key `c:` and a colour, `c:rainbow` for the one that opens the chooser of any colour. */
+const swatchIcon = (c: string): string => c === "rainbow"
+  ? `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">${["#d9534f", "#e8943a", "#e3c63e", "#6a9f58", "#3f9aa0", "#4a7fb5", "#8466a8"].map((h, i) => { const a0 = (i / 7) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / 7) * Math.PI * 2 - Math.PI / 2; return `<path d="M8 8L${(8 + 6.6 * Math.cos(a0)).toFixed(2)} ${(8 + 6.6 * Math.sin(a0)).toFixed(2)}A6.6 6.6 0 0 1 ${(8 + 6.6 * Math.cos(a1)).toFixed(2)} ${(8 + 6.6 * Math.sin(a1)).toFixed(2)}z" fill="${h}"/>`; }).join("")}</svg>`
+  : `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="${c}" stroke="#00000044" stroke-width="1"/></svg>`;
+export const iconSvg = (key: string): string => { if (key.startsWith("t:")) return wordsIcon(key.slice(2)); if (key.startsWith("c:")) return swatchIcon(key.slice(2)); const s = ICONS[key] ?? ICONS.dimension!; return s.includes("K-") ? s.replaceAll("K-", `K${++useCount}-`) : s; };

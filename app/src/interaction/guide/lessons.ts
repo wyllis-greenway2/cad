@@ -271,7 +271,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Draw a circle",
     say: "Click the centre, then click for the size. Or type the diameter.",
     done: ["circle.drawn"],
-    when: (f) => f.tool === "circle" && f.circles === 0 && f.sketching, // (with no sketch open, the view looking along a plane, the tool has nowhere to draw: the step asked for clicks that do nothing; `notice.ts` says what is missing, `in_3039`)
+    when: (f) => f.tool === "circle" && f.circles === 0 && f.sketching, // (with no sketch open, the view looking along a plane, the tool has nowhere to draw: the step asked for clicks that do nothing; `notice.ts` says what is missing, `in_3043`)
     demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 140, 66], [1, 140, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
   },
   {
@@ -774,7 +774,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Leave the sketch",
     say: "Click Exit sketch.",
     done: ["sketch.exit", "extrude.face"],
-    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === null && steps(f, "extrude") < 2, // (the "turn the view into 3D" step before it is gone: the view is locked flat in a new face sketch, whatever is dragged, so it asked for what could not be done, `in_3039`)
+    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === null && steps(f, "extrude") < 2, // (the "turn the view into 3D" step before it is gone: the view is locked flat in a new face sketch, whatever is dragged, so it asked for what could not be done, `in_3043`)
     target: [{ dom: ['[data-guide-part="exitSketch"]'] }],
     world: { kind: "click" },
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
@@ -835,7 +835,7 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
     case "view3d":
       return { ...l, say: "Press and drag with one finger.", demo: flat(l.demo) };
     default:
-      return { ...l, say: trackpadWords(l.say), title: trackpadWords(l.title), demo: flat(l.demo) }; // (a trackpad has no right button and drags the view with a press: the words of the later lessons said so too late, `in_3039`)
+      return { ...l, say: trackpadWords(l.say), title: trackpadWords(l.title), demo: flat(l.demo) }; // (a trackpad has no right button and drags the view with a press: the words of the later lessons said so too late, `in_3043`)
   }
 });
 
@@ -916,7 +916,7 @@ const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
 });
 const PEN: readonly Lesson[] = forHand("pen", {
   orbit: { say: "Drag the pen on the view." },
-  pan: { say: "Slide two fingers, or hold Alt + Shift and drag the pen." }, // (Space held is game mode, not a pan: the pen's drag with Space turned the view, `in_3039`)
+  pan: { say: "Slide two fingers, or hold Alt + Shift and drag the pen." }, // (Space held is game mode, not a pan: the pen's drag with Space turned the view, `in_3043`)
   zoom: { say: "Pinch two fingers." },
   ring: { say: "Hold the side button and tap an empty spot. No button? Press and hold." },
   dropTool: { say: "Side-button tap an empty spot." },
@@ -952,7 +952,7 @@ export interface Sequence { id: string; name: string; steps: readonly Lesson[]; 
 const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[]; satisfied?: (f: Facts) => boolean }> = {
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
-  solid: { name: "Make it a solid", done: ["op.applied"], satisfied: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && !f.pending }, // (a solid already stands, from Redo or a file: nothing to make, and the lessons after it were held back by it, `in_3039`)
+  solid: { name: "Make it a solid", done: ["op.applied"], satisfied: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && !f.pending }, // (a solid already stands, from Redo or a file: nothing to make, and the lessons after it were held back by it, `in_3043`)
   history: { name: "The history and its sketches", done: ["sketch.left"], after: ["solid"] },
   side: { name: "Change the diameter", done: ["face.pulled"], after: ["history"] },
   edge: { name: "Round or chamfer the edge", done: ["rim.both"], after: ["side"] }, // (not `rim.rounded`: the first pull already makes the step, and both ways are asked for)
