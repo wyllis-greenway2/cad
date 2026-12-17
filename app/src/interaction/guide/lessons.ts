@@ -510,7 +510,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick the side",
     say: "Click the curved side.",
     done: ["face.picked", "face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching && !f.arrow && !f.pending, // (not while the side is being pulled: its pick is not counted for a moment then, and the step fell back to "pick the side" in a loop, `in_2989`)
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.side === 0 && !f.sketching && !(f.arrow && f.pick.flat === 0) && !f.pending, // (a flat face picked is not the side: the lesson asks for the side again, `in_3030`; not while the side is being pulled: its pick is not counted for a moment then, and the step fell back to "pick the side" in a loop, `in_2989`)
     target: [{ face: "side" }],
     world: { kind: "click" },
     demo: { track: [[0, 80, 100], [0.4, 128, 70], [1, 128, 70]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "side" } },
@@ -522,7 +522,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Change the diameter",
     say: "Drag the arrow.",
     done: ["face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && (f.pick.faces >= 1 || f.arrow || f.pending) && !f.sketching,
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && (f.pick.side >= 1 || ((f.arrow || f.pending) && f.pick.flat === 0)) && !f.sketching, // (the arrow of a flat face changes a height, not a diameter, `in_3030`)
     stay: true, // (it stands while the arrow is dragged, whatever is counted as picked then)
     target: [{ arrow: true }],
     world: { kind: "pull" },
@@ -668,8 +668,8 @@ export const MOUSE: readonly Lesson[] = [
     name: "Pick the top of the cylinder",
     title: "Pick the top",
     say: "Click the flat circle on top.",
-    done: ["face.picked", "face.sketch"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching && !f.ring.open && f.tool === null,
+    done: ["face.flat", "face.sketch"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.flat === 0 && !f.sketching && !f.ring.open && f.tool === null, // (a cone, a fillet or the whole body picked is not a flat face to sketch on: the pencil did nothing and "Put this away first" came back in a loop, `in_3030`)
     target: [{ face: "top" }],
     world: { kind: "click" },
     demo: { track: [[0, 80, 100], [0.4, 120, 46], [1, 120, 46]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "top" } },
@@ -681,7 +681,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Open the circle menu",
     say: "Right-click an empty spot.",
     done: ["face.ring", "face.pencil", "face.sketch"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.ring.open && f.tool === null && !f.sketching,
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.flat >= 1 && !f.ring.open && f.tool === null && !f.sketching,
     world: { kind: "ring" },
     demo: { track: still(120, 66), hold: [{ from: 0.15, to: 0.3, button: "right" }], scene: { kind: "ring", level: "root", open: 0.3 } },
   },
@@ -692,7 +692,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Open Sketch",
     say: "Click the pencil.",
     done: ["face.pencil", "face.sketch"],
-    when: (f) => f.pick.faces >= 1 && f.facePlanes === 0 && !f.sketching && f.ring.open && f.ring.level === "root",
+    when: (f) => f.pick.flat >= 1 && f.facePlanes === 0 && !f.sketching && f.ring.open && f.ring.level === "root",
     target: [{ ringItem: "sketch" }],
     world: { kind: "click" },
     demo: { track: [[0, 120, 66], [0.12, 120, 66], [0.6, 120, 22], [1, 120, 22]], hold: [{ from: 0.1, to: 0.2, button: "right" }, { from: 0.72, to: 0.8, button: "left" }], scene: { kind: "ring", level: "root", pick: "sketch", open: 0.2 } },
@@ -856,7 +856,7 @@ const TRACKPAD: readonly Lesson[] = MOUSE.map((l): Lesson => {
 //    point has a drag handle, and a tap on empty space with an operation open applies it (a tool in hand is put away with the cross of the bar); the phone's Shift key beside Undo stands for the keyboard's.
 //  - a pen: the tip turns the view like the left button, the side button makes the right click, there is no wheel and no middle button, so two fingers (if the screen takes touch) or Space + the tip pan and two fingers pinch.
 // Game mode needs the keyboard and a held mouse (`dec_game_mode_lesson`): neither set has its section.
-interface HandWords { say?: string; title?: string; world?: WorldAnim; target?: readonly Target[]; demo?: Demo }
+interface HandWords { say?: string; title?: string; world?: WorldAnim; target?: readonly Target[]; demo?: Demo; stay?: true }
 const flat = (d: Demo): Demo => ({ track: d.track, scene: d.scene });
 const UNDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="undo"]'] }];
 const REDO_BUTTON: readonly Target[] = [{ dom: ['[data-guide-part="redo"]'] }];
@@ -895,8 +895,8 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   faceDrop: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
   faceOrbit: { say: "Drag one finger on the view." },
   through: { say: "Tap inside the circle, then drag the arrow's tab down through the part.", target: [{ tab: "handle" }, { region: true }, { arrow: true }] },
-  undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
-  redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
+  undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Undo"] } } },
+  redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
   move: { say: "Tap an arrow, then drag its tab.", target: [{ tab: "handle" }, { mover: "arrows" }] }, // (only the arrow chosen has a tab, `in_2999`)
   moveBack: { say: "Tap the icon on the orb until the straight arrows come back.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="modeSwitch"]'] }] },
   turnMode: { say: "Tap the icon on the orb." },
@@ -935,8 +935,8 @@ const PEN: readonly Lesson[] = forHand("pen", {
   dropTool2: { say: "Side-button tap an empty spot." },
   faceRing: { say: "Side-button tap an empty spot." },
   faceReopen: { say: "Side-button tap, then the pencil, then Circle." },
-  undo: { say: "Tap Undo.", target: UNDO_BUTTON, world: { kind: "click" } },
-  redo: { say: "Tap Redo.", target: REDO_BUTTON, world: { kind: "click" } },
+  undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" } },
+  redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" } },
   view3d: { say: "Drag the pen on the view." },
   view3dEdit: { say: "Drag the pen on the view." },
   view3dBack: { say: "Drag the pen on the view." },

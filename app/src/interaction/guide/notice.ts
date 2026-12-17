@@ -24,6 +24,7 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
     return make("away", "Put this away first", finger ? "Put the tool or menu away first (the cross at the bottom, or tap an empty spot); the lesson then continues." : "Press Esc to put the tool or menu away; the lesson then continues.", ["Esc"]);
   if (next.steps.some((s) => s.when(f)))
     return make("hidden", "Bring the part into view", finger ? "The lesson points at a part you cannot see now. Turn the view with one finger, or pinch to zoom, until the body is in sight." : "The lesson points at a part you cannot see now. Turn the view, move it or zoom until the body is in sight.", []);
+  if ((f.pending || f.arrow) && f.pick.flat >= 1) return make("flatPull", "That pulls the top", "A flat face changes the height, not the diameter. Apply it or take it back, then click the curved side.", []);
   if (f.panel !== null) return make("panel", "Close the list first", "A list is open that this lesson does not use. Click its icon again to close it; the lesson then continues.", []);
   const fx = needOf(order, next.id)?.fixture;
   if ((fx === "body" || fx === "pair") && f.bodies === 0)

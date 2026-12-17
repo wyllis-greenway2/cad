@@ -55,6 +55,8 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     pick: {
       whole: sel.some((p) => p!.kind === "body"),
       faces: sel.filter((p) => p!.kind === "plane" && p!.origin === "body").length,
+      flat: sel.filter((p) => p!.kind === "plane" && p!.origin === "body" && !p!.curved && !p!.rounded && !p!.round && !p!.sphere && !p!.cone).length, // (a top or a bottom, not a wall, a cone or a fillet)
+      side: sel.filter((p) => p!.kind === "plane" && p!.origin === "body" && (!!p!.curved || !!p!.round)).length, // (a round wall: the one whose arrow changes a diameter)
       edges: sel.filter((p) => p!.kind === "line" && p!.origin === "body").length,
     },
     steps,
