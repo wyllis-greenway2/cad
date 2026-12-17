@@ -9762,3 +9762,8 @@ Eight languages added (`in_3056`): Indonesian (`id`), Vietnamese (`vi`), Thai (`
 ## Handoff 2520
 
 `in_3057`, `in_3058`, `in_3059`: **the eleven questions of `in_3017` asked and answered**, by button; recorded, nothing built. Roadmap bullet "The eleven questions of `in_3017`, answered by the owner". To build: the vanish word and the History box refusal (1), the pull behind a cut as its own order work (6), a cheaper way for a pull in front of many cuts (7), old files linked only by the Link button (10), the open pull's box moving the lock (11). The decisions that carry these questions (`dec_face_edit_by_step`, `dec_step_reopen`, `dec_history_navigation`, `dec_sketch_body_link`) are not yet edited to say the owner chose.
+
+
+## Handoff 2521
+
+Answer 10 built: `operation/file.ts` writes `linkMark: 1`; a file without it reads unmarked extrusions as `linked: 0`. `dec_sketch_body_link` line updated. Targeted unit files pass (see the roadmap bullet); nothing seen in a page. Next: answer 11 (open pull's number box on a locked number), then 1, 6, 7.

@@ -12751,3 +12751,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Mend it as its own order work, soon (Recommended); Find a cheaper way first; Keep, as built (A); Only bodies linked with the Link button; Yes, the box moves the lock too
 
 (the owner's choices, by button, to questions 6, 7, 8, 10 and 11 of `in_3017`: the pull behind a cut it cannot go in front of is mended as its own piece of order work; a cheaper way for a pull in front of many cuts is found before it is tested further; the model shown as it was at a step with only a number box stays as built; files saved before Link existed count as linked only when linked with the Link button; the number box of an already open pull moves a locked number's lock as typed keys do. Question 9, one turn as three Rotate rows, had been answered earlier in `in_3035`: pinned.)
+
+## in_3060 — 2026-12-17 — directive
+
+> run targeted unit tests (one file at a time, no full suite, no page checks) after each piece, and use scratch replays through the kernel
+
+(the owner's standing go-ahead, given after the AI said what stopped it working without prompting: after each piece built, the targeted unit test files of its area, one file at a time; scratch replays through the kernel; not the full suite, not page checks. Recorded as standing for this work until the owner says otherwise.)

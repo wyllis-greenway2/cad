@@ -20,13 +20,25 @@ export interface ProjectFile {
   /** when each command was done, where that is not the order of the list (`History.order`, `in_2801`): a number for each command, so that Ctrl+Z after opening still takes back the thing last done. Not written
    *  while the list is in the order it was done, so a file with no change made in the middle is as it was; a file without it (every file saved before) is read as done in the order of its list. */
   order?: number[];
+  /** Written (1) by every file saved since a body can be linked to its sketch (`dec_sketch_body_link`, `in_3057`): a file without it is from before, and an extrusion in it with no `linked` mark is read as not linked (it counts as linked only when linked with the Link button). */
+  linkMark?: 1;
+}
+/** What a file from before the Link button is read as: each extrusion step with no `linked` mark gets `linked: 0` (not those a gear, a planetary or the like makes by its own record, which are made again from the record). */
+const LINK_MARK = 1;
+const unmarked = (st: { type?: unknown; params?: Record<string, unknown> }): boolean => st.type === "extrude" && !!st.params && st.params.linked === undefined && st.params.gear === undefined && st.params.planetary === undefined;
+const markedOff = <T extends { type?: unknown; params?: Record<string, unknown> }>(st: T): T => (unmarked(st) ? { ...st, params: { ...st.params, linked: 0 } } : st);
+function beforeLink(base: SceneJson, commands: Command[]): { base: SceneJson; commands: Command[] } {
+  const b = base as unknown as { steps?: { type?: unknown; params?: Record<string, unknown> }[] };
+  const nb = Array.isArray(b.steps) ? ({ ...b, steps: b.steps.map(markedOff) } as unknown as SceneJson) : base;
+  const nc = commands.map((c) => (c.type === "addStep" ? ({ ...c, step: markedOff(c.step as never) } as Command) : c));
+  return { base: nb, commands: nc };
 }
 
 /** Whether the commands stand in the list in the order they were done: nothing about it is written then. */
 const inOrder = (h: History): boolean => !h.order || doneOrder(h).every((v, i, o) => i === 0 || v > o[i - 1]!);
 /** The numbers written: 0 for the command done first, 1 for the next (the same model worked to by another way round writes the same file). */
 const ranks = (order: readonly number[]): number[] => { const rank = new Map([...order].sort((a, b) => a - b).map((v, i) => [v, i])); return order.map((v) => rank.get(v)!); };
-const toFile = (h: History, about?: About): ProjectFile => ({ format: "cad-project", version: 1, ...(about ? { about } : {}), base: toJSON(h.base), commands: [...h.commands], cursor: h.cursor, ...(inOrder(h) ? {} : { order: ranks(doneOrder(h)) }) });
+const toFile = (h: History, about?: About): ProjectFile => ({ format: "cad-project", version: 1, linkMark: LINK_MARK, ...(about ? { about } : {}), base: toJSON(h.base), commands: [...h.commands], cursor: h.cursor, ...(inOrder(h) ? {} : { order: ranks(doneOrder(h)) }) });
 /** The `order` of a file, when it is one number for each command and no two the same; anything else is not read (the list's own order, as for a file without it). */
 const orderOf = (f: Partial<ProjectFile>): { order?: number[] } => {
   const o = f.order;
@@ -46,7 +58,8 @@ function readProject(text: string): Result<{ base: Scene; commands: Command[]; c
   if (f.version !== 1) return err(`this project file is from a newer version (${String(f.version)})`);
   if (!f.base || !Array.isArray(f.commands) || typeof f.cursor !== "number") return err("this project file is damaged");
   try {
-    return ok({ base: fromJSON(f.base), commands: f.commands, cursor: f.cursor, ...orderOf(f) });
+    const read = f.linkMark === LINK_MARK ? { base: f.base, commands: f.commands } : beforeLink(f.base, f.commands);
+    return ok({ base: fromJSON(read.base), commands: read.commands, cursor: f.cursor, ...orderOf(f) });
   } catch (e) {
     return err(`this project file is damaged: ${String((e as Error).message)}`);
   }
