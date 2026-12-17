@@ -9748,3 +9748,10 @@ The extra black reflection panels of the last entry are taken out again at the o
 
 ## Handoff 2516
 Six languages added (`in_3054`): Korean, Turkish, Traditional Chinese (code `zhtw`), Dutch, Polish, Hindi. `locales/{ko,tr,zhtw,nl,pl,hi}.ts` hold all 1,333 texts, machine translated and checked for the same keys and `{n}` pieces. The app now has 13 languages. Not said by the owner: the Traditional Chinese code `zhtw` and Taiwan wording. `check_i18n` OK (13 languages); typecheck only the known guidegame error. Nothing run in a page. Unchecked: Hindi/Korean fonts, layout widths; Polish has three plural forms and the `{1}` plural trick handles only two, so a few count texts may read slightly off in Polish. The translations need a reader of each language.
+## Handoff 2517
+
+Pull arrow on a fillet or chamfer face, second look (by reading, nothing run): `reopenRound` (`app/src/interaction/roundedit.ts`) found the round's edges in the model before the step and never carried them through the steps that move or turn the body afterwards (`laterMotion`), so on a body moved or turned later the edge arrow, and the click placed on it (`grabMove` in `control/handles.ts`), stood where the body used to be. `withLaterMotion` now brings the edges (middle, direction, ends) to where the body is. Curved rims still keep the arrow in the middle (the edge carries no circle). The cause of "never on a fillet or chamfer" may be more than this; a page check of a fillet, a chamfer and a turned body is the way to know. Touches the shared handles: a testing session is worth asking for.
+
+## Handoff 2518
+
+`in_3055`: **targeted tests of item 3, first piece (`in_3052`) run, as the owner asked**: 12 files, each alone; 11 pass whole, `perbody` 5 of 6 (the failure pinned since `in_3042`, there before stage 1). No code changed. No test names the new `in:` faces; nothing seen in a page. Not run: page steps, the full `npm test`.

@@ -12718,6 +12718,13 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > add Portuguese, Italian, Chinese and Japanese
 
 ## in_3054 — 2026-12-17 — directive
-(the owner asks for five more languages and Hindi.)
 
 > add Korean, Turkish, Traditional Chinese, Dutch and Polish, also I think that students and hobbyiest are the perfect audience for me so maybe we should offer a Hindi UI ?
+
+(the owner asks for five more languages and Hindi.)
+
+## in_3055 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted tests of item 3, first piece, `in_3052`: the files the roadmap bullet names; one at a time; no full suite, no page check.)
