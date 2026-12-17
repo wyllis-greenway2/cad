@@ -1,0 +1,41 @@
+// The settings of `dec_settings_more` (`in_3031`): angle format, new-drawing defaults, grid spacing and arrow step, theme, light graphics. Written to be run in a testing session.
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import { dmsText, angleFormat, angleWithUnit } from "../src/shared/numbers.ts";
+import { drawingDefaults, NO_DRAWING_DEFAULTS, newDrawing, defaultSheet } from "../src/operation/drawing.ts";
+import { restFromJSON } from "../src/interaction/families.ts";
+import { rowsOf, patchOf, restOf, targetOf, type SettingsValues } from "../src/interaction/profiles.ts";
+import { settings } from "../src/shared/settings.ts";
+import { AUTO_KINDS, type Keys } from "../src/interaction/preferences.ts";
+
+afterEach(() => { angleFormat.kind = "decimal"; Object.assign(drawingDefaults, NO_DRAWING_DEFAULTS); });
+
+test("[in_3031] degrees, minutes and seconds are written as 30°, 30°15' and 30°0'30\"", () => {
+  assert.equal(dmsText(30), "30°"); assert.equal(dmsText(30.25), "30°15'"); assert.equal(dmsText(30 + 30 / 3600), `30°0'30"`); assert.equal(dmsText(0), "0°");
+});
+test("[in_3031] an angle follows the chosen format", () => {
+  angleFormat.kind = "dms"; assert.ok(angleWithUnit(30.25).includes("30°15'"));
+  angleFormat.kind = "decimal"; assert.ok(angleWithUnit(30.25).includes("30.25"));
+});
+test("[in_3031] a new drawing starts with the defaults the person set, and with the usual when none", () => {
+  assert.equal(newDrawing("d", "D", false).size, defaultSheet(false).size);
+  drawingDefaults.size = "A4"; drawingDefaults.angle = "third"; drawingDefaults.textPt = 12;
+  const d = newDrawing("d", "D", false);
+  assert.equal(d.size, "A4"); assert.equal(d.angle, "third"); assert.ok(d.ink && Math.abs(d.ink.text - 12 / 9) < 1e-9);
+});
+test("[in_3031] what is kept is read back, and what is not valid is left out", () => {
+  const r = restFromJSON({ angle: "dms", theme: "dark", light: true, gridStep: 5, step: -1, drawing: { size: "nope", textPt: 10 } })!;
+  assert.equal(r.angle, "dms"); assert.equal(r.theme, "dark"); assert.equal(r.light, true); assert.equal(r.gridStep, 5); assert.equal(r.step, undefined);
+  assert.equal(r.drawing!.size, null); assert.equal(r.drawing!.textPt, 10);
+});
+test("[in_3031] a saved profile holds the new settings and taking it changes each as its own row", () => {
+  const keys = JSON.parse(JSON.stringify(settings.input.keys)) as Keys;
+  const now: SettingsValues = { units: "mm", decimals: null, kind: "decimal", denom: 16, outlines: true, detailed: false, snapSketch: true, autoConstraints: Object.fromEntries(AUTO_KINDS.map((k) => [k.id, false])) as SettingsValues["autoConstraints"],
+    scrollMode: "auto", panScale: 1, middleButton: "pan", wheelReversed: false, spaceFly: "hold", angle: "decimal", theme: "light", light: false, zoomToCursor: true, gridStep: null, step: null, drawing: { ...NO_DRAWING_DEFAULTS }, keys };
+  const mine = { ...now, angle: "dms", theme: "dark", light: true, gridStep: 5, step: 0.5, zoomToCursor: false } as SettingsValues;
+  const saved = [{ id: "mine", name: "Mine", keys, rest: restOf(mine) }];
+  const t = targetOf("mine", keys, saved as never)!;
+  assert.deepEqual(rowsOf(t, now).map((r) => r.id).sort(), ["angle", "gridStep", "light", "step", "theme", "zoomToCursor"]);
+  const p = patchOf(t, now, new Set(["theme"]));
+  assert.equal(p.theme, undefined); assert.equal(p.angle, "dms"); assert.equal(p.gridStep, 5);
+});

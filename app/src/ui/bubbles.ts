@@ -1,12 +1,12 @@
 // The constraint bubbles (`in_058`..`in_061`, `in_118`): a small bubble sits ON the part it belongs to (the line, the vertex, between two lines, at the angle), not next to the
 // pointer. A dimension is just its number and a little lock; any other constraint is its icon. Click the number to type a new one, click the lock to lock or unlock it, click the
 // bubble to open it (an x to delete it appears; hovering also shows it) and click again to close it. Several constraints at one spot are laid side by side. The words are in tooltips.
-import { roundedText, angleText, angleBoxText, typedNumber, decimals } from "../shared/numbers.ts";
+import { roundedText, angleShown, angleMark, angleBoxText, typedNumber, decimals } from "../shared/numbers.ts";
 import { bubbleCss, COARSE } from "./look.ts";
 import { typedLength, lengthText, lengthBoxText, areaText, unitName, unitAfter, units } from "../shared/units.ts";
 
 /** A bubble's number as the person reads it in the number system in use (`in_661`) and at the places of the Decimals choice (`dec_feature_tolerances_decimals`): a length, an area and an angle follow them; a number with no unit does not. */
-const shownNumber = (a: { value: number | null; unit: string | null }): string => (a.unit === "mm" ? lengthText(a.value ?? 0) : a.unit === "mm²" ? areaText(a.value ?? 0) : a.unit === "deg" ? angleText(a.value ?? 0) : roundedText(a.value ?? 0));
+const shownNumber = (a: { value: number | null; unit: string | null }): string => (a.unit === "mm" ? lengthText(a.value ?? 0) : a.unit === "mm²" ? areaText(a.value ?? 0) : a.unit === "deg" ? angleShown(a.value ?? 0) : roundedText(a.value ?? 0));
 /** The same number as the text its box opens with: it is read back on Enter, so it is never coarser than Standard (`boxText`). */
 const boxNumber = (a: { value: number | null; unit: string | null }): string => (a.unit === "mm" ? lengthBoxText(a.value ?? 0) : a.unit === "deg" ? angleBoxText(a.value ?? 0) : shownNumber(a));
 import type { Vec3 } from "../interaction/api.ts";
@@ -185,7 +185,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     const el = e.el;
     e.a = a;
     el.replaceChildren();
-    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? "°" : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
+    el.title = `${a.label}${a.value !== null ? ` ${shownNumber(a)}${a.unit === "deg" ? angleMark() : ` ${unitAfter(a.unit ?? "")}`}${a.locked ? " (locked)" : a.readOnly ? " (measured: it belongs to the body)" : " (measured: click the number to type one and lock it)"}${a.formula !== undefined ? `, follows ${a.formula}` : ""}` : ""}${a.broken ? ": a part it used is gone" : ""}`;
     el.style.cssText = bubbleCss(borderOf(a), `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
     if (a.act) { // a button of what is selected (`in_1952`): only its icon; blue while what it switches is on, amber for a constraint on offer; a click runs it, or opens its short list
       const act = a.act;
@@ -245,7 +245,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         el.appendChild(way);
       }
       el.appendChild(num);
-      if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? "°" : unitAfter(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = `font-size:${TEXT_SIZE.small};opacity:.65`; el.appendChild(unit); }
+      if ((a.tag && !isMate) || a.unit === "deg") { const unit = document.createElement("span"); unit.textContent = a.unit === "deg" ? angleMark() : unitAfter(a.unit ?? ""); /* (every degree value has its mark, the angle of a constraint too, `in_434`) */ unit.style.cssText = `font-size:${TEXT_SIZE.small};opacity:.65`; el.appendChild(unit); }
       const lock = document.createElement("span");
       if (a.kind === "tape" || a.kind.startsWith("mate:")) { lock.innerHTML = iconSvg(a.kind === "tape" ? "tape" : iconKey(a.kind)); lock.style.cssText = `display:inline-flex;padding:2px;cursor:${a.editable ? "pointer" : "default"};opacity:${a.locked ? 1 : 0.8};color:${a.locked ? ink.bubbleHeld : "inherit"}`; } // (the tape measure shows the measuring stick: it is the one place it belongs, `in_338`; a mate shows what it is, not a padlock, `in_338`)
       else paintLock(lock, !!a.locked, !!a.editable); // (a closed padlock when locked, an open one when it is only a measurement, `in_290`; drawn by the one piece of code the value bubble of an operation uses too, `in_2913`)

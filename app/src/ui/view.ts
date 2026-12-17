@@ -29,7 +29,7 @@ type Preview = { segments: [Vec3, Vec3][]; construction?: true; guides?: [Vec3, 
 
 export function createView(host: HTMLElement) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, stencil: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.setClearColor(settings.theme.background);
   host.appendChild(renderer.domElement);
   const scene3 = new THREE.Scene();
@@ -742,6 +742,12 @@ export function createView(host: HTMLElement) {
     renderer.setSize(w, h);
     pen.setSize(w, h);
   }
+  /** The look that follows Settings (`in_3031`): the picture's sharpness (light graphics draw one pixel to a screen pixel) and the colour behind the model (the theme's). */
+  function applyDisplay(): void {
+    renderer.setPixelRatio(settings.view.lightGraphics ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setClearColor(settings.theme.background);
+    resize();
+  }
   /** Draw the frame. */
   function render(cam: Camera, grid: Grid | null) {
     world.setGrid(grid);
@@ -799,5 +805,5 @@ export function createView(host: HTMLElement) {
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  return { setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

@@ -1,7 +1,7 @@
 // The measure report (`dec_measure_report`, `in_546`, `in_616`): what the selection is, in numbers, as lines of text for a panel. Pure: the scene and the selection in, sections out. The tape measure's bubbles
 // (`tape.ts`) stay; this says more and is not tied to faces. Nothing is guessed: a number the model does not have is left out.
 import { units } from "../shared/units.ts";
-import { roundedText, placesText, angleText } from "../shared/numbers.ts";
+import { roundedText, placesText, angleWithUnit } from "../shared/numbers.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, dot, cross, length, normalize } from "../math/vec.ts";
@@ -31,7 +31,7 @@ const r2 = (x: number): string => roundedText(x);
  */
 const L = (x: number): string => (units.system === "in" ? String(Math.round(x * 1e6) / 1e6 + 0) : placesText(x, 2));
 /** An angle of the report, in degrees. */
-const A = (x: number): string => angleText(x);
+const A = (x: number): string => angleWithUnit(x); // (with its degree sign, or in degrees-minutes-seconds, `in_3031`)
 const mm = (x: number): string => `${L(x)} mm`;
 const deg = (rad: number): number => (rad * 180) / Math.PI;
 
@@ -156,7 +156,7 @@ const edgeSection = (scene: Scene, p: Line, title: string): MeasureSection => {
   const radius = p.circle?.radius ?? (p.center ? (() => { const [c, a] = [pointOf(get, p.center!), pointOf(get, p.a)]; return c && a ? length(sub(a, c)) : null; })() : null);
   if (radius) { lines.push({ label: "Radius", value: mm(radius) }); lines.push({ label: "Diameter", value: mm(2 * radius) }); }
   const d = edgeDir(scene, p);
-  if (d && !p.circle && !p.center && !p.mid) lines.push({ label: "Tilt from level", value: `${A(Math.asin(Math.min(1, Math.abs(d[2]))) * 180 / Math.PI)}°` });
+  if (d && !p.circle && !p.center && !p.mid) lines.push({ label: "Tilt from level", value: `${A(Math.asin(Math.min(1, Math.abs(d[2]))) * 180 / Math.PI)}` });
   return { title, lines };
 };
 
@@ -238,20 +238,20 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
   if (faces.length === 1 || faces.length === 2) {
     faces.forEach((r, i) => {
       const p = scene.parts[r] as Extract<Part, { kind: "plane" }>;
-      const lines: MeasureLine[] = readingsOf(scene, r).map((x) => ({ label: x.tag[0]!.toUpperCase() + x.tag.slice(1), value: x.tag === "area" ? areaWords(x.value, areaIsExact(scene, p)) : `${x.unit === "deg" ? `${A(x.value)} °` : `${L(x.value)} ${x.unit}`}` }));
+      const lines: MeasureLine[] = readingsOf(scene, r).map((x) => ({ label: x.tag[0]!.toUpperCase() + x.tag.slice(1), value: x.tag === "area" ? areaWords(x.value, areaIsExact(scene, p)) : `${x.unit === "deg" ? `${A(x.value)}` : `${L(x.value)} ${x.unit}`}` }));
       const rad = p.curved?.radius ?? p.radius;
       if (rad && !lines.some((l) => l.label === "Radius")) lines.push({ label: "Radius", value: mm(rad) }, { label: "Diameter", value: mm(2 * rad) });
-      if (!p.curved && !p.rounded && !p.round && p.u && p.v) { const n = normalize(cross(p.u, p.v)); lines.push({ label: "Tilt from level", value: `${A(deg(Math.acos(Math.max(-1, Math.min(1, Math.abs(n[2]))))))}°` }); }
+      if (!p.curved && !p.rounded && !p.round && p.u && p.v) { const n = normalize(cross(p.u, p.v)); lines.push({ label: "Tilt from level", value: `${A(deg(Math.acos(Math.max(-1, Math.min(1, Math.abs(n[2]))))))}` }); }
       out.push({ title: faces.length === 2 ? `Face ${i + 1}` : "Face", lines });
     });
     if (faces.length === 2) {
-      let between: MeasureLine[] = readingsBetween(scene, faces[0]!, faces[1]!).map((x) => ({ label: x.tag[0]!.toUpperCase() + x.tag.slice(1), value: `${x.unit === "deg" ? `${A(x.value)} °` : `${L(x.value)} ${x.unit}`}` }));
+      let between: MeasureLine[] = readingsBetween(scene, faces[0]!, faces[1]!).map((x) => ({ label: x.tag[0]!.toUpperCase() + x.tag.slice(1), value: `${x.unit === "deg" ? `${A(x.value)}` : `${L(x.value)} ${x.unit}`}` }));
       if (!between.length) { // (two flat faces of one body: the tape's readings are for the faces of two bodies, so they are worked out here from the faces' planes)
         const [p, q] = [scene.parts[faces[0]!], scene.parts[faces[1]!]] as Extract<Part, { kind: "plane" }>[];
         if (p && q && p.u && p.v && q.u && q.v && !p.curved && !q.curved && !p.rounded && !q.rounded && !p.round && !q.round) {
           const [n, m] = [normalize(cross(p.u, p.v)), normalize(cross(q.u, q.v))];
           const angle = deg(Math.acos(Math.min(1, Math.abs(dot(n, m)))));
-          between = [{ label: "Angle", value: `${A(angle)}°` }];
+          between = [{ label: "Angle", value: `${A(angle)}` }];
           if (angle < 1e-3) between.push({ label: "Distance", value: mm(Math.abs(dot(sub(p.at, q.at), m))) });
         }
       }
@@ -261,7 +261,7 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
         if (ap && aq && Math.abs(dot(ap.dir, aq.dir)) > 1 - 1e-6) {
           const off = across(sub(aq.at, ap.at), ap.dir);
           between = length(off) < 1e-6 ? [{ label: "Axes", value: "the same axis" }] : [{ label: "Centre to centre", value: mm(length(off)) }, { label: "Along X, Y, Z", value: xyz(off) }];
-        } else if (ap && aq) between = [{ label: "Angle between the axes", value: `${A(deg(Math.acos(Math.min(1, Math.abs(dot(ap.dir, aq.dir))))))}°` }];
+        } else if (ap && aq) between = [{ label: "Angle between the axes", value: `${A(deg(Math.acos(Math.min(1, Math.abs(dot(ap.dir, aq.dir))))))}` }];
         else if ((ap || aq) && p && q) {
           const [r, f] = ap ? [ap, q] : [aq!, p];
           if (f.u && f.v && !f.curved && !f.round) { const n = normalize(cross(f.u, f.v)); if (Math.abs(dot(n, r.dir)) < 1e-6) between = [{ label: "Axis to the face", value: mm(Math.abs(dot(sub(r.at, f.at), n))) }]; }
@@ -283,7 +283,7 @@ function measureReportMm(scene: Scene, selection: readonly Ref[]): MeasureSectio
     const [a, b] = [scene.parts[edges[0]!] as Line, scene.parts[edges[1]!] as Line];
     const [da, db, ma, mb] = [edgeDir(scene, a), edgeDir(scene, b), midOf(scene, a), midOf(scene, b)];
     const lines: MeasureLine[] = [];
-    if (da && db && !a.circle && !b.circle && !a.center && !b.center) lines.push({ label: "Angle between them", value: `${A(deg(Math.acos(Math.min(1, Math.abs(dot(da, db))))))}°` });
+    if (da && db && !a.circle && !b.circle && !a.center && !b.center) lines.push({ label: "Angle between them", value: `${A(deg(Math.acos(Math.min(1, Math.abs(dot(da, db))))))}` });
     const [ca, cb] = [rimCentre(scene, a), rimCentre(scene, b)];
     if (ca && cb) { // (two rims: from centre to centre; the middle of a rim is no point of it)
       lines.push({ label: "Centre to centre", value: mm(length(sub(cb, ca))) }, { label: "Along X, Y, Z", value: xyz(sub(cb, ca)) });

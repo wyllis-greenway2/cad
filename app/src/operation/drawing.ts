@@ -91,8 +91,15 @@ export const blockBox = (d: Pick<Drawing, "size" | "portrait" | "block" | "grid"
 export const viewArea = (d: Pick<Drawing, "size" | "portrait" | "block" | "grid">): Box => { const b = borderBox(d); const t = d.grid?.at ? { h: 0 } : blockBox(d); const m = 10; return { x: b.x + m, y: b.y + t.h + m, w: b.w - 2 * m, h: b.h - t.h - 2 * m }; }; // (a block put elsewhere reserves no room: where the views go is then the person's)
 
 /** The sheet a person gets first: A sizes in millimetres, ANSI in inches (`dec_drawings`, the unit setting decides), third angle for ANSI and first angle for ISO. */
-export const defaultSheet = (inches: boolean): { size: SheetSize; angle: ProjectionAngle } => (inches ? { size: "ANSI B", angle: "third" } : { size: "A3", angle: "first" });
-export const newDrawing = (id: string, name: string, inches: boolean, block: Partial<TitleBlock> = {}): Drawing => ({ id, name, ...defaultSheet(inches), portrait: false, block: { ...EMPTY_BLOCK, ...block }, views: [] });
+/**
+ * What a new drawing starts with, when the person has said (`dec_settings_more`, `in_3031`: Settings, New drawings): the paper, the projection, the size of the words and the weight of the lines in points, and how
+ * lengths are written on it. Each is null while it follows the usual: the paper and projection follow the number system, the words and lines the usual ink, the format Settings'.
+ */
+export interface DrawingDefaults { size: SheetSize | null; angle: ProjectionAngle | null; textPt: number | null; linePt: number | null; style: NumberStyle | null }
+export const NO_DRAWING_DEFAULTS: DrawingDefaults = { size: null, angle: null, textPt: null, linePt: null, style: null };
+export const drawingDefaults: DrawingDefaults = { ...NO_DRAWING_DEFAULTS };
+export const defaultSheet = (inches: boolean): { size: SheetSize; angle: ProjectionAngle } => ({ ...(inches ? { size: "ANSI B", angle: "third" } : { size: "A3", angle: "first" }), ...(drawingDefaults.size ? { size: drawingDefaults.size } : {}), ...(drawingDefaults.angle ? { angle: drawingDefaults.angle } : {}) });
+export const newDrawing = (id: string, name: string, inches: boolean, block: Partial<TitleBlock> = {}): Drawing => ({ id, name, ...defaultSheet(inches), portrait: false, block: { ...EMPTY_BLOCK, ...block }, views: [], ...(drawingDefaults.textPt !== null || drawingDefaults.linePt !== null ? { ink: { text: drawingDefaults.textPt === null ? INK_TEXT_DEFAULT : drawingDefaults.textPt / POINTS.text, line: drawingDefaults.linePt === null ? 1 : drawingDefaults.linePt / POINTS.line } } : {}), ...(drawingDefaults.style ? { style: { ...drawingDefaults.style } } : {}) });
 
 // ---- scales ----
 /** The scales a drawing offers (ISO 5455: 1:1, the reductions 1:2 1:5 1:10 1:20 1:50 1:100 and the enlargements 2:1 5:1 10:1 20:1 50:1), as sheet mm to model mm. */

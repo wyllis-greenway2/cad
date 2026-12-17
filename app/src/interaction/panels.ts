@@ -1,6 +1,6 @@
 // The two lists the ⋯ menu opens (`in_132`): the bodies (with their names) and the history of building steps. Pure: derived from the scene; the UI draws them.
 import { lengthText, lengthWithUnit } from "../shared/units.ts";
-import { roundedText, angleText } from "../shared/numbers.ts";
+import { roundedText, angleText, angleWithUnit } from "../shared/numbers.ts";
 import { settings } from "../shared/settings.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
@@ -41,7 +41,7 @@ const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly un
 /** A turn or a move that an alignment made (`dec_body_alignment`, `in_2662`): it is named for the relation, as the bubble that made it is ("Align: touching"); every step of the one alignment says the same. */
 const alignName = (st: Step): string | null => { const words = st.params.align !== undefined ? alignWords(Number(st.params.align)) : null; return words ? `Align: ${words}` : null; };
 /** The number of a step after its name ("Fillet 2 mm"): what tells two of a kind apart in the list (`history-row-order-and-names`); nothing when the step has no number. */
-const numberOf = (v: unknown, unit: string): string => { const n = Math.abs(Number(v)); return v !== undefined && v !== "" && Number.isFinite(n) && n > 0 ? (unit === "mm" ? ` ${len(n)}` /* (in the number system in use, as the fields and Measure are: "Fillet 0.25 in", not "Fillet 6.35 mm", `in_661`, `in_2689`, `precise-inch-mode-leftovers`; at the places of the Decimals choice, `dec_feature_tolerances_decimals`) */ : unit === "°" ? ` ${angleText(n)}°` : ` ${roundedText(n)} ${unit}`) : ""; };
+const numberOf = (v: unknown, unit: string): string => { const n = Math.abs(Number(v)); return v !== undefined && v !== "" && Number.isFinite(n) && n > 0 ? (unit === "mm" ? ` ${len(n)}` /* (in the number system in use, as the fields and Measure are: "Fillet 0.25 in", not "Fillet 6.35 mm", `in_661`, `in_2689`, `precise-inch-mode-leftovers`; at the places of the Decimals choice, `dec_feature_tolerances_decimals`) */ : unit === "°" ? ` ${angleWithUnit(n)}` : ` ${roundedText(n)} ${unit}`) : ""; };
 /** How far and along which axis a move went ("Move 60 mm Y"), so two moves in the list can be told apart (`in_2689`, `f360-move-arrows-no-xyz-fields`, `print-move-field-reads-zero`); nothing for a move along no one axis, or of what is drawn. */
 const moveNumber = (st: Step): string => {
   const p = st.params;
@@ -200,7 +200,7 @@ export function mateLabel(scene: Scene, rel: Scene["relations"][number]): string
   const named = scene.names?.[rel.id];
   if (named) return named;
   const mode = mateModeOf(rel), gap = Number(rel.params?.gap ?? 0);
-  const number = mode === "angle" || mode === "angleAxes" ? ` ${angleText(gap)}°` : (mode === "flush" || mode === "parallel") && (rel.params?.fix ?? 1) === 1 && Math.abs(gap) > 1e-9 ? `, ${len(Math.abs(gap))} apart` : "";
+  const number = mode === "angle" || mode === "angleAxes" ? ` ${angleWithUnit(gap)}` : (mode === "flush" || mode === "parallel") && (rel.params?.fix ?? 1) === 1 && Math.abs(gap) > 1e-9 ? `, ${len(Math.abs(gap))} apart` : "";
   return `${mateKindWord(mode)}${number}: ${mateSide(scene, rel.parts[0])} and ${mateSide(scene, rel.parts[1])}`;
 }
 function constraintsPanel(scene: Scene, selection: readonly Ref[]): Panel {
