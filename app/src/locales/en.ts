@@ -356,4 +356,5 @@ export const EN: readonly string[] = [
   "select the lines and arcs of the path",
   "the path must be open, one chain with two ends",
   "click here",
+  "Slide two fingers, or hold Alt + Shift and drag the pen.",
 ];

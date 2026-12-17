@@ -356,4 +356,5 @@ export const DE: Record<string, string> = {
   "select the lines and arcs of the path": "wähle die Linien und Bögen des Pfads",
   "the path must be open, one chain with two ends": "der Pfad muss offen sein: eine Kette mit zwei Enden",
   "click here": "hier klicken",
+  "Slide two fingers, or hold Alt + Shift and drag the pen.": "Zwei Finger schieben, oder Alt + Umschalt halten und den Stift ziehen.",
 };

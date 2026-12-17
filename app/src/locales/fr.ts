@@ -356,4 +356,5 @@ export const FR: Record<string, string> = {
   "select the lines and arcs of the path": "sélectionnez les lignes et arcs du trajet",
   "the path must be open, one chain with two ends": "le trajet doit être ouvert : une chaîne à deux extrémités",
   "click here": "cliquez ici",
+  "Slide two fingers, or hold Alt + Shift and drag the pen.": "Faites glisser deux doigts, ou maintenez Alt + Maj et faites glisser le stylet.",
 };
