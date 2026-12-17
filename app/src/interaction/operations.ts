@@ -1020,7 +1020,7 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   return builtOn || turnedOnBox ? undefined : edit;
 }
 /** What is said of a side of a linked body that its sketch cannot take a pull of (`linkedSideHeld`); the bar offers Unlink beside it. */
-export const LINKED_SIDE = "This side follows the sketch, which has no one straight line to move here. Change the sketch, or Unlink to pull the body alone";
+export const LINKED_SIDE = "This side follows the sketch, but no single sketch line can be moved for it. Change the sketch, or Unlink to pull the body alone";
 /** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */
 /** a figure made by a record (a gear, cam, bore, repeat, text: its parts are `d/…`, but not `d/e_…`, the copies of a body's edges) keeps its body following the record's numbers, so such a step stays linked; others start unlinked (`dec_sketch_body_link`) */
 const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_)/.test(r))) ? {} : { linked: 0 });
