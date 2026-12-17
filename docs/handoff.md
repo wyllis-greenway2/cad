@@ -9699,3 +9699,7 @@ Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.t
 ## Handoff 2502
 
 `in_3041`: **stage 2 of the position lookups: a name keeps the face itself** (items 1 and 2, half of 12 not done). The name table keeps a flat face's box; `findFace` (the pull of a named face), `place` (carrying names step to step) and `stableOf` (the name of a clicked face) use it to tell two faces in one plane round one middle apart (a ring and its island). Detail, the risk and the files to run: the roadmap bullet "Position lookups, stage 2". **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code touched: `nameFaces`, `carried`, `findFace`, `stableOf`. Not started: the kernel's own record of what each face and solid became (item 4 whole), the round face to its step (12).
+
+## Handoff 2503
+
+`in_3042`: **targeted tests of stage 2 (`in_3041`) run, as the owner asked**: 9 files, each alone; 8 pass whole, `perbody` 5 of 6. `perbody` 5 (a `lump` index of the surfaces list, 1 for 0) fails the same before stage 1 and before the last round, so it is pinned in the roadmap, not mended. No code changed. Not run: page steps, the full `npm test`.

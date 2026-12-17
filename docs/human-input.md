@@ -12648,3 +12648,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Start stage 2
 
 (the go-ahead for stage 2 of the position-lookup work: the kernel sends each face's name with the face, and a name keeps the face itself, items 1, 2 and 12 of `docs/reviews/position_lookups_2026-12-17.md`; no tests authorised beyond what the owner names later.)
+
+## in_3042 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted test files named for stage 2 of the position lookups, `in_3041`, one file at a time; no full suite, no page check.)
