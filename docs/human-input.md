@@ -12688,3 +12688,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Not yet
 
 (the answer to "Run targeted tests for item 12?": not now; no tests authorised for item 12, `in_3047`.)
+
+## in_3049 — 2026-12-17 — directive
+
+> can you do all of them next?
+
+(the owner asks for all that was listed as open after item 12: the rank names of rim, corner and cone faces (item 3), the face name through a later scale (6b), the kernel's own record of what each face and solid became (item 4), the three faults on rounded, linked or mirrored bodies, and the ring and island test.)
