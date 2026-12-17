@@ -12346,3 +12346,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > After the tutorial asks to open the history and edit click edit, can we have it prompt to close history? because otherwise the history stays open and takes a bunch of space in our mobile screen
 
 (a tutorial step that asks to close the History list once the sketch is open for editing)
+
+## in_2989 — 2026-12-17 — directive
+
+> In step next change the diamter it seems to get stuck in loop of selecting the diameter surface, then pulling then selecting then pulling again, at least in the real world animation
+
+(the "pick the side" and "change the diameter" steps alternate while the side is pulled)

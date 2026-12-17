@@ -510,7 +510,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Pick the side",
     say: "Click the curved side.",
     done: ["face.picked", "face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching,
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces === 0 && !f.sketching && !f.arrow && !f.pending, // (not while the side is being pulled: its pick is not counted for a moment then, and the step fell back to "pick the side" in a loop, `in_2989`)
     target: [{ face: "side" }],
     world: { kind: "click" },
     demo: { track: [[0, 80, 100], [0.4, 128, 70], [1, 128, 70]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "pull", what: "side" } },
@@ -522,7 +522,8 @@ export const MOUSE: readonly Lesson[] = [
     title: "Change the diameter",
     say: "Drag the arrow.",
     done: ["face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pick.faces >= 1 && !f.sketching,
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && (f.pick.faces >= 1 || f.arrow || f.pending) && !f.sketching,
+    stay: true, // (it stands while the arrow is dragged, whatever is counted as picked then)
     target: [{ arrow: true }],
     world: { kind: "pull" },
     demo: { track: [[0, 130, 100], [0.2, 150, 66], [0.3, 150, 66], [0.75, 178, 66], [1, 178, 66]], hold: [{ from: 0.1, to: 0.18, button: "left" }, { from: 0.3, to: 0.75, button: "left" }], scene: { kind: "pull", what: "diameter" } },
