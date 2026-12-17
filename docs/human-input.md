@@ -12655,7 +12655,17 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (the go-ahead to run the targeted test files named for stage 2 of the position lookups, `in_3041`, one file at a time; no full suite, no page check.)
 
-## in_3043 — 2026-12-17 — approval
+## in_3043 — 2026-12-17 — directive
+(the owner's change to the glass icons, and the question about translating all the text: whether it is practical, and how new text is kept registered.)
+
+> Okay lets change the tinted glass logos a bit, lets do the glass with color dot for tinted, glass alone, then for solid it should just be a cube logo again I think. Okay lets go further on the languages, we need to make sure we capture I think literally all text that is used in display, and map it to a table, and make sure it stays synced, and stuff etc? Do you think this is a practical thing to do as the app keeps growing? and what happens when new parts of the app is invented that has text? will we need to audit the system? or should we have some method to make new text get registered properly?
+
+## in_3044 — 2026-12-17 — approval
+(the owner's answer to "Should I go ahead with the check and the first batch?")
+
+> yes build the check and the first batch
+
+## in_3045 — 2026-12-17 — approval
 
 > okay can you fix them all please?
 

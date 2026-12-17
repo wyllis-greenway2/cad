@@ -132,7 +132,7 @@ export const kindOf = (a: DimRef, b?: DimRef): "length" | "distance" | "angle" |
 
 // ---- drawing it ----
 const arrow = (tip: P, along: P, color: string, faded?: boolean, k = 1): Op => { const n = left(along); return { k: "fill", pts: [tip, add(add(tip, mul(along, 3.6 * k)), mul(n, 1.1 * k)), add(add(tip, mul(along, 3.6 * k)), mul(n, -1.1 * k))], color, layer: "dim", ...(faded ? { faded } : {}) }; };
-const degrees = (v: number): string => (angleFormat.kind === "dms" ? dmsText(v) : `${+v.toFixed(1)}°`); // (degrees-minutes-seconds when Settings say so, `in_3043`)
+const degrees = (v: number): string => (angleFormat.kind === "dms" ? dmsText(v) : `${+v.toFixed(1)}°`); // (degrees-minutes-seconds when Settings say so, `in_3045`)
 interface Look { /** how a length is written on the sheet (`Drawing.style`, `dec_length_formats`); absent: as Settings has it */ fmt?: NumberStyle; /** the words, arrows and stand-offs, and the weight of the lines, as multiples of the usual (`Drawing.ink`) */ k?: number; w?: number; color: string; faded?: boolean; /** the words stay level (ASME / ANSI, third angle) instead of lying along the dimension line (ISO, first angle) */ level?: boolean }
 const pensOf = (o: Look): { thin: Pen; dash: Pen; f: { faded?: true } } => { const f = o.faded ? { faded: true as const } : {}, w = o.w ?? 1; return { f, thin: { w: 0.2 * w, color: o.color, layer: "dim", ...f }, dash: { w: 0.25 * w, dash: [1.6, 0.8], color: o.color, layer: "dim", ...f } }; };
 

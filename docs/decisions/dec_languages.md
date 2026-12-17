@@ -3,7 +3,7 @@ id: dec_languages
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3036, in_3038
+human_input: in_3036, in_3038, in_3043, in_3044
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the language is a row of the page, kept as it is changed
@@ -21,6 +21,13 @@ alternative_to:
 - **The first batch** is the Settings page's short texts: section titles, row names, options, buttons (79). Buttons everywhere pass through `t`, so a later batch is added to the tables and shows at once. **Not yet translated:** the explaining hints of the Settings page, the ring, the bars, messages, the guide.
 - **Not part of a profile**; kept as `cad.language`; English by default.
 - **The date** is the system's date in ISO form, as before; no language changes it.
+
+**Added by `in_3043`, `in_3044`: every text shown is registered.**
+- **The rule:** a text that is shown to people (a `label:`, `title:`, `hint:`, `message:`, `say:`, `why:`, `note:`, `text:` or `reason:` string, `textContent =`, `notify(`, `flash(`, `refuse(`) is in `locales/en.ts` and each language, or is `t("...")`, or says why not (`// i18n:ok <reason>`: a unit, a name, a formula). `tools/check_i18n.py` fails on one that is none of these, so new text of a new part of the app cannot be added unregistered. No audit by hand.
+- **The baseline:** `tools/i18n_baseline.json` lists the texts that were not translated yet when the check was made (935 at first). It only ever shrinks (`--update`); a text is taken out of it by registering it.
+- **The components translate:** the ring's bubbles and the ⋯ list pass a label through `t`, buttons already do; so a literal `label: "Rectangle"` that is in the table shows in the language chosen. A component that does not translate shows the English: to be done as each kind of text is taken in.
+- **The first batch:** the ring's and the ⋯ list's item names, the Colour and Glass items, the drawing ring (186 texts, three languages, machine translated). **Next:** the messages and bars, the hints, the panels, the guide; sentences with numbers in them become `t("{0} faces", n)`.
+- `CLAUDE.md` says that new text is registered and that `check_i18n.py` is one of the checks of the record.
 
 ## Rationale
 One table per language, keyed by the English, with a check, is the least that keeps them one set when a text changes.

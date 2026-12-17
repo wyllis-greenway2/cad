@@ -2,6 +2,7 @@
 // words are in the tooltip; none is drawn faded (`in_2106`): one that cannot start from what is selected says what it needs when pressed. A bubble with sub-items opens them as a new ring that unfolds from it (and the bubble itself turns into a ✕
 // that closes them again); the rings are all the same size and share a centre. It displays what the interaction layer says and reports which was chosen.
 import { iconKey } from "./icons.ts";
+import { t } from "../shared/i18n.ts";
 import { roundButton, COARSE, TOUCH_MIN } from "./look.ts";
 import { C as COLOR, LAYER, RING_BLUR } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
 
@@ -59,7 +60,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     const live = it.enabled; // (what pressing it does: it runs, or it says what it needs and the ring stays; no bubble is drawn faded, `in_2106`: every one looks the same, and the reason comes when it is pressed)
     const start = from ?? at;
     // (the same round button as every other, standing where the ring puts it; the reason an option cannot be used is said when it is pressed, `in_538`)
-    const b = roundButton({ icon: iconKey(it.icon), size: SIZE, tone: it.id === "back" ? "danger" : "light", title: it.label });
+    const b = roundButton({ icon: iconKey(it.icon), size: SIZE, tone: it.id === "back" ? "danger" : "light", title: t(it.label) }); // (in the language chosen, `dec_languages`)
     b.dataset.menuItem = it.id; // (the guide points at a bubble by this, `dec_learn_guide`)
     b.style.cssText += `;position:absolute;left:${start.left}px;top:${start.top}px;opacity:${from ? 0 : 1};transform:scale(${from ? 0.4 : 1})`;
     let downAt = 0;

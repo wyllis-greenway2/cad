@@ -5,9 +5,13 @@
 
 Errors (exit 1): a text of `app/src/locales/en.ts` that is no longer in the code as written (the English was changed, so every translation of it is out of date: change it in `en.ts`
 and in each language); a language with a text missing, or one the English does not have; a translation with other `{0}` pieces than its English; a translation that is empty.
+A text shown to people (a `label:`, `title:`, `hint:`, `message:`, `say:`, `why:`, `note:`, `text:` or `reason:` string, `textContent =`, `notify(`, `flash(`, `refuse(`) that is neither in `locales/en.ts` nor `t("...")`-wrapped nor in
+`tools/i18n_baseline.json` (the texts that were not translated yet when the check was made: it only ever shrinks) is an error: register it (`en.ts` and each language) or mark the line `// i18n:ok <reason>` (a unit, a name, a formula).
+  --list     every display text not yet registered
+  --update   rewrite the baseline: it only ever loses entries
 A text of the Settings page's short kinds (a section title, a row's name, an option, a button) that is in the code and not in `en.ts` is also an error: it is not translated yet.
 """
-import re, sys
+import hashlib, json, re, sys
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "app" / "src"
@@ -41,6 +45,47 @@ for f in sorted(LOC.glob("*.ts")):
         elif sorted(re.findall(r"\{\d+\}", s)) != sorted(re.findall(r"\{\d+\}", t[s])): errors.append(f"{f.name}: «{s}» and its translation have different {{n}} pieces")
     for k in t:
         if k not in en: errors.append(f"{f.name}: «{k}» is not in en.ts")
+for p in SRC.rglob("*.ts"):
+    if "locales" in p.parts or p.name == "i18n.ts": continue
+    for m in re.finditer(r'(?<![\w.])t\("((?:[^"\\\n]|\\.)+)"', p.read_text()):
+        if m.group(1) not in en: errors.append(f"{p.relative_to(SRC).as_posix()}: t(\"{m.group(1)[:60]}\") is not in locales/en.ts")
+# ---- display text that is not registered ----
+BASE = ROOT / "tools" / "i18n_baseline.json"
+SKIP = ("/compiler/", "/math/", "kernel", "/locales/")
+KIND = re.compile(r'(?:\b(label|title|hint|message|say|why|note|text|reason)\s*:|\b(textContent)\s*=|\b(notify|flash|refuse)\()\s*(?:"((?:[^"\\\n]|\\.){3,})"|\'((?:[^\'\\\n]|\\.){3,})\')')
+def display_texts():
+    out = []
+    for f in sorted(SRC.rglob("*.ts")):
+        rel = f.relative_to(SRC).as_posix()
+        if any(x in "/" + rel for x in SKIP): continue
+        raw = f.read_text(); lines = raw.split("\n")
+        c = re.sub(r"/\*.*?\*/", lambda m: re.sub(r"[^\n]", " ", m.group(0)), raw, flags=re.S)
+        c = re.sub(r"(?m)^\s*//.*$", "", c)
+        for m in KIND.finditer(c):
+            t = m.group(4) if m.group(4) is not None else m.group(5)
+            if not re.search(r"[A-Za-z]{3}", t) or ("$" + "{") in t and not re.search(r"[A-Za-z]{3,} [A-Za-z]{3,}", re.sub(r"\$\{[^}]*\}", "", t)): continue
+            if " " not in t and not t[0].isupper(): continue
+            if t.startswith(("#", ".", "/")) or re.fullmatch(r"[a-z]+(-[a-z]+)*", t): continue
+            line = c.count("\n", 0, m.start()) + 1
+            out.append((f"{rel}|{hashlib.sha1(t.encode()).hexdigest()[:10]}", rel, line, t, "i18n:ok" in lines[line - 1]))
+    return out
+found = display_texts()
+reg = set(en)
+base = json.loads(BASE.read_text()) if BASE.exists() else {}
+live = {k for k, *_ in found}
+if "--list" in sys.argv:
+    for k, rel, line, t, ok in found:
+        if t not in reg and not ok: print(f"{'baseline' if k in base else 'NEW':8} {rel}:{line}  {t[:100]}")
+    sys.exit(0)
+if "--init" in sys.argv and not base:
+    BASE.write_text(json.dumps({k: t[:140] for k, rel, line, t, ok in sorted(found) if t not in reg and not ok}, indent=1, ensure_ascii=False) + "\n"); print("baseline made"); sys.exit(0)
+if "--update" in sys.argv:
+    keep = {k: v for k, v in base.items() if k in live and not any(t in reg for kk, rel, line, t, ok in found if kk == k)}
+    BASE.write_text(json.dumps(dict(sorted(keep.items())), indent=1, ensure_ascii=False) + "\n"); print(f"baseline: {len(keep)} entries ({len(base) - len(keep)} dropped)"); sys.exit(0)
+for k, rel, line, t, ok in found:
+    if t not in reg and not ok and k not in base:
+        errors.append(f"{rel}:{line} text shown to people that is not registered for translation: «{t[:80]}» (add it to locales/en.ts and each language, or `// i18n:ok <reason>`)")
+untranslated = len([1 for k in base if k in live])
 for e in errors: print("ERROR:", e)
 if errors: sys.exit(1)
-print(f"OK: {len(en)} texts in {len(list(LOC.glob('*.ts'))) - 1} languages")
+print(f"OK: {len(en)} texts in {len(list(LOC.glob('*.ts'))) - 1} languages; {untranslated} more display texts are in the baseline, not translated yet")

@@ -161,7 +161,7 @@ export function createLearn(p: LearnParts) {
   const ringOf = (level: string): RingItem[] => p.ringItems(level);
   let spaceDownAt = 0, nudgeUntil = 0, gameSince: number | null = null; // (Space held long enough, or let go too soon: the first step of game mode waits for a hold, `in_2766`)
   addEventListener("keydown", (e) => { if (e.code === "Space" && !e.repeat) spaceDownAt = performance.now(); }, { capture: true, passive: true });
-  // a flying or looking key let go almost at once (a tap, not a hold): the step says to keep it held (`in_3043`: taps of 100 to 150 ms counted for nothing and the words did not say why)
+  // a flying or looking key let go almost at once (a tap, not a hold): the step says to keep it held (`in_3045`: taps of 100 to 150 ms counted for nothing and the words did not say why)
   let tapUntil = 0;
   const downAt = new Map<string, number>();
   addEventListener("keydown", (e) => { if (!e.repeat) downAt.set(e.code, performance.now()); }, { capture: true, passive: true });
@@ -177,7 +177,7 @@ export function createLearn(p: LearnParts) {
     if (!scene(st.session).steps.some((x) => x.type === "edgeMod") && !(st.op && st.op.kind === "edge")) rimSeen = RIM_NONE; // (every round undone, and none open: the ways pulled are forgotten, so the lesson asks for them again)
     rimSeen = rimSet(rimSeen, st.op);
     const rg = p.ring(),
-      ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3043`)
+      ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3045`)
       f = factsOf(st, ringUp && !rg.open ? { open: true, level: rg.level } : rg, flying(), rimSeen);
     return { ...f, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
