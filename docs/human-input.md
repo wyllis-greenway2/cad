@@ -12280,3 +12280,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > do the sweep and fix the tilted wall pull please
 
 (answers "I can do that sweep if you want the full list" and "Should I make a wall pull after a rotate take the fillets with it?": list every step type that still finds its face or edge by position when a lasting name is available, and make a pull of a tilted wall keep the wall's name and take the fillets with it. With it the owner's words of the same talk: "Why on earth would it just lose its name?" and "Okay but why does its location in space matter anyway? Why cant it have a permenant id that doesnt need to lookup based off space".)
+
+## in_2978 — 2026-12-17 — directive
+
+> While the agents work on that, can you see if this mangled file had the same problem? Or others too?
+
+(with `model.cad_2.json`, saved 2026-12-17 01:47 on build 9efc7657: a chamfered cylinder, turned, its wall pulled, then a chamfer and a fillet on the result; to be read for the tilted-wall fault and any other.)
