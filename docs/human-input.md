@@ -12286,3 +12286,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > yes move those three into the bar row
 
 (the Link/Unlink, Edit "sketch" and "Put the screw in the hole" buttons, after the question of which buttons still stand in the message line)
+
+## in_2980 — 2026-12-17 — directive
+
+> Can we have a new green check mark on successful step? maybe something sleeker modern and simple looking. Also there is a problem where the plus icon drops below the full width white box thing. It happens during the messages of the tutorial, it might happen for other messages in the full width white box but I didnt test that specifically.
+
+(a sleeker success check; the + must not drop under the bar when its words wrap)

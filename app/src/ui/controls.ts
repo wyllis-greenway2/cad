@@ -173,7 +173,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
       const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 : 1) * step; // (X stands after Redo, and after Shift too with the keys: the row of five or seven is centred, `in_2972`)
       button = size;
-      const topPx = pageH - margin - button - (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
+      const topPx = pageH - margin - button - (document.getElementById("bottombar")?.offsetHeight ?? (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
       plus.style.display = keysOn && collapsed ? "flex" : "none";
       if (keysOn && collapsed) { plus.style.left = `${Math.round(pageW / 2 - B34 / 2)}px`; plus.style.top = top; row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       row = { left: left - (kv ? 2 : 1) * step, top: topPx, right: left + (kv ? 4 : 3) * step + button, bottom: topPx + button };
@@ -201,5 +201,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const drawn = api.update;
   api.update = (...a: [number, number, number, number]): void => { last = a; drawn(...a); };
   again = () => { if (last) api.update(...last); };
+  const bottomBar = document.getElementById("bottombar"); // (the bar grows or shrinks when its words wrap, a lesson's line most of all: the buttons above it follow at once, not at the next frame, so the + never drops under the white bar)
+  if (bottomBar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => { document.documentElement.style.setProperty("--status-h", `${bottomBar.offsetHeight}px`); again(); }).observe(bottomBar);
   return api;
 }
