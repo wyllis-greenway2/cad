@@ -7,6 +7,7 @@ import { ENVS, LEAVE, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, l
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
+import { NOTICE_SEQ, isNotice, noticeFor } from "./interaction/guide/notice.ts";
 import { NONE as RIM_NONE, rimSet, type RimSeen } from "./interaction/guide/rim.ts";
 import { GROUNDED, flightDid, flightSet, type Flight } from "./interaction/guide/flight.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
@@ -98,6 +99,7 @@ export function createLearn(p: LearnParts) {
     viewMovedAt = -1e9, // (the last time the person turned, moved or zoomed the view: the step on show is held through it and a moment after, `in_2634`)
     down = false,
     asking = false,
+    lostSince = null as number | null, // (since when no step fits the page, `notice.ts`)
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
     review: { q: Sequence; i: number; at: number } | null = null, // (the bar was dragged back to a sequence the model already shows done: its steps are played as a demonstration, one after another)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
@@ -234,7 +236,7 @@ export function createLearn(p: LearnParts) {
           return;
         }
         if (!current) return;
-        progress = skip(progress, currentSeq?.id ?? current.id);
+        if (!isNotice(current)) progress = skip(progress, currentSeq?.id ?? current.id); // (a notice is no lesson: the x puts it away for a while only)
         gapUntil = performance.now() + L.afterSkipMs;
         current = null;
       },
@@ -711,7 +713,12 @@ export function createLearn(p: LearnParts) {
         }
       }
       previewId = "";
-      const got = pick(progress, lessons, facts, ctx()) ?? (facts.sketching && facts.tool === null && !facts.ring.open && !facts.arrow ? { seq: LEAVE_SEQ, step: LEAVE } : null), // (an open sketch always has its way out offered: nothing else fits, `in_2849`, `in_2850`)
+      const found = pick(progress, lessons, facts, ctx()) ?? (facts.sketching && facts.tool === null && !facts.ring.open && !facts.arrow ? { seq: LEAVE_SEQ, step: LEAVE } : null); // (an open sketch always has its way out offered: nothing else fits, `in_2849`, `in_2850`)
+      if (found) lostSince = null;
+      else if (lostSince === null) lostSince = now;
+      // nothing fits what the page shows and it has stayed so for a moment (not the gap between two steps, or a model still being made): the guide says what is wrong and the way back, never nothing (`in_3021`, `notice.ts`)
+      const lone = !found && lostSince !== null && now - lostSince > L.noticeMs && !suspended ? noticeFor(facts, progress.env ?? "mouse", lessons.filter((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id)), lessons.map((q) => q.id)) : null,
+        got = found ?? (lone ? { seq: NOTICE_SEQ, step: lone } : null),
         want = got?.step ?? null;
       if (review && got?.seq.id === review.q.id) review = null; // (the page calls for a step of it: that is taught as always)
       if (review) { // a demonstration of what the model already shows done: each step's picture, a few seconds each, then on as usual

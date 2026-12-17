@@ -2390,8 +2390,8 @@ function frame(now: number) {
     { // (the History list and the ⋯ list are never open together when the page has no room for both side by side: the one opened last stays, `in_2773`)
       const left = dctx.open ? dctx.panel : !!slot.top || !!state.panel, right = menu.open || !!rightSlot.top;
       if (left && right && innerWidth < 2 * (SLOT.width + SLOT.left) + 3 * SLOT.left) {
-        if (sides.left && !sides.right) { if (dctx.open) { dctx.panel = false; drawingRender(); } else { while (slot.closeTop()); if (state.panel) dispatch({ type: "panel", name: state.panel }); } dirty = true; } // (the ⋯ list was opened after: the History list goes)
-        else { menu.hide(); while (rightSlot.closeTop()); dirty = true; } // (the History list was opened after, or both at once: the ⋯ list goes)
+        if (sides.left && !sides.right) { if (dctx.open) { dctx.panel = false; drawingRender(); } else { slot.closeAll(); if (state.panel) dispatch({ type: "panel", name: state.panel }); } dirty = true; } // (the ⋯ list was opened after: the History list goes)
+        else { menu.hide(); rightSlot.closeAll(); dirty = true; } // (the History list was opened after, or both at once: the ⋯ list goes)
       }
       sides.left = left; sides.right = right;
     }

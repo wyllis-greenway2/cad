@@ -187,7 +187,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (prev.shown && !cur.shown) out.push("sketch.hidden");
   if (up(prev.offsets, cur.offsets)) out.push("plane.offset");
   if (!prev.pending && cur.pending) out.push("extrude.pulled");
-  if (prev.pending && !cur.pending) out.push("op.applied");
+  if (prev.pending && !cur.pending && cur.steps.length > prev.steps.length) out.push("op.applied"); // (an apply makes a step; an undo or Esc that took the open pull back did not, and is not learned as an apply, `in_3021`)
   if (prev.panel !== "sketches" && cur.panel === "sketches") out.push("sketches.open");
   if (!prev.editing && cur.editing) out.push("sketch.edit");
   if (prev.tool === "circle" && cur.tool === null && cur.editing && cur.circles >= 2) out.push("edit.dropped");
