@@ -170,14 +170,19 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
     small = smallWindow();
     const live = items.filter((it) => !it.away?.());
-    const sig = `${small}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
+    const sig = `${small}|${awayNow}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}${shownNow(leave) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
     if (sig !== fitSig) {
       fitSig = sig;
       const stay = live.filter((it) => shownNow(it.el));
       row.replaceChildren(...stay.map((it) => it.el));
       for (const el of [x, tick]) el.style.flex = "none";
-      chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
-      chipEmpty = !ghostEl && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
+      // a large screen: one cluster, centred in the bar, with Exit sketch a normal-sized button after the others; a small one: the cross at the left, the check at the right, Exit sketch full width below (`in_2969`)
+      const inline = !small && shownNow(leave);
+      row.style.flex = small ? "1 1 0" : "0 1 auto"; chip.style.justifyContent = small ? "" : "center";
+      leave.style.width = small ? "100%" : "auto"; leave.style.flex = small ? "" : "none";
+      if (inline) leave.remove(); else if (leave.parentElement !== host) host.appendChild(leave);
+      chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(inline ? [leave] : []), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
+      chipEmpty = !ghostEl && !inline && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
     chip.style.display = (wantChip || ghostEl || inlineRuns.length) && !chipEmpty ? "flex" : "none";
     const ticking = shownNow(tick) && tickLive;

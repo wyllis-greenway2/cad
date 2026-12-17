@@ -9683,3 +9683,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2498
 
 `in_3038`: **languages** (`dec_languages`: `shared/i18n.ts`, `locales/`, `tools/check_i18n.py`; Spanish, French and German of the Settings page's 79 short texts, a Language row; machine translated, to be read by a person; the hints, ring, bars and messages are still English) and **dimension tolerances** (`dec_dimension_tolerance`: ring, Tolerance on a selected dimension). The AI had wrongly said the title block had no tolerance cell; it has "General tolerance". Compiled and `check_i18n` only; **not seen in a page**, the new tests not run. `q_languages` became `dec_languages`.
+
+## Handoff 2499
+
+Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.ts` `fit()`, on a large screen (`!smallWindow()`) Exit sketch is a normal-sized button inside the bar's cluster, after the cross, the controls and the check, and the cluster is centred in the full width bar; on a small screen nothing changes (cross left, check right, Exit sketch full width below). Not run (`npm run typecheck` here fails only on a missing `node` type definition in this container); it touches the bar everybody shares, so a testing session is worth asking for.
