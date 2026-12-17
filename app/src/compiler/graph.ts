@@ -178,6 +178,34 @@ function placedSketch(sk: KernelOp, id: string, pl: Place): KernelOp {
 /** Why a step that works on one named body cannot be made while the step that made that body is suppressed (`dec_feature_history_rows`, `in_2704`). */
 export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
 /** `capture`: for each extrusion made from the live sketch, the sketch operations and figures it was made of, as JSON, so they can be kept when it is unlinked (`dec_sketch_body_link`). */
+/** What ends the id of an op that is made beside the model and is no step's (`heldPivots`): a character no step id has. */
+const ASIDE = "~was";
+/** A whole-body move, turn or scale as the graph gives it to the kernel (`transform`). */
+type PlacingOp = { type: string; mode: string; axis: number; value: number; dir?: number[] };
+/** The smallest factor a scale can have and be stepped over (the kernel refuses a scale that is not above it). */
+const MIN_SCALE = 1e-6;
+/**
+ * A direction and distance given where the body stands after these moves, turns and scales, as it is on the body before them: each is undone, the last first. A turn is turned back, a scale divides the length; a
+ * move changes neither (and the point a turn or a scale is about does not matter to a direction). For a step that is made before the moves and turns it was recorded after (`floatRounds`).
+ */
+export function carriedBack(v: readonly number[], after: readonly PlacingOp[]): number[] {
+  let out = [Number(v[0] ?? 0), Number(v[1] ?? 0), Number(v[2] ?? 0)];
+  for (let i = after.length - 1; i >= 0; i--) {
+    const o = after[i]!;
+    if (o.mode === "scale") { out = out.map((x) => x / o.value); continue; }
+    if (o.mode !== "rotate") continue;
+    const k0 = o.dir ?? [0, 1, 2].map((a) => (a === o.axis ? 1 : 0));
+    const l = Math.hypot(k0[0]!, k0[1]!, k0[2]!);
+    if (!(l > 0)) continue;
+    const k = k0.map((x) => x / l), a = (-o.value * Math.PI) / 180, c = Math.cos(a), s = Math.sin(a);
+    const kv = k[0]! * out[0]! + k[1]! * out[1]! + k[2]! * out[2]!;
+    const cr = [k[1]! * out[2]! - k[2]! * out[1]!, k[2]! * out[0]! - k[0]! * out[2]!, k[0]! * out[1]! - k[1]! * out[0]!];
+    out = out.map((x, j) => x * c + cr[j]! * s + k[j]! * kv * (1 - c));
+  }
+  return out;
+}
+/** A distance given on the body after these moves, turns and scales, as it is on the body before them: only a scale changes a distance. */
+export const distanceBack = (d: number, after: readonly PlacingOp[]): number => after.reduce((x, o) => (o.mode === "scale" ? x / o.value : x), d);
 export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false): GraphResult {
   const get = lookup(scene);
   const getScene = get;
@@ -321,6 +349,39 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     if (Array.isArray(v)) { for (let i = 0; i < v.length; i++) { if (v[i] === from) v[i] = to; else retarget(v[i], from, to); } return; }
     if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) { const o = v as Record<string, unknown>; for (const k of Object.keys(o)) { if (o[k] === from) o[k] = to; else retarget(o[k], from, to); } }
   };
+  // The whole-body moves, turns and scales that end the list of ops before `n0`, one made on the other up to `prev0`: where they begin. They change where the body stands and how big it is, and nothing of its shape
+  // (the kernel's scale is by one factor in every direction: a round wall stays a round wall).
+  const rigidTail = (n0: number, prev0: string | null): number => {
+    let n = n0;
+    while (n > 0) {
+      const o = ops[n - 1] as unknown as PlacingOp & { id: string };
+      if (o.type !== "transform" || !(o.mode === "move" || o.mode === "rotate" || (o.mode === "scale" && o.value > MIN_SCALE)) || o.id !== (n === n0 ? prev0 : (ops[n] as { target?: string }).target)) break;
+      n--;
+    }
+    return n;
+  };
+  // A turn (or a scale) that is stepped over keeps the point it was about (`in_2977`). A turn with no point of its own is about the middle of the box of the body it was made on (or of the body before the first of the turns made
+  // together, with an offset: `pivotFrom`), and that body now has the pull in it: the box of a wall that grew is another, so the body would be turned about another point and stand somewhere else than where the
+  // person pulled it. So the rounds and the moves and turns are also made as they stood, without the pull, beside the model (ids ending in `ASIDE`: no step's, so nothing of them is said or shown, and the answer is
+  // the last op's as before), and each stepped-over turn takes its point from those. They do not change with the pull's distance, so the kernel keeps them while a size is dragged. A turn about a point the step
+  // gives needs none of this; when every one is so, nothing is added. Called before the rounds are put on the pull; changes the turns in `after`, returns the ops to stand beside.
+  const heldPivots = (run: KernelOp[], after: KernelOp[]): KernelOp[] => {
+    type T = { id: string; type: string; mode?: string; target?: string | null; pivot?: number[]; pivotFrom?: { op: string; offset: number[] }; lenient?: true };
+    const inRun = new Set([...run, ...after].map((o) => o.id));
+    const needs = (after as unknown as T[]).filter((o) => (o.mode === "rotate" || o.mode === "scale") && (o.pivotFrom ? inRun.has(o.pivotFrom.op) : !o.pivot));
+    if (!needs.length) return [];
+    const was = (id: string): string => `${id}${ASIDE}`;
+    // (the last of the moves and turns is nothing's body before, and is made beside the model all the same: when the pull cannot be made, the last body that could be is then the model without it, where it stood)
+    const copies = (JSON.parse(JSON.stringify([...run, ...after])) as T[]).map((o) => {
+      const c: T = { ...o, id: was(o.id) };
+      if (c.target && inRun.has(c.target)) c.target = was(c.target);
+      if (c.pivotFrom && inRun.has(c.pivotFrom.op)) c.pivotFrom = { ...c.pivotFrom, op: was(c.pivotFrom.op) };
+      if (c.type === "edgeMod") c.lenient = true;
+      return c;
+    });
+    for (const o of needs) o.pivotFrom = o.pivotFrom ? { ...o.pivotFrom, op: was(o.pivotFrom.op) } : { op: was(o.target!), offset: [0, 0, 0] };
+    return copies as unknown as KernelOp[];
+  };
   const floatRounds = (st: Step, n0: number, prev0: string | null): void => {
     if (!prev0) return;
     if (st.type === "pushPull" && st.params.fname === undefined && st.params.cax === undefined) return; // (a flat face with no lasting name: found where it was drawn, so after the rounds)
@@ -328,19 +389,33 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     // a hollow that cannot be offset round it). Only a move and a pull made after the rounds (`early`) still go before them, as before the rounds floated.
     if (plain && !(st.type === "move" || (st.type === "pushPull" && Number(st.params.early) === 1))) return;
     if (st.type !== "pushPull" && st.type !== "move" && st.parts.some((r) => r.startsWith("b/"))) return; // (a shape made of the body's own edges)
-    let first = n0;
+    // A pull or a sideways move of a round wall that has a lasting name (`in_2977`): the name finds the wall wherever the body stands, and what the step does is the same on the body before it was moved, turned
+    // or scaled (a radius changes by a distance, which a scale divides, `distanceBack`; a move is turned back, `carriedBack`). So the whole-body moves, turns and scales that stand between the rounds and the step
+    // are stepped over: the step is made before the rounds, the rounds on it, and the moves and turns after them, as they stood. The rounds stay on the body they were made on (their edges and regions are kept by
+    // place, which a turn changes). Nothing else is stepped over (a mirror or a repeat makes more bodies or faces, and is no move of the whole): there the step is made where it stands. A step with no name is
+    // found where it was recorded, after the moves and turns, so it stays there too.
+    const n1 = st.type === "pushPull" && st.params.cax !== undefined && st.params.fname !== undefined ? rigidTail(n0, prev0) : n0;
+    let first = n1;
     while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target)) first--;
-    if (first === n0 || dependsOnRound(st)) return;
-    const run = ops.slice(first, n0) as unknown as { id: string; target: string | null; together?: { base: string | null }; lenient?: true }[];
+    if (first === n1 || dependsOnRound(st)) return;
+    const run = ops.slice(first, n1) as unknown as { id: string; target: string | null; together?: { base: string | null }; lenient?: true }[];
+    const after = ops.slice(n1, n0); // (the moves and turns stepped over: they go on from the last round, as they did)
     const fresh = ops.slice(n0);
     const base = run[0]!.target, end = prev!;
     for (const o of fresh) retarget(o, prev0, base);
+    if (after.length) for (const o of fresh as unknown as { type: string; ref?: Record<string, unknown>; delta?: unknown }[]) {
+      if (o.type !== "cylRadius" && o.type !== "cylMove") continue;
+      o.ref = { ...o.ref, moved: true }; // (its numbers are of the place after the moves and turns: only the name finds the wall here)
+      if (o.type === "cylMove") o.delta = carriedBack(o.delta as number[], after as unknown as PlacingOp[]);
+      else o.delta = distanceBack(Number(o.delta), after as unknown as PlacingOp[]);
+    }
+    const aside = after.length ? heldPivots(run as unknown as KernelOp[], after) : [];
     for (const r of run) { r.lenient = true; if (r.together && r.together.base === base) r.together = { ...r.together, base: end }; }
     run[0]!.target = end;
     if (chain && chain.base === base) chain = { ...chain, base: end };
-    ops.splice(first, ops.length - first, ...fresh, ...(run as unknown as typeof ops));
+    ops.splice(first, ops.length - first, ...aside, ...fresh, ...(run as unknown as typeof ops), ...after);
     floated = true;
-    prev = run[run.length - 1]!.id; // (the body after this step is the last round's, as it was before the step was put in front of them)
+    prev = after.length ? prev0 : run[run.length - 1]!.id; // (the body after this step is the last round's, or the last move's or turn's, as it was before the step was put in front of them)
   };
   for (const st of scene.steps) {
     // a suppressed step is left out (`dec_feature_history_rows`, `in_2704`): nothing is asked of the kernel for it and the body goes on as it was before it, the way it does past a step that could not be made
@@ -530,13 +605,13 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const early = (): void => { prev = xid; };
         if (p.cax !== undefined && Number(p.cmove) === 1) {
           // a round wall moved sideways (the Mover on a wall with no figure to move, `dec_surfaces_by_geometry`)
-          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname && p.cdx === undefined ? { name: String(p.fname) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
+          ops.push({ id: xid, type: "cylMove", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname) } : {}) }, delta: [Number(p.mx ?? 0), Number(p.my ?? 0), Number(p.mz ?? 0)], ...ofBody(st) });
           early();
           break;
         }
         if (p.cax !== undefined) {
           // a round face: its radius changes by the distance (the kernel knows whether it is a post or a hole)
-          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname && p.cdx === undefined ? { name: String(p.fname) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
+          ops.push({ id: xid, type: "cylRadius", target: prev, ref: { axis: Number(p.cax), center: [Number(p.ccx), Number(p.ccy), Number(p.ccz)], radius: Number(p.cr), lo: Number(p.clo), hi: Number(p.chi), ...(p.cdx !== undefined ? { dir: [Number(p.cdx), Number(p.cdy), Number(p.cdz)] } : {}), ...(p.cconvex !== undefined ? { convex: Number(p.cconvex) === 1 } : {}), ...(p.fname ? { name: String(p.fname) } : {}) }, delta: Number(p.depth ?? 0), ...ofBody(st) });
           early();
           break;
         }

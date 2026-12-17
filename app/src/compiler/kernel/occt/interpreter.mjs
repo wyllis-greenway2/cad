@@ -328,20 +328,57 @@ function namedRef(op, ctx) {
   throw new Error(`face not found (${name} is not a face of the body any more)`);
 }
 
+/** How near two numbers of a named round face and a face of the body must be to be the same face: both are read from the same body, so only rounding stands between them. */
+const NAMED_WALL_SAME = 1e-6;
+
+/**
+ * Where a round face of the body ends along its own axis `n` (a unit vector), as the two heights `n . p`: read from the face named `m` itself (the face of that axis and radius with `m`'s point on it), by the
+ * face's own bounds along the cylinder. Null when the body has no such face. Only asked for a wall about a tilted axis: the box of such a face does not say where it ends along the axis.
+ */
+function axisEnds(shape, m) {
+  for (const f of facesOf(shape)) {
+    if (f.geomType !== "CYLINDRE") continue;
+    const p = f.pointOnSurface(0.5, 0.5);
+    if (Math.hypot(p.x - m.c[0], p.y - m.c[1], p.z - m.c[2]) > NAMED_WALL_SAME) continue;
+    const cyl = f._geomAdaptor().Cylinder();
+    const loc = cyl.Axis().Location(), dir = cyl.Axis().Direction();
+    const d = [dir.X(), dir.Y(), dir.Z()];
+    // (the cylinder's own direction may be the name's or its opposite: the heights are along the name's)
+    const sign = d[0] * m.n[0] + d[1] * m.n[1] + d[2] * m.n[2] < 0 ? -1 : 1;
+    const base = loc.X() * m.n[0] + loc.Y() * m.n[1] + loc.Z() * m.n[2];
+    const uv = f.UVBounds;
+    const [a, b] = [base + sign * uv.vMin, base + sign * uv.vMax];
+    return { lo: Math.min(a, b), hi: Math.max(a, b) };
+  }
+  return null;
+}
+
 /**
  * The round wall an operation names (`dec_stable_reference_mechanism`, round walls by name): the numbers it carries (axis, centre, radius, ends) are replaced by what the body has now for that name, so a wall pulled or moved
- * keeps to its own wall after the circle behind it was resized or moved. A name the body does not have (or one that is not a straight round face about the axis the step carries) leaves the numbers as they are: they find
- * the wall as they did, and `findCylinder` refuses what is not clear.
+ * keeps to its own wall after the circle behind it was resized or moved, and after the body was moved or turned (`in_2977`): the axis is the named face's own, in any direction, not the one the step remembers. A name
+ * the body does not have (or one that is not a straight round face) leaves the numbers as they are: they find the wall as they did, and `findCylinder` refuses what is not clear. But a step made before the moves and
+ * turns it was recorded after (`ref.moved`, `floatRounds` in `graph.ts`) has numbers of another place: there a name the body has lost is an error, never another wall.
  */
 function namedCyl(op, ctx) {
   const ref = op.ref, name = ref?.name;
-  if (!name || ref.dir) return ref;
-  const names = op.target ? ctx.peek(op.target, "solid").faceNames : undefined;
+  if (!name) return ref;
+  const target = op.target ? ctx.peek(op.target, "solid") : undefined;
+  const names = target?.faceNames;
   const m = (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
-  if (!m || !m.lo || Math.abs(Math.abs(m.n[ref.axis]) - 1) > 1e-6) return ref;
-  const center = [...m.o];
-  center[ref.axis] = m.lo[ref.axis];
-  return { ...ref, center, radius: m.r, lo: m.lo[ref.axis], hi: m.hi[ref.axis] };
+  const lost = () => { if (ref.moved) throw new Error(`round face not found (${name} is not a face of the body any more)`); return ref; };
+  if (!m || !m.lo) return lost();
+  const axis = m.n.findIndex((v) => Math.abs(Math.abs(v) - 1) <= NAMED_WALL_SAME);
+  if (axis >= 0) {
+    // along a world axis: the face's box says where it ends
+    const center = [...m.o];
+    center[axis] = m.lo[axis];
+    return { ...ref, axis, dir: undefined, center, radius: m.r, lo: m.lo[axis], hi: m.hi[axis] };
+  }
+  // about a tilted axis (`inAxisFrame` turns the body so it lies along the nearest world axis; the ends are heights along the direction)
+  const ends = axisEnds(target.shape, m);
+  if (!ends) return lost();
+  const a = m.n.map(Math.abs);
+  return { ...ref, axis: a.indexOf(Math.max(...a)), dir: [...m.n], center: [...m.o], radius: m.r, lo: ends.lo, hi: ends.hi };
 }
 
 /** The plane of a face reference: unit normal n and offset d (n . p = d). A ref is { n, d, point } (any angle) or the older { axis, sign, offset, point }. */
