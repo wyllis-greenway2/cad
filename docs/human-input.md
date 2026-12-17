@@ -12734,20 +12734,20 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 > add Indonesian, Vietnamese, Thai and Bengali, add swedesh, danish, finnish, and czech too please. For 3 and 4 why would it be so hard just to flip the read order from right to left?
 
-## in_3057 — 2026-12-17 — answer
+## in_3057 — 2026-12-17 — directive
 
 > Vanish, and say so
 
 (the owner's choice, by button, to question 1 of the eleven questions of `in_3017`, "A push right through the whole body": it vanishes, and the bar says so; and, by button, "Yes, refuse it (Recommended)" to 1b: the History list's number box refuses a number that would take the whole body away, as the step's pencil does.)
 
-## in_3058 — 2026-12-17 — answer
+## in_3058 — 2026-12-17 — directive
 
 > Keep, with the message (Recommended); Copy grows too, say so; Yes, acceptable (Recommended); Keep it as it is (Recommended)
 
 (the owner's choices, by button, to questions 2, 3, 4 and 5 of `in_3017`: a linked body's end pull stays an edit of the depth with the bar's word and Unlink; a mirrored or repeated body's copy grows too and the bar says so; the refusal of a Rotate or Scale row dragged across a step sketched on its face is acceptable for now; "made later" stays told from the step's own number.)
 
-## in_3059 — 2026-12-17 — answer
+## in_3059 — 2026-12-17 — directive
 
 > Mend it as its own order work, soon (Recommended); Find a cheaper way first; Keep, as built (A); Only bodies linked with the Link button; Yes, the box moves the lock too
 
-(the owner's choices, by button, to questions 6, 7, 8, 10 and 11 of `in_3017`: the pull behind a cut it cannot go in front of is mended as its own piece of order work; a cheaper way for a pull in front of many cuts is found before it is tested further; the model shown as it was at a step with only a number box stays as built; files saved before Link existed count as linked only when linked with the Link button; the number box of an already open pull moves a locked number's lock as typed keys do. Question 9 was answered earlier, "okay lets pin it for now" in `in_3035`... recorded there as 9 pinned.)
+(the owner's choices, by button, to questions 6, 7, 8, 10 and 11 of `in_3017`: the pull behind a cut it cannot go in front of is mended as its own piece of order work; a cheaper way for a pull in front of many cuts is found before it is tested further; the model shown as it was at a step with only a number box stays as built; files saved before Link existed count as linked only when linked with the Link button; the number box of an already open pull moves a locked number's lock as typed keys do. Question 9, one turn as three Rotate rows, had been answered earlier in `in_3035`: pinned.)
