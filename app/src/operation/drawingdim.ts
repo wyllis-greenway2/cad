@@ -9,7 +9,7 @@ import { extentOf, inkOf, layout, styleOf } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import type { Op, P, Pen } from "./sheetops.ts";
 import { circleThrough, opsToSvg } from "./sheetops.ts";
-import { formatLengthWithUnit, styleNow, type NumberStyle } from "../shared/units.ts";
+import { formatLength, formatLengthWithUnit, styleNow, type NumberStyle } from "../shared/units.ts";
 import { decimals, angleFormat, dmsText } from "../shared/numbers.ts";
 
 const NOTE: string = SHEET.note, TEAL: string = SHEET.teal, LOST: string = SHEET.lost;
@@ -137,6 +137,14 @@ interface Look { /** how a length is written on the sheet (`Drawing.style`, `dec
 const pensOf = (o: Look): { thin: Pen; dash: Pen; f: { faded?: true } } => { const f = o.faded ? { faded: true as const } : {}, w = o.w ?? 1; return { f, thin: { w: 0.2 * w, color: o.color, layer: "dim", ...f }, dash: { w: 0.25 * w, dash: [1.6, 0.8], color: o.color, layer: "dim", ...f } }; };
 
 /** The marks of one dimension in sheet millimetres (`S` takes a point of the view's frame to the sheet), and the number it says. */
+/** The tolerance as it is written beside a measure: "±0.1" when the two are the same, else "+0.2/−0.1" (a unit is the measure's). Nothing when there is none. */
+export function tolText(tol: { plus: number; minus: number } | undefined, fmt: NumberStyle): string {
+  if (!tol || (tol.plus === 0 && tol.minus === 0)) return "";
+  const v = (x: number): string => (x === 0 ? "0" : formatLength(x, fmt, decimals.places));
+  return tol.plus === tol.minus ? ` ±${v(tol.plus)}` : ` +${v(tol.plus)}/−${v(tol.minus)}`;
+}
+/** The dimension with a tolerance, or without when `tol` is null. */
+export const withTolerance = (d: Drawing, id: string, tol: { plus: number; minus: number } | null): Drawing => ({ ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const { tol: _old, ...rest } = m; return tol ? { ...rest, tol: { ...tol } } : rest; }) });
 function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) => P, o: Look): { ops: Op[]; text: string } {
   const shape = shapeOf(m.a, m.b, m.at);
   const at = S(m.at);
@@ -158,7 +166,7 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
     }
     ops.push({ k: "line", a: A2, b: B2, ...dash });
     if (L > 1e-6) ops.push(arrow(A2, u, o.color, o.faded, K), arrow(B2, mul(u, -1), o.color, o.faded, K));
-    const text = formatLengthWithUnit(L / scale, o.fmt ?? styleNow(), decimals.places);
+    const text = formatLengthWithUnit(L / scale, o.fmt ?? styleNow(), decimals.places) + tolText(m.tol, o.fmt ?? styleNow());
     const t = dot(sub(at, A), u); // (where the pointer is along the line, from its first end)
     let ang = Math.atan2(u[1], u[0]);
     if (ang > Math.PI / 2 + 1e-9 || ang <= -Math.PI / 2 + 1e-9) ang += ang > 0 ? -Math.PI : Math.PI;
@@ -212,7 +220,7 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
   const tip = add(c, mul(dir, r));
   if (shape.full) { ops.push({ k: "line", a: add(c, mul(dir, -r)), b: out ? at : tip, ...dash }, arrow(tip, mul(dir, -1), o.color, o.faded, K), arrow(add(c, mul(dir, -r)), dir, o.color, o.faded, K)); }
   else { ops.push({ k: "line", a: c, b: out ? at : tip, ...dash }, arrow(tip, mul(dir, -1), o.color, o.faded, K), { k: "dot", c, r: 0.5, color: o.color, layer: "dim", ...f }); }
-  const text = `${shape.full ? "Ø" : "R"} ${formatLengthWithUnit((shape.full ? 2 : 1) * shape.r, o.fmt ?? styleNow(), decimals.places)}`;
+  const text = `${shape.full ? "Ø" : "R"} ${formatLengthWithUnit((shape.full ? 2 : 1) * shape.r, o.fmt ?? styleNow(), decimals.places)}${tolText(m.tol, o.fmt ?? styleNow())}`;
   word(out ? add(at, mul(dir, 1)) : add(add(c, mul(dir, r * 0.5)), mul(left(dir), 2)), text);
   return { ops, text };
 }

@@ -15,7 +15,7 @@ import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
 import { pdfOf } from "../operation/sheetpdf.ts";
 import { dxfOf } from "../operation/sheetdxf.ts";
-import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withoutDimension } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
 import { bodyLabel } from "./panels.ts";
@@ -263,6 +263,7 @@ export type DrawingAction =
   | { kind: "addDim"; view: string; a: DimRef; b?: DimRef; at: [number, number] }
   | { kind: "moveDim"; id: string; at: [number, number] }
   | { kind: "deleteDim"; id: string }
+  | { kind: "tolerance"; id: string; tol: { plus: number; minus: number } | null }
   | { kind: "addNote"; view: string; tip: [number, number]; at: [number, number]; text: string }
   | { kind: "setNote"; id: string; text: string }
   | { kind: "refit" }
@@ -282,6 +283,7 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
     case "moveDim": return ok({ drawing: withDimensionAt(d, a.id, a.at), select: null });
     case "addNote": return ok({ drawing: withNote(d, a.view, a.tip, a.at, a.text), select: null });
     case "setNote": return ok({ drawing: a.text.trim() ? withNoteText(d, a.id, a.text) : withoutDimension(d, a.id), select: null });
+    case "tolerance": return ok({ drawing: withTolerance(d, a.id, a.tol), select: null });
     case "deleteDim": return ok({ drawing: withoutDimension(d, a.id), select: null });
     case "refit": return ok({ drawing: refit(d, lines), select: null });
   }

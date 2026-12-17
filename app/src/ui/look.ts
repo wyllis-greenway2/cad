@@ -1,4 +1,5 @@
 // One look for the small controls that sit over the view (`in_300`): a dark pill, and choices in it that are teal when on and pale when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
+import { t } from "../shared/i18n.ts";
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
 import { C, SHADOW, V, MASK_ON, styleProperties, LAYER, RADIUS, SPACE, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
@@ -122,7 +123,7 @@ export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, e
 export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: boolean; click?: () => void } = {}): HTMLButtonElement {
   const fill = !!o.on; // (blue is for a choice that is on, not for a button that is only pressed: every plain button is white, `in_2968`)
   const b = document.createElement("button");
-  b.textContent = label;
+  b.textContent = t(label); // (in the language chosen, `q_languages`)
   b.style.cssText = `${pillCss(fill ? "accent" : "light", "bar")};min-height:${BAR_BTN}px`; // (the one button with words, `in_2962`)
   if (o.click) b.addEventListener("click", o.click);
   return b;
