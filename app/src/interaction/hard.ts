@@ -483,7 +483,8 @@ function sharpEdge(scene: Scene, op: Op, faces: readonly unknown[]): { a: Vec3; 
   const i = scene.steps.findIndex((s) => s.id === (op.edit as { step: string }).step);
   const st = scene.steps[i];
   if (!st || st.type !== "edgeMod" || st.params.end !== undefined || st.params.d2 !== undefined) return null;
-  const here = laterMotion(scene.steps, i);
+  const of = (faces[0] as { of?: Ref } | undefined)?.of, onBody = of ? (scene.parts[of] as { id?: string } | undefined)?.id : undefined;
+  const here = laterMotion(scene.steps, i, undefined, true, onBody); // (not through a step of the whole model that leaves the face's body as it is, `leftAlone`, `in_3017` row 11)
   const mesh = (faces[0] as { mesh?: readonly number[] } | undefined)?.mesh;
   if (!mesh || mesh.length < 9) return null;
   const mid: [number, number, number] = [0, 0, 0];

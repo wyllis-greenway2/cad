@@ -23,7 +23,7 @@
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { figureRefs, usesFigures, isSuppressed, frozenOf } from "../operation/scene.ts";
-import { motionOf } from "../operation/frames.ts";
+import { motionOf, takenByDrag } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
 import { movedSteps } from "../operation/commands.ts";
 import { bodiesOfSelection } from "./objects.ts";
@@ -278,7 +278,11 @@ export function moveCommand(scene: Scene, id: string, before: string | null): { 
   if (!p.ok) return p;
   if (p.same) return { ok: true, ids: p.ids, command: null };
   const move: Command = { type: "moveSteps", ids: p.ids, before: p.before };
-  const more: Command[] = [...(p.apart === undefined ? [] : [{ type: "setStepParams", id: p.apart, params: { mode: "new" } } as Command]), ...(p.frozen ?? []).map((f): Command => ({ type: "setStepParams", id: f.id, params: { frozen: f.frozen } }))];
+  // (a step of the whole model takes the later-made bodies this drag puts before it, `takenByDrag`: the person put them there)
+  const rest = scene.steps.filter((x) => !p.ids.includes(x.id)), at = p.before === null ? rest.length : rest.findIndex((x) => x.id === p.before);
+  const after = at < 0 ? scene.steps : [...rest.slice(0, at), ...scene.steps.filter((x) => p.ids.includes(x.id)), ...rest.slice(at)];
+  const taken = takenByDrag(scene.steps, after).map((t): Command => ({ type: "setStepParams", id: t.id, params: { takes: t.takes } }));
+  const more: Command[] = [...taken, ...(p.apart === undefined ? [] : [{ type: "setStepParams", id: p.apart, params: { mode: "new" } } as Command]), ...(p.frozen ?? []).map((f): Command => ({ type: "setStepParams", id: f.id, params: { frozen: f.frozen } }))];
   return { ok: true, ids: p.ids, command: more.length ? { type: "batch", commands: [move, ...more] } : move };
 }
 

@@ -71,6 +71,12 @@ export const isSuppressed = (st: Step | undefined): boolean => st?.suppressed ==
  * body, whose offset is the even wall. Read from the thickness as it is now, since a hollow opened again keeps its mark and may change its sign.
  */
 export const hollowGoesFirst = (st: Step): boolean => st.type === "hollow" && Number(st.params.early) === 1 && Number(st.params.thickness ?? 0) > 0;
+/**
+ * Whether a round or chamfer keeps the lasting name of every edge it is on (`enames`, `dec_stable_reference_mechanism`). One kept from before the names has only where its edges were and their rank among
+ * the edges there (`ranks`), which says nothing on a body that was changed underneath it: a hollow made in front of such a round offsets the faces, the round is "line not found" and left out (the owner's
+ * rolled cylinder of `in_425` with a wall of 2.3 inward: 2976.0 mm3 for 2475.6). So a hollow goes in front of a round only when the round can be found again by name (review of `in_3017`).
+ */
+export const roundKeepsNames = (st: Step): boolean => { const names = String(st.params.enames ?? "").split(";"); return st.type === "edgeMod" && st.parts.length > 0 && st.parts.every((_, i) => !!names[i]); };
 /** A figure an extrude uses: the refs of its sides (or its circle), and those of each figure drawn inside it, which are holes. */
 export interface Figure { outer: Ref[]; holes: Ref[][] }
 /** A list of refs written as one string for a step's numbers: joined by commas, or, when a ref has a comma in it (a piece named after a body's edge, `body/e@12.2,25.3,5~...`), by the unit separator, which no name has (`in_1363`). */
@@ -110,6 +116,24 @@ export const usesFigures = (st: Step): boolean => st.type === "extrude" || st.ty
 export const wayOf = (depth: number): 1 | -1 => (depth < 0 ? -1 : 1);
 /** The same for one number of a step: the depth of an extrusion or of a push / pull has a way, every other number is as it is kept. */
 export const stepWay = (st: Step, key: string): 1 | -1 => ((st.type === "extrude" || st.type === "pushPull") && key === "depth" ? wayOf(Number(st.params.depth)) : 1);
+/** A formula with the other sign: what a number that goes the other way follows (a pocket's depth tied to `wall` is `-(wall)`). */
+export const againstWay = (expr: string): string => `-(${expr.trim().replace(/^=/, "")})`;
+/** The formula inside one that `againstWay` made (`wall` of `-(wall)`), or null when the formula is not of that form (`-(a)+(b)` is not: its first bracket closes before the end). */
+const insideAgainst = (expr: string): string | null => {
+  const t = expr.trim();
+  if (!t.startsWith("-(") || !t.endsWith(")")) return null;
+  let open = 0;
+  for (let i = 1; i < t.length; i++) { if (t[i] === "(") open++; else if (t[i] === ")" && --open === 0 && i < t.length - 1) return null; }
+  return open === 0 ? t.slice(2, -1) : null;
+};
+/**
+ * Whether a formula given for a number of a step in its box is taken the way the step goes, as a plain number given there is (`doStepSet`): the step goes the other way and its number is either not tied yet
+ * or tied by a formula kept that way (`-(wall)`). The box then shows the formula without the way (`wall`, beside "Extrude 9 mm"), and every name typed there keeps the pocket a pocket, the second as the
+ * first (review of `in_3017`: `deep` typed over `-(wall)` was tied with no sign and the pocket was made into the air). A formula written with its own sign in a file from before is shown and taken as it is.
+ */
+export const formulaGoesWithStep = (st: Step, key: string): boolean => stepWay(st, key) < 0 && (!st.links?.[key] || insideAgainst(st.links[key]!) !== null);
+/** The formula a number of a step is tied to, as its box shows it (`formulaGoesWithStep`); none when it is not tied. */
+export const formulaShown = (st: Step, key: string): string | undefined => { const kept = st.links?.[key]; return kept === undefined ? undefined : formulaGoesWithStep(st, key) ? insideAgainst(kept)! : kept; };
 /** An extrusion is linked to its sketch (the body is made from the sketch as it is now) unless it says `linked: 0`; a step of a file made before has no mark and is linked (`dec_sketch_body_link`, `in_2862`). */
 export const isLinked = (st: Step): boolean => st.type !== "extrude" || Number(st.params.linked ?? 1) !== 0;
 /** The sketch figures an unlinked extrusion was made from, as they were when it was unlinked (the kernel's sketch operations and the figures made of them, as JSON), or null (linked, nothing kept, or not readable). */

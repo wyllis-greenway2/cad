@@ -112,6 +112,53 @@ test("a side of a linked body that its sketch cannot take is not pulled: it is s
 // ---- row 18: the lock a body keeps on its round wall ----
 // the saved model: a cylinder of 30 with its diameter typed, linked and unlinked again, so the body has its own lock of 30 on the wall (`r_004`); the sixth command is the fault (the wall at 40, the lock at 30)
 
+// (review of `in_3017`: the side was found by its plane over every linked extrusion, so the face of another body that merely lay in the same plane was taken for it)
+/** the linked block of the file with a second block 20 x 20 x 10 of its own beside it, 20 mm along Y from `y0`, both +X sides at x = 30; `linked` is whether the second reads as linked (a file from before Link has no flag) */
+const beside = (y0: number, linked: boolean): Session => {
+  let s = openAt(read("linked-box-side"), 5);
+  const r = drawRectangle(scene(s), "w/XY" as Ref, [10, y0, 0], [30, y0 + 20, 0], [1, 0, 0], [0, 1, 0]);
+  s = run(s, r.command);
+  return run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: r.lines, params: { depth: 10, mode: "new", ...(linked ? {} : { linked: 0 }) } } });
+};
+/** the +X side of the second block: the side face at x = 30 that is not the first block's */
+const otherSide = (s: Session) => planes(s).find((p) => /:side:/.test(p.stable ?? "") && !p.stable!.startsWith("x_s_015:") && Math.abs(p.at[0] - 30) < PLACE_NOISE && Math.abs(Math.abs(p.u[0]) + Math.abs(p.v[0])) < PLACE_NOISE)!;
+
+test("the side of a body that is not linked is its own, though a linked body's side lies in the same plane: a typed size pulls that body and the linked body's sketch is not touched (`in_3017`, row 8, `dec_sketch_body_link` rule 2)", () => {
+  const s = beside(20, false);
+  const f = otherSide(s);
+  assert.ok(f, "the second block has a side at x = 30");
+  const op = pull(s, f.ref);
+  assert.equal(op.edit, undefined, "the pull is a step of the body, not the other body's sketch side");
+  const made = runOp(s, { ...op, typed: "35", auto: false })!.session;
+  assert.equal(made.message, null);
+  assert.equal(valueOfRelation(made, "r_013"), 60, "the linked block's locked length is as it was (it became 75)");
+  assert.equal(steps(made), "extrude,extrude,pushPull", "the pull is a step of its own on the body that was clicked");
+  assert.ok(Math.abs(vol(made) - (60 * 40 * 10 + 35 * 20 * 10)) < BUILD_NOISE, `the clicked block is 35 wide and the other as it was: ${vol(made)}`);
+  // the arrow dragged: made, not refused over the other body's constraints
+  const dragged = runOp(s, { ...op, value: 5, auto: false })!.session;
+  assert.equal(dragged.message, null, "the drag is not refused");
+  assert.equal(dragged.conflict ?? null, null, "no constraints of the other body's sketch are held up");
+  assert.ok(Math.abs(vol(dragged) - (60 * 40 * 10 + 25 * 20 * 10)) < BUILD_NOISE, `${vol(dragged)}`);
+});
+
+test("two linked bodies of two sketches whose sides lie in one plane: each side writes its own sketch line, neither is refused as a side no single line can be moved for (`in_3017`, row 8)", () => {
+  const s = beside(60, true);
+  const mine = sideNamed(s, "x_s_015:side:d/e_001.s1"), other = otherSide(s);
+  for (const f of [mine, other]) assert.equal(linkedSideHeld(scene(s), f.ref), null, `${f.stable}: the side has a line of its own to move`);
+  const a = pull(s, mine.ref);
+  assert.equal(a.edit?.kind, "side");
+  const first = runOp(s, { ...a, typed: "25", auto: false })!.session;
+  assert.equal(valueOfRelation(first, "r_013"), 25, "the first block's own length took the number");
+  assert.equal(steps(first), "extrude,extrude");
+  assert.ok(Math.abs(vol(first) - (25 * 40 * 10 + 20 * 20 * 10)) < BUILD_NOISE, `${vol(first)}`);
+  const b = pull(s, other.ref);
+  assert.equal(b.edit?.kind, "side");
+  const second = runOp(s, { ...b, typed: "25", auto: false })!.session;
+  assert.equal(valueOfRelation(second, "r_013"), 60, "the first block is as it was");
+  assert.equal(steps(second), "extrude,extrude", "the second block's side moved its sketch line: no pull is stacked");
+  assert.ok(Math.abs(vol(second) - (60 * 40 * 10 + 25 * 20 * 10)) < BUILD_NOISE, `${vol(second)}`);
+});
+
 test("a size typed on a round wall that the body keeps locked: the lock takes the new number in the same step, so Link is not refused over a lock that says another size than the wall has (`in_3017`, row 18, `dec_sketch_body_link` rules 6 and 14)", () => {
   let s = openAt(read("stale-lock"), 5);
   const wall = (): Ref => planes(s).find((p) => !!p.curved)!.ref;

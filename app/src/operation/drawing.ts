@@ -5,6 +5,7 @@ import type { Vec3 } from "../math/vec.ts";
 import { defaultGrid, gridBox } from "./titlegrid.ts";
 import type { BlockGrid } from "./titlegrid.ts";
 import { cross, dot } from "../math/vec.ts";
+import { styleNow, type NumberStyle } from "../shared/units.ts";
 
 /** The standard sheets: the A series of ISO 216 and the ANSI/ASME Y14.1 sizes, landscape (width, height), millimetres. */
 const SHEETS = {
@@ -71,6 +72,8 @@ export interface Drawing {
   notes?: Note[];
   /** how big the ink is, as multiples of the usual (`in_2723`): the words, arrows and stand-offs of dimensions and notes (`text`) and the weight of every line (`line`) */
   ink?: { text: number; line: number };
+  /** how lengths are written on this sheet (`dec_length_formats`): its own number system and format, whatever Settings has; absent: the Settings' */
+  style?: NumberStyle;
 }
 
 // ---- the sheet ----
@@ -279,6 +282,8 @@ export const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v
 export const captionSize = (d: Pick<Drawing, "ink">): number => 3.5 * inkOf(d).text;
 export const captionDrop = (d: Pick<Drawing, "ink">): number => 2.5 + captionSize(d);
 
+/** How a sheet writes a length: its own style when it has one, else the one Settings has now. */
+export const styleOf = (d: Pick<Drawing, "style">): NumberStyle => d.style ?? styleNow();
 /** The ink of a drawing: 1.4 (12.6 pt) for the words and 1 for the lines unless set. */
 export const inkOf = (d: Pick<Drawing, "ink">): { text: number; line: number } => ({ text: d.ink?.text ?? INK_TEXT_DEFAULT, line: d.ink?.line ?? 1 });
 /** The text size is set in points (`in_2741`): the figures of a dimension are 3.2 mm at multiple 1, about 9 pt, so a point is 1/9 of the multiple; the default is what "Large" was (1.4, 12.6 pt). The line weight is in points too: the visible line is 0.5 mm (1.417 pt) at multiple 1. */

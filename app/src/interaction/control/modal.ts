@@ -73,7 +73,7 @@ import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
 import { frameAngles, frameOfAngles } from "../entry.ts";
 import { typedNumber, typingText, appendTyped, roundedText } from "../../shared/numbers.ts";
-import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthText, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
+import { typedLength, appendLength, withoutUnit, lengthIn, units, lengthText, lengthWithUnit, lengthSetText, lengthSetWithUnit, unitName } from "../../shared/units.ts";
 import { featureSaid, featOfStep, repeatWhat } from "../featurerepeat.ts";
 import { pivotCommands, patternCommand, patternValues, liveRepeat, repeatApply, repeatCancel, advanceHelp } from "../pattern.ts";
 import type { Repeat } from "../pattern.ts";
@@ -419,7 +419,7 @@ export function commitOp(s0: AppState): AppState {
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing: it passes the middle. Type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
-    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.stepNumber && valueOf(s.op) === 0 ? `the step is ${lengthText(s.op.dim?.base ?? 0)} ${unitName("mm")} already: type another number` /* (a step opened by its pencil: the number is the step's own, `in_3017`) */ : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthText(s.op.dim.base)} ${unitName("mm")} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? ZERO_DISTANCE
+    const why = k === "scale" ? "a scale is above 0 (1 keeps the size, 2 makes it twice as big)" : k === "revolve" ? "an angle of 0 turns nothing: type an angle" : k === "pushpull" && s.op.stepNumber && valueOf(s.op) === 0 ? `the step is ${lengthWithUnit(s.op.dim?.base ?? 0)} already: type another number` /* (a step opened by its pencil: the number is the step's own, `in_3017`) */ : k === "pushpull" && s.op.dim && !s.op.curved && !s.op.rounded && valueOf(s.op) === 0 ? `it is already ${lengthWithUnit(s.op.dim.base)} thick here (the number is the size behind the face, not how far it moves): type another size, or a negative number to cut that far in` /* (the size typed is the size it has: it spoke of "a distance of 0" although a size was typed, `in_2689`, `change-typed-number-on-a-face-is-not-the-feature-size`) */ : k === "extrude" || k === "pushpull" ? ZERO_DISTANCE
       : (k === "edge" || k === "hollow") && Math.abs(valueOf(s.op) ?? 0) > 0 && Math.abs(valueOf(s.op) ?? 0) < MIN_ROUND_MM ? `that is under ${lengthSetText(MIN_ROUND_MM)} ${unitName("mm")}, the least a ${k === "hollow" ? "wall" : "fillet or a chamfer"} can be: type a larger size` /* (the floor is named: it said only "that number makes nothing here", `in_2689`, `precise-min-size-and-hidden-reason`) */
       : "that number makes nothing here";
     return { ...s, session: { ...s.session, message: `nothing is made: ${why}` } };
@@ -532,7 +532,7 @@ function typedFormula(s: AppState, key: string): AppState | null {
     const after = sceneOf(made.session);
     const last = h1.commands[h1.cursor - 1];
     const ids = (last ? namedSteps(last, NAMED_STEP[op.kind], k, shown) : []).filter((id) => after.steps.some((x) => x.id === id));
-    const untied = (why: string): AppState => ({ ...made, session: { ...made.session, message: `made at ${lengthText(shown)} ${unitName("mm")}, but not tied to "${text}": ${why}` } });
+    const untied = (why: string): AppState => ({ ...made, session: { ...made.session, message: `made at ${lengthWithUnit(shown)}, but not tied to "${text}": ${why}` } });
     if (!ids.length) return untied("the step was made another way than by that number; its pencil in History can tie it");
     const end = h1.cursor < h1.commands.length ? { ...goToCursor(made.session, h1.commands.length), click: made.session.click } : made.session;
     const links = ids.flatMap((id): Command[] => [{ type: "linkParam", id, key: k, expr: text }, ...copyLinks(after, op, id, k, shown, text)]); // (and the numbers that are copies of it, in the same command)
@@ -582,7 +582,7 @@ function typedGap(s: AppState, key: string): AppState | null {
     const held = m?.mover && canonBody(sc, m.mover.body) !== e.mover ? null : alignedAfter(sc, s.aligned, e.row, e.a.ref, e.b.ref, n, true); // (the mate may move the other body of the two: what is held is then found again where the bodies stand)
     const done = run(s.session, made.command);
     if (done.history === s.session.history) return { ...s, alignGap: undefined, session: done };
-    return { ...withSession(s, done.message ? done : { ...done, message: `${label}: ${lengthText(n)} ${unitName("mm")} apart` }), alignGap: undefined, menu: null, ...(held ? { aligned: held } : {}) };
+    return { ...withSession(s, done.message ? done : { ...done, message: `${label}: ${lengthWithUnit(n)} apart` }), alignGap: undefined, menu: null, ...(held ? { aligned: held } : {}) };
   }
   if (had === "" && !/^[0-9.,\-(]$/.test(key)) return null;
   const t = appendTyped(had, key);
@@ -1691,7 +1691,9 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
  */
 export function doStepNumber(was: AppState, s: AppState, id: string, entered: boolean): AppState {
   const h = s.session.history;
-  if (entered && s.stepEdit === id && h !== was.session.history) { const message = s.session.message; const end = doStepPencil(s, id); return message ? { ...end, session: { ...end.session, message } } : end; }
+  // (Enter on the number the step has, written another way, "40.0" for 40, changes nothing and is nothing refused: it closes too, as Enter on the text unchanged does, `ui/panel.ts`)
+  if (entered && s.stepEdit === id && (h !== was.session.history || s.session === was.session)) { const message = h !== was.session.history ? s.session.message : null; // (what the change said is kept; what was on the bar before is of the step shown, and goes with it)
+    const end = doStepPencil(s, id); return message ? { ...end, session: { ...end.session, message } } : end; }
   return s.stepEdit !== null && h.cursor < h.commands.length && !s.session.message ? { ...s, session: { ...s.session, message: SHOWN_AT_STEP } } : s;
 }
 function openStep(s: AppState, id: string | null, now = 0): AppState {

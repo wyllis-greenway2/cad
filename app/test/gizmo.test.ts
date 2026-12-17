@@ -46,7 +46,7 @@ function box(): AppState {
 }
 /**
  * The same block as a body NOT linked to its sketch, which is what a new extrusion is (`dec_sketch_body_link`, `in_2862`; `box()` adds its step with no mark, which reads as linked). The tests of a side pulled
- * as a step of the body (`in_2036`) are about this body: since `in_3017` (row 8 of `docs/reviews/modelling_session_2026-12-17.md`) the side of a LINKED body writes its sketch (`test/linkedside.test.ts`).
+ * as a step of the body (`in_2036`) are about this body: since `in_3017` (row 8 of `docs/reviews/modelling_session_2026-12-17.md`) the side of a LINKED body writes its sketch (`test/modellinglink.test.ts`).
  */
 function freeBox(): AppState {
   let s = createSession(kernel);

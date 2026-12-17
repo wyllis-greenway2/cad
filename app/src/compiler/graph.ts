@@ -764,7 +764,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         if (hollowGoesFirst(st)) { // (marked `early`, and its wall inward: an outward wall is made where it stands)
           let first = ops.length - 1;
           while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === ops.length - 1 ? before : (ops[first] as { target?: string }).target)) first--;
-          if (first < ops.length - 1) {
+          // (only in front of rounds that are found again by name on the hollowed body: one kept by where its edge was is made first and the hollow on it, where the list has them, `roundKeepsNames`)
+          const named = (o: unknown): boolean => ((o as { ref?: ({ name?: string } | null)[] }).ref ?? []).every((r) => !!r?.name);
+          if (first < ops.length - 1 && ops.slice(first, ops.length - 1).every(named)) {
             const mine = ops[ops.length - 1]!;
             const run = ops.slice(first, ops.length - 1) as unknown as { id: string; target: string | null; mode: string; ref: unknown; value: number; dist2?: number; together?: { base: string | null }; lenient?: true }[];
             for (const r of run) r.lenient = true;
