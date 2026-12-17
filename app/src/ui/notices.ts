@@ -1,6 +1,6 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, roundButton, onPress } from "./look.ts";
+import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, roundButton, onPress } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
@@ -27,7 +27,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   if (lead) status.append(lead); // (the wait sign is in the line from the start, so the first load shows it before any words do, `in_2817`)
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
-  refusal.style.cssText = PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2809` item 3)
+  refusal.style.cssText = WHITE_PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2809` item 3)
   const rHint = createLongHint(true);
   const rText = rHint.el;
   const rButtons = document.createElement("span");
@@ -42,7 +42,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const done = document.createElement("div");
   // (white, as high as the button in it, level with the History icon: a white strip with the arrow, the words and the button, `in_3002`)
   const DONE_TOP = ICON_AT.top + Math.round((ICON_AT.size - BAR_BTN) / 2), ARROW_TOP = Math.round(BAR_BTN / 2 - 7);
-  done.style.cssText = PILL + `;top:${DONE_TOP}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${BAR_BTN}px;padding:0 0 0 14px;gap:0;white-space:normal;background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button}`; // (the words wrap, never cut off, `in_2809` item 3)
+  done.style.cssText = WHITE_PILL + `;top:${DONE_TOP}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${BAR_BTN}px;padding:0 0 0 14px;gap:0;white-space:normal`; // (the words wrap, never cut off, `in_2809` item 3)
   const dArrow = document.createElement("div");
   dArrow.style.cssText = `position:absolute;left:-7px;top:${ARROW_TOP}px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid ${C.paper}`; // (to the right of the icon, pointing at it, `in_2003`; the base goes 4 px in under the pill's body, `in_2952`: at 8 px it could show a seam)
   const dText = document.createElement("span");
@@ -57,7 +57,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(done);
   // the help on an arrow: it only draws, the pointer passes through it
   const help = document.createElement("div");
-  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:${RADIUS.help};background:${C.noticeDark};color:${C.onDark};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;z-index:${LAYER.window};box-shadow:0 1px 6px ${C.shade25}`;
+  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:${RADIUS.help};background:${C.paper};color:${C.ink};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;z-index:${LAYER.window};box-shadow:${SHADOW.button}`;
   host.appendChild(help);
   // (the old "Working…" bubble is gone, `in_2817`: every wait is the ring and its words in the bottom line, `ui/spinner.ts`; `main.ts` decides when one is on)
   const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2809` item 3)
@@ -137,7 +137,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           refusal.style.display = "flex";
           rHint.set(r.text, ctx.touch || COARSE);
           rText.style.display = r.text ? "" : "none"; // (a refusal with no words is the button alone, beside the constraint that flashes, `in_1199`)
-          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : []), { id: "go", text: act.label, title: act.title, on: false }] : [], (id) => fire(id === "also" && also ? also : act!));
+          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : []), { id: "go", text: act.label, title: act.title, on: false }] : [], (id) => fire(id === "also" && also ? also : act!), true);
         }
       }
       // done

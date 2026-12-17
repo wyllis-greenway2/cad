@@ -1,6 +1,6 @@
 // The bar of the exploded view (`dec_feature_assembly_aids`, `in_2704`): its name, one slider for how far apart the bodies are drawn, and a cross that goes back to the assembled view. It only shows what the
 // frame says and says what the person did; it stands where the motion bar stands (the two are never up together: the exploded view is not begun while a joint is played).
-import { PILL } from "./look.ts";
+import { WHITE_PILL } from "./look.ts";
 import type { Frame } from "../interaction/frame.ts";
 import { C, SPACE } from "../shared/style.ts";
 import { settings } from "../shared/settings.ts";
@@ -8,7 +8,7 @@ import { settings } from "../shared/settings.ts";
 export function createExplodeBar(host: HTMLElement, at: (amount: number) => void, close: () => void) {
   const a = settings.assembly;
   const bar = document.createElement("div");
-  bar.style.cssText = PILL + `;bottom:calc(${a.barLiftPx}px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:${SPACE.loose}`;
+  bar.style.cssText = WHITE_PILL + `;bottom:calc(${a.barLiftPx}px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:${SPACE.loose}`;
   bar.setAttribute("data-explode-bar", "");
   const name = document.createElement("span");
   name.textContent = "Exploded view";
