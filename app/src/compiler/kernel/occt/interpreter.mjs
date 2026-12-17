@@ -2087,6 +2087,7 @@ const OPS = {
     const target = ctx.get(op.target, "solid");
     const one = op.body && (target.markers?.length ?? 0) > 1 ? lumpOf(target.shape, target.markers, op.body) : null;
     if (op.body && (target.markers?.length ?? 0) > 1 && !one) throw new Error("that body is not there any more");
+    bodyGone(op, target.markers ?? []);
     const t = one ? one.lump : target.shape;
     const again = (shape) => (one ? makeCompound([...one.rest, ...lumpsOf(shape)]) : shape);
     let out = t.clone(); // (a boolean uses up what it is given, so the body is copied for every copy that is joined)
@@ -2149,6 +2150,7 @@ const OPS = {
     // one body of several: only that solid is moved, turned or scaled (`op.body`: the body's name); a step with no body does the whole shape, as before (`in_270`)
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
+    bodyGone(op, markers);
     const t = one ? one.lump : target.shape;
     const v = resolve(op.value, ctx.params);
     if (!Number.isFinite(v)) throw new Error("bad number");
@@ -2170,6 +2172,7 @@ const OPS = {
       const mk = w.markers ?? [];
       const lump = op.body && mk.length > 1 ? lumpOf(w.shape, mk, op.body) : null;
       if (op.body && mk.length > 1 && !lump) throw new Error("that body is not there any more");
+      bodyGone(op, mk);
       const b = bounds(lump ? lump.lump : w.shape);
       return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2 + Number(from.offset[i] ?? 0));
     };
@@ -2193,6 +2196,7 @@ const OPS = {
     const markers = target.markers ?? [];
     const one = op.body && markers.length > 1 ? lumpOf(target.shape, markers, op.body) : null;
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
+    bodyGone(op, markers);
     const t = one ? one.lump : target.shape.solids.length === 1 ? target.shape.solids[0] : target.shape;
     const made = reshape(t, op.moves);
     const b = bounds(made);
@@ -4030,6 +4034,16 @@ const LOCAL = {
   OPS.sweep = (op, ctx) => { const sink = {}; ctx.sweepNote = sink; try { const v = sweep0(op, ctx); return sink.note && v?.kind === "solid" ? { ...v, note: sink.note } : v; } finally { ctx.sweepNote = null; } };
 }
 
+/**
+ * A step that names its body (`op.body`: a move, a turn, a scale, a repeat or a reshape of one body) when the model has one body left, and it is another (`in_2997`, row 5 of
+ * `docs/reviews/modelling_session_2026-12-17.md`): the body the step names is gone, which is an error on the step, as it is among several bodies. Before, a named body was only looked up among several, and
+ * with one left the step was done to that one: a copy of a repeat lifted by a Move, the repeat then changed so its copies ran into one body, and the whole body was lifted with no word. A step that names no
+ * body (every step made with one body), and a body that is told by no marker, are as before.
+ */
+function bodyGone(op, markers) {
+  if (op.body && markers.length === 1 && markers[0].id !== op.body) throw new Error("that body is not there any more");
+}
+
 /** The steps of `LOCAL` that name a flat face ({ n, d, point } or a name): their body is told by that face when the point is in the boxes of several (`faceOfStep`). */
 const FACE_LOCAL = { faceExtrude: true, faceExtend: true, faceTilt: true };
 /**
@@ -4103,10 +4117,20 @@ function namedOnBody(op, ctx, results) {
   try {
     const solid = lumpOf(from.shape, from.markers, op.ofBody)?.lump;
     if (!solid) return op;
-    if (FACE_LOCAL[op.type] && op.ref?.name && op.ref.others?.length) {
+    if (FACE_LOCAL[op.type] && op.ref?.name) {
       const has = (name) => { const ref = refOfName(from.faceNames, name); const v = ref ? faceFit(ref)(solid) : null; return v !== null && v <= BOX_SLACK; };
-      const name = [op.ref.name, ...op.ref.others].find(has);
-      return name && name !== op.ref.name ? { ...op, ref: { ...op.ref, name } } : op;
+      const name = [op.ref.name, ...(op.ref.others ?? [])].find(has);
+      if (name) return name !== op.ref.name ? { ...op, ref: { ...op.ref, name } } : op;
+      // The step's body has no face of the name, and the name is on a face of another body (`in_2997`, row 4 of `docs/reviews/modelling_session_2026-12-17.md`): a file made while a name could go over to
+      // another body's face (`nameFaces` before it kept a name with its body) wrote that name for a face of this body. The name is not this step's face, and it is not a name the body has lost either: while
+      // the step's own body has the face at the plane and point the step wrote, that is the face, as for a step that wrote no name. Where it has none there (the face moved, or it is on a piece a cut
+      // split off), and for a pull made before the moves it was recorded after (`moved`: its numbers are of another place), the step is as it was written.
+      const at = (from.faceNames ?? []).find((x) => x.name === op.ref.name) ?? (from.faceNames ?? []).find((x) => x.also?.includes(op.ref.name));
+      if (!op.ref.moved && at && at.body !== undefined && at.body !== op.ofBody && op.ref.point && (op.ref.n || op.ref.axis !== undefined)) {
+        const v = faceFit(op.ref)(solid);
+        if (v !== null && v <= BOX_SLACK) { const { name: _name, others: _others, ...ref } = op.ref; return { ...op, ref }; }
+      }
+      return op;
     }
     if (op.type === "edgeMod" && from.edgeNames && [].concat(op.ref ?? []).some((r) => r?.name && r.others?.length)) {
       const edges = edgesOf(solid);
@@ -4135,7 +4159,7 @@ function unasked(op) {
 }
 /**
  * A pull that the graph put in front of another body's scale (`apart` on the op: each such scale's body and factor; `floatRounds` in `graph.ts`, question 2 of `in_2977`) keeps its distance, as that scale
- * was of another body. Whether it is another body is known only here: a scale that names a body scales the whole model when it has one body left (`transform`), and the body it names may be the one the
+ * was of another body. Whether it is another body is known only here: a scale that names a body scales the whole model when the one body left is that body (`transform`; when it is another, the scale is in error, `bodyGone`), and the body it names may be the one the
  * pulled face is on (`on`: that body's place among the model's, null when the pull is made on the whole). The distance is divided by every such scale that does act on the pulled face's body, as the graph
  * divides it by a scale of the whole model (`distanceBack`).
  */
@@ -4261,13 +4285,14 @@ export function compile(graph, quick = false) {
         let prev = value.tf ? moveMarkers(from?.markers ?? [], value.tf) : from?.markers ?? [];
         const extras = (op.others ?? []).map((id) => results.get(id)).filter((r) => r && !r.error && r.value.kind === "solid").map((r) => r.value); // (a join: the bodies of the other chains keep their names and their faces' names)
         if (extras.length) prev = [...prev, ...extras.flatMap((v) => v.markers ?? [])];
+        const before = prev.map((m) => m.id); // (the bodies there were before this step, for the names of their faces: `nameFaces`)
         if (value.gone) prev = prev.filter((m) => m.id !== value.gone); // (the body this step cut away whole: its name goes with it, `in_2689`)
         if (value.first) prev = [...prev.filter((m) => m.id === value.first), ...prev.filter((m) => m.id !== value.first)]; // (the body that stays keeps its name when bodies are combined)
         const tM = performance.now();
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
         value.markers = trackBodies(prev, value.shape, op.id, value.pins);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : null, value.pulled); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : null, value.pulled, { markers: value.markers, before }); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();

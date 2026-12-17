@@ -341,7 +341,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     prev = `j_${first}`;
   };
   // A step that works on one body by its name (`params.body`: a move, a turn, a scale, a repeat, a reshape of one body of several) whose body was made by a suppressed step cannot be made, and says so here
-  // (`dec_feature_history_rows`, `in_2704`). The kernel only looks a named body up when there are several: with one body left it would do the step to that one, which is another body than the step names.
+  // (`dec_feature_history_rows`, `in_2704`). Until `in_2997` the kernel only looked a named body up when there were several, and with one body left did the step to that one, which is another body than the step names; it now says so too (`bodyGone` in the kernel), and this says it first, with the reason (the step is suppressed).
   // A body is named after the step that made it (`x_<step>`, `x_<step>.<n>` for the further ones, `bodies.mjs`).
   const off = scene.steps.filter(isSuppressed).map((x) => `x_${x.id}`);
   const bodyOff = (st: { params: Record<string, number | string> }): string | null => {
@@ -375,7 +375,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   // "own": of the whole model, or of the body the step says its face is on (`own`, the step's `fbody`): the step's direction and distance are carried back over it (`carriedBack`, `distanceBack`).
   // "apart": of another body by name (the step says its body and the move says another). It did nothing to the face, so the step is put in front of it with its distance as it is, and the move, turn or scale
   // stays as it stood (before, such a step ended the run and the pull was made on the rounded body: question 2 of `in_2977`). The two names are not proof that they are two bodies when the model is made: with
-  // one body left the kernel moves that one whatever the name. A move or a turn is rigid, so a pull along the face's own normal, or of a radius, is the same before it and after it whichever body it moved;
+  // one body left that carries the move's name the kernel moves that one (and where it carries another name, the move is in error: `bodyGone` in the kernel, `in_2997`). A move or a turn is rigid, so a pull along the face's own normal, or of a radius, is the same before it and after it whichever body it moved;
   // a scale is not, so the kernel is told of each such scale (`apart` on the pull) and divides the distance by the ones that do act on the pull's body (`apartScale` in the kernel's `run`).
   // null: not such an op, or of a body by name when the step says none (which body the face is on cannot be told here: the step stays where it stands, as before).
   const placing = (op: KernelOp, own: string | undefined): "own" | "apart" | null => {
