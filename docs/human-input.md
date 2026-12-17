@@ -12711,3 +12711,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Start item 3
 
 (the go-ahead for item 3 of `docs/reviews/position_lookups_2026-12-17.md`: role names in place of rank names for the faces of a hollow, a repeat, and the rim, corner and cone faces of a round; no tests authorised.)
+
+## in_3053 — 2026-12-17 — directive
+(the owner asks for four more languages.)
+
+> add Portuguese, Italian, Chinese and Japanese
