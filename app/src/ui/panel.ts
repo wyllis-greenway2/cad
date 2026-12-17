@@ -73,7 +73,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       const more = (): void => { fade.style.display = body.scrollHeight - body.scrollTop - body.clientHeight > 2 ? "block" : "none"; };
       body.addEventListener("scroll", more);
       let barEl: HTMLElement | null = null, seen: HTMLElement | null = null, madeRow: HTMLElement | null = null, madeId = "", typeIn: HTMLInputElement | null = null, keptBox: HTMLInputElement | null = null;
-      const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
+      const lists = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches" || p.kind === "parameters"; // (the History list has its three buttons at the top and nothing else: no title, no undo and redo, no cross; its icon closes it, `in_1988`)
       // the History list keeps one width, with room kept for its scroll bar, and has no words above its rows (`in_1991`): it stood wider and narrower as a line of words came and went and as the scroll bar showed
       el.style.width = `${SLOT.width}px`;
       // the History list stands where its icon stood (`in_2000`): the icon is its corner and its cross, and its three buttons are beside it. The other lists (opened from ⋯) stand in the same place with a title there instead (`in_2074`).
@@ -142,7 +142,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         }
       };
       if (!listKind) drawSections();
-      if (p.note && !lists) { const note = document.createElement("div"); note.textContent = forDevice(p.note); note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
+      if (p.note && (!lists || p.kind === "parameters")) { const note = document.createElement("div"); note.textContent = forDevice(p.note); note.style.cssText = `padding:0 8px 6px;font-size:${TEXT_SIZE.note};color:${C.textMuted}`; body.appendChild(note); }
       // the bar of the history (`in_1986`): it lies under the step the model is at; dragged up or down the list, the model goes to the step it is let over
       const bar = (): HTMLElement => {
         const b = document.createElement("div");

@@ -384,8 +384,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
 const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
-  if (c.what === "parameters") { if (state.panel !== "parameters") dispatch({ type: "panel", name: "parameters" }); }
-  else if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
+  if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
   else if (c.what === "decimals") { decimals.places = c.value; webStore.set(DECIMALS_KEY, decimalsToText(c.value)); }
@@ -671,7 +670,7 @@ const controls = createControls(document.body, {
   key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
   remove: () => dispatch({ type: "delete" }), // (the trash where Ctrl was, `in_2949`)
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
-    dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
+    dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" || state.panel === "parameters" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
 slot.onChange(() => controls.listOpen(slot.top ? "history" : null));
 rightSlot.onChange(() => { controls.menuOpen(menu.open || !!rightSlot.top); dirty = true; }); // (a window stands in the ⋯ list's place, or left it: the icon is its cross, `in_2252`) // (a question or a panel took the place, or left it: the icon is its cross, `in_2074`)
@@ -2403,7 +2402,7 @@ function frame(now: number) {
       const two = selection(state.session).filter((r) => sc.parts[r]?.kind === "body");
       if (state.panel === "measure" && two.length === 2 && !state.session.outcome.kernel?.stale && clearanceBetween(sc, two[0]!, two[1]!)?.kind === "overlap") requestOverlap(engine, sc, two[0]!, two[1]!, () => { dirty = true; });
     }
-    panel.update(dctx.open || !f.panel ? null : (f.panel.kind === "history" || f.panel.kind === "bodies" || f.panel.kind === "sketches") ? { ...f.panel, file: projects.name } : f.panel); // (a drawing has its own window, the one with its list of drawings: the model's History is not shown, `in_2720`)
+    panel.update(dctx.open || !f.panel ? null : (f.panel.kind === "history" || f.panel.kind === "bodies" || f.panel.kind === "sketches" || f.panel.kind === "parameters") ? { ...f.panel, file: projects.name } : f.panel); // (a drawing has its own window, the one with its list of drawings: the model's History is not shown, `in_2720`)
     const onPage = (p: Vec3 | null | undefined): [number, number] | null => { if (!p) return null; const q = project(p); return [q[0] + page.left, q[1] + page.top]; };
     // the icon stands at the upper left of the handles, out of the way of the arrows and rings (`in_215`)
     const corner = f.modeSwitch ? f.modeSwitch.pts.map((p) => onPage(p)!).reduce<[number, number]>((c, q) => [Math.min(c[0], q[0]), Math.min(c[1], q[1])], [Infinity, Infinity]) : null;
