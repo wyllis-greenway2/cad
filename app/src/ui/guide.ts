@@ -1,4 +1,4 @@
-// The guide on the page (`dec_learn_guide`): the tag (a dark pill like the page's notices, with a little stage that shows the gesture, an x, and draggable anywhere), the blue pulse over the real part to use, the bar at the top (Pause / Start, the way of working,
+// The guide on the page (`dec_learn_guide`): the tag (a white card, with a little stage that shows the gesture, an x, and draggable anywhere), the blue pulse over the real part to use, the bar at the top (Pause / Start, the way of working,
 // what has been learned, a mark that can be dragged), and the card that asks how the person works. It draws what `learn.ts` says and decides nothing: a press is reported, and the wire changes the record.
 import { drawDemo, type DemoHost } from "./guidedemo.ts";
 import { iconSvg } from "./icons.ts";

@@ -9579,3 +9579,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2475
 
 `in_3006`: **the labels on the model are white too** (`C.paper`, ink text, the buttons' shadow): the help on an arrow ("pull to copy", `ui/notices.ts`), the guide's short tip (`ui/guide.ts`), the stand-in label on a gear's disc (`ui/standinlabel.ts`, no longer faded), and the tool cursor's round badge (`ui/toolcursor.ts`, with a thin line, as a white badge on a white drawing needs one). **Left dark:** the guide's tag, the large card with the demo stage (`ui/guide.ts`, `DARK`): it is a window, not a label, and its stage is drawn for a dark ground; the owner has not asked for it. Not run: no suite, no page; `typecheck` (known `guidegame.test.ts` error only), `check_docs`. Unseen: all four in a page. The colours `noticeDark`, `pillLabel` and `cursorChip` in `shared/style.ts` are now used by nothing (left; `npm run unused` would say).
+
+## Handoff 2476
+
+`in_3007`: asked to make the guide's tag white. **It already is in the code** (`ui/guide.ts`: `DARK = C.paper`, ink text, a line round it and the guide's own shadow; the little stage `C.fillStage`); Handoff 2475 was wrong to call it dark (it went by the file's stale first-line comment, now corrected). Nothing else changed. If the owner sees it dark, it is another thing (a build not reloaded, or a different part); unseen in a page. Only `check_docs` run.

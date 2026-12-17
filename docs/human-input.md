@@ -12442,3 +12442,7 @@ After the AI listed the awkward things found on the phone. (It says tapping free
 Answering the AI's question whether the small labels that sit on the model should be white too.
 
 > Yes, make those model labels white too
+
+## in_3007 — 2026-12-17 — directive
+
+> Make the guide tag white too
