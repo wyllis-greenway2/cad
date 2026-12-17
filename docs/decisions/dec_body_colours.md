@@ -3,7 +3,7 @@ id: dec_body_colours
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3034, in_3036, in_3040
+human_input: in_3034, in_3036, in_3040, in_3050
 date: 2026-12-17
 depends_on:
   - dec_hidden_bodies: a colour is kept in the model like the hiding of a body, as how it is looked at and not a step
@@ -27,6 +27,8 @@ alternative_to:
 - **Own colour** (a rainbow icon) opens the browser's own colour chooser; the body takes the colour chosen.
 - **Glass** (a glass icon, with Tinted glass, Clear glass and Solid again): tinted keeps the colour the body has (the usual grey if none) and lets the light through; clear is clear. Kept in the model as `bodyGlass`. A glass body is drawn by a mesh of its own, with the same gloss and reflection of the studio as other bodies (its reflection is a little stronger, because the see-through takes some away).
 - **Not said by the owner (the AI's choice):** how see-through (42 % and 12 %); while a glass body is dragged it is drawn solid; glass is not sorted against other glass bodies.
+
+**Glass changed (`in_3050`).** Glass is drawn as real glass: the light goes through it (`transmission`), so its gloss and the studio's reflection stay as on any body; clear glass is very slightly grey; tinted glass is its colour a little lightened. A computer set to Light graphics gets the cheaper see-through by alpha instead. The tinted glass icon's dot is orange.
 
 ## Rationale
 One property per body, kept like the hiding of a body, and a look only: nothing in the geometry changes.

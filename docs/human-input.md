@@ -12694,3 +12694,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > can you do all of them next?
 
 (the owner asks for all that was listed as open after item 12: the rank names of rim, corner and cone faces (item 3), the face name through a later scale (6b), the kernel's own record of what each face and solid became (item 4), the three faults on rounded, linked or mirrored bodies, and the ring and island test.)
+
+## in_3050 — 2026-12-17 — directive
+(the owner asks for every remaining text to be catalogued and translated, then changes to the glass.)
+
+> can you run through and do all of them please? We need to get all of them catalogued and a translated version for them. Also after that, just a few changes, the dot on the glass of tinted glass icon should be a colored dot, also the glass clear thing doesn't seem to really behave just like a transparent body? Maybe it is but it just doesn't seem like it is glossy anymore? maybe it is just because i cant see the gloss as well? Maybe the the transparent should still be very slightly grey as well.

@@ -3,7 +3,7 @@ id: dec_languages
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3036, in_3038, in_3043, in_3044, in_3046
+human_input: in_3036, in_3038, in_3043, in_3044, in_3046, in_3050
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the language is a row of the page, kept as it is changed
@@ -30,6 +30,11 @@ alternative_to:
 - `CLAUDE.md` says that new text is registered and that `check_i18n.py` is one of the checks of the record.
 
 **Second batch (`in_3046`): messages and bars.** 91 plain messages (a refusal, a "select a body first", a "nothing to undo"; the ones that are a whole sentence with no number in them) are registered in the three languages. The status bar (`ui/notices.ts`) shows the message and the words on its buttons through `t`, and draws again when the language changes; a refusal is still told by its English opening words. **Not yet:** messages with a number or a name in them (`${...}`, to become `t("{0} ...", n)`), the tooltips (`title:`), the hints, the panels, the guide; a message shown by another route than the status bar stays English.
+
+**Everything catalogued (`in_3050`).** Every text of the code that is shown to people is now in `locales/en.ts` and the three languages: 1,332 texts, including those with numbers and names in them (a piece `${...}` is `{0}`, `{1}` in the key). The baseline is empty, so the check is strict: **a new text that is not registered fails it** (a session that adds text registers it in the same change; the tables are filled by `check_i18n.py --export` for the texts to translate and `--merge` for the translations, which refuses one with other `{n}` pieces).
+- **The page is translated as it is drawn.** `ui/translate.ts` watches the page in any language but English, and looks each text node and tooltip (`title`, `aria-label`, `placeholder`) up as it stands, by the whole text or, for a text with pieces, by pattern (`translateText`). So text needs only to be in the tables to show in the language chosen, wherever it is drawn. In English nothing is watched. Going back to English puts the originals back.
+- **Not translated:** text drawn on a canvas (the sheet, the 3D labels), what a person types, and a text built from parts in code that is not one string.
+- **The 975 new translations were made by machine** (seven helpers, one list each) and are **to be read by a person who reads each language**, like the rest.
 
 ## Rationale
 One table per language, keyed by the English, with a check, is the least that keeps them one set when a text changes.

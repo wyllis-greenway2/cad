@@ -1332,4 +1332,5 @@ export const DE: Record<string, string> = {
   "{0}\\nenv {1} on {2} paused {3} awake {4} quiet {5} down {6}\\ncurrent {7}  next {8}\\n": "{0}\\nenv {1} on {2} paused {3} awake {4} quiet {5} down {6}\\ncurrent {7}  next {8}\\n",
   "{0}{1} · {2} steps · {3}{4}": "{0}{1} · {2} Schritte · {3}{4}",
   "‹ Back": "‹ Zurück",
+  "{0}. Unlink to pull the body alone": "{0}. Verknüpfung lösen, um den Körper allein zu ziehen",
 };
