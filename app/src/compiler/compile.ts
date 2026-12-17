@@ -7,7 +7,7 @@ import { withSketchNames } from "../operation/sketchnames.ts";
 import type { Kernel, KernelGraph, KernelResult } from "./kernel/adapter.ts";
 import { solveScene } from "./solve.ts";
 import type { SolveOutcome } from "./solve.ts";
-import { buildGraph, isAside, WALL_NAME_GONE } from "./graph.ts";
+import { buildGraph, isAside } from "./graph.ts";
 import { cuttingSheets } from "../operation/cutface.ts";
 import { withWalls } from "../operation/throughcut.ts";
 import type { Sheet } from "../operation/cutface.ts";
@@ -117,16 +117,21 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   // out each size, and that emptied what was drawn between the kernel's answers, so the body went and came back all through the drag, `in_1942`)
   if (!graph.ops.length) return remembered({ scene: withSketchNames(withDerived(withBody(solved.scene, []))), solve: solved, kernel: null, errors });
   let result = kernel.evaluate(graph);
-  // A round wall's pull (or a flat face's, `in_2992`) that was put before the rounds and the turns and whose wall's name is gone (`in_2977`, after review; `WALL_NAME_GONE`): the rounds and the turns made on it failed with it, and the body
-  // shown was the last that could be made, the one before the rounds, upright. The model is asked again with that step left out and in error (`failed` of `buildGraph`), so the rounds and turns are made as
-  // they stood and the pull alone is in error. Asked again while a further such step shows (a second pull of the same wall, which the first one's failing hid): each time at least one more step is left out.
+  // A step that was put in front of the rounds and the turns and that the kernel could not make (`ahead` of `buildGraph`): the rounds and the turns made on it failed with it, and the body shown was the last
+  // that could be made, the one before the rounds, upright. The model is asked again with that step left out and in error (`failed` of `buildGraph`), so the rounds and turns are made as they stood and the
+  // step alone is in error. First for a round wall's pull whose name is gone (`in_2977`, after review); after review of `in_2992` for whatever the kernel says of such a step (a pull that it cannot carry the
+  // next faces on for), since the second try below puts the step in front again and is no help. Only what the step itself could not do counts: when the body it is made on failed, it is not the one to leave
+  // out. Asked again while a further such step shows (a second pull of the same wall, which the first one's failing hid): each time at least one more step is left out.
   const gone: Record<string, string> = {};
   const moreGone = (r: KernelResult): boolean => {
     let more = false;
-    for (const op of r.ops) {
-      if (!op.error || !WALL_NAME_GONE.test(op.error)) continue;
-      const step = solved.scene.steps.find((x) => `x_${x.id}` === op.id);
-      if (step && gone[step.id] === undefined) { gone[step.id] = op.error; more = true; }
+    const failedOps = new Set(r.ops.filter((o) => !!o.error).map((o) => o.id));
+    for (const id of built.ahead ?? []) {
+      if (gone[id] !== undefined) continue;
+      const op = r.ops.find((o) => o.id === `x_${id}`);
+      const target = (built.graph.ops.find((o) => o.id === `x_${id}`) as { target?: string | null } | undefined)?.target;
+      if (!op?.error || (target && failedOps.has(target))) continue;
+      gone[id] = op.error; more = true;
     }
     return more;
   };

@@ -344,3 +344,51 @@ test("two bodies turned so that each stands where the other stood: the pull by n
   assert.ok(Math.abs(topOf(now, OTHER) - POST_HIGH) < PLACE_NOISE, `the other post is as it was: ${topOf(now, OTHER)}`);
   sameBody(now, openIn(posts, [...posts.commands, pullOf(posts, posts.commands, "s_051", POST_END, END_PULL), ...turned.slice(posts.commands.length).map(given)]), "against the pull made first");
 });
+
+// ---- after review (`in_2992`): a round made after the turn, and a pull put in front of the rounds that the kernel refuses ----
+/** A fillet or a chamfer of the edge of that lasting name as the page records it on the model so far: the edge's two ends and its middle as the body has them now, and the name. */
+const roundOf = (file: File, commands: Command[], id: string, name: string, mode: "fillet" | "chamfer", value: number): Command => {
+  const e = (openIn(file, commands).outcome.kernel!.edgeNames ?? []).find((x) => x.name === name) as unknown as { a: number[]; b: number[]; mid: number[] } | undefined;
+  assert.ok(e, `the body has the edge ${name}`);
+  const at = (v: number[]): string => v.map((x) => Math.round(x * PART_PLACES) / PART_PLACES).join(",");
+  return { type: "addStep", step: { id, type: "edgeMod", parts: [`b/body/e@${at(e.a)}~${at(e.b)}~${at(e.mid)}`], params: { mode, value, enames: name } } } as unknown as Command;
+};
+/** a place in the name of a part of the body is written to six places of a mm, as the page writes it */
+const PART_PLACES = 1e6;
+/** the block's other upright edge on the side the filleted one is on (between the sides `s2` and `s3`), and the rod's bottom rim */
+const SECOND_EDGE = "x_s_015:side:d/e_001.s2|x_s_015:side:d/e_001.s3", ROD_BOTTOM_RIM = "x_s_003:side:d/e_001.k#1|x_s_003:start";
+const [BOTTOM_PULL, BOTTOM_ROUND, END_OUT] = [3, 3, 8]; // (the rod's bottom pulled out, its new rim rounded, and the pull of its top end that the kernel refuses)
+
+test("a second round made after the turn (round, turn, round, and with a further turn after it), then the top pulled: the pull goes in front of both rounds and the turns, no post grows (`in_2992`, after review)", () => {
+  const twice = built(block(), [(all) => placing(post, all, "s_100", "rotate", TILT), (all) => roundOf(post, all, "s_200", SECOND_EDGE, "fillet", FILLET)]);
+  for (const turned of [twice, built(twice, [(all) => placing(post, all, "s_103", "rotate", SECOND_TILT)])]) {
+    const now = openIn(post, [...turned, pullOf(post, turned, "s_110", TOP, TOP_PULL)]);
+    assert.deepEqual(now.outcome.errors, {}, "made");
+    assert.deepEqual(now.outcome.skipped ?? {}, {}, "no round left out");
+    const stood = turned.slice(BLOCK_ROUNDED).map((c) => `x_${stepOf(c)!.id}:${stepOf(c)!.type === "edgeMod" ? "edgeMod" : "transform"}`);
+    assert.deepEqual(model(now), ["x_s_015:extrude", "x_s_110:faceExtend", "x_s_016:edgeMod", ...stood], "the pull, then the rounds and the turns in the order they stood (the pull stood after the turn and the first round)");
+    // the same model with both rounds and the pull made on the upright block, then the turns about the points they had
+    const upright = built(block(), [(all) => roundOf(post, all, "s_200", SECOND_EDGE, "fillet", FILLET)]);
+    sameBody(now, openIn(post, [...upright, pullOf(post, upright, "s_110", TOP, TOP_PULL), ...turned.filter(isPlacing).map(given)]), "against the rounds and the pull made before the turns");
+    const want = (LONG * WIDE - 2 * filletGap(FILLET)) * (HIGH + TOP_PULL);
+    assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `the block that tall with two filleted edges: ${vol(now)} against ${want} (was 48 256.637: two posts on the corners)`);
+    assert.equal(flats(now).length, 6, "six flat faces: no end of a post beside the top");
+  }
+});
+
+test("a pull put in front of the rounds and the turn that the kernel refuses: that step alone is in error, and the body stays rounded and turned (`in_2992`, after review)", () => {
+  // a rod with its top rim rounded, its bottom pulled out by a step with no name (which no pull is put in front of), the new bottom rim rounded: a pull of the top end is put in front of the bottom round
+  // only, on a body that has the top round, and is refused (the round is a ring, which cannot be carried on). The round and the turn after the pull were in error with it, and with a turn about a given point
+  // the body shown was the upright one without the bottom round.
+  const twoRounds = built(rounded(), [(all) => pullOf(rod, all, "s_100", ROD_START, BOTTOM_PULL, {}, ["fname", "early"]), (all) => roundOf(rod, all, "s_101", ROD_BOTTOM_RIM, "fillet", BOTTOM_ROUND)]);
+  const turn: Make = (all) => placing(rod, all, "s_102", "rotate", { axis: 0, value: -30 });
+  for (const [what, base] of [["turned about the middle of the body", built(twoRounds, [turn])], ["turned about a given point", built(twoRounds, [turn]).map(given)], ["never turned", twoRounds]] as const) {
+    const was = openIn(rod, base);
+    assert.deepEqual(was.outcome.errors, {}, `${what}: the model before the pull is made`);
+    const now = openIn(rod, [...base, pullOf(rod, base, "s_103", ROD_END, END_OUT)]);
+    assert.deepEqual(Object.keys(now.outcome.errors), ["s_103"], `${what}: only the pull is in error (the round and the turn after it were too)`);
+    assert.match(now.outcome.errors["s_103"] ?? "", /cannot be moved by itself/, "in the kernel's own words");
+    sameBody(now, was, `${what}: the model without the pull`);
+    assert.equal(faces(now).filter((f) => f.surface === "TORUS").length, 2, `${what}: both rounds are on it`);
+  }
+});
