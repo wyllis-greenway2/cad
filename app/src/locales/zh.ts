@@ -1246,7 +1246,7 @@ export const ZH: Record<string, string> = {
   "the piston and its pin": "活塞及其销",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "平面横跨此箭头但没有剖切：请使用下面的“剖切视图”",
   "the planets are not evenly spaced, so the load on them is unbalanced": "行星轮间距不均匀，因此其上的载荷不平衡",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "推动会穿过整个实体，因此它被擦除（Ctrl+Z 可恢复）",
+  "The whole body was cut away. Undo brings it back": "整个实体已被切除。撤销可恢复",
   "the rack and the gear do not make a pair": "齿条和齿轮不成对",
   "the rod with its cap, shells, sleeve and bolts": "连杆及其端盖、轴瓦、套筒和螺栓",
   "the same length, radius or area": "相同的长度、半径或面积",

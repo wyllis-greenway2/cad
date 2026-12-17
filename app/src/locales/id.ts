@@ -1246,7 +1246,7 @@ export const ID: Record<string, string> = {
   "the piston and its pin": "piston dan pinnya",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "bidang melintang panah ini tetapi tidak memotong: pakai Potong tampilan di bawah",
   "the planets are not evenly spaced, so the load on them is unbalanced": "planet tidak berjarak merata, sehingga beban padanya tidak seimbang",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "dorongan menembus seluruh bodi, jadi terhapus (Ctrl+Z mengembalikannya)",
+  "The whole body was cut away. Undo brings it back": "Seluruh bodi terpotong. Urungkan mengembalikannya",
   "the rack and the gear do not make a pair": "rack dan roda gigi tidak membentuk pasangan",
   "the rod with its cap, shells, sleeve and bolts": "batang dengan tutup, cangkang, selongsong, dan baut",
   "the same length, radius or area": "panjang, radius, atau luas yang sama",

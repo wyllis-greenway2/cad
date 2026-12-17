@@ -1246,7 +1246,7 @@ export const IT: Record<string, string> = {
   "the piston and its pin": "il pistone e il suo spinotto",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "il piano è attraverso questa freccia ma non taglia: usa Taglia la vista sotto",
   "the planets are not evenly spaced, so the load on them is unbalanced": "i satelliti non sono distribuiti uniformemente, quindi il carico su di essi è sbilanciato",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "il push attraversa tutto il corpo, quindi viene cancellato (Ctrl+Z lo riporta)",
+  "The whole body was cut away. Undo brings it back": "L'intero corpo è stato tagliato via. Annulla lo riporta",
   "the rack and the gear do not make a pair": "la cremagliera e l'ingranaggio non formano una coppia",
   "the rod with its cap, shells, sleeve and bolts": "la biella con il suo cappello, i gusci, la bronzina e i bulloni",
   "the same length, radius or area": "la stessa lunghezza, raggio o area",

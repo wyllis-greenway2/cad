@@ -1246,7 +1246,7 @@ export const NL: Record<string, string> = {
   "the piston and its pin": "de zuiger en zijn pen",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "het vlak ligt dwars op deze pijl maar snijdt niet: gebruik hieronder Het aanzicht doorsnijden",
   "the planets are not evenly spaced, so the load on them is unbalanced": "de satellieten staan niet gelijkmatig verdeeld, dus de belasting erop is onevenwichtig",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "de duw gaat door het hele lichaam, dus het wordt gewist (Ctrl+Z brengt het terug)",
+  "The whole body was cut away. Undo brings it back": "Het hele lichaam is weggesneden. Ongedaan maken brengt het terug",
   "the rack and the gear do not make a pair": "de tandheugel en het tandwiel vormen geen paar",
   "the rod with its cap, shells, sleeve and bolts": "de drijfstang met zijn dop, schalen, bus en bouten",
   "the same length, radius or area": "dezelfde lengte, straal of oppervlakte",

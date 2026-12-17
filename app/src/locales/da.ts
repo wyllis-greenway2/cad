@@ -1246,7 +1246,7 @@ export const DA: Record<string, string> = {
   "the piston and its pin": "stemplet og dets tap",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "planet ligger på tværs af denne pil, men skærer ikke: brug Skær visningen nedenfor",
   "the planets are not evenly spaced, so the load on them is unbalanced": "planeterne er ikke jævnt fordelt, så belastningen på dem er ubalanceret",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "skubbet går gennem hele legemet, så det slettes (Ctrl+Z bringer det tilbage)",
+  "The whole body was cut away. Undo brings it back": "Hele legemet blev skåret væk. Fortryd bringer det tilbage",
   "the rack and the gear do not make a pair": "tandstangen og tandhjulet danner ikke et par",
   "the rod with its cap, shells, sleeve and bolts": "stangen med dens hætte, skåle, bøsning og bolte",
   "the same length, radius or area": "samme længde, radius eller areal",

@@ -1246,7 +1246,7 @@ export const JA: Record<string, string> = {
   "the piston and its pin": "ピストンとそのピン",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "平面はこの矢印を横切っていますが切断していません: 下のビューを切断を使用してください",
   "the planets are not evenly spaced, so the load on them is unbalanced": "プラネットが等間隔でないため、荷重が不均衡になります",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "押し出しがボディ全体を貫通するため消去されます (Ctrl+Z で戻せます)",
+  "The whole body was cut away. Undo brings it back": "ボディ全体が切り取られました。元に戻すと復元できます",
   "the rack and the gear do not make a pair": "ラックと歯車は対になりません",
   "the rod with its cap, shells, sleeve and bolts": "キャップ、シェル、スリーブ、ボルト付きのロッド",
   "the same length, radius or area": "同じ長さ、半径、または面積",

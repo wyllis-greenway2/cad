@@ -9772,3 +9772,8 @@ Answer 10 built: `operation/file.ts` writes `linkMark: 1`; a file without it rea
 ## Handoff 2522
 
 Answer 11 built (box of an open pull on a locked number is taken; test `lockedbox`). The 140 test fixtures were marked `linkMark: 1` so answer 10 does not change what they test. `reorder` 14 pinned (a message wording). Next: 1 (a push right through a body), 6, 7.
+
+
+## Handoff 2523
+
+Answer 1 built (`WHOLE_BODY_CUT`, `bodyGoneBy`, `pushedThrough` for typed numbers; message translated; test `pushwhole`). Next: 6 (the pull behind a cut), 7 (speed).

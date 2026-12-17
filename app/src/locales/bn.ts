@@ -1246,7 +1246,7 @@ export const BN: Record<string, string> = {
   "the piston and its pin": "পিস্টন ও তার পিন",
   "the plane lies across this arrow but is not cutting: use Cut the view below": "তল এই তীর পেরিয়ে আছে কিন্তু কাটছে না: নিচের ভিউ কাটুন ব্যবহার করুন",
   "the planets are not evenly spaced, so the load on them is unbalanced": "প্ল্যানেটগুলি সমান ব্যবধানে নেই, তাই তাদের ওপর লোড অসম",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)": "ঠেলা পুরো বডির মধ্য দিয়ে যায়, তাই মুছে যায় (Ctrl+Z ফিরিয়ে আনে)",
+  "The whole body was cut away. Undo brings it back": "পুরো বডি কেটে ফেলা হয়েছে। আনডু এটি ফিরিয়ে আনে",
   "the rack and the gear do not make a pair": "র‍্যাক ও গিয়ার জোড়া বানায় না",
   "the rod with its cap, shells, sleeve and bolts": "ক্যাপ, শেল, স্লিভ ও বোল্ট সহ রড",
   "the same length, radius or area": "একই দৈর্ঘ্য, ব্যাসার্ধ বা ক্ষেত্রফল",

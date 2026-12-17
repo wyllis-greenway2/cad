@@ -1246,7 +1246,7 @@ export const EN: readonly string[] = [
   "the piston and its pin",
   "the plane lies across this arrow but is not cutting: use Cut the view below",
   "the planets are not evenly spaced, so the load on them is unbalanced",
-  "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)",
+  "The whole body was cut away. Undo brings it back",
   "the rack and the gear do not make a pair",
   "the rod with its cap, shells, sleeve and bolts",
   "the same length, radius or area",
