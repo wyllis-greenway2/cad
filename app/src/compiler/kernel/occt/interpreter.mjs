@@ -734,10 +734,8 @@ function circumcentre3(a, b, c) {
  * The edges of the body that `refs` mean: those that match exactly; for a ref that matches none (an earlier step changed the size of the model, so the edge is not where it was), the edge that
  * is nearest to where it was, if it is clearly the nearest (a step then still finds its edge after the sketch under it is resized: `in_173`). Returns the hash codes, or null if one cannot be found.
  */
-/** The most (as a part of the body's diagonal) that the nearest edge may be off the place an edge's lasting name gives, to be taken for it when no edge is exactly there: both are read from the same body, so only rounding stands between them (`in_3037`, item 18: the guess of the old files reached 0.35 of the diagonal and took another body's edge). */
-const NAMED_EDGE_NEAR = 1e-3;
-/** The same for an edge with no name, as an old file has it: the nearest edge within this part of the body's diagonal, if it is clearly nearer than the next. */
-const UNNAMED_EDGE_NEAR = 0.35;
+/** The most (as a part of the body's diagonal) that the nearest edge may be off where the edge was, to be taken for it when no edge is exactly there and the other ways have found none. A named edge has the same reach: the search for the most a round can be meets the edge where the rounds before it have moved it (`in_3051`: a tighter reach for named edges, tried in `in_3037`, made a gear's "the most that works" say "at any size"). */
+const EDGE_NEAR = 0.35;
 function resolveEdges(t, refs) {
   const edges = edgesOf(t);
   const box = t.boundingBox.bounds;
@@ -759,7 +757,7 @@ function resolveEdges(t, refs) {
       return { e, score: (ends + 2 * d(m, r.mid)) / 4 };
     }).sort((x, y) => x.score - y.score);
     const [best, next] = scored;
-    if (!best || best.score > (r.name ? NAMED_EDGE_NEAR : UNNAMED_EDGE_NEAR) * diag || (next && next.score < best.score * 1.5)) return null;
+    if (!best || best.score > EDGE_NEAR * diag || (next && next.score < best.score * 1.5)) return null;
     out.add(best.e.hashCode);
   }
   return out;
