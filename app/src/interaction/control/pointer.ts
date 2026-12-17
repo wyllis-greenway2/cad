@@ -341,7 +341,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
         category("glass", "Glass", "glass", [
           { id: "glass:tint", label: "Tinted glass", icon: "glass", enabled: true, why: null }, { id: "glass:clear", label: "Clear glass", icon: "glass", enabled: true, why: null }, { id: "glass:off", label: "Solid again", icon: "eye", enabled: true, why: null },
         ]),
-      ]), // (a body's own colour or glass, `dec_body_colours`, `in_3036`, `in_3039`)
+      ]), // (a body's own colour or glass, `dec_body_colours`, `in_3036`, `in_3040`)
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
       ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },

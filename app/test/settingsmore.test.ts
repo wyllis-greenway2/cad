@@ -77,7 +77,7 @@ test("[in_3038] a text is in the language chosen, and in English when that langu
   } finally { language.code = "en"; }
 });
 
-test("[in_3039] glass is kept in the model and saved with it, and taken back by Solid again", () => {
+test("[in_3040] glass is kept in the model and saved with it, and taken back by Solid again", () => {
   const ref = "b/x/o" as Ref, s0 = emptyScene();
   const r = apply(s0, { type: "glassBodies", refs: [ref], glass: "tint" });
   const s1 = r.ok ? r.value : s0;

@@ -493,7 +493,7 @@ function ringPick(id: string): void {
   ring.hide();
   if (id.startsWith("drawing:")) { drawingRingChoice(id); return; } // (the right click on a sheet: its own tools, `dec_drawings`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
-  if (id === "colour:custom") { // any colour: the page's own chooser, and the body takes the colour chosen (`dec_body_colours`, `in_3039`)
+  if (id === "colour:custom") { // any colour: the page's own chooser, and the body takes the colour chosen (`dec_body_colours`, `in_3040`)
     const input = document.createElement("input");
     input.type = "color"; input.value = "#4a7fb5"; input.style.cssText = "position:fixed;left:50%;top:50%;opacity:0;pointer-events:none";
     document.body.append(input);

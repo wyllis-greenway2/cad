@@ -1127,7 +1127,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const hex = id === "colour:usual" ? null : `#${id.slice(7)}`;
     return withSession({ ...closed, menu: null }, { ...run(s.session, { type: "colorBodies", refs, color: hex }), message: hex ? "coloured: Colour, Usual grey takes it back" : "back to the usual grey" });
   }
-  if (id.startsWith("glass:")) { // glass keeps the colour the body has and lets the light through; clear glass has none (`dec_body_colours`, `in_3039`)
+  if (id.startsWith("glass:")) { // glass keeps the colour the body has and lets the light through; clear glass has none (`dec_body_colours`, `in_3040`)
     const sc = sceneOf(s.session), refs = selectedBodies(sc, selectionOf(s.session));
     if (!refs.length) return { ...closed, session: { ...s.session, message: "select a body first" } };
     const kind = id.slice(6), glass = kind === "tint" || kind === "clear" ? kind : null;

@@ -196,7 +196,7 @@ export interface Scene {
   hiddenBodies?: readonly Ref[];
   /** the colour a body is drawn in when it is not the usual grey (`dec_body_colours`, `in_3036`): the body's ref to "#rrggbb"; how the model is looked at, not a step; absent when none */
   bodyColors?: Readonly<Record<Ref, string>>;
-  /** a body drawn as glass (`dec_body_colours`, `in_3039`): "tint" keeps its colour and lets the light through, "clear" is clear; absent when none */
+  /** a body drawn as glass (`dec_body_colours`, `in_3040`): "tint" keeps its colour and lets the light through, "clear" is clear; absent when none */
   bodyGlass?: Readonly<Record<Ref, "tint" | "clear">>;
   /** the eye of each sketch that the person has turned (`in_2079`): true shown, false hidden; a sketch with none is shown until a step takes it, then hidden */
   sketchEyes?: Readonly<Record<string, boolean>>;

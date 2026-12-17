@@ -9691,3 +9691,7 @@ Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.t
 ## Handoff 2500
 
 `in_3039`: **targeted tests of stage 1 (`in_3037`) and of the shared-side mend (`in_3035`) run, as the owner asked**: 15 files, each alone, all pass (counts in the roadmap bullet "Position lookups, stage 1"), `modellinglink` 11/11 among them. No code changed. Not run: the page steps, the full `npm test`. Next, if the owner says: stage 2 (the kernel sends each face's name with the face), or 6b after a replay.
+
+## Handoff 2501
+
+`in_3040`: the Colour item of the View ring has a paint **palette** icon, each colour is its own icon, **Own colour** (rainbow) opens the browser's colour chooser, and **Glass** (tinted, clear, solid again; `bodyGlass`, `glassBodies`, a mesh of its own in `view/content.ts`). Compiled and the docs checks only; **not seen in a page**: the glass (look, reflection, a glass body dragged or hidden, two glass bodies, the cut) and the colour chooser are unchecked, and shared drawing code changed again, so a testing session is wise.
