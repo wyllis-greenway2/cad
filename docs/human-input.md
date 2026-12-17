@@ -12386,13 +12386,13 @@ Answering the AI's offer to try the remaining tools by finger (a single point by
 
 > Try those remaining tools
 
-## in_2993 — 2026-12-17 — directive
+## in_2996 — 2026-12-17 — directive
 
 > okay should we fix the other open items first? Then test everything together once it is done?
 
 (after the flat face pull was mended; the answer offered a quick check first or the fixes first.)
 
-## in_2994 — 2026-12-17 — approval
+## in_2997 — 2026-12-17 — approval
 
 > Fix the rest first
 
