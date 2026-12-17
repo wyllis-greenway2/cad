@@ -16,16 +16,5 @@ export function studio(): THREE.Scene {
     panel.rotation.y = turn;
     room.add(panel);
   }
-  // (the owner: from some angles no reflection showed at all. More black, at more heights and tilts, so a face seen from almost any side has a dark band or a light one in its mirror: strips lying low
-  // round the middle (the shine of a face turned down or seen from above), strips tilted over it (a face turned up), and narrow tilted ones between the standing flags)
-  // [x, y, z, width, height, turn about the vertical axis, tilt about the panel's own horizontal axis]
-  for (const [x, y, z, w, h, turn, tilt] of [[0, 0.5, 3.4, 4.0, 1.2, Math.PI, 0], [-3.3, 0.6, -1.2, 3.6, 1.1, Math.PI / 2, 0.3], [3.4, 0.5, 1.4, 3.6, 1.1, -Math.PI / 2, -0.3], [0.8, 0.4, -3.5, 3.4, 1.0, 0, 0.3],
-    [-1.4, 4.4, 0.4, 1.4, 4.2, Math.PI / 5, -Math.PI / 2.4], [1.6, 4.4, -0.6, 1.4, 4.2, -Math.PI / 3, -Math.PI / 2.4], [0, 4.6, 1.6, 3.4, 1.2, Math.PI, -Math.PI / 2.2],
-    [-3.0, 1.5, 2.4, 0.9, 3.0, Math.PI * 3 / 4, 0.25], [3.2, 1.6, -2.6, 0.9, 3.0, -Math.PI / 4, -0.25], [-0.2, 1.2, -3.4, 0.8, 2.6, 0.2, 0.2], [3.4, 1.0, 0.2, 0.8, 2.8, -Math.PI / 2, 0.2]] as const) {
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(w, h), black);
-    panel.position.set(x, y, z);
-    panel.rotation.set(tilt, turn, 0, "YXZ");
-    room.add(panel);
-  }
   return room;
 }

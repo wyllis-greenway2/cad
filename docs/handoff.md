@@ -9742,3 +9742,6 @@ Reflections from more angles (the owner's ask, no new `in_` row): `app/src/ui/vi
 
 ## Handoff 2514
 Four languages added (`in_3053`): Portuguese (Brasil), Italian, Simplified Chinese, Japanese. `locales/{pt,it,zh,ja}.ts` hold all 1,333 texts, machine translated in three chunks per language and checked for the same keys and `{n}` pieces; `shared/i18n.ts` lists them. Not said by the owner: the choice of Brasil Portuguese and Simplified Chinese. `check_i18n`: OK, 7 languages; `check_docs` OK; typecheck only the known guidegame error. Nothing run in a page. Unchecked: CJK fonts and widths in the layout; the drawing sheet's canvas text, dates, numbers and plurals are not per language. The translations need a reader of each language.
+## Handoff 2515
+
+The extra black reflection panels of the last entry are taken out again at the owner's word: `app/src/ui/view/studio.ts` is as it was before them.
