@@ -98,6 +98,31 @@ test("the pencil of \"Push / pull 5 mm\": the bubble has the pull's own 5 and 10
   near(vol(st), 26406.43650781679 + 5 * 40 * 10, "5 mm more of a face 40 x 10 (seen 28406.4365)");
 });
 
+test("a number typed at the pencil of a Push / pull that would push its face right through the body is refused in words, the body stays; a smaller one is made (review of `in_3017`; `in_2692`, `dec_edits_saturate`)", () => {
+  // (block 60 x 40 x 30 with its +X side pulled 5: 65 mm of body behind the face. Seen before the mend: -60 typed made the step 60 the other way, the body was gone and nothing was said)
+  const SIDE = 40 * 30, PULLED: Command = { type: "addStep", step: { id: "s_024", type: "pushPull", parts: ["b/body/f@1,0,0,30"], params: { depth: 5, nx: 1, ny: 0, nz: 0, fd: 30, px: 30, py: 0, pz: 15, fname: "x_s_015:side:d/e_001.s1", extend: 1 } } } as unknown as Command;
+  const file = read("pocket-pencil-sign");
+  const block = (depth: number): AppState => {
+    const commands = [...file.commands.slice(0, 4), { ...PULLED, step: { ...(PULLED as Extract<Command, { type: "addStep" }>).step, params: { ...(PULLED as Extract<Command, { type: "addStep" }>).step.params, depth } } } as Command];
+    const s = (openSession(kernel, JSON.stringify({ format: file.format, version: file.version, base: file.base, commands, cursor: commands.length })) as unknown as { value: Session }).value;
+    return { ...createState(s), cam: homeCamera(), panel: "history" };
+  };
+  for (const [depth, through, least] of [[5, ["-60", "-65", "-70"], "-55"], [-5, ["55", "70"], "54"]] as const) {
+    const was = block(depth);
+    near(vol(was), (60 + depth) * SIDE, `${depth}: the block as pulled`);
+    for (const number of through) {
+      const st = enter(typed(pencil(was, "s_024"), number));
+      assert.ok(st.session.message?.startsWith("that cut would go right through"), `${depth}, ${number} typed: said (${st.session.message})`);
+      assert.equal(stepOf(st, "s_024").params.depth, depth, `${depth}, ${number} typed: the step is as it was`);
+      assert.equal(bodies(st), 1, `${depth}, ${number} typed: the body stays`);
+      near(vol(st), (60 + depth) * SIDE, `${depth}, ${number} typed: the body is as it was`);
+    }
+    const st = enter(typed(pencil(was, "s_024"), least));
+    assert.equal(st.op, null, st.session.message ?? "a cut that leaves some of the body is taken");
+    near(vol(st), (60 - Math.abs(Number(least))) * SIDE, `${depth}, ${least} typed: what is left of the block`);
+  }
+});
+
 test("the pencil of a step cut 5 deep that has a Hollow after it: the bubble says Depth 5, and 10 typed is 10 deep (`in_3017`, row 19: it said Size, the height left under the step, and the cut became 20 deep)", () => {
   const whole = open("step-cut-size", setOf("s_030"));
   near(vol(whole), 17112, "the model before the pencil, as the tester had it");
@@ -132,6 +157,28 @@ test("the box of a pocket's depth in the History list has the number the row sho
   assert.equal(stepOf(tied, "s_019").params.depth, -9);
 });
 
+test("a second parameter's name typed in the box of a pocket's depth keeps the pocket a pocket, as the first did: the box shows the formula without the way, as it shows the number (review of `in_3017`, row 6)", () => {
+  // (seen before the mend: `wall` gave -(wall), then `deep` typed in the same box was tied with no sign, the depth was 7 the other way and the pocket was gone, 72000)
+  const first = open("pocket-pencil-sign", setOf("s_019"));
+  let st: AppState = { ...first, stepEdit: "s_019", session: run(run(first.session, { type: "setParameter", name: "wall", expr: "9" }), { type: "setParameter", name: "deep", expr: "7" }) };
+  st = reduce(st, { type: "stepLink", id: "s_019", key: "depth", expr: "wall" }, env);
+  assert.equal(stepOf(st, "s_019").links?.depth, "-(wall)");
+  assert.deepEqual(boxes(st, "s_019")?.map((f) => [f.value, f.expr]), [[9, "wall"]], "the box shows the name, beside a row that says 9");
+  st = reduce(st, { type: "stepLink", id: "s_019", key: "depth", expr: "deep" }, env);
+  assert.equal(stepOf(st, "s_019").links?.depth, "-(deep)", "the second name is tied the way the pocket goes");
+  assert.equal(stepOf(st, "s_019").params.depth, -7);
+  near(vol(st), 72000 - 25 * Math.PI * 7, "the pocket is 7 deep");
+  // a minus typed there is the other way, as a minus typed at the pencil is
+  const other = reduce(st, { type: "stepLink", id: "s_019", key: "depth", expr: "-deep" }, env);
+  assert.equal(stepOf(other, "s_019").params.depth, 7);
+  // a formula a file from before keeps with its own sign is shown and taken as it is
+  const old = { ...first, stepEdit: "s_019", session: run(run(first.session, { type: "setParameter", name: "wall", expr: "9" }), { type: "linkParam", id: "s_019", key: "depth", expr: "wall*-1" }) };
+  assert.deepEqual(boxes(old, "s_019")?.map((f) => [f.value, f.expr]), [[9, "wall*-1"]]);
+  const changed = reduce(old, { type: "stepLink", id: "s_019", key: "depth", expr: "wall*-2" }, env);
+  assert.equal(stepOf(changed, "s_019").links?.depth, "wall*-2");
+  assert.equal(stepOf(changed, "s_019").params.depth, -18);
+});
+
 test("a Move changed by its pencil with a body made after it: what is shown is said, and Enter in its box brings the later body back (`in_3017`, row 21: the model stayed as it was at that step until Esc, with no words)", () => {
   const whole = open("rolled-back");
   assert.equal(bodies(whole), 2);
@@ -150,6 +197,32 @@ test("a Move changed by its pencil with a body made after it: what is shown is s
   assert.equal(bodies(st), 2, "the second body is in view again");
   assert.equal(stepOf(st, "s_016").params.value, 70);
   assert.notEqual(st.session.message, SHOWN_AT_STEP);
+});
+
+test("the box of a Move at an earlier step left without Enter: the bar says Enter or Esc brings the later steps back, and Enter on the page does (review of `in_3017`, row 21: only Esc did)", () => {
+  let st = pencil(open("rolled-back"), "s_016");
+  st = reduce(st, { type: "stepSet", id: "s_016", key: "value", value: 70 }, env); // (the box left: a click elsewhere, the keypad put away)
+  assert.equal(st.stepEdit, "s_016", "the numbers stay open: another number may be next");
+  assert.equal(st.session.message, SHOWN_AT_STEP);
+  assert.equal(bodies(st), 1);
+  st = enter(st);
+  assert.equal(st.stepEdit, null, "Enter closes the numbers");
+  assert.ok(atEnd(st), "the model is back at the end");
+  assert.equal(bodies(st), 2, "the later body is in view again");
+  assert.equal(stepOf(st, "s_016").params.value, 70, "the number given is kept");
+  assert.equal(st.session.message, null, "nothing is said of a step shown any more");
+});
+
+test("Enter on the number a Move has already, written another way, closes its numbers and brings the later body back (review of `in_3017`, row 21: `40.0` for 40 left the model at that step)", () => {
+  const whole = open("rolled-back");
+  const has = Number(stepOf(whole, "s_016").params.value);
+  let st = pencil(whole, "s_016");
+  assert.equal(bodies(st), 1);
+  st = reduce(st, { type: "stepSet", id: "s_016", key: "value", value: has, entered: true }, env); // (the box sends the number read from the text: the same number)
+  assert.equal(st.stepEdit, null, "the numbers are closed");
+  assert.ok(atEnd(st) && bodies(st) === 2, "the model is back at the end, the later body in view");
+  assert.equal(st.session.history.commands.length, whole.session.history.commands.length, "nothing was changed");
+  assert.equal(st.session.message, null);
 });
 
 test("a pencil that opens an operation at an earlier step says what is shown too, and at the last step nothing is said (`in_3017`, row 21)", () => {

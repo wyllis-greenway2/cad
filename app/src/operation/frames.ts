@@ -60,7 +60,31 @@ const addsBodies = (st: Step): boolean => ADDS_BODIES.has(st.type) && st.params.
 export function addedLater(steps: readonly Step[], st: Step): Step[] {
   const at = madeAt(st.id), i = steps.findIndex((x) => x.id === st.id);
   if (st.params.body || at === null || i < 0) return [];
-  return steps.slice(0, i).filter((x) => addsBodies(x) && (madeAt(x.id) ?? -Infinity) > at);
+  const taken = takenOf(st);
+  return steps.slice(0, i).filter((x) => addsBodies(x) && (madeAt(x.id) ?? -Infinity) > at && !taken.has(x.id));
+}
+/**
+ * The steps a step of the whole model takes the bodies of although they were made later than it (`takes`: their ids, with a space between): the ones the person put before it by dragging a row of the
+ * History list, the step's own or the body's. A drag is the person saying where the step stands ("the later steps are made again", `dec_feature_history_rows`), which a body drawn with History rolled
+ * back is not; the number in an id cannot tell the two apart, so the drag writes it (`takenByDrag`; review of `in_3017`: a Move dragged below a second body was accepted and then left that body where it
+ * was, with no word).
+ */
+const takenOf = (st: Step): Set<string> => new Set(String(st.params.takes ?? "").split(" ").filter(Boolean));
+/** The kinds of step that work on the whole model when they name no body: a move, a turn, a scale, and a mirror or repeat (`compiler/graph.ts`: the `except` of a transform or a pattern op). */
+const OF_WHOLE_MODEL = new Set(["move", "rotate", "scale", "pattern"]);
+/**
+ * What a drag of rows writes on the steps of the whole model (`takes`): for each such step, the body-adding steps made later than it that stand before it in the list after the drag and did not before.
+ * `before` and `after` are the list as it was and as the drag leaves it. The steps to change, each with its new `takes`; none when the drag put no later-made body before a whole-model step.
+ */
+export function takenByDrag(before: readonly Step[], after: readonly Step[]): { id: string; takes: string }[] {
+  const out: { id: string; takes: string }[] = [];
+  for (const st of after) {
+    if (!OF_WHOLE_MODEL.has(st.type)) continue;
+    const ahead = new Set(before.slice(0, before.findIndex((x) => x.id === st.id)).map((x) => x.id)); // (what stood before it already is as it was: a body drawn with History rolled back stays left alone)
+    const crossed = addedLater(after, st).filter((x) => !ahead.has(x.id));
+    if (crossed.length) out.push({ id: st.id, takes: [...takenOf(st), ...crossed.map((x) => x.id)].join(" ") });
+  }
+  return out;
 }
 /** Whether a step of the whole model leaves the body of that name as it is (a body is named after the step that made it: `x_<step>`, `x_<step>.<n>`). */
 export const leftAlone = (steps: readonly Step[], st: Step, body: string): boolean => { const maker = body.replace(/^x_/, "").split(".")[0]; return addedLater(steps, st).some((x) => x.id === maker); };

@@ -6,7 +6,7 @@ import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { glueOf } from "../operation/glue.ts";
 import { sketchesOfStep, sketchOfSelection, sketchShown, sketchIdOf } from "../operation/ownership.ts";
-import { figuresOf, usesFigures, figureRefs, isSuppressed, isLinked, stepWay } from "../operation/scene.ts";
+import { figuresOf, usesFigures, figureRefs, isSuppressed, isLinked, stepWay, formulaShown } from "../operation/scene.ts";
 import { afterSuppressed, suppressRefusal } from "./suppress.ts";
 import { evaluateAll } from "../operation/parameters.ts";
 import { alignWords } from "../operation/aligntable.ts";
@@ -247,7 +247,7 @@ export const BOOLEAN_PENCIL = "Change which bodies this step keeps: its plus and
 function stepFields(st: Step): { key: string; label: string; value: number; expr?: string }[] {
   const p = st.params;
   // (the depth of an extrusion and the distance of a push / pull stand as the row has them, without the way they go: "Extrude 5 mm" has 5 in its box, and a number typed there is taken the way the step goes, `stepWay`, `in_3017`)
-  const one = (key: string, label: string) => (p[key] !== undefined && Number.isFinite(Number(p[key])) ? [{ key, label, value: Number(p[key]) * stepWay(st, key), ...(st.links?.[key] ? { expr: st.links[key] } : {}) }] : []);
+  const one = (key: string, label: string) => (p[key] !== undefined && Number.isFinite(Number(p[key])) ? [{ key, label, value: Number(p[key]) * stepWay(st, key), ...(st.links?.[key] ? { expr: formulaShown(st, key)! } : {}) }] : []);
   switch (st.type) {
     // (a cut or a push that is kept through the body says so beside its number, `dec_feature_through_cut`: the number is the depth it was made at, and a new one shorter than the body makes it a cut of that depth)
     case "extrude": return one("depth", keptThrough(st).fwd || keptThrough(st).back ? "Depth (mm), kept through the body" : "Depth (mm)");

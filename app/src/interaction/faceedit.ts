@@ -239,17 +239,27 @@ function endOfPrism(scene: Scene, face: Plane): FaceEdit | null {
   return found.length === 1 ? found[0]! : null;
 }
 
-/** The side of an extruded sketch: its lines that lie in this face's plane, if they all belong to one extrusion. */
+/** The step and the sketch line a flat face is the side of, as the kernel names it (`x_<step>:side:<line>`), or null for a face with another name or none. */
+const SIDE_NAME = /^x_(s_\d+):side:(.+)$/;
+/**
+ * The side of an extruded sketch: its lines that lie in this face's plane, if they all belong to one extrusion. A face the kernel names is the side of the step in its own name and of no other
+ * (`dec_sketch_body_link` rule 2: the face of a body that is not linked, or of another linked body, that merely lies in the same plane is not this sketch's side; a typed size on it changed the other body's
+ * locked length, review of `in_3017`), and of the line in that name when the step has it. Only a face with no name at all is told by its plane alone.
+ */
 function sideOfSketch(scene: Scene, face: Plane): FaceEdit | null {
   const nf0 = normalOfPlane(face);
   let normal = nf0; // (the way the corners go, where the sketch is)
   const owners = new Set<string>();
   const corners = new Set<Ref>();
+  const named = face.stable ? SIDE_NAME.exec(face.stable) : null;
+  if (face.stable && !named) return null; // (a face another step made: the end of a pull, a cut's wall)
   for (const st of scene.steps) {
     if (st.type !== "extrude" || !isLinked(st)) continue; // (an unlinked body is not changed through its sketch, `dec_sketch_body_link`)
+    if (named && st.id !== named[1]) continue;
     const back = bodyToSketch(scene, st);
     const nf = dirBack(back, nf0), d = dot(nf, pointBack(back, face.at));
-    for (const ref of figureRefs(st)) {
+    const refs = figureRefs(st);
+    for (const ref of named && refs.includes(named[2] as Ref) ? [named[2] as Ref] : refs) {
       const l = scene.parts[ref];
       if (l?.kind !== "line" || l.center || l.bulge || l.spline || l.exact) continue;
       const [a, b] = [scene.parts[l.a], scene.parts[l.b]];
@@ -288,7 +298,7 @@ function sideLengths(scene: Scene, edit: Extract<FaceEdit, { kind: "side" }>): {
 export function linkedSideHeld(scene: Scene, ref: Ref): string | null {
   const f = faceOf(scene, ref);
   if (!f || f.origin !== "body" || f.curved || f.rounded || !f.mesh) return null;
-  const named = /^x_(s_\d+):side:/.exec(f.stable ?? "");
+  const named = SIDE_NAME.exec(f.stable ?? "");
   const st = named ? scene.steps.find((x) => x.id === named[1]) : undefined;
   if (!st || st.type !== "extrude" || !isLinked(st) || isCopyBody(scene, ref)) return null;
   return faceEdit(scene, ref) ? null : st.id; // (a side its sketch takes, or the end of a pull that already stands on it, has its own edit)
@@ -299,11 +309,12 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
   const m = face.mesh;
   if (!m || m.length < 9) return null;
   const found: FaceEdit[] = [];
+  const owner = bodyOfPart(scene, face.ref), onBody = owner ? (scene.parts[owner] as { id?: string } | undefined)?.id : undefined;
   const over: FaceEdit[] = []; // (steps that asked for more than the face is: a chamfer pulled past what the body has, which the kernel made as large as it could, `in_2014`)
   for (const st of scene.steps) {
     if (st.type !== "edgeMod") continue;
     // the face is measured where the step made it: the body may have been moved or turned since (`in_207`), which would otherwise stretch its box
-    const back = inverse(laterMotion(scene.steps, scene.steps.indexOf(st)));
+    const back = inverse(laterMotion(scene.steps, scene.steps.indexOf(st), undefined, true, onBody)); // (not through a step of the whole model that leaves this face's body as it is, `leftAlone`, `in_3017` row 11)
     const lo = [Infinity, Infinity, Infinity];
     const hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i + 2 < m.length; i += 3) { const q = applyPoint(back, [m[i]!, m[i + 1]!, m[i + 2]!]); for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, q[k]!); hi[k] = Math.max(hi[k]!, q[k]!); } }

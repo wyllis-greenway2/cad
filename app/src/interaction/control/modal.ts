@@ -1691,7 +1691,9 @@ export function doStepPencil(s: AppState, id: string | null, now = 0): AppState 
  */
 export function doStepNumber(was: AppState, s: AppState, id: string, entered: boolean): AppState {
   const h = s.session.history;
-  if (entered && s.stepEdit === id && h !== was.session.history) { const message = s.session.message; const end = doStepPencil(s, id); return message ? { ...end, session: { ...end.session, message } } : end; }
+  // (Enter on the number the step has, written another way, "40.0" for 40, changes nothing and is nothing refused: it closes too, as Enter on the text unchanged does, `ui/panel.ts`)
+  if (entered && s.stepEdit === id && (h !== was.session.history || s.session === was.session)) { const message = h !== was.session.history ? s.session.message : null; // (what the change said is kept; what was on the bar before is of the step shown, and goes with it)
+    const end = doStepPencil(s, id); return message ? { ...end, session: { ...end.session, message } } : end; }
   return s.stepEdit !== null && h.cursor < h.commands.length && !s.session.message ? { ...s, session: { ...s.session, message: SHOWN_AT_STEP } } : s;
 }
 function openStep(s: AppState, id: string | null, now = 0): AppState {

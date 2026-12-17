@@ -504,8 +504,20 @@ function ownAxis(t, ref) {
  * (`turn` carries a vector from the model's axes into the turned ones), and the result is turned back. `ref.lo` and `ref.hi` are then taken along the axis direction.
  */
 function inAxisFrame(t, ref, fn) {
-  if (!ref.dir) return fn(t, ref, null);
-  ref = { ...ref, ...ownAxis(t, ref) };
+  const plain = ({ uncarried: _uncarried, ...r }) => r;
+  if (!ref.dir) return plain(fn(t, ref, null));
+  // The recorded axis first: a wall that was made with it is made as it was (the owner's file of `in_2977` is the same body to the last digit). Only when the faces the wall ends on could not be carried on
+  // with it because the kernel could not join them (`uncarried`: not a wall that has no such faces to carry, which the axis does not change), or the wall was not found, is the wall's own axis taken (`ownAxis`) and the op done again; where the body has no such face the first answer stands.
+  // (turning a shape uses it up, so the first try is made of a copy and the body itself is given up once an answer stands, as it always was)
+  let first = null, failed = null;
+  try { first = inAxisFrameAt(t.clone(), ref, fn); } catch (e) { failed = e; }
+  const spent = (r) => { try { t.delete(); } catch { /* already given up */ } return plain(r); };
+  if (first && !first.uncarried) return spent(first);
+  const own = ownAxis(t, ref);
+  if (!own.dir) { if (failed) throw failed; return spent(first); }
+  try { return plain(inAxisFrameAt(t, { ...ref, ...own }, fn)); } catch { if (failed) throw failed; return plain(first); }
+}
+function inAxisFrameAt(t, ref, fn) {
   let dir = ref.dir.map(Number);
   const len = Math.hypot(...dir);
   dir = dir.map((v) => v / len);
@@ -2051,7 +2063,7 @@ const OPS = {
       // An end that is not flat and square to the axis (`in_2942`): the faces the wall ends on are carried on as surfaces to the wall's new place, so a hole made smaller is the same hole (no pipe standing out
       // past a slanted face) and one made larger leaves no lip under it. Between square ends (and beside faces that run along the axis) the plain ring is already that, and is made as it always was. A wall
       // with a rounded end keeps the plain ring too (the round is not carried on).
-      if (!rounded && slanted.length) { try { carried = carriedWallRing(t, found.points, found.next, exact, op.ref.axis, inner, outer); } catch { carried = { why: "the kernel could not make the faces it ends on meet the wall at its new place" }; } }
+      if (!rounded && slanted.length) { try { carried = carriedWallRing(t, found.points, found.next, exact, op.ref.axis, inner, outer); } catch { carried = { why: "the kernel could not make the faces it ends on meet the wall at its new place", unjoined: true }; } }
       if (carried?.pieces) {
         // (the body is copied: if what comes of it is no solid, the plain ring is made of the body as it was, and the step says so)
         let made = null;
@@ -2062,14 +2074,14 @@ const OPS = {
           const said = carried.open ? "one end of this wall has no face that ends it all the way round, so at that end the wall stops where it did, cut off square" : null;
           return { kind: "solid", shape: made, ...(quickNow ? {} : { checked: true }), ...(said ? { note: said } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } };
         }
-        carried = { why: "the kernel could not join the wall at its new place to the faces it ends on" };
+        carried = { why: "the kernel could not join the wall at its new place to the faces it ends on", unjoined: true }; // (`unjoined`: the one failure a wall's axis a hair askew makes, `inAxisFrame` tries the wall's own)
       }
       ring = plain();
       if (rounded) note = "the rounded corner at the end of the wall does not fit at its new place: the corner is square" + (roundedSaid ? `; and ${roundedSaid}` : "");
       else if (carried) note = `the faces this wall ends on could not be carried on to its new place (${carried.why}), so ${between}`;
     }
     const shape = add ? t.fuse(ring) : t.cut(ring);
-    return { kind: "solid", shape, ...(note ? { note } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
+    return { kind: "solid", shape, ...(note ? { note } : {}), ...(carried?.unjoined && !rounded ? { uncarried: true } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
   },
 
   /**
