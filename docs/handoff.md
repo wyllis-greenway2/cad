@@ -9535,3 +9535,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2464
 
 `in_2994`: the arc's bow and the circle's tabs tried on a phone-size page (touch emulation, one targeted scratch script). **Arc:** start tap, end tab pulled and set, then the bow tab pulled to the middle of the chord's far side and set: a semicircle of the right centre (about (0, -10), the chord's middle). **Circle:** centre tap, the held tab sets the radius (aimed 10, made 10.09); with a second circle the centre's tab moved the whole circle to the aimed place with its radius kept (6.01). No page errors. Not tried: dragging a single point by its tab, fillet, offset.
+
+## Handoff 2465
+
+`in_2995`: the last tools tried on a phone-size page (touch emulation, one targeted scratch script). **A single point by its tab:** a corner selected shows a tab; a 40 px pull moved it and the rectangle's constraints carried the side with it (right side to 22.7 mm). **Offset:** a line selected, Offset chosen, the tab pulled 40 px made a new line 7.8 mm away and the bar's check applied it. **Fillet / chamfer** is only for the edges of a body ("select lines or flat faces of the body first"); there is no round on a sketch's corner in the app, by touch or mouse, so nothing to try (a feature to decide, not a phone fault). Also seen: with the Fillet / chamfer tool armed and a sketch corner selected, a pull of the corner's tab moves the corner. No page errors anywhere in this stretch; every sketch tool and the tab, tap, check and keypad were used by finger.

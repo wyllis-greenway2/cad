@@ -12380,3 +12380,8 @@ Answering the AI's offer to try trim, dragging parts and typed numbers by finger
 Answering the AI's offer to try the remaining tools by finger.
 
 > Try the arc bow and circle tabs
+
+## in_2995 — 2026-12-17 — approval
+Answering the AI's offer to try the remaining tools by finger (a single point by its tab, fillet, offset).
+
+> Try those remaining tools
