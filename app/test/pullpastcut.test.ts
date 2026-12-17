@@ -155,10 +155,10 @@ test("a hole in another face stays where it is when the top is pulled, and the k
 });
 
 test("a hole in the side whose mouth reaches the top edge: the pulled top has the notch in it, so the pull is made where the list has it, after the cut (`in_3017`)", () => {
-  // (the hole of radius 3 drawn 9 above the middle of the side 20 high: it comes out of the top. Put in front of the cut, the pull would lay 3 mm of block over the notch. The kernel says the cut
+  // (the hole of radius 3 drawn 9 above the middle of the side 20 high (`at` is [up, along X] on this face, `-9` is up): it comes out of the top. Put in front of the cut, the pull would lay 3 mm of block over the notch. The kernel says the cut
   // meets the pull, and the model is asked again in the list's own order: as before `in_3017`, seen 47 327.353481 on both trees, the pull on the rounded body.)
   const c: Command[] = [...rounded(), turn()];
-  c.push(...holeOn(post, c, 110, FRONT, BODY, [0, 9], 3, -8));
+  c.push(...holeOn(post, c, 110, FRONT, BODY, [-9, 0], 3, -8));
   c.push(pullOf(post, c, "s_120", TOP, 3));
   const now = openIn(post, c);
   assert.deepEqual(now.outcome.errors, {});
