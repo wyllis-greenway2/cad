@@ -198,7 +198,7 @@ export const settings = {
 };
 
 /**
- * A finger is not a pointer (`in_2812`, `in_2985`): it lands within a few pixels of where it means to, and the tab it drags stands apart from the point, so the places a point is pulled to (a corner, a line or a circle, a level or upright guide, a picked point) reach further while the last hand in use was a finger. A mouse or a pen is exact: its own numbers
+ * A finger is not a pointer (`in_2812`, `in_2990`): it lands within a few pixels of where it means to, and the tab it drags stands apart from the point, so the places a point is pulled to (a corner, a line or a circle, a level or upright guide, a picked point) reach further while the last hand in use was a finger. A mouse or a pen is exact: its own numbers
  * (`settings.sketch.snapPx`, `alignPx`, `settings.pick.pointPx`) come back. The numbers of a finger are the AI's own guesses, to be tried on a phone.
  */
 export const fingerReach = { snapPx: 22, alignPx: 12, pointPx: 18 };

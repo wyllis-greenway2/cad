@@ -573,7 +573,7 @@ export function createLearn(p: LearnParts) {
     const l = ring.map(at);
     // the guide lines the app draws for a concentric snap (`concentricGuides`): the two axes of the plane through the centre, 1.25 radii each way
     const snapLines: [P2, P2][] = drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? [dPl.u, dPl.v].map((d) => [at([dCtr.at[0] - d[0] * drawnC.radius * 1.25, dCtr.at[1] - d[1] * drawnC.radius * 1.25, dCtr.at[2] - d[2] * drawnC.radius * 1.25]), at([dCtr.at[0] + d[0] * drawnC.radius * 1.25, dCtr.at[1] + d[1] * drawnC.radius * 1.25, dCtr.at[2] + d[2] * drawnC.radius * 1.25])]) : [];
-    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: drawnC && dRing ? drawnC.radius : 2 * r, w, h, center: at(tg), size: Math.min(w, h) * 0.4, snap: drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: drawnC && dRing ? drawnC.radius : 2 * r, w, h, center: at(tg), avoid: at([0, 0, 0]), size: Math.min(w, h) * 0.4, snap: drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
   let lineWas = ""; // (the words of the step in a phone's bottom line: a frame is drawn when they change)

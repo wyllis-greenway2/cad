@@ -129,6 +129,7 @@ export const ACTIONS = {
   "edit.dropped": { how: "observed", where: "the Circle tool is put away in a sketch opened again, with two circles drawn" },
   "circle.picked": { how: "observed", where: "the line of a drawn circle is picked in a sketch opened again" },
   "history.open": { how: "observed", where: "the step list is shown" },
+  "history.closed": { how: "observed", where: "the History list (or its Sketches filter) is closed" },
   "history.rename": { how: "emitted", where: "the rename intent (a step or a sketch renamed in the History list)" },
   "history.number": { how: "emitted", where: "the stepSet intent (a number of a step typed over in the History list)" },
   "undo.used": { how: "emitted", where: "the undo intent (Ctrl+Z or the Undo button)" },
@@ -177,6 +178,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!(prev.rim.fillet && prev.rim.chamfer) && cur.rim.fillet && cur.rim.chamfer) out.push("rim.both");
   if (up(prev.facePlanes, cur.facePlanes)) out.push("face.sketch");
   if (!prev.history && cur.history) out.push("history.open");
+  if (prev.panel !== null && cur.panel === null) out.push("history.closed");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && count(cur, "extrude") >= 2) out.push("extrude.again");
   if (prev.editing && cur.editing && prev.straight && !cur.straight) out.push(cur.diameters === 0 ? "edit.free" : "edit.back");
   if (prev.editing && cur.editing && !prev.straight && cur.straight) out.push("edit.flat");

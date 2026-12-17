@@ -1942,7 +1942,7 @@ function dispatch(i: Intent, again = false) {
 // which kind of device was used last: a laptop can have a mouse and a touch screen, so it is the event itself that says, not the machine (`in_160`)
 let lastDevice: "mouse" | "touch" | "pen" = COARSE ? "touch" : "mouse"; // (a phone is a finger from the first frame: its words are a finger's before it has touched anything, `in_2809` item 4)
 setDevice(lastDevice);
-setReach(lastDevice === "touch"); // (a finger pulls a point to places from further than a mouse does, `in_2985`)
+setReach(lastDevice === "touch"); // (a finger pulls a point to places from further than a mouse does, `in_2990`)
 /** A hole of the fastener tool's preview picked up with the pointer and moved over the surface (`in_965`); true when the pointer's event was for it and the view is not to have it. */
 function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
   if (!hardware || dialog.isOpen || state.exploded !== null) return false;
@@ -2233,7 +2233,6 @@ function frame(now: number) {
     view.setPreview(f.preview, state.cam);
     sketchFading = view.fadeTick(now, f.fadeHold);
     if (view.bodyFadeTick(now)) sketchFading = true; // (a body just hidden or shown, `in_2005`)
-    if (view.sketchPulseTick(state.sketchOn && !dctx.open ? f.sketchPlane : null, state.cam, now)) sketchFading = true; // (an open sketch: a faint blue pulse spreads over its plane, `in_2983`)
     if (view.undoGhostTick(now)) sketchFading = true; // (what an undo took away, red and fading, `in_2670`)
     if (view.pullFadeTick(now)) sketchFading = true; // (the last kernel answer's body fading over the new one while a face is pulled, `in_2554`)
     view.setGizmo(f.gizmo, state.cam);

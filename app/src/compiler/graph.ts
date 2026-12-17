@@ -178,8 +178,10 @@ function placedSketch(sk: KernelOp, id: string, pl: Place): KernelOp {
 /** Why a step that works on one named body cannot be made while the step that made that body is suppressed (`dec_feature_history_rows`, `in_2704`). */
 export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
 /** `capture`: for each extrusion made from the live sketch, the sketch operations and figures it was made of, as JSON, so they can be kept when it is unlinked (`dec_sketch_body_link`). */
-/** What ends the id of an op that is made beside the model and is no step's (`heldPivots`): a character no step id has. */
-const ASIDE = "~was";
+/** What marks the id of an op that is made beside the model and is no step's (`heldPivots`; after it comes the id of the step it is made for): a character no step id has. */
+const ASIDE = "~was~";
+/** Whether an op of a graph is one made beside the model (`heldPivots`): no step's, so what it could not make is no trouble of the model's (`troubles` in `compile.ts`). */
+export const isAside = (id: string): boolean => id.includes(ASIDE);
 /** A whole-body move, turn or scale as the graph gives it to the kernel (`transform`). */
 type PlacingOp = { type: string; mode: string; axis: number; value: number; dir?: number[] };
 /** The smallest factor a scale can have and be stepped over (the kernel refuses a scale that is not above it). */
@@ -206,7 +208,17 @@ export function carriedBack(v: readonly number[], after: readonly PlacingOp[]): 
 }
 /** A distance given on the body after these moves, turns and scales, as it is on the body before them: only a scale changes a distance. */
 export const distanceBack = (d: number, after: readonly PlacingOp[]): number => after.reduce((x, o) => (o.mode === "scale" ? x / o.value : x), d);
-export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false): GraphResult {
+/**
+ * What the kernel says of a round wall's step that was made before the moves and turns it was recorded after (`floatRounds`) when the body has no face of the step's name any more (`namedCyl` in the kernel:
+ * the numbers such a step carries are of the place after the turns, so it is not made by them). `compile` asks for the model again with such a step left out and in error (`failed` of `buildGraph`).
+ */
+export const WALL_NAME_GONE = /round face not found \(.+ is not a face of the body any more\)/;
+/**
+ * `failed` (`in_2977`, after review): steps the kernel could not make in a way that takes the steps after them with it, by id, with what it said. Each is left out, as a step in error is, and says that; the
+ * body goes on as it was before it. A round wall's pull that was put before the rounds and the turns and whose name is gone: with it in the list the rounds and the turns made on it failed too and the body shown
+ * was the one before the rounds, upright; left out, the rounds and turns are made as they stood and one step is in error, the pull.
+ */
+export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = false, failed?: Readonly<Record<string, string>>): GraphResult {
   const get = lookup(scene);
   const getScene = get;
   // an edge of the body that a shape is made of, found again from its name when the body has no such edge now (`in_2079`): the name holds the two ends and the middle, so a step made of the body's edges, from before shapes were copied into the sketch, is made as it was drawn
@@ -350,11 +362,14 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     if (v && typeof v === "object" && Object.getPrototypeOf(v) === Object.prototype) { const o = v as Record<string, unknown>; for (const k of Object.keys(o)) { if (o[k] === from) o[k] = to; else retarget(o[k], from, to); } }
   };
   // The whole-body moves, turns and scales that end the list of ops before `n0`, one made on the other up to `prev0`: where they begin. They change where the body stands and how big it is, and nothing of its shape
-  // (the kernel's scale is by one factor in every direction: a round wall stays a round wall).
-  const rigidTail = (n0: number, prev0: string | null): number => {
+  // (the kernel's scale is by one factor in every direction: a round wall stays a round wall). A move, turn or scale of one body of several (`body`) is among them only when it is of the body the step says its
+  // wall is on (`own`, the step's `fbody`): of another body it did nothing to the wall, so the step's direction and distance are not to be carried back over it, and whether its name is another body's cannot be
+  // told here for sure (with one body left the kernel moves that one whatever the name), so the step stays where it stands, as it did before `in_2977` (after review).
+  const rigidTail = (n0: number, prev0: string | null, own: string | undefined): number => {
     let n = n0;
     while (n > 0) {
-      const o = ops[n - 1] as unknown as PlacingOp & { id: string };
+      const o = ops[n - 1] as unknown as PlacingOp & { id: string; body?: string };
+      if (o.body !== undefined && o.body !== own) break;
       if (o.type !== "transform" || !(o.mode === "move" || o.mode === "rotate" || (o.mode === "scale" && o.value > MIN_SCALE)) || o.id !== (n === n0 ? prev0 : (ops[n] as { target?: string }).target)) break;
       n--;
     }
@@ -362,16 +377,19 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
   };
   // A turn (or a scale) that is stepped over keeps the point it was about (`in_2977`). A turn with no point of its own is about the middle of the box of the body it was made on (or of the body before the first of the turns made
   // together, with an offset: `pivotFrom`), and that body now has the pull in it: the box of a wall that grew is another, so the body would be turned about another point and stand somewhere else than where the
-  // person pulled it. So the rounds and the moves and turns are also made as they stood, without the pull, beside the model (ids ending in `ASIDE`: no step's, so nothing of them is said or shown, and the answer is
-  // the last op's as before), and each stepped-over turn takes its point from those. They do not change with the pull's distance, so the kernel keeps them while a size is dragged. A turn about a point the step
-  // gives needs none of this; when every one is so, nothing is added. Called before the rounds are put on the pull; changes the turns in `after`, returns the ops to stand beside.
-  const heldPivots = (run: KernelOp[], after: KernelOp[]): KernelOp[] => {
+  // person pulled it. So the rounds and the moves and turns are also made as they stood, without the pull, beside the model (ids marked with `ASIDE` and the pull's own step: no step's, so nothing of them is said
+  // or shown, and the answer is the last op's as before), and each stepped-over turn takes its point from those. They do not change with the pull's distance, so the kernel keeps them while a size is dragged.
+  // A turn about a point the step gives needs none of this; when every one is so, nothing is added. (A pull whose wall's name is gone is no reason for them: `compile` asks for the model again with that
+  // step left out and in error, `failed`, so the body shown is the model without the pull whatever the turns are about.)
+  // Each set has the id of the step it is made for (after review): a second pull that steps over a further turn has a set of its own, made on the body with the first pull in it, and the first pull's turns go
+  // on taking their points from the first set (with one id for both, the second set took the first's place and the first turn was about another point).
+  // Called before the rounds are put on the pull; changes the turns in `after`, returns the ops to stand beside.
+  const heldPivots = (run: KernelOp[], after: KernelOp[], step: string): KernelOp[] => {
     type T = { id: string; type: string; mode?: string; target?: string | null; pivot?: number[]; pivotFrom?: { op: string; offset: number[] }; lenient?: true };
     const inRun = new Set([...run, ...after].map((o) => o.id));
     const needs = (after as unknown as T[]).filter((o) => (o.mode === "rotate" || o.mode === "scale") && (o.pivotFrom ? inRun.has(o.pivotFrom.op) : !o.pivot));
     if (!needs.length) return [];
-    const was = (id: string): string => `${id}${ASIDE}`;
-    // (the last of the moves and turns is nothing's body before, and is made beside the model all the same: when the pull cannot be made, the last body that could be is then the model without it, where it stood)
+    const was = (id: string): string => `${id}${ASIDE}${step}`;
     const copies = (JSON.parse(JSON.stringify([...run, ...after])) as T[]).map((o) => {
       const c: T = { ...o, id: was(o.id) };
       if (c.target && inRun.has(c.target)) c.target = was(c.target);
@@ -394,7 +412,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     // are stepped over: the step is made before the rounds, the rounds on it, and the moves and turns after them, as they stood. The rounds stay on the body they were made on (their edges and regions are kept by
     // place, which a turn changes). Nothing else is stepped over (a mirror or a repeat makes more bodies or faces, and is no move of the whole): there the step is made where it stands. A step with no name is
     // found where it was recorded, after the moves and turns, so it stays there too.
-    const n1 = st.type === "pushPull" && st.params.cax !== undefined && st.params.fname !== undefined ? rigidTail(n0, prev0) : n0;
+    const n1 = st.type === "pushPull" && st.params.cax !== undefined && st.params.fname !== undefined ? rigidTail(n0, prev0, st.params.fbody !== undefined ? String(st.params.fbody) : undefined) : n0;
     let first = n1;
     while (first > 0 && ops[first - 1]!.type === "edgeMod" && ops[first - 1]!.id === (first === n0 ? prev0 : (ops[first] as { target?: string }).target)) first--;
     if (first === n1 || dependsOnRound(st)) return;
@@ -409,7 +427,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       if (o.type === "cylMove") o.delta = carriedBack(o.delta as number[], after as unknown as PlacingOp[]);
       else o.delta = distanceBack(Number(o.delta), after as unknown as PlacingOp[]);
     }
-    const aside = after.length ? heldPivots(run as unknown as KernelOp[], after) : [];
+    const aside = after.length ? heldPivots(run as unknown as KernelOp[], after, st.id) : [];
     for (const r of run) { r.lenient = true; if (r.together && r.together.base === base) r.together = { ...r.together, base: end }; }
     run[0]!.target = end;
     if (chain && chain.base === base) chain = { ...chain, base: end };
@@ -421,6 +439,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     // a suppressed step is left out (`dec_feature_history_rows`, `in_2704`): nothing is asked of the kernel for it and the body goes on as it was before it, the way it does past a step that could not be made
     // (`errors[st.id]` below: no operation, `prev` as it was). A later step that needs what it made is refused by the kernel, or just below here, in the words a failed step has; unsuppressed, they are all made again.
     if (isSuppressed(st)) continue;
+    if (failed?.[st.id] !== undefined) { errors[st.id] = failed[st.id]!; continue; }
     const xid = `x_${st.id}`;
     const gear = typeof st.params.gear === "string" && scene.gears?.some((g) => g.id === st.params.gear) ? (st.params.gear as string) : null;
     const apart = !!gear && !joined.has(gear) && ((APART.has(st.type) && st.params.mode === "new") || (ON_ITS_OWN.has(st.type) && island.has(gear)));

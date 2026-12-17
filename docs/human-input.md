@@ -12325,6 +12325,36 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 ## in_2985 — 2026-12-17 — directive
 
+> I think it is a bad idea, lets undo it. Can we try something else, can we make it so that the blue exit sketch button only pulses when there isn't an active tool operation button already pulsing?
+
+(take the sketch pulse out; Exit sketch breathes only while no apply button does)
+
+## in_2986 — 2026-12-17 — directive
+
+> There is a problem where the tutorial seems to put the long press to open circle menu directly over the world view xyz center orb thing, can we make it so that it does what it normally does now except shifts slightly to avoid that if it happens to be right under the animated blue circle thingy?
+
+(the tutorial's press for the circle menu keeps off the origin dot)
+
+## in_2987 — 2026-12-17 — directive
+
+> Can we make the operation icon not start pulsing until it actually has something to apply?
+
+(the apply button breathes only once there is something to apply)
+
+## in_2988 — 2026-12-17 — directive
+
+> After the tutorial asks to open the history and edit click edit, can we have it prompt to close history? because otherwise the history stays open and takes a bunch of space in our mobile screen
+
+(a tutorial step that asks to close the History list once the sketch is open for editing)
+
+## in_2989 — 2026-12-17 — directive
+
+> In step next change the diamter it seems to get stuck in loop of selecting the diameter surface, then pulling then selecting then pulling again, at least in the real world animation
+
+(the "pick the side" and "change the diameter" steps alternate while the side is pulled)
+
+## in_2990 — 2026-12-17 — directive
+
 > Can you help me work on this app? You should be working on branch claude/exciting-ptolemy-rdfums. Can you help me try it on mobile and see if everything works? A few problems I already found is that sketch snapping doesn't seem to work on mobile. It should basically be the same as desktop, except the method to set the start and finish point of a sketch has the mobile tabs to pull since there is no hover and mouse. Can you check that sketching works properly on mobile?
 
 (try the app on a phone; sketch snapping on a finger; the start and finish tabs stay the way a finger sets the points; check sketching works)

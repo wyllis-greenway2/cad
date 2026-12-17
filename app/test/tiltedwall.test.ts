@@ -9,7 +9,8 @@ import { kernel } from "../src/compiler/kernel/index.ts";
 import { openSession, scene } from "../src/interaction/session.ts";
 import type { Session } from "../src/interaction/session.ts";
 import type { Command } from "../src/operation/commands.ts";
-import { buildGraph, carriedBack, distanceBack } from "../src/compiler/graph.ts";
+import { buildGraph, carriedBack, distanceBack, isAside } from "../src/compiler/graph.ts";
+import { troubles } from "../src/compiler/compile.ts";
 import { startOp, opCommand } from "../src/interaction/operations.ts";
 
 await kernel.init();
@@ -97,7 +98,7 @@ test("turns that are stepped over keep the point they were about: only then are 
   // (the owner's turns are about the middle of the body's box: with the pull made before them that middle is another, and the body made that way stands 0.9 mm off)
   const now = openIn(owner, [...beforePull(), named()]);
   const aside = order(now).filter((o) => o.includes("~"));
-  assert.deepEqual(aside, ["x_s_011~was:edgeMod", "x_s_012~was:edgeMod", "x_s_020~was:transform", "x_s_021~was:transform"], "the rounds and turns as they stood without the pull");
+  assert.deepEqual(aside, ["x_s_011~was~s_022:edgeMod", "x_s_012~was~s_022:edgeMod", "x_s_020~was~s_022:transform", "x_s_021~was~s_022:transform"], "the rounds and turns as they stood without the pull, under the pull's own step");
   const first = openIn(owner, [...owner.commands.slice(0, 25), uprightPull(), ...owner.commands.slice(25, 27)]);
   assert.ok(apart(wallOf(first, BIG).foot, wallOf(now, BIG).foot) > 0.5, "(what is guarded against: the model with the pull before the turns stands elsewhere)");
   // turns about a point the step gives: nothing is made twice
@@ -224,4 +225,80 @@ test("a direction carried back over turns and a scale: each undone, the last fir
   near(carriedBack([0, 0, 2], [{ type: "transform", mode: "rotate", axis: 0, value: 120, dir: [1, 1, 1] }]), [0, 2, 0]); // (a third of a turn about the diagonal takes x to y, y to z, z to x)
   assert.equal(distanceBack(3, [turnZ, { type: "transform", mode: "scale", axis: 0, value: 1.5 }]), 2);
   assert.equal(distanceBack(3, [turnZ]), 3);
+});
+
+// ---- after review (`in_2977`): what a reviewer found in the first mend; each case was replayed through the kernel when this was written, before and after its mend ----
+const turnStep = (id: string, params: Record<string, string | number>): Command => ({ type: "addStep", step: { id, type: "rotate", parts: ["b/body/o"], params } }) as unknown as Command;
+const scaleStep = (id: string, params: Record<string, string | number>): Command => ({ type: "addStep", step: { id, type: "scale", parts: ["b/body/o"], params } }) as unknown as Command;
+
+test("a turn between two pulls of a tilted wall: the second pull's rounds and turns beside the model are its own, and the body stays where it stood (`in_2977`, after review)", () => {
+  // (the ops made beside the model had the op's id alone: the second pull's set took the first's place in the kernel, the first turn was about the middle of a body with the first pull in it, and the whole
+  // body jumped 0.8 mm when the second pull was made)
+  const third = turnStep("s_090", { axis: 0, value: 25, follow: 1, rx: 0, ry: 0, rz: 0 });
+  const was = openIn(owner, [...beforePull(), named(), third]);
+  // the second pull as the page records it on the body turned a third time (read in a scratch replay through `startOp` and `opCommand`)
+  const second = pullStep("s_091", { depth: 3, cax: 1, cdx: -0.382801, cdy: -0.758385, cdz: 0.527556, ccx: 65.0122, ccy: 121.5228, ccz: 86.667, cr: BIG, clo: -51.62612180049895, chi: 9.491717425441749, cconvex: 1, fname: WALL, extend: 1, early: 1 });
+  const now = openIn(owner, [...beforePull(), named(), third, second]);
+  assert.deepEqual(now.outcome.errors, {}, "made");
+  const ids = buildGraph(scene(now)).graph.ops.map((o) => o.id);
+  assert.equal(new Set(ids).size, ids.length, "no two ops of the graph have one id");
+  assert.deepEqual(order(now).filter((o) => isAside(o.split(":")[0]!)), [
+    "x_s_011~was~s_022:edgeMod", "x_s_012~was~s_022:edgeMod", "x_s_020~was~s_022:transform", "x_s_021~was~s_022:transform",
+    "x_s_011~was~s_091:edgeMod", "x_s_012~was~s_091:edgeMod", "x_s_020~was~s_091:transform", "x_s_021~was~s_091:transform", "x_s_090~was~s_091:transform",
+  ], "a set for each pull that needs one");
+  assert.deepEqual(order(now).filter((o) => !isAside(o.split(":")[0]!)).slice(-7), ["x_s_022:cylRadius", "x_s_091:cylRadius", ...ROUNDS, ...TURNS, "x_s_090:transform"], "both pulls before the rounds and the three turns");
+  assert.ok(apart(wallOf(now, BIG + 3).foot, wallOf(was, BIG).foot) < PLACE_NOISE, `the wall's axis did not move with the second pull: ${JSON.stringify(wallOf(now, BIG + 3))} against ${JSON.stringify(wallOf(was, BIG))} (it was 0.8 mm off)`);
+});
+
+// ---- two bodies: two posts of radius 20 and height 30, the first (`x_s_002`, at 10,20) with its top rim filleted by 3, the second (`x_s_004`, at 100,20) plain ----
+const posts = read("two-posts-rounds-in_2977.cad.json");
+const POST_A = { cax: 2, ccx: 10, ccy: 20, ccz: 0, cr: 20, clo: 0, chi: 27, cconvex: 1, fname: "x_s_002:side:d/e_001.k", fbody: "x_s_002", extend: 1, early: 1 };
+
+test("a scale of another body is not stepped over: the pull of this body's wall is by the distance it says (`in_2977`, after review)", () => {
+  // (the other body's scale by 2 was stepped over and the pull's 4 mm made 2)
+  const now = openIn(posts, [...posts.commands, scaleStep("s_050", { value: 2, body: "x_s_004" }), pullStep("s_051", { depth: 4, ...POST_A })]);
+  assert.deepEqual(now.outcome.errors, {}, "made");
+  assert.deepEqual(order(now).slice(-3), ["x_s_005:edgeMod", "x_s_050:transform", "x_s_051:cylRadius"], "the pull stands where it was made, as before");
+  assert.equal(wallOf(now, 24).r > 0, true, "the wall is 4 mm further out");
+  assert.equal(walls(now).filter((w) => Math.abs(w.r - 22) < RADIUS_NOISE).length, 0, "(what is guarded against: 2 mm)");
+});
+
+test("a scale of the wall's own body alone is stepped over, the distance taken on the scaled body (`in_2977`, after review)", () => {
+  const now = openIn(posts, [...posts.commands, scaleStep("s_050", { value: 2, body: "x_s_002" }), pullStep("s_051", { depth: 4, ...POST_A, ccz: -15, cr: 40, clo: -15, chi: 39 })]);
+  assert.deepEqual(now.outcome.errors, {}, "made");
+  assert.deepEqual(order(now).filter((o) => !isAside(o.split(":")[0]!)).slice(-3), ["x_s_051:cylRadius", "x_s_005:edgeMod", "x_s_050:transform"], "the pull before the round and the scale");
+  assert.ok(apart(wallOf(now, 44).foot, [10, 20, 0]) < PLACE_NOISE, "the wall is 4 mm further out on the scaled body, on its axis");
+  assert.ok(apart(wallOf(now, 20).foot, [100, 20, 0]) < PLACE_NOISE, "the other body is as it was");
+});
+
+test("two bodies turned so that each stands where the other stood: the pull by name is made on the body that has the wall (`in_2977`, after review)", () => {
+  // (the pull is made before the turn, where the centre it carries is in the other body's place: the kernel looked for the wall on that body and the step failed)
+  const now = openIn(posts, [...posts.commands, turnStep("s_050", { axis: 2, value: 180 }), pullStep("s_051", { depth: 4, ...POST_A, ccx: 100 })]);
+  assert.deepEqual(now.outcome.errors, {}, "made");
+  assert.ok(apart(wallOf(now, 24).foot, [100, 20, 0]) < PLACE_NOISE, "the filleted post, which stands at 100,20 after the turn, is 4 mm wider");
+  assert.ok(apart(wallOf(now, 20).foot, [10, 20, 0]) < PLACE_NOISE, "the other post is as it was");
+  assert.equal(faces(now).filter((f) => f.surface === "TORUS").length, 1, "the fillet is on it still");
+});
+
+test("a pull whose wall's name is gone, with turns about points the steps give: the pull alone is in error and the body is the model without it, rounded and turned (`in_2977`, after review)", () => {
+  // (with no ops beside the model the rounds and the turns failed after the pull, and the body shown was the one before the rounds, upright)
+  const given = beforePull().map((c) => (isTurn(c) && c.type === "addStep" ? ({ ...c, step: { ...c.step, params: { axis: c.step.params.axis!, value: c.step.params.value!, px: c.step.params.px!, py: c.step.params.py!, pz: c.step.params.pz! } } } as Command) : c));
+  const was = openIn(owner, given);
+  const lost = (id: string): Command => pullStep(id, { ...last.step.params, fname: "x_s_099:side:d/e_099.k" });
+  for (const pulls of [[lost("s_022")], [lost("s_022"), lost("s_023")]]) {
+    const now = openIn(owner, [...given, ...pulls]);
+    assert.deepEqual(Object.keys(now.outcome.errors).sort(), pulls.map((c) => (c as Extract<Command, { type: "addStep" }>).step.id), "only the pulls are in error");
+    assert.ok(Math.abs(vol(now) - vol(was)) < BUILD_NOISE, `${vol(now)} against ${vol(was)}`);
+    assert.ok(apart(wallOf(now, SMALL).foot, wallOf(was, SMALL).foot) < PLACE_NOISE, "where it stood");
+  }
+  // the same with the owner's own turns (about the middle of the body)
+  const own = openIn(owner, [...beforePull(), lost("s_022")]);
+  assert.deepEqual(Object.keys(own.outcome.errors), ["s_022"], "only the pull is in error");
+  assert.ok(Math.abs(vol(own) - vol(openIn(owner, beforePull()))) < BUILD_NOISE, "the model without the pull");
+});
+
+test("what is made beside the model is no trouble of the model's: a round left out there is counted once, where the model leaves it out (`in_2977`, after review)", () => {
+  const ops = [{ id: "x_s_011~was~s_022", ms: 0, skipped: "left out" }, { id: "x_s_022", ms: 0 }, { id: "x_s_011", ms: 0, skipped: "left out" }, { id: "x_s_012~was~s_022", ms: 0, error: "failed" }];
+  assert.equal(troubles({ ops } as unknown as Parameters<typeof troubles>[0]), 1);
+  assert.equal(isAside("x_s_011"), false);
 });

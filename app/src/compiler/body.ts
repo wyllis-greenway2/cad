@@ -22,8 +22,8 @@ const key = (p: readonly number[]) => p.map((v) => String(r4(v) + 0)).join(",");
 
 /**
  * How near a round face the kernel named must be to a round wall about a tilted axis to be that wall (the kernel hands the wall's numbers out rounded: its axis direction to six places, a point of its axis, its
- * radius and its box to four): `along`, the two directions (their product against 1); `radius`, in mm, as for a wall along a world axis; `place`, in mm, the named face's axis point off the wall's axis line and
- * its surface point outside the wall's box.
+ * radius to four, its box to three): `along`, the two directions (their product against 1); `radius`, in mm, as for a wall along a world axis; `place`, in mm, the named face's axis point off the wall's axis line and
+ * its surface point outside the wall's box or beyond the wall's ends along its axis (read from the wall's triangles).
  */
 const TILTED_WALL = { along: 1e-5, radius: 1e-4, place: 1e-3 } as const;
 
@@ -165,13 +165,18 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       if (m) for (const r of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) for (let i = r.start; i < r.start + r.count; i++) { const ix = m.triangles[i]!; mesh.push(m.vertices[ix * 3]!, m.vertices[ix * 3 + 1]!, m.vertices[ix * 3 + 2]!); } // (a round surface the kernel keeps in pieces is one face, `in_1948`)
       const mid: Vec3 = [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2];
       // The lasting name of a round wall about a tilted axis (`dec_stable_reference_mechanism`, `in_2977`: a body that was turned keeps the names of its faces, so a pull of its wall is found by the name and not by
-      // where the wall stood): the round face the kernel named on this axis line with this radius, a point of which lies in the wall's box. One face, or the halves of one wall, as for a wall along a world axis.
+      // where the wall stood): the round face the kernel named on this axis line with this radius, a point of which lies in the wall's box and, as for a wall along a world axis, between the wall's two ends along
+      // the axis (after review: the boxes of two pieces of one tilted wall, one above the other with a groove between, overlap, so by the box alone each piece had the other's name too; the ends are read from
+      // the corners of the wall's own triangles, which lie on its rims). One face, or the halves of one wall, as for a wall along a world axis.
       const tilt = f.surface === "CYLINDRE" && typeof f.radius === "number" ? (f.axisOf as { center: Vec3; dir?: Vec3 } | undefined) : undefined;
       let stable: string | undefined;
       if (tilt?.dir) {
         const d = tilt.dir, r = f.radius as number;
         const offLine = (q: readonly number[]): number => { const o = [q[0]! - tilt.center[0], q[1]! - tilt.center[1], q[2]! - tilt.center[2]]; const t = o[0]! * d[0] + o[1]! * d[1] + o[2]! * d[2]; return Math.hypot(o[0]! - t * d[0], o[1]! - t * d[1], o[2]! - t * d[2]); };
-        const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[0]! * d[0] + q.n[1]! * d[1] + q.n[2]! * d[2]) - 1) < TILTED_WALL.along && Math.abs((q.r ?? -1) - r) < TILTED_WALL.radius && offLine(q.o) < TILTED_WALL.place && [0, 1, 2].every((i) => q.c[i]! > lo[i]! - TILTED_WALL.place && q.c[i]! < hi[i]! + TILTED_WALL.place));
+        let [from, to] = [Infinity, -Infinity];
+        for (let i = 0; i + 2 < mesh.length; i += 3) { const t = mesh[i]! * d[0] + mesh[i + 1]! * d[1] + mesh[i + 2]! * d[2]; if (t < from) from = t; if (t > to) to = t; }
+        const between = (q: readonly number[]): boolean => { if (!(from <= to)) return true; const t = q[0]! * d[0] + q[1]! * d[1] + q[2]! * d[2]; return t > from - TILTED_WALL.place && t < to + TILTED_WALL.place; }; // (no triangles to read the ends from: the box alone, as before)
+        const named = (result.faceNames ?? []).filter((q) => q.kind === "cyl" && q.o && Math.abs(Math.abs(q.n[0]! * d[0] + q.n[1]! * d[1] + q.n[2]! * d[2]) - 1) < TILTED_WALL.along && Math.abs((q.r ?? -1) - r) < TILTED_WALL.radius && offLine(q.o) < TILTED_WALL.place && [0, 1, 2].every((i) => q.c[i]! > lo[i]! - TILTED_WALL.place && q.c[i]! < hi[i]! + TILTED_WALL.place) && between(q.c));
         const noRank = (n: string): string => n.replace(/#\d+$/, "");
         stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
       }
