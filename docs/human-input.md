@@ -12468,3 +12468,9 @@ Answering the AI's question whether the small labels that sit on the model shoul
 > maybe we should fix the not fixed stuff first then we should run tests on it?
 
 (a question to the AI; answered with a recommendation, nothing built on it yet.)
+
+## in_3012 — 2026-12-17 — approval
+
+> can we to targeted tests? we dont need to do full suite tests do we?
+
+(the answer to "Should I test what is in now and then fix the rest?": taken as the go-ahead for targeted tests of this session's mends only: the test files of the area, one at a time; no full suite, no page check.)
