@@ -19,6 +19,8 @@ export interface RoundCaps {
   vary: boolean;
   /** every edge is a rim (a circle): a size that changes round it has no end of its own */
   rimVary: boolean;
+  /** Fillet or Chamfer can be chosen on the bar: the edges are all straight, or all rims, a rim being one closed edge or the two half circles of one (`in_2991` row 25, `in_3017`) */
+  kinds: boolean;
   /** the largest size the edges can take, from the faces they lie between (`in_2015`); undefined when nothing can be told */
   limit?: number;
   /** the faces the first distance can lie along, in a fixed order (the Swap goes between them); empty: Two distances is not offered */
@@ -153,5 +155,9 @@ export function roundCapabilities(scene: Scene, refs: readonly Ref[]): RoundResu
   const faces = roundFaces(scene, edges);
   const straight = lines.length > 0 && lines.every((l) => l.kind === "line" && !l.circle && l.a !== l.b);
   const rim = lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && l.a === l.b);
-  return { ok: true, caps: { edges, dropped, vary: straight || rim, rimVary: rim, ...(limit !== undefined ? { limit } : {}), faces, twoDistances: faces.length > 0, swap: faces.length > 1 } };
+  // A rim the kernel has as two half circles (each the other's `twin`: the top of a cylinder as it is made now) is a rim as well when both halves are among the edges, which they are when one is clicked. It was
+  // counted as neither straight nor a rim, so the bar offered no Fillet and no Chamfer and a chamfer could only be had by typing a minus (`in_2991` row 25; the owner, `in_3017`: "I had a fillet and chamfered
+  // offered on cylinder rim last time I checked"). A size that changes round it stays with the rim of one closed edge (`vary`, `rimVary`): each half would be given its own start and end.
+  const halves = lines.length > 0 && lines.every((l) => l.kind === "line" && !!l.circle && (l.a === l.b || (!!l.twin && edges.includes(l.twin))));
+  return { ok: true, caps: { edges, dropped, vary: straight || rim, rimVary: rim, kinds: straight || rim || halves, ...(limit !== undefined ? { limit } : {}), faces, twoDistances: faces.length > 0, swap: faces.length > 1 } };
 }

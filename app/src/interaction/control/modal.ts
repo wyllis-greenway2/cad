@@ -31,7 +31,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScr
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop } from "../operations.ts";
+import { opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -57,7 +57,7 @@ import { normalOfPlane, roundOf } from "../../operation/part.ts";
 import type { Plane } from "../../operation/part.ts";
 import { diskFaceRef } from "../../operation/loops.ts";
 import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, selectedBodies } from "./bodies.ts";
-import { faceEdit } from "../faceedit.ts";
+import { faceEdit, linkedSideHeld } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
 import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, stepLabel } from "../panels.ts";
@@ -675,6 +675,7 @@ function typedKey(s: AppState, key: string): AppState {
     // `multi-two-circles-in-one-sketch-cut-one`: points, or a figure with a line or with a face of the body, and the depth typed did nothing). Not while a repeat, the mover or a cut has the keys.
     if (sel.length && !s.repeat && !s.moverSphere && !s.cut) {
       const kinds = sel.map((r) => sc.parts[r]);
+      if (sel.length === 1 && linkedSideHeld(sc, sel[0]!)) return { ...s, session: { ...s.session, message: LINKED_SIDE } }; // (the side of a linked body its sketch cannot take: said as the bar says it, `in_3017`)
       const why = kinds.every((p) => p?.kind === "corner") ? "a point has no size of its own (click inside the figure to pull it, or select two points for the distance between them)"
         : sel.every(own) && dim && !dim.ok ? dim.why
         : kinds.some((p) => p?.kind === "face") ? "a figure is selected with something that is not one (select only the figures to make a solid of them: click inside each, with Shift for more than one)"

@@ -17,7 +17,7 @@ import type { FaceEdit } from "./faceedit.ts";
 import type { OffsetSource } from "./offset.ts";
 import { offsetSource, offsetCommand } from "./offset.ts";
 import { faceCapabilities, type FaceCaps } from "../operation/facecaps.ts";
-import { faceEdit, editCommand, arcRadiusCommand, figureBehindFace } from "./faceedit.ts";
+import { faceEdit, editCommand, arcRadiusCommand, figureBehindFace, linkedSideHeld } from "./faceedit.ts";
 import { faceEdges } from "./offsetbody.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { add, scale, sub, dot, cross, normalize } from "../math/vec.ts";
@@ -618,8 +618,12 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
     // then, and the later steps are made again on that: the floor of a pocket with 7.3 mm under it, 5.3 of them put there later, went right through at 2 mm (the human's model_32). Then the pull is a step of its own at the end.
     // A sketch is changed only by changing the sketch (`in_2035`, `in_2036`): the side of an extruded figure pulled is a change to the body, a step of its own, and the figure's corners stay where they were drawn
     // (`side` moved them, `in_173`: the sketch then said what the body is, but the pull was done to the model as it was when the figure was extruded, and constraints nobody was looking at held it back).
+    // But the side of a body LINKED to its sketch is the sketch's line (`dec_sketch_body_link` rules 3 and 6, `in_2913`: "their values are synced as if the user is actually always modifying the sketch"; the
+    // recommendation taken by the owner, `in_3017`): the pull moves the line, as its round wall writes the circle and its end the depth (`sideOfSketch` finds a side of a linked extrusion only). A side the sketch
+    // cannot take is not pulled at all, and it is said with Unlink offered (`LINKED_SIDE`), not stacked on a body that is its sketch's output (`in_2991` row 8).
+    if (linkedSideHeld(scene, f.ref)) return { ok: false, why: LINKED_SIDE };
     const edit0 = faceEdit(scene, f.ref) ?? undefined;
-    const edit = edit0?.kind === "side" ? undefined : inOrder(scene, edit0);
+    const edit = inOrder(scene, edit0);
     // the size across the body along the face's normal: from its far side to this face (typing 20 makes a 20 mm block however far the face is now)
     // (`in_2021`: from the far side of ITS body to THIS face, not the whole extent of every body: the floor of a pocket 2.5 deep in an 18 mm cylinder read 18, and is 15.5)
     const own = bodyOfPart(scene, f.ref);
@@ -1015,6 +1019,8 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   const turnedOnBox = from >= 0 && !oneNumber && scene.steps.slice(from + 1).some((x) => x.type === "rotate" && (x.params.rx !== undefined || x.params.px === undefined) && !another(x));
   return builtOn || turnedOnBox ? undefined : edit;
 }
+/** What is said of a side of a linked body that its sketch cannot take a pull of (`linkedSideHeld`); the bar offers Unlink beside it. */
+export const LINKED_SIDE = "This side follows the sketch, which has no one straight line to move here. Change the sketch, or Unlink to pull the body alone";
 /** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */
 /** a figure made by a record (a gear, cam, bore, repeat, text: its parts are `d/…`, but not `d/e_…`, the copies of a body's edges) keeps its body following the record's numbers, so such a step stays linked; others start unlinked (`dec_sketch_body_link`) */
 const link0 = (figs: { outer: Ref[] }[]): { linked?: 0 } => (figs.some((f) => f.outer.some((r) => /^d\/(?!e_)/.test(r))) ? {} : { linked: 0 });
@@ -1241,7 +1247,21 @@ function markedPreview(c: Command | null): Command | null {
 export function opCommand(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   // one place for every step made from drawn figures (extrude, revolve, loft, sweep): a figure that has sides cut from the body's edges is drawn again as sketch lines before the step is made, so no operation has to remember it (`in_2217`)
   const c = opCommandCore(scene, op, opts);
-  return c && !opts.raw ? materializedSteps(scene, c) : c;
+  const made = c && !opts.raw ? materializedSteps(scene, c) : c;
+  return made && !opts.raw && !opts.preview ? withWallLock(scene, op, made) : made;
+}
+/**
+ * A round wall of a body that keeps its diameter by a lock (a diameter relation on the wall, `wallRelation`; `dec_sketch_body_link` rules 6 and 14) and is given a new size: the lock takes the new number in the same
+ * command, one step of the history, so the lock never says a size the wall does not have. The arrow is refused before it gets here (`doOpDrag`), so this is a number typed, which is an edit of that number and no
+ * violation (rule 6). Before, the wall went to 40, its lock still said 30, and Link was then refused over a lock nobody could see was stale (`in_2991` row 18, `in_3017`).
+ */
+function withWallLock(scene: Scene, op: Op, cmd: Command): Command {
+  const rel = op.dim ? wallRelation(scene, op) : undefined;
+  const v = rel ? valueOf(op) : null;
+  if (!rel || !op.dim || v === null || v === 0) return cmd;
+  const size = Math.round((op.dim.base + op.dim.scale * v) * 1e6) / 1e6;
+  if (!(size > 0) || size === rel.value) return cmd;
+  return { type: "batch", commands: [...(cmd.type === "batch" ? cmd.commands : [cmd]), { type: "setRelationValue", id: rel.id, value: size, locked: true }] };
 }
 function opCommandCore(scene: Scene, op: Op, opts: { preview?: boolean; /** the step as the operation has it, with the pieces of its figure as they are (the picture while a size is set) */ raw?: boolean } = {}): Command | null {
   if (opts.preview && op.kind === "extrude") return markedPreview(opCommand(scene, op, { raw: true }));
@@ -1358,7 +1378,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     if (v === 0) return null;
     return { type: "batch", commands: op.faces.map((f, k): Command => ({ type: "addStep", step: { id: `${id}f${k}`, type: "pushPull", parts: [op.parts[k]!], params: { depth: v, ...faceParams({ ...op, normal: f.normal, origin: f.origin }), ...stableName(scene, op.parts[k]), ...bodyOfParts(scene, [op.parts[k]]), extend: 1 } } })) };
   }
-  if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode);
+  if (op.kind === "pushpull" && op.edit && !op.noEdit) return v === 0 && !(op.edit.kind === "edgeSize" && op.roundMode && op.roundMode !== (op.edit.mode ?? "fillet")) ? null : editCommand(scene, op.edit, v ?? 0, op.roundMode, op.typed !== "");
   if (op.kind === "pushpull") {
     if (v === 0) return null;
     const params: Record<string, string | number> = { depth: v, ...faceParams(op), ...(op.stable ? { fname: op.stable } : {}), ...stableName(scene, op.parts[0]), ...bodyOfParts(scene, op.parts), extend: 1 };

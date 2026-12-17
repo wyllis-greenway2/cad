@@ -68,7 +68,7 @@ import { SCALE_POINT_WORDS } from "../scalepoint.ts";
 import { faceMiddle } from "../../operation/mates.ts";
 import { patternValues } from "../pattern.ts";
 import { constructionCommand } from "../construction.ts";
-import { hasGizmo, hitHandle, moveOffset } from "../gizmo.ts";
+import { hasGizmo, hitHandle, moveOffset, handleMiddle } from "../gizmo.ts";
 
 /** The operations a right click offers (`in_133`), in categories (`in_143`): sketching, constraints, shape, moving and repeating, and delete. The ones that cannot start from the selection are there too, dimmed, with the reason. */
 const LEAVES: { id: string; label: string; icon: string; op?: OpKind; tool?: ToolKind; /** a way of selecting more (`in_257`) */ select?: "fixed" | "similar" | "surface" | "group" | "ungroup" | "combine" | "faces" | "edges" | "vertices" | "paste" | "hard" | "bodies" | "add" | "drag" }[] = [
@@ -867,7 +867,17 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
   // an arrow that showed up by itself for what is selected does not take a click that is right on a vertex (`in_1950`): the arrow of a circle's face stood on the circle's centre point, which could then not be selected (it
   // is still dragged from there). An operation that was started keeps its handles' clicks.
   // Nor a second or third quick click (`in_1954`): the arrow now stands where the part was clicked, so it was under the second click of a double click, which then no longer took the whole body.
-  const hit0 = hitAny && hitAny.kind === "arrow" && (!s.op || s.op.auto) && !s.repeat && !s.moverSphere && !sectionNow(s) /* (the plane's arrows take every click, a quick second one too: it turns the cut round, `in_2179`) */ && (cands[0]?.rank === 0 || (i.count >= 2 && !i.shift) || (cands.length > 1 && !i.shift && [...refs].sort().join("|") === s.session.click.spot)) ? null : hitAny; // (and a click again on the same spot with several things under it cycles to the next, though the arrow stands there: `bodies-14`)
+  // The vertex has the click only where the arrow stands on it (its foot: the start of an arrow, the middle of one pulled both ways), which is the case this was made for. Along the rest of the arrow, the
+  // arrow is what is drawn under the pointer and lit, so it takes the click: a corner of the body that only lies behind the outer part of a Mover's arrow was picked in its place, the Mover went, and the
+  // number typed next moved nothing (`in_2991` row 20, `in_3017`).
+  const vertexAtFoot = (): boolean => {
+    const v = cands[0]?.rank === 0 ? sc.parts[cands[0].ref] : undefined;
+    if (!hitAny || v?.kind !== "corner") return false;
+    const project = projector(s.cam, env.w, env.h).project;
+    const [foot, at] = [project(hitAny.both ? handleMiddle(hitAny) : hitAny.points[0]!), project(v.at)];
+    return Math.hypot(foot[0] - at[0], foot[1] - at[1]) <= settings.gizmo.hitPx;
+  };
+  const hit0 = hitAny && hitAny.kind === "arrow" && (!s.op || s.op.auto) && !s.repeat && !s.moverSphere && !sectionNow(s) /* (the plane's arrows take every click, a quick second one too: it turns the cut round, `in_2179`) */ && (vertexAtFoot() || (i.count >= 2 && !i.shift) || (cands.length > 1 && !i.shift && [...refs].sort().join("|") === s.session.click.spot)) ? null : hitAny; // (and a click again on the same spot with several things under it cycles to the next, though the arrow stands there: `bodies-14`)
   const hit = hit0 && hit0.kind === "pane" && hit0.plane && s.moverSphere ? null : hit0; // (with the orb selected a click is for what is clicked, a corner, an edge or a face to put the mover on: an in-plane pane under it does not take it, though it still takes a drag)
   // the cross section plane's own mover (`in_1129`): a click on one of its three panes lays the plane across that axis; a click on its sphere selects it (a second lets it go), and with it selected a corner, an edge, a circle or a face clicked puts the plane there
   if (sectionNow(s) && !s.op && !s.repeat) {
