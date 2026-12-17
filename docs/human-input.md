@@ -12268,3 +12268,9 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Can we make the tutorial step success be more obvious? Maybe flash green with a check-mark in the center of the screen which blurs for a moment then goes to the next step?
 
 (asks for a bigger success mark between tutorial steps)
+
+## in_2976 — 2026-12-17 — directive
+
+> Well we made some decisions that made it so basically old models arent supported anymore. I think the only proof of error would be if we could get these same problems modeling new models from scratch. So maybe we try that, before we do though, what is going on with this model? Pulling an edge is supposed to bring the fillets with but it didnt. It did several times in history, but then I rotated and pulled and it didnt.
+
+(with `model.cad_1.json`, saved 2026-12-17 00:43 on build 9efc7657: old models are no longer the measure, the four pinned failures are to be tried on models made new; first, why the last wall pull, made after two rotates, did not take the fillets with it.)
