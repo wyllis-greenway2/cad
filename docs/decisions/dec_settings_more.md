@@ -31,3 +31,5 @@ alternative_to:
 
 ## Rationale
 These are the settings a CAD program has that this one lacked; each is one value, kept on the page, and none changes the model, which stays exact in millimetres.
+
+**Added by `in_3036`.** A **Performance** section (View's Light graphics moved there, Plain surfaces added: no clear coat and no studio reflection) with a **Back to usual** button; all are off, which is how the app is. Per-body colours: `dec_body_colours`. Languages: `q_languages`. Tolerances: the AI found no tolerance field in the title block (its fields are title, company, drawn by, date, material, revision); a general tolerance note in the title block and a tolerance written beside a dimension (± or limits) are the two ways, still to be decided.

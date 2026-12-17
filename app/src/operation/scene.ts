@@ -194,7 +194,7 @@ export interface Scene {
   planeAlias?: Readonly<Record<string, Ref>>;
   /** the bodies (their refs, `b/<name>/o`) that are hidden (`dec_hidden_bodies`): drawn very faintly, not hoverable, selectable or snapped to; how the model is looked at, not a step; absent when none is hidden */
   hiddenBodies?: readonly Ref[];
-  /** the colour a body is drawn in when it is not the usual grey (`dec_body_colours`, `in_3035`): the body's ref to "#rrggbb"; how the model is looked at, not a step; absent when none */
+  /** the colour a body is drawn in when it is not the usual grey (`dec_body_colours`, `in_3036`): the body's ref to "#rrggbb"; how the model is looked at, not a step; absent when none */
   bodyColors?: Readonly<Record<Ref, string>>;
   /** the eye of each sketch that the person has turned (`in_2079`): true shown, false hidden; a sketch with none is shown until a step takes it, then hidden */
   sketchEyes?: Readonly<Record<string, boolean>>;

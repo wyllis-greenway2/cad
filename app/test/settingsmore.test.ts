@@ -39,3 +39,19 @@ test("[in_3034] a saved profile holds the new settings and taking it changes eac
   const p = patchOf(t, now, new Set(["theme"]));
   assert.equal(p.theme, undefined); assert.equal(p.angle, "dms"); assert.equal(p.gridStep, 5);
 });
+
+import { apply } from "../src/operation/commands.ts";
+import { emptyScene, toJSON, fromJSON } from "../src/operation/scene.ts";
+import type { Ref } from "../src/shared/ref.ts";
+test("[in_3036] a body's colour is kept in the model, saved with it, and taken back by the usual grey", () => {
+  const ref = "b/x/o" as Ref, s0 = emptyScene();
+  const r = apply(s0, { type: "colorBodies", refs: [ref], color: "#4A7FB5" });
+  assert.ok(r.ok);
+  const s1 = r.ok ? r.value : s0;
+  assert.equal(s1.bodyColors?.[ref], "#4a7fb5");
+  assert.equal(fromJSON(toJSON(s1)).bodyColors?.[ref], "#4a7fb5");
+  const back = apply(s1, { type: "colorBodies", refs: [ref], color: null });
+  assert.ok(back.ok && back.value.bodyColors === undefined);
+  const bad = apply(s0, { type: "colorBodies", refs: [ref], color: "red" });
+  assert.ok(bad.ok && bad.value.bodyColors === undefined);
+});

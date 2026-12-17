@@ -1121,7 +1121,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const back = withSession({ ...closed, showSketch: null, peekSketch: null }, { ...run(s.session, { type: "sketchEyes", set: { [h.sketch!]: true } }), message: null });
     return { ...back, justHid: null };
   }
-  if (id.startsWith("colour:")) { // the selected bodies are given a colour of their own, or the usual grey (`dec_body_colours`, `in_3035`)
+  if (id.startsWith("colour:")) { // the selected bodies are given a colour of their own, or the usual grey (`dec_body_colours`, `in_3036`)
     const sc = sceneOf(s.session), refs = selectedBodies(sc, selectionOf(s.session));
     if (!refs.length) return { ...closed, session: { ...s.session, message: "select a body to colour" } };
     const hex = id === "colour:usual" ? null : `#${id.slice(7)}`;

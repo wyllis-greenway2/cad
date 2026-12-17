@@ -334,7 +334,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
-      category("colour", "Colour", "paint", BODY_COLOURS.map((c) => ({ id: `colour:${c.id}`, label: c.label, icon: "paint", enabled: true, why: null }))), // (a body's own colour, `dec_body_colours`, `in_3035`)
+      category("colour", "Colour", "paint", BODY_COLOURS.map((c) => ({ id: `colour:${c.id}`, label: c.label, icon: "paint", enabled: true, why: null }))), // (a body's own colour, `dec_body_colours`, `in_3036`)
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
       ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },

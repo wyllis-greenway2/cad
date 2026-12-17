@@ -9671,3 +9671,7 @@ Mobile tutorial fixes (`in_2959`), read and typechecked only, nothing seen in a 
 ## Handoff 2495
 
 `in_3035`: **a side whose sketch line another linked body shares moves both bodies, and the bar says so with Unlink** (the owner's answer to row 8 of the list of what was left). `faceedit.ts` `sharedSideOf`, `linkstate.ts` `sharedSideNote`, `frame.ts` (the notice while the side is selected), `control/modal.ts` (`linkNote` after the pull). `test/modellinglink.test.ts` 3 brought up to date, not run. `typecheck` (known error only), `check_words`, `check_spec`. Unseen in a page: the words and the button, on a phone too. The owner has not yet said what to do about the three faults on rounded or linked bodies (the AI's recommendation was asked for) nor started the position-lookup work (an order was proposed in the reply).
+
+## Handoff 2496
+
+`in_3036`: **body colours** (View ring, Colour: `bodyColors` in the scene, `colorBodies` command, vertex colours in `view/content.ts`; tool and kept-cut meshes stay grey), **Performance section** (Light graphics, Plain surfaces, Back to usual). `q_languages` records the translation-batches idea with a stale-check against drift (not built). Tolerances: answered in chat, not built. Compiled only; **not seen in a page**: the colours and the plain surfaces are untested and the shared view code changed (`content.ts`, `toolpass.ts`, `view.ts`), so a testing session is wise.

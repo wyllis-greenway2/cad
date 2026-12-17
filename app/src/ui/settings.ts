@@ -134,7 +134,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       choice("Dimension format", [{ v: "same", t: "Same as Settings" }, { v: "mm", t: "Millimetres" }, { v: "in", t: "Decimal inches" }, { v: "fractional", t: "Fractional inches" }, { v: "feet", t: "Feet and inches" }], styleKey, (v) => set({ style: v === "same" ? null : { system: v === "mm" ? "mm" : "in", kind: v === "fractional" || v === "feet" ? v : "decimal", denom: dd.style?.denom ?? 16 } }), "How the dimensions of a new drawing are written."),
       ...(dd.style && dd.style.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(dd.style.denom), (v) => set({ style: { ...dd.style!, denom: Number(v) as Denominator } }), "Lengths are rounded to the nearest one of these.")] : []),
     ));
-    // for a computer with little power (`dec_settings_more`, `in_3035`): off is how the app is; the button puts them all back
+    // for a computer with little power (`dec_settings_more`, `in_3036`): off is how the app is; the button puts them all back
     const lowPower = p.light || p.plain;
     const usualRow = el("div", `padding:8px 0 2px;display:flex;align-items:center;gap:10px`);
     usualRow.append(textButton("Back to usual", { click: () => { change({ what: "performanceUsual" }); draw(); } }), el("span", `font-size:${TEXT_SIZE.note};color:${C.textHint}`, lowPower ? "Some of these are on." : "As the app is."));
