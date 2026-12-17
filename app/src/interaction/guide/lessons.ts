@@ -292,7 +292,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Turn the view into 3D",
     say: "Click and drag the view.",
     done: ["view.free", "view.orbit", "region.picked", "extrude.made"],
-    when: (f) => f.circles >= 1 && f.faceCircles === 0 && f.straight && steps(f, "extrude") === 0 && !f.pending,
+    when: (f) => f.circles >= 1 && f.faceCircles === 0 && f.straight && steps(f, "extrude") === 0 && !f.pending && !f.sketching, // (not in the open sketch: the view stays flat there whatever is dragged, so the step asked for what could not be done; Exit sketch is offered then, `in_3029`)
     world: { kind: "orbit" },
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
   },

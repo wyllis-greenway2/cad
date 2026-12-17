@@ -72,6 +72,8 @@ export interface Facts {
   game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; /** each of the four arrow keys (left, up, down, right) has turned the view */ arrows: readonly [boolean, boolean, boolean, boolean]; /** each of the four flying keys (forward, left, back, right) has moved the view */ keys: readonly [boolean, boolean, boolean, boolean]; flew: boolean };
   /** the open fillet or chamfer has been pulled out (a fillet) and in (a chamfer) since it was opened: each way is counted when it is pulled, whatever way comes next (`rim.ts`) */
   rim: { fillet: boolean; chamfer: boolean };
+  /** the size commands of circles in the history up to the cursor (a cylinder's wall pulled sets its circle's radius and adds no step of its own, `in_3029`) */
+  sizes: number;
 }
 
 /** every thing a lesson can wait for; `observed` ones are found by `observe`, `emitted` ones are said by the one place that knows them (the note says where) */
@@ -101,7 +103,7 @@ export const ACTIONS = {
   "region.picked": { how: "observed", where: "a closed part of a drawing is picked" },
   "extrude.made": { how: "observed", where: "an Extrude step is added" },
   "extrude.face": { how: "observed", where: "an Extrude step is added while a circle stands on a sketch on a body's face" },
-  "face.pulled": { how: "observed", where: "a Push / pull step is added (a face or wall dragged)" },
+  "face.pulled": { how: "observed", where: "a Push / pull step is added (a face dragged), or, outside a sketch, a circle's size is set in a body's history (a round wall dragged)" },
   "rim.fillet": { how: "observed", where: "a round has been pulled out, away from the body (a fillet)" },
   "rim.chamfer": { how: "observed", where: "a round has been pulled in past nothing (a chamfer)" },
   "rim.both": { how: "observed", where: "the open round has been pulled both ways, out for a fillet and in for a chamfer" },
@@ -171,7 +173,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.region && cur.region) out.push("region.picked");
   if (up(count(prev, "extrude"), count(cur, "extrude"))) out.push("extrude.made");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
-  if (up(count(prev, "push"), count(cur, "push"))) out.push("face.pulled");
+  if (up(count(prev, "push"), count(cur, "push")) || (up(prev.sizes, cur.sizes) && !prev.sketching && !cur.sketching && cur.bodies >= 1 && count(cur, "extrude") >= 1)) out.push("face.pulled"); // (a cylinder's wall pulled is no Push / pull step: it sets the radius of the circle it was pulled from, `in_3029`)
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
   if (!prev.rim.fillet && cur.rim.fillet) out.push("rim.fillet");
   if (!prev.rim.chamfer && cur.rim.chamfer) out.push("rim.chamfer");
