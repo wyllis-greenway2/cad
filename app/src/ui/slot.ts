@@ -80,7 +80,7 @@ return {
   get top(): string | null { return stack.length ? stack[stack.length - 1]!.id : null; },
   /** The cross at the corner was pressed: the window on top is closed. False when none is open. */
   closeTop(): boolean { const t = stack[stack.length - 1]; if (!t) return false; t.close(); return true; },
-  /** Every window is closed, each once: a window leaves the slot when the page is drawn next, not at once, so asking "is one still open" again and again never ends (the ⋯ button with the History list open on a narrow page froze the page, `in_3021`). */
+  /** Every window is closed, each once: a window leaves the slot when the page is drawn next, not at once, so asking "is one still open" again and again never ends (the ⋯ button with the History list open on a narrow page froze the page, `in_3026`). */
   closeAll(): void {
     const asked = new Set<string>();
     for (let id = stack.length ? stack[stack.length - 1]!.id : null; id && !asked.has(id); id = stack.length ? stack[stack.length - 1]!.id : null) { asked.add(id); stack[stack.length - 1]!.close(); }

@@ -351,7 +351,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Show the sketches",
     say: "Click Sketches.",
     done: ["sketches.open"],
-    when: (f) => (f.panel === "history" || f.panel === "bodies") && steps(f, "extrude") >= 1, // (the Bodies tab too, which left the lesson with no step, `in_3021`)
+    when: (f) => (f.panel === "history" || f.panel === "bodies") && steps(f, "extrude") >= 1, // (the Bodies tab too, which left the lesson with no step, `in_3026`)
     target: [{ dom: ['[data-guide-part="tab:sketches"]'] }],
     demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs" } },
   },
