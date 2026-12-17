@@ -305,6 +305,10 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
     if (wasBarred) held.push(m); else merged(pool, m);
   }
   for (const m of held) { const pool = place(m, true); if (pool !== null) merged(pool, m); }
+  const key = (f) => [f.kind === "surf" ? 2 : f.kind === "cyl" ? 1 : 0, ...f.n.map((v) => Math.round(v * 1e4)), Math.round((f.kind === "cyl" ? f.r : dot(f.n, f.c)) * 1e3), ...f.c.map((v) => Math.round(v * 1e3))];
+  // (`alsoRank` roles, `in_3052`: a face that gets a role's name was to be named by its rank, and files made before name it so; the rank is worked out among all the new faces first, the faces no role names keep
+  // theirs whatever the roles took, and a face named by such a role answers to its old rank name too)
+  const preRank = roles?.some((r) => r.alsoRank) ? new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r])) : null;
   // the faces no name matched that lie on the plane of a role (the sketch's own edge, a cap): named by the role
   if (roles?.length) {
     const used = new Map(); // role index -> how many faces it has named (a round face the kernel made of two halves is two faces of one role: the second is `#1`)
@@ -352,11 +356,11 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
       }
     }
   }
+  if (preRank) for (const [i, r] of preRank) if (given[i] !== null) alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), `${opId}:${r}`])]);
   // the faces no name matched: new, named by the operation and their order
   const fresh = faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null);
-  const key = (f) => [f.kind === "surf" ? 2 : f.kind === "cyl" ? 1 : 0, ...f.n.map((v) => Math.round(v * 1e4)), Math.round((f.kind === "cyl" ? f.r : dot(f.n, f.c)) * 1e3), ...f.c.map((v) => Math.round(v * 1e3))];
   fresh.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; });
-  fresh.forEach((x, rank) => { given[x.i] = `${opId}:${rank}`; });
+  fresh.forEach((x, rank) => { given[x.i] = `${opId}:${preRank?.get(x.i) ?? rank}`; });
   // A face that was pulled keeps its name where it went (`in_2041`, `dec_rounds_belong_to_edges`): it is on another plane now (a round wall: at another radius), so nothing above matched it and it was named as a
   // new face. The name it had, when no face has it any more, goes to the new face that stands where the pull put it; the name it was given as new stays one it answers to (`also`), so a step of a file made
   // before, which named it or an edge of it that way, still finds it, and the ranks of the other new faces are what they were.
@@ -486,6 +490,19 @@ export function namedEdgeRefs(names, refs) {
 export function refOfName(names, name) {
   const m = (names ?? []).find((x) => x.name === name) ?? (names ?? []).find((x) => x.also?.includes(name));
   return m ? { n: m.n, d: dot(m.n, m.c), point: m.c, ...(!m.kind && m.lo && m.hi && [...m.lo, ...m.hi].every(Number.isFinite) ? { lo: m.lo, hi: m.hi } : {}) } : null; // (`lo`, `hi`: the face's own box, with which a face of the same plane round the same middle is told apart, `in_3041`)
+}
+
+/** The most flat faces a hollow names by the face they lie against (`shellRoles`): the roles are looked through for each new face, so a body of thousands of faces keeps its ranks (`in_3052`). */
+const SHELL_ROLES_MOST = 400;
+/**
+ * The roles of the faces a hollow makes (`in_3052`, item 3 of `docs/reviews/position_lookups_2026-12-17.md`): the wall's inner face against a flat face the body had is that face's twin, `<step>:in:<its name>`, on
+ * the plane the wall's thickness `th` (positive: into the body) away from it, parallel to it. A name that means the face it lies against holds when the body gets one more face or one fewer, where a rank means
+ * a neighbour; the rank name stays one the face answers to (`alsoRank`), so a file made before finds it. Round faces and a body of many faces are named by rank as before.
+ */
+export function shellRoles(names, th) {
+  const flat = (names ?? []).filter((m) => !m.kind);
+  if (!flat.length || flat.length > SHELL_ROLES_MOST || !Number.isFinite(th)) return [];
+  return flat.map((m) => ({ role: `in:${m.name.replaceAll("|", "+")}`, n: m.n, c: [0, 1, 2].map((k) => m.c[k] - m.n[k] * th), alsoRank: true }));
 }
 
 /** What the extrusion needs of a sketch to name its faces, as plain numbers, read before the extrusion uses the sketch up: its edges' ends in the order of its wire, and the direction it is extruded along. */

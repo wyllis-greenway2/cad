@@ -962,6 +962,8 @@ export function scaleRefusal(op: Op): string | null {
   const bad = f.find((k) => !(k >= least)) ?? 0;
   return bad <= 0 ? "a scale of 0 or below makes no body: type a number above 0 (1 keeps the size, 2 makes it twice as big)" : `that scale would make the body too small to be a solid: the least is ${least} (a thousandth of its size)`;
 }
+/** What the bar says when a push went through the whole body and the body is gone (`in_3059`, answer 1 of `in_3017`). */
+export const WHOLE_BODY_CUT = "The whole body was cut away. Undo brings it back";
 /** What is said of a distance of nothing typed for an extrusion or a push / pull. */
 export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
 /** What is said of a cut typed on a flat face that would go as far as the body does behind it (`in_2692`): `behind`, how much of the body is there (mm). */
@@ -1021,20 +1023,37 @@ function inOrder(scene: Scene, edit: Op["edit"]): Op["edit"] {
   const from = scene.steps.findIndex((x) => x.id === edit.step);
   const ownBody = (x: Scene["steps"][number]): boolean => Object.values(scene.parts).some((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${x.id}` || p.id.startsWith(`x_${x.id}.`))); // (a step that made a body of its own did not build on this one)
   const builtOn = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type !== "move" && x.type !== "rotate" && x.type !== "edgeMod" && !ownBody(x)); // (moving and turning change no shape; a round or a chamfer follows its edge)
-  // A turn about the middle of the body has built on the body's size (`in_2991` row 13, `in_3017`): its point is the middle of the body's box as the body stands before the turn (`compiler/graph.ts`:
-  // `pivotFrom`, or no point at all), so a new depth turns the body about another point and the end that was not pulled slides away (2.6 mm for 10 mm more on a body turned 30 degrees). The pull is then a
-  // step of its own, which the kernel makes with the turn about the point it had (`heldPivots`). A turn about a point the step gives, and a turn of another body than the one this step made, built on nothing.
-  // Not for an extrusion linked to its sketch: its depth is the one number the body's end has (`dec_sketch_body_link` rules 3 and 6), so the pull of its end stays an edit of that depth.
-  const made = from >= 0 && ownBody(scene.steps[from]!);
-  const oneNumber = edit.kind === "depth" && from >= 0 && isLinked(scene.steps[from]!);
-  const another = (x: Scene["steps"][number]): boolean => made && !!x.params.body && x.params.body !== `x_${edit.step}` && !String(x.params.body).startsWith(`x_${edit.step}.`);
-  // Nor when the body has copies (a mirror or a repeat made after the extrusion): the copies are made of the extrusion as it stands where that step is, so a pull at the end of the list would be on the
-  // original alone and the two would no longer be alike, though the same click without the turn changes both (block 20 x 10 x 6, turned, mirrored, its end +3: 1800 and 1200 mm3; review of `in_3017`).
-  // There the depth is changed as it was before row 13's mend, and the turn about the middle follows the new size.
-  const copied = from >= 0 && scene.steps.slice(from + 1).some((x) => x.type === "pattern" && !another(x));
-  const turnedOnBox = from >= 0 && !oneNumber && !copied && scene.steps.slice(from + 1).some((x) => x.type === "rotate" && (x.params.rx !== undefined || x.params.px === undefined) && !another(x));
-  return builtOn || turnedOnBox ? undefined : edit;
+  const t = turnOnBox(scene, edit);
+  return builtOn || (t.turned && !t.oneNumber && !t.copied) ? undefined : edit;
 }
+/**
+ * A turn about the middle of the body has built on the body's size (`in_2991` row 13, `in_3017`): its point is the middle of the body's box as the body stands before the turn (`compiler/graph.ts`:
+ * `pivotFrom`, or no point at all), so a new depth turns the body about another point and the end that was not pulled slides away (2.6 mm for 10 mm more on a body turned 30 degrees). The pull is then a
+ * step of its own, which the kernel makes with the turn about the point it had (`heldPivots`). A turn about a point the step gives, and a turn of another body than the one this step made, built on nothing.
+ * Not for an extrusion linked to its sketch (`oneNumber`): its depth is the one number the body's end has (`dec_sketch_body_link` rules 3 and 6), so the pull of its end stays an edit of that depth.
+ * Nor when the body has copies (`copied`, a mirror or a repeat made after the extrusion): the copies are made of the extrusion as it stands where that step is, so a pull at the end of the list would be on the
+ * original alone and the two would no longer be alike, though the same click without the turn changes both (block 20 x 10 x 6, turned, mirrored, its end +3: 1800 and 1200 mm3; review of `in_3017`).
+ * There the depth is changed as it was before row 13's mend, and the turn about the middle follows the new size.
+ */
+function turnOnBox(scene: Scene, edit: NonNullable<Op["edit"]> & { step: string }): { turned: boolean; oneNumber: boolean; copied: boolean } {
+  const from = scene.steps.findIndex((x) => x.id === edit.step);
+  if (from < 0) return { turned: false, oneNumber: false, copied: false };
+  const ownBody = (x: Scene["steps"][number]): boolean => Object.values(scene.parts).some((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${x.id}` || p.id.startsWith(`x_${x.id}.`)));
+  const made = ownBody(scene.steps[from]!);
+  const oneNumber = edit.kind === "depth" && isLinked(scene.steps[from]!);
+  const another = (x: Scene["steps"][number]): boolean => made && !!x.params.body && x.params.body !== `x_${edit.step}` && !String(x.params.body).startsWith(`x_${edit.step}.`);
+  const copied = scene.steps.slice(from + 1).some((x) => x.type === "pattern" && !another(x));
+  const turned = scene.steps.slice(from + 1).some((x) => x.type === "rotate" && (x.params.rx !== undefined || x.params.px === undefined) && !another(x));
+  return { turned, oneNumber, copied };
+}
+/** Why the end of a body that was not pulled moves when the other end is pulled (`in_3049`): the body is turned about its middle, and the pull stays an edit of the step's depth for a linked body (`linked`) or one with copies (`copied`), so the middle moves with the new size. Null when nothing slides. */
+export function farEndSlides(scene: Scene, edit: Op["edit"]): "linked" | "copied" | null {
+  if (!edit || (edit.kind !== "depth" && edit.kind !== "stepDepth")) return null;
+  const t = turnOnBox(scene, edit);
+  return !t.turned ? null : t.oneNumber ? "linked" : t.copied ? "copied" : null;
+}
+/** What the bar says after such a pull: the far end moved with the turn's middle. */
+export const FAR_END_MOVES = "The body is turned about its middle, so the end you did not pull moves with the new size";
 /** What is said of a side of a linked body that its sketch cannot take a pull of (`linkedSideHeld`); the bar offers Unlink beside it. */
 export const LINKED_SIDE = "This side follows the sketch, but no single sketch line can be moved for it. Change the sketch, or Unlink to pull the body alone";
 /** The wall of an extrusion linked to its sketch: the circle's diameter is the number pulled (undefined for an unlinked body, a wall that is not one circle's, an arc). */

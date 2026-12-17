@@ -15,6 +15,8 @@ import { figuresOf } from "../operation/scene.ts";
 import { apply } from "../operation/commands.ts";
 import type { Figure } from "../operation/scene.ts";
 import { mirrorCentre } from "./mirror.ts";
+import { laterMotion, applyPoint, applyDir } from "../operation/frames.ts";
+import { bodyOfPart } from "../operation/roundbody.ts";
 import { reopenBooleanStep } from "./cut.ts";
 import type { CutState } from "./cut.ts";
 import { loftGapNumbers } from "./loft.ts";
@@ -47,7 +49,20 @@ export function reopenRound(session: Session, id: string, cam: Camera): Op | nul
     const stops = p.sizes ? String(p.sizes).split("|") : [];
     op = { ...op, variable: true, sections: stops.length + 1, stops, ...(p.end !== undefined ? { endTyped: String(p.end) } : {}) };
   }
-  return op;
+  return withLaterMotion(session, id, r.op.parts[0], goToCursor(session, at), op);
+}
+/**
+ * The edges of the step as they stand now: they were found in the model before the step, and a body moved or turned after it (`laterMotion`) has its edges, and so its round's arrow, somewhere else. The arrow stood
+ * where the body used to be, so on a turned body it was far from the face that was clicked.
+ */
+function withLaterMotion(session: Session, id: string, edge: Ref | undefined, at: Session, op: Op): Op {
+  if (!op.edges?.length || !edge) return op;
+  const before = sceneOf(at), now = sceneOf(session), body = bodyOfPart(before, edge);
+  const bodyId = body ? (before.parts[body] as { id?: string } | undefined)?.id : undefined;
+  const m = laterMotion(now.steps, now.steps.findIndex((x) => x.id === id), (b) => b === bodyId, true, bodyId);
+  const still = m.k === 1 && m.shift.every((v) => Math.abs(v) < 1e-9) && m.turn.every((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) < 1e-9);
+  if (still) return op;
+  return { ...op, edges: op.edges.map((e) => ({ ...e, mid: applyPoint(m, e.mid), dir: normalize(applyDir(m, e.dir)), ...(e.ends ? { ends: [applyPoint(m, e.ends[0]), applyPoint(m, e.ends[1])] as [Vec3, Vec3] } : {}) })) };
 }
 
 // (asked for again every frame while the face is selected: kept for the history it was made from)

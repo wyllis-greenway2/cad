@@ -12682,3 +12682,78 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Item 12
 
 (the go-ahead for item 12 of `docs/reviews/position_lookups_2026-12-17.md`: a fillet or chamfer face is found to its step by the face's lasting name, not by its size; no tests authorised.)
+
+## in_3048 — 2026-12-17 — directive
+
+> Not yet
+
+(the answer to "Run targeted tests for item 12?": not now; no tests authorised for item 12, `in_3047`.)
+
+## in_3049 — 2026-12-17 — directive
+
+> can you do all of them next?
+
+(the owner asks for all that was listed as open after item 12: the rank names of rim, corner and cone faces (item 3), the face name through a later scale (6b), the kernel's own record of what each face and solid became (item 4), the three faults on rounded, linked or mirrored bodies, and the ring and island test.)
+
+## in_3050 — 2026-12-17 — directive
+(the owner asks for every remaining text to be catalogued and translated, then changes to the glass.)
+
+> can you run through and do all of them please? We need to get all of them catalogued and a translated version for them. Also after that, just a few changes, the dot on the glass of tinted glass icon should be a colored dot, also the glass clear thing doesn't seem to really behave just like a transparent body? Maybe it is but it just doesn't seem like it is glossy anymore? maybe it is just because i cant see the gloss as well? Maybe the the transparent should still be very slightly grey as well.
+
+## in_3051 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run targeted tests for what is unrun: item 12 of the position lookups (`in_3047`) and the two notes on the bar (`in_3049`); one file at a time; no full suite, no page check.)
+
+## in_3052 — 2026-12-17 — directive
+
+> Start item 3
+
+(the go-ahead for item 3 of `docs/reviews/position_lookups_2026-12-17.md`: role names in place of rank names for the faces of a hollow, a repeat, and the rim, corner and cone faces of a round; no tests authorised.)
+
+## in_3053 — 2026-12-17 — directive
+(the owner asks for four more languages.)
+
+> add Portuguese, Italian, Chinese and Japanese
+
+## in_3054 — 2026-12-17 — directive
+
+> add Korean, Turkish, Traditional Chinese, Dutch and Polish, also I think that students and hobbyiest are the perfect audience for me so maybe we should offer a Hindi UI ?
+
+(the owner asks for five more languages and Hindi.)
+
+## in_3055 — 2026-12-17 — directive
+
+> Run targeted tests
+
+(the go-ahead to run the targeted tests of item 3, first piece, `in_3052`: the files the roadmap bullet names; one at a time; no full suite, no page check.)
+
+## in_3056 — 2026-12-17 — directive
+(the owner asks for eight more languages, and asks why right-to-left would be hard.)
+
+> add Indonesian, Vietnamese, Thai and Bengali, add swedesh, danish, finnish, and czech too please. For 3 and 4 why would it be so hard just to flip the read order from right to left?
+
+## in_3057 — 2026-12-17 — directive
+
+> Vanish, and say so
+
+(the owner's choice, by button, to question 1 of the eleven questions of `in_3017`, "A push right through the whole body": it vanishes, and the bar says so; and, by button, "Yes, refuse it (Recommended)" to 1b: the History list's number box refuses a number that would take the whole body away, as the step's pencil does.)
+
+## in_3058 — 2026-12-17 — directive
+
+> Keep, with the message (Recommended); Copy grows too, say so; Yes, acceptable (Recommended); Keep it as it is (Recommended)
+
+(the owner's choices, by button, to questions 2, 3, 4 and 5 of `in_3017`: a linked body's end pull stays an edit of the depth with the bar's word and Unlink; a mirrored or repeated body's copy grows too and the bar says so; the refusal of a Rotate or Scale row dragged across a step sketched on its face is acceptable for now; "made later" stays told from the step's own number.)
+
+## in_3059 — 2026-12-17 — directive
+
+> Mend it as its own order work, soon (Recommended); Find a cheaper way first; Keep, as built (A); Only bodies linked with the Link button; Yes, the box moves the lock too
+
+(the owner's choices, by button, to questions 6, 7, 8, 10 and 11 of `in_3017`: the pull behind a cut it cannot go in front of is mended as its own piece of order work; a cheaper way for a pull in front of many cuts is found before it is tested further; the model shown as it was at a step with only a number box stays as built; files saved before Link existed count as linked only when linked with the Link button; the number box of an already open pull moves a locked number's lock as typed keys do. Question 9, one turn as three Rotate rows, had been answered earlier in `in_3035`: pinned.)
+
+## in_3060 — 2026-12-17 — directive
+
+> run targeted unit tests (one file at a time, no full suite, no page checks) after each piece, and use scratch replays through the kernel
+
+(the owner's standing go-ahead, given after the AI said what stopped it working without prompting: after each piece built, the targeted unit test files of its area, one file at a time; scratch replays through the kernel; not the full suite, not page checks. Recorded as standing for this work until the owner says otherwise.)

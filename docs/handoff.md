@@ -9719,3 +9719,61 @@ Small layout edit (the owner's ask, no new `in_` row): in `app/src/ui/toolchip.t
 ## Handoff 2507
 
 `in_3047`: **item 12 of the position lookups: a fillet or chamfer face is found to its step by its name.** `faceedit.ts` `edgeStep` (a face named `x_<step>:...` is that step's), `faceEdit` (a round face with such a name goes to that step before the circle-by-size guess), `body.ts` (a round about a world axis is named when its name is a round's). Detail, what only a run can say, and the files to run: the roadmap bullet "Position lookups, item 12". **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code: `faceEdit`, `edgeStep`, the face parts `body.ts` makes.
+
+## Handoff 2508
+
+`in_3049`: **two of the open faults are now said on the bar; the rest of "all of them" is not done.** (1) A pull made after a cut it meets on a rounded, turned body carries a note, `TURNED_PULL_NOTE` (`compile.ts`): a word, not a mend. (2) The end pull of a linked body, or one with copies, turned about its middle says the far end moves, with Unlink for a linked one (`farEndSlides`, `operations.ts`; `modal.ts`). Not done: the mirror case of the later body (cannot be told from the record), 6b, item 3, the large part of item 4, the ring and island test: each is in the roadmap bullet "Two of the open faults, said on the bar" with its reason. **Nothing run, nothing seen**; `typecheck` (known error only), `check_words`, `check_docs`. Shared code: `compile.ts` notes, `inOrder` (now `turnOnBox`), `modal.ts` apply.
+
+## Handoff 2509
+
+`in_3050`: **every shown text catalogued and translated** (`dec_languages`): 1,332 texts in es, fr, de (975 by machine, by seven helpers; to be read by people); baseline empty, the check strict; `ui/translate.ts` translates the page as it is drawn (text nodes, tooltips) from the tables, by whole text or pattern, off in English. **Glass** now uses `transmission` (gloss and reflection kept, clear glass slightly grey; alpha only on Light graphics); the tinted icon's dot is orange. Compiled and the record checks only; **not run in a page**: the page translator (speed with patterns, text it should leave alone, going back to English) and the glass (transmission with the stencil, tool and cut passes) are unchecked, and it touches `main.ts` and the drawing code, so a testing session is wise.
+Pull arrow not standing at the click (the owner's report), by reading, not run: in `app/src/interaction/control/handles.ts` `gizmoOf` / `grabMove`. (1) A selected round's or chamfer's face brings up the *edge* operation of its step (`activeOp`, `in_2139`), but the arrow-at-the-click code for rounded faces was written for a `pushpull` op, and the edge branch needed the click to be on a line, so a face click never moved the arrow; the edge branch now slides the arrow along the straight edge to the click (curved rims keep the middle: the edge carries no circle). (2) A flat face's click was refused when more than `tol` off the plane made from `at`/`u`/`v`, which are rounded for the face's name (the Plane comment), so tilted (turned) bodies often failed; a click on the operation's own face is no longer tested against the rounded plane. `npm run typecheck` here fails only on the missing `node` type definition. Touches what the handles share: a testing session is worth asking for.
+
+## Handoff 2510
+
+`in_3051`: **targeted tests of item 12 and of the two notes on the bar run, as the owner asked**: 25 files, each alone; 22 pass whole, 3 failed. **One was mine** (`chamferwhy` 1, from stage 1: the tight reach for a named edge in `resolveEdges`), found by bisecting (`c9dae79b` passes, `78bbdc95` fails), mended by taking that reach back (the constant is now `EDGE_NEAR`, one value for named and unnamed edges); passes 2/2. Two were there before and are pinned (`reopen` 1, `chamfer2` 2). The rest of item 18 (a step that names its face looks for its body where the name is now) stays. Counts: the roadmap bullet "Targeted tests of item 12 and of the two notes on the bar". Not run: page steps, the full `npm test`.
+## Handoff 2512
+
+Reflections from more angles (the owner's ask, no new `in_` row): `app/src/ui/view/studio.ts` gets eleven more black panels (low strips round the middle, strips tilted over the body, narrow tilted flags between the standing ones) so a face seen from most angles has dark in its mirror. Not seen in a page (nothing run); the numbers are a first guess and the look is the owner's to judge: more or fewer panels is a matter of editing the list.
+
+## Handoff 2513
+
+`in_3052`: **item 3, first piece: a hollow's inner flat faces are named `<step>:in:<name of the outer face>`** (`shellRoles`, `facenames.mjs`; `interpreter.mjs`), with the rank name kept as an `also` and the other new faces' ranks unchanged, so old files still find their faces. Not done: round faces of a hollow, repeat copies, rim, corner and cone faces of a round, combine, reshape, import. **Nothing run, nothing seen**; `typecheck` (known error only), `check_docs`. Shared code: `nameFaces` (`key` moved up, `preRank`), every step's names. The roadmap bullet "Position lookups, item 3, first piece" lists what to run first.
+
+## Handoff 2514
+Four languages added (`in_3053`): Portuguese (Brasil), Italian, Simplified Chinese, Japanese. `locales/{pt,it,zh,ja}.ts` hold all 1,333 texts, machine translated in three chunks per language and checked for the same keys and `{n}` pieces; `shared/i18n.ts` lists them. Not said by the owner: the choice of Brasil Portuguese and Simplified Chinese. `check_i18n`: OK, 7 languages; `check_docs` OK; typecheck only the known guidegame error. Nothing run in a page. Unchecked: CJK fonts and widths in the layout; the drawing sheet's canvas text, dates, numbers and plurals are not per language. The translations need a reader of each language.
+## Handoff 2515
+
+The extra black reflection panels of the last entry are taken out again at the owner's word: `app/src/ui/view/studio.ts` is as it was before them.
+
+## Handoff 2516
+Six languages added (`in_3054`): Korean, Turkish, Traditional Chinese (code `zhtw`), Dutch, Polish, Hindi. `locales/{ko,tr,zhtw,nl,pl,hi}.ts` hold all 1,333 texts, machine translated and checked for the same keys and `{n}` pieces. The app now has 13 languages. Not said by the owner: the Traditional Chinese code `zhtw` and Taiwan wording. `check_i18n` OK (13 languages); typecheck only the known guidegame error. Nothing run in a page. Unchecked: Hindi/Korean fonts, layout widths; Polish has three plural forms and the `{1}` plural trick handles only two, so a few count texts may read slightly off in Polish. The translations need a reader of each language.
+## Handoff 2517
+
+Pull arrow on a fillet or chamfer face, second look (by reading, nothing run): `reopenRound` (`app/src/interaction/roundedit.ts`) found the round's edges in the model before the step and never carried them through the steps that move or turn the body afterwards (`laterMotion`), so on a body moved or turned later the edge arrow, and the click placed on it (`grabMove` in `control/handles.ts`), stood where the body used to be. `withLaterMotion` now brings the edges (middle, direction, ends) to where the body is. Curved rims still keep the arrow in the middle (the edge carries no circle). The cause of "never on a fillet or chamfer" may be more than this; a page check of a fillet, a chamfer and a turned body is the way to know. Touches the shared handles: a testing session is worth asking for.
+
+## Handoff 2518
+
+`in_3055`: **targeted tests of item 3, first piece (`in_3052`) run, as the owner asked**: 12 files, each alone; 11 pass whole, `perbody` 5 of 6 (the failure pinned since `in_3042`, there before stage 1). No code changed. No test names the new `in:` faces; nothing seen in a page. Not run: page steps, the full `npm test`.
+
+## Handoff 2519
+Eight languages added (`in_3056`): Indonesian (`id`), Vietnamese (`vi`), Thai (`th`), Bengali (`bn`), Swedish (`sv`), Danish (`da`), Finnish (`fi`), Czech (`cs`). Each `locales/<code>.ts` holds all 1,333 texts, machine translated, checked for the same keys and `{n}` pieces. 21 languages in all. `check_i18n` OK; typecheck only the known guidegame error. Nothing run in a page. Unchecked: Thai and Bengali fonts, Thai has no spaces between words so line breaking may look odd; Czech has three plural forms and the `{1}` plural trick handles two. The owner also asked why right-to-left would be hard; answered in chat (not built). The translations need a reader of each language.
+
+## Handoff 2520
+
+`in_3057`, `in_3058`, `in_3059`: **the eleven questions of `in_3017` asked and answered**, by button; recorded, nothing built. Roadmap bullet "The eleven questions of `in_3017`, answered by the owner". To build: the vanish word and the History box refusal (1), the pull behind a cut as its own order work (6), a cheaper way for a pull in front of many cuts (7), old files linked only by the Link button (10), the open pull's box moving the lock (11). The decisions that carry these questions (`dec_face_edit_by_step`, `dec_step_reopen`, `dec_history_navigation`, `dec_sketch_body_link`) are not yet edited to say the owner chose.
+
+
+## Handoff 2521
+
+Answer 10 built: `operation/file.ts` writes `linkMark: 1`; a file without it reads unmarked extrusions as `linked: 0`. `dec_sketch_body_link` line updated. Targeted unit files pass (see the roadmap bullet); nothing seen in a page. Next: answer 11 (open pull's number box on a locked number), then 1, 6, 7.
+
+
+## Handoff 2522
+
+Answer 11 built (box of an open pull on a locked number is taken; test `lockedbox`). The 140 test fixtures were marked `linkMark: 1` so answer 10 does not change what they test. `reorder` 14 pinned (a message wording). Next: 1 (a push right through a body), 6, 7.
+
+
+## Handoff 2523
+
+Answer 1 built (`WHOLE_BODY_CUT`, `bodyGoneBy`, `pushedThrough` for typed numbers; message translated; test `pushwhole`). Next: 6 (the pull behind a cut), 7 (speed).

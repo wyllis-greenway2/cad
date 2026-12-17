@@ -6,6 +6,8 @@ import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
 import { takeBackLast, putBackLast, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
+import { bodyOfPart } from "../../operation/roundbody.ts";
+import { LEAVES_NO_BODY } from "../engine.ts";
 import { nearCommand, recentCommand, snapCommand, lockCommand, lockAllCommand, lockId, lockMate, LOCK_ALL, OFFER_ALL } from "../suggest.ts";
 import { actionsFor, measureAction, refusal } from "../actions.ts";
 import { alignCommand, alignBodiesCommand, alignPair, alignedAfter } from "../align.ts";
@@ -31,7 +33,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScr
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
-import { opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
+import { farEndSlides, FAR_END_MOVES, opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, WHOLE_BODY_CUT, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
 import { placements } from "../../operation/repeat.ts";
@@ -399,15 +401,30 @@ function foldMove(op: NonNullable<AppState["op"]>): NonNullable<AppState["op"]> 
   free[op.axis] = v;
   return { ...op, free, typed: "", value: null, typedBase: undefined };
 }
+/**
+ * The session after a push that takes the whole body away (`in_3059`), or null. Either the push is the last step and the kernel makes no body of it (the session is returned as it is: the step stays, Undo takes it
+ * back), or the kernel says it takes the body away from the steps behind it (`LEAVES_NO_BODY`): that step is not kept, the body goes by the same delete a body's own Delete makes (one step, Undo brings it back).
+ */
+function bodyGoneBy(before: Session, made: Session, op: Op): Session | null {
+  if (op.kind !== "pushpull" || op.stepNumber || !op.parts[0]) return null;
+  const count = (x: Session): number => Object.values(sceneOf(x).parts).filter((p) => p.kind === "body").length;
+  if (count(before) > 0 && count(made) === 0 && Object.keys(made.outcome.errors).length === 0) return made; // (the step itself left no body and nothing failed: it stays as a step, Undo takes it back)
+  const had = new Set(sceneOf(before).steps.map((x) => x.id));
+  const added = sceneOf(made).steps.filter((x) => !had.has(x.id));
+  if (!added.length || !added.every((x) => made.outcome.errors[x.id] === LEAVES_NO_BODY)) return null;
+  const body = bodyOfPart(sceneOf(before), op.parts[0]);
+  const del = body ? actionsFor(sceneOf(before), [body]).find((x) => x.id === "delete") : null;
+  return body && del?.enabled ? run({ ...before, click: { ...before.click, selection: [body] } }, del.run()) : null;
+}
 export function commitOp(s0: AppState): AppState {
   if (!s0.op) return s0;
   const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
   if (!s.op) return s;
   // (pushed all the way through a block: the whole body goes, `in_2661`; only a push made by dragging: a typed 0, or a typed negative that would go right through, is refused in words below, `in_2692`, `precise-negative-or-zero-push-erases-body`)
-  const through = s.op.typed === "" ? pushedThrough(sceneOf(s.session), s.op) : null;
+  const through = !s.op.stepNumber ? pushedThrough(sceneOf(s.session), s.op) : null; // (typed or dragged: the same, `in_3059`; a step's own number is refused in words below)
   if (through) {
     const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
-    if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: "the push goes through the whole body, so it is erased (Ctrl+Z brings it back)" } }; }
+    if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } }; }
   }
   const nothing = nothingLeft(s.op);
   if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
@@ -416,6 +433,8 @@ export function commitOp(s0: AppState): AppState {
   const old = takesOld(s.op); // (a move, turn or scale opened again: its old step is taken out and made again, `in_2140`)
   const sess = s.op.made || old ? takeBackLast(s.session, old) : s.session; // a step made by dragging is replaced by the typed number
   const made = runOp(sess, s.op);
+  const goneWhole = made && !old ? bodyGoneBy(sess, made.session, s.op) : null; // (a push the kernel says takes the whole body away, of a rounded or a turned body: the body is deleted as a plain one is, `in_3059`)
+  if (goneWhole) return { ...s, spread: null, hoverPoint: null, op: null, session: { ...goneWhole, click: { ...goneWhole.click, selection: [] }, message: WHOLE_BODY_CUT } }; // (the bar says so)
   if (!made && s.op.kind === "offset") return { ...s, session: { ...sess, message: "that offset leaves nothing: it passes the middle. Type a smaller number" } }; // (the figure was not made, and it is said why, `in_2584`)
   if (!made && !old && s.op.typed !== "") { // (a number that makes nothing is said, not dropped, `solids-invalid-numbers-ignored-silently`)
     const k = s.op.kind;
@@ -432,13 +451,14 @@ export function commitOp(s0: AppState): AppState {
   const lim = made0.message ? null : limitedBy(s.op);
   const shared = lim || made0.message ? null : sharedCircleNote(sceneOf(made0), s.op.edit); // (a wall of a circle that other linked bodies are made from: said, nothing asked, `in_2913`)
   const sharedSide = shared || s.op.kind !== "pushpull" ? null : sharedSideOf(sceneOf(sess), s.op.edit, s.op.stable); // (a side of a linked body whose sketch line other linked bodies share: said with Unlink beside it, `in_3035`)
-  const next = shared ? { ...made0, message: shared } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
+  const slides = shared || sharedSide || s.op.kind !== "pushpull" ? null : farEndSlides(sceneOf(sess), s.op.edit); // (a body turned about its middle whose end pull edits the step's depth: the other end moves, said, `in_3049`)
+  const next = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
   const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
-  const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
+  const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), ...(slides === "linked" && s.op.edit && "step" in s.op.edit ? { linkNote: { step: s.op.edit.step, text: `${FAR_END_MOVES}. Unlink to pull the body alone`, to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
   // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
   return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;
 }
@@ -763,7 +783,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
   if (s.op && !s.moverSphere && formulaKey(s.op) && /^\s*[A-Za-z_=]/.test(text) && !isLocked(sceneOf(s.session), s.op) && (s.op.kind === "move" ? field >= 0 && field < 3 : field === 0 || !(s.op.kind === "edge" && (s.op.variable || s.op.twoDist) && s.op.round?.vary)))
     return { ...s, op: { ...s.op, ...(s.op.kind === "move" ? { axis: field as 0 | 1 | 2, typedBase: undefined } : {}), ...(s.op.kind === "edge" && s.op.varField !== undefined ? { varField: 0 } : {}), typed: text, value: null } };
   if (!typingText(withoutUnit(text))) return { ...s, session: { ...s.session, message: "that key is not allowed in a number box (digits, + - * /, brackets)" } };
-  if (s.op && isLocked(sceneOf(s.session), s.op)) return { ...s, session: { ...s.session, message: "its number is locked: let go of the lock by the number to change it" } }; // (`in_2066`)
+  // (a number typed in the box of a pull whose number is locked is taken as the typed keys are: the lock stays on the step and goes with the new number, `in_3059`; before, the box refused it, `in_2066`; the arrow still refuses, `handles.ts`)
   const mo = s.moverSphere ? moverOp(s) : null;
   if (mo && mo.kind === "scale" && field >= 3) return s; // (the orb of a scale is placed, never turned: it has no angles to type)
   if (mo && field >= 3 && field < 6) { // a number typed for the turn of the mover's axes about X, Y or Z (`in_434`, `in_440`)

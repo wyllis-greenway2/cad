@@ -301,7 +301,10 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   // a body with a colour of its own, or glass (`dec_body_colours`): a colour is on the vertices of the body's triangles and the material takes colours only while some body has one, so with none the picture is what it always was.
   // A glass body's triangles are left out of the solid mesh and drawn by a mesh of their own that lets the light through (a colour with some alpha, or clear), with the same gloss and reflection.
   const glassMat = bodyMaterial(envMap);
-  Object.assign(glassMat, { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: Math.min(2, glassMat.envMapIntensity * 1.6) });
+  // glass is drawn as real glass: the light goes through it (`transmission`) and its gloss and the studio's reflection stay as on any body; only a computer set to Light graphics gets the cheaper see-through by alpha
+  const byLight = settings.view.lightGraphics;
+  Object.assign(glassMat, { vertexColors: true, side: THREE.DoubleSide, envMapIntensity: Math.min(2, glassMat.envMapIntensity * 1.6) },
+    byLight ? { transparent: true, depthWrite: false } : { transmission: 0.92, ior: 1.45, thickness: 0.6, roughness: 0.08, transparent: false, depthWrite: true });
   glassMat.color.setHex(0xffffff); glassMat.userData.base = 0xffffff;
   const gGlass = new THREE.BufferGeometry();
   gGlass.setAttribute("position", g.getAttribute("position")!);
@@ -337,8 +340,8 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       const col = new Float32Array(n * 4);
       glassTri = new Uint8Array(Math.ceil(fullIndex.length / 3));
       for (const it of glassy) {
-        if (it.glass === "tint") c.set(it.color ?? "#" + settings.theme.bodyColor.toString(16).padStart(6, "0")); else c.setRGB(1, 1, 1);
-        const a = it.glass === "tint" ? 0.42 : 0.12;
+        if (it.glass === "tint") { c.set(it.color ?? "#" + settings.theme.bodyColor.toString(16).padStart(6, "0")); c.lerp(new THREE.Color(1, 1, 1), 0.3); } else c.setRGB(0.93, 0.94, 0.95); // (clear glass is very slightly grey)
+        const a = byLight ? (it.glass === "tint" ? 0.42 : 0.16) : 1;
         for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) { glassTri[t] = 1; for (let q = 0; q < 3; q++) { const v = mesh.triangles[3 * t + q]; if (v !== undefined) col.set([c.r, c.g, c.b, a], v * 4); } }
       }
       gGlass.setAttribute("color", new THREE.BufferAttribute(col, 4));
