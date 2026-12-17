@@ -12511,3 +12511,18 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (a screenshot of the strip "7 projects are only in this browser, in no file: ⋯ then Open then Back up all projects makes a zip" with a cross; asks for the message about unsaved work to be short, with a Save button that pulses yellow.)
 
 > I think this screenshot is the message for when data needs to be saved? Lets simplify the message and just say, Backup lost connection to server. There are [x] unsaved files. [Save button]. It should probably pulse yellow
+
+## in_3020 — 2026-12-17 — question
+(asks whether the key binding families (SolidWorks, Fusion, Onshape and the person's own saved sets) should move out of the Keyboard area into a choice for the whole Settings page; whether the app should offer fractional inches and feet-and-inches formats, for drawings and for the model; and whether a drawing sheet should have a display format of its own.)
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch? I am interested in working on the settings area and some format types. Under the key board binding area, there is options to set settings like solid workds onshape fusion etc, and it also allows you to save your own settings family. Do you think it would make sense to move this out of the keyboard binding area and actually have it for full system settings? Basically for all settings on the settings page? would that make sense? Also another question, do you think we should offer standard formats for inches or feet etc? like fractional inches rounded to the nearest 1/16 or 1/32 and formatted in fractions and with " symbols or ' if feet? I think this would be needing for the drawings area, and maybe for the model too? should we offer these options and where should we put them? I kind of feel like we should have a display format in the drawing menu as well that would be specific format for that sheet. What do you think?
+
+## in_3021 — 2026-12-17 — directive
+(after the AI's answer: a settings profile at the top of Settings, a CAD program's profile holding only what that program has a habit for, fractional and feet-inches formats in the model and on drawings, a format of its own for each sheet; the owner restates it and adds that the preview lets each change be cancelled.)
+
+> Okay this all sounds good. So you are saying families including fusion etc are set for the whole settings system at the top, however they dont flip all settings onky the ones applicable to them, also it would show a preview which shows everything changed and allows you to cancel individual changes? Is that right?
+
+## in_3022 — 2026-12-17 — directive
+(approves recording it as the AI described it, including leaving a changed profile as "Custom", and asks for it to be built.)
+
+> yes record it that way and build it please

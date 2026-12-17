@@ -123,3 +123,5 @@ Update (in_2748; typecheck only, nothing run): **the pages and the sheet's setti
 - The ring has two bubbles for it: **Pages** (the file with a plus, the set's own icon) opens the Drawings window at its root, the list of pages with the dashed New drawing slot; **Sheet** (a new icon, a paint roller) opens the window at the open sheet's settings (size, portrait, text size and line weight in points, projection, the title block's two buttons).
 - The corner icon of the window, the History icon in the model, is the file with a plus on a sheet (it says "Pages: the drawings, a new page, and the open sheet's settings"); open, it is the cross or the arrow back as before.
 - The bottom bar has no page controls (gone since `in_2747`); only the title block's message strip stands there.
+
+Update (in_3020 to in_3022): a sheet may write its lengths in a format of its own (Millimetres, Inches, Fractional inches, Feet and inches) instead of Settings'; `dec_length_formats`.

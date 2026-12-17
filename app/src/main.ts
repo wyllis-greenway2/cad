@@ -85,7 +85,8 @@ import type { Change } from "./ui/settings.ts";
 import { keysFromText, keysToText, flyingGivenBack, autoFromText, autoToText, AUTO_KINDS, KEY_ACTIONS, chordOf } from "./interaction/preferences.ts";
 import { PRESETS, type PresetId } from "./interaction/presets.ts";
 import { familyOfPreset, familyKeys, familySettings, familiesFromText, familiesToText, familyNameProblem, saveFamily, renameFamily, deleteFamily } from "./interaction/families.ts";
-import { units, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
+import { units, lengthFormat, formatFromText, formatToText, lengthWithUnit, lengthBoxText, lengthText, lengthSetWithUnit, roughLength, unitName } from "./shared/units.ts";
+import { targetOf, patchOf, restOf, type SettingsValues } from "./interaction/profiles.ts";
 import { pickOpts, surfacePoint } from "./interaction/control/state.ts";
 import { decimals, decimalsFromText, decimalsToText, typedNumber } from "./shared/numbers.ts";
 import { snapshotOf, logEntry } from "./interaction/snapshot.ts";
@@ -294,6 +295,9 @@ if (webStore.get(KEYS_SIDES_KEY) !== "1") {
   webStore.set(KEYS_SIDES_KEY, "1");
 }
 if (webStore.get(UNITS_KEY) === "in") units.system = "in";
+const FORMAT_KEY = "cad.lengthFormat"; // (how a length is written: decimal, fractional inches or feet and inches, and the smallest fraction; nothing kept is decimal, `dec_length_formats`)
+Object.assign(lengthFormat, formatFromText(webStore.get(FORMAT_KEY)));
+if (units.system !== "in" && lengthFormat.kind !== "decimal") lengthFormat.kind = "decimal"; // (the fractional formats are inch formats)
 const DECIMALS_KEY = "cad.decimals"; // (how many decimal places lengths and angles are shown with, kept with the browser like the number system; nothing kept is Standard, `dec_feature_tolerances_decimals`)
 decimals.places = decimalsFromText(webStore.get(DECIMALS_KEY));
 const PRESET_KEY = "cad.preset"; // (the answer to the first-setup question, kept only so that it is asked once, `dec_first_setup_presets`: nothing reads it to decide how the app behaves)
@@ -342,11 +346,48 @@ const applyPreset = (id: PresetId): void => {
   dirty = true;
 };
 
+/** The number system, kept: inches or millimetres. Millimetres end a fractional or feet-inches format, which are inch formats (`dec_length_formats`). */
+const setNumberSystem = (v: typeof units.system): void => {
+  units.system = v; webStore.set(UNITS_KEY, v);
+  if (v !== "in" && lengthFormat.kind !== "decimal") { lengthFormat.kind = "decimal"; webStore.set(FORMAT_KEY, formatToText(lengthFormat)); }
+};
+/** The length format, kept. Fractional inches and feet and inches are inch formats: choosing one puts the number system in inches, so that a plain number typed means what the box shows. */
+const setLengthFormat = (kind: typeof lengthFormat.kind, denom: typeof lengthFormat.denom): void => {
+  lengthFormat.kind = kind; lengthFormat.denom = denom; webStore.set(FORMAT_KEY, formatToText(lengthFormat));
+  if (kind !== "decimal" && units.system !== "in") { units.system = "in"; webStore.set(UNITS_KEY, "in"); }
+};
+/** Every setting of the page that a profile can hold, as it is now (`dec_settings_profiles`). */
+const valuesNow = (): SettingsValues => ({ units: units.system, decimals: decimals.places, kind: lengthFormat.kind, denom: lengthFormat.denom, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: { ...settings.sketch.autoConstraints }, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys });
+/**
+ * A profile taken (`dec_settings_profiles`, `in_3020`) with the rows in `skip` left as they are: each value it holds that would change, and is not skipped, is set and kept as its own row of the Settings page
+ * would set it. `keysOnly`: the keys of the profile and nothing else (the chooser in Keyboard). The profile is marked as the last taken either way; whether the settings are still its is read off them.
+ */
+const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): void => {
+  const t = targetOf(id, USUAL_KEYS, keyFamilies.saved);
+  if (!t) return;
+  const p = patchOf(t, valuesNow(), skip, keysOnly);
+  if (p.units !== undefined) setNumberSystem(p.units);
+  if (p.kind !== undefined) setLengthFormat(p.kind, p.denom ?? lengthFormat.denom);
+  if (p.decimals !== undefined) { decimals.places = p.decimals; webStore.set(DECIMALS_KEY, decimalsToText(p.decimals)); }
+  if (p.outlines !== undefined) { settings.theme.outlines = p.outlines; webStore.set(OUTLINE_KEY, p.outlines ? "1" : "0"); view.rebuild(); }
+  if (p.detailed !== undefined) setDetailed(p.detailed);
+  if (p.snapSketch !== undefined) { settings.sketch.snapOn = p.snapSketch; webStore.set(SNAP_KEY, p.snapSketch ? "1" : "0"); }
+  if (p.autoConstraints) { for (const k of AUTO_KINDS) settings.sketch.autoConstraints[k.id] = p.autoConstraints[k.id]; webStore.set(AUTO_KEY, autoToText(settings.sketch.autoConstraints)); }
+  if (p.scrollMode !== undefined) { recognizer.setScrollMode(p.scrollMode); webStore.set(SCROLL_KEY, p.scrollMode); }
+  if (p.panScale !== undefined) { settings.input.trackpadPanScale = p.panScale; webStore.set(PAN_KEY, String(p.panScale)); }
+  if (p.middleButton !== undefined) { settings.input.middleButton = p.middleButton; webStore.set(MIDDLE_KEY, p.middleButton); }
+  if (p.wheelReversed !== undefined) { settings.input.wheelReversed = p.wheelReversed; webStore.set(WHEEL_KEY, p.wheelReversed ? "1" : "0"); }
+  if (p.spaceFly !== undefined) { settings.input.spaceFly = p.spaceFly; webStore.set(SPACE_KEY, p.spaceFly); }
+  if (p.keys) { settings.input.keys = p.keys; webStore.set(KEYS_KEY, keysToText(p.keys, USUAL_KEYS)); }
+  keepFamilies(keyFamilies.saved, id);
+};
+
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
-const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
+const settingsPage = createSettings(document.body, () => ({ canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
   if (c.what === "parameters") { if (state.panel !== "parameters") dispatch({ type: "panel", name: "parameters" }); }
   else if (c.what === "clearCache") { void resultStore?.clear(); say("the cache is cleared"); }
-  else if (c.what === "units") { units.system = c.value; webStore.set(UNITS_KEY, c.value); }
+  else if (c.what === "units") setNumberSystem(c.value);
+  else if (c.what === "format") setLengthFormat(c.kind, c.denom);
   else if (c.what === "decimals") { decimals.places = c.value; webStore.set(DECIMALS_KEY, decimalsToText(c.value)); }
   else if (c.what === "outlines") { settings.theme.outlines = c.value; webStore.set(OUTLINE_KEY, c.value ? "1" : "0"); view.rebuild(); }
   else if (c.what === "detailed") setDetailed(c.value);
@@ -358,9 +399,8 @@ const settingsPage = createSettings(document.body, () => ({ canClearCache: !!res
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
-  else if (c.what === "family") takeFamily(c.id);
-  else if (c.what === "familySettings") takeFamilySettings(c.id);
-  else if (c.what === "familySave") { if (familyNameProblem(c.name, keyFamilies.saved) === null) { const made = saveFamily(keyFamilies.saved, c.name, settings.input.keys); keepFamilies(made.saved, made.id); } }
+  else if (c.what === "profile") takeProfile(c.id, new Set(c.skip), c.keysOnly);
+  else if (c.what === "familySave") { if (familyNameProblem(c.name, keyFamilies.saved) === null) { const v = valuesNow(); const made = saveFamily(keyFamilies.saved, c.name, v.keys, restOf(v)); keepFamilies(made.saved, made.id); } } // (a profile holds every setting of the page, `dec_settings_profiles`)
   else if (c.what === "familyRename") { if (familyNameProblem(c.name, keyFamilies.saved, c.id) === null) keepFamilies(renameFamily(keyFamilies.saved, c.id, c.name), keyFamilies.preferred); }
   else if (c.what === "familyDelete") keepFamilies(deleteFamily(keyFamilies.saved, c.id), keyFamilies.preferred === c.id ? null : keyFamilies.preferred);
   else if (c.what === "spaceFly") { settings.input.spaceFly = c.value; webStore.set(SPACE_KEY, c.value); }
@@ -1468,7 +1508,7 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
   if (hardware && plan?.ok && plan.value.one && plan.value.one.from.length && !hardware.values.from) hardware = { values: { ...hardware.values, from: plan.value.one.from } }; // (the lines its distances are measured from are chosen when it is placed, and kept while it is moved)
   const problem = mode !== "none" && plan && !plan.ok ? plan.error : null; // (nothing selected is not an error: it is said in the plain line below)
   const none = hardware?.values.one === "yes" ? "Click a face of a body where the fastener goes." : receiverContext(session)?.curved ? "Select a line drawn across the round face, or corners and circles on it, for the next holes." : "Select a flat face of a body (or a line drawn on one) for the next holes.";
-  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length} hole${plan.value.places.length === 1 ? "" : "s"}${plan.value.spacing !== null ? `, ${lengthWithUnit(plan.value.spacing)} apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${lengthSetWithUnit(plan.value.insetUsed)}: the face is too small for ${values.offset} ${unitName("mm")}` : ""}${plan.value.one?.outside ? ". It stands off the face: nothing may be cut there" : ""}${plan.value.one?.held ? `. Held ${plan.value.one.held}` : ""}${plan.value.one && holesSnapWhat ? `. Snapped ${holesSnapWhat}` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `. Screw ${values.size} x ${lengthText(plan.value.insert.screw.length)} ${unitName("mm")}: ${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? "the shortest standard length that reaches through" : "the longest standard length that fits"} the ${roughLength(plan.value.insert.screw.room)} the hole has` : ""}` : "";
+  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length} hole${plan.value.places.length === 1 ? "" : "s"}${plan.value.spacing !== null ? `, ${lengthWithUnit(plan.value.spacing)} apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${lengthSetWithUnit(plan.value.insetUsed)}: the face is too small for ${values.offset} ${unitName("mm")}` : ""}${plan.value.one?.outside ? ". It stands off the face: nothing may be cut there" : ""}${plan.value.one?.held ? `. Held ${plan.value.one.held}` : ""}${plan.value.one && holesSnapWhat ? `. Snapped ${holesSnapWhat}` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `. Screw ${values.size} x ${lengthWithUnit(plan.value.insert.screw.length)}: ${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? "the shortest standard length that reaches through" : "the longest standard length that fits"} the ${roughLength(plan.value.insert.screw.room)} the hole has` : ""}` : "";
   const v = hardware!.values;
   let pickedInfo: HolePanelView["picked"];
   if (plan?.ok && holesPicked !== null) { // the hole picked up: how far it is moved from where the rules put it

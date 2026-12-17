@@ -12,6 +12,7 @@ import { pathOf as piecePath } from "../operation/sheetsvg.ts";
 import type { DimRef } from "../operation/drawing.ts";
 import type { Picked } from "../operation/drawingdim.ts";
 import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, viewPoint } from "../operation/drawingdim.ts";
+import { DENOMINATORS, styleNow, type NumberStyle } from "../shared/units.ts";
 
 // ---- the panel ----
 export type PanelRow =
@@ -23,6 +24,8 @@ export type PanelRow =
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
 
+/** The choice of the sheet's format row: its own style's name, or "same" while it has none. */
+const styleChoice = (d: Drawing): string => (!d.style ? "same" : d.style.kind !== "decimal" ? d.style.kind : d.style.system);
 const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => +n.toFixed(1)).join(" × ")} mm)`;
 
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
@@ -40,6 +43,9 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         { kind: "check", id: "portrait", label: "Portrait", value: d.portrait },
         { kind: "text", id: "inkText", label: "Text size (pt)", value: String(textPoints(d)) },
         { kind: "text", id: "inkLine", label: "Line weight (pt)", value: String(linePoints(d)) },
+        // how lengths are written on this sheet (`dec_length_formats`): its own, or as Settings has it; the smallest fraction only where the sheet's own format uses fractions
+        { kind: "choice", id: "style", label: "Dimension format", value: styleChoice(d), choices: [{ value: "same", label: "Same as Settings" }, { value: "mm", label: "Millimetres" }, { value: "in", label: "Inches (decimal)" }, { value: "fractional", label: "Fractional inches" }, { value: "feet", label: "Feet and inches" }] },
+        ...(d.style && d.style.kind !== "decimal" ? [{ kind: "choice" as const, id: "styleDenom", label: "Smallest fraction", value: String(d.style.denom), choices: DENOMINATORS.map((n) => ({ value: String(n), label: `1/${n} inch` })) }] : []),
         { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
       ] },
     ],
@@ -59,6 +65,13 @@ export function panelChange(scene: Scene, d: Drawing, selected: string | null, i
       if (!(pt >= lo && pt <= hi)) return err(`${text} is not a size in points (${lo} to ${hi})`);
       const k = inkOf(d); return keep({ ...d, ink: { ...k, [id === "inkText" ? "text" : "line"]: pt / POINTS[id === "inkText" ? "text" : "line"] } });
     }
+    case "style": { // (its own way of writing lengths, or none: Settings', `dec_length_formats`)
+      if (text === "same") { const { style: _own, ...rest } = d; return keep(rest); }
+      const denom = d.style?.denom ?? styleNow().denom;
+      const style: NumberStyle | null = text === "mm" ? { system: "mm", kind: "decimal", denom } : text === "in" ? { system: "in", kind: "decimal", denom } : text === "fractional" || text === "feet" ? { system: "in", kind: text, denom } : null;
+      return style ? keep({ ...d, style }) : err(`${text} is not a way of writing lengths`);
+    }
+    case "styleDenom": { const n = DENOMINATORS.find((x) => String(x) === text); return n && d.style ? keep({ ...d, style: { ...d.style, denom: n } }) : err(`${text} is not a smallest fraction`); }
     case "angle": return keep({ ...d, angle: text === "third" ? "third" : "first" });
     case "title": case "company": case "drawnBy": case "date": case "material": case "revision": return keep(withBlock(d, { [id]: text }));
   }

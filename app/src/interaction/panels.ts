@@ -1,5 +1,5 @@
 // The two lists the ⋯ menu opens (`in_132`): the bodies (with their names) and the history of building steps. Pure: derived from the scene; the UI draws them.
-import { lengthText, unitName } from "../shared/units.ts";
+import { lengthText, lengthWithUnit } from "../shared/units.ts";
 import { roundedText, angleText } from "../shared/numbers.ts";
 import { settings } from "../shared/settings.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -34,7 +34,7 @@ export interface Panel { kind: PanelKind; title: string; rows: PanelRow[]; /** t
 /** A number of a row that is neither a length nor an angle (a scale): two places, whatever the Decimals choice. */
 const n = (v: unknown): string => roundedText(Number(v));
 /** A length of a step in the number system in use, with its unit (`in_661`). */
-const len = (v: unknown): string => `${lengthText(Number(v))} ${unitName("mm")}`;
+const len = (v: unknown): string => `${lengthWithUnit(Number(v))}`;
 /** What a step says, in a few words. */
 /** The step a command adds (the first, of a command made of several). */
 const stepOfCommand = (c: { type: string; step?: unknown; commands?: readonly unknown[] }): Step | null => (c.type === "addStep" ? (c.step as Step) : c.type === "batch" ? ((c.commands ?? []) as { type: string }[]).map((x) => stepOfCommand(x)).find((x) => !!x) ?? null : null);

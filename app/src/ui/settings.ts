@@ -2,36 +2,43 @@
 // shown and the person able to set their own. It shows what `read()` says and reports each change through `change`; it keeps nothing of its own.
 import { KEY_ACTIONS, KEY_GROUPS, KEY_GROUP_NOTES, AUTO_KINDS, chordOf, specText, rebind, unbind, sharedWith } from "../interaction/preferences.ts";
 import type { Keys, Auto } from "../interaction/preferences.ts";
-import type { NumberSystem } from "../shared/units.ts";
+import type { NumberSystem, NumberKind, Denominator } from "../shared/units.ts";
+import { DENOMINATORS } from "../shared/units.ts";
 import { DECIMAL_CHOICES, decimalsToText, decimalsFromText } from "../shared/numbers.ts";
-import { PRESETS } from "../interaction/presets.ts";
-import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familySettingsChanges, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
+import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
+import { PAN_CHOICES, currentProfile, formatText, rowsOf, targetOf, type Row, type SettingsValues } from "../interaction/profiles.ts";
 import { settings } from "../shared/settings.ts";
 import { textButton, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 
-export interface Prefs { /** the kernel's answers are kept between sessions (`dec_description_cache`): the Cache section has a button to forget them */ canClearCache: boolean; units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; /** usage statistics (`dec_feedback_and_friction`): on unless switched off; `usageLines` are the last events as they would be sent */ usage: boolean; usageLines: () => string[]; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
+export interface Prefs { /** how lengths are written: decimal, fractional inches or feet and inches, and the smallest fraction (`dec_length_formats`) */ format: { kind: NumberKind; denom: Denominator }; /** the kernel's answers are kept between sessions (`dec_description_cache`): the Cache section has a button to forget them */ canClearCache: boolean; units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; /** usage statistics (`dec_feedback_and_friction`): on unless switched off; `usageLines` are the last events as they would be sent */ usage: boolean; usageLines: () => string[]; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
   | { what: "parameters" } | { what: "clearCache" } | { what: "units"; value: NumberSystem } | { what: "decimals"; value: number | null } | { what: "outlines"; value: boolean } | { what: "detailed"; value: boolean } | { what: "snapSketch"; value: boolean } | { what: "autoConstraint"; kind: keyof Auto; value: boolean } | { what: "keepHistory"; value: boolean } | { what: "usage"; value: boolean } | { what: "scrollMode"; value: Prefs["scrollMode"] } | { what: "panScale"; value: number } | { what: "middleButton"; value: Prefs["middleButton"] } | { what: "wheelReversed"; value: boolean } | { what: "spaceFly"; value: Prefs["spaceFly"] } | { what: "keys"; value: Keys } 
-  // the key binding families (`dec_key_binding_families`, `in_2707`): a family is taken (the keys are set and nothing else), the other settings that go with a family of the app's own are set (only
-  // by the button that offers them, `dec_first_setup_presets`), the keys as they are now are saved as a family under a name, a saved family is renamed, or deleted
-  | { what: "family"; id: string } | { what: "familySettings"; id: string } | { what: "familySave"; name: string } | { what: "familyRename"; id: string; name: string } | { what: "familyDelete"; id: string };
+  // the profiles (`dec_settings_profiles`, `dec_key_binding_families`): a profile is taken with the rows the person left out of the preview kept as they are (`keysOnly`: from the chooser in Keyboard, only its
+  // keys), the settings as they are now are saved as a profile under a name, a saved profile is renamed, or deleted
+  | { what: "profile"; id: string; skip: string[]; keysOnly: boolean } | { what: "format"; kind: NumberKind; denom: Denominator } | { what: "familySave"; name: string } | { what: "familyRename"; id: string; name: string } | { what: "familyDelete"; id: string };
 
 /** The question asked before keys that match no family are replaced (`in_2707`: "say save your current settings first?"). */
 export const SAVE_FIRST_TITLE = "Save your current settings first?";
-/** What the chooser says under its buttons, about what a family sets. */
-export const FAMILY_HINT = "A family is a whole set of keys, and taking one changes the keys only. Default is the app's own. A CAD program's family sets the keys close to that program; it is not the same as that program, and each key can be changed afterwards. The other settings that go with a program are offered when its family is taken, and are changed only if you press their button.";
-/** The button that sets the other settings of a family of the app's own, under the list of what it changes. */
-export const FAMILY_SETTINGS_BUTTON = "Change these settings too";
+/** The card that lists what taking a profile would change (`in_3021`: "a preview which shows everything changed and allows you to cancel individual changes"). */
+export const PREVIEW_WORDS = "These settings would change. Untick any you want to keep as they are; nothing else is touched.";
+/** What the profile chooser says under its buttons. */
+export const PROFILE_HINT = "A profile is a named set of these settings. Default is the app's own. A CAD program's profile sets only what that program has a habit for (its keys, mouse and wheel, constraints and display), never your units or number format, and is close to the program, not the same. Taking one shows what would change first, and you can leave any of it as it is. Your own profiles hold every setting.";
+/** What the chooser in Keyboard says: the same sets, keys only. */
+export const FAMILY_HINT = "Taking one here changes the keys only, and shows which first. The profiles at the top of the page change more.";
+/** The words under the length format choice. */
+export const FORMAT_HINT = "Decimal: as the number system says. Fractional inches and Feet and inches show lengths as 1 3/8\" and 5'-3 1/2\", rounded to the smallest fraction chosen; they are in inches. Only what is shown changes: the model keeps every size exactly. You can type 1 3/8, 1+3/8 or 5'-3 1/2\" into any length box.";
 
 /** The words under the Decimals choice. */
 /** The words under the usage statistics choice (`dec_feedback_and_friction`, `in_2784`). */
 export const USAGE_HINT = "Which tools and keys are used, keys that do nothing, errors, and the kind of computer, browser and graphics card this runs on, so problems can be found and fixed. It is anonymous: it names no one, and holds no model, size, file name or typed text. It is tied to you only if you send a help request. Off stops it at once and forgets what was held.";
 
-export const DECIMALS_HINT = "How many decimal places lengths and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
+export const DECIMALS_HINT = "How many decimal places lengths (in a decimal format) and angles are shown with. Standard: up to 2 in millimetres, 4 in inches, 2 for an angle. Zeros at the end are not written. It changes only what is shown: the model keeps every size exactly, and a number you type is kept as typed.";
 
-const PAN = [{ v: 0.15, t: "Low" }, { v: 0.3, t: "Medium" }, { v: 0.5, t: "High" }, { v: 1, t: "Follows the fingers" }]; // (the last is the default: the view moves as far as the fingers do, as in other CAD programs and maps; the slower ones are kept, `in_2691` question 29)
+const PAN = PAN_CHOICES;
+/** Everything of the page a profile can hold, as it is now. */
+const valuesOf = (p: Prefs): SettingsValues => ({ units: p.units, decimals: p.decimals, kind: p.format.kind, denom: p.format.denom, outlines: p.outlines, detailed: p.detailed, snapSketch: p.snapSketch, autoConstraints: p.autoConstraints, scrollMode: p.scrollMode, panScale: p.panScale, middleButton: p.middleButton, wheelReversed: p.wheelReversed, spaceFly: p.spaceFly, keys: p.keys });
 
 export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void, /** whether the finger is the device now (`in_2809` item 5): the default is the screen's own kind; main.ts passes the last device used, so a laptop with a touch screen that was last used with the mouse keeps every section */ touch: () => boolean = () => COARSE) {
   const page = document.createElement("div");
@@ -42,10 +49,11 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   let note = "";
   let showSent = false; // (the list of what would be sent, shown under the usage choice)
   let showOther = false; // (on a touch screen: the mouse and keyboard sections are shown only after the one control at the end of the page is pressed, `in_2808`, `in_2809` item 5)
-  let familyTaken: string | null = null; // (the family of the app's own just taken on this page: what it could not set is said under the chooser until the page is closed)
-  // the question open over the page (`in_2707`): save the keys first (`then` is what was asked for: a family, or every key put back), save them as a family, rename a saved family, delete one
-  type Asking = { kind: "saveFirst"; then: string | "usualKeys" } | { kind: "save" } | { kind: "rename"; id: string } | { kind: "delete"; id: string };
+  // the question open over the page (`in_2707`): save the settings first (`then` is what was asked for: a profile, or every key put back), save them as a profile, rename a saved profile, delete one, or the preview
+  // of what taking a profile would change (`in_3020`), whose rows the person may untick (`skipped`)
+  type Asking = { kind: "saveFirst"; then: string | "usualKeys"; keysOnly: boolean } | { kind: "save" } | { kind: "rename"; id: string } | { kind: "delete"; id: string } | { kind: "preview"; id: string; keysOnly: boolean };
   let asking: Asking | null = null;
+  let skipped = new Set<string>();
   let askName = "", askWhy = "", askFresh = false;
   const el = (tag: string, css = "", text = ""): HTMLElement => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
   const section = (title: string, ...rows: HTMLElement[]): HTMLElement => {
@@ -91,10 +99,14 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, "Settings"), textButton("Done", { tone: "primary", click: close }));
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
+    body.append(profileSection(p));
     // the named numbers of the model and the kept answers have a section each (`in_2779`): they were rows of a list under Settings in the ⋯ menu
     body.append(section("Parameters", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, "The named numbers of the model, which sizes can use. The list opens beside the model and this page closes."), textButton("Open the list of parameters", { click: () => { close(); change({ what: "parameters" }); } })));
     body.append(section("Cache", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, p.canClearCache ? "The answers the kernel worked out are kept between visits so a model opens faster. Clearing them is safe: they are made again when needed." : "No answers are kept in this page."), ...(p.canClearCache ? [textButton("Clear cache", { click: () => { change({ what: "clearCache" }); draw(); } })] : [])));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),
+      // how a length is written (`dec_length_formats`, `in_3020`): in decimals, fractional inches or feet and inches; the two with fractions are inch formats, and round to the smallest fraction chosen
+      choice("Length format", [{ v: "decimal", t: "Decimal" }, { v: "fractional", t: "Fractional inches" }, { v: "feet", t: "Feet and inches" }], p.units === "in" ? p.format.kind : "decimal", (v) => { change({ what: "format", kind: v as NumberKind, denom: p.format.denom }); draw(); }, FORMAT_HINT),
+      ...(p.units === "in" && p.format.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(p.format.denom), (v) => { change({ what: "format", kind: p.format.kind, denom: Number(v) as Denominator }); draw(); }, "Lengths are rounded to the nearest one of these. 1/16 is the usual for a shop drawing, 1/32 and 1/64 for finer work.")] : []),
       // how many decimal places are shown (`dec_feature_tolerances_decimals`, `in_2703`, `in_2704`): Standard is what the app showed before the choice existed
       choice("Decimals", DECIMAL_CHOICES.map((d) => ({ v: decimalsToText(d), t: d === null ? "Standard" : String(d) })), decimalsToText(p.decimals), (v) => { change({ what: "decimals", value: decimalsFromText(v) }); draw(); }, DECIMALS_HINT),
     ));
@@ -133,7 +145,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
     for (const g of KEY_GROUPS) { k.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`, g)); const said = KEY_GROUP_NOTES[g]; if (said) k.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 4px`, said)); /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
-    k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys" }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
+    k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys", keysOnly: true }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
     keys.append(k);
     other.push(keys);
     if (!touch()) body.append(...other); // (a mouse or a keyboard: the page is as it was)
@@ -156,58 +168,95 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     askFresh = false;
   };
 
-  // ---- key binding families (`dec_key_binding_families`, `in_2707`) ----
+  // ---- profiles (`dec_settings_profiles`, `in_3020`) and key binding families (`dec_key_binding_families`, `in_2707`) ----
   const ask = (a: Asking, name = ""): void => { asking = a; askName = name; askWhy = ""; askFresh = true; capturing = null; note = ""; draw(); };
   const unask = (): void => { asking = null; askWhy = ""; draw(); };
-  const usualKeys = (): void => { const p = read(); change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; familyTaken = null; draw(); };
-  /** The family is taken, with nothing asked. */
-  const take = (id: string): void => { change({ what: "family", id }); familyTaken = BUILT_IN_FAMILIES.some((f) => f.id === id) ? id : null; capturing = null; note = ""; draw(); };
-  /** A family is chosen: keys that match no family (custom, not saved) are first offered to be saved, and nothing is replaced until that is answered. */
-  const choose = (id: string): void => { const p = read(); if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: id }, nextFamilyName(p.families)); else take(id); };
-  const goOn = (then: string): void => { asking = null; askWhy = ""; if (then === "usualKeys") usualKeys(); else take(then); };
+  const usualKeys = (): void => { const p = read(); change({ what: "keys", value: Object.fromEntries(Object.entries(p.usualKeys).map(([a, l]) => [a, [...l]])) }); capturing = null; note = ""; draw(); };
+  /** A profile (or, from Keyboard, only its keys) is to be taken: what would change is shown first, each row to be left out; with nothing to change it is only marked as the one taken. */
+  const take = (id: string, keysOnly: boolean): void => {
+    const p = read(), t = targetOf(id, p.usualKeys, p.families);
+    if (!t) return;
+    if (rowsOf(t, valuesOf(p), keysOnly).length === 0) { change({ what: "profile", id, skip: [], keysOnly }); capturing = null; note = ""; draw(); return; }
+    skipped = new Set();
+    ask({ kind: "preview", id, keysOnly });
+  };
+  /** A profile is chosen: settings that match no profile (custom, not saved) are first offered to be saved, and nothing is replaced until that is answered. */
+  const choose = (id: string, keysOnly: boolean): void => {
+    const p = read();
+    const custom = keysOnly ? currentFamily(p.keys, p.usualKeys, p.families, p.family) === null : currentProfile(valuesOf(p), p.usualKeys, p.families, p.family) === null;
+    if (custom) ask({ kind: "saveFirst", then: id, keysOnly }, nextFamilyName(p.families)); else take(id, keysOnly);
+  };
+  const goOn = (a: Extract<Asking, { kind: "saveFirst" }>): void => { asking = null; askWhy = ""; if (a.then === "usualKeys") usualKeys(); else take(a.then, a.keysOnly); };
   /** The question's main button, and Enter. A name that cannot be used is said in the question, which stays open. */
   const answer = (): void => {
     const a = asking, p = read();
     if (!a) return;
     if (a.kind === "delete") { change({ what: "familyDelete", id: a.id }); unask(); return; }
+    if (a.kind === "preview") { change({ what: "profile", id: a.id, skip: [...skipped], keysOnly: a.keysOnly }); asking = null; capturing = null; note = ""; draw(); return; }
     const why = familyNameProblem(askName, p.families, a.kind === "rename" ? a.id : null);
     if (why) { askWhy = why; draw(); return; }
     if (a.kind === "rename") { change({ what: "familyRename", id: a.id, name: askName }); unask(); return; }
     change({ what: "familySave", name: askName });
-    if (a.kind === "saveFirst") goOn(a.then); else unask();
+    if (a.kind === "saveFirst") goOn(a); else unask();
   };
+  /** The chooser at the top of the page: Default, each CAD program, the person's own; the one the settings are now is lit. */
+  const profileSection = (p: Prefs): HTMLElement => {
+    const now = currentProfile(valuesOf(p), p.usualKeys, p.families, p.family);
+    const rows: HTMLElement[] = [];
+    const pickers = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;padding:6px 0`);
+    for (const f of [...BUILT_IN_FAMILIES.map((b) => ({ id: b.id, label: b.label })), ...p.families.map((o) => ({ id: o.id, label: o.name }))]) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id, false) }));
+    rows.push(pickers);
+    const state = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:4px 0 8px;flex-wrap:wrap`);
+    state.append(el("div", "flex:1;min-width:180px", `Current profile: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}`));
+    if (now === null) state.append(textButton("Save as a profile", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) })); // (offered only while there is something that is not saved)
+    rows.push(state);
+    // the person's own profiles: each can be renamed and deleted without being taken
+    for (const o of p.families) {
+      const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
+      r.append(el("div", "flex:1;min-width:150px;overflow-wrap:anywhere", o.rest ? o.name : `${o.name} (keys only)`), textButton("Rename", { click: () => ask({ kind: "rename", id: o.id }, o.name) }), textButton("Delete", { click: () => ask({ kind: "delete", id: o.id }) }));
+      rows.push(r);
+    }
+    rows.push(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px`, PROFILE_HINT));
+    return section("Profile", ...rows);
+  };
+  /** The key binding chooser of the Keyboard section (`in_2707`): the same sets, and taking one changes the keys only. */
   const familyRows = (p: Prefs): HTMLElement[] => {
     const now = currentFamily(p.keys, p.usualKeys, p.families, p.family);
     const rows: HTMLElement[] = [el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:0 0 2px`, "Key binding family")];
     const pickers = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;padding:6px 0`);
-    for (const f of [...BUILT_IN_FAMILIES.map((b) => ({ id: b.id, label: b.label })), ...p.families.map((o) => ({ id: o.id, label: o.name }))]) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id) }));
-    rows.push(pickers);
-    const state = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:4px 0 8px;flex-wrap:wrap`);
-    state.append(el("div", "flex:1;min-width:180px", `Current family: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}`));
-    if (now === null) state.append(textButton("Save as a family", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) })); // (offered only while there is something that is not saved)
-    rows.push(state);
-    // the person's own families: each can be renamed and deleted without being taken
-    for (const o of p.families) {
-      const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
-      r.append(el("div", "flex:1;min-width:150px;overflow-wrap:anywhere", o.name), textButton("Rename", { click: () => ask({ kind: "rename", id: o.id }, o.name) }), textButton("Delete", { click: () => ask({ kind: "delete", id: o.id }) }));
-      rows.push(r);
-    }
-    const taken = BUILT_IN_FAMILIES.find((f) => f.id === familyTaken && f.id === now), preset = PRESETS.find((x) => x.id === taken?.preset);
-    if (taken && preset) {
-      rows.push(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.presetFill};color:${C.presetInk}`, preset.id === "none" ? "The keys are the app's own again." : `The keys are now close to ${taken.label}.${preset.notSet.length ? " Not set, or different here:" : ""}`), ...preset.notSet.map((t) => el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:2px 10px`, `• ${t}`)));
-      // the other settings that go with the family are OFFERED, never taken with it (after review; `in_2707` asks for a key binding family, and the owner's "offer, never do automatically"): each
-      // row of this page that would change is named first, and nothing is offered when they are the family's already
-      const changes = familySettingsChanges(taken.id, { autoConstraints: p.autoConstraints, detailed: p.detailed, middleButton: p.middleButton, wheelReversed: p.wheelReversed });
-      if (changes.length) {
-        const offer = el("div", `padding:8px 0;margin:6px 0 0;border-top:${lineOf(C.rule)}`);
-        offer.append(el("div", "", preset.id === "none" ? "Your other settings were not changed. The app's own are different in these:" : `Your other settings were not changed. ${taken.label} is different in these:`), ...changes.map((t) => el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:2px 10px`, `• ${t}`)),
-          el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 8px`, "The button replaces what you chose for the settings listed, and nothing else. Each can be changed back in its own row of this page."),
-          textButton(FAMILY_SETTINGS_BUTTON, { click: () => { change({ what: "familySettings", id: taken.id }); draw(); } }));
-        rows.push(offer);
-      }
-    }
-    rows.push(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`, FAMILY_HINT));
+    for (const f of [...BUILT_IN_FAMILIES.map((b) => ({ id: b.id, label: b.label })), ...p.families.map((o) => ({ id: o.id, label: o.name }))]) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id, true) }));
+    rows.push(pickers, el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`, `Keys now: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}. ${FAMILY_HINT}`));
     return rows;
+  };
+  /** The preview of what a profile would change (`in_3021`): each setting with what it is now and what it would be, a box to leave it as it is, and the number that will change. */
+  const previewBody = (p: Prefs, a: Extract<Asking, { kind: "preview" }>, card: HTMLElement): void => {
+    const t = targetOf(a.id, p.usualKeys, p.families);
+    const rows: Row[] = t ? rowsOf(t, valuesOf(p), a.keysOnly) : [];
+    const called = familyLabel(a.id, p.families) ?? "";
+    const count = (): number => rows.filter((r) => !skipped.has(r.id)).length;
+    card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, a.keysOnly ? `Take the keys of ${called}?` : `Take ${called}?`), el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 10px`, PREVIEW_WORDS));
+    const list = el("div", `max-height:min(50vh,420px);overflow-y:auto;border-top:${lineOf(C.rule)}`);
+    let group = "";
+    const apply = textButton("", { tone: "primary", click: answer });
+    const label = (): void => { apply.textContent = `Apply ${count()} ${count() === 1 ? "change" : "changes"}`; };
+    for (const r of rows) {
+      if (r.group !== group) { group = r.group; list.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:10px 0 2px`, group)); }
+      const row = document.createElement("label");
+      row.style.cssText = `display:flex;align-items:flex-start;gap:${SPACE.row};padding:7px 0;border-top:${lineOf(C.rule)};cursor:pointer;min-height:${COARSE ? TOUCH_MIN : 32}px`;
+      const box = document.createElement("input");
+      box.type = "checkbox"; box.checked = !skipped.has(r.id); box.style.cssText = `margin:3px 0 0;width:18px;height:18px;flex:none`;
+      box.addEventListener("change", () => { if (box.checked) skipped.delete(r.id); else skipped.add(r.id); label(); });
+      const words = el("div", "flex:1;min-width:0");
+      words.append(el("div", "", r.from ? `${r.label}: ${r.from} → ${r.to}` : `${r.label}: ${r.to} change`));
+      for (const d of r.detail) words.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:1px 0 0 10px;overflow-wrap:anywhere`, d));
+      row.append(box, words);
+      list.append(row);
+    }
+    card.append(list);
+    const bar = el("div", `display:flex;gap:${SPACE.row};justify-content:flex-end;flex-wrap:wrap;margin-top:12px`);
+    label();
+    bar.append(textButton("Cancel", { click: unask }), apply);
+    card.append(bar);
   };
   /** The question over the page, in the look of the app's windows: what is asked, a name to type where one is wanted, and its buttons (Cancel first, what goes on last). */
   const question = (p: Prefs): HTMLElement | null => {
@@ -221,12 +270,13 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     let pressedOutside = false;
     veil.addEventListener("pointerdown", (e) => { pressedOutside = e.target === veil; });
     veil.addEventListener("click", (e) => { const outside = pressedOutside && e.target === veil; pressedOutside = false; if (outside) { armed(); unask(); } });
-    const card = el("div", `${WINDOW};padding:${SPACE.setting} 18px;width:420px;max-width:100%;box-sizing:border-box`);
+    const card = el("div", `${WINDOW};padding:${SPACE.setting} 18px;width:${a.kind === "preview" ? 560 : 420}px;max-width:100%;box-sizing:border-box`);
     card.setAttribute("role", "dialog");
-    const title = a.kind === "saveFirst" ? SAVE_FIRST_TITLE : a.kind === "save" ? "Save as a family" : a.kind === "rename" ? "Rename the family" : `Delete the family "${called(a.id)}"?`;
-    const words = a.kind === "saveFirst" ? `Your keys match no saved family. ${a.then === "usualKeys" ? "Putting every key back" : `Taking ${called(a.then)}`} replaces them. Save them as a family to keep them; Cancel changes nothing.`
-      : a.kind === "save" ? "The keys as they are now are kept under this name, and can be taken again from the list of families."
-      : a.kind === "rename" ? "" : "The family is taken off the list. The keys you have now stay as they are.";
+    if (a.kind === "preview") { previewBody(p, a, card); veil.append(card); return veil; }
+    const title = a.kind === "saveFirst" ? SAVE_FIRST_TITLE : a.kind === "save" ? "Save as a profile" : a.kind === "rename" ? "Rename the profile" : `Delete the profile "${called(a.id)}"?`;
+    const words = a.kind === "saveFirst" ? `Your ${a.keysOnly ? "keys" : "settings"} match no saved profile. ${a.then === "usualKeys" ? "Putting every key back" : `Taking ${called(a.then)}`} replaces ${a.then === "usualKeys" || a.keysOnly ? "them" : "some of them"}. Save them as a profile to keep them; Cancel changes nothing.`
+      : a.kind === "save" ? "Every setting on this page, as it is now, is kept under this name, and can be taken again from the list of profiles."
+      : a.kind === "rename" ? "" : "The profile is taken off the list. The settings you have now stay as they are.";
     card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, title));
     if (words) card.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 10px`, words));
     if (a.kind !== "delete") {
@@ -241,7 +291,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     if (askWhy) card.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, askWhy));
     const bar = el("div", `display:flex;gap:${SPACE.row};justify-content:flex-end;flex-wrap:wrap;margin-top:10px`);
     bar.append(textButton("Cancel", { click: unask }));
-    if (a.kind === "saveFirst") bar.append(textButton("Don't save", { click: () => goOn(a.then) })); // (the AI's choice, not the owner's words: the way to take the other family and let the changed keys go, without a family to delete afterwards)
+    if (a.kind === "saveFirst") bar.append(textButton("Don't save", { click: () => goOn(a) })); // (the AI's choice, not the owner's words: the way to take the other profile and let the changed settings go, without a profile to delete afterwards)
     bar.append(textButton(a.kind === "rename" ? "Rename" : a.kind === "delete" ? "Delete" : "Save", { tone: "primary", click: answer }));
     card.append(bar);
     veil.append(card);
@@ -275,7 +325,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     }
     if (e.key === "Escape") { e.preventDefault(); close(); }
   };
-  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; familyTaken = null; asking = null; askWhy = ""; showOther = false; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
+  const close = (): void => { page.style.display = "none"; capturing = null; note = ""; asking = null; askWhy = ""; showOther = false; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
     open(): void { capturing = null; note = ""; asking = null; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },

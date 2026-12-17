@@ -38,7 +38,7 @@ export function appendTyped(cur: string, key: string): string | null {
   return null;
 }
 /** The text of a number box as it may stand while being typed or pasted (digits, a point or comma, `+ - * /` and brackets): anything else is refused. */
-export const typingText = (s: string): boolean => /^[0-9.,+\-*/() ]*$/.test(s);
+export const typingText = (s: string): boolean => /^[0-9.,+\-*/() ']*$/.test(s); // (the ' is a foot mark, `dec_length_formats`: a number box that is not a length reads no such text)
 /** A number as shown to the person: rounded to two places, no trailing zeros. For a number that is neither a length nor an angle (a scale, a ratio, a count): those do not follow the Decimals choice. */
 export const roundedText = (v: number): string => String(Math.round(v * 100) / 100);
 
@@ -52,7 +52,7 @@ export const DECIMAL_CHOICES: readonly (number | null)[] = [null, 0, 1, 2, 3, 4]
 /** What is kept in the browser for the choice, and read back; anything else kept there is Standard. */
 export const decimalsToText = (p: number | null): string => (p === null ? "standard" : String(p));
 export const decimalsFromText = (t: string | null): number | null => { const n = t === null || t === "" ? NaN : Number(t); return DECIMAL_CHOICES.includes(n) ? n : null; };
-const toPlaces = (v: number, places: number): string => { const k = 10 ** places; return String(Math.round(v * k) / k + 0); }; // (+ 0: a small negative that rounds to nothing is 0, not -0)
+export const toPlaces = (v: number, places: number): string => { const k = 10 ** places; return String(Math.round(v * k) / k + 0); }; // (+ 0: a small negative that rounds to nothing is 0, not -0)
 /** A number at the places chosen, `usual` places while the choice is Standard. Shown only: use `boxText` for text that is read back. */
 export const placesText = (v: number, usual: number): string => toPlaces(v, decimals.places ?? usual);
 /**

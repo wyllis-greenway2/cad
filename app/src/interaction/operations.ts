@@ -2,7 +2,7 @@
 // An operation starts from the selection (the menu or a key), shows its number, and is finished by Enter or a click: that adds ONE step to the scene, so it undoes in one go.
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { typedNumber, appendTyped } from "../shared/numbers.ts";
-import { typedLength, appendLength, units, lengthText, unitName } from "../shared/units.ts";
+import { typedLength, appendLength, units, lengthText, lengthWithUnit, unitName } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { edgeDirection, moveCentre, moveOffset } from "./gizmo.ts";
 import { patternStart, patternCommand } from "./pattern.ts";
@@ -970,7 +970,7 @@ export function nothingLeft(op: Op): string | null {
   if (op.stepNumber) return shown !== null && Math.abs(shown) < 1e-9 ? ZERO_DISTANCE : null; // (a step's own number, `asStepNumber`: nothing is a step that does nothing, said as for any distance; below nothing is the other way)
   if (shown === null || shown > 1e-9) return null;
   // (a typed 0, or a negative that would go right through, is refused in words; only a drag pushed all the way through erases, `in_2692`)
-  return typedCut(op) ? `that cut would go right through: there is ${lengthText(op.dim.base)} ${unitName("mm")} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)` : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
+  return typedCut(op) ? `that cut would go right through: there is ${lengthWithUnit(op.dim.base)} of the body behind this face here, so type a smaller cut (to take the body away, select it and press Delete)` : "that size would leave nothing of the body: type a size above 0 (to take the body away, select it and press Delete)";
 }
 
 export function typeOp(op: Op, key: string): Op {
