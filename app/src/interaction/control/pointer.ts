@@ -215,7 +215,7 @@ const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:lin
 /** The colours a body can be given (`dec_body_colours`): muted, so the model still reads as a solid; the first is the usual grey. */
 const HEX_USUAL = "c9c9cd";
 export const BODY_COLOURS: { id: string; label: string; hex: string | null }[] = [
-  { id: "usual", label: "Usual grey", hex: null }, { id: "c0504d", label: "Red", hex: "#c0504d" }, { id: "d9822b", label: "Orange", hex: "#d9822b" }, { id: "d8b83a", label: "Yellow", hex: "#d8b83a" },
+  { id: "usual", label: "Default grey", hex: null }, { id: "c0504d", label: "Red", hex: "#c0504d" }, { id: "d9822b", label: "Orange", hex: "#d9822b" }, { id: "d8b83a", label: "Yellow", hex: "#d8b83a" },
   { id: "6a9f58", label: "Green", hex: "#6a9f58" }, { id: "3f9aa0", label: "Teal", hex: "#3f9aa0" }, { id: "4a7fb5", label: "Blue", hex: "#4a7fb5" }, { id: "8466a8", label: "Purple", hex: "#8466a8" },
   { id: "c9739a", label: "Pink", hex: "#c9739a" }, { id: "8a6444", label: "Brown", hex: "#8a6444" }, { id: "eeeeee", label: "White", hex: "#eeeeee" }, { id: "333333", label: "Black", hex: "#333333" },
 ];

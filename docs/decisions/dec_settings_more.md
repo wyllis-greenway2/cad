@@ -28,6 +28,8 @@ alternative_to:
 **Answered, not built.** A colour palette for single bodies under the ring's View is a feature to propose. The date should be the system's, in ISO form, as drawings use it; a language setting needs a translation layer the app does not have. Tolerances are a display or annotation value on a drawing dimension, not a constraint in the exact kernel; still to be decided.
 
 **Not said by the owner (the AI's choice).** The lists of values, the wording, the dark colours (unseen in a page when written).
+\n
+**The words of the first option (`in_3083`).** A row whose first option means "no choice made" says what it gives, not "Usual": *Automatic (A3)* / *Automatic (First angle)* for the paper and projection (which follow the number system), *Default (14.4 pt)* and *Default (1.4 pt)* for the text and lines of a sheet, *Default (0.1 mm)* for the arrow key step, *Automatic* for the grid spacing (it fits the view), *Same as Numbers (Millimetres)* for the dimension format. "Back to usual" is "Back to default" and "Usual grey" is "Default grey". The stored value is unchanged (null). *Not said by the owner:* the words Automatic, Default and Same as Numbers.
 
 ## Rationale
 These are the settings a CAD program has that this one lacked; each is one value, kept on the page, and none changes the model, which stays exact in millimetres.
