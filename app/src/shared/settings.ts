@@ -155,7 +155,7 @@ export const settings = {
       copies: HEX.copies, // the copies an open repeat would make (soft blue, `in_244`)
       // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink every line has (`bodyEdge`), as other CAD
       // programs have it (blue and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
-      underDefined: HEX.underDefined,
+      underDefined: HEX.underDefined as number, // (the dark theme uses the teal instead, `applyTheme`)
       fullyDefined: HEX.edge,
       // construction geometry (`dec_feature_construction_geometry`, `in_2704`): dashed in the ink every drawn line has, with a dash this many times the dash of a measured arrow and of the faded sketches, which are
       // paler and shorter (the AI's choice of look, for the owner: told apart from the other dashed lines by its ink and its longer dash)

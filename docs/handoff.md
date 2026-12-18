@@ -9854,3 +9854,7 @@ See-through look in the dark theme (the owner's ask): the look every hollow prev
 ## Handoff 2580
 
 Default body colour in the dark theme (the owner's ask): `applyTheme` (`main.ts`) sets `settings.theme.bodyColor` to `DARK_VIEW.body` (`#111114`, black a hair lifted so the light still shapes it) in the dark theme and back to the grey in the light one; a colour given to a body is its own and is not touched. Read, not run; `npm run typecheck` shows only the missing `node` types. Not done: the body's edge colour (`#2a2a2d`) stays dark on a black body, so edges may be faint; `ui/view.ts` reads it once (`EDGE_HEX`), so a light edge for the dark theme needs it read again on a theme change.
+
+## Handoff 2590
+
+Dark theme, sketch lines not fully defined (the owner's ask): the blue was `underDefined` (`#3a6fb0`, the detailed display's colour for an open sketch that is not fully defined). `applyTheme` (`main.ts`) now sets `settings.theme.sketch.underDefined` to the teal in the dark theme; the light theme keeps its blue. Read, not run; `npm run typecheck` shows only the missing `node` types. I took "unselected lines of sketches" to be this one; if the blue seen is another line, which it is is for the owner to say.
