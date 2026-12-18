@@ -346,15 +346,18 @@ export function createLearn(p: LearnParts) {
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
   /** the number of the step on show: the steps shown so far in this run of its sequence, of the steps there are less those passed over (an optional step that did not come), so it never jumps (`in_3075`) */
+  let lastRun = "";
+  let wallFrom: number | null = null; // (the history's cursor when a round wall's pull opened: a pull kept leaves it further on, `in_3076`)
   const runs = new Map<string, { seen: Set<string>; max: number }>();
-  const stepOf = (q: Sequence, st: Lesson): { n: number; total: number } => {
+  const stepOf = (q: Sequence, st: Lesson): { n: number; total: number; bare?: true } => {
     const i = q.steps.indexOf(st);
+    if (lastRun !== q.id) runs.delete(q.id); // (a lesson come back to from another, by the bar or after being put away, begins its count again)
+    lastRun = q.id;
     let r = runs.get(q.id);
     if (!r) runs.set(q.id, (r = { seen: new Set(), max: -1 }));
     r.seen.add(st.id);
     r.max = Math.max(r.max, i);
-    const passed = r.max + 1 - r.seen.size;
-    return { n: r.seen.size, total: Math.max(r.seen.size, q.steps.length - passed) };
+    return { n: r.seen.size, total: q.steps.length, bare: true }; // (the number only: the steps that come depend on what the person does, so a total would move)
   };
   const did = (a: ActionId): void => {
     acted.add(a);
@@ -421,13 +424,18 @@ export function createLearn(p: LearnParts) {
       column = (): { side: Plane | null; rim: { center: Vec3; normal: Vec3; radius: number } | null } => {
         const sides = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.curved);
         const side = sides[sides.length - 1] ?? null;
-        if (!side?.curved) return { side, rim: null };
+        if (!side?.curved) {
+          // a turned body's side is a rounded face with no axis to read: its two end circles are there still, and the higher one is the top (`in_3076`)
+          const ends = parts.filter((q): q is Extract<typeof q, { kind: "line" }> & { circle: NonNullable<Extract<typeof q, { kind: "line" }>["circle"]> } => q.kind === "line" && q.origin === "body" && !!q.circle);
+          const high = ends.reduce<(typeof ends)[number] | null>((a, b) => (!a || b.circle.center[2] > a.circle.center[2] ? b : a), null);
+          return { side, rim: ends.length >= 2 && high ? { center: high.circle.center, normal: high.circle.normal, radius: high.circle.radius } : null };
+        }
         const cv: Curved = side.curved;
         let rim: { center: Vec3; normal: Vec3; radius: number } | null = null,
           top = -Infinity;
         for (const q of parts)
           if (q.kind === "line" && q.origin === "body" && q.circle && Math.abs(q.circle.radius - cv.radius) < 1e-3 * Math.max(1, cv.radius)) {
-            const z = q.circle.center[cv.axis];
+            const z = cv.dir ? q.circle.center[0] * cv.dir[0] + q.circle.center[1] * cv.dir[1] + q.circle.center[2] * cv.dir[2] : q.circle.center[cv.axis]; // (a turned body's axis is a direction, not a world axis)
             if (z > top) {
               top = z;
               rim = { center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius };
@@ -669,6 +677,8 @@ export function createLearn(p: LearnParts) {
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);
+      if (facts.wallPull && wallFrom === null) wallFrom = facts.cursor; // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)
+      else if (!facts.wallPull && wallFrom !== null) { if (facts.cursor > wallFrom && !facts.sketching) did("face.pulled"); wallFrom = null; }
       prev = facts;
       progress = known(progress, review ? list().filter((q) => q.id !== review!.q.id) : list(), facts); // (a sequence being looked at again is not marked learned at once because the model already shows it)
       if (progress !== saved) {

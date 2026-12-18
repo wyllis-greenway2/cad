@@ -85,7 +85,7 @@ export function pick(p: Progress, seqs: readonly Sequence[], f: Facts, c: PickCt
     if (step) return { seq: q, step };
   }
   const act = c.active ? seqs.find((q) => q.id === c.active) : undefined;
-  if (act && !off(act) && act.steps.length > 1 && (f.tool !== null || f.ring.open) && !f.typing) return { seq: act, step: BACKOUT }; // (not while a number is being typed: the tool is in hand for it)
+  if (act && !off(act) && act.steps.length > 1 && (f.tool !== null || f.ring.open) && !f.typing && !(f.tool === "circle" && !f.sketching && f.circles === 0)) return { seq: act, step: BACKOUT }; // (not while a number is being typed: the tool is in hand for it)
   return null;
 }
 

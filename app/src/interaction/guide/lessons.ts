@@ -874,6 +874,7 @@ function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>
  * What a finger does differently (`in_2941`): a tap sets a point and a press and hold is the ring; an arrow or a point being drawn has a round pull tab by it (`ui/touchcursor.ts`) that the finger drags, so the pointer in the world
  * stands on the tab and pulls it, not on the arrow; a tool is put away with the check of the bottom bar, there is no right click to do it. The words are said in the page's own bottom line (`ui/guide.ts` `line`).
  */
+const TRIPLE_TAP = "Tap the side three times, quickly, to pick the whole body.";
 const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers on the view." }, // (no Zoom step on a finger: a pinch is known, and a slide always zooms a little, so two steps could never both pass, `in_2962`)
@@ -902,6 +903,8 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
   move: { say: "Tap an arrow, then drag its tab.", target: [{ tab: "handle" }, { mover: "arrows" }] }, // (only the arrow chosen has a tab, `in_2999`)
   moveBack: { say: "Tap the icon on the orb until the straight arrows come back.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="modeSwitch"]'] }] },
+  movePick: { say: TRIPLE_TAP }, // (the first tap lifts the pull's helper, whose next tap is an apply: a double tap cannot reach the body, `in_3076`)
+  turnPick: { say: TRIPLE_TAP },
   turnMode: { say: "Tap the icon on the orb." },
   turn: { say: "Drag a curved arrow's tab.", target: [{ tab: "handle" }, { mover: "turns" }] },
 });

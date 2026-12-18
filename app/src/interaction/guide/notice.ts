@@ -24,7 +24,7 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
     redo = buttons ? "the Redo button" : "Ctrl + Y",
     fitKey = settings.input.keys.fitAll?.[0],
     fit = fitKey ? fitKey.split("+").map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join(" + ") : "";
-  if (f.typing) return make("typing", "Type the number", finger ? "Type the number and tap the check, or tap the cross to leave the field; the lesson then continues." : "Type the number and press Enter, or press Esc to leave the field; the lesson then continues.", ["Enter"]);
+  if (f.typing) return make("typing", "Type the number", finger ? "Type the number and tap Enter on the keypad; the lesson then continues." : "Type the number and press Enter, or press Esc to leave the field; the lesson then continues.", ["Enter"]);
   if (f.tool === "circle" && !f.sketching && f.circles === 0 && !f.pulled)
     return make("noPlane", "No plane to draw on", finger ? "The circle needs a plane to draw on, and none is under the finger in this view. Put the tool away (the cross at the bottom), turn the view from above, and begin again." : "The circle needs a plane to draw on, and none is under the pointer in this view. Press Esc, turn the view to look from above, and begin again.", ["Esc"]);
   if (f.panel === "sketches" && next.steps.some((s) => s.when(f)))
@@ -46,12 +46,12 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
   if ((fx === "body" || fx === "pair") && f.bodies === 0)
     return f.redoable
       ? make("bodyBack", "Your solid is gone", `The lessons that follow need the solid. Press ${redo} to bring it back, or draw a circle and pull it up again.`, ["Ctrl", "Y"])
-      : f.steps.length > 0
+      : f.cursor > 0
         ? make("bodyGone", "Your solid is gone", `The lessons that follow need the solid. Press ${undo} to take the delete back, or draw a circle and pull it up again.`, ["Ctrl", "Z"])
         : make("bodyGone", "Make a solid first", "The lessons that follow need a solid: draw a circle and pull it up. Or drag the mark of the bar back to the start of that lesson.", []);
   if (next.id === "solid" && f.bodies >= 1) return make("solidHave", "You already have a solid", `This lesson makes one. Take back a step with ${undo} to make it again, or drag the mark of the bar past this lesson.`, ["Ctrl", "Z"]);
   if (next.id === "redo" && !f.redoable) return make("redoFirst", "Undo first", `Redo needs something taken back: press ${undo}, then ${redo}.`, ["Ctrl", "Z"]);
-  if (f.steps.length === 0 && f.redoable) return make("out", "This lesson cannot go on from here", `Nothing is left to take back. Press ${redo} to bring a step back, or drag the mark of the bar to pick a lesson up again.`, ["Ctrl", "Y"]);
-  if (f.steps.length === 0) return make("out", "This lesson cannot go on from here", "Nothing is made yet to take back: drag the mark of the bar to pick a lesson up again.", []);
+  if (f.cursor === 0 && f.redoable) return make("out", "This lesson cannot go on from here", `Nothing is left to take back. Press ${redo} to bring a step back, or drag the mark of the bar to pick a lesson up again.`, ["Ctrl", "Y"]);
+  if (f.cursor === 0) return make("out", "This lesson cannot go on from here", "Nothing is made yet to take back: drag the mark of the bar to pick a lesson up again.", []);
   return make("out", "This lesson cannot go on from here", `Take back a step with ${undo}, or drag the mark of the bar to pick a lesson up again.`, ["Ctrl", "Z"]);
 }

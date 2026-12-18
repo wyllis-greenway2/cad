@@ -63,6 +63,8 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     bodies,
     history: s.panel === "history",
     pending: !!s.op && (s.op.value !== null || s.op.typed !== ""),
+    cursor: s.session.history.cursor,
+    wallPull: !!s.op && s.op.kind === "pushpull" && (!!s.op.curved || !!s.op.rounded),
     flatPull: !!s.op && s.op.kind === "pushpull" && !s.op.curved && !s.op.rounded,
     panel: s.panel ?? null,
     editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)

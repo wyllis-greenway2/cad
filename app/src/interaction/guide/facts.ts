@@ -82,6 +82,10 @@ export interface Facts {
   rim: { fillet: boolean; chamfer: boolean };
   /** the size commands of circles in the history up to the cursor (a cylinder's wall pulled sets its circle's radius and adds no step of its own, `in_3029`) */
   sizes: number;
+  /** the history's cursor: how many commands are in force */
+  cursor: number;
+  /** the open pull is a round wall's (a diameter), whichever way the body keeps it */
+  wallPull: boolean;
 }
 
 /** every thing a lesson can wait for; `observed` ones are found by `observe`, `emitted` ones are said by the one place that knows them (the note says where) */
@@ -112,7 +116,7 @@ export const ACTIONS = {
   "region.picked": { how: "observed", where: "a closed part of a drawing is picked" },
   "extrude.made": { how: "observed", where: "an Extrude step is added" },
   "extrude.face": { how: "observed", where: "an Extrude step is added while a circle stands on a sketch on a body's face" },
-  "face.pulled": { how: "observed", where: "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`" },
+  "face.pulled": { how: "emitted", where: "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`" }, // (counted in `learn.ts`: the open pull of a wall ends with the history further on than when it began, `in_3076`)
   "rim.fillet": { how: "observed", where: "a round has been pulled out, away from the body (a fillet)" },
   "rim.chamfer": { how: "observed", where: "a round has been pulled in past nothing (a chamfer)" },
   "rim.both": { how: "observed", where: "the open round has been pulled both ways, out for a fillet and in for a chamfer" },
@@ -183,7 +187,6 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.region && cur.region) out.push("region.picked");
   if (up(count(prev, "extrude"), count(cur, "extrude"))) out.push("extrude.made");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
-  if ((up(prev.sizes, cur.sizes) && !prev.sketching && !cur.sketching && cur.bodies >= 1 && count(cur, "extrude") >= 1)) out.push("face.pulled"); // (a cylinder's wall pulled is no Push / pull step: it sets the radius of the circle it was pulled from, `in_3029`)
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
   if (!prev.rim.fillet && cur.rim.fillet) out.push("rim.fillet");
   if (!prev.rim.chamfer && cur.rim.chamfer) out.push("rim.chamfer");
