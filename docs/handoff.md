@@ -9832,3 +9832,7 @@ The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction
 ## Handoff 2553
 
 Items 16 and 7 of the position lookups built (`dface`; names beside the hollow's face numbers); 6b not reproduced. `chamferlag` pinned (needs a worker). Next: the rest of the lookups, one piece at a time.
+
+## Handoff 2560
+
+Pull arrow on the round edge of a turned cylinder (the owner's case): in `grabMove`, `control/handles.ts`, the rim branch tested the arrow's middle (the kernel's point) against the part's circle, whose centre, axis and radius are rounded for the part's name (`Plane` and `Line` comments), to a thousandth; on a turned body the two stand further apart, so the click was refused as "another edge". It now uses the circle's `exact` numbers when there are any and tests to a hundredth of the radius. Read, not run; `npm run typecheck` shows only the missing `node` types. The straight-edge branch has the same fixed `tol` and may need the same on a turned body.
