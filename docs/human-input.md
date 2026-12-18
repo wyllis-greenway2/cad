@@ -12896,3 +12896,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (answers the offer to diagnose the four regressions of the floated round: first see whether they still fail on the branch as it now stands.)
 
+
+## in_3085 — 2026-12-18 — approval
+
+> Fix smaller ones
+
+(the owner, answering whether to fix the smaller findings of the third adversarial pass, `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`.)

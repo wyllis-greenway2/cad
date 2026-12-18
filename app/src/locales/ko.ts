@@ -3543,7 +3543,6 @@ export const KO: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1}은(는) 이 서 있는 메이트들이 동시에 유지될 수 없게 만듭니다: {2}. 그중 하나를 먼저 제거하거나 변경하거나 다른 것을 바꾸세요",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1}은(는) 이 서 있는 메이트들의 바디를 유지되는 {2}에 넣게 됩니다: 하드 바디는 서로 파고들지 않습니다. 메이트 중 하나를 제거하거나 먼저 하드 바디를 옮기세요: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; 각 크기가 만들어지는 길이는 읽지 않았습니다. 부품은 {5}에서 만들어집니다",
-  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "이 레슨은 지금 보이지 않는 부품을 가리킵니다. {0} 상단의 카메라 재설정 버튼을 누르면 마지막으로 보이던 것으로 뷰가 돌아갑니다.",
   "This lesson is about the sketches: click Sketches in the list.": "이 레슨은 스케치에 관한 것입니다: 목록에서 스케치를 클릭하세요.",
   "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "이어지는 레슨에는 솔리드가 필요합니다. {0}을(를) 눌러 삭제를 되돌리거나, 원을 그려 다시 돌출하세요.",
   "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "되돌릴 것이 없습니다. {0}을(를) 눌러 단계를 복원하거나, 바의 표시를 드래그하여 레슨을 다시 이어가세요.",

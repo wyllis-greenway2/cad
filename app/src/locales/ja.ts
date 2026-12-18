@@ -3543,7 +3543,6 @@ export const JA: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} では、これらの既存のメイトが同時に成立しなくなります: {2}。そのうち 1 つを外すか先に変更するか、別のものを変更してください",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} では、これらの既存のメイトのボディが成立する位置で {2} にめり込みます: ハードボディは互いにめり込みません。メイトを 1 つ外すか、先にハードボディを動かしてください: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}。{3}{4}。各サイズの製造長さは読み取られませんでした。部品は {5} で作成されます",
-  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "このレッスンは、今は見えていない部品を指しています。{0} 上部の「カメラをリセット」ボタンで、最後に見えていたものに表示が戻ります。",
   "This lesson is about the sketches: click Sketches in the list.": "このレッスンはスケッチについてです。リストの「スケッチ」をクリックしてください。",
   "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "この後のレッスンにはソリッドが必要です。{0} を押して削除を取り消すか、円を描いてもう一度押し出してください。",
   "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "取り消せるものはもうありません。{0} を押してステップを元に戻すか、バーのマークをドラッグしてレッスンを再開してください。",

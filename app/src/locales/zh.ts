@@ -3543,7 +3543,6 @@ export const ZH: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} 会使这些现有配合无法同时成立：{2}。请先移除其中一个或更改它，或更改其他内容",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} 会使这些现有配合的实体进入 {2}，而它们在那里成立：硬实体不会相互穿入。请移除其中一个配合，或先移动硬实体：{3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}。{3}{4}；未读取每个尺寸的制造长度。零件按 {5} 生成",
-  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "这节课指向一个你现在看不到的零件。{0} 顶部的“重置相机”按钮会把视图带回最后看到的内容。",
   "This lesson is about the sketches: click Sketches in the list.": "这节课讲草图：请在列表中点击“草图”。",
   "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "后面的课程需要这个实体。按 {0} 撤销删除，或者画一个圆再把它拉伸出来。",
   "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "没有可撤销的内容了。按 {0} 恢复一个步骤，或者拖动进度条上的标记以继续某一节课。",

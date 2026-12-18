@@ -3543,7 +3543,6 @@ export const EN: readonly string[] = [
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}",
-  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.",
   "This lesson is about the sketches: click Sketches in the list.",
   "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.",
   "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.",

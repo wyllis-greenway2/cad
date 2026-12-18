@@ -566,7 +566,7 @@ export function createLearn(p: LearnParts) {
     return never;
   };
   /** a target of the page is where the page puts it; a target of the model comes with an exact place to go to (`aimed`) */
-  /** a part of the model is a target only while some of it is in the picture: an arrow panned out of sight is not there to drag (`in_3083`) */
+  /** a part of the model is a target only while some of it is in the picture: an arrow panned out of sight is not there to drag (`in_3085`) */
   const inView = (sh: Shape): boolean => {
     const { w, h } = p.viewSize(),
       pg = p.host.getBoundingClientRect(),

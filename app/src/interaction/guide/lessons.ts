@@ -463,7 +463,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Set the distance",
     say: "Drag the arrow, then click the pulsing button at the bottom.",
     done: ["plane.offset"],
-    when: (f) => f.editing && f.sketching && f.arrow, // (also once the plane is counted while its distance is still open: the next steps wait for the arrow to be done with, `in_3083`)
+    when: (f) => f.editing && f.sketching && f.arrow, // (also once the plane is counted while its distance is still open: the next steps wait for the arrow to be done with, `in_3085`)
     target: [{ arrow: true }],
     demo: { track: [[0, 120, 100], [0.2, 120, 100], [0.7, 120, 50], [1, 120, 50]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "bar", button: "offset", on: true } },
   },
@@ -486,7 +486,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Look straight at the plane",
     say: "Click Normal to.",
     done: ["edit.flat"],
-    when: (f) => f.editing && f.sketching && !f.straight && f.offsets >= 1 && !f.arrow, // (once: the plane looked at straight is not asked for again after the turn back; not while the offset arrow is open, `in_3083`)
+    when: (f) => f.editing && f.sketching && !f.straight && f.offsets >= 1 && !f.arrow, // (once: the plane looked at straight is not asked for again after the turn back; not while the offset arrow is open, `in_3085`)
     once: true,
     target: [{ dom: ['[data-guide-part="normalTo"]'] }],
     world: { kind: "click" },

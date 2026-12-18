@@ -9917,3 +9917,8 @@ The lines in the cut area while a face is pulled on a cut model (user screenshot
 
 `in_3084`: after merging 260 commits from other sessions, the four files that failed with the floated round (`scaling`, `extrudecut`, `apartfuse`, `pieces`) run again alone: all four pass. The roadmap line says so (and that what mended them is not known). No code changed. The 19 other failing files of the testing session were not rerun.
 
+
+
+## Handoff 2647
+
+`in_3085`: the smaller findings of the third tutorial pass mended where they could be. A part of the model is a target only while some of it is in the picture (`learn.ts` `inView`: an arrow panned out of sight no longer keeps "Drag the arrow", the hidden notice speaks); "Look straight at the plane" is asked once (`orthoBack` is `once`) and neither it nor the turn-round step nor Exit sketch shows while the offset arrow is open; "Set the distance" stands while the arrow is open whatever the plane count (it had left a hole); the hidden notice no longer names a Reset camera button that is not on the page (the registry entry of it removed in the 21 languages). Seen in a page: the history lesson through the offset (the tag stays "Set the distance" while the arrow is open); four-environment fuzz (24 actions, seed 52) no silence. Not mended, with the reason: Dimension armed with the D key during the ring step (the state it sets was not found in the guide's reading; unverified by the verifier too), the region step in an open sketch (could not tell what the click should do), the zoom lesson not counting one wheel notch, "Turn the view into 3D" in a flat sketch taking only one vertical direction (the pole of the orbit), and the four findings of pass 3 that the verifiers could not check. No suite run.

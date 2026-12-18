@@ -3543,7 +3543,6 @@ export const ZHTW: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} 會使這些現有的配合無法同時成立：{2}。請先移除其中一個或變更它，或變更其他內容",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} 會使這些現有配合的實體在它們成立處進入 {2}：硬質實體不會互相穿入。請移除其中一個配合，或先移動硬質實體：{3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}。{3}{4}；未讀取每種尺寸的製作長度。零件以 {5} 製作",
-  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "這堂課指向一個你現在看不到的零件。{0} 頂端的「重設相機」按鈕會把檢視帶回最後看到的內容。",
   "This lesson is about the sketches: click Sketches in the list.": "這堂課是關於草圖：請在清單中點選「草圖」。",
   "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "後面的課程需要這個實體。按 {0} 復原刪除，或畫一個圓再把它拉伸出來。",
   "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "沒有可復原的內容了。按 {0} 重做一個步驟，或拖曳進度列上的標記以繼續某一堂課。",
