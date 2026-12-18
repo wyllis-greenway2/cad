@@ -345,12 +345,23 @@ export function createLearn(p: LearnParts) {
     if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse to see the mouse tips.`);
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
+  /** the number of the step on show: the steps shown so far in this run of its sequence, of the steps there are less those passed over (an optional step that did not come), so it never jumps (`in_3069`) */
+  const runs = new Map<string, { seen: Set<string>; max: number }>();
+  const stepOf = (q: Sequence, st: Lesson): { n: number; total: number } => {
+    const i = q.steps.indexOf(st);
+    let r = runs.get(q.id);
+    if (!r) runs.set(q.id, (r = { seen: new Set(), max: -1 }));
+    r.seen.add(st.id);
+    r.max = Math.max(r.max, i);
+    const passed = r.max + 1 - r.seen.size;
+    return { n: r.seen.size, total: Math.max(r.seen.size, q.steps.length - passed) };
+  };
   const did = (a: ActionId): void => {
     acted.add(a);
     if (current?.once && current.done.includes(a as never)) ran.add(current.id);
     const before = progress.learned;
     progress = didP(progress, list(), a);
-    if (progress.learned !== before) for (const q of list()) if (progress.learned.includes(q.id)) for (const st of q.steps) ran.delete(st.id); // (a sequence that ended starts clean next time)
+    if (progress.learned !== before) for (const q of list()) if (progress.learned.includes(q.id)) { runs.delete(q.id); for (const st of q.steps) ran.delete(st.id); } // (a sequence that ended starts clean next time)
   };
   const ctx = (): PickCtx => ({ ran, canShow: (l) => !!l.stay || !l.target?.length || l.target.some((t) => resolve(t).length > 0), active: currentSeq?.id ?? null });
 
@@ -771,7 +782,7 @@ export function createLearn(p: LearnParts) {
         onStage = !phone && (progress.view !== "world" || !shown?.world);
       const regame = !!shown && !thanks && shown.id === "gameOn" && letGo(facts), // (game mode was let go midway: the first step is shown again, the Space bar flashing red, `dec_game_mode_lesson`)
         warnGame = regame || (shown?.id === "gameOn" && now < nudgeUntil);
-      draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : (shown.id === "gameFly" || shown.id === "gameLook") && now < tapUntil ? "Keep the key held down a moment: a tap is not enough. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? { n: shownSeq.steps.indexOf(shown!) + 1, total: shownSeq.steps.length } : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
+      draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : (shown.id === "gameFly" || shown.id === "gameLook") && now < tapUntil ? "Keep the key held down a moment: a tap is not enough. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? stepOf(shownSeq, shown!) : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);
       setKeyTicks(thanks ? [] : shown?.id === "gameFly" ? ticks(false) : shown?.id === "gameLook" ? ticks(true) : []);
       draw.stage(now - shownAt);
       let shapes: Shape[] = [];
