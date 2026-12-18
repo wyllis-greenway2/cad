@@ -152,9 +152,12 @@ export function gizmoOf(s: AppState): Gizmo | null {
       }
       if (l.kind !== "line") return null;
       if (l.circle) {
-        const n = normalize(l.circle.normal), c = l.circle.center;
-        const [a, b] = [sub(e.mid, c), sub(p, c)];
-        if (Math.abs(dot(a, n)) > tol || Math.abs(Math.hypot(...a) - l.circle.radius) > tol || Math.hypot(...b) < 1e-9) return null; // (the arrow is on another edge)
+        // (the circle's centre, axis and radius are rounded for the part's name, `exact` is what the kernel has, and the arrow's middle comes from the kernel: on a turned body the rounded numbers stand further from it than a
+        // thousandth, and the arrow was refused for being "on another edge". The check is kept, to a hundredth of the radius)
+        const n = normalize(l.circle.normal), c = l.circle.exact?.center ?? l.circle.center, rad = l.circle.exact?.radius ?? l.circle.radius, loose = Math.max(tol, rad * 0.01);
+        const across = (q: Vec3): Vec3 => { const r = sub(q, c); return sub(r, scale(n, dot(n, r))); };
+        const [a, b] = [across(e.mid), across(p)];
+        if (Math.abs(dot(sub(e.mid, c), n)) > loose || Math.abs(Math.hypot(...a) - rad) > loose || Math.hypot(...b) < 1e-9) return null; // (the arrow is on another edge)
         return turn(c, n, normalize(a), normalize(b));
       }
       const [pa, pb] = [from.parts[l.a], from.parts[l.b]];
