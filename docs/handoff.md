@@ -9858,3 +9858,8 @@ Default body colour in the dark theme (the owner's ask): `applyTheme` (`main.ts`
 ## Handoff 2590
 
 Dark theme, sketch lines not fully defined (the owner's ask): the blue was `underDefined` (`#3a6fb0`, the detailed display's colour for an open sketch that is not fully defined). `applyTheme` (`main.ts`) now sets `settings.theme.sketch.underDefined` to the teal in the dark theme; the light theme keeps its blue. Read, not run; `npm run typecheck` shows only the missing `node` types. I took "unselected lines of sketches" to be this one; if the blue seen is another line, which it is is for the owner to say.
+
+
+## Handoff 2591
+
+Item 4 first part: `lineageOf` in `booleans.mjs`, `byHash` and the gap-filling in `facenames.mjs`; test `lineagenames`; the 7 disagreements are reported, not changed. Next: step 3 (bodies) and 5 (fillet, chamfer, offset), or item 3's naming rules.

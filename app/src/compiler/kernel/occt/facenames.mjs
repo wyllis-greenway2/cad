@@ -1,6 +1,7 @@
 // Names for the flat faces of a body that last through the steps (`dec_stable_reference_mechanism`, option C, `in_559`): each flat face of a solid has a name made when an operation first made it (`<op id>:<rank>`)
 // and keeps it through the operations after, found again by matching (the same plane, and the same place on it) after the motion the operation is known to have made. Nothing here is OCCT's own history.
 // Plain numbers and replicad faces; nothing leaves the kernel folder.
+import { lineageOf } from "./booleans.mjs";
 import { facesOf, edgesOf, solidsOf } from "./topo.mjs";
 import { getOC } from "replicad";
 import { moveMarkers, onlyHas } from "./bodies.mjs";
@@ -305,6 +306,27 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
     if (wasBarred) held.push(m); else merged(pool, m);
   }
   for (const m of held) { const pool = place(m, true); if (pool !== null) merged(pool, m); }
+  // A name no face took by place, whose face the kernel's own record of the boolean says went on (`q_kernel_history_names`, `in_3076`): it is given to the faces that came only from it, never to a face a name was
+  // matched to already. Where the record says one face became several, the piece nearest the name's point takes it. This fills what matching lost; it does not change a name matching gave.
+  if (prev?.byHash && prev.byHash.size) {
+    const hashOf = new Map([...prev.byHash].map(([h, n]) => [n, h]));
+    const kidsOf = new Map(); // an old name -> the faces with no name yet that the record says came only from it
+    faces.forEach((f, i) => {
+      const h = f.face?.hashCode;
+      if (h === undefined || given[i] !== null) return;
+      const parents = [...new Set((lineageOf(h) ?? []).filter((x) => prev.byHash.has(x)).map((x) => prev.byHash.get(x)))];
+      if (parents.length === 1) kidsOf.set(parents[0], [...(kidsOf.get(parents[0]) ?? []), i]);
+    });
+    const named = new Set(given);
+    for (const m of old) {
+      if (named.has(m.name) || !hashOf.has(m.name) || !kidsOf.has(m.name)) continue;
+      const kids = kidsOf.get(m.name).filter((i) => given[i] === null && !foreign(m, faces[i]));
+      if (!kids.length) continue;
+      const gap = (i) => Math.hypot(m.c[0] - faces[i].c[0], m.c[1] - faces[i].c[1], m.c[2] - faces[i].c[2]);
+      const pick = kids.reduce((x, y) => (gap(y) < gap(x) ? y : x));
+      given[pick] = m.name; taken.add(pick); named.add(m.name);
+    }
+  }
   const key = (f) => [f.kind === "surf" ? 2 : f.kind === "cyl" ? 1 : 0, ...f.n.map((v) => Math.round(v * 1e4)), Math.round((f.kind === "cyl" ? f.r : dot(f.n, f.c)) * 1e3), ...f.c.map((v) => Math.round(v * 1e3))];
   // (`alsoRank` roles, `in_3052`: a face that gets a role's name was to be named by its rank, and files made before name it so; the rank is worked out among all the new faces first, the faces no role names keep
   // theirs whatever the roles took, and a face named by such a role answers to its old rank name too)
@@ -392,6 +414,10 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
   const names = faces.map((f, i) => ({ ...bodySaid(f), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
+  // (`q_kernel_history_names`, `in_3076`) the identity number of the face each name is on, kept beside the names, not in them: the next step's boolean says which of these faces became which, and a name is then found by that record
+  // (`byHash`), not by place. Said apart from the names so the names are as they were; a list that is rebuilt (bodies put together) has none, and the names are matched as before.
+  Object.defineProperty(names, "byHash", { value: new Map(faces.map((f, i) => [f.face?.hashCode, given[i]]).filter(([h]) => h !== undefined)), enumerable: false });
+  if (process.env.LINEAGE_REPORT) reportLineage(prev, faces, given, alsoOf, opId);
   return { faces: names, get edges() { return (edges ??= nameEdges(faces, given, alsoOf)); } };
 }
 
@@ -754,4 +780,30 @@ export function creaseOf(segs, points, a0) {
   for (const p of points) lever = Math.max(lever, Math.abs(dot([p[0] - a0[0], p[1] - a0[1], p[2] - a0[2]], T0)));
   const deg = (dk * lever * 180) / Math.PI;
   return deg > 0 ? { deg, T0 } : null;
+}
+
+/**
+ * Where the names given by place and the kernel's own record of what each face became disagree (`q_kernel_history_names`): said into `globalThis.lineageReport`, only when `LINEAGE_REPORT` is set. A face the record
+ * says came from exactly one named face, that is given another name than that face's (or one it answers to), is a disagreement.
+ */
+function reportLineage(prev, faces, given, alsoOf, opId) {
+  const was = prev?.byHash;
+  if (!was) return;
+  const report = (globalThis.lineageReport ??= { checked: 0, agreed: 0, differed: [] });
+  const oldNames = new Set(was.values());
+  const children = new Map(); // an old name -> the faces the record says came from it
+  faces.forEach((f, i) => {
+    const h = f.face?.hashCode;
+    if (h === undefined) return;
+    const parents = [...new Set([...(was.has(h) ? [h] : []), ...(lineageOf(h) ?? []).filter((x) => was.has(x))])];
+    const names = [...new Set(parents.map((x) => was.get(x)))];
+    if (names.length === 1) children.set(names[0], [...(children.get(names[0]) ?? []), i]);
+  });
+  for (const [name, kids] of children) {
+    report.checked++;
+    const has = (i) => given[i] === name || (alsoOf.get(given[i]) ?? []).includes(name);
+    if (kids.some(has)) { report.agreed++; continue; } // (a face cut in two: one piece keeps the name, as it should)
+    // nobody has the name the record says survives: lost, or given to a face that did not come from it
+    report.differed.push({ op: opId, record: name, matched: kids.map((i) => given[i]).join(" "), wrong: kids.some((i) => oldNames.has(given[i])) });
+  }
 }

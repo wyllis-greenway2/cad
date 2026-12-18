@@ -12845,3 +12845,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > okay but run a targeted testing session only, then do 2 and 3
 
 (the owner, answering the AI's order for the open tutorial items: a targeted testing session first, then 2: the step counter and the straight-view wording, then 3: a third adversarial pass.)
+
+## in_3076 — 2026-12-18 — approval
+
+> yes please proceed
+
+(the owner, answering "Do you approve building steps 1 and 2 for cut and fuse first, with the fallback and the saved-model check?" for `q_kernel_history_names`.)

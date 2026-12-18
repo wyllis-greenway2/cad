@@ -3,6 +3,35 @@
 // The result is the same as the library's (a test compares them); `options` are the library's (`simplify`, `optimisation`). This file replaces the three methods of the library's 3D shapes and nothing else.
 import { getOC, cast, isShape3D, _3DShape } from "replicad";
 import { stage } from "./stages.mjs";
+import { facesOf } from "./topo.mjs";
+
+/**
+ * What a boolean says each face of its first shape became (`q_kernel_history_names`, `in_3076`): for each face of the result, the faces of the argument it came from (their identity numbers), as the builder's own record gives them,
+ * after the faces in one surface were merged. A face of the argument that is not in the result and is in no list was deleted. Kept by the result face's identity number, for the names of the next step to ask (`lineageOf`);
+ * only the last several thousand are kept. A face the boolean did not touch is its own parent and has no entry.
+ */
+const lineage = new Map();
+const LINEAGE_KEPT = 20000;
+export const lineageOf = (hash) => lineage.get(hash);
+export const lineageSize = () => lineage.size;
+function recordLineage(builder, a) {
+  try {
+    for (const old of facesOf(a)) {
+      const list = builder.Modified(old.wrapped);
+      if (list.IsEmpty()) continue;
+      const copy = new (getOC().NCollection_List_TopoDS_Shape)(list);
+      try {
+        while (!copy.IsEmpty()) {
+          const made = cast(copy.First());
+          copy.RemoveFirst();
+          const h = made.hashCode, was = lineage.get(h);
+          if (was) { if (!was.includes(old.hashCode)) was.push(old.hashCode); } else lineage.set(h, [old.hashCode]);
+        }
+      } finally { copy.delete(); }
+    }
+    while (lineage.size > LINEAGE_KEPT) lineage.delete(lineage.keys().next().value);
+  } catch { /* (no record for this boolean: the names are matched as they were) */ }
+}
 
 function made(kind, a, b, options = {}) {
   const oc = getOC();
@@ -21,6 +50,7 @@ function made(kind, a, b, options = {}) {
     if (options.simplify !== false) stage(`${kind}: merging faces in one surface`, () => builder.SimplifyResult(true, true, 0.001));
     const shape = cast(builder.Shape());
     if (!isShape3D(shape)) throw new Error(`Could not ${kind === "common" ? "intersect" : kind} as a 3d shape`);
+    recordLineage(builder, a);
     return shape;
   } finally { args.delete(); tools.delete(); builder.delete(); }
 }

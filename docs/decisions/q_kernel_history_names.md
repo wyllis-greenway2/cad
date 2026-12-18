@@ -29,6 +29,10 @@ The kernel knows the answer. OCCT's boolean and shape-modifying builders keep a 
 
 **For the owner.** Approve building steps 1 and 2 for cut and fuse first (with the fallback and the fixture check), or say not to.
 
+**Approved and built, first part (`in_3076`: "yes please proceed"; the AI's how, not reviewed; scratch replays and unit files, not seen in a page).** Steps 1 and 2 for cut and fuse (and intersect): `booleans.mjs` `made` keeps the builder's record (`Modified`, after the faces in one surface were merged) by the result face's identity number (`lineageOf`); `nameFaces` keeps the identity number of each name's face beside the names (`byHash`, not in them) and, for a name no face took by place whose face the record says went on, gives it to the face that came only from it (the piece nearest the name's point where one face became several). It only fills what matching lost; it changes no name matching gave. Where the names are rebuilt (bodies put together) or the step is not a boolean, there is no record and matching is as before.
+*Read on the 150 saved models (a scratch report, `LINEAGE_REPORT=1`):* of 16 944 faces the record says went on from one named face, 206 had lost the name (matching gave a rank name); after, 7 differ, all in two files (`hollow-thin-in_2297`: the record names one face of a thin hollow's pair and matching its neighbour; `wheel-notch-in_922`: three tooth faces of a gear, each named for the next). Those are reported, not changed: which is right is the owner's or a later piece's to say.
+*Not built yet:* step 3 (bodies from the record, `trackBodies`), step 5 (fillet, chamfer, offset). New tests: `lineagenames` (2).
+
 ## Rationale
 
 The lookups review found that most silent wrong-face cases come from one guess, and that the guess was always meant to be replaced by the kernel's own record where it is not enough. This entry asks before doing it because it changes where every name comes from.
