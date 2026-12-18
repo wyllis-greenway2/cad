@@ -9900,3 +9900,7 @@ The lines in the cut area while a face is pulled on a cut model (user screenshot
 ## Handoff 2642
 
 `in_3080`: the world axes (X Y Z arrows) now take the theme's axis colour when it changes: `ui/world.ts` `update` recolours the lines and arrowheads when `settings.theme.axis` differs from what they wear (they were built once, in charcoal, so the dark theme's light `DARK_VIEW.axis` never reached them). Typecheck only; not seen in a page.
+
+## Handoff 2643
+
+`in_3081`: the "Sketch hidden after extrude" notice (`ui/notices.ts`, the `done` notice) stood at the History icon's fixed corner, so it was wrong when the guide pushes the icon down and it sat under the guide's card. It now reads the icon's own place (`[data-guide-part="history"]`) for its top and left (the fixed corner stays as the fallback), and `LAYER.doneNotice` is 17, over the guide's card (16). Typecheck only; not seen in a page.
