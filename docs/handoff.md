@@ -9883,3 +9883,8 @@ Item 4 steps 3 and 5 (`in_3077`): `heirsByRecord` in `bodies.mjs` (bodies from t
 ## Handoff 2630
 
 Item 3's rest (`in_3079`): `nameCopies`, `nameCorners`, `nameCarried` and the file-order names in `facenames.mjs`; the repeat's `copies`, the reshape's `carries` and the new arguments of `nameFaces` in `interpreter.mjs`; `reshape.mjs` reports what each piece came from. Test `copynames` (5); the targeted files in the roadmap bullet pass. Names only change for faces that had rank names, which stay as names they answer to (`also`) for imports and round corners; the repeat copies and reshape pieces too (each answers to the rank name it had). Not seen in a page. Next: the owner chooses (items 17, 19, 26 need a place in the tool for a name; the 7 name disagreements; a full testing session).
+
+
+## Handoff 2563
+
+The third adversarial pass is done and recorded: `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`. Nothing mended from it. The worst: the side lesson (face.pulled at release while the pull is still open; on an unlinked body a wall pull never makes `setRadius`), touch cannot pick the whole body by a double tap, the practice circle of the solid lesson is not found by the "hidden" check, the step counter (total moves, not reset by the bar), the phone keypad hiding the typing line, the circle tool with no plane getting BACKOUT, the delete notice without Undo. The dev server on 5191 is stopped. The owner has not yet said whether to fix these.
