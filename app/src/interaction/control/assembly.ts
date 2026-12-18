@@ -1,5 +1,6 @@
 // The assembly aids of the alignment menu (`dec_feature_assembly_aids`, `in_2704`: "lets build any assembly stuff we need but not overlapp, it should probably just extend alignment/assembly tool menu we already
 // have"): the list of mates, Isolate, the exploded view and a screw put into its hole. Each is chosen in the ring's Move group beside Align; none does anything until it is chosen.
+import { hiddenRefsOf } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
 import type { Intent } from "../../shared/input.ts";
 import { settings } from "../../shared/settings.ts";
@@ -14,10 +15,10 @@ import { bodyRefs, doHideBodies, selectedBodies } from "./bodies.ts";
 export const MATES_ID = "assembly:mates", ISOLATE_ID = "assembly:isolate", EXPLODE_ID = "assembly:explode", SCREW_ID = "assembly:screw", INSERT_ID = "assembly:insert";
 
 /** The bodies Isolate hid that are still hidden: while there are any, the model is isolated and the same button shows them again. (One shown again by its eye, or by an undo, is no longer of them.) */
-export const isolatedNow = (s: AppState): Ref[] => { const hidden = sceneOf(s.session).hiddenBodies ?? []; return s.isolated.filter((r) => hidden.includes(r)); };
+export const isolatedNow = (s: AppState): Ref[] => { const hidden = hiddenRefsOf(sceneOf(s.session)); return s.isolated.filter((r) => hidden.includes(r)); };
 
 /** The bodies in view that are not of the selection: the ones Isolate hides. */
-const othersOf = (sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): Ref[] => { const keep = selectedBodies(sc, sel), hidden = sc.hiddenBodies ?? []; return bodyRefs(sc).filter((r) => !keep.includes(r) && !hidden.includes(r)); };
+const othersOf = (sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): Ref[] => { const keep = selectedBodies(sc, sel), hidden = hiddenRefsOf(sc); return bodyRefs(sc).filter((r) => !keep.includes(r) && !hidden.includes(r)); };
 /** Why Isolate has nothing to do, or null: it needs a body selected (or a face or an edge of one) and another body in view to hide. */
 export const whyNoIsolate = (sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): string | null => (!selectedBodies(sc, sel).length ? "select the bodies to keep in view" : !othersOf(sc, sel).length ? "there is no other body in view to hide" : null);
 /**

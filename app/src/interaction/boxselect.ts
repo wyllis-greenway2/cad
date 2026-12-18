@@ -1,5 +1,6 @@
 // Drag select (`in_230`): a drag with the right button draws a rectangle; what is inside it when it is let go is selected (what it touches too, when it is dragged from right to left; Shift
 // adds to what is selected). Edges (lines, arcs, circles) are what it picks; only when there are none in it, the corners. What a face of the body hides is not picked, nor what a step used up.
+import { isBodyHidden } from "../operation/commands.ts";
 import { inHiddenBody } from "./objects.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -72,7 +73,7 @@ export function boxSelect(scene: Scene, box: Box, project: (p: Vec3) => [number,
   // a body whose whole box is inside the rectangle is taken whole, with no edge of its own: a careless drag round it no longer selects nine edges and opens Fillet (`camera-11`, `in_2671`)
   const wholeBodies: Ref[] = [];
   for (const p of Object.values(scene.parts)) {
-    if (p.kind !== "body" || !p.bbox || (scene.hiddenBodies ?? []).includes(p.ref)) continue;
+    if (p.kind !== "body" || !p.bbox || isBodyHidden(scene, p.ref)) continue;
     const { min, max } = p.bbox;
     if ([min[0], max[0]].every((x) => [min[1], max[1]].every((y) => [min[2], max[2]].every((z) => inside(project([x, y, z] as Vec3)))))) wholeBodies.push(p.ref);
   }

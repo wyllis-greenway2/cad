@@ -9888,3 +9888,7 @@ Item 3's rest (`in_3079`): `nameCopies`, `nameCorners`, `nameCarried` and the fi
 ## Handoff 2631
 
 The third adversarial pass is done and recorded: `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`. Nothing mended from it. The worst: the side lesson (face.pulled at release while the pull is still open; on an unlinked body a wall pull never makes `setRadius`), touch cannot pick the whole body by a double tap, the practice circle of the solid lesson is not found by the "hidden" check, the step counter (total moves, not reset by the bar), the phone keypad hiding the typing line, the circle tool with no plane getting BACKOUT, the delete notice without Undo. The dev server on 5191 is stopped. The owner has not yet said whether to fix these.
+
+## Handoff 2640
+
+Hidden bodies leaked like colours did (user: "yes check if hidden bodies leak too"): `hiddenBodies` kept a lone body's ref (`b/body/o`), so the next lone body made came out hidden. The `hideBodies` command now stores `bodyKeyOf(scene, ref)` (the body's own name); `isBodyHidden` and `hiddenRefsOf` in `operation/commands.ts` are the one reading (they also accept a ref from a file made before), used by frame, objects, explode, assembly, bodies, measure, panels, boxselect and alignparts. Typecheck only (the one error in `test/guidegame.test.ts` is not from this). Touches what hiding shares: a testing session is worth asking for.

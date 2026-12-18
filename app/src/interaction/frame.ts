@@ -28,7 +28,7 @@ import type { Plane, Part } from "../operation/part.ts";
 import type { Camera } from "./camera.ts";
 import { offsetOf, sideOf, nearTolMm, projector, gizmoScale, eyeDistance, basis, position as eyeAt } from "./camera.ts";
 import { dot, cross, normalize, add, sub, scale } from "../math/vec.ts";
-import { apply, bodyKeyOf } from "../operation/commands.ts";
+import { apply, bodyKeyOf, hiddenRefsOf } from "../operation/commands.ts";
 import { outlineOf } from "../operation/part.ts";
 import { seenIn } from "./picking.ts";
 import { tapeAnnotations } from "./tape.ts";
@@ -1660,7 +1660,7 @@ function colouredItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, n
   return out.length ? out : null;
 }
 function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris: [number, number][] }[] | null {
-  const hidden = sc.hiddenBodies;
+  const hidden = hiddenRefsOf(sc);
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
   const out: { ref: string; tris: [number, number][] }[] = [];

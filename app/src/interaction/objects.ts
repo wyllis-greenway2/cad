@@ -1,5 +1,6 @@
 // Facts about parts the controller, the tools and the operations all need: where the model is, which plane a part lies on, which object it belongs to.
 import type { Ref } from "../shared/ref.ts";
+import { hiddenRefsOf } from "../operation/commands.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Part, Plane, Lookup } from "../operation/part.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -47,8 +48,8 @@ export function objectOf(sc: Scene, ref: Ref): Ref {
 
 /** Is this part the body itself, or a face, an edge or a corner of a body, that is hidden (`dec_hidden_bodies`)? It is not hovered, selected, boxed or snapped to, and hides nothing behind it. */
 export function inHiddenBody(sc: Scene, p: Part): boolean {
-  const hidden = sc.hiddenBodies;
-  if (!hidden?.length) return false;
+  if (!sc.hiddenBodies?.length) return false;
+  const hidden = hiddenRefsOf(sc);
   if (p.kind === "body") return hidden.includes(p.ref);
   if (p.origin !== "body") return false;
   const owner = p.of && p.of in sc.parts ? p.of : BODY_OBJECT in sc.parts ? BODY_OBJECT : null;
