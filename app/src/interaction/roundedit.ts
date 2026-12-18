@@ -205,7 +205,7 @@ export function reopenHollow(session: Session, id: string, cam: Camera): Op | nu
   // (the body whose box holds the point the step names: the first face named, or the point a closed one was made at)
   const holding = (at: Vec3): typeof bodies => bodies.filter((q) => q.kind === "body" && !!q.bbox && [0, 1, 2].every((i) => at[i]! >= q.bbox!.min[i]! - 1e-3 && at[i]! <= q.bbox!.max[i]! + 1e-3));
   if (!body) {
-    const f = faces.split(";")[0]!.split(",").map(Number);
+    const f = faces.split(";")[0]!.split(",").slice(0, 7).map(Number); // (the lasting name, when there is one, is the eighth field)
     const named: Vec3 | null = mode !== "closed" && f.length === 7 && f.every((v) => Number.isFinite(v)) ? [f[4]!, f[5]!, f[6]!] : st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : null;
     const owners = named && named.every((v) => Number.isFinite(v)) ? holding(named) : [];
     if (owners.length === 1) body = owners[0]!;

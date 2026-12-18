@@ -9827,3 +9827,8 @@ The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction
 
 ## Handoff 2552
 `in_3073`: the Settings row of the ⋯ list has a gear (`cog`); each Settings section has a picture at its head (`SECTION_ICONS`; nine new icons: cog, translate, speak, person, keyboard, database, mouse, gauge, bars); the Language section is a grid of buttons in each language's own name (`languageRow`), not a drop-down. The keyboard question answered in `dec_languages` (nothing to ask). Not run in a page or a test.
+
+
+## Handoff 2553
+
+Items 16 and 7 of the position lookups built (`dface`; names beside the hollow's face numbers); 6b not reproduced. `chamferlag` pinned (needs a worker). Next: the rest of the lookups, one piece at a time.

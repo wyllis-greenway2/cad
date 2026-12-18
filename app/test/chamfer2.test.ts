@@ -34,3 +34,14 @@ test("a face that is not there, or that the edge does not lie on, is refused wit
   assert.ok(Object.values(far.outcome.errors).length > 0, "an edge not on the face");
   assert.ok(/could not be made|not there|does not lie|not beside/.test(String(Object.values(far.outcome.errors)[0])), String(Object.values(far.outcome.errors)[0]));
 });
+
+test("[in_3071] the first face of a two-distance chamfer is found by its lasting name when the step has it: the recorded direction, turned the other way, makes the same chamfer (item 16 of the position lookups)", () => {
+  const centres = (s: Session): string => (s.outcome.kernel!.faceNames ?? []).map((f) => f.c.map((v) => v.toFixed(3)).join(",")).sort().join(" | ");
+  const x = block().outcome.kernel!.faceNames!.find((f) => Math.abs(f.n[0]! - 1) < 1e-6 && Math.abs(f.c[0]! - 29.7) < 1e-3)!;
+  const right = set(block(), { mode: "chamfer", value: 3, d2: 6, face: faceX });
+  const swapped = set(block(), { mode: "chamfer", value: 3, d2: 6, face: faceY });
+  assert.notEqual(centres(right), centres(swapped), "the direction alone gives the other chamfer");
+  const named = set(block(), { mode: "chamfer", value: 3, d2: 6, face: faceY, dface: x.name });
+  assert.deepEqual(named.outcome.errors, {});
+  assert.equal(centres(named), centres(right), "the name says which face is first");
+});
