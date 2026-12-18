@@ -92,7 +92,7 @@ export interface Op {
   /** push / pull of several flat faces at once: each face's own direction and middle (the first is `normal` and `origin`) */
   faces?: { normal: Vec3; origin: Vec3 }[];
   /** fillet / chamfer: where each edge's arrow stands (the edges themselves are gone once the step is made) */
-  edges?: { mid: Vec3; dir: Vec3; /** a straight edge: its two ends, the first being where the sizes start (`in_2130`) */ ends?: [Vec3, Vec3] }[];
+  edges?: { mid: Vec3; dir: Vec3; /** a straight edge: its two ends, the first being where the sizes start (`in_2130`) */ ends?: [Vec3, Vec3]; /** a round rim: its circle, for an arrow turned about it to where a face of the round was clicked */ circle?: { center: Vec3; normal: Vec3; radius: number } }[];
   /** linear and circular repeat: what each field starts as, and what has been typed in it (empty = as it starts); `axis` is the field typing goes to */
   pat: string[];
   /** a repeat reopened: the record (a repeat of a drawn figure) or the step (a repeat of the body) whose numbers it sets again (`in_257`) */
@@ -663,7 +663,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
         // out of the corner is away from the axis for a post and towards it for a hole (the air is inside a hole)
         const wall = l.circle ? Object.values(scene.parts).find((q) => q.kind === "plane" && q.origin === "body" && !!q.curved && Math.abs(q.curved.radius - l.circle!.radius) < 1e-3 && [0, 1, 2].every((i) => i === q.curved!.axis || Math.abs(q.curved!.center[i]! - l.circle!.center[i]!) < 1e-3)) : undefined;
         const out = normalize(sub(m, centre));
-        return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at, wall && wall.kind === "plane" && wall.curved && !wall.curved.convex ? scale(out, -1) : out) }];
+        return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at, wall && wall.kind === "plane" && wall.curved && !wall.curved.convex ? scale(out, -1) : out), ...(l.circle ? { circle: { center: l.circle.center, normal: l.circle.normal, radius: l.circle.radius } } : {}) }];
       }
       if (m) return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at) }]; // (a curve that is not a circle: the arrow stands on the curve, in the middle of it)
       return [{ mid: add(pa.at, scale(sub(pb.at, pa.at), 0.25)), dir: edgeDirection(scene, pa.at, pb.at), ends: [pa.at, pb.at] as [Vec3, Vec3] }];

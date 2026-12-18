@@ -9751,3 +9751,7 @@ Six languages added (`in_3054`): Korean, Turkish, Traditional Chinese (code `zht
 ## Handoff 2517
 
 Pull arrow on a fillet or chamfer face, second look (by reading, nothing run): `reopenRound` (`app/src/interaction/roundedit.ts`) found the round's edges in the model before the step and never carried them through the steps that move or turn the body afterwards (`laterMotion`), so on a body moved or turned later the edge arrow, and the click placed on it (`grabMove` in `control/handles.ts`), stood where the body used to be. `withLaterMotion` now brings the edges (middle, direction, ends) to where the body is. Curved rims still keep the arrow in the middle (the edge carries no circle). The cause of "never on a fillet or chamfer" may be more than this; a page check of a fillet, a chamfer and a turned body is the way to know. Touches the shared handles: a testing session is worth asking for.
+
+## Handoff 2540
+
+Pull arrow on the fillet of a cylinder's rim (the owner's case: cylinder, fillet its edge, select the fillet face): the edge operation of a round on a circular rim had no circle in its edges, so my earlier face-click code (`grabMove`, `control/handles.ts`) gave up on it. `Op.edges[].circle` (center, normal, radius) is now kept by `startOp` for a rim, carried through later moves by `withLaterMotion` (`roundedit.ts`), and `grabMove` turns the arrow about the rim's axis to the click. Read, not run; `npm run typecheck` shows only the missing `node` types. Touches the shared handles: a testing session is worth asking for.

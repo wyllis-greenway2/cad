@@ -62,7 +62,7 @@ function withLaterMotion(session: Session, id: string, edge: Ref | undefined, at
   const m = laterMotion(now.steps, now.steps.findIndex((x) => x.id === id), (b) => b === bodyId, true, bodyId);
   const still = m.k === 1 && m.shift.every((v) => Math.abs(v) < 1e-9) && m.turn.every((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) < 1e-9);
   if (still) return op;
-  return { ...op, edges: op.edges.map((e) => ({ ...e, mid: applyPoint(m, e.mid), dir: normalize(applyDir(m, e.dir)), ...(e.ends ? { ends: [applyPoint(m, e.ends[0]), applyPoint(m, e.ends[1])] as [Vec3, Vec3] } : {}) })) };
+  return { ...op, edges: op.edges.map((e) => ({ ...e, mid: applyPoint(m, e.mid), dir: normalize(applyDir(m, e.dir)), ...(e.circle ? { circle: { center: applyPoint(m, e.circle.center), normal: normalize(applyDir(m, e.circle.normal)), radius: e.circle.radius * m.k } } : {}), ...(e.ends ? { ends: [applyPoint(m, e.ends[0]), applyPoint(m, e.ends[1])] as [Vec3, Vec3] } : {}) })) };
 }
 
 // (asked for again every frame while the face is selected: kept for the history it was made from)

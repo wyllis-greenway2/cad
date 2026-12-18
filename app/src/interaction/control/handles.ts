@@ -140,6 +140,12 @@ export function gizmoOf(s: AppState): Gizmo | null {
       if (!l) return null;
       if (l.kind === "plane" && l.origin === "body") {
         // the face of a round or chamfer that was clicked (its step opened again, `in_2139`): the operation is the edge's, and the face is not one of its edges, so the arrow slides along the straight edge to where the face was clicked
+        if (e.circle) { // (the rim of a post or a hole: the arrow is turned about its axis to the click, as on a rim that is clicked itself)
+          const n = normalize(e.circle.normal), across = (q: Vec3): Vec3 => { const r = sub(q, e.circle!.center); return sub(r, scale(n, dot(n, r))); };
+          const [a, b] = [across(e.mid), across(p)];
+          if (Math.hypot(...a) < 1e-9 || Math.hypot(...b) < 1e-9) return null;
+          return turn(e.circle.center, n, normalize(a), normalize(b));
+        }
         if (!e.ends) return null;
         const u = normalize(sub(e.ends[1], e.ends[0]));
         return (q) => add(q, scale(u, dot(sub(p, e.mid), u)));
