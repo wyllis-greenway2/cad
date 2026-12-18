@@ -13,6 +13,7 @@ import { engineGeometry, pistonX, rodAngle } from "./modelengine.ts";
 import type { EngineSpec } from "./modelengine.ts";
 import { rodGeometry } from "./modelrod.ts";
 import type { RodSpec } from "./modelrod.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** A part that turns about an axis by `k` degrees for each degree of the driver; with `after`, the whole is then turned again about another axis by `after.k` times the driver's amount (a ball or a disc that goes round) */
 export interface PlayFollower { part: string; point: Vec3; dir: Vec3; k: number; /** a slide along `dir` (not a turn), and/or an amount for each whole degree of the driver in place of `k` (the slider crank: not a constant ratio) */ kind?: "turn" | "slide"; table?: number[]; after?: { point: Vec3; dir: Vec3; k: number; slip?: true } }
@@ -31,7 +32,7 @@ export function playPlan(kind: ModelKind, n: Nums, place: Place): PlayPlan {
     // a gear is glued to the rod it is on and to the pinion of the next stage; only the gears are followers, the rods and the pinions go with them
     const followers: PlayFollower[] = Array.from({ length: s.stages }, (_, i) => ({ part: `Stage ${i + 1} gear`, point: P(f.rods[i + 1]!, 0, 0), dir: ez, k: speed(i + 1) }));
     const glue = f.rods.map((_, j) => [`Rod ${j + 1}`, ...(j < s.stages ? [`Stage ${j + 1} pinion`] : []), ...(j > 0 ? [`Stage ${j} gear`] : [])]);
-    return { driver: { part: "Stage 1 pinion", point: P(f.rods[0]!, 0, 0), dir: ez }, followers, glue, note: `${(1 / Math.abs(speed(s.stages))).toFixed(2)} turns of the first pinion for one of the last gear` };
+    return { driver: { part: "Stage 1 pinion", point: P(f.rods[0]!, 0, 0), dir: ez }, followers, glue, note: `${fx((1 / Math.abs(speed(s.stages))), 2)} turns of the first pinion for one of the last gear` };
   }
   if (kind === "ballbearing") {
     const sh = bearingFromNums(n);

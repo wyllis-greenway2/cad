@@ -14,6 +14,7 @@ import { chainOf } from "./chains.ts";
 import { camShapes } from "./cams.ts";
 import { mateStatus } from "./mates.ts";
 import type { ModelPlay } from "./modelplay.ts";
+import { fx } from "../shared/numbers.ts";
 
 export interface Follower {
   gear: string;

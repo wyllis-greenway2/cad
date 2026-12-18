@@ -7,6 +7,7 @@ import { boreProblem } from "./bore.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { GearSpec } from "./gear.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** a worm: its pitch diameter and the length of its core, mm; its starts are `GearSpec.teeth`, its axial module `module`, its axial pressure angle `pressure` */
 export interface WormSpec {
@@ -50,7 +51,7 @@ export function wormOf(spec: GearSpec): Result<WormGeometry> {
   if (!w) return err("not a worm");
   const g = wormGeometry(spec.teeth, spec.module, spec.pressure, w.diameter);
   if (!g.ok) return g;
-  if (!(w.length >= 2 * g.value.lead)) return err(`the worm must be at least two leads (${(2 * g.value.lead).toFixed(1)} mm) long`);
+  if (!(w.length >= 2 * g.value.lead)) return err(`the worm must be at least two leads (${fx((2 * g.value.lead), 1)} mm) long`);
   if (w.length > 40 * g.value.lead) return err("the worm is too long for its lead");
   const bore = spec.bore ?? 0;
   if (bore < 0 || bore >= 1.8 * g.value.rRoot) return err("the bore must be smaller than the worm's root diameter");
@@ -114,7 +115,7 @@ export function wheelOf(spec: GearSpec): Result<WheelGeometry> {
   if (!Number.isFinite(z) || z < 12 || z > 200) return err("a worm wheel needs 12 to 200 teeth");
   if (z < g.value.starts * 8) return err("a worm wheel needs at least 8 teeth to a start");
   const worm = g.value, rw = (spec.module * z) / 2, cd = rw + worm.rp, throat = worm.rRoot + 0.25 * spec.module;
-  if (!(w.width > 0 && w.width < 1.8 * throat * 0.7)) return err(`the width of the wheel must be from 0 to ${(1.26 * throat).toFixed(1)} mm for this worm`);
+  if (!(w.width > 0 && w.width < 1.8 * throat * 0.7)) return err(`the width of the wheel must be from 0 to ${fx((1.26 * throat), 1)} mm for this worm`);
   const land = w.land ?? 0;
   if (!(land >= 0 && land <= 4 * spec.module)) return err("the land at each face of the wheel must be from 0 to 4 modules");
   if ((spec.chamfer ?? 0) !== 0) { // the tips of the teeth broken at the two faces, as a gear's are (`in_923`)

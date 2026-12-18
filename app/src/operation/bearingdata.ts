@@ -2,6 +2,7 @@
 // (docs/sources/README.md, "Ball bearings"); a bearing listed by one source only is not here. Pure: tables, and what is worked out from them.
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** one bearing: bore `d`, outside diameter `D`, width `B` (mm, ISO 15 boundary dimensions as printed); `balls` and `ball` (the diameter, mm) as NSK prints them for the 60 and 62 series, else none */
 export interface BearingRow { number: number; d: number; D: number; B: number; balls?: number; ball?: number }
@@ -36,10 +37,10 @@ export function bearingShape(b: BearingRow, clearance: number, override?: { ball
     const [ri, ro] = [override.ring / 2, b.D / 2 - (override.ring - b.d) / 2];
     if (!(ri > b.d / 2 && ro > ri)) return err("the inner ring's outside diameter must be more than the bore and under the outside diameter less the same wall");
     pitch = (ri + ro) / 2; surface = (ro - ri) / 2;
-    if (surface > 0.9 * rg) return err(`the rings are ${(2 * surface).toFixed(2)} mm apart, more than the balls fill: bigger balls or a bigger inner ring`);
+    if (surface > 0.9 * rg) return err(`the rings are ${fx((2 * surface), 2)} mm apart, more than the balls fill: bigger balls or a bigger inner ring`);
   }
   const half = Math.sqrt(Math.max(0, rg * rg - surface * surface));
-  if (pitch - rg - b.d / 2 < 0.4 || b.D / 2 - pitch - rg < 0.4) return err(`the balls are too big for ${b.number}'s rings: ${(pitch - rg - b.d / 2).toFixed(2)} mm under the groove of the inner ring, ${(b.D / 2 - pitch - rg).toFixed(2)} outside the outer`);
+  if (pitch - rg - b.d / 2 < 0.4 || b.D / 2 - pitch - rg < 0.4) return err(`the balls are too big for ${b.number}'s rings: ${fx((pitch - rg - b.d / 2), 2)} mm under the groove of the inner ring, ${fx((b.D / 2 - pitch - rg), 2)} outside the outer`);
   if (b.B / 2 - half < 0.3) return err(`the groove is too wide for ${b.number}'s width`);
   if (balls * dw * 1.02 > 2 * Math.PI * pitch) return err(`${balls} balls of ${dw} mm do not fit round ${b.number}`);
   return ok({ pitch, dw, balls, rg, surface, half, typical: set.typical && override?.balls === undefined && override?.ball === undefined });
