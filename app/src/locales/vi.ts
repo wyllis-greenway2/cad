@@ -653,7 +653,7 @@ export const VI: Record<string, string> = {
   "History": "Lịch sử",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Giữ Alt/Option và trượt một ngón tay, hoặc nhấn phím mũi tên.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Giữ Ctrl và kéo con lăn chuột. Hoặc giữ Alt/Option và nhấn phím mũi tên.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Giữ nút bên và chạm vào chỗ trống. Không có nút? Nhấn và giữ.",
+  "Hold the side button and tap an empty spot.": "Giữ nút bên và chạm vào chỗ trống.",
   "Hole to tap (the tap drill)": "Lỗ để ren (mũi khoan ren)",
   "Home view": "Chế độ nhìn gốc",
   "Horizontal": "Nằm ngang",

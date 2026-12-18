@@ -653,7 +653,7 @@ export const NL: Record<string, string> = {
   "History": "Geschiedenis",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Houd Alt/Option ingedrukt en schuif met één vinger, of druk op de pijltoetsen.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Houd Ctrl ingedrukt en sleep met het scrollwiel. Of houd Alt/Option ingedrukt en druk op de pijltoetsen.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Houd de zijknop ingedrukt en tik op een lege plek. Geen knop? Tik en houd vast.",
+  "Hold the side button and tap an empty spot.": "Houd de zijknop ingedrukt en tik op een lege plek.",
   "Hole to tap (the tap drill)": "Gat om te tappen (het tapgat)",
   "Home view": "Startweergave",
   "Horizontal": "Horizontaal",

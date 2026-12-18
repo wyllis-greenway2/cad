@@ -653,7 +653,7 @@ export const TH: Record<string, string> = {
   "History": "ประวัติ",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "กด Alt/Option ค้างไว้แล้วเลื่อนหนึ่งนิ้ว หรือกดปุ่มลูกศร",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "กด Ctrl ค้างไว้แล้วลากล้อเลื่อน หรือกด Alt/Option ค้างไว้แล้วกดปุ่มลูกศร",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "กดปุ่มข้างค้างไว้แล้วแตะที่ว่าง ไม่มีปุ่ม? กดค้างไว้",
+  "Hold the side button and tap an empty spot.": "กดปุ่มข้างค้างไว้แล้วแตะที่ว่าง",
   "Hole to tap (the tap drill)": "รูสำหรับทำเกลียว (ดอกต๊าป)",
   "Home view": "มุมมองหน้าแรก",
   "Horizontal": "แนวนอน",

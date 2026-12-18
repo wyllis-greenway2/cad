@@ -653,7 +653,7 @@ export const TR: Record<string, string> = {
   "History": "Geçmiş",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option tuşunu basılı tutup bir parmağınla kaydır ya da ok tuşlarına bas.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl tuşunu basılı tutup kaydırma tekerleğini sürükle. Ya da Alt/Option tuşunu basılı tutup ok tuşlarına bas.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Yan düğmeyi basılı tutup boş bir yere dokun. Düğme yok mu? Basılı tut.",
+  "Hold the side button and tap an empty spot.": "Yan düğmeyi basılı tutup boş bir yere dokun.",
   "Hole to tap (the tap drill)": "Kılavuzla açılacak delik (kılavuz matkabı)",
   "Home view": "Ana görünüm",
   "Horizontal": "Yatay",

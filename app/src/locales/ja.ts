@@ -653,7 +653,7 @@ export const JA: Record<string, string> = {
   "History": "履歴",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option を押しながら指1本でスライドするか、矢印キーを押します。",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl を押しながらスクロールホイールをドラッグします。または Alt/Option を押しながら矢印キーを押します。",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "サイドボタンを押しながら何もない所をタップします。ボタンがなければ長押しします。",
+  "Hold the side button and tap an empty spot.": "サイドボタンを押しながら何もない所をタップします。",
   "Hole to tap (the tap drill)": "タップする穴(下穴)",
   "Home view": "ホームビュー",
   "Horizontal": "水平",

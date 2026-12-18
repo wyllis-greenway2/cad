@@ -653,7 +653,7 @@ export const EN: readonly string[] = [
   "History",
   "Hold Alt/Option and slide one finger, or press the arrow keys.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.",
+  "Hold the side button and tap an empty spot.",
   "Hole to tap (the tap drill)",
   "Home view",
   "Horizontal",

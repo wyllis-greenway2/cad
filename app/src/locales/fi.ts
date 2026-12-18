@@ -653,7 +653,7 @@ export const FI: Record<string, string> = {
   "History": "Historia",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Pidä Alt/Option painettuna ja liu'uta yhtä sormea tai paina nuolinäppäimiä.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Pidä Ctrl painettuna ja vedä vierityspyörää. Tai pidä Alt/Option painettuna ja paina nuolinäppäimiä.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Pidä sivupainiketta painettuna ja napauta tyhjää kohtaa. Ei painiketta? Paina ja pidä.",
+  "Hold the side button and tap an empty spot.": "Pidä sivupainiketta painettuna ja napauta tyhjää kohtaa.",
   "Hole to tap (the tap drill)": "Kierteytettävä reikä (kierteen esiporaus)",
   "Home view": "Kotinäkymä",
   "Horizontal": "Vaakasuora",

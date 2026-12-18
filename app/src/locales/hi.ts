@@ -653,7 +653,7 @@ export const HI: Record<string, string> = {
   "History": "हिस्ट्री",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option दबाकर एक उँगली फिसलाएँ, या ऐरो कीज़ दबाएँ।",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl दबाकर स्क्रॉल व्हील खींचें। या Alt/Option दबाकर ऐरो कीज़ दबाएँ।",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "साइड बटन दबाए रखें और खाली जगह पर टैप करें। बटन नहीं है? दबाकर रखें।",
+  "Hold the side button and tap an empty spot.": "साइड बटन दबाए रखें और खाली जगह पर टैप करें।",
   "Hole to tap (the tap drill)": "टैप करने के लिए होल (टैप ड्रिल)",
   "Home view": "होम व्यू",
   "Horizontal": "क्षैतिज",

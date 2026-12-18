@@ -653,7 +653,7 @@ export const CS: Record<string, string> = {
   "History": "Historie",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Držte Alt/Option a posouvejte jedním prstem, nebo stiskněte šipky.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Držte Ctrl a táhněte kolečkem myši. Nebo držte Alt/Option a stiskněte šipky.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Držte boční tlačítko a klepněte na prázdné místo. Bez tlačítka? Stiskněte a držte.",
+  "Hold the side button and tap an empty spot.": "Držte boční tlačítko a klepněte na prázdné místo.",
   "Hole to tap (the tap drill)": "Otvor pro závit (předvrtání)",
   "Home view": "Domovský pohled",
   "Horizontal": "Vodorovně",

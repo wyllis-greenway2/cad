@@ -653,7 +653,7 @@ export const KO: Record<string, string> = {
   "History": "History",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option을 누른 채 손가락 하나로 미끄러뜨리거나, 화살표 키를 누르세요.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl을 누른 채 스크롤 휠을 드래그하세요. 또는 Alt/Option을 누른 채 화살표 키를 누르세요.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "측면 버튼을 누른 채 빈 곳을 탭하세요. 버튼이 없으면 길게 누르세요.",
+  "Hold the side button and tap an empty spot.": "측면 버튼을 누른 채 빈 곳을 탭하세요.",
   "Hole to tap (the tap drill)": "탭 가공할 구멍 (탭 드릴)",
   "Home view": "홈 뷰",
   "Horizontal": "수평",

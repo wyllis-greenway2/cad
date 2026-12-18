@@ -653,7 +653,7 @@ export const ZH: Record<string, string> = {
   "History": "历史",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "按住 Alt/Option 并用一根手指滑动，或按方向键。",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "按住 Ctrl 并拖动滚轮。或按住 Alt/Option 并按方向键。",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "按住侧键并点击空白处。没有按键？长按。",
+  "Hold the side button and tap an empty spot.": "按住侧键并点击空白处。",
   "Hole to tap (the tap drill)": "待攻丝的孔（底孔）",
   "Home view": "主视图",
   "Horizontal": "水平",

@@ -653,7 +653,7 @@ export const FR: Record<string, string> = {
   "History": "Historique",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Maintenez Alt/Option et faites glisser un doigt, ou appuyez sur les flèches.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Maintenez Ctrl et faites glisser la molette. Ou maintenez Alt/Option et appuyez sur les flèches.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Maintenez le bouton latéral et touchez un endroit vide. Pas de bouton ? Appui long.",
+  "Hold the side button and tap an empty spot.": "Maintenez le bouton latéral et touchez un endroit vide.",
   "Hole to tap (the tap drill)": "Trou à tarauder (foret de taraudage)",
   "Home view": "Vue initiale",
   "Horizontal": "Horizontal",

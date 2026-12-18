@@ -653,7 +653,7 @@ export const ID: Record<string, string> = {
   "History": "Riwayat",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Tahan Alt/Option dan geser satu jari, atau tekan tombol panah.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Tahan Ctrl dan seret roda gulir. Atau tahan Alt/Option dan tekan tombol panah.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Tahan tombol samping dan ketuk tempat kosong. Tidak ada tombol? Tekan dan tahan.",
+  "Hold the side button and tap an empty spot.": "Tahan tombol samping dan ketuk tempat kosong.",
   "Hole to tap (the tap drill)": "Lubang untuk diulir (bor ulir)",
   "Home view": "Tampak awal",
   "Horizontal": "Horizontal",

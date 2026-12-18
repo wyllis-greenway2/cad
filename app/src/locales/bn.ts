@@ -653,7 +653,7 @@ export const BN: Record<string, string> = {
   "History": "ইতিহাস",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option চেপে ধরে এক আঙুল স্লাইড করুন, অথবা অ্যারো কী চাপুন।",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl চেপে ধরে স্ক্রল হুইল টানুন। অথবা Alt/Option চেপে ধরে অ্যারো কী চাপুন।",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "পাশের বোতাম চেপে ধরে ফাঁকা জায়গায় ট্যাপ করুন। বোতাম নেই? চেপে ধরে রাখুন।",
+  "Hold the side button and tap an empty spot.": "পাশের বোতাম চেপে ধরে ফাঁকা জায়গায় ট্যাপ করুন।",
   "Hole to tap (the tap drill)": "ট্যাপ করার হোল (ট্যাপ ড্রিল)",
   "Home view": "হোম ভিউ",
   "Horizontal": "অনুভূমিক",

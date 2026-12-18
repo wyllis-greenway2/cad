@@ -653,7 +653,7 @@ export const SV: Record<string, string> = {
   "History": "Historik",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Håll Alt/Option och dra ett finger, eller tryck på piltangenterna.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Håll Ctrl och dra med scrollhjulet. Eller håll Alt/Option och tryck på piltangenterna.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Håll sidoknappen nedtryckt och tryck på en tom plats. Ingen knapp? Tryck och håll.",
+  "Hold the side button and tap an empty spot.": "Håll sidoknappen nedtryckt och tryck på en tom plats.",
   "Hole to tap (the tap drill)": "Hål att gänga (gänghålet)",
   "Home view": "Hemvy",
   "Horizontal": "Horisontell",

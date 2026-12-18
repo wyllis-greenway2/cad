@@ -653,7 +653,7 @@ export const DA: Record<string, string> = {
   "History": "Historik",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Hold Alt/Option nede og stryg med en finger, eller tryk på piletasterne.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Hold Ctrl nede og træk med musehjulet. Eller hold Alt/Option nede og tryk på piletasterne.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Hold sideknappen nede og tryk på et tomt sted. Ingen knap? Tryk og hold.",
+  "Hold the side button and tap an empty spot.": "Hold sideknappen nede og tryk på et tomt sted.",
   "Hole to tap (the tap drill)": "Hul til gevind (gevindboret)",
   "Home view": "Hjemmevisning",
   "Horizontal": "Vandret",
