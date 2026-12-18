@@ -14,7 +14,7 @@ const lineage = new Map();
 const LINEAGE_KEPT = 20000;
 export const lineageOf = (hash) => lineage.get(hash);
 export const lineageSize = () => lineage.size;
-function recordLineage(builder, a) {
+export function recordLineage(builder, a) {
   try {
     for (const old of facesOf(a)) {
       const list = builder.Modified(old.wrapped);
@@ -83,4 +83,29 @@ export function fuseMany(shapes, options = {}) {
 /** A solid with a shape of its own (the kernel's copy, geometry and all): the library's `clone` shares the shape with the original, and the kernel's booleans change the shapes they are given, so a solid kept for later (a body's prism) is handed out as this, not as a clone. */
 export function deepCopy(shape) {
   return shape.clone().translate([0, 0, 0]); // (the library's transform builds a copy, a translation by nothing included)
+}
+
+/**
+ * The record of a round (`q_kernel_history_names`, `in_3076`, step 5): the library builds `BRepFilletAPI_MakeFillet` and `MakeChamfer` inside itself and hands back the shape alone. These two are put in a stand-in
+ * that is the same builder to the library (every method is forwarded) and, when the library asks for the shape, reads from the builder which new face each old face of the body became (`Modified`) and keeps it as a
+ * boolean's is kept. The new faces of the round itself came from edges, not faces, and have no entry. Done once, at the first step run; a build where the kernel lacks them is left as it was.
+ */
+export function watchRounds() {
+  const oc = getOC();
+  for (const name of ["BRepFilletAPI_MakeFillet", "BRepFilletAPI_MakeChamfer"]) {
+    const Orig = oc[name];
+    if (!Orig || Orig.watchedRounds) continue;
+    const Watched = function (shape, ...rest) {
+      const builder = new Orig(shape, ...rest);
+      return new Proxy(builder, {
+        get(target, key) {
+          if (key === "Shape") return () => { const made = target.Shape(); recordLineage(target, { wrapped: shape }); return made; };
+          const v = target[key];
+          return typeof v === "function" ? v.bind(target) : v;
+        },
+      });
+    };
+    Watched.watchedRounds = true;
+    try { oc[name] = Watched; } catch { /* (the kernel does not let it be replaced: the names are matched as they were) */ }
+  }
 }

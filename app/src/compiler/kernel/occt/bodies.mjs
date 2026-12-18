@@ -4,6 +4,7 @@
 // equally near a marker (two bodies in the same place) the body is told by its solid, not by the order of the list (`in_2801`). Pure geometry on plain numbers and replicad shapes; nothing here leaves the kernel folder.
 import { getOC } from "replicad";
 import { facesOf } from "./topo.mjs";
+import { lineageOf } from "./booleans.mjs";
 
 // The exact box of a solid takes a tenth of a second for a loft of a thousand faces: kept by the solid's own identity (the same shape, found again in a later result, has the same box), and by a quick box round it, so that
 // another solid with the same identity number is never taken for it (`in_446`)
@@ -39,6 +40,8 @@ const inside = (b, p, t = BOX_SLACK) => [0, 1, 2].every((i) => p[i] >= b.min[i] 
 // What an operation says of the solids it made, for `trackBodies` to read when it is done (`in_2801`): the key of a solid made out of one body alone, and the key of the solid that body was. A cut of several bodies makes
 // each anew and lays them out in an order of its own (the untouched ones first, or the order they were chosen in), so of two bodies in the same place only the operation knows which is which. Emptied by `trackBodies`.
 const heirs = new Map();
+/** What the operation said a solid was made of (`cameFrom`, `heirsByRecord`): the key of the body's solid, or undefined. For tests; the record is emptied by `trackBodies`. */
+export const heirOf = (key) => heirs.get(key);
 /** `made` (a solid, or a shape of several) is what an operation left of the one body `source`, a solid of the shape it worked on. */
 export function cameFrom(made, source) {
   const of = solidKey(source);
@@ -91,8 +94,36 @@ export function moveMarkers(markers, tf) {
  * (`sameNear`): the very solid that had the name; else a solid the operation says it made of that body (`cameFrom`); never a solid that is another body's by either word; and for bodies moved all together, which have
  * no solid to be known by, the place in the list, which such a move keeps. Where one solid is nearer than the rest the name goes to it, as it always did: a file whose bodies share no middle is named as before.
  */
-export function trackBodies(prev, shape, opId, pins = []) {
-  try { return tracked(prev, shape, opId, pins); } finally { heirs.clear(); } // (what the operation said is of this shape only)
+export function trackBodies(prev, shape, opId, pins = [], from = null) {
+  try { if (from) heirsByRecord(prev, from, shape); return tracked(prev, shape, opId, pins); } finally { heirs.clear(); } // (what the operation said is of this shape only)
+}
+/**
+ * Heirs from the kernel's own record (`q_kernel_history_names`, `in_3076`, step 3): where the step has several bodies (before or after), each solid of the result whose faces all came, by the record of the boolean
+ * (`lineageOf`) or by being a face the boolean left as it was, from the faces of one solid of `from` (the shape the step was made on) is that solid's heir, which is what `cameFrom` says; one that an operation
+ * already said is left as it was said. A face the boolean made says nothing; a solid whose faces came from two bodies, or from none the record knows, says nothing, and is told as before.
+ */
+export function heirsByRecord(prev, from, shape) {
+  try {
+    const was = lumpsOf(from), now = lumpsOf(shape);
+    if (was.length < 2 && now.length < 2) return;
+    const owner = new Map();
+    was.forEach((s, i) => facesOf(s).forEach((f) => owner.set(f.hashCode, i)));
+    for (const s of now) {
+      const key = solidKey(s);
+      if (heirs.has(key)) continue;
+      const from_ = new Set();
+      for (const f of facesOf(s)) {
+        const parents = lineageOf(f.hashCode) ?? [f.hashCode];
+        const found = parents.map((h) => owner.get(h)).filter((i) => i !== undefined);
+        if (!found.length) continue; // (a face the boolean made, as the walls of a cut: it says nothing of whose it is)
+        found.forEach((i) => from_.add(i));
+      }
+      if (from_.size !== 1) continue;
+      const [i] = [...from_];
+      const m = prev.find((p) => p.lump === i && p.key);
+      if (m && m.key !== key) heirs.set(key, m.key);
+    }
+  } catch { /* (no record: the bodies are told as before) */ }
 }
 /**
  * The one body left of several carries the first body's name, whichever it is (`tracked`, below: so it has been since the bodies had names, and files are written with that name). When it is plainly another
@@ -151,6 +182,8 @@ function tracked(prev, shape, opId, pins) {
   // made it a new body, and a mate on it was lost)
   prev.forEach((m, pi) => {
     if (taken[pi] >= 0 || !m.box) return;
+    const recorded = m.key ? boxes.findIndex((_, k) => !claimed.has(k) && heirs.get(keys[k]) === m.key) : -1; // (a solid the kernel's record says is made of this body alone: `heirsByRecord`)
+    if (recorded >= 0 && boxes.filter((_, k) => !claimed.has(k) && heirs.get(keys[k]) === m.key).length === 1) { claimed.add(recorded); taken[pi] = recorded; return; }
     let best = -1, bv = 0;
     boxes.forEach((b, k) => {
       if (claimed.has(k)) return;

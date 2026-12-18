@@ -45,7 +45,7 @@ import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import { fuseMany, deepCopy } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { fuseMany, deepCopy, watchRounds, recordLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { clearNameCaches, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
@@ -3114,7 +3114,9 @@ function thickSolid(t, open, th, join = "Intersection", inter = false) {
   const builder = new oc.BRepOffsetAPI_MakeThickSolid();
   try {
     builder.MakeThickSolidByJoin(t.wrapped, list, -th, 1e-3, oc.BRepOffset_Mode.BRepOffset_Skin, inter, false, oc.GeomAbs_JoinType[`GeomAbs_${join}`], false);
-    return cast(builder.Shape());
+    const made = cast(builder.Shape());
+    recordLineage(builder, t); // (which face of the body each face of the wall came from, for the names: `q_kernel_history_names`)
+    return made;
   } finally {
     builder.delete();
     list.delete();
@@ -4439,6 +4441,7 @@ export function compile(graph, quick = false) {
     try {
       if (!OPS[op.type]) throw new Error(`unknown op type ${op.type}`);
       beginStages();
+      watchRounds();
       ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
       const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
       const value = run(said, ctx, results);
@@ -4455,7 +4458,7 @@ export function compile(graph, quick = false) {
         if (value.first) prev = [...prev.filter((m) => m.id === value.first), ...prev.filter((m) => m.id !== value.first)]; // (the body that stays keeps its name when bodies are combined)
         const tM = performance.now();
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
-        value.markers = trackBodies(prev, value.shape, op.id, value.pins);
+        value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null);
         markMs = performance.now() - tM;
         if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : null, value.pulled, { markers: value.markers, before, worked: value.worked }); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }

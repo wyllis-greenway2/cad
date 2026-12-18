@@ -42,3 +42,43 @@ test("[in_3076] in saved models whose faces are cut, a name the record says goes
     }
   } finally { delete process.env.LINEAGE_REPORT; }
 });
+
+test("[in_3076] a body cut in two by a boolean: each piece is told by the record to be made of that body, and a piece of another body is not", async () => {
+  // @ts-ignore (the kernel files are plain JavaScript)
+  const { trackBodies, heirsByRecord, heirOf, solidKey } = (await import("../src/compiler/kernel/occt/bodies.mjs")) as any;
+  const { makeCompound } = await import("replicad");
+  const a: any = makeBaseBox(40, 30, 20), b: any = makeBaseBox(10, 10, 10).translate(100, 0, 0);
+  const before: any = makeCompound([a.clone(), b.clone()]);
+  const markers = trackBodies([], before, "start");
+  assert.equal(markers.length, 2);
+  const slab: any = makeBaseBox(6, 100, 100); // a slab through the middle of the first body (boxes are centred on the origin): two pieces
+  const cutOnly: any = before.solids[0].cut(slab); // (the solid of the shape the step was made on: the record is of its faces)
+  const after: any = makeCompound([cutOnly, b.clone()]);
+  heirsByRecord(markers, before, after);
+  const pieces = after.solids.map((s: any) => ({ s, heir: heirOf(solidKey(s)) }));
+  const ofA = pieces.filter((p: any) => p.heir === markers[0].key);
+  assert.equal(ofA.length, 2, "both pieces of the cut body are said to be made of it");
+  assert.ok(!pieces.some((p: any) => p.heir === markers[1].key), "the other body was not cut: it is no heir of anything");
+});
+
+test("[in_3076] a round says which face of the body each trimmed face came from, as a boolean does (step 5)", async () => {
+  // @ts-ignore
+  const { watchRounds } = await import("../src/compiler/kernel/occt/booleans.mjs");
+  watchRounds();
+  const box: any = makeBaseBox(40, 30, 20);
+  const was = new Set((facesOf(box) as any[]).map((f) => f.hashCode));
+  for (const mode of ["fillet", "chamfer"]) {
+    const rounded = mode === "fillet" ? box.fillet(2, (e: any) => e.inDirection("Z")) : box.chamfer(2, (e: any) => e.inDirection("Z"));
+    const faces = facesOf(rounded) as any[];
+    const trimmed = faces.filter((f) => !was.has(f.hashCode) && (lineageOf(f.hashCode) ?? []).length > 0);
+    assert.ok(trimmed.length >= 4, `${mode}: the four sides the round trimmed have a parent`);
+    for (const f of trimmed) assert.ok((lineageOf(f.hashCode) ?? []).every((h: number) => was.has(h)), `${mode}: a parent is a face of the body`);
+  }
+});
+
+test("[in_3076] a hollowed body has a record of its wall (step 5, the offset): opening a saved model with a hollow step adds to the record", () => {
+  const before = lineageSize();
+  const r = openSession(kernel, readFileSync(new URL("./fixtures/hollow-thin-in_2297.cad.json", import.meta.url), "utf8"));
+  assert.ok(r.ok);
+  assert.ok(lineageSize() > before, "the offset and the booleans of the model were recorded");
+});
