@@ -9832,3 +9832,8 @@ The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction
 ## Handoff 2553
 
 Items 16 and 7 of the position lookups built (`dface`; names beside the hollow's face numbers); 6b not reproduced. `chamferlag` pinned (needs a worker). Next: the rest of the lookups, one piece at a time.
+
+
+## Handoff 2554
+
+Wrote the item 4 proposal as `q_kernel_history_names` (open question) for the owner to approve; nothing built.
