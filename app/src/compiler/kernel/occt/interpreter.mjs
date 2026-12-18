@@ -46,7 +46,7 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
-import { clearNameCaches, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
+import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
 /** The imported solids scaled about the origin by `op.scale` and then placed: `op.place` "center" brings the middle of their box to the origin, "floor" brings the middle of the box to the z axis and the bottom to z = 0 (a part that sits on the build plate). */
@@ -1166,6 +1166,25 @@ function innerTwin(op, ctx, t, v) {
   return { refs: keep, size: sizes[0], note };
 }
 
+/**
+ * Where the named faces of a body went when a step made it from polygons (`reshape`): for each flat piece the new body has, the name of the face it was cut from (the named flat face whose plane the old corners lie on and whose box
+ * holds them), a point in the piece and its direction. Pieces of one face are told apart by `nameFaces`. A face with no name there, or a piece with no area, says nothing.
+ */
+function carriesOf(went, names) {
+  const out = [];
+  if (!names?.length) return out;
+  const mean = (pts) => [0, 1, 2].map((k) => pts.reduce((a, q) => a + q[k], 0) / pts.length);
+  const normal = (pts) => { const n = [0, 0, 0]; pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; n[0] += (p[1] - q[1]) * (p[2] + q[2]); n[1] += (p[2] - q[2]) * (p[0] + q[0]); n[2] += (p[0] - q[0]) * (p[1] + q[1]); }); const l = Math.hypot(...n); return l > 1e-12 ? n.map((v) => v / l) : null; };
+  for (const { was, now } of went) {
+    const n0 = normal(was), n1 = normal(now);
+    if (!n0 || !n1) continue;
+    const c0 = mean(was);
+    const m = names.find((x) => !x.kind && Math.abs(Math.abs(n0[0] * x.n[0] + n0[1] * x.n[1] + n0[2] * x.n[2]) - 1) < 1e-6 && Math.abs(n0[0] * (c0[0] - x.c[0]) + n0[1] * (c0[1] - x.c[1]) + n0[2] * (c0[2] - x.c[2])) < 1e-6 * 100 && [0, 1, 2].every((k) => c0[k] >= x.lo[k] - 1e-6 && c0[k] <= x.hi[k] + 1e-6));
+    if (m) out.push({ name: m.name, at: mean(now), n: n1 });
+  }
+  return out;
+}
+
 const OPS = {
   sketch(op, ctx) {
     const p = (k) => resolve(op[k], ctx.params);
@@ -2159,6 +2178,16 @@ const OPS = {
       if (n[0] * n[1] * n[2] > 200) throw new Error("that is more than 200 copies");
       // joined in pairs, then pairs of pairs (a row, then a grid of rows): each join is between pieces of the same size, so the work grows with the number of copies and not with its square
       const dirOf = (axis) => (op.frame ? op.frame[axis] : [0, 1, 2].map((k) => (k === axis ? 1 : 0))); // (the axes of the mover, if it was turned, `in_440`)
+      // where each copy stands, for the names of its faces (`nameFaces`): copy number i + n0 j + n0 n1 k, moved by i, j, k steps along the three directions
+      const linearCopies = () => {
+        const out = [];
+        for (let kk = 0; kk < n[2]; kk++) for (let j = 0; j < n[1]; j++) for (let i = 0; i < n[0]; i++) {
+          if (i + j + kk === 0) continue;
+          const v = [0, 1, 2].map((c) => dirOf(0)[c] * i * d[0] + dirOf(1)[c] * j * d[1] + dirOf(2)[c] * kk * d[2]);
+          out.push({ k: i + n[0] * (j + n[1] * kk), point: (p) => [p[0] + v[0], p[1] + v[1], p[2] + v[2]], dir: (q) => q });
+        }
+        return out;
+      };
       const along = (axis, count, base) => {
         const parts = [];
         for (let i = 0; i < count; i++) { const v = dirOf(axis).map((c) => c * i * d[axis]); parts.push(i === 0 ? base : base.clone().translate(v)); }
@@ -2169,11 +2198,11 @@ const OPS = {
       if (!op.frame && [0, 1, 2].every((i) => n[i] === 1 || Math.abs(d[i]) > size[i] + 1e-6)) {
         const copies = [];
         for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) for (let k = 0; k < n[2]; k++) copies.push(i + j + k === 0 ? t.clone() : t.clone().translate([i * d[0], j * d[1], k * d[2]]));
-        return { kind: "solid", shape: again(copies.length === 1 ? copies[0] : makeCompound(copies)) };
+        return { kind: "solid", shape: again(copies.length === 1 ? copies[0] : makeCompound(copies)), copies: linearCopies() };
       }
       let row = along(0, n[0], t.clone());
       let plane = along(1, n[1], row);
-      return { kind: "solid", shape: again(along(2, n[2], plane)) };
+      return { kind: "solid", shape: again(along(2, n[2], plane)), copies: linearCopies() };
     }
     if (op.mode === "mirror") {
       // the body and its reflection in a plane (`in_433`): joined where they touch, else two bodies
@@ -2182,7 +2211,9 @@ const OPS = {
       const copy = t.clone().mirror(op.normal.map((x) => x / l), op.point);
       const both = out.fuse(copy);
       if (!isValidSolid(both)) throw new Error("the mirror copy could not be joined to the body");
-      return { kind: "solid", shape: again(both) };
+      const nn = op.normal.map((x) => x / l);
+      const mirrored = (p, point) => { const k = 2 * ((p[0] - point[0]) * nn[0] + (p[1] - point[1]) * nn[1] + (p[2] - point[2]) * nn[2]); return [p[0] - k * nn[0], p[1] - k * nn[1], p[2] - k * nn[2]]; };
+      return { kind: "solid", shape: again(both), copies: [{ k: 1, point: (p) => mirrored(p, op.point), dir: (q) => mirrored(q, [0, 0, 0]) }] };
     }
     if (op.mode === "circular") {
       const count = Math.max(1, Math.round(resolve(op.count, ctx.params)));
@@ -2193,14 +2224,17 @@ const OPS = {
       const step = Math.abs(angle) >= 360 ? angle / count : count > 1 ? angle / (count - 1) : 0;
       const copies = [out];
       for (let i = 1; i < count; i++) copies.push(t.clone().rotate(step * i, op.pivot, axis));
-      return { kind: "solid", shape: again(fuseTree(copies)) };
+      const turns = [];
+      for (let i = 1; i < count; i++) turns.push({ k: i, point: (p) => turnedAbout(p, op.pivot, axis, step * i), dir: (q) => turnedAbout(q, [0, 0, 0], axis, step * i) });
+      return { kind: "solid", shape: again(fuseTree(copies)), copies: turns };
     }
     if (op.mode === "placed") {
       // the copies of a body repeated along a path (`dec_path_repeat`): each place is given (a turn about a point first, if there is one, then a move); the body is at the first place itself
       if (op.places.length + 1 > 200) throw new Error("that is more than 200 copies");
       const copies = [out];
       for (const q of op.places) { let c = t.clone(); if (q.turn) c = c.rotate(q.turn.angle, q.turn.pivot, q.turn.dir); copies.push(c.translate(q.move)); }
-      return { kind: "solid", shape: again(fuseTree(copies)) };
+      const placed = op.places.map((q, i) => ({ k: i + 1, point: (p) => { const r = q.turn ? turnedAbout(p, q.turn.pivot, q.turn.dir, q.turn.angle) : p; return [r[0] + q.move[0], r[1] + q.move[1], r[2] + q.move[2]]; }, dir: (v) => (q.turn ? turnedAbout(v, [0, 0, 0], q.turn.dir, q.turn.angle) : v) }));
+      return { kind: "solid", shape: again(fuseTree(copies)), copies: placed };
     }
     throw new Error(`unknown repeat ${op.mode}`);
   },
@@ -2261,9 +2295,10 @@ const OPS = {
     if (op.body && markers.length > 1 && !one) throw new Error("that body is not there any more");
     bodyGone(op, markers);
     const t = one ? one.lump : target.shape.solids.length === 1 ? target.shape.solids[0] : target.shape;
-    const made = reshape(t, op.moves);
+    const went = [];
+    const made = reshape(t, op.moves, went);
     const b = bounds(made);
-    return { kind: "solid", shape: one ? makeCompound([...one.rest, made]) : made, tf: { mode: "reshape", only: one ? op.body : null, at: [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2) }, checked: true };
+    return { kind: "solid", carries: carriesOf(went, target.faceNames), shape: one ? makeCompound([...one.rest, made]) : made, tf: { mode: "reshape", only: one ? op.body : null, at: [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2) }, checked: true };
   },
 
   /**
@@ -4460,7 +4495,7 @@ export function compile(graph, quick = false) {
         if (value.used) prev = prev.filter((m) => !value.used.includes(m.id)); // (the bodies an intersection used up while others were kept: their names go with them, `in_2705`)
         value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null);
         markMs = performance.now() - tM;
-        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : null, value.pulled, { markers: value.markers, before, worked: value.worked }); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();

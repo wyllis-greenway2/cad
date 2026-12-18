@@ -77,9 +77,10 @@ function triangles(p) {
 }
 
 /**
- * `body` with each corner in `moves` ([{ from, to }]) moved. Returns the new solid, or throws with the reason it cannot be made.
+ * `body` with each corner in `moves` ([{ from, to }]) moved. Returns the new solid, or throws with the reason it cannot be made. `went`, when given, is filled with `{ was, now }`: the corners of each face of the body and the
+ * corners of each flat piece it became.
  */
-export function reshape(body, moves) {
+export function reshape(body, moves, went = null) {
   const diag = (() => { const b = body.boundingBox.bounds; return Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]); })();
   const tol = Math.max(1e-6, diag * 1e-6);
   const go = new Map(moves.map((m) => [key(m.from), m.to]));
@@ -97,11 +98,12 @@ export function reshape(body, moves) {
     const dedup = moved.filter((q, i) => len(sub(q, moved[(i + 1) % moved.length])) > tol); // (two corners that were brought together are one)
     if (dedup.length < 3) continue; // (the face has gone)
     if (len(newell(dedup)) < 1e-9) continue;
-    if (flat(dedup, tol * 100)) pieces.push(dedup);
+    if (flat(dedup, tol * 100)) { pieces.push(dedup); went?.push({ was: l.pts, now: dedup }); }
     else {
       const t = triangles(dedup);
       if (!t) throw new Error("a face would cross itself");
       pieces.push(...t);
+      for (const q of t) went?.push({ was: l.pts, now: q }); // (what each piece of the new body was made from, for the names of its faces: `nameFaces`)
     }
   }
   const faces3 = pieces.map((p) => makePolygon(p));

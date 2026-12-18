@@ -12863,3 +12863,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > I think that changing a bodies color seems to keep the color in memory and apply to future models you make? I think we should have it so that bodies always go back to their default, the color setting only applies to the body you applied it to. Also I think that the custom color should open to a ring of your recent saved custom colors, and then also offer an icon for making a new custom color with the color chooser thing, if there are no custom colors it should just go directly to the color picker, There should be a limit on how many custom colors it saves based off the limit of icons we can have in our icon ring.
 
 (the owner, after the cut-face fix, on body colours: a colour belongs to the body it was applied to; Own colour opens a ring of the recent own colours.)
+
+## in_3079 — 2026-12-18 — approval
+
+> yes please proceed
+
+(the owner, answering "Do you approve building the item 3 naming rules as described, in that order?": repeat copies, import, round rims and corners, then combine and reshape; `q_kernel_history_names`.)
