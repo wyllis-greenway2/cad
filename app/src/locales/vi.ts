@@ -1006,6 +1006,7 @@ export const VI: Record<string, string> = {
   "Turn with the path": "Xoay theo đường dẫn",
   "Turning: tap to orient the mover": "Xoay: chạm để định hướng bộ di chuyển",
   "Tutorial closed": "Đã đóng hướng dẫn",
+  "Tutorial complete": "Đã hoàn thành hướng dẫn",
   "Two distances": "Hai khoảng cách",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Hai chi tiết cách nhau {0} mm, gần hơn khe hở {1} mm",
   "Two parts overlap: both would be cut where they cross": "Hai chi tiết chồng lên nhau: cả hai sẽ bị cắt chỗ chúng giao nhau",

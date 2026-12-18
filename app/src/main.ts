@@ -561,6 +561,7 @@ function runFromKey(id0: string): void {
 const ring = createRing(document.body, ringPick, (id) => { if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
+const LEARN_FROM_KEY = "cad.learn.from"; // (the id of the project that was open when the guide moved to its practice project: what the tutorial's end puts back, `in_3086`)
 const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
 const learn = createLearn({
   host: document.body,
@@ -572,7 +573,8 @@ const learn = createLearn({
   notify: (m) => say(m),
   dispatch: (i) => dispatch(i),
   inPractice: () => projects.id === PRACTICE_ID,
-  practice: (kind) => { adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open."); },
+  practice: (kind) => { if (projects.id !== PRACTICE_ID) webStore.set(LEARN_FROM_KEY, projects.id); /* (the project the person is in, kept to put back when the tutorial is closed or finished, `in_3086`) */ adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open."); },
+  leave: () => { void learnLeave(); },
   storage: webStore,
   // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
@@ -1771,6 +1773,16 @@ async function projectOpen(pid: string) {
     r = await openProjectText(kept.text);
   } finally { end(); }
   if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
+}
+/** The tutorial was closed or finished while the practice project is on the page: the project the person had open when it began is put back (it was written when the practice part came, so nothing of it was lost), or a new empty one if it had nothing kept (`in_3086`). */
+async function learnLeave(): Promise<void> {
+  const from = webStore.get(LEARN_FROM_KEY);
+  if (!from) return;
+  webStore.set(LEARN_FROM_KEY, "");
+  if (projects.id !== PRACTICE_ID) return; // (the person has opened another project since: it stays)
+  await projects.flush();
+  if (await projects.load(from)) await projectOpen(from);
+  else { adopt(createSession(engine), { name: projects.freshName() }); fitUntil = 0; }
 }
 /**
  * A file that waits for the click that says where it goes (`dec_feature_assembly_aids`, `in_2704`: a file came in where it says itself, at the origin and on top of what was there). The next click in the

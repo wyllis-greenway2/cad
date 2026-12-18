@@ -1006,6 +1006,7 @@ export const FI: Record<string, string> = {
   "Turn with the path": "Käänny reitin mukana",
   "Turning: tap to orient the mover": "Kääntö: napauta suunnataksesi siirtäjän",
   "Tutorial closed": "Opastus suljettu",
+  "Tutorial complete": "Opas suoritettu",
   "Two distances": "Kaksi etäisyyttä",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Kaksi osaa on {0} mm päässä toisistaan, lähempänä kuin {1} mm:n rako",
   "Two parts overlap: both would be cut where they cross": "Kaksi osaa menee päällekkäin: molemmat leikattaisiin risteyskohdasta",

@@ -1006,6 +1006,7 @@ export const CS: Record<string, string> = {
   "Turn with the path": "Otáčet podél dráhy",
   "Turning: tap to orient the mover": "Otáčení: klepnutím nasměrujete pohyblivý prvek",
   "Tutorial closed": "Výuka zavřena",
+  "Tutorial complete": "Návod dokončen",
   "Two distances": "Dvě vzdálenosti",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Dva díly jsou od sebe {0} mm, blíže než mezera {1} mm",
   "Two parts overlap: both would be cut where they cross": "Dva díly se překrývají: oba by byly oříznuty tam, kde se kříží",

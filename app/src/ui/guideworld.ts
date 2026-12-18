@@ -283,13 +283,23 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
       // a round pulled out starts at the arrow's outer tip and goes on outward; a chamfer (`way: "in"`) starts at its inner tip and goes on inward, as far as the person has to go to turn the round into a chamfer
       const ln = firstLine(fr.shapes),
         inward = a.way === "in",
-        base = aim(fr.shapes) ?? [cx, cy],
-        tip: P2 = ln ? (inward ? ln[0]! : ln[ln.length - 1]!) : base,
-        next: P2 = ln ? (inward ? ln[Math.min(1, ln.length - 1)]! : ln[Math.max(0, ln.length - 2)]!) : [tip[0] - 30, tip[1] + 30],
+        through = a.way === "through", // (a cut through the part: the arrow's end is taken and dragged back along it, down through its base and on into the part, `in_3086`)
+        base = aim(fr.shapes) ?? [cx, cy];
+      if (through && !ln) { // (the first of its two steps, the click inside the circle: a click, not a pull)
+        const kk = ease(prog(t, 0.1, 0.5)),
+          pp: P2 = [lerp(base[0] - 90, base[0], kk), lerp(base[1] + 70, base[1], kk)],
+          dn = t > 0.55 && t < 0.66;
+        svg = `${ripple(base[0], base[1], prog(t, 0.55, 0.8))}${cursor(pp[0], pp[1], dn)}`;
+        hand = { at: pp, down: dn, k: kk };
+        break;
+      }
+      const tip: P2 = ln ? (inward ? ln[0]! : ln[ln.length - 1]!) : base,
+        next: P2 = ln ? (through ? ln[0]! : inward ? ln[Math.min(1, ln.length - 1)]! : ln[Math.max(0, ln.length - 2)]!) : [tip[0] - 30, tip[1] + 30],
         d = Math.hypot(tip[0] - next[0], tip[1] - next[1]) || 1,
-        u: P2 = [(tip[0] - next[0]) / d, (tip[1] - next[1]) / d], // (away from the arrow's middle, past the tip it starts at)
+        u: P2 = through ? [(next[0] - tip[0]) / d, (next[1] - tip[1]) / d] : [(tip[0] - next[0]) / d, (tip[1] - next[1]) / d], // (away from the arrow's middle, past the tip it starts at; a cut through goes the other way, towards the arrow's foot and on)
         k = ease(prog(t, 0.25, 0.75)),
-        to: P2 = [Math.min(fr.w - 28, Math.max(28, tip[0] + u[0] * 90)), Math.min(fr.h - 28, Math.max(70, tip[1] + u[1] * 90))],
+        reach = through ? 130 : 90,
+        to: P2 = [Math.min(fr.w - 28, Math.max(28, tip[0] + u[0] * reach)), Math.min(fr.h - 28, Math.max(through ? 28 : 70, tip[1] + u[1] * reach))],
         p: P2 = [lerp(tip[0], to[0], k), lerp(tip[1], to[1], k)],
         down = t > 0.2 && t < 0.8;
       svg = `${ripple(tip[0], tip[1], prog(t, 0.15, 0.3))}${trail([tip, p])}${k > 0.05 ? head(tip, p) : ""}${cursor(p[0] + 2, p[1] + 2, down)}`;

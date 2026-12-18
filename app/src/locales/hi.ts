@@ -1006,6 +1006,7 @@ export const HI: Record<string, string> = {
   "Turn with the path": "पाथ के साथ घुमाएँ",
   "Turning: tap to orient the mover": "घुमाना: मूवर को दिशा देने के लिए टैप करें",
   "Tutorial closed": "ट्यूटोरियल बंद हुआ",
+  "Tutorial complete": "ट्यूटोरियल पूरा हुआ",
   "Two distances": "दो दूरियाँ",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "दो पुर्ज़े {0} mm दूर हैं, {1} mm के गैप से कम",
   "Two parts overlap: both would be cut where they cross": "दो पुर्ज़े ओवरलैप करते हैं: जहाँ वे मिलते हैं वहाँ दोनों कटेंगे",

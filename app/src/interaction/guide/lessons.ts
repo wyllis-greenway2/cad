@@ -41,7 +41,7 @@ export type Target = ScreenTarget | ModelTarget;
 export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t || "tab" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in" | "through"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true }
 /**
  * How the keys of a picture are pressed (left out: all together and let go, a chord such as Ctrl + Z). `held`: the first key is held down all through, drawn as a long bar under the others (Space under W A S D), and
  * the others are pressed one after another; `turns`: every key is pressed in its turn, none held; `released`: the first key, a bar, is down and then let go (`dec_game_mode_lesson`).
@@ -61,7 +61,7 @@ export type Scene =
   | { kind: "cube"; move: "orbit" | "pan" | "zoom" }
   | { kind: "panes" }
   | { kind: "ring"; level: string; pick?: string; open: number }
-  | { kind: "circle"; fill?: true }
+  | { kind: "circle"; fill?: true; /** a circle there already (the top of the cylinder): the new one is drawn from its middle, concentric (`in_3086`) */ around?: true }
   | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" | "top" }
   | { kind: "rim"; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
   | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
@@ -753,8 +753,8 @@ export const MOUSE: readonly Lesson[] = [
     say: "Click the middle of the top, then click for the size.",
     done: ["face.circle"],
     when: (f) => (f.facePlanes >= 1 || f.faceSketching) && f.faceCircles === 0 && f.tool === "circle",
-    world: { kind: "circle" },
-    demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 124, 66], [1, 124, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
+    world: { kind: "circle", on: "drawn" }, // (drawn from the middle of the circle on top, the amber guide lines at it: concentric, `in_3086`)
+    demo: { track: [[0, 60, 90], [0.2, 120, 66], [0.3, 120, 66], [0.65, 148, 66], [1, 148, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle", around: true } },
   },
   {
     id: "faceJoin",
@@ -795,7 +795,7 @@ export const MOUSE: readonly Lesson[] = [
   {
     id: "through",
     seq: "sideSketch",
-    world: { kind: "pull" },
+    world: { kind: "pull", way: "through" }, // (the arrow is dragged back, down through the part: not out along it, which would make a part, `in_3086`)
     name: "Extrude through",
     title: "Cut it through",
     say: "Click inside the circle, then drag its arrow down through the part.",

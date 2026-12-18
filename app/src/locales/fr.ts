@@ -1006,6 +1006,7 @@ export const FR: Record<string, string> = {
   "Turn with the path": "Tourner avec le chemin",
   "Turning: tap to orient the mover": "Rotation : touchez pour orienter le déplaceur",
   "Tutorial closed": "Tutoriel fermé",
+  "Tutorial complete": "Tutoriel terminé",
   "Two distances": "Deux distances",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Deux pièces sont à {0} mm l’une de l’autre, plus près que le jeu de {1} mm",
   "Two parts overlap: both would be cut where they cross": "Deux pièces se chevauchent : les deux seraient coupées là où elles se croisent",

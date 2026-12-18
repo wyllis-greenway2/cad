@@ -1006,6 +1006,7 @@ export const TR: Record<string, string> = {
   "Turn with the path": "Yolla birlikte dön",
   "Turning: tap to orient the mover": "Döndürme: hareket ettiriciyi yönlendirmek için dokunun",
   "Tutorial closed": "Eğitim kapatıldı",
+  "Tutorial complete": "Eğitim tamamlandı",
   "Two distances": "İki mesafe",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "İki parça {0} mm aralıklı, {1} mm boşluktan daha yakın",
   "Two parts overlap: both would be cut where they cross": "İki parça çakışıyor: kesiştikleri yerde ikisi de kesilir",

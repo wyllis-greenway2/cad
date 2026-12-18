@@ -1006,6 +1006,7 @@ export const DA: Record<string, string> = {
   "Turn with the path": "Drej med stien",
   "Turning: tap to orient the mover": "Drejning: tryk for at orientere flytteren",
   "Tutorial closed": "Vejledning lukket",
+  "Tutorial complete": "Vejledning gennemført",
   "Two distances": "To afstande",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "To dele er {0} mm fra hinanden, tættere end mellemrummet på {1} mm",
   "Two parts overlap: both would be cut where they cross": "To dele overlapper: begge ville blive skåret, hvor de krydser",

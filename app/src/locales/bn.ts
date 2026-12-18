@@ -1006,6 +1006,7 @@ export const BN: Record<string, string> = {
   "Turn with the path": "পাথের সাথে ঘুরুন",
   "Turning: tap to orient the mover": "ঘোরানো: মুভার ঠিক করতে ট্যাপ করুন",
   "Tutorial closed": "টিউটোরিয়াল বন্ধ হয়েছে",
+  "Tutorial complete": "টিউটোরিয়াল সম্পূর্ণ",
   "Two distances": "দুটি দূরত্ব",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "দুটি অংশ {0} মিমি দূরে, {1} মিমি ফাঁকের চেয়ে কাছে",
   "Two parts overlap: both would be cut where they cross": "দুটি অংশ ওভারল্যাপ করছে: যেখানে ক্রস করে সেখানে দুটিই কাটা পড়বে",

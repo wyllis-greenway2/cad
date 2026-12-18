@@ -1006,6 +1006,7 @@ export const PL: Record<string, string> = {
   "Turn with the path": "Obracaj wzdłuż ścieżki",
   "Turning: tap to orient the mover": "Obrót: dotknij, aby zorientować przesuwany element",
   "Tutorial closed": "Samouczek zamknięty",
+  "Tutorial complete": "Samouczek ukończony",
   "Two distances": "Dwie odległości",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Dwie części są oddalone o {0} mm, mniej niż odstęp {1} mm",
   "Two parts overlap: both would be cut where they cross": "Dwie części nakładają się: obie zostałyby wycięte w miejscu przecięcia",

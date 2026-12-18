@@ -1006,6 +1006,7 @@ export const TH: Record<string, string> = {
   "Turn with the path": "หมุนตามเส้นทาง",
   "Turning: tap to orient the mover": "การหมุน: แตะเพื่อกำหนดทิศทางตัวเคลื่อน",
   "Tutorial closed": "ปิดบทเรียนแล้ว",
+  "Tutorial complete": "จบบทเรียนแล้ว",
   "Two distances": "สองระยะ",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "ชิ้นส่วนสองชิ้นห่างกัน {0} มม. ใกล้กว่าช่องว่าง {1} มม.",
   "Two parts overlap: both would be cut where they cross": "ชิ้นส่วนสองชิ้นทับกัน: ทั้งสองจะถูกตัดตรงที่ตัดกัน",

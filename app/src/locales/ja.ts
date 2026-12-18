@@ -1006,6 +1006,7 @@ export const JA: Record<string, string> = {
   "Turn with the path": "パスに沿って回転",
   "Turning: tap to orient the mover": "回転: タップして移動ツールの向きを決める",
   "Tutorial closed": "チュートリアルを閉じました",
+  "Tutorial complete": "チュートリアル完了",
   "Two distances": "2つの距離",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "2つの部品が {0} mm 離れています。{1} mm の隙間より近いです",
   "Two parts overlap: both would be cut where they cross": "2つの部品が重なっています: 交差する部分で両方が切断されます",

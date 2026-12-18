@@ -12902,3 +12902,17 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Fix smaller ones
 
 (the owner, answering whether to fix the smaller findings of the third adversarial pass, `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`.)
+
+## in_3086 — 2026-12-18 — directive
+
+> if you start a model, then open tutorial, it can seemingly delete your model. Can we have it so that it remembers the state, then when the tutorial is closed, it goes back to where you were when you opened the tutorial?
+>
+> The tutorial doesn't seem to actually have correct step numbers on its steps. Also The step that says pick the side of the side, then change the diameter, it gets stuck in a loop forever. You pull the diameter, you click out in space to end, then it prompts to select the cylinder edge then change the diameter over and over. On the double click step, I think the animation box needs to say to double click too.
+>
+> After the rotate step, there is no animation at all, none in the box, it is just empty, and none in the world view. It just says "Bring the part into view" even though the part is already in view? Maybe it inserted another part out of view? Actually it seems to not realize that the part is in view because it is rotated? when it is not rotated anymore it is fine?
+>
+> Also the step to draw a circle in the other circle is supposed to to draw its circle concentric. Also the pull through step doesn't animate it pulling through the part, instead it animates it pulling away from the part not to cut but to make a positive part. The animation box seems right, but the in world animation is backwards.
+>
+> Also after the tutorial is done, I think it needs to say tutorial complete and it needs to do its same little tag thing that it does when you close the tutorial.
+
+(the owner, reporting what they saw while using the tutorial: the practice project took the place of their model, step numbers, the diameter loop, the double click box, the empty "Bring the part into view" after the turn, the concentric circle, the pull through's direction in the world, and the end of the course.)

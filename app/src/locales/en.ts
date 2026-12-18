@@ -1006,6 +1006,7 @@ export const EN: readonly string[] = [
   "Turn with the path",
   "Turning: tap to orient the mover",
   "Tutorial closed",
+  "Tutorial complete",
   "Two distances",
   "Two parts are {0} mm apart, closer than the {1} mm gap",
   "Two parts overlap: both would be cut where they cross",

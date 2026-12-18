@@ -1006,6 +1006,7 @@ export const ID: Record<string, string> = {
   "Turn with the path": "Putar mengikuti lintasan",
   "Turning: tap to orient the mover": "Memutar: ketuk untuk mengarahkan penggerak",
   "Tutorial closed": "Tutorial ditutup",
+  "Tutorial complete": "Tutorial selesai",
   "Two distances": "Dua jarak",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Dua bagian berjarak {0} mm, lebih dekat dari celah {1} mm",
   "Two parts overlap: both would be cut where they cross": "Dua bagian bertumpang tindih: keduanya akan terpotong di tempat bersilang",

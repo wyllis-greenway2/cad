@@ -44,6 +44,8 @@ export interface LearnParts {
   dispatch(i: Intent): void;
   /** the project being worked on is the guide's own practice project */
   inPractice(): boolean;
+  /** the tutorial was closed or finished: the project the person had open when it began is put back on the page (`in_3086`) */
+  leave(): void;
   /** the practice part is made in a project of its own (the one that was open is kept, as for any project opened), and it is the one on the page */
   practice(kind: Fixture): void;
   storage: { get(key: string): string | null; set(key: string, value: string): void };
@@ -259,13 +261,17 @@ export function createLearn(p: LearnParts) {
       },
       close() {
         closed = true;
+        closedText = "Tutorial closed";
         closedFrom = draw.closeAt();
         progress = { ...progress, on: false, paused: false };
         current = null;
         thanks = null;
         review = null;
+        armed = false;
+        p.leave();
       },
       mark: (k) => {
+        armed = false; // (the bar dragged to the end is not the course finished)
         progress = setMark(progress, list(), k);
         if (!flight.on) flight = GROUNDED; // (a flight that ended keeps what it did, `flight.ts`: the bar dragged over game mode starts it clean)
         const rq = list()[Math.round(k)];
@@ -299,7 +305,9 @@ export function createLearn(p: LearnParts) {
     stickerShown = false,
     stickerFlip = false;
   let closed = false, // (the tutorial was just closed: a notice by the ⋯ button says where it can be opened again)
-    closedFrom: [number, number] | null = null;
+    closedFrom: [number, number] | null = null,
+    closedText: "Tutorial closed" | "Tutorial complete" = "Tutorial closed", // (the same notice says that the tutorial was finished, when the last lesson was learned, `in_3086`)
+    armed = false; // (a step was shown in this run: an empty list of lessons left is then the end of the course, not only a page that opens with everything learned)
   const stickerOn = (now: number): void => {
     if (stickerSince === null) { stickerSince = now; stickerHeld = now; stickerFrom = closedFrom; }
     const show = now - stickerHeld < settings.sketch.hiddenStayMs;
@@ -347,17 +355,16 @@ export function createLearn(p: LearnParts) {
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
   /** the number of the step on show: the steps shown so far in this run of its sequence, of the steps there are less those passed over (an optional step that did not come), so it never jumps (`in_3075`) */
   let lastRun = "";
+  let wallDragged = false; // (the arrow of the wall pull was dragged, whether or not the pull was kept, `in_3086`)
   let wallFrom: number | null = null; // (the history's cursor when a round wall's pull opened: a pull kept leaves it further on, `in_3082`)
-  const runs = new Map<string, { seen: Set<string>; max: number }>();
+  const runs = new Map<string, Map<string, number>>(); // (per sequence: the number each step was given when it first came)
   const stepOf = (q: Sequence, st: Lesson): { n: number; total: number; bare?: true } => {
-    const i = q.steps.indexOf(st);
     if (lastRun !== q.id) runs.delete(q.id); // (a lesson come back to from another, by the bar or after being put away, begins its count again)
     lastRun = q.id;
     let r = runs.get(q.id);
-    if (!r) runs.set(q.id, (r = { seen: new Set(), max: -1 }));
-    r.seen.add(st.id);
-    r.max = Math.max(r.max, i);
-    return { n: r.seen.size, total: q.steps.length, bare: true }; // (the number only: the steps that come depend on what the person does, so a total would move)
+    if (!r) runs.set(q.id, (r = new Map()));
+    if (!r.has(st.id)) r.set(st.id, r.size + 1); // (a step keeps its number: one come back to after a click elsewhere is not counted again, so the numbers never run on in a loop, `in_3086`)
+    return { n: r.get(st.id)!, total: q.steps.length, bare: true }; // (the number only: the steps that come depend on what the person does, so a total would move)
   };
   const did = (a: ActionId): void => {
     acted.add(a);
@@ -420,28 +427,19 @@ export function createLearn(p: LearnParts) {
       },
       sc = scene(s.session),
       parts = Object.values(sc.parts),
-      /** the one round column's parts: the side (a curved face), the rim (the circle edge at the top of its axis) */
-      column = (): { side: Plane | null; rim: { center: Vec3; normal: Vec3; radius: number } | null } => {
-        const sides = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.curved);
-        const side = sides[sides.length - 1] ?? null;
-        if (!side?.curved) {
-          // a turned body's side is a rounded face with no axis to read: its two end circles are there still, and the higher one is the top (`in_3082`)
-          const ends = parts.filter((q): q is Extract<typeof q, { kind: "line" }> & { circle: NonNullable<Extract<typeof q, { kind: "line" }>["circle"]> } => q.kind === "line" && q.origin === "body" && !!q.circle);
-          const high = ends.reduce<(typeof ends)[number] | null>((a, b) => (!a || b.circle.center[2] > a.circle.center[2] ? b : a), null);
-          return { side, rim: ends.length >= 2 && high ? { center: high.circle.center, normal: high.circle.normal, radius: high.circle.radius } : null };
-        }
-        const cv: Curved = side.curved;
-        let rim: { center: Vec3; normal: Vec3; radius: number } | null = null,
-          top = -Infinity;
-        for (const q of parts)
-          if (q.kind === "line" && q.origin === "body" && q.circle && Math.abs(q.circle.radius - cv.radius) < 1e-3 * Math.max(1, cv.radius)) {
-            const z = cv.dir ? q.circle.center[0] * cv.dir[0] + q.circle.center[1] * cv.dir[1] + q.circle.center[2] * cv.dir[2] : q.circle.center[cv.axis]; // (a turned body's axis is a direction, not a world axis)
-            if (z > top) {
-              top = z;
-              rim = { center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius };
-            }
-          }
-        return { side, rim };
+      /** the one round column's parts: the side (a curved face), the rim (the circle edge at the top of its axis), and every end circle from the highest down (`rims`: a step that points at the top takes the first of them that is in the picture, `in_3086`) */
+      column = (): { side: Plane | null; rim: { center: Vec3; normal: Vec3; radius: number } | null; rims: { center: Vec3; normal: Vec3; radius: number }[] } => {
+        const sides = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.curved),
+          side = sides[sides.length - 1] ?? null,
+          ends = parts.filter((q): q is Extract<typeof q, { kind: "line" }> & { circle: NonNullable<Extract<typeof q, { kind: "line" }>["circle"]> } => q.kind === "line" && q.origin === "body" && !!q.circle),
+          cv: Curved | undefined = side?.curved;
+        let list: { center: Vec3; normal: Vec3; radius: number; z: number }[] = [];
+        if (cv) list = ends.filter((q) => Math.abs(q.circle.radius - cv.radius) < 1e-3 * Math.max(1, cv.radius)).map((q) => ({ center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius, z: cv.dir ? q.circle.center[0] * cv.dir[0] + q.circle.center[1] * cv.dir[1] + q.circle.center[2] * cv.dir[2] : q.circle.center[cv.axis] })); // (a turned body's axis is a direction, not a world axis)
+        // a turned body's side is a rounded face with no axis to read, and a rounded top has no circle of the side's size: the end circles are there still, and the higher one is the top (`in_3082`)
+        if (!list.length && ends.length >= 2) list = ends.map((q) => ({ center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius, z: q.circle.center[2] }));
+        list.sort((x, y) => y.z - x.z);
+        const rims = list.map(({ center, normal, radius }) => ({ center, normal, radius }));
+        return { side, rim: rims[0] ?? null, rims };
       };
     if ("dom" in t) return dom(t.dom);
     if ("ringItem" in t) return dom([`[data-menu-item="${t.ringItem}"]`]);
@@ -492,7 +490,10 @@ export function createLearn(p: LearnParts) {
       return [...line(a.points), ...(tip ? ([{ kind: "dot", x: tip[0], y: tip[1], r: 9 }] as Shape[]) : [])];
     }
     if ("face" in t) {
-      if (t.face === "top") { const { rim } = column(); return rim ? poly(circleAt(rim.center, rim.normal, rim.radius)) : []; } // (the flat top: the circle of the rim, outlined)
+      if (t.face === "top") { // (the flat top: the circle of the rim, outlined; a body turned over may have the end that was the top out of the picture: the other end is a flat circle to pick as well, `in_3086`)
+        const shown = column().rims.map((r) => poly(circleAt(r.center, r.normal, r.radius)));
+        return shown.find((x) => x[0] && inView(x[0])) ?? shown[0] ?? [];
+      }
       if (t.face !== "side") return [];
       // the curved side as the eye sees it: the half of the top circle and of the bottom circle that faces the eye, joined (a band)
       const { side } = column(),
@@ -599,11 +600,15 @@ export function createLearn(p: LearnParts) {
       v = axes[s.world[1]!]!;
       o = [u[0] !== 0 || v[0] !== 0 ? tg[0] : 0, u[1] !== 0 || v[1] !== 0 ? tg[1] : 0, u[2] !== 0 || v[2] !== 0 ? tg[2] : 0];
     }
-    // a circle that is in the model already: the gesture is drawn on its middle, a smaller one on the same centre
-    const drawnC = onDrawn ? Object.values(sc.parts).filter((q) => q.kind === "circle" && q.origin === "drawn" && !(q as { derived?: boolean }).derived).pop() as Circle | undefined : undefined,
+    // a circle that is in the model already: the gesture is drawn on its middle, a smaller one on the same centre. In a sketch on the top of a cylinder that is the circle round the top (its rim), not a circle drawn before: the new one is concentric with it (`in_3086`)
+    const onFace = !!face && p.state().tool?.kind === "circle",
+      fn = face ? normalOfPlane(face) : null,
+      rimC = onFace && face && fn ? Object.values(sc.parts).filter((q): q is Extract<typeof q, { kind: "line" }> & { circle: NonNullable<Extract<typeof q, { kind: "line" }>["circle"]> } => q.kind === "line" && q.origin === "body" && !!q.circle && Math.abs(q.circle.normal[0] * fn[0] + q.circle.normal[1] * fn[1] + q.circle.normal[2] * fn[2]) > 0.999 && Math.abs((q.circle.center[0] - face.at[0]) * fn[0] + (q.circle.center[1] - face.at[1]) * fn[1] + (q.circle.center[2] - face.at[2]) * fn[2]) < 1e-3 * Math.max(1, q.circle.radius)).sort((x, y) => Math.hypot(x.circle.center[0] - face.at[0], x.circle.center[1] - face.at[1], x.circle.center[2] - face.at[2]) - Math.hypot(y.circle.center[0] - face.at[0], y.circle.center[1] - face.at[1], y.circle.center[2] - face.at[2]))[0] : undefined,
+      drawnC = onDrawn && !onFace ? Object.values(sc.parts).filter((q) => q.kind === "circle" && q.origin === "drawn" && !(q as { derived?: boolean }).derived).pop() as Circle | undefined : undefined,
       dCtr = drawnC ? sc.parts[drawnC.center] : undefined,
       dPl = drawnC?.plane ? sc.parts[drawnC.plane] : undefined,
-      dRing = drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? circleAt(dCtr.at, normalOfPlane(dPl), drawnC.radius * 0.5) : null;
+      about: { at: Vec3; n: Vec3; radius: number; u: Vec3; v: Vec3 } | null = rimC && face ? { at: rimC.circle.center, n: rimC.circle.normal, radius: rimC.circle.radius, u: face.u, v: face.v } : drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? { at: dCtr.at, n: normalOfPlane(dPl), radius: drawnC.radius, u: dPl.u, v: dPl.v } : null,
+      dRing = about ? circleAt(about.at, about.n, about.radius * 0.5) : null;
     const ring = dRing ?? Array.from({ length: 49 }, (_, i) => {
       const t = (i / 48) * Math.PI * 2;
       const m = (k: 0 | 1 | 2) => o[k] + (u[k] * Math.cos(t) + v[k] * Math.sin(t)) * r;
@@ -611,8 +616,8 @@ export function createLearn(p: LearnParts) {
     });
     const l = ring.map(at);
     // the guide lines the app draws for a concentric snap (`concentricGuides`): the two axes of the plane through the centre, 1.25 radii each way
-    const snapLines: [P2, P2][] = drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? [dPl.u, dPl.v].map((d) => [at([dCtr.at[0] - d[0] * drawnC.radius * 1.25, dCtr.at[1] - d[1] * drawnC.radius * 1.25, dCtr.at[2] - d[2] * drawnC.radius * 1.25]), at([dCtr.at[0] + d[0] * drawnC.radius * 1.25, dCtr.at[1] + d[1] * drawnC.radius * 1.25, dCtr.at[2] + d[2] * drawnC.radius * 1.25])]) : [];
-    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: drawnC && dRing ? drawnC.radius : 2 * r, w, h, center: at(tg), avoid: at([0, 0, 0]), size: Math.min(w, h) * 0.4, snap: drawnC && dCtr?.kind === "corner" && dPl?.kind === "plane" ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
+    const snapLines: [P2, P2][] = about ? [about.u, about.v].map((d) => [at([about.at[0] - d[0] * about.radius * 1.25, about.at[1] - d[1] * about.radius * 1.25, about.at[2] - d[2] * about.radius * 1.25]), at([about.at[0] + d[0] * about.radius * 1.25, about.at[1] + d[1] * about.radius * 1.25, about.at[2] + d[2] * about.radius * 1.25])]) : [];
+    return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: about && dRing ? about.radius : 2 * r, w, h, center: at(tg), avoid: at([0, 0, 0]), size: Math.min(w, h) * 0.4, snap: about ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
   let lineWas = ""; // (the words of the step in a phone's bottom line: a frame is drawn when they change)
@@ -623,7 +628,7 @@ export function createLearn(p: LearnParts) {
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
     suspend: (on: boolean): void => { suspended = on; },
     /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
-    notice: (): Notice | null => offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: "Tutorial closed", ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
+    notice: (): Notice | null => offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
     live: (): boolean => { const f = stickerFlip || offerFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = false; const lineMoved = l !== lineWas; lineWas = l; return stickerShown || offerShown || f || lineMoved; },
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; if (offerSince !== null) offerHeld = now; },
@@ -633,11 +638,14 @@ export function createLearn(p: LearnParts) {
     toggle(): void {
       if (progress.on) {
         closed = true;
+        closedText = "Tutorial closed";
         closedFrom = null;
         progress = { ...progress, on: false, paused: false };
         current = null;
         thanks = null;
         review = null;
+        armed = false;
+        p.leave();
       } else {
         awake = true;
         play(true);
@@ -686,8 +694,9 @@ export function createLearn(p: LearnParts) {
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
       for (const a of observe(prev, facts)) did(a);
-      if (facts.wallPull && wallFrom === null) wallFrom = facts.cursor; // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)
-      else if (!facts.wallPull && wallFrom !== null) { if (facts.cursor > wallFrom && !facts.sketching) did("face.pulled"); wallFrom = null; }
+      if (facts.wallPull && wallFrom === null) { wallFrom = facts.cursor; wallDragged = false; } // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)
+      if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
+      else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
       prev = facts;
       progress = known(progress, review ? list().filter((q) => q.id !== review!.q.id) : list(), facts); // (a sequence being looked at again is not marked learned at once because the model already shows it)
       if (progress !== saved) {
@@ -733,6 +742,19 @@ export function createLearn(p: LearnParts) {
         draw.world(null);
         current = null;
         thanks = null;
+        return;
+      }
+      if (current && !thanks) armed = true;
+      if (armed && !thanks && !current && !review && previewK === null && lessons.length && lessons.every((q) => progress.learned.includes(q.id) || progress.skipped.includes(q.id)) && lessons.some((q) => progress.learned.includes(q.id))) { // the last lesson is learned and its thanks have gone: the course is over; it is said, the same way as when it is put away, and the person's own project comes back (`in_3086`)
+        closed = true;
+        closedText = "Tutorial complete";
+        closedFrom = draw.closeAt();
+        progress = { ...progress, on: false, paused: false };
+        armed = false;
+        draw.tag(null, false);
+        draw.pulse([], 0);
+        draw.world(null);
+        p.leave();
         return;
       }
       if (previewK !== null) {

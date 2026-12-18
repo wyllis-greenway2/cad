@@ -1006,6 +1006,7 @@ export const KO: Record<string, string> = {
   "Turn with the path": "경로를 따라 회전",
   "Turning: tap to orient the mover": "회전: 탭하여 이동체의 방향 정하기",
   "Tutorial closed": "튜토리얼 닫음",
+  "Tutorial complete": "튜토리얼 완료",
   "Two distances": "두 거리",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "두 부품이 {0} mm 떨어져 있어 {1} mm 간격보다 가깝습니다",
   "Two parts overlap: both would be cut where they cross": "두 부품이 겹칩니다. 교차하는 곳에서 둘 다 잘립니다",

@@ -1006,6 +1006,7 @@ export const SV: Record<string, string> = {
   "Turn with the path": "Vrid med banan",
   "Turning: tap to orient the mover": "Vridning: tryck för att rikta flyttaren",
   "Tutorial closed": "Handledningen stängd",
+  "Tutorial complete": "Handledning klar",
   "Two distances": "Två avstånd",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Två delar är {0} mm från varandra, närmare än gapet på {1} mm",
   "Two parts overlap: both would be cut where they cross": "Två delar överlappar: båda skulle skäras där de korsar varandra",

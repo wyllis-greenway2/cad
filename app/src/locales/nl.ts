@@ -1006,6 +1006,7 @@ export const NL: Record<string, string> = {
   "Turn with the path": "Meedraaien met het pad",
   "Turning: tap to orient the mover": "Draaien: tik om de mover te oriënteren",
   "Tutorial closed": "Tutorial gesloten",
+  "Tutorial complete": "Tutorial voltooid",
   "Two distances": "Twee afstanden",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "Twee onderdelen staan {0} mm uit elkaar, dichter dan de spleet van {1} mm",
   "Two parts overlap: both would be cut where they cross": "Twee onderdelen overlappen: beide zouden worden uitgesneden waar ze elkaar kruisen",

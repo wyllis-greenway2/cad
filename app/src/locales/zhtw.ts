@@ -1006,6 +1006,7 @@ export const ZHTW: Record<string, string> = {
   "Turn with the path": "隨路徑旋轉",
   "Turning: tap to orient the mover": "旋轉：輕點以設定移動器方向",
   "Tutorial closed": "教學已關閉",
+  "Tutorial complete": "教學已完成",
   "Two distances": "兩個距離",
   "Two parts are {0} mm apart, closer than the {1} mm gap": "兩個零件相距 {0} mm，小於 {1} mm 的間隙",
   "Two parts overlap: both would be cut where they cross": "兩個零件重疊：兩者在交叉處都會被切除",
