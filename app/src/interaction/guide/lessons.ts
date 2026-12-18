@@ -424,7 +424,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Cut the view",
     say: "Click Cross section.",
     done: ["cut.on"],
-    when: (f) => f.editing && f.sketching && !f.straight && !f.cut && f.offsets === 0 && !f.arrow, // (not while the offset arrow is open: its own step is, `in_3066`)
+    when: (f) => f.editing && f.sketching && !f.straight && !f.cut && f.offsets === 0 && !f.arrow, // (not while the offset arrow is open: its own step is, `in_3068`)
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: false } },
@@ -764,7 +764,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "Click the amber icon.",
     done: ["circle.joined"],
     stay: true, // (the offer stands while the circle tool is armed)
-    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && !f.joined && f.offers >= 1, // (an off-centre circle has no amber icon: the step waits for it, `in_3066`)
+    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && !f.joined && f.offers >= 1, // (an off-centre circle has no amber icon: the step waits for it, `in_3068`)
     target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]', '[data-guide-part="offer"][data-guide-offer="offers:all"]'] }],
     demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pair", what: "offer" } },
   },
@@ -776,7 +776,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Put the tool away",
     say: "Right-click an empty spot.",
     done: ["tool.dropped"],
-    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && (f.joined || f.offers === 0), // (a circle off the middle has no amber icon to click: the tool is put away without it, `in_3066`)
+    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && (f.joined || f.offers === 0), // (a circle off the middle has no amber icon to click: the tool is put away without it, `in_3068`)
     demo: { track: [[0, 100, 66], [0.4, 36, 108], [1, 36, 108]], hold: [{ from: 0.5, to: 0.62, button: "right" }], scene: { kind: "circle" } },
   },
   {
@@ -931,7 +931,7 @@ const PEN: readonly Lesson[] = forHand("pen", {
   orbit: { say: "Drag the pen on the view." },
   pan: { say: "Slide two fingers, or hold Alt + Shift and drag the pen." }, // (Space held is game mode, not a pan: the pen's drag with Space turned the view, `in_3045`)
   zoom: { say: "Pinch two fingers." },
-  ring: { say: "Hold the side button and tap an empty spot." }, // (a pen pressed and held does not open the ring: only the side button does, `in_3066`)
+  ring: { say: "Hold the side button and tap an empty spot." }, // (a pen pressed and held does not open the ring: only the side button does, `in_3068`)
   dropTool: { say: "Side-button tap an empty spot." },
   apply: { say: "Side-button tap an empty spot." },
   diameterApply: { say: "Side-button tap an empty spot." },
@@ -996,7 +996,7 @@ export const LEAVE: Lesson = {
   id: "leaveSketch", name: "Leave the sketch", title: "Leave the sketch", say: "Click Exit sketch at the bottom.", done: ["sketch.exit"], when: (f) => f.sketching,
   target: [{ dom: ['[data-guide-part="exitSketch"]'] }], world: { kind: "click" }, demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
 };
-/** the way out as a hand without a mouse has it: no mouse in the picture, a tap for a click (`in_3066`) */
+/** the way out as a hand without a mouse has it: no mouse in the picture, a tap for a click (`in_3068`) */
 export const leaveFor = (env: Env): Lesson => (env === "mouse" ? LEAVE : { ...LEAVE, ...(env === "touch" ? { say: touchWords(LEAVE.say) } : {}), demo: flat(LEAVE.demo) });
 export const LEAVE_SEQ: Sequence = { id: "leaveSketch", name: "Leave the sketch", steps: [LEAVE], done: ["sketch.exit"], after: [] };
 /** said when a sequence is broken off in a way no step fits (another tool is armed, a ring is open): the way back */

@@ -451,7 +451,7 @@ export function createLearn(p: LearnParts) {
       const name = (["YZ", "XZ", "XY"] as WorldName[])[t.pane]!;
       const shown = poly(paneCorners(name, gizmoScale(s.cam)));
       const c = shown[0]?.kind === "poly" ? shown[0].pts[0]! : [];
-      return c.some((q) => q[0] >= pg.left && q[0] <= pg.left + w && q[1] >= pg.top && q[1] <= pg.top + h) ? shown : []; // (a pane flown out of the picture is not there to click: the notice says how to bring it back, `in_3066`)
+      return c.some((q) => q[0] >= pg.left && q[0] <= pg.left + w && q[1] >= pg.top && q[1] <= pg.top + h) ? shown : []; // (a pane flown out of the picture is not there to click: the notice says how to bring it back, `in_3068`)
     }
     if ("region" in t) {
       const faces = parts.filter((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk);
