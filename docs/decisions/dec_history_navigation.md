@@ -52,7 +52,7 @@ Rows 9, 16 and 21 of `docs/reviews/modelling_session_2026-12-17.md`. The owner's
 - **The box keeps the keyboard when the list is built again** (`ui/panel.ts`): the box that has it is remembered (step, number, text, caret) and the rebuilt box gets them back. Before, the row flash rebuilt the list after 900 ms and the digits typed next made a new step (a "Move 45 mm X" for an angle).
 - **Enter in the list's box applies once, closes the step's numbers and brings the model back to the end**, on a changed number, on the same number and on the same number written another way ("40.0"). Leaving the box by a click still applies and keeps the numbers open, so a second number of the step can be typed; Enter on the page then closes them (a new use of Enter in the controller, only with a step's numbers open and nothing else under way).
 - **The rule above is kept:** a step's pencil shows the model as it was at that step. The bar now says so: "Shown as it was at this step. Enter or Esc brings the later steps back", also for an operation opened at an earlier step.
-- **Open, for the owner:** for a step that has only a number box in the list (a Move followed by a sketch), the later bodies could stay in view while the number is typed. Not built: it would change the rule above (`docs/roadmap.md`, "Questions for the owner (`in_3017`)").
+- **Decided (`in_3059`, question 8 of `in_3017`):** a step that has only a number box in the list (a Move followed by a sketch) keeps the rule above: the model is shown as it was at that step and the bar says so. Not changed.
 - Tests written, not run: `app/test/pencilnumber.test.ts`. The box and the keyboard can only be seen in a page.
 
 ## Rationale

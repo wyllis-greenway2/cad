@@ -12813,3 +12813,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > There are still a few messages and things that are not fully translated. Also why are there two places now to set settings profiles? the top has fusion solidworks etc, and the key bindings also has those same things. I thought we decided they would be system wide, and if that particular profile only changed key bindings, say fusion for example, then clicking it only flipped the things needed to be inline with that profile? Also if we are going to have different languages, do we also need to ask about different keyboards? or would we auto know what keyboard if we know what language? because the language is in chinese and then all the keybindings are in latin letters. Also I think it would probably change the tutorial which shows specific keyboard keys to hit? and would it even change the keybindings or other settings that would swap on the profiles like fusion, solidworkds etc?
 
 (the owner, with a screenshot of Settings in Chinese: the "Keys now: ..." line in English, and the Keyboard section's own profile buttons beside the Profile section's.)
+
+
+## in_3071 — 2026-12-18 — directive
+
+> yes please do all of them
+
+(the owner, answering "Should I start with the decision entries and then the position lookups?" after the AI said what remains: the decision entries for the eleven answers, then the position lookups the AI can build without a design choice, with a short proposal asked once for item 4 and the rest of item 3.)
