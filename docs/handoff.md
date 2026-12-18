@@ -9863,3 +9863,7 @@ Dark theme, sketch lines not fully defined (the owner's ask): the blue was `unde
 ## Handoff 2591
 
 Item 4 first part: `lineageOf` in `booleans.mjs`, `byHash` and the gap-filling in `facenames.mjs`; test `lineagenames`; the 7 disagreements are reported, not changed. Next: step 3 (bodies) and 5 (fillet, chamfer, offset), or item 3's naming rules.
+
+## Handoff 2600
+
+Edge teal after a fillet or chamfer is let go (the owner's ask): in `interaction/frame.ts` the highlight's `selection` leaves out the edges of an open edge operation once its step is made and the drag is over (`s.op.kind === "edge" && s.op.made && !s.drag`), so the edge that is gone from the body is not lit again. Found by reading where the highlight is built, not run: if the teal comes from somewhere else (the edge handle, the History row), it stays. `npm run typecheck` shows only the missing `node` types.
