@@ -653,7 +653,7 @@ export const ES: Record<string, string> = {
   "History": "Historial",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Mantén Alt/Opción y desliza un dedo, o pulsa las teclas de flecha.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Mantén Ctrl y arrastra la rueda. O mantén Alt/Opción y pulsa las teclas de flecha.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Mantén el botón lateral y toca un punto vacío. ¿Sin botón? Mantén pulsado.",
+  "Hold the side button and tap an empty spot.": "Mantén el botón lateral y toca un punto vacío.",
   "Hole to tap (the tap drill)": "Agujero a roscar (broca de macho)",
   "Home view": "Vista inicial",
   "Horizontal": "Horizontal",
@@ -3550,4 +3550,8 @@ export const ES: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} dejaría estas uniones existentes sin poder mantenerse a la vez: {2}. Quita una de ellas o cámbiala primero, o cambia otra cosa",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} metería los cuerpos de estas uniones existentes en {2} donde se mantienen: los cuerpos duros no se penetran entre sí. Quita una de las uniones, o mueve primero el cuerpo duro: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; no se leyeron las longitudes en que se fabrica cada tamaño. La pieza se hace con {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "La lección señala una pieza que ahora no se ve. {0} El botón Restablecer cámara de arriba devuelve la vista a lo último visible.",
+  "This lesson is about the sketches: click Sketches in the list.": "Esta lección trata de los bocetos: haz clic en Bocetos en la lista.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "Las lecciones siguientes necesitan el sólido. Pulsa {0} para deshacer la eliminación, o dibuja un círculo y extrúyelo de nuevo.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "No queda nada por deshacer. Pulsa {0} para recuperar un paso, o arrastra la marca de la barra para retomar una lección.",
 };

@@ -55,6 +55,8 @@ export interface Facts {
   tabs: number;
   /** the eye of a sketch row can be seen (a row's icons show only on the row that is chosen or under the pointer; a finger has no pointer) */
   eyes: number;
+  /** the amber icons that offer to make circles concentric, on the page (the page counts them: `learn.ts`) */
+  offers: number;
   /** a sketch of the History's list is shown in the view (its eye is open) */
   shown: boolean;
   /** planes made at a distance from another (the Offset plane button of the sketch bar) */

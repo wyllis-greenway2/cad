@@ -653,7 +653,7 @@ export const IT: Record<string, string> = {
   "History": "Cronologia",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Tieni premuto Alt/Option e fai scorrere un dito, oppure premi i tasti freccia.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Tieni premuto Ctrl e trascina la rotellina. Oppure tieni premuto Alt/Option e premi i tasti freccia.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Tieni premuto il pulsante laterale e tocca un punto vuoto. Nessun pulsante? Tieni premuto.",
+  "Hold the side button and tap an empty spot.": "Tieni premuto il pulsante laterale e tocca un punto vuoto.",
   "Hole to tap (the tap drill)": "Foro da filettare (foro per maschio)",
   "Home view": "Vista iniziale",
   "Horizontal": "Orizzontale",
@@ -3550,4 +3550,8 @@ export const IT: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} lascerebbe questi vincoli presenti incapaci di tenere insieme: {2}. Togline uno o cambialo prima, oppure cambia qualcos'altro",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} metterebbe i corpi di questi vincoli presenti dentro {2} dove tengono: i corpi rigidi non si compenetrano. Togli uno dei vincoli, oppure sposta prima il corpo rigido: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; le lunghezze in cui ogni misura è prodotta non sono state lette. La parte è fatta a {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "La lezione indica una parte che ora non vedi. {0} Il pulsante Reimposta camera in alto riporta la vista all'ultimo elemento visibile.",
+  "This lesson is about the sketches: click Sketches in the list.": "Questa lezione riguarda gli schizzi: fai clic su Schizzi nell'elenco.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "Le lezioni successive richiedono il solido. Premi {0} per annullare l'eliminazione, oppure disegna un cerchio ed estrudilo di nuovo.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "Non resta nulla da annullare. Premi {0} per ripristinare un passaggio, oppure trascina il segno della barra per riprendere una lezione.",
 };

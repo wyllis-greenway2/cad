@@ -653,7 +653,7 @@ export const NL: Record<string, string> = {
   "History": "Geschiedenis",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Houd Alt/Option ingedrukt en schuif met één vinger, of druk op de pijltoetsen.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Houd Ctrl ingedrukt en sleep met het scrollwiel. Of houd Alt/Option ingedrukt en druk op de pijltoetsen.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Houd de zijknop ingedrukt en tik op een lege plek. Geen knop? Tik en houd vast.",
+  "Hold the side button and tap an empty spot.": "Houd de zijknop ingedrukt en tik op een lege plek.",
   "Hole to tap (the tap drill)": "Gat om te tappen (het tapgat)",
   "Home view": "Startweergave",
   "Horizontal": "Horizontaal",
@@ -3550,4 +3550,8 @@ export const NL: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} zou ervoor zorgen dat deze bestaande koppelingen niet tegelijk kunnen houden: {2}. Haal er een van weg of wijzig hem eerst, of wijzig iets anders",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} zou de lichamen van deze bestaande koppelingen in {2} brengen waar ze houden: harde lichamen gaan niet in elkaar. Haal een van de koppelingen weg, of verplaats eerst het harde lichaam: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; de lengten waarin elke maat wordt gemaakt zijn niet gelezen. Het deel wordt gemaakt op {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "De les wijst naar een onderdeel dat je nu niet ziet. {0} De knop Camera resetten bovenaan brengt de weergave terug naar het laatst zichtbare.",
+  "This lesson is about the sketches: click Sketches in the list.": "Deze les gaat over schetsen: klik in de lijst op Schetsen.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "De volgende lessen hebben het volumemodel nodig. Druk op {0} om het verwijderen ongedaan te maken, of teken een cirkel en extrudeer hem opnieuw.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "Er valt niets meer ongedaan te maken. Druk op {0} om een stap te herstellen, of sleep de markering van de balk om een les weer op te pakken.",
 };

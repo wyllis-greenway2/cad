@@ -653,7 +653,7 @@ export const DA: Record<string, string> = {
   "History": "Historik",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Hold Alt/Option nede og stryg med en finger, eller tryk på piletasterne.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Hold Ctrl nede og træk med musehjulet. Eller hold Alt/Option nede og tryk på piletasterne.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Hold sideknappen nede og tryk på et tomt sted. Ingen knap? Tryk og hold.",
+  "Hold the side button and tap an empty spot.": "Hold sideknappen nede og tryk på et tomt sted.",
   "Hole to tap (the tap drill)": "Hul til gevind (gevindboret)",
   "Home view": "Hjemmevisning",
   "Horizontal": "Vandret",
@@ -3550,4 +3550,8 @@ export const DA: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} ville efterlade disse stående koblinger ude af stand til at holde på én gang: {2}. Tag en af dem væk eller ændr den først, eller ændr noget andet",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} ville sætte legemerne i disse stående koblinger ind i {2}, hvor de holder: hårde legemer går ikke ind i hinanden. Tag en af koblingerne væk, eller flyt det hårde legeme først: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; de længder, hver størrelse laves i, blev ikke læst. Delen laves ved {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "Lektionen peger på en del, du ikke kan se nu. {0} Knappen Nulstil kamera øverst fører visningen tilbage til det sidste, der var synligt.",
+  "This lesson is about the sketches: click Sketches in the list.": "Denne lektion handler om skitser: klik på Skitser på listen.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "De følgende lektioner kræver solidlegemet. Tryk på {0} for at fortryde sletningen, eller tegn en cirkel og extruder den igen.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "Der er intet tilbage at fortryde. Tryk på {0} for at gendanne et trin, eller træk mærket på bjælken for at genoptage en lektion.",
 };

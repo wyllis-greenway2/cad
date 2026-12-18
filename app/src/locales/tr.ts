@@ -653,7 +653,7 @@ export const TR: Record<string, string> = {
   "History": "Geçmiş",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option tuşunu basılı tutup bir parmağınla kaydır ya da ok tuşlarına bas.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl tuşunu basılı tutup kaydırma tekerleğini sürükle. Ya da Alt/Option tuşunu basılı tutup ok tuşlarına bas.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Yan düğmeyi basılı tutup boş bir yere dokun. Düğme yok mu? Basılı tut.",
+  "Hold the side button and tap an empty spot.": "Yan düğmeyi basılı tutup boş bir yere dokun.",
   "Hole to tap (the tap drill)": "Kılavuzla açılacak delik (kılavuz matkabı)",
   "Home view": "Ana görünüm",
   "Horizontal": "Yatay",
@@ -3550,4 +3550,8 @@ export const TR: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1}, bu mevcut bağlantıları aynı anda tutamaz hale getirir: {2}. Birini kaldırın veya önce değiştirin ya da başka bir şeyi değiştirin",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1}, bu mevcut bağlantıların gövdelerini tuttukları yerde {2} içine sokar: sert gövdeler birbirine girmez. Bağlantılardan birini kaldırın veya önce sert gövdeyi taşıyın: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; her boyutun yapıldığı uzunluklar okunmadı. Parça {5} ile yapılır",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "Ders, şu anda göremediğiniz bir parçayı gösteriyor. {0} Üstteki Kamerayı sıfırla düğmesi görünümü en son görünen şeye geri götürür.",
+  "This lesson is about the sketches: click Sketches in the list.": "Bu ders eskizlerle ilgili: listede Eskizler'e tıklayın.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "Sonraki dersler katı gövdeyi gerektirir. Silmeyi geri almak için {0} tuşlarına basın ya da bir daire çizip yeniden ekstrüde edin.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "Geri alınacak bir şey kalmadı. Bir adımı geri getirmek için {0} tuşlarına basın ya da bir derse yeniden başlamak için çubuğun işaretini sürükleyin.",
 };

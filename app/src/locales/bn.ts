@@ -653,7 +653,7 @@ export const BN: Record<string, string> = {
   "History": "ইতিহাস",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option চেপে ধরে এক আঙুল স্লাইড করুন, অথবা অ্যারো কী চাপুন।",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl চেপে ধরে স্ক্রল হুইল টানুন। অথবা Alt/Option চেপে ধরে অ্যারো কী চাপুন।",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "পাশের বোতাম চেপে ধরে ফাঁকা জায়গায় ট্যাপ করুন। বোতাম নেই? চেপে ধরে রাখুন।",
+  "Hold the side button and tap an empty spot.": "পাশের বোতাম চেপে ধরে ফাঁকা জায়গায় ট্যাপ করুন।",
   "Hole to tap (the tap drill)": "ট্যাপ করার হোল (ট্যাপ ড্রিল)",
   "Home view": "হোম ভিউ",
   "Horizontal": "অনুভূমিক",
@@ -3550,4 +3550,8 @@ export const BN: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} এই দাঁড়ানো মেটগুলোকে একসঙ্গে ধরে রাখতে অক্ষম করবে: {2}। তাদের একটি সরান বা আগে বদলান, বা অন্য কিছু বদলান",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} এই দাঁড়ানো মেটের বডিগুলোকে {2}-এ ঢোকাবে যেখানে তারা ধরে: শক্ত বডি একে অপরে ঢোকে না। একটি মেট সরান, বা আগে শক্ত বডি সরান: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}। {3}{4}; প্রতিটি মাপ যে দৈর্ঘ্যে তৈরি তা পড়া হয়নি। অংশটি {5}-এ তৈরি",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "পাঠটি এমন একটি অংশের দিকে ইঙ্গিত করছে যা এখন দেখা যাচ্ছে না। {0} উপরের ক্যামেরা রিসেট বোতাম ভিউকে শেষ দৃশ্যমান জিনিসে ফিরিয়ে নেয়।",
+  "This lesson is about the sketches: click Sketches in the list.": "এই পাঠ স্কেচ নিয়ে: তালিকায় স্কেচ-এ ক্লিক করুন।",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "পরের পাঠগুলোর জন্য সলিড দরকার। মোছা ফিরিয়ে আনতে {0} চাপুন, অথবা একটি বৃত্ত এঁকে আবার এক্সট্রুড করুন।",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "ফিরিয়ে আনার মতো কিছু নেই। একটি ধাপ ফিরিয়ে আনতে {0} চাপুন, অথবা কোনো পাঠ আবার ধরতে বারের চিহ্নটি টেনে আনুন।",
 };

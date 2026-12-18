@@ -653,7 +653,7 @@ export const ID: Record<string, string> = {
   "History": "Riwayat",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Tahan Alt/Option dan geser satu jari, atau tekan tombol panah.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Tahan Ctrl dan seret roda gulir. Atau tahan Alt/Option dan tekan tombol panah.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Tahan tombol samping dan ketuk tempat kosong. Tidak ada tombol? Tekan dan tahan.",
+  "Hold the side button and tap an empty spot.": "Tahan tombol samping dan ketuk tempat kosong.",
   "Hole to tap (the tap drill)": "Lubang untuk diulir (bor ulir)",
   "Home view": "Tampak awal",
   "Horizontal": "Horizontal",
@@ -3550,4 +3550,8 @@ export const ID: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} akan membuat mate yang ada ini tidak bisa bertahan sekaligus: {2}. Hapus salah satunya atau ubah dulu, atau ubah hal lain",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} akan memasukkan benda dari mate yang ada ini ke dalam {2} tempat mereka bertahan: benda keras tidak saling menembus. Hapus salah satu mate, atau pindahkan dulu benda keras: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; panjang yang tersedia untuk tiap ukuran tidak terbaca. Bagian dibuat pada {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "Pelajaran menunjuk ke bagian yang sekarang tidak terlihat. {0} Tombol Atur ulang kamera di atas mengembalikan tampilan ke objek terakhir yang terlihat.",
+  "This lesson is about the sketches: click Sketches in the list.": "Pelajaran ini tentang sketsa: klik Sketsa di daftar.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "Pelajaran berikutnya membutuhkan solid. Tekan {0} untuk membatalkan penghapusan, atau gambar lingkaran dan ekstrusi lagi.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "Tidak ada lagi yang bisa dibatalkan. Tekan {0} untuk memulihkan satu langkah, atau seret tanda pada bilah untuk melanjutkan pelajaran.",
 };

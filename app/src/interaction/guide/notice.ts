@@ -19,8 +19,9 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
   const next = left.find((q) => q.after.every((a) => !left.some((r) => r.id === a))) ?? left[0];
   if (!next) return null;
   const finger = env === "touch",
-    undo = finger ? "the Undo button" : "Ctrl + Z",
-    redo = finger ? "the Redo button" : "Ctrl + Y",
+    buttons = finger || env === "pen", // (the lessons of both say Undo and Redo as buttons)
+    undo = buttons ? "the Undo button" : "Ctrl + Z",
+    redo = buttons ? "the Redo button" : "Ctrl + Y",
     fitKey = settings.input.keys.fitAll?.[0],
     fit = fitKey ? fitKey.split("+").map((k) => k.charAt(0).toUpperCase() + k.slice(1)).join(" + ") : "";
   if (f.typing) return make("typing", "Type the number", finger ? "Type the number and tap the check, or tap the cross to leave the field; the lesson then continues." : "Type the number and press Enter, or press Esc to leave the field; the lesson then continues.", ["Enter"]);
@@ -37,16 +38,20 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
   if (next.steps.some((s) => s.when(f)) && f.bodies === 0 && f.circles === 0)
     return make("hiddenEmpty", "Bring the origin into view", finger ? "The place the lesson points at is out of sight. Tap the Z button at the bottom to look from above." : `The place the lesson points at is out of sight. Press ${(settings.input.keys.lookZ?.[0] ?? "z").toUpperCase()}, or the Z button at the bottom, to look from above.`, []);
   if (next.steps.some((s) => s.when(f)))
-    return make("hidden", "Bring the part into view", finger ? `The lesson points at a part you cannot see now. ${f.straight ? "You look straight at it: drag a good way across the view to turn out of it, or pinch to zoom, until it is in sight." : "Turn the view with one finger, or pinch to zoom, until it is in sight."}` : `The lesson points at a part you cannot see now. ${f.straight ? "You look straight at it: drag a good way across the view to turn out of it, or zoom, until it is in sight." : `${fit ? `Press ${fit} to fit the model in the window, or turn` : "Turn"} the view, move it or zoom until it is in sight.`}`, []);
+    return make("hidden", "Bring the part into view", finger ? `The lesson points at a part you cannot see now. ${f.straight ? "You look straight at it: drag a good way across the view to turn out of it, or pinch to zoom, until it is in sight." : "Turn the view with one finger, or pinch to zoom, until it is in sight."} The Reset camera button at the top takes the view back to the last thing in sight.` : `The lesson points at a part you cannot see now. ${f.straight ? "You look straight at it: drag a good way across the view to turn out of it, or zoom, until it is in sight." : `${fit ? `Press ${fit} to fit the model in the window, or turn` : "Turn"} the view, move it or zoom until it is in sight.`}`, []);
   if ((f.pending || f.arrow) && (f.pick.flat >= 1 || f.flatPull)) return make("flatPull", "That pulls the top", "A flat face changes the height, not the diameter. Apply it or take it back, then click the curved side.", []);
+  if (next.id === "history" && (f.panel === "history" || f.panel === "bodies" || f.panel === "parameters")) return make("panel", "Click Sketches", "This lesson is about the sketches: click Sketches in the list.", []);
   if (f.panel !== null) return make("panel", "Close the list first", "A list is open that this lesson does not use. Click its icon again to close it; the lesson then continues.", []);
   const fx = needOf(order, next.id)?.fixture;
   if ((fx === "body" || fx === "pair") && f.bodies === 0)
     return f.redoable
       ? make("bodyBack", "Your solid is gone", `The lessons that follow need the solid. Press ${redo} to bring it back, or draw a circle and pull it up again.`, ["Ctrl", "Y"])
-      : make("bodyGone", "Make a solid first", "The lessons that follow need a solid: draw a circle and pull it up. Or drag the mark of the bar back to the start of that lesson.", []);
+      : f.steps.length > 0
+        ? make("bodyGone", "Your solid is gone", `The lessons that follow need the solid. Press ${undo} to take the delete back, or draw a circle and pull it up again.`, ["Ctrl", "Z"])
+        : make("bodyGone", "Make a solid first", "The lessons that follow need a solid: draw a circle and pull it up. Or drag the mark of the bar back to the start of that lesson.", []);
   if (next.id === "solid" && f.bodies >= 1) return make("solidHave", "You already have a solid", `This lesson makes one. Take back a step with ${undo} to make it again, or drag the mark of the bar past this lesson.`, ["Ctrl", "Z"]);
   if (next.id === "redo" && !f.redoable) return make("redoFirst", "Undo first", `Redo needs something taken back: press ${undo}, then ${redo}.`, ["Ctrl", "Z"]);
+  if (f.steps.length === 0 && f.redoable) return make("out", "This lesson cannot go on from here", `Nothing is left to take back. Press ${redo} to bring a step back, or drag the mark of the bar to pick a lesson up again.`, ["Ctrl", "Y"]);
   if (f.steps.length === 0) return make("out", "This lesson cannot go on from here", "Nothing is made yet to take back: drag the mark of the bar to pick a lesson up again.", []);
   return make("out", "This lesson cannot go on from here", `Take back a step with ${undo}, or drag the mark of the bar to pick a lesson up again.`, ["Ctrl", "Z"]);
 }

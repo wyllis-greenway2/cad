@@ -653,7 +653,7 @@ export const VI: Record<string, string> = {
   "History": "Lịch sử",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Giữ Alt/Option và trượt một ngón tay, hoặc nhấn phím mũi tên.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Giữ Ctrl và kéo con lăn chuột. Hoặc giữ Alt/Option và nhấn phím mũi tên.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Giữ nút bên và chạm vào chỗ trống. Không có nút? Nhấn và giữ.",
+  "Hold the side button and tap an empty spot.": "Giữ nút bên và chạm vào chỗ trống.",
   "Hole to tap (the tap drill)": "Lỗ để ren (mũi khoan ren)",
   "Home view": "Chế độ nhìn gốc",
   "Horizontal": "Nằm ngang",
@@ -3550,4 +3550,8 @@ export const VI: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} sẽ làm các mối ghép đang có này không thể cùng giữ được: {2}. Hãy bỏ một trong số đó hoặc đổi nó trước, hoặc đổi thứ khác",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} sẽ đưa các thân của các mối ghép đang có này vào {2} nơi chúng giữ nhau: các thân cứng không đi vào nhau. Hãy bỏ một mối ghép, hoặc di chuyển thân cứng trước: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; chưa đọc các chiều dài mà mỗi cỡ được sản xuất. Chi tiết được làm ở {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "Bài học chỉ vào một chi tiết mà bạn hiện không thấy. {0} Nút Đặt lại camera ở trên cùng đưa khung nhìn về vật cuối cùng còn thấy.",
+  "This lesson is about the sketches: click Sketches in the list.": "Bài học này nói về các bản phác: bấm Bản phác trong danh sách.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "Các bài học tiếp theo cần khối đặc. Nhấn {0} để hoàn tác việc xóa, hoặc vẽ một hình tròn rồi đùn lên lần nữa.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "Không còn gì để hoàn tác. Nhấn {0} để khôi phục một bước, hoặc kéo dấu trên thanh để tiếp tục một bài học.",
 };

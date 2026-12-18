@@ -653,7 +653,7 @@ export const TH: Record<string, string> = {
   "History": "ประวัติ",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "กด Alt/Option ค้างไว้แล้วเลื่อนหนึ่งนิ้ว หรือกดปุ่มลูกศร",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "กด Ctrl ค้างไว้แล้วลากล้อเลื่อน หรือกด Alt/Option ค้างไว้แล้วกดปุ่มลูกศร",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "กดปุ่มข้างค้างไว้แล้วแตะที่ว่าง ไม่มีปุ่ม? กดค้างไว้",
+  "Hold the side button and tap an empty spot.": "กดปุ่มข้างค้างไว้แล้วแตะที่ว่าง",
   "Hole to tap (the tap drill)": "รูสำหรับทำเกลียว (ดอกต๊าป)",
   "Home view": "มุมมองหน้าแรก",
   "Horizontal": "แนวนอน",
@@ -3550,4 +3550,8 @@ export const TH: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} จะทำให้เมตที่มีอยู่เหล่านี้ยึดพร้อมกันไม่ได้: {2} เอาอันใดอันหนึ่งออกหรือเปลี่ยนก่อน หรือเปลี่ยนอย่างอื่น",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} จะทำให้ชิ้นงานของเมตที่มีอยู่เหล่านี้ทะลุเข้า {2} ในที่ที่ยึดอยู่: ชิ้นงานแข็งไม่ทะลุเข้าหากัน เอาเมตอันหนึ่งออก หรือย้ายชิ้นงานแข็งก่อน: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4}; ไม่ได้อ่านความยาวที่แต่ละขนาดผลิต ชิ้นส่วนสร้างที่ {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "บทเรียนชี้ไปที่ชิ้นส่วนที่ตอนนี้มองไม่เห็น {0} ปุ่มรีเซ็ตกล้องด้านบนจะพามุมมองกลับไปที่สิ่งสุดท้ายที่เห็น",
+  "This lesson is about the sketches: click Sketches in the list.": "บทเรียนนี้เกี่ยวกับสเก็ตช์: คลิกสเก็ตช์ในรายการ",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "บทเรียนต่อไปต้องใช้ตัวตัน กด {0} เพื่อเลิกทำการลบ หรือวาดวงกลมแล้วเอ็กซ์ทรูดขึ้นมาใหม่",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "ไม่มีอะไรให้เลิกทำแล้ว กด {0} เพื่อทำขั้นตอนซ้ำ หรือลากเครื่องหมายบนแถบเพื่อกลับไปเรียนต่อ",
 };

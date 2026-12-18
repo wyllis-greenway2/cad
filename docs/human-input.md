@@ -12796,7 +12796,13 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (the owner's go-ahead for piece 7, a cheaper way for a pull in front of many cuts, answered "Find a cheaper way first" in `in_3059`.)
 
-## in_3068 — 2026-12-18 — directive
+## in_3068 — 2026-12-18 — approval
+
+> Mend the rest
+
+(the owner, answering whether to mend the rest of the second pass's list, after the six serious ones, `in_3065`.)
+
+## in_3069 — 2026-12-18 — directive
 
 > Okay I am seeing lots of messages that are not changing language. Also there are lots of settings in the message page that spill over to the right way to far, we should probably have a drop down selector for many option items
 

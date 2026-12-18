@@ -653,7 +653,7 @@ export const HI: Record<string, string> = {
   "History": "हिस्ट्री",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Alt/Option दबाकर एक उँगली फिसलाएँ, या ऐरो कीज़ दबाएँ।",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Ctrl दबाकर स्क्रॉल व्हील खींचें। या Alt/Option दबाकर ऐरो कीज़ दबाएँ।",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "साइड बटन दबाए रखें और खाली जगह पर टैप करें। बटन नहीं है? दबाकर रखें।",
+  "Hold the side button and tap an empty spot.": "साइड बटन दबाए रखें और खाली जगह पर टैप करें।",
   "Hole to tap (the tap drill)": "टैप करने के लिए होल (टैप ड्रिल)",
   "Home view": "होम व्यू",
   "Horizontal": "क्षैतिज",
@@ -3550,4 +3550,8 @@ export const HI: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} से ये खड़े मेट एक साथ नहीं टिक पाएँगे: {2}। उनमें से एक हटाएँ या पहले उसे बदलें, या कुछ और बदलें",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} से इन खड़े मेट की बॉडी {2} में चली जाएँगी जहाँ वे थमी हैं: कठोर बॉडी एक-दूसरे में नहीं घुसतीं। मेट में से एक हटाएँ, या पहले कठोर बॉडी को हिलाएँ: {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}। {3}{4}; हर आकार जिन लंबाइयों में बनता है वे पढ़ी नहीं गईं। पार्ट {5} पर बनाया जाता है",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "यह पाठ ऐसे पार्ट की ओर इशारा करता है जो अभी दिख नहीं रहा। {0} ऊपर का कैमरा रीसेट करें बटन व्यू को आखिरी दिखने वाली चीज़ पर वापस ले जाता है।",
+  "This lesson is about the sketches: click Sketches in the list.": "यह पाठ स्केच के बारे में है: सूची में स्केच पर क्लिक करें।",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "आगे के पाठों के लिए सॉलिड चाहिए। हटाना वापस लेने के लिए {0} दबाएँ, या एक वृत्त बनाकर उसे फिर से एक्सट्रूड करें।",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "वापस लेने के लिए कुछ नहीं बचा। एक स्टेप वापस लाने के लिए {0} दबाएँ, या किसी पाठ को फिर से शुरू करने के लिए बार का निशान खींचें।",
 };

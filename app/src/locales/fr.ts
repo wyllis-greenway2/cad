@@ -653,7 +653,7 @@ export const FR: Record<string, string> = {
   "History": "Historique",
   "Hold Alt/Option and slide one finger, or press the arrow keys.": "Maintenez Alt/Option et faites glisser un doigt, ou appuyez sur les flèches.",
   "Hold Ctrl and drag the scroll wheel. Or hold Alt/Option and press the arrow keys.": "Maintenez Ctrl et faites glisser la molette. Ou maintenez Alt/Option et appuyez sur les flèches.",
-  "Hold the side button and tap an empty spot. No button? Press and hold.": "Maintenez le bouton latéral et touchez un endroit vide. Pas de bouton ? Appui long.",
+  "Hold the side button and tap an empty spot.": "Maintenez le bouton latéral et touchez un endroit vide.",
   "Hole to tap (the tap drill)": "Trou à tarauder (foret de taraudage)",
   "Home view": "Vue initiale",
   "Horizontal": "Horizontal",
@@ -3550,4 +3550,8 @@ export const FR: Record<string, string> = {
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else": "{0}{1} laisserait ces contraintes d'assemblage en place incapables de tenir en même temps : {2}. Retirez-en une ou modifiez-la d'abord, ou changez autre chose",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}": "{0}{1} mettrait les corps de ces contraintes d'assemblage en place dans {2} là où elles tiennent : les corps durs ne pénètrent pas l'un dans l'autre. Retirez une des contraintes, ou déplacez d'abord le corps dur : {3}",
   "{0}{1}{2}. {3}{4}; the lengths each size is made in were not read. The part is made at {5}": "{0}{1}{2}. {3}{4} ; les longueurs dans lesquelles chaque taille est faite n'ont pas été lues. La pièce est faite à {5}",
+  "The lesson points at a part you cannot see now. {0} The Reset camera button at the top takes the view back to the last thing in sight.": "La leçon désigne une pièce que vous ne voyez plus. {0} Le bouton Réinitialiser la caméra en haut ramène la vue sur le dernier élément visible.",
+  "This lesson is about the sketches: click Sketches in the list.": "Cette leçon porte sur les esquisses : cliquez sur Esquisses dans la liste.",
+  "The lessons that follow need the solid. Press {0} to take the delete back, or draw a circle and pull it up again.": "Les leçons suivantes ont besoin du solide. Appuyez sur {0} pour annuler la suppression, ou dessinez un cercle et extrudez-le de nouveau.",
+  "Nothing is left to take back. Press {0} to bring a step back, or drag the mark of the bar to pick a lesson up again.": "Il n'y a plus rien à annuler. Appuyez sur {0} pour rétablir une étape, ou faites glisser le repère de la barre pour reprendre une leçon.",
 };
