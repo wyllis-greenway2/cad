@@ -4,7 +4,7 @@ import { inContext, otherContext } from "./context.ts";
 // The rows of the ⋯ list, always all there and dimmed when one cannot be used (`in_661`): the lists, import, export, Fabricate, and the settings page (the view, the mouse and the keyboard are there, `dec_settings_page`).
 export interface AppRow { id: string; label: string; enabled: boolean; why: string | null; /** an icon other than the row's usual one (the Save row's warning) */ icon?: string; /** words at the row's end (how the work stands, on Save…) */ detail?: string; /** the icon and the words are a warning (yellow) */ warn?: boolean }
 /** The icon each row of the ⋯ lists has (`in_2759`; the app's own set, `ui/icons.ts`); rows with no entry have none. */
-const ROW_ICON: Record<string, string> = { import: "open", export: "save", fabricate: "scissors", learn: "gradcap", help: "chat", settings: "settings", projectnew: "add", browse: "open", recents: "history", parameters: "constraint", settingspage: "settings", clearAnswers: "trash", laser: "scissors", laserLayers: "parts", laserTable: "rack", "hard:clearance": "hard" };
+const ROW_ICON: Record<string, string> = { import: "open", export: "save", fabricate: "scissors", learn: "gradcap", help: "chat", settings: "cog", projectnew: "add", browse: "open", recents: "history", parameters: "constraint", settingspage: "cog", clearAnswers: "trash", laser: "scissors", laserLayers: "parts", laserTable: "rack", "hard:clearance": "hard" };
 export const rowIcon = (id: string): string | undefined => ROW_ICON[id];
 /** Where each row of the ⋯ list is for (`dec_contexts`): the rest are for both. */
 const ROW_WHERE: Record<string, Where> = { fabricate: "model", learn: "model" };

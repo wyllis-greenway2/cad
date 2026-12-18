@@ -14,6 +14,10 @@ import { SHEET_SIZES, type DrawingDefaults } from "../operation/drawing.ts";
 import { LANGUAGES, language, t, type LanguageCode } from "../shared/i18n.ts";
 import { plainField } from "./plainfield.ts";
 import { choiceSelect, fillSelect } from "./panelkit.ts";
+import { iconSvg } from "./icons.ts";
+
+/** The picture at the head of each section of the page (`in_3073`). */
+const SECTION_ICONS: Record<string, string[]> = { Profile: ["person"], Language: ["translate", "speak"], Keyboard: ["keyboard"], Cache: ["database"], "Constraints made automatically": ["constraint"], "Mouse and trackpad": ["mouse"], "New drawings": ["insertfile"], Numbers: ["dimension"], Performance: ["gauge"], "Saved files": ["save"], Sketching: ["pencil"], "Usage statistics": ["bars"], View: ["eye"] };
 
 export interface Prefs { /** the language the page and the texts that are translated are shown in (`q_languages`) */ language: LanguageCode; /** the settings of `dec_settings_more` (`in_3034`): angles shown in decimals or degrees, minutes and seconds; the theme; lighter graphics; zooming toward the pointer; the grid spacing and the arrow key step in millimetres (null: usual); what a new drawing starts with */ angle: "decimal" | "dms"; /** the decimal mark shown (`dec_number_marks`, `in_3063`) */ mark: "auto" | "point" | "comma"; theme: "light" | "dark" | "system"; light: boolean; plain: boolean; zoomToCursor: boolean; gridStep: number | null; step: number | null; drawing: DrawingDefaults; /** how lengths are written: decimal, fractional inches or feet and inches, and the smallest fraction (`dec_length_formats`) */ format: { kind: NumberKind; denom: Denominator }; /** the kernel's answers are kept between sessions (`dec_description_cache`): the Cache section has a button to forget them */ canClearCache: boolean; units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; /** usage statistics (`dec_feedback_and_friction`): on unless switched off; `usageLines` are the last events as they would be sent */ usage: boolean; usageLines: () => string[]; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
@@ -60,8 +64,19 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const el = (tag: string, css = "", text = ""): HTMLElement => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
   const section = (title: string, ...rows: HTMLElement[]): HTMLElement => {
     const s = el("div", `background:${C.paper};border:${lineOf(C.lineSection)};border-radius:${RADIUS.chip};padding:6px 18px 12px;margin:0 0 16px`);
-    s.append(el("h2", `font-size:${TEXT_SIZE.heading};margin:14px 0 6px`, t(title)), ...rows);
+    const h = el("h2", `font-size:${TEXT_SIZE.heading};margin:14px 0 6px;display:flex;align-items:center;gap:8px`);
+    for (const k of SECTION_ICONS[title] ?? []) { const i = el("span", `display:inline-flex;color:${C.textDim}`); i.innerHTML = iconSvg(k); i.querySelector("svg")?.setAttribute("width", "20"); i.querySelector("svg")?.setAttribute("height", "20"); h.append(i); } // (a picture first: a person who cannot read the page can still find the section, `in_3073`)
+    h.append(el("span", "", t(title)));
+    s.append(h, ...rows);
     return s;
+  };
+  /** The languages as a grid of buttons, each in its own name: a person who cannot read the page still finds theirs (`in_3073`). */
+  const languageRow = (current: string, pick: (v: string) => void, hint: string): HTMLElement => {
+    const r = el("div", `padding:9px 0;border-top:${lineOf(C.rule)}`);
+    const grid = el("div", `display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:${SPACE.close}`);
+    for (const l of LANGUAGES) { const b = textButton(l.name, { on: l.code === current, click: () => pick(l.code) }); b.lang = l.code; b.setAttribute("translate", "no"); b.style.width = "100%"; grid.append(b); }
+    r.append(grid, el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin-top:8px`, hint));
+    return r;
   };
   const choice = (label: string, options: { v: string; t: string }[], current: string, pick: (v: string) => void, hint = ""): HTMLElement => {
     const r = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:9px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
@@ -109,7 +124,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
     body.append(profileSection(p));
-    body.append(section("Language", choice("Language", LANGUAGES.map((l) => ({ v: l.code, t: l.name })), p.language, (v) => { change({ what: "language", value: v as LanguageCode }); draw(); }, "The page, tooltips and messages are shown in this language; a text that is not translated yet stays in English.")));
+    body.append(section("Language", languageRow(p.language, (v) => { change({ what: "language", value: v as LanguageCode }); draw(); }, "The page, tooltips and messages are shown in this language; a text that is not translated yet stays in English.")));
     // the kept answers have a section (`in_2779`); the named numbers are the Params tab of the History list now (`in_3024`)
     body.append(section("Cache", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, p.canClearCache ? "The answers the kernel worked out are kept between visits so a model opens faster. Clearing them is safe: they are made again when needed." : "No answers are kept in this page."), ...(p.canClearCache ? [textButton("Clear cache", { click: () => { change({ what: "clearCache" }); draw(); } })] : [])));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),

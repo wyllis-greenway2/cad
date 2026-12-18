@@ -9824,3 +9824,6 @@ The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction
 
 ## Handoff 2551
 `in_3072`: the Keyboard section's profile buttons removed (`ui/settings.ts` `familyRows`, `FAMILY_HINT`); the Profile section at the top is the only chooser (`dec_settings_profiles`). Three texts taken out of the 21 language tables (3,614). Not run in a page.
+
+## Handoff 2552
+`in_3073`: the Settings row of the ⋯ list has a gear (`cog`); each Settings section has a picture at its head (`SECTION_ICONS`; nine new icons: cog, translate, speak, person, keyboard, database, mouse, gauge, bars); the Language section is a grid of buttons in each language's own name (`languageRow`), not a drop-down. The keyboard question answered in `dec_languages` (nothing to ask). Not run in a page or a test.

@@ -12826,3 +12826,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Remove them
 
 (the owner, answering "Remove the Keyboard section's profile buttons and keep only the top Profile section?", asked after they asked why there are two places for profiles, `in_3070`.)
+
+## in_3073 — 2026-12-18 — directive
+
+> So do we need to ask or detect what kind of keyboard someone has for the cases when they dont have latin letters or maybe in other cases? If so, how should we do it? ask them to press a button and detect? or just select from a drop down? Also if someone arrives in the wrong language for any reason, it can be really hard to fix because they cant read anything. Maybe we should make things a little more obvious with icons. Can we have the settings area have a gear icon in the ... menu. Then each settings area can have a icon at its top to help identify it. Also for the language one, perhaps we should have a translation icon and speaking icon, and perhaps that particular area of the menu should not be a drop down, instead I think it should just be a grid of buttons with the language written on each. That way even if someone cant read anything else, they can still see their language on the surface level without needing to find a drop down box.
+
+(the owner: a gear icon on the Settings row of the ⋯ menu, a picture at the head of each Settings section, the Language section with a translation icon and a speaking icon and its languages as a grid of buttons each in its own name; and a question whether the keyboard must be asked or detected.)
