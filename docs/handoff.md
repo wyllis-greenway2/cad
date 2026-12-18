@@ -9850,3 +9850,7 @@ Wrote the item 4 proposal as `q_kernel_history_names` (open question) for the ow
 ## Handoff 2570
 
 See-through look in the dark theme (the owner's ask): the look every hollow preview, wireframe, faded body and stand-in uses (`ui/looks.ts`, `seeThrough`) was `#14161a` at 14%, invisible on the dark view. It now reads `settings.theme.seeThrough`, which `applyTheme` (`main.ts`) sets to `DARK_VIEW.seeThrough` (a light `#c9d1db`) in the dark theme and to the old colour in the light one; opacity is unchanged. One place, so every operation that uses the look follows. Read, not run; `npm run typecheck` shows only the missing `node` types. Not looked at: whether the body's edge colour (`settings.theme.bodyEdge`, `#2a2a2d`) is also too dark on the dark view, and whether 14% is enough for the light veil.
+
+## Handoff 2580
+
+Default body colour in the dark theme (the owner's ask): `applyTheme` (`main.ts`) sets `settings.theme.bodyColor` to `DARK_VIEW.body` (`#111114`, black a hair lifted so the light still shapes it) in the dark theme and back to the grey in the light one; a colour given to a body is its own and is not touched. Read, not run; `npm run typecheck` shows only the missing `node` types. Not done: the body's edge colour (`#2a2a2d`) stays dark on a black body, so edges may be faint; `ui/view.ts` reads it once (`EDGE_HEX`), so a light edge for the dark theme needs it read again on a theme change.
