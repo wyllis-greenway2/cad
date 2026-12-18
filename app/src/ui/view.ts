@@ -328,7 +328,7 @@ export function createView(host: HTMLElement) {
     };
     for (const root of [body, moverGroup]) root?.traverse((o) => { // (the bodies that move on their own, a motion or a drag, are cut like the rest: they have their own meshes under `moverGroup`, `in_1130`)
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh) return;
+      if (!mesh.isMesh || !mesh.visible) return; // (a mesh that is not drawn counts for nothing: the glass mesh of a body with no glass has no index list, and its vertices read three at a time were counted as triangles, so the stencil's odd and even went wrong along them and the cut face had holes)
       const counting = counted(mesh.geometry);
       for (const [mat, order] of [[back, 1 + idx * 0.2], [front, 1 + idx * 0.2]] as const) { // (each sheet's stencil pass and cut face come one after the other, the stencil put back to nothing by the cut face)
         const twin = new THREE.Mesh(counting, mat);
@@ -381,7 +381,7 @@ export function createView(host: HTMLElement) {
     const side = (p: THREE.Vector3) => (p.x - planeAt.x) * nrm.x + (p.y - planeAt.y) * nrm.y + (p.z - planeAt.z) * nrm.z;
     body.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || Array.isArray(mesh.material) || !mesh.geometry.getAttribute("position")) return;
+      if (!mesh.isMesh || Array.isArray(mesh.material) || !mesh.geometry.getAttribute("position") || !mesh.visible) return;
       const pos = mesh.geometry.getAttribute("position");
       const index = mesh.geometry.getIndex();
       const count = index ? index.count : pos.count;

@@ -417,7 +417,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies) {
   // (`q_kernel_history_names`, `in_3076`) the identity number of the face each name is on, kept beside the names, not in them: the next step's boolean says which of these faces became which, and a name is then found by that record
   // (`byHash`), not by place. Said apart from the names so the names are as they were; a list that is rebuilt (bodies put together) has none, and the names are matched as before.
   Object.defineProperty(names, "byHash", { value: new Map(faces.map((f, i) => [f.face?.hashCode, given[i]]).filter(([h]) => h !== undefined)), enumerable: false });
-  if (process.env.LINEAGE_REPORT) reportLineage(prev, faces, given, alsoOf, opId);
+  if (typeof process !== "undefined" && process.env.LINEAGE_REPORT) reportLineage(prev, faces, given, alsoOf, opId);
   return { faces: names, get edges() { return (edges ??= nameEdges(faces, given, alsoOf)); } };
 }
 
