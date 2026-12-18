@@ -9752,6 +9752,68 @@ Six languages added (`in_3054`): Korean, Turkish, Traditional Chinese (code `zht
 
 Pull arrow on a fillet or chamfer face, second look (by reading, nothing run): `reopenRound` (`app/src/interaction/roundedit.ts`) found the round's edges in the model before the step and never carried them through the steps that move or turn the body afterwards (`laterMotion`), so on a body moved or turned later the edge arrow, and the click placed on it (`grabMove` in `control/handles.ts`), stood where the body used to be. `withLaterMotion` now brings the edges (middle, direction, ends) to where the body is. Curved rims still keep the arrow in the middle (the edge carries no circle). The cause of "never on a fillet or chamfer" may be more than this; a page check of a fillet, a chamfer and a turned body is the way to know. Touches the shared handles: a testing session is worth asking for.
 
-## Handoff 2540
+## Handoff 2518
+
+`in_3055`: **targeted tests of item 3, first piece (`in_3052`) run, as the owner asked**: 12 files, each alone; 11 pass whole, `perbody` 5 of 6 (the failure pinned since `in_3042`, there before stage 1). No code changed. No test names the new `in:` faces; nothing seen in a page. Not run: page steps, the full `npm test`.
+
+## Handoff 2519
+Eight languages added (`in_3056`): Indonesian (`id`), Vietnamese (`vi`), Thai (`th`), Bengali (`bn`), Swedish (`sv`), Danish (`da`), Finnish (`fi`), Czech (`cs`). Each `locales/<code>.ts` holds all 1,333 texts, machine translated, checked for the same keys and `{n}` pieces. 21 languages in all. `check_i18n` OK; typecheck only the known guidegame error. Nothing run in a page. Unchecked: Thai and Bengali fonts, Thai has no spaces between words so line breaking may look odd; Czech has three plural forms and the `{1}` plural trick handles two. The owner also asked why right-to-left would be hard; answered in chat (not built). The translations need a reader of each language.
+
+## Handoff 2520
+
+`in_3057`, `in_3058`, `in_3059`: **the eleven questions of `in_3017` asked and answered**, by button; recorded, nothing built. Roadmap bullet "The eleven questions of `in_3017`, answered by the owner". To build: the vanish word and the History box refusal (1), the pull behind a cut as its own order work (6), a cheaper way for a pull in front of many cuts (7), old files linked only by the Link button (10), the open pull's box moving the lock (11). The decisions that carry these questions (`dec_face_edit_by_step`, `dec_step_reopen`, `dec_history_navigation`, `dec_sketch_body_link`) are not yet edited to say the owner chose.
+
+
+## Handoff 2521
+
+Answer 10 built: `operation/file.ts` writes `linkMark: 1`; a file without it reads unmarked extrusions as `linked: 0`. `dec_sketch_body_link` line updated. Targeted unit files pass (see the roadmap bullet); nothing seen in a page. Next: answer 11 (open pull's number box on a locked number), then 1, 6, 7.
+
+
+## Handoff 2522
+
+Answer 11 built (box of an open pull on a locked number is taken; test `lockedbox`). The 140 test fixtures were marked `linkMark: 1` so answer 10 does not change what they test. `reorder` 14 pinned (a message wording). Next: 1 (a push right through a body), 6, 7.
+
+
+## Handoff 2523
+
+Answer 1 built (`WHOLE_BODY_CUT`, `bodyGoneBy`, `pushedThrough` for typed numbers; message translated; test `pushwhole`). Next: 6 (the pull behind a cut), 7 (speed).
+
+
+## Handoff 2524
+
+`in_3061`: the `beforeunload` handler of `main.ts` returns until the page has booted (no page error on an early leave; the error itself was not seen to start with). Also: a source-wide slip of mine undone, the renumbering of my ids had overwritten `in_3034` in 11 other files' comments; restored. The second adversarial pass ran (12 agents, 4 input types): `docs/reviews/tutorial_adversarial_2026-12-17_pass2.md`, about 35 findings (several real: trackpad-F1 the wall arrow never finishes the side step, touch-F1 silence with the keypad open, a pull of the flat top counted as diameter, the circle tool key learning the plane lesson, advice in notices that cannot work: Home in a straight view, Undo with nothing to undo). Nothing of the pass fixed yet; the owner picks.
+
+## Handoff 2525
+Decimal mark (`in_3063`, `dec_number_marks`): a Settings row (Same as the language / Point / Comma), part of profiles (`ProfileRest.mark`, `rowsOf`, `patchOf`), kept as `cad.decimalMark`. `toPlaces` in `shared/numbers.ts` writes the mark, so every length, angle and area shown follows it; `withMark` covers hand-built texts (drawing degrees, scale, sheet size list, gear key message, export sizes). Typing reads both marks as before; files and exports keep the point. Not covered: about 80 `toFixed` numbers in the part builders' messages in `operation/` (gear, bearing, piston, planetary...). Four new texts in all 21 languages (written by the AI, to be read by speakers). `test/numbermark.test.ts` written, not run. `check_i18n` OK (1337 texts); typecheck only the known guidegame error (the two test value objects gained `mark`). Nothing run in a page: a thing to look at is a box that shows `12,5` and is read back, and the title block, which shows the mark of the moment.
+
+
+## Handoff 2526
+
+Piece 6 built: `graph.ts` `cutsPassed` drops a cut with nothing left; `compile.ts` keeps a crossed pull in front when the rounds are made last, and says so on the pull. `pullpastcut` 5 and 6 updated on purpose. Next: piece 7 (speed of a pull in front of many cuts).
+
+
+## Handoff 2527
+
+`in_3065`: the six serious findings of the second tutorial pass mended (`dec_guide_never_silent`). (1) A wall pulled that stays open now has its own step, "Apply it", and a flat pull is told apart from a wall's (new fact `flatPull`, from the open op); (2) a number field having the keys no longer holds the guide back (gate is `dragging`, not `busy`) and says "Type the number" when no step fits, the keypad's "Put this away first" is gone; (3) `face.pulled` is only a wall's size set, so a flat top pulled does not learn the side lesson, and shows the "That pulls the top" notice; (4) the circle tool key no longer ends the plane lesson; (5) with the circle lesson put away the notice says "Draw a circle first" (for tool and ring too) and "Undo" is not offered with nothing made; (6) an earlier step stands in only while it still holds (`enter`), and a deleted sketch's list says so. Also a straight view's "hidden" notice no longer says Home, and the circle notice waits while a circle is being drawn. Seen in a page (the testers' repros, targeted) for 1-6 except (1)'s open wall: the wall committed on release in my drags, so the new step was not seen shown; the four-environment fuzz (24 actions each) had no silence. Typecheck: only the old `guidegame.test.ts` error. No suite run; the unit tests of the guide (`guidegame`, `rimstep`: two fixtures got the new fields) and a testing session are due. Not mended: the rest of the pass 2 list (plane step when the origin is flown out of sight, pen wording and "press and hold", amber icon when off-centre, the NaN on Cross section, counter jumps).
+
+## Handoff 2528
+The decimal mark reaches the part builders' messages (`in_3066`): every `toFixed` inside a `${}` of a text in `operation/` (gear, bearing, piston, planetary, crown, face, rod, worm, pulley, spiral and the models' notes: about 90 numbers in 18 files) is now `fx(x, n)` or `fxn(x, n)` (`shared/numbers.ts`), as are the file-size notes of `importfile.ts` and the pivot note of `control/motion.ts`. Left with a point on purpose: keys and signatures (`regions.ts` arc key, `gearscene.ts` and `wormscene.ts` outline signature, `gearcouple.ts` chain key). `tools/words_baseline.json` re-keyed (the same long messages, written differently). `check_i18n` OK, `check_words` OK, typecheck only the known guidegame error. Nothing run in a page or in a test.
+
+
+## Handoff 2529
+
+Piece 7: the cost was two whole-body meshings per cut; both made cheaper in `interpreter.mjs` (3.4 s to 2.5 s for 30 cuts after a pull). Next: record the decisions of the eleven answers (`dec_history_navigation`, `dec_step_reopen`, `dec_sketch_body_link`), then the position lookups.
+
+
+## Handoff 2530
+
+`in_3068`: the rest of the second tutorial pass (`docs/reviews/tutorial_adversarial_2026-12-17_pass2.md`) mended where it could be. Done: the plane lesson waits for a pane that is in the picture (a pane flown out of sight is no target: the next lesson or a notice speaks); "Cut the view" no longer shows while the offset arrow is open; "Make it concentric" waits for an amber icon on the page (new page-counted fact `offers`) and "Put the tool away" shows when there is none (an off-centre circle); the "leave the sketch" step has no mouse in the picture for a trackpad, a tap for a finger (`leaveFor`); the tap-too-short hint of game mode is only for the fly keys in the fly step; pen: faceDrop and view3dAgain words, the false "No button? Press and hold." taken from the ring line (all 20 languages edited by cutting the second sentence), undo and redo said as buttons in notices; notices: Undo offered when the body was deleted, Redo when nothing is left to undo, "Click Sketches" for the History's other tabs, the Reset camera button named on a phone. Seen in a page: amber icon on and off the middle, offset arrow, flown plane (the circle lesson speaks instead), the pen skip; the four-environment fuzz (24 actions, seed 33) had no silence. Not mended, with the reason: the NaN on Cross section while the offset is pending (an app bug in the kernel preview, not the guide); the step counter jumps (the number is the step's place in its sequence over the optional ones too; a fix needs a rule for which steps count); a straight view from below turning only in some drag directions (the orbit clamp at the pole, an app behaviour); a click on the exact middle of a circle picks the sketch not the region; the review tag in an open sketch (by design); a pen press and hold does not open the ring (the app; the lesson no longer says it does); the notice "hidden" while a rotation is pending and the body is whole in sight (trackpad-W2, not found). No suite run; typecheck: only the old `guidegame.test.ts` error.
+
+## Handoff 2531
+`in_3069`: sentences held in object properties were not catalogued, so some messages stayed English. `check_i18n.py` now reads any sentence-like string literal as a text that must be registered (`// i18n:ok` for the rest); 2,213 texts added in 21 languages (3,550 in all, machine translated, not read by a speaker); the Language hint rewritten. `choice` in `ui/settings.ts` shows a drop-down for more than four or long options and wraps otherwise. Not run in a page or a test (the owner checks pages). Next: a speaker's read of each language; plural-ending pieces; canvas text; RTL.
+
+## Handoff 2532
+`in_3070`: the "Keys now: ..." line was one text of two pieces, so it stayed English; split into two registered texts. `check_i18n.py` now reads texts with `${}` pieces from two words on: 63 more registered in 21 languages (3,617). Keys of a keyboard without Latin letters work by their place (`letterOf`, also in `chordOf` and the game-mode flying); the font stack names more faces. Two profile choosers (the Profile section and the Keyboard section's "keys only" one) are as `dec_settings_profiles` decided; the owner asked why, answer and a question put to them. Not run in a page or a test.
+## Handoff 2533
 
 Pull arrow on the fillet of a cylinder's rim (the owner's case: cylinder, fillet its edge, select the fillet face): the edge operation of a round on a circular rim had no circle in its edges, so my earlier face-click code (`grabMove`, `control/handles.ts`) gave up on it. `Op.edges[].circle` (center, normal, radius) is now kept by `startOp` for a rim, carried through later moves by `withLaterMotion` (`roundedit.ts`), and `grabMove` turns the arrow about the rim's axis to the click. Read, not run; `npm run typecheck` shows only the missing `node` types. Touches the shared handles: a testing session is worth asking for.

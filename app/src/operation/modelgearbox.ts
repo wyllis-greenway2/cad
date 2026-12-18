@@ -5,6 +5,7 @@ import { ok, err } from "../shared/result.ts";
 import { Builder, disc, box, meshedWith } from "./modelparts.ts";
 import type { Place, ModelBuild } from "./modelparts.ts";
 import type { GearHolder } from "./modelparts.ts";
+import { fx } from "../shared/numbers.ts";
 
 export interface GearboxSpec {
   /** how many pinion and gear pairs in a row */ stages: number;
@@ -41,7 +42,7 @@ export function gearboxProblem(s: GearboxSpec): string | null {
   if (s.width <= 0 || s.plate <= 0 || s.gap < 0 || s.fit < 0 || s.bearing < 0) return "the widths must be more than 0, the rooms 0 or more";
   if (s.rod <= 0) return "the rod needs a diameter";
   const root = s.module * (s.pinion / 2 - 1.25); // (the pinion's root circle)
-  if (s.rod + 2 * s.fit + 2 > 2 * root) return `the rod is too wide for the pinion: its root circle is ${(2 * root).toFixed(1)} mm across and the bore needs 1 mm of wall`;
+  if (s.rod + 2 * s.fit + 2 > 2 * root) return `the rod is too wide for the pinion: its root circle is ${fx((2 * root), 1)} mm across and the bore needs 1 mm of wall`;
   return null;
 }
 

@@ -2,6 +2,7 @@
 // pitch circle, its straight flank makes the involute and its corner the root fillet (a trochoid); with few teeth the corner cuts below the involute's start, which is the undercut. Pure maths in the gear's own x and y.
 // The meshing condition makes it explicit: a point of the cutter's outline with outward normal (cos b, sin b) in the cutter's own (u along its pitch line, n toward the gear's middle) touches the gear when the normal passes
 // through the pitch point, which gives the roll angle psi = (u - n cos b / sin b) / rp, and the gear's point is then (rp - n) e_r(psi) + (u - rp psi) e_t(psi).
+import { fx } from "../shared/numbers.ts";
 type P = [number, number];
 export interface RootInput { m: number; z: number; alpha: number; x: number; c: number; backlash: number; rho: number }
 /** the half-gap's lower part, as radius and angle from the middle of the gap (the angle is positive toward the tooth that is on the plus side): the joint where the involute stops and the corner's curve takes over, then three arcs
@@ -28,7 +29,7 @@ export function gearRoot(q: RootInput): { ok: true; value: Root } | { ok: false;
   const wref = (Math.PI * m) / 4 + backlash / 2; // (half the cutter tooth at its own pitch line, which is x m outside the gear's pitch circle)
   const w = (n: number) => wref - (n + x * m) * Math.tan(al);
   const nt = (1 + c - x) * m;
-  if (!(ρ > 0 && ρ < nt)) return { ok: false, error: `the fillet must be from 0 to ${(nt / m).toFixed(2)} modules` };
+  if (!(ρ > 0 && ρ < nt)) return { ok: false, error: `the fillet must be from 0 to ${fx((nt / m), 2)} modules` };
   const nc = nt - ρ, uc = w(nc) - ρ / Math.cos(al);
   if (!(uc > 0)) return { ok: false, error: "the fillet is too big for the cutter's tooth: a smaller fillet" };
   const nT = nc + ρ * Math.sin(al);

@@ -1,7 +1,7 @@
 // The drawing tools (`dec_interaction_spec`, "Drawing and relations"): rectangle, circle, line. A tool is armed (L, R, C or the menu), the first click on any surface
 // sets the plane and the first point, and the figure is finished by a second click or by typing sizes (Enter). A tool draws ONE figure, selects it, and hands back
 // to normal selection. Pure: the controller feeds it points and keys; it returns the new tool state and, when a figure is done, the command and what to select.
-import { typedNumber, appendTyped } from "../shared/numbers.ts";
+import { withMark, typedNumber, appendTyped } from "../shared/numbers.ts";
 import { typedLength, lengthBoxText, appendLength } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -531,7 +531,7 @@ export function planetaryInfo(scene: Scene, t: Tool): string | null {
   const r = planetaryMade(scene, t);
   const p = r && r.ok ? r.value.planetary : null;
   if (!p) return null;
-  const x = (v: number) => `${Math.abs(v) < 100 ? +v.toFixed(3) : Math.round(v)}:1`;
+  const x = (v: number) => `${withMark(String(Math.abs(v) < 100 ? +v.toFixed(3) : Math.round(v)))}:1`;
   return [`Ring ${p.ringTeeth} teeth.`, `Ring held (sun in, carrier out): ${x(p.ratios.ring)}.`, `Carrier held (sun in, ring out, reversed): ${x(p.ratios.carrier)}.`, `Sun held (ring in, carrier out): ${x(p.ratios.sun)}.`, ...p.warnings.map((w) => w.text.charAt(0).toUpperCase() + w.text.slice(1) + ".")].join(" ");
 }
 function gearMade(scene: Scene, t: Tool): Result<GearTarget> | null {

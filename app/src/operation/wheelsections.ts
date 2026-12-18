@@ -8,6 +8,7 @@ import type { GearSpec } from "./gear.ts";
 import { wheelOf } from "./worm.ts";
 import { bulgeOf } from "./arcs.ts";
 import type { P } from "./arcs.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** one section: its height from the wheel's middle plane, and its closed outline of z teeth as points and the bulge of each side */
 export interface Section { h: number; points: P[]; bulges: number[] }
@@ -164,7 +165,7 @@ function make(spec: GearSpec): Result<Section[]> {
     }
     const onTop = (pt: P) => Math.abs(pt[1] - top) < dr * 0.51;
     const full = chains.filter((c) => c.length > 8 && onTop(c[0]!) && onTop(c[c.length - 1]!) && c.every((q) => q[0] > psi0 + 3 * dpsi && q[0] < psi0 + span - 3 * dpsi)).map((c) => (c[0]![0] > c[c.length - 1]![0] ? c.slice().reverse() : c));
-    if (!full.length) return `no whole gap at height ${h.toFixed(2)}`;
+    if (!full.length) return `no whole gap at height ${fx(h, 2)}`;
     full.sort((p, q) => (lastStart === null ? p[0]![0] - q[0]![0] : Math.abs(p[0]![0] - lastStart) - Math.abs(q[0]![0] - lastStart)));
     const gp = full[0]!, gap = gp.map(xy);
     lastStart = gp[0]![0];

@@ -63,6 +63,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     bodies,
     history: s.panel === "history",
     pending: !!s.op && (s.op.value !== null || s.op.typed !== ""),
+    flatPull: !!s.op && s.op.kind === "pushpull" && !s.op.curved && !s.op.rounded,
     panel: s.panel ?? null,
     editing: !!s.sketchOn && (!!s.sketchOn.edit || (steps.some((x) => x.kind === "extrude") && facePlanes === 0)), // (a sketch opened again; or a sketch of a model that has a solid, on the plane: choosing a tool in it must not look like leaving it)
     cut: !!s.sketchOn && !s.sketchOn.off,
@@ -70,6 +71,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     redoable: canRedoOn(s.session.history),
     pulled: !!s.tool && s.tool.points.length === 1 && !!s.tool.cursor && Math.hypot(s.tool.cursor[0] - s.tool.points[0]![0], s.tool.cursor[1] - s.tool.points[0]![1], s.tool.cursor[2] - s.tool.points[0]![2]) > 1, // (a figure's size is being pulled out from its first point, a finger's pull tab: the circle is made by the tap or the pulsing button after)
     eyes: 0,
+    offers: 0,
     tabs: 0, // (the page counts them: `learn.ts`)
     shown: !!s.showSketch || sc.steps.some((st) => sketchesOfStep(sc, st).some((k) => sketchShown(sc, k))), // (a sketch's eye is open: through a step, or the person's own eye on its row)
     offsets: parts.filter((p) => p.kind === "plane" && p.origin === "drawn" && !p.face && !p.section).length,
@@ -79,6 +81,8 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     diameters: diam.length,
     locked: diam.filter((r) => r.locked).length,
     busy: !!s.drag || s.fieldFocus,
+    dragging: !!s.drag,
+    typing: !!s.fieldFocus,
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
     sizes: s.session.history.commands.slice(0, s.session.history.cursor).reduce((n, c) => n + (c.type === "setRadius" ? 1 : c.type === "batch" ? c.commands.filter((x) => x.type === "setRadius").length : 0), 0),

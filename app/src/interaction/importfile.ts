@@ -19,6 +19,7 @@ import { planeForDrawing } from "./tools.ts";
 import { apply } from "../operation/commands.ts";
 import type { Session } from "./session.ts";
 import { run, scene as sceneOf } from "./session.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** The most of a STEP or BREP file the app takes: the text is kept packed in the project (about a fifth of its size) and unpacked for every build of the model; a faceted body of 5,000 faces (13 MB) reads in 4 s, so this is minutes at its largest. */
 const MAX_STEP_BYTES = 100e6;
@@ -92,7 +93,7 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
   const ext = extOf(name);
   const scene = sceneOf(s);
   if (ext === "step" || ext === "stp") {
-    if (text.length > MAX_STEP_BYTES) return { ok: false, error: `this STEP file is ${(text.length / 1e6).toFixed(0)} MB: the app keeps the file inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
+    if (text.length > MAX_STEP_BYTES) return { ok: false, error: `this STEP file is ${fx((text.length / 1e6), 0)} MB: the app keeps the file inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
     if (!/^\s*ISO-10303-21/.test(text)) return { ok: false, error: "this is not a STEP file (it does not start with ISO-10303-21)" };
     const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(text), name, ...(o.scale !== 1 ? { scale: o.scale } : {}), ...placeParams(o) } } });
     if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the STEP file could not be imported" };
@@ -181,7 +182,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     shells.splice(0, shells.length, ...cut);
     triangles = shells.reduce((a, m) => a + m.triangles.length / 3, 0);
     const volAfter = shells.reduce((a, m) => a + Math.abs(meshVolume(m)), 0);
-    notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles.toLocaleString("en-US")} triangles to fit (its volume changed by ${(Math.abs(volAfter - volBefore) / Math.max(volBefore, 1e-9) * 100).toFixed(2)} %: the shape is close, not the same: for a part to be printed as it was, keep the original file)`);
+    notes.push(`reduced from ${before.toLocaleString("en-US")} to ${triangles.toLocaleString("en-US")} triangles to fit (its volume changed by ${fx((Math.abs(volAfter - volBefore) / Math.max(volBefore, 1e-9) * 100), 2)} %: the shape is close, not the same: for a part to be printed as it was, keep the original file)`);
   }
   const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "importMesh", parts: [], params: { data: shells.map(encodeMesh).join("|"), name } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? "the mesh could not be imported" };
@@ -194,7 +195,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
 /** Solids from BREP text (OpenCASCADE's own format, no unit: millimetres unless the person says otherwise), kept in the step like a STEP file's text; several BREP texts are joined by a NUL. */
 function importBrepData(s: Session, name: string, data: string, o: ImportOptions, what: string, notes: string[] = [], format: "brep" | "iges" = "brep"): ImportOutcome {
   const scene = sceneOf(s);
-  if (data.length > MAX_STEP_BYTES) return { ok: false, error: `this file is ${(data.length / 1e6).toFixed(0)} MB of shape data: the app keeps it inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
+  if (data.length > MAX_STEP_BYTES) return { ok: false, error: `this file is ${fx((data.length / 1e6), 0)} MB of shape data: the app keeps it inside the project and takes up to ${MAX_STEP_BYTES / 1e6} MB` };
   const k = (o.units === "file" ? 1 : UNIT_MM[o.units]) * o.scale;
   const done = run(s, { type: "addStep", step: { id: nextId(scene, "s"), type: "import", parts: [], params: { data: pack(data), name, format, ...(k !== 1 ? { scale: k } : {}), ...placeParams(o) } } });
   if (sceneOf(done).steps.length === scene.steps.length) return { ok: false, error: done.message ?? `the ${what} could not be imported` };

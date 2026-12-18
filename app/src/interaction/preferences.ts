@@ -5,7 +5,7 @@ import type { AutoKind } from "../shared/settings.ts";
 import { AUTO_GUIDE_KINDS } from "../shared/settings.ts";
 import type { Preset } from "./presets.ts";
 import type { StandardView } from "../shared/input.ts";
-import { isFlyAction, digitOf } from "./keymap.ts";
+import { isFlyAction, digitOf, letterOf } from "./keymap.ts";
 
 export type Keys = Record<string, string[]>;
 /**
@@ -127,7 +127,7 @@ export function chordOf(key: string, mods: Mods, code?: string): { ok: true; spe
     return { ok: true, spec: `${held}${digit}` };
   }
   if (RESERVED.test(key)) return { ok: false, why: /^[0-9]$/.test(key) ? "a number alone is typed into the number boxes: hold Ctrl, Shift or Alt with it" : /^[.\-]$/.test(key) ? "numbers are typed into the number boxes" : /^(Shift|Control|Alt|Meta)$/.test(key) ? "press a key with it" : "that key is kept for typing and moving the view" };
-  const k = key.toLowerCase(); // (W A S D are keys like the others: one set on another action stays the flying's too, each in its own time, `dec_game_mode_hold_space`, `in_2702`)
+  const k = letterOf(key, code); // (a letter of another script is the QWERTY letter of its place; W A S D are keys like the others: one set on another action stays the flying's too, each in its own time, `dec_game_mode_hold_space`, `in_2702`)
   return { ok: true, spec: `${held}${k}` };
 }
 const NAMES: Record<string, string> = { escape: "Esc", delete: "Delete", backspace: "Backspace", " ": "Space", mod: "Ctrl" };

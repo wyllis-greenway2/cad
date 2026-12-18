@@ -3,7 +3,7 @@
 import type { AppState } from "./interaction/control/state.ts";
 import type { Intent } from "./shared/input.ts";
 import type { Notice } from "./interaction/notice.ts";
-import { ENVS, LEAVE, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
+import { ENVS, LEAVE, leaveFor, LEAVE_SEQ, gameAgain, flyLabels, ARROWS as ARROW_LABELS, letGo, lessonAsSet, sequencesFor, type Env, type Lesson, type Sequence, isScreen, type Target } from "./interaction/guide/lessons.ts";
 import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts";
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
@@ -165,7 +165,7 @@ export function createLearn(p: LearnParts) {
   let tapUntil = 0;
   const downAt = new Map<string, number>();
   addEventListener("keydown", (e) => { if (!e.repeat) downAt.set(e.code, performance.now()); }, { capture: true, passive: true });
-  addEventListener("keyup", (e) => { const t = performance.now(), at = downAt.get(e.code); downAt.delete(e.code); if (at !== undefined && t - at < L.flySec * 1000 && (current?.id === "gameFly" || current?.id === "gameLook") && flight.on && /^(Arrow|Key[WASD])/.test(e.code)) tapUntil = t + 2200; }, { capture: true, passive: true });
+  addEventListener("keyup", (e) => { const t = performance.now(), at = downAt.get(e.code); downAt.delete(e.code); if (at !== undefined && t - at < L.flySec * 1000 && (current?.id === "gameFly" || current?.id === "gameLook") && flight.on && (current?.id === "gameLook" ? /^Arrow/ : /^(Arrow|Key[WASD])/).test(e.code)) tapUntil = t + 2200; }, { capture: true, passive: true });
   addEventListener("keyup", (e) => { const t = performance.now(); if (e.code === "Space" && settings.input.spaceFly === "hold" && current?.id === "gameOn" && !flight.held && t - spaceDownAt < L.holdMs) nudgeUntil = t + 1800; }, { capture: true, passive: true });
   let flight: Flight = GROUNDED; // (game mode and what this flight has done: said by the page and by the intents of the hands, `flight.ts`)
   const flying = (): Flight => (flight = flightSet(flight, p.game()));
@@ -179,7 +179,7 @@ export function createLearn(p: LearnParts) {
     const rg = p.ring(),
       ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3045`)
       f = factsOf(st, ringUp && !rg.open ? { open: true, level: rg.level } : rg, flying(), rimSeen);
-    return { ...f, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
+    return { ...f, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
   function doSetup(q: Sequence, fresh = false, strict = false): void {
@@ -449,7 +449,9 @@ export function createLearn(p: LearnParts) {
     if ("pane" in t) {
       if (s.cam.straight || s.worldHidden) return dom([`[data-guide-part="lookZ"]`]); // (the panes are gone in a straight view: the X, Y and Z buttons do the same)
       const name = (["YZ", "XZ", "XY"] as WorldName[])[t.pane]!;
-      return poly(paneCorners(name, gizmoScale(s.cam)));
+      const shown = poly(paneCorners(name, gizmoScale(s.cam)));
+      const c = shown[0]?.kind === "poly" ? shown[0].pts[0]! : [];
+      return c.some((q) => q[0] >= pg.left && q[0] <= pg.left + w && q[1] >= pg.top && q[1] <= pg.top + h) ? shown : []; // (a pane flown out of the picture is not there to click: the notice says how to bring it back, `in_3068`)
     }
     if ("region" in t) {
       const faces = parts.filter((q) => q.kind === "face" && q.origin === "drawn" && !!q.disk);
@@ -720,7 +722,7 @@ export function createLearn(p: LearnParts) {
         }
       }
       previewId = "";
-      const found = pick(progress, lessons, facts, ctx()) ?? (facts.sketching && facts.tool === null && !facts.ring.open && !facts.arrow ? { seq: LEAVE_SEQ, step: LEAVE } : null); // (an open sketch always has its way out offered: nothing else fits, `in_2849`, `in_2850`)
+      const found = pick(progress, lessons, facts, ctx()) ?? (facts.sketching && facts.tool === null && !facts.ring.open && !facts.arrow ? { seq: LEAVE_SEQ, step: leaveFor(progress.env ?? "mouse") } : null); // (an open sketch always has its way out offered: nothing else fits, `in_2849`, `in_2850`)
       if (found) lostSince = null;
       else if (lostSince === null) lostSince = now;
       // nothing fits what the page shows and it has stayed so for a moment (not the gap between two steps, or a model still being made): the guide says what is wrong and the way back, never nothing (`in_3028`, `notice.ts`)
@@ -756,7 +758,7 @@ export function createLearn(p: LearnParts) {
         current = null;
       }
       if (thanks && now > thanks.until) thanks = null;
-      if (!current && !thanks && got && now >= gapUntil && now - lastActivity >= L.quietMs && !down && !facts.busy) {
+      if (!current && !thanks && got && now >= gapUntil && now - lastActivity >= L.quietMs && !down && !facts.dragging) {
         current = got.step;
         currentSeq = got.seq;
         acted = new Set();

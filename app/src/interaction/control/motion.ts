@@ -19,6 +19,7 @@ import { planFixes, fixCommands, canFix, FIT_DEG } from "../fixmotion.ts";
 import { solveContact } from "../contact.ts";
 import { animateTo } from "./state.ts";
 import { frame } from "../camera.ts";
+import { fx } from "../../shared/numbers.ts";
 
 /** Play the joint of the selected body: it starts turning (a pin) at once; the bar has the scrubber, the turn or slide, keep and close. */
 export function doMotionPlay(s: AppState): AppState {
@@ -246,7 +247,7 @@ export function doMotionFix(s: AppState, act: "open" | "apply" | "skip" | "close
     }
     if (!chosen) return say(`not applied: ${reasons.join("; ") || "no joint fits"}`);
     const { c, next } = chosen;
-    const note = [c.how === "pivot" && f.how === "mate" ? "a pivot, not the mate" : "", chosen.off > FIT_DEG ? `differs from the push by ${chosen.off.toFixed(0)}°` : ""].filter(Boolean).join("; ");
+    const note = [c.how === "pivot" && f.how === "mate" ? "a pivot, not the mate" : "", chosen.off > FIT_DEG ? `differs from the push by ${fx(chosen.off, 0)}°` : ""].filter(Boolean).join("; ");
     const before = new Set(sceneOf(s.session).relations.map((r) => r.id));
     const fresh = sceneOf(next).relations.filter((r) => !before.has(r.id)).map((r) => r.id);
     made = [...made, `${c.how === "mate" ? "coaxial mate" : "pivot"} on ${f.name}`];

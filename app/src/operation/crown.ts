@@ -10,6 +10,7 @@ import { isCrown } from "./bevel.ts";
 import { SPIRAL } from "./spiral.ts";
 import { bulgeOf } from "./arcs.ts";
 import type { P } from "./arcs.ts";
+import { fx } from "../shared/numbers.ts";
 
 /** The angle between the shafts (degrees) of a crown gear of `z` teeth and the pinion of `mate` teeth it meshes with: 90 degrees plus the pinion's pitch angle (sin = mate / z). */
 export const crownShaft = (z: number, mate: number): number => 90 + (Math.asin(Math.min(1, mate / z)) * 180) / Math.PI;
@@ -36,7 +37,7 @@ export function crownOf(spec: GearSpec): Result<CrownGeometry> {
   const alpha = ((spec.pressure ?? 20) * Math.PI) / 180;
   if (!(alpha > 0 && alpha < (35 * Math.PI) / 180)) return err("the pressure angle must be between 0 and 35 degrees");
   const g1 = Math.asin(mate / z), zv = mate / Math.cos(g1);
-  if (b.spiral === undefined && zv < 2 / Math.sin(alpha) ** 2) return err(`the pinion's ${mate} teeth are undercut against a crown gear of ${z} (its virtual tooth count ${zv.toFixed(1)} is under ${(2 / Math.sin(alpha) ** 2).toFixed(1)}): more pinion teeth or a smaller crown gear`);
+  if (b.spiral === undefined && zv < 2 / Math.sin(alpha) ** 2) return err(`the pinion's ${mate} teeth are undercut against a crown gear of ${z} (its virtual tooth count ${fx(zv, 1)} is under ${fx((2 / Math.sin(alpha) ** 2), 1)}): more pinion teeth or a smaller crown gear`);
   const beta = b.spiral === undefined ? 0 : (b.spiral * Math.PI) / 180;
   if (b.spiral !== undefined) { // a spiral crown gear (`dec_spiral_crown`): the spiral pinion's limits, a 20 degree pressure angle
     if ((spec.pressure ?? 20) !== 20) return err("a spiral crown gear is made for a pressure angle of 20 degrees only");
@@ -49,13 +50,13 @@ export function crownOf(spec: GearSpec): Result<CrownGeometry> {
   const R = (m * z) / 2 / Math.cos(beta); // (the pitch radius at the middle of the face: with a spiral the module is the normal one there)
   const face = b.face ?? CROWN_FACE;
   const inner = spec.crown?.inner ?? R * (1 - face), outer = spec.crown?.outer ?? R;
-  if (!(inner > 0.3 * R && outer > inner + m && outer <= 1.4 * R)) return err(`the inner radius must be from ${(0.3 * R).toFixed(1)} mm to under the outer one, which is at most ${(1.4 * R).toFixed(1)} mm (the pitch radius is ${R.toFixed(1)})`);
+  if (!(inner > 0.3 * R && outer > inner + m && outer <= 1.4 * R)) return err(`the inner radius must be from ${fx((0.3 * R), 1)} mm to under the outer one, which is at most ${fx((1.4 * R), 1)} mm (the pitch radius is ${fx(R, 1)})`);
   const thick = spec.width && spec.width > 0 ? spec.width : 2 * m;
   const RW = SPIRAL.cutter * R;
   const g: CrownGeometry = { R, inner, outer, tip: m, root: 1.25 * m, thick, half: Math.PI / (2 * z) - (spec.backlash ?? 0) / (2 * R), alpha, ...(b.spiral !== undefined ? { spiral: { beta, RW, C: [RW * Math.cos(beta), R - RW * Math.sin(beta)] as [number, number] } } : {}) };
   if ((spec.bore ?? 0) / 2 > inner - m) return err("the bore must be inside the inner radius of the teeth");
   if (!((spec.chamfer ?? 0) >= 0 && (spec.chamfer ?? 0) <= 1)) return err("the chamfer is from 0 to 1 module deep");
-  if ((spec.chamfer ?? 0) > 0 && !(outer - inner >= shortestFor((spec.chamfer ?? 0) * m, m))) return err(`the chamfer is too deep for teeth ${(outer - inner).toFixed(1)} mm long: at most ${Math.max(0, (outer - inner - 0.1 * m) / 2 - 0.25 * m).toFixed(1)} mm`);
+  if ((spec.chamfer ?? 0) > 0 && !(outer - inner >= shortestFor((spec.chamfer ?? 0) * m, m))) return err(`the chamfer is too deep for teeth ${fx((outer - inner), 1)} mm long: at most ${fx(Math.max(0, (outer - inner - 0.1 * m) / 2 - 0.25 * m), 1)} mm`);
   if (!(thick >= 0.5 * m)) return err("the plate must be at least half a module thick");
   if (!g.spiral && !(2 * inner * Math.sin(flankAngle(g, g.tip, inner)) >= 0.2 * m)) return err("the teeth come to a point at their inner end: a larger inner radius, fewer teeth or a smaller pressure angle");
   if (!g.spiral && !(flankAngle(g, -g.root, inner) < (Math.PI / z) * 0.98)) return err("the gaps close at the root of the inner end: a larger inner radius or a smaller pressure angle");

@@ -2,6 +2,7 @@
 // tools for working on the sheet (add a view, measure, scale), and the measuring itself. This file says what each shows and what each choice comes to; the windows only draw it and report (`ui/drawingbox.ts`,
 // `ui/ring.ts`, `ui/drawingstage.ts`). A change of the drawing is a `setDrawing` command, made by the page from what this gives.
 import type { Scene } from "../operation/scene.ts";
+import { withMark } from "../shared/numbers.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
@@ -26,7 +27,7 @@ export interface PanelDesc { title: string; sections: { title: string; rows: Pan
 
 /** The choice of the sheet's format row: its own style's name, or "same" while it has none. */
 const styleChoice = (d: Drawing): string => (!d.style ? "same" : d.style.kind !== "decimal" ? d.style.kind : d.style.system);
-const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => +n.toFixed(1)).join(" × ")} mm)`;
+const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => withMark(String(+n.toFixed(1)))).join(" × ")} mm)`;
 
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
 export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null }): PanelDesc {

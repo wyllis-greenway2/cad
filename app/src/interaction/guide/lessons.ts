@@ -223,7 +223,7 @@ export const MOUSE: readonly Lesson[] = [
     name: "Choose a sketch plane",
     title: "Choose a plane",
     say: "Click a pane by the origin.",
-    done: ["plane.chosen", "tool.circle", "circle.drawn"],
+    done: ["plane.chosen", "circle.drawn"], // (arming the tool with no plane is not choosing one, `in_3061`)
     when: idle,
     target: [{ pane: 2 }],
     demo: { track: [[0, 60, 100], [0.4, 130, 80], [1, 130, 80]], hold: [{ from: 0.5, to: 0.62, button: "left" }], scene: { kind: "panes" } },
@@ -424,7 +424,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Cut the view",
     say: "Click Cross section.",
     done: ["cut.on"],
-    when: (f) => f.editing && f.sketching && !f.straight && !f.cut && f.offsets === 0,
+    when: (f) => f.editing && f.sketching && !f.straight && !f.cut && f.offsets === 0 && !f.arrow, // (not while the offset arrow is open: its own step is, `in_3068`)
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: false } },
@@ -437,7 +437,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Put the cut view away",
     say: "Click Cross section again.",
     done: ["cut.off"],
-    when: (f) => f.editing && f.sketching && !f.straight && f.cut && f.offsets === 0,
+    when: (f) => f.editing && f.sketching && !f.straight && f.cut && f.offsets === 0 && !f.arrow,
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
     demo: { track: [[0, 60, 40], [0.45, 46, 108], [1, 46, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: true } },
@@ -522,11 +522,23 @@ export const MOUSE: readonly Lesson[] = [
     title: "Change the diameter",
     say: "Drag the arrow.",
     done: ["face.pulled"],
-    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && (f.pick.side >= 1 || ((f.arrow || f.pending) && f.pick.flat === 0)) && !f.sketching, // (the arrow of a flat face changes a height, not a diameter, `in_3033`)
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && (f.pick.side >= 1 || (f.arrow && !f.pending && f.pick.flat === 0)) && !f.sketching, // (the arrow of a flat face changes a height, not a diameter, `in_3033`; once the pull is open it is the next step's)
     stay: true, // (it stands while the arrow is dragged, whatever is counted as picked then)
     target: [{ arrow: true }],
     world: { kind: "pull" },
     demo: { track: [[0, 130, 100], [0.2, 150, 66], [0.3, 150, 66], [0.75, 178, 66], [1, 178, 66]], hold: [{ from: 0.1, to: 0.18, button: "left" }, { from: 0.3, to: 0.75, button: "left" }], scene: { kind: "pull", what: "diameter" } },
+  },
+  {
+    id: "diameterApply",
+    seq: "side",
+    world: { kind: "rightclick", free: true },
+    name: "Keep the new diameter",
+    title: "Apply it",
+    say: "Right-click an empty spot.",
+    done: ["face.pulled"],
+    when: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && f.facePlanes === 0 && f.pending && !f.flatPull && !f.sketching, // (a wall pulled stays open until it is kept: a click elsewhere takes it back, so the lesson says how to keep it, `in_3061`)
+    stay: true,
+    demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "right" }], scene: { kind: "circle", fill: true } },
   },
   {
     id: "rimPick",
@@ -752,7 +764,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "Click the amber icon.",
     done: ["circle.joined"],
     stay: true, // (the offer stands while the circle tool is armed)
-    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && !f.joined,
+    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && !f.joined && f.offers >= 1, // (an off-centre circle has no amber icon: the step waits for it, `in_3068`)
     target: [{ dom: ['[data-guide-part="offer"][data-guide-offer*="concentric"]', '[data-guide-part="offer"][data-guide-offer="offers:all"]'] }],
     demo: { track: [[0, 60, 100], [0.4, 118, 56], [1, 118, 56]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "pair", what: "offer" } },
   },
@@ -764,7 +776,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Put the tool away",
     say: "Right-click an empty spot.",
     done: ["tool.dropped"],
-    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && f.joined,
+    when: (f) => f.faceCircles >= 1 && f.sketching && f.tool === "circle" && (f.joined || f.offers === 0), // (a circle off the middle has no amber icon to click: the tool is put away without it, `in_3068`)
     demo: { track: [[0, 100, 66], [0.4, 36, 108], [1, 36, 108]], hold: [{ from: 0.5, to: 0.62, button: "right" }], scene: { kind: "circle" } },
   },
   {
@@ -872,6 +884,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   view3d: { say: "Drag one finger on the view." },
   extrude: { say: "Drag the arrow's tab.", target: [{ tab: "handle" }, { arrow: true }] },
   apply: { say: "Tap an empty spot." },
+  diameterApply: { say: "Tap an empty spot." },
   view3dEdit: { say: "Drag one finger on the view." },
   view3dAgain: { say: "Drag one finger on the view." },
   offsetSet: { say: "Drag the arrow's tab, then tap the pulsing button at the bottom.", target: [{ tab: "handle" }, { arrow: true }] },
@@ -918,11 +931,14 @@ const PEN: readonly Lesson[] = forHand("pen", {
   orbit: { say: "Drag the pen on the view." },
   pan: { say: "Slide two fingers, or hold Alt + Shift and drag the pen." }, // (Space held is game mode, not a pan: the pen's drag with Space turned the view, `in_3045`)
   zoom: { say: "Pinch two fingers." },
-  ring: { say: "Hold the side button and tap an empty spot. No button? Press and hold." },
+  ring: { say: "Hold the side button and tap an empty spot." }, // (a pen pressed and held does not open the ring: only the side button does, `in_3068`)
   dropTool: { say: "Side-button tap an empty spot." },
   apply: { say: "Side-button tap an empty spot." },
+  diameterApply: { say: "Side-button tap an empty spot." },
   circle2: { say: "Side-button tap, pick the pencil, then Circle. Tap the first circle's centre, then tap for the size." },
   dropTool2: { say: "Side-button tap an empty spot." },
+  faceDrop: { say: "Side-button tap an empty spot." },
+  view3dAgain: { say: "Drag the pen on the view." },
   faceRing: { say: "Side-button tap an empty spot." },
   faceReopen: { say: "Side-button tap, then the pencil, then Circle." },
   undo: { say: "Tap Undo.", stay: true, target: UNDO_BUTTON, world: { kind: "click" } },
@@ -980,6 +996,8 @@ export const LEAVE: Lesson = {
   id: "leaveSketch", name: "Leave the sketch", title: "Leave the sketch", say: "Click Exit sketch at the bottom.", done: ["sketch.exit"], when: (f) => f.sketching,
   target: [{ dom: ['[data-guide-part="exitSketch"]'] }], world: { kind: "click" }, demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
 };
+/** the way out as a hand without a mouse has it: no mouse in the picture, a tap for a click (`in_3068`) */
+export const leaveFor = (env: Env): Lesson => (env === "mouse" ? LEAVE : { ...LEAVE, ...(env === "touch" ? { say: touchWords(LEAVE.say) } : {}), demo: flat(LEAVE.demo) });
 export const LEAVE_SEQ: Sequence = { id: "leaveSketch", name: "Leave the sketch", steps: [LEAVE], done: ["sketch.exit"], after: [] };
 /** said when a sequence is broken off in a way no step fits (another tool is armed, a ring is open): the way back */
 export const BACKOUT: Lesson = { id: "backout", name: "Back out", title: "Put this away first", say: "Press Esc to put the tool or menu away; the lesson then continues.", done: [], when: () => false, world: { kind: "keys", keys: ["Esc"] }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Esc"] } } };

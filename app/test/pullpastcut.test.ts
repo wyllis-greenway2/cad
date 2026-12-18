@@ -154,28 +154,30 @@ test("a hole in another face stays where it is when the top is pulled, and the k
   assert.ok(Math.abs(vol(now) - want) < BUILD_NOISE, `${vol(now)} against ${want}`);
 });
 
-test("a hole in the side whose mouth reaches the top edge: the pulled top has the notch in it, so the pull is made where the list has it, after the cut (`in_3017`)", () => {
-  // (the hole of radius 3 drawn 9 above the middle of the side 20 high (`at` is [up, along X] on this face, `-9` is up): it comes out of the top. Put in front of the cut, the pull would lay 3 mm of block over the notch. The kernel says the cut
-  // meets the pull, and the model is asked again in the list's own order: as before `in_3017`, seen 47 327.353481 on both trees, the pull on the rounded body.)
+test("a hole in the side whose mouth reaches the top edge: on a rounded body the pull stays in front of the cut, the cut is made after it, and the pull says so (`in_3059`, piece 6; before, the pull was made after the cut on the rounded body: 47 327.35 for 54 850.41)", () => {
+  // (the hole of radius 3 drawn 9 above the middle of the side 20 high (`at` is [up, along X] on this face, `-9` is up): it comes out of the top. The kernel says the cut meets what the pull adds; with the rounds made last
+  // the pull still goes in front, and the hole goes through the 3 mm it added too: 54 850.409273, the pull then the hole 54 859.41 (the hole 9 mm3 deeper), not the 47 327.35 of the rounded body. Read in a scratch replay.)
   const c: Command[] = [...rounded(), turn()];
   c.push(...holeOn(post, c, 110, FRONT, BODY, [-9, 0], 3, -8));
   c.push(pullOf(post, c, "s_120", TOP, 3));
   const now = openIn(post, c);
   assert.deepEqual(now.outcome.errors, {});
-  assert.deepEqual(asked(now), ["x_s_015", "x_s_120", "x_s_016", "x_s_017x0", "x_s_112"], "first asked with the pull in front");
-  assert.deepEqual(used(now), ["x_s_015", "x_s_016", "x_s_017x0", "x_s_112", "x_s_120"], "used: the list's own order");
-  assert.deepEqual(graphOf(scene(now)).ops.filter((o) => o.type !== "sketch").map((o) => o.id), used(now), "and the graph for a file is the same one");
-  assert.ok(Math.abs(vol(now) - 47327.353481) < SAME_AS_BEFORE, `${vol(now)}`);
+  const front = ["x_s_015", "x_s_120", "x_s_016", "x_s_017x0", "x_s_112"];
+  assert.deepEqual(asked(now), front, "asked with the pull in front");
+  assert.deepEqual(used(now), front, "and used so");
+  assert.ok(Math.abs(vol(now) - 54850.409273) < SAME_AS_BEFORE, `${vol(now)}`);
+  assert.ok(now.outcome.notes?.s_120, "the pull says the cut goes through what it added");
 });
 
-test("the top pushed in past the bottom of a hole in it leaves no cut to ask for: the pull stays behind the cut, as before (`in_3017`)", () => {
-  // (a hole 5 deep, the top pushed in 6; seen 47 170.132771 on both trees)
+test("the top pushed in past the bottom of a hole in it: the cut has nothing left, so it is not made and the pull is in front (`in_3059`, piece 6; before, the pull stayed behind the cut on the rounded body: 47 170.13 for 33 524.89)", () => {
+  // (a hole 5 deep, the top pushed in 6: the block less 6 sections, 33 524.889357)
   const c: Command[] = [...rounded(), turn()];
   c.push(...holeOn(post, c, 110, TOP, BODY, HOLE_AT, HOLE_R, -HOLE_DEEP));
   c.push(pullOf(post, c, "s_120", TOP, -(HOLE_DEEP + 1)));
   const now = openIn(post, c);
-  assert.deepEqual(asked(now), ["x_s_015", "x_s_016", "x_s_017x0", "x_s_112", "x_s_120"], "asked in the list's own order");
-  assert.ok(Math.abs(vol(now) - 47170.132771) < SAME_AS_BEFORE, `${vol(now)}`);
+  assert.deepEqual(asked(now), ["x_s_015", "x_s_120", "x_s_016", "x_s_017x0"], "asked with the pull in front and no cut");
+  assert.ok(Math.abs(vol(now) - (LONG * WIDE * HIGH - FILLET * FILLET * (1 - Math.PI / 4) * HIGH - 6 * SECTION)) < BUILD_NOISE, `${vol(now)}`);
+  assert.deepEqual(now.outcome.errors, {});
 });
 
 test("a body with no round, and a round with the hole made before it, are ordered as they were (`in_3017`)", () => {

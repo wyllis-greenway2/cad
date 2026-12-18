@@ -269,20 +269,20 @@
   "words": 10,
   "text": "Key (a parallel key as a body of its own)"
  },
- "operation/planetary.ts|message|36d3850f81": {
+ "operation/planetary.ts|message|733559b045": {
   "kind": "message",
   "words": 16,
-  "text": "neighbouring planets would touch: ${apart.toFixed(2)} mm apart, tips need ${across.toFixed(2)} mm. Use fewer planets or teeth"
- },
- "operation/planetary.ts|message|5b8acb7336": {
-  "kind": "message",
-  "words": 21,
-  "text": "(sun + ring) / planets = ${((s.sun + ring) / s.planets).toFixed(2)} is not whole: change a tooth or planet count, or set Spacing to 1"
+  "text": "neighbouring planets would touch: ${fx(apart, 2)} mm apart, tips need ${fx(across, 2)} mm. Use fewer planets or teeth"
  },
  "operation/planetary.ts|message|c0a7f4e489": {
   "kind": "message",
   "words": 19,
   "text": "the sun's ${s.sun} and planet's ${s.planet} teeth share a factor of ${g}: wear is uneven. Use no common factor"
+ },
+ "operation/planetary.ts|message|ffd0b27e4c": {
+  "kind": "message",
+  "words": 21,
+  "text": "(sun + ring) / planets = ${fx(((s.sun + ring) / s.planets), 2)} is not whole: change a tooth or planet count, or set Spacing to 1"
  },
  "ui/bubbles.ts|tooltip|1460650155": {
   "kind": "tooltip",

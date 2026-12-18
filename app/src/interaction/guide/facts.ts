@@ -37,6 +37,8 @@ export interface Facts {
   history: boolean;
   /** an operation is open with a distance pulled (an extrusion not yet applied): a click on an empty spot applies it */
   pending: boolean;
+  /** the open pull is a flat face's (a height), not a round wall's (a diameter) */
+  flatPull: boolean;
   /** the list that is open (`history`, `sketches`, `bodies`, ...), or null */
   panel: string | null;
   /** a sketch that was made before is open to be drawn in again (its pencil in the list) */
@@ -53,6 +55,8 @@ export interface Facts {
   tabs: number;
   /** the eye of a sketch row can be seen (a row's icons show only on the row that is chosen or under the pointer; a finger has no pointer) */
   eyes: number;
+  /** the amber icons that offer to make circles concentric, on the page (the page counts them: `learn.ts`) */
+  offers: number;
   /** a sketch of the History's list is shown in the view (its eye is open) */
   shown: boolean;
   /** planes made at a distance from another (the Offset plane button of the sketch bar) */
@@ -68,6 +72,10 @@ export interface Facts {
   locked: number;
   /** a number is being typed, or a handle is being dragged: nothing is put in front of the hands */
   busy: boolean;
+  /** a drag is going on (a number field being typed in is not one: the guide goes on speaking then, `in_3061`) */
+  dragging: boolean;
+  /** a number field has the keys (the keypad on a phone) */
+  typing: boolean;
   /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys, each counted while the step that asks for it was on show; after a flight the two stay as it left them until the next begins (`flight.ts`) */
   game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; /** each of the four arrow keys (left, up, down, right) has turned the view */ arrows: readonly [boolean, boolean, boolean, boolean]; /** each of the four flying keys (forward, left, back, right) has moved the view */ keys: readonly [boolean, boolean, boolean, boolean]; flew: boolean };
   /** the open fillet or chamfer has been pulled out (a fillet) and in (a chamfer) since it was opened: each way is counted when it is pulled, whatever way comes next (`rim.ts`) */
@@ -104,7 +112,7 @@ export const ACTIONS = {
   "region.picked": { how: "observed", where: "a closed part of a drawing is picked" },
   "extrude.made": { how: "observed", where: "an Extrude step is added" },
   "extrude.face": { how: "observed", where: "an Extrude step is added while a circle stands on a sketch on a body's face" },
-  "face.pulled": { how: "observed", where: "a Push / pull step is added (a face dragged), or, outside a sketch, a circle's size is set in a body's history (a round wall dragged)" },
+  "face.pulled": { how: "observed", where: "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`" },
   "rim.fillet": { how: "observed", where: "a round has been pulled out, away from the body (a fillet)" },
   "rim.chamfer": { how: "observed", where: "a round has been pulled in past nothing (a chamfer)" },
   "rim.both": { how: "observed", where: "the open round has been pulled both ways, out for a fillet and in for a chamfer" },
@@ -175,7 +183,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.region && cur.region) out.push("region.picked");
   if (up(count(prev, "extrude"), count(cur, "extrude"))) out.push("extrude.made");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
-  if (up(count(prev, "push"), count(cur, "push")) || (up(prev.sizes, cur.sizes) && !prev.sketching && !cur.sketching && cur.bodies >= 1 && count(cur, "extrude") >= 1)) out.push("face.pulled"); // (a cylinder's wall pulled is no Push / pull step: it sets the radius of the circle it was pulled from, `in_3029`)
+  if ((up(prev.sizes, cur.sizes) && !prev.sketching && !cur.sketching && cur.bodies >= 1 && count(cur, "extrude") >= 1)) out.push("face.pulled"); // (a cylinder's wall pulled is no Push / pull step: it sets the radius of the circle it was pulled from, `in_3029`)
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
   if (!prev.rim.fillet && cur.rim.fillet) out.push("rim.fillet");
   if (!prev.rim.chamfer && cur.rim.chamfer) out.push("rim.chamfer");

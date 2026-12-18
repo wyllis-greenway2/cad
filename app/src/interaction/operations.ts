@@ -962,6 +962,8 @@ export function scaleRefusal(op: Op): string | null {
   const bad = f.find((k) => !(k >= least)) ?? 0;
   return bad <= 0 ? "a scale of 0 or below makes no body: type a number above 0 (1 keeps the size, 2 makes it twice as big)" : `that scale would make the body too small to be a solid: the least is ${least} (a thousandth of its size)`;
 }
+/** What the bar says when a push went through the whole body and the body is gone (`in_3059`, answer 1 of `in_3017`). */
+export const WHOLE_BODY_CUT = "The whole body was cut away. Undo brings it back";
 /** What is said of a distance of nothing typed for an extrusion or a push / pull. */
 export const ZERO_DISTANCE = "a distance of 0 makes nothing: type a number above or below 0";
 /** What is said of a cut typed on a flat face that would go as far as the body does behind it (`in_2692`): `behind`, how much of the body is there (mm). */

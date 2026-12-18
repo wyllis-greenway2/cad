@@ -51,6 +51,7 @@ for p in SRC.rglob("*.ts"):
 BASE = ROOT / "tools" / "i18n_baseline.json"
 SKIP = ("/compiler/", "/math/", "kernel", "/locales/")
 KIND = re.compile(r'(?:\b(label|title|hint|message|say|why|note|text|reason)\s*:|\b(textContent)\s*=|\b(notify|flash|refuse)\()\s*(?:"((?:[^"\\\n]|\\.){3,})"|\'((?:[^\'\\\n]|\\.){3,})\'|`((?:[^`\\]|\\.){3,})`)')
+PROSE = re.compile(r'"((?:[^"\\\n]|\\.)*)"|`((?:[^`\\]|\\.)*)`')
 def norm(t):
     """the key of a text: `${expr}` pieces are {0}, {1}, ... in order; escapes are plain"""
     n = [0]
@@ -83,6 +84,21 @@ def display_texts():
             if t.startswith(("#", ".", "/")) or re.fullmatch(r"[a-z]+(-[a-z]+)*", t): continue
             line = c.count("\n", 0, m.start()) + 1
             out.append((f"{rel}|{hashlib.sha1(t.encode()).hexdigest()[:10]}", rel, line, t, "i18n:ok" in lines[line - 1]))
+        # prose anywhere (an object value, a return, a variable): a string of three words or more that reads as a sentence is a text shown to people
+        for m in PROSE.finditer(c):
+            t = norm(next(g for g in m.groups() if g is not None))
+            bare = re.sub(r"\{\d+\}", "", t)
+            if len(t.split()) < 2 or not re.match(r"[A-Za-z{(\"']", t) or t[0] == "'": continue
+            # a text with pieces of its own (`${...}`) is a message from two words on ("Keys now: {0}"); a plain string needs three
+            need = 2 if re.search(r"\{\d+\}", t) and m.group(2) is not None else 3
+            if sum(1 for w_ in t.split() if len(re.findall(r"[A-Za-z]", re.sub(r"\{\d+\}", "", w_))) >= 2) < need: continue
+            if sum(ch.isalpha() or ch == " " for ch in bare) < 0.75 * max(1, len(bare)): continue
+            if re.search(r"[;{}]\s*[\w-]+\s*:|=>|\bpx\b|var\(--|rgba?\(|translate\(|\w\(.*\)\s*;|https?:|\.ts\b|\bfunction\b|\breturn\b|\bconst\b", bare): continue
+            line = c.count("\n", 0, m.start()) + 1
+            src = lines[line - 1]
+            if re.search(r"console\.|throw new Error|assert|\bi18n:ok\b|\bt\(", src) and "i18n:ok" not in src: continue
+            if any(o[1] == rel and o[3] == t for o in out): continue
+            out.append((f"{rel}|{hashlib.sha1(t.encode()).hexdigest()[:10]}", rel, line, t, "i18n:ok" in src))
     return out
 found = display_texts()
 shown_now = {t for k, rel, line, t, ok in found}

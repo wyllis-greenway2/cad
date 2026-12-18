@@ -206,7 +206,7 @@ export const UNIT = {
 } as const satisfies Record<string, readonly [number, number, number]>;
 
 /** The one type face. */
-export const FONT = "system-ui,sans-serif";
+export const FONT = "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif"; // named faces after the system one: a system whose "sans-serif" is a monospace face does not draw Latin text in it
 
 const cssName = (name: string): string => `--c-${dashed(name)}`;
 const names = Object.keys(palette) as ColorName[];
