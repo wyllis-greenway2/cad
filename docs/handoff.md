@@ -9841,3 +9841,8 @@ Pull arrow on the round edge of a turned cylinder (the owner's case): in `grabMo
 ## Handoff 2561
 
 Wrote the item 4 proposal as `q_kernel_history_names` (open question) for the owner to approve; nothing built.
+
+
+## Handoff 2562
+
+`in_3075`: a **targeted testing session** (the guide's area only, not the full set): `check_docs`, `check_spec` (K98 has no test: not mine), `check_words`, `check_i18n` OK; `typecheck` the one old error; unit files `guideconstraints` 11/11, `guidemerge` 2/2, `notices` 3/3, `rimstep` 1/1 pass; `guidegame` 8 of 22 pass, 14 fail, **the same 14 as at the commit before this tutorial work** (checked in a clean worktree: tests 2, 5, 6, 8, 10, 11, 12, 13, 15 to 20; the game section's wording in the fixtures, not this work). Pinned in `docs/roadmap.md`. Then: the step counter counts the steps seen in a run of its sequence (`stepOf` in `learn.ts`; total less the steps passed over) so it never jumps; the straight-view notice says to drag up or down. A third adversarial pass was started.

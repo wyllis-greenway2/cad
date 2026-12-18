@@ -345,7 +345,7 @@ export function createLearn(p: LearnParts) {
     if (!built) p.notify(`The tips for ${ENVS.find((e) => e.id === env)?.label.toLowerCase()} are not written yet. Choose Mouse to see the mouse tips.`);
   }
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
-  /** the number of the step on show: the steps shown so far in this run of its sequence, of the steps there are less those passed over (an optional step that did not come), so it never jumps (`in_3069`) */
+  /** the number of the step on show: the steps shown so far in this run of its sequence, of the steps there are less those passed over (an optional step that did not come), so it never jumps (`in_3075`) */
   const runs = new Map<string, { seen: Set<string>; max: number }>();
   const stepOf = (q: Sequence, st: Lesson): { n: number; total: number } => {
     const i = q.steps.indexOf(st);

@@ -12839,3 +12839,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > yes
 
 (the owner, answering "Should I write the item 4 proposal for you to approve before I build anything?": the AI writes the proposal, `q_kernel_history_names`; nothing is built until the owner approves it.)
+
+## in_3075 — 2026-12-18 — approval
+
+> okay but run a targeted testing session only, then do 2 and 3
+
+(the owner, answering the AI's order for the open tutorial items: a targeted testing session first, then 2: the step counter and the straight-view wording, then 3: a third adversarial pass.)
