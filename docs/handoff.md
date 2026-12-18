@@ -9817,3 +9817,7 @@ Piece 7: the cost was two whole-body meshings per cut; both made cheaper in `int
 ## Handoff 2533
 
 Pull arrow on the fillet of a cylinder's rim (the owner's case: cylinder, fillet its edge, select the fillet face): the edge operation of a round on a circular rim had no circle in its edges, so my earlier face-click code (`grabMove`, `control/handles.ts`) gave up on it. `Op.edges[].circle` (center, normal, radius) is now kept by `startOp` for a rim, carried through later moves by `withLaterMotion` (`roundedit.ts`), and `grabMove` turns the arrow about the rim's axis to the click. Read, not run; `npm run typecheck` shows only the missing `node` types. Touches the shared handles: a testing session is worth asking for.
+
+## Handoff 2550
+
+The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction/entry.ts` no longer puts the word of what it measures (Length, Tall, Longitude and the like, `short: label`, `in_2682`) beside the number of a push, pull or hollow with a dimension; the Ø mark stays. (2) `main.ts`: the shaft of each arrow, in small boxes from the tip back to its other end, is now among what `standClear` keeps a bubble off, so a bubble pushed in from a screen edge or beside a short arrow no longer stands on it. Read, not run; `npm run typecheck` shows only the missing `node` types. `in_2682` asked for those words, so the owner's present word replaces it; a testing session may find a check that expects them.

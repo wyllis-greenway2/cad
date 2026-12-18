@@ -2477,7 +2477,14 @@ function frame(now: number) {
     const tipPad = COARSE ? 30 : 10;
     const topBtn = COARSE ? 44 : 40; // (the History and ⋯ buttons stay over everything: a number bubble must not be put under either, `in_2808`)
     const cornerBoxes: [number, number, number, number][] = [[12, 12, 12 + topBtn, 12 + topBtn], [window.innerWidth - 12 - topBtn, 12, window.innerWidth - 12, 12 + topBtn]];
-    const tipBoxes = valueBubbles.flatMap((e) => { const q = onPage(e.at); return q ? [[q[0] - tipPad, q[1] - tipPad, q[0] + tipPad, q[1] + tipPad] as [number, number, number, number]] : []; });
+    const tipBoxes = valueBubbles.flatMap((e) => {
+      const q = onPage(e.at), o = onPage(e.from);
+      if (!q) return [];
+      const boxes: [number, number, number, number][] = [[q[0] - tipPad, q[1] - tipPad, q[0] + tipPad, q[1] + tipPad]];
+      // the shaft of the arrow too, in small steps from its tip back toward its other end (as the bubbles of the arrows are kept clear in small steps, `in_2132`): a bubble pushed in from the edge of the screen or from a short arrow stood on the arrow it measures
+      if (o) { const len = Math.hypot(q[0] - o[0], q[1] - o[1]), n = Math.min(12, Math.floor(len / 14)); for (let k = 1; k <= n; k++) { const t = k / (n + 1), x = q[0] + (o[0] - q[0]) * t, y = q[1] + (o[1] - q[1]) * t; boxes.push([x - 5, y - 5, x + 5, y + 5]); } }
+      return boxes;
+    });
     valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, e.at && valueBubbles.length > 0 ? [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...(lastDevice === "touch" && bottomBarRect() ? [[bottomBarRect()!.left, bottomBarRect()!.top, bottomBarRect()!.right, bottomBarRect()!.bottom] as [number, number, number, number]] : []) /* (the bar stands above the keypad: a size bubble keeps off its words too, `in_2819`) */, ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })] : [])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
