@@ -6,17 +6,19 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { openSession } from "../src/interaction/session.ts";
+// @ts-ignore (the kernel files are plain JavaScript)
 import { lineageOf, lineageSize } from "../src/compiler/kernel/occt/booleans.mjs";
+// @ts-ignore
 import { facesOf } from "../src/compiler/kernel/occt/topo.mjs";
 import { makeBaseBox } from "replicad";
 
 await kernel.init();
 
 test("[in_3076] a boolean says which face of its argument each face of the result came from: the faces a cut changed have a parent, the faces it made have none, the faces it left alone are their own", () => {
-  const box = makeBaseBox(40, 30, 20), tool = makeBaseBox(10, 10, 30);
-  const was = new Map(facesOf(box).map((f) => [f.hashCode, f]));
+  const box: any = makeBaseBox(40, 30, 20), tool: any = makeBaseBox(10, 10, 30);
+  const was = new Map<number, unknown>((facesOf(box) as any[]).map((f) => [f.hashCode, f]));
   const cut = box.cut(tool);
-  const faces = facesOf(cut);
+  const faces = facesOf(cut) as any[];
   assert.ok(lineageSize() > 0, "the boolean kept its record");
   const changed = faces.filter((f) => !was.has(f.hashCode) && (lineageOf(f.hashCode) ?? []).length > 0);
   const made = faces.filter((f) => !was.has(f.hashCode) && !lineageOf(f.hashCode));
@@ -24,7 +26,7 @@ test("[in_3076] a boolean says which face of its argument each face of the resul
   assert.equal(changed.length, 2, "the top and the bottom, which the tool went through, came from the argument's top and bottom");
   assert.equal(made.length, 4, "the four walls of the hole are new");
   assert.equal(left.length, 4, "the four sides were not touched");
-  for (const f of changed) assert.ok((lineageOf(f.hashCode) ?? []).every((h) => was.has(h)), "a parent is a face of the argument");
+  for (const f of changed) assert.ok((lineageOf(f.hashCode) ?? []).every((h: number) => was.has(h)), "a parent is a face of the argument");
 });
 
 test("[in_3076] in saved models whose faces are cut, a name the record says goes on is on a face of that record (the record and the names agree)", () => {
