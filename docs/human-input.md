@@ -12788,3 +12788,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner asks for the part builders' messages to follow the decimal mark too.)
 
 > do the part-builder messages too
+
+
+## in_3067 — 2026-12-18 — directive
+
+> Start piece 7
+
+(the owner's go-ahead for piece 7, a cheaper way for a pull in front of many cuts, answered "Find a cheaper way first" in `in_3059`.)

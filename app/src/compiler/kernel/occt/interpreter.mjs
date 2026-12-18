@@ -1445,7 +1445,7 @@ const OPS = {
     if (op.mode === "cut") {
       const tool = toolOf(back); const t = keptThrough(tool);
       const crossed = op.over?.length ? pullsMet(target, targetValue.faceNames, t?.tool ?? tool, op.over) : null; // (read before the cut: the tool is given to the kernel by it)
-      return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), ...saidThrough(t), ...(crossed ? { crossed } : {}) };
+      return { kind: "solid", shape: t?.shape ?? cutChecked(target, tool, op.fuzzy ?? 0), cutInto: cutInto(targetValue, t?.tool ?? tool), noCross: true /* (a prism cut out of a body that was looked at: the boolean cannot make the body pass through itself, and meshing the whole body at each of many cuts was a third of their time, `in_3065`) */, ...saidThrough(t), ...(crossed ? { crossed } : {}) };
     }
     return orWithCorner((piece) => ({ kind: "solid", shape: fuseInto(target, piece) }));
   },
@@ -2700,19 +2700,24 @@ function cutAwayWhole(before, tool) {
 }
 /** `target` with `tool` cut out of it, on the bodies the tool meets only (one that meets none cuts nothing). */
 /** Does every face of the solid come out of the mesher (a coarse mesh: only the count is looked at)? A boolean can leave a face of a body that is valid and has its volume, but that cannot be meshed, so it is not drawn (`in_1368`). */
-function allFacesMesh(shape) {
+function allFacesMesh(shape, before) {
   try {
     const faces = facesOf(shape);
     if (faces.length > 400) return true; // (a gear: not looked at, the cost is the mesh)
+    // (the faces the boolean left as they were are the very faces of the body before it, with the same identity, and came out of the mesher when that was made: only the faces it made are tried, each by itself, so a cut among many is not the cost of meshing the whole body, `in_3065`)
+    const known = before ? new Set(facesOf(before).map((f) => f.hashCode)) : null;
     const b = shape.boundingBox.bounds;
     const diag = Math.hypot(b[1][0] - b[0][0], b[1][1] - b[0][1], b[1][2] - b[0][2]);
-    const m = shape.mesh({ tolerance: Math.max(0.05, diag * 0.01), angularTolerance: 0.5 });
-    const got = new Set(m.faceGroups.map((g) => g.faceId));
-    const ok = faces.every((f) => got.has(f.hashCode));
+    const opts = { tolerance: Math.max(0.05, diag * 0.01), angularTolerance: 0.5 };
+    let ok;
+    if (known && faces.length > ALL_MESHED_BELOW) ok = faces.filter((f) => !known.has(f.hashCode)).every((f) => f.mesh(opts).triangles.length > 0);
+    else { const got = new Set(shape.mesh(opts).faceGroups.map((g) => g.faceId)); ok = faces.every((f) => got.has(f.hashCode)); }
     try { getOC().BRepTools.Clean(shape.wrapped, true); } catch { /* nothing to free */ }
     return ok;
   } catch { return true; }
 }
+/** A body of fewer faces than this is meshed whole to see every face comes out (cheap); a body of more has only the faces a boolean made tried (`allFacesMesh`). */
+const ALL_MESHED_BELOW = 40;
 /** A plain cut of a shape by a tool, checked as `cutChecked` is: made again with the fuzzy boolean when a face of the result cannot be meshed (`in_1371`). */
 function meshedCut(shape, tool) {
   const first = shape.cut(tool.clone());
@@ -2732,10 +2737,10 @@ function cutChecked(target, tool, fuzzy) {
   }
   // A cut that took nothing from a body the tool is inside of is as wrong as one that cannot be meshed: a tool whose faces lie a few millionths of a mm off the body's (the corners of a figure on a rim, rounded this time and exact the time before, so what is made depends on what was made before) can make the boolean answer with the body untouched, valid and meshing, and nothing says so (`in_2829`, `cutmeshes`). It is made again with the surfaces that lie on one another taken as one, and that answer is kept when it took something.
   if (fuzzy) return first;
-  if (allFacesMesh(first) && !tookNothing(target, tool, first)) return first;
+  if (allFacesMesh(first, target) && !tookNothing(target, tool, first)) return first;
   const again = cutFrom(target, tool.clone(), 1e-4);
-  if (!isValidSolid(again) || !allFacesMesh(again)) return first;
-  return allFacesMesh(first) && tookNothing(target, tool, again) ? first : again;
+  if (!isValidSolid(again) || !allFacesMesh(again, target)) return first;
+  return allFacesMesh(first, target) && tookNothing(target, tool, again) ? first : again;
 }
 /** The cut left the body as it was though its tool overlaps it: the volume is the body's, and the tool is not out of its box. */
 function tookNothing(target, tool, left) {

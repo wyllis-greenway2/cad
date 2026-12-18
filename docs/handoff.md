@@ -9798,3 +9798,8 @@ Piece 6 built: `graph.ts` `cutsPassed` drops a cut with nothing left; `compile.t
 
 ## Handoff 2528
 The decimal mark reaches the part builders' messages (`in_3066`): every `toFixed` inside a `${}` of a text in `operation/` (gear, bearing, piston, planetary, crown, face, rod, worm, pulley, spiral and the models' notes: about 90 numbers in 18 files) is now `fx(x, n)` or `fxn(x, n)` (`shared/numbers.ts`), as are the file-size notes of `importfile.ts` and the pivot note of `control/motion.ts`. Left with a point on purpose: keys and signatures (`regions.ts` arc key, `gearscene.ts` and `wormscene.ts` outline signature, `gearcouple.ts` chain key). `tools/words_baseline.json` re-keyed (the same long messages, written differently). `check_i18n` OK, `check_words` OK, typecheck only the known guidegame error. Nothing run in a page or in a test.
+
+
+## Handoff 2529
+
+Piece 7: the cost was two whole-body meshings per cut; both made cheaper in `interpreter.mjs` (3.4 s to 2.5 s for 30 cuts after a pull). Next: record the decisions of the eleven answers (`dec_history_navigation`, `dec_step_reopen`, `dec_sketch_body_link`), then the position lookups.
