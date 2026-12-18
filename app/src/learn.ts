@@ -566,7 +566,16 @@ export function createLearn(p: LearnParts) {
     return never;
   };
   /** a target of the page is where the page puts it; a target of the model comes with an exact place to go to (`aimed`) */
-  const resolve = (t: Target): Shape[] => (isScreen(t) ? resolveRaw(t) : aimed(resolveRaw(t)));
+  /** a part of the model is a target only while some of it is in the picture: an arrow panned out of sight is not there to drag (`in_3083`) */
+  const inView = (sh: Shape): boolean => {
+    const { w, h } = p.viewSize(),
+      pg = p.host.getBoundingClientRect(),
+      ok = (x: number, y: number): boolean => x >= pg.left && x <= pg.left + w && y >= pg.top && y <= pg.top + h;
+    if (sh.kind === "dot" || sh.kind === "halo") return ok(sh.x, sh.y);
+    if (sh.kind === "rect") return !(sh.x > pg.left + w || sh.x + sh.w < pg.left || sh.y > pg.top + h || sh.y + sh.h < pg.top);
+    return sh.pts.some((part) => part.some((q) => ok(q[0], q[1])));
+  };
+  const resolve = (t: Target): Shape[] => (isScreen(t) ? resolveRaw(t) : aimed(resolveRaw(t).filter(inView)));
 
   /** where the model is and where a drawing would go, for the gesture drawn in the world */
   const worldFrame = (shapes: readonly Shape[], onDrawn = false): WorldFrame => {
