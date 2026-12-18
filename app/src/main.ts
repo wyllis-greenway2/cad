@@ -375,6 +375,7 @@ const applyTheme = (): void => {
   installStyle(dark ? darkPalette : V);
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
+  settings.theme.seeThrough = dark ? DARK_VIEW.seeThrough : HEX.seeThrough; // (the dark see-through veil of a hollow's preview, a wireframe and the like cannot be seen on a dark view)
   settings.theme.axis = [...(dark ? DARK_VIEW.axis : UNIT.axis)] as [number, number, number];
   settings.grid.color = [...(dark ? DARK_VIEW.grid : UNIT.grid)] as [number, number, number];
   view.applyDisplay(); view.rebuild();

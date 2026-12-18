@@ -131,6 +131,7 @@ export const settings = {
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body,
     bodyEdge: HEX.edge,
+    seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
     markScore: HEX.markScore,
     markEngrave: HEX.markEngrave,
