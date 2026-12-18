@@ -337,7 +337,10 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:wireframe", label: view.wireframe ? "Solid" : "Wireframe", icon: "wireframe", enabled: true, why: null },
       category("colour", "Colour", "palette", [
         ...BODY_COLOURS.map((c) => ({ id: `colour:${c.id}`, label: c.label, icon: `c:${c.hex ?? "#" + HEX_USUAL}`, enabled: true, why: null })),
-        { id: "colour:custom", label: "Own colour", icon: "c:rainbow", enabled: true, why: null },
+        // an own colour: with none made yet the chooser opens at once; with some, a ring of the latest and the button for a new one (`in_3040`)
+        settings.colours.recent.length
+          ? category("colour:own", "Own colour", "c:rainbow", [...settings.colours.recent.map((h) => ({ id: `colour:${h.slice(1)}`, label: h, icon: `c:${h}`, enabled: true, why: null })), { id: "colour:custom", label: "New colour", icon: "plus", enabled: true, why: null }])
+          : { id: "colour:custom", label: "Own colour", icon: "c:rainbow", enabled: true, why: null },
         category("glass", "Glass", "glass", [
           { id: "glass:tint", label: "Tinted glass", icon: "glassTint", enabled: true, why: null }, { id: "glass:clear", label: "Clear glass", icon: "glass", enabled: true, why: null }, { id: "glass:off", label: "Solid again", icon: "cube", enabled: true, why: null },
         ]),

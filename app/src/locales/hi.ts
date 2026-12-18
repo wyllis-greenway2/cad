@@ -221,6 +221,7 @@ export const HI: Record<string, string> = {
   "Cross section": "क्रॉस सेक्शन",
   "Normal to": "नॉर्मल टू",
   "Own colour": "अपना रंग",
+  "New colour": "नया रंग",
   "Tinted glass": "रंगीन काँच",
   "Clear glass": "साफ़ काँच",
   "Solid again": "फिर से ठोस",

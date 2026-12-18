@@ -221,6 +221,7 @@ export const ID: Record<string, string> = {
   "Cross section": "Penampang",
   "Normal to": "Tegak lurus ke",
   "Own colour": "Warna sendiri",
+  "New colour": "Warna baru",
   "Tinted glass": "Kaca berwarna",
   "Clear glass": "Kaca bening",
   "Solid again": "Padat lagi",

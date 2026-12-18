@@ -221,6 +221,7 @@ export const CS: Record<string, string> = {
   "Cross section": "Řez",
   "Normal to": "Kolmo k",
   "Own colour": "Vlastní barva",
+  "New colour": "Nová barva",
   "Tinted glass": "Tónované sklo",
   "Clear glass": "Čiré sklo",
   "Solid again": "Opět plné",

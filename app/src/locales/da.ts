@@ -221,6 +221,7 @@ export const DA: Record<string, string> = {
   "Cross section": "Tværsnit",
   "Normal to": "Vinkelret på",
   "Own colour": "Egen farve",
+  "New colour": "Ny farve",
   "Tinted glass": "Tonet glas",
   "Clear glass": "Klart glas",
   "Solid again": "Massiv igen",

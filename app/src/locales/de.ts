@@ -221,6 +221,7 @@ export const DE: Record<string, string> = {
   "Cross section": "Schnitt",
   "Normal to": "Senkrecht zu",
   "Own colour": "Eigene Farbe",
+  "New colour": "Neue Farbe",
   "Tinted glass": "Getöntes Glas",
   "Clear glass": "Klares Glas",
   "Solid again": "Wieder massiv",

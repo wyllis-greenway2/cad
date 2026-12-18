@@ -221,6 +221,7 @@ export const VI: Record<string, string> = {
   "Cross section": "Mặt cắt",
   "Normal to": "Vuông góc với",
   "Own colour": "Màu riêng",
+  "New colour": "Màu mới",
   "Tinted glass": "Kính màu",
   "Clear glass": "Kính trong",
   "Solid again": "Đặc trở lại",

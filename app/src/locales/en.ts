@@ -221,6 +221,7 @@ export const EN: readonly string[] = [
   "Cross section",
   "Normal to",
   "Own colour",
+  "New colour",
   "Tinted glass",
   "Clear glass",
   "Solid again",

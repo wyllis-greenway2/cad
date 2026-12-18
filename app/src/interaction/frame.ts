@@ -24,11 +24,11 @@ import type { Scene } from "../operation/scene.ts";
 import { lookup, usesFigures } from "../operation/scene.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { planeOf } from "./objects.ts";
-import type { Plane } from "../operation/part.ts";
+import type { Plane, Part } from "../operation/part.ts";
 import type { Camera } from "./camera.ts";
 import { offsetOf, sideOf, nearTolMm, projector, gizmoScale, eyeDistance, basis, position as eyeAt } from "./camera.ts";
 import { dot, cross, normalize, add, sub, scale } from "../math/vec.ts";
-import { apply } from "../operation/commands.ts";
+import { apply, bodyKeyOf } from "../operation/commands.ts";
 import { outlineOf } from "../operation/part.ts";
 import { seenIn } from "./picking.ts";
 import { tapeAnnotations } from "./tape.ts";
@@ -1652,10 +1652,11 @@ function sketchStateOf(s: AppState, sc: Scene, outcome: CompileOutcome): { statu
 function colouredItemsOf(sc: Scene, outcome: CompileOutcome): { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null {
   const colors = sc.bodyColors ?? {}, glass = sc.bodyGlass ?? {}, k = outcome.kernel;
   if (!k?.mesh) return null;
-  const refs = [...new Set([...(Object.keys(colors) as Ref[]), ...(Object.keys(glass) as Ref[])])].filter((r) => sc.parts[r]?.kind === "body");
+  // (kept under each body's own name, `bodyKeyOf`: what a lone body wears is not worn by the next one made)
+  const refs = (Object.values(sc.parts) as Part[]).filter((p) => p.kind === "body" && (colors[bodyKeyOf(sc, p.ref)] || glass[bodyKeyOf(sc, p.ref)])).map((p) => p.ref);
   if (!refs.length) return null;
   const per = bodyTrisOf(sc, outcome, refs);
-  const out = refs.flatMap((r) => { const tris = per ? per[r] : [[0, k.mesh!.triangles.length] as [number, number]]; return tris && tris.length ? [{ tris, color: colors[r] ?? null, glass: glass[r] ?? null }] : []; });
+  const out = refs.flatMap((r) => { const tris = per ? per[r] : [[0, k.mesh!.triangles.length] as [number, number]]; const own = bodyKeyOf(sc, r); return tris && tris.length ? [{ tris, color: colors[own] ?? null, glass: glass[own] ?? null }] : []; });
   return out.length ? out : null;
 }
 function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris: [number, number][] }[] | null {

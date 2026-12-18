@@ -20,6 +20,8 @@ export const settings = {
    * locked dimensions with their witness lines and all its constraint marks (`frame.ts`, `annotations.ts`), its state stands beside its name on the bar and its lines are coloured by it (`theme.sketch.underDefined`),
    * and a History row carries its amount and names a cut as a cut (`panels.ts`). Off: the simple display, as it was (`in_2691` question 3 b). Set in Settings and in the View part of the right-click menu; kept.
    */
+  /** The colours the person made with the colour chooser, the latest first (`dec_body_colours`): they come back as a ring of their own. At most 14: a ring has fifteen places (`in_2106`) and one is the button that makes a new one. Kept on this computer by the page, not in a file. */
+  colours: { recent: [] as string[], max: 14 },
   display: { detailed: false },
   /**
    * The Fastener tool (`dec_feature_fastener_tool`, `in_2704`). `spacing`, `inset`, `rowGap`: what the boxes of a row of holes start at, mm (shown in the number system in use). `snapPx`: how near, on the page, the one fastener placed by a click

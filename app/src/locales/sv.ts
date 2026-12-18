@@ -221,6 +221,7 @@ export const SV: Record<string, string> = {
   "Cross section": "Tvärsnitt",
   "Normal to": "Vinkelrät mot",
   "Own colour": "Egen färg",
+  "New colour": "Ny färg",
   "Tinted glass": "Tonat glas",
   "Clear glass": "Klart glas",
   "Solid again": "Solid igen",

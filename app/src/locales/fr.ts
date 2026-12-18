@@ -221,6 +221,7 @@ export const FR: Record<string, string> = {
   "Cross section": "Coupe",
   "Normal to": "Normal à",
   "Own colour": "Couleur personnalisée",
+  "New colour": "Nouvelle couleur",
   "Tinted glass": "Verre teinté",
   "Clear glass": "Verre clair",
   "Solid again": "Plein à nouveau",

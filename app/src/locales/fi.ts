@@ -221,6 +221,7 @@ export const FI: Record<string, string> = {
   "Cross section": "Poikkileikkaus",
   "Normal to": "Normaali",
   "Own colour": "Oma väri",
+  "New colour": "Uusi väri",
   "Tinted glass": "Sävytetty lasi",
   "Clear glass": "Kirkas lasi",
   "Solid again": "Kiinteäksi uudelleen",

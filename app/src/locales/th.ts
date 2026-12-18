@@ -221,6 +221,7 @@ export const TH: Record<string, string> = {
   "Cross section": "ภาพตัด",
   "Normal to": "ตั้งฉากกับ",
   "Own colour": "สีของตัวเอง",
+  "New colour": "สีใหม่",
   "Tinted glass": "กระจกสี",
   "Clear glass": "กระจกใส",
   "Solid again": "กลับเป็นทึบ",

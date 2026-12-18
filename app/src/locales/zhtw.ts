@@ -221,6 +221,7 @@ export const ZHTW: Record<string, string> = {
   "Cross section": "剖面",
   "Normal to": "法線方向",
   "Own colour": "自訂顏色",
+  "New colour": "新顏色",
   "Tinted glass": "有色玻璃",
   "Clear glass": "透明玻璃",
   "Solid again": "恢復實體",

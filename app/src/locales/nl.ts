@@ -221,6 +221,7 @@ export const NL: Record<string, string> = {
   "Cross section": "Doorsnede",
   "Normal to": "Loodrecht op",
   "Own colour": "Eigen kleur",
+  "New colour": "Nieuwe kleur",
   "Tinted glass": "Getint glas",
   "Clear glass": "Helder glas",
   "Solid again": "Weer massief",

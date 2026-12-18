@@ -286,6 +286,8 @@ function editedParts(c: Command): Ref[] {
     default: return [];
   }
 }
+/** The name a body's colour or glass is kept under: its own (`b/<id>/o`), the same whether it is the only body (whose part is `b/body/o`) or one of several; the ref of a part that is not a body as it is. */
+export const bodyKeyOf = (s: Scene, ref: Ref): Ref => { const p = s.parts[ref]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : ref; };
 export function apply(s: Scene, c: Command): Result<Scene> {
   const ids = (s.patterns?.length ?? 0) ? repeatsOfCopies(s, editedParts(c)) : [];
   if (ids.length) {
@@ -542,13 +544,14 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     }
     case "colorBodies": {
       const now = { ...(s.bodyColors ?? {}) };
-      for (const r of c.refs) { if (c.color && /^#[0-9a-f]{6}$/i.test(c.color)) now[r] = c.color.toLowerCase(); else delete now[r]; }
+      // (kept under the body's own name, not its ref: a lone body is always `b/body/o`, so a colour kept under that was worn by the next body made, `b/<id>/o` stays the one body's)
+      for (const r0 of c.refs) { const r = bodyKeyOf(s, r0); delete now[r0]; if (c.color && /^#[0-9a-f]{6}$/i.test(c.color)) now[r] = c.color.toLowerCase(); else delete now[r]; }
       const { bodyColors: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyColors: now } : rest);
     }
     case "glassBodies": {
       const now = { ...(s.bodyGlass ?? {}) };
-      for (const r of c.refs) { if (c.glass) now[r] = c.glass; else delete now[r]; }
+      for (const r0 of c.refs) { const r = bodyKeyOf(s, r0); delete now[r0]; if (c.glass) now[r] = c.glass; else delete now[r]; }
       const { bodyGlass: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyGlass: now } : rest);
     }

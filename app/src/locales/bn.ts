@@ -221,6 +221,7 @@ export const BN: Record<string, string> = {
   "Cross section": "ক্রস সেকশন",
   "Normal to": "লম্ব",
   "Own colour": "নিজস্ব রঙ",
+  "New colour": "নতুন রঙ",
   "Tinted glass": "রঙিন কাচ",
   "Clear glass": "স্বচ্ছ কাচ",
   "Solid again": "আবার সলিড",

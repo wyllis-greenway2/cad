@@ -221,6 +221,7 @@ export const KO: Record<string, string> = {
   "Cross section": "단면",
   "Normal to": "법선 방향",
   "Own colour": "고유 색상",
+  "New colour": "새 색상",
   "Tinted glass": "색유리",
   "Clear glass": "투명 유리",
   "Solid again": "다시 솔리드로",

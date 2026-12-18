@@ -221,6 +221,7 @@ export const TR: Record<string, string> = {
   "Cross section": "Kesit",
   "Normal to": "Dik bak",
   "Own colour": "Kendi rengi",
+  "New colour": "Yeni renk",
   "Tinted glass": "Renkli cam",
   "Clear glass": "Şeffaf cam",
   "Solid again": "Yeniden katı",

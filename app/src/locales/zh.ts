@@ -221,6 +221,7 @@ export const ZH: Record<string, string> = {
   "Cross section": "截面",
   "Normal to": "垂直于",
   "Own colour": "自有颜色",
+  "New colour": "新颜色",
   "Tinted glass": "有色玻璃",
   "Clear glass": "透明玻璃",
   "Solid again": "恢复实体",

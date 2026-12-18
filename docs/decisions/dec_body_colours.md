@@ -3,7 +3,7 @@ id: dec_body_colours
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3034, in_3036, in_3040, in_3050
+human_input: in_3034, in_3036, in_3040, in_3050, in_3078
 date: 2026-12-17
 depends_on:
   - dec_hidden_bodies: a colour is kept in the model like the hiding of a body, as how it is looked at and not a step
@@ -32,3 +32,8 @@ alternative_to:
 
 ## Rationale
 One property per body, kept like the hiding of a body, and a look only: nothing in the geometry changes.
+
+**Changed by `in_3078`.**
+- A colour (and glass) is kept under the body's own name (`b/<id>/o`, `bodyKeyOf`), not its ref: a lone body is always `b/body/o`, so the colour kept under that was worn by the next body made. It stays with the body it was given to.
+- **Own colour** with none made yet opens the chooser at once; with some it is a ring of them, the latest first, and a **New colour** button (the plus) that opens the chooser. A colour chosen is remembered on this computer (`settings.colours.recent`, kept by the page as `cad.recentColours`), at most 14: a ring has fifteen places (`in_2106`) and one is the New colour button.
+- **Not said by the owner (the AI's choice):** the wording "New colour", the plus icon, that a colour picked from the ring is not moved to the front, that the chooser opens on the latest colour.

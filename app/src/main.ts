@@ -271,6 +271,9 @@ if (webStore.get(ZOOMTO_KEY) === "0") settings.input.zoomToCursor = false;
 if (webStore.get(LIGHT_KEY) === "1") settings.view.lightGraphics = true;
 if (webStore.get(PLAIN_KEY) === "1") settings.view.plainSurfaces = true;
 try { const d = restFromJSON({ drawing: JSON.parse(webStore.get(DRAWDEF_KEY) ?? "null") })?.drawing; if (d) Object.assign(drawingDefaults, d); } catch { /* (nothing kept, or not readable: the usual) */ }
+const COLOURS_KEY = "cad.recentColours"; // (the colours made with the chooser, the latest first, `dec_body_colours`)
+try { const c = JSON.parse(webStore.get(COLOURS_KEY) ?? "[]"); if (Array.isArray(c)) settings.colours.recent = c.filter((x): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/.test(x)).slice(0, settings.colours.max); } catch { /* (nothing kept, or not readable: none) */ }
+const rememberColour = (hex: string): void => { const h = hex.toLowerCase(); settings.colours.recent = [h, ...settings.colours.recent.filter((x) => x !== h)].slice(0, settings.colours.max); webStore.set(COLOURS_KEY, JSON.stringify(settings.colours.recent)); };
 const themeKept = webStore.get(THEME_KEY);
 let themeChoice: "light" | "dark" | "system" = themeKept === "dark" || themeKept === "system" ? themeKept : "light";
 const SPACE_KEY = "cad.spaceFly"; // (game mode while Space is held, or switched by it: hold unless the person chose toggle, `dec_game_mode_hold_space`)
@@ -503,9 +506,9 @@ function ringPick(id: string): void {
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
   if (id === "colour:custom") { // any colour: the page's own chooser, and the body takes the colour chosen (`dec_body_colours`, `in_3040`)
     const input = document.createElement("input");
-    input.type = "color"; input.value = "#4a7fb5"; input.style.cssText = "position:fixed;left:50%;top:50%;opacity:0;pointer-events:none";
+    input.type = "color"; input.value = settings.colours.recent[0] ?? "#4a7fb5"; input.style.cssText = "position:fixed;left:50%;top:50%;opacity:0;pointer-events:none";
     document.body.append(input);
-    input.addEventListener("change", () => { dispatch({ type: "runAction", id: `colour:${input.value.slice(1)}` }); input.remove(); });
+    input.addEventListener("change", () => { rememberColour(input.value); dispatch({ type: "runAction", id: `colour:${input.value.slice(1)}` }); input.remove(); });
     input.addEventListener("cancel", () => input.remove());
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;

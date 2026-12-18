@@ -221,6 +221,7 @@ export const JA: Record<string, string> = {
   "Cross section": "断面",
   "Normal to": "法線方向",
   "Own colour": "独自の色",
+  "New colour": "新しい色",
   "Tinted glass": "色付きガラス",
   "Clear glass": "透明ガラス",
   "Solid again": "ソリッドに戻す",
