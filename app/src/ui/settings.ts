@@ -142,21 +142,27 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       choice("Detailed display", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.detailed ? "on" : "off", (v) => { change({ what: "detailed", value: v === "on" }); draw(); }, "Off: a sketch shows the dimensions and constraints of what you select. On, as in other CAD programs: an open sketch shows all its dimensions with their witness lines and all its constraints, says beside its name whether it is under-defined or fully defined, and is drawn blue while under-defined; History rows carry their amounts and a cut is named Cut. It changes only what is shown."),
     ));
     const inch = p.units === "in";
-    const stepChoices = (first: string, mms: number[], texts: string[]): { v: string; t: string }[] => [{ v: "usual", t: first }, ...mms.map((m, i) => ({ v: String(m), t: texts[i]! }))];
-    const stepPick = (mm: number | null, list: { v: string }[]): string => (mm === null ? "usual" : list.reduce((a, x) => (Math.abs(Number(x.v) - mm) < Math.abs(Number(a.v) - mm) || a.v === "usual" ? x : a)).v);
+    const tag = (text: string): string => t("{0} (default)", text); // the value the app starts with is in the list with its own number, and says so (`in_3076`)
+    const STEP_DEFAULT_MM = 0.1;
+    const stepChoices = (first: string | null, mms: number[], texts: string[]): { v: string; t: string }[] => [...(first === null ? [] : [{ v: "usual", t: first }]), ...mms.map((m, i) => ({ v: String(m), t: m === STEP_DEFAULT_MM ? tag(texts[i]!) : texts[i]! }))];
+    const stepPick = (mm: number | null, list: { v: string }[]): string => (mm === null ? (list.some((x) => x.v === "usual") ? "usual" : String(STEP_DEFAULT_MM)) : list.reduce((a, x) => (Math.abs(Number(x.v) - mm) < Math.abs(Number(a.v) - mm) || a.v === "usual" ? x : a)).v);
     const gridList = inch ? stepChoices(t("Automatic"), [1.5875, 3.175, 6.35, 12.7, 25.4], ['1/16"', '1/8"', '1/4"', '1/2"', '1"']) : stepChoices(t("Automatic"), [0.1, 0.5, 1, 5, 10], ["0.1 mm", "0.5 mm", "1 mm", "5 mm", "10 mm"]);
-    const stepList = inch ? stepChoices(t("Default ({0})", `${fxn(0.1, 1)} mm`), [0.0254, 0.254, 0.79375, 1.5875, 3.175], ['0.001"', '0.01"', '1/32"', '1/16"', '1/8"']) : stepChoices(t("Default ({0})", `${fxn(0.1, 1)} mm`), [0.01, 0.1, 0.5, 1, 5], ["0.01 mm", "0.1 mm", "0.5 mm", "1 mm", "5 mm"]);
+    const stepList = inch ? stepChoices(tag(`${fxn(STEP_DEFAULT_MM, 1)} mm`), [0.0254, 0.254, 0.79375, 1.5875, 3.175], ['0.001"', '0.01"', '1/32"', '1/16"', '1/8"']) : stepChoices(null, [0.01, 0.1, 0.5, 1, 5], ["0.01 mm", "0.1 mm", "0.5 mm", "1 mm", "5 mm"]);
     const dd = p.drawing, set = (d: Partial<DrawingDefaults>): void => { change({ what: "drawing", value: { ...dd, ...d } }); draw(); };
-    const styleKey = dd.style === null ? "same" : dd.style.system === "mm" ? "mm" : dd.style.kind === "decimal" ? "in" : dd.style.kind;
-    const pointList = (first: number, xs: number[]): { v: string; t: string }[] => [{ v: "usual", t: t("Default ({0})", `${fxn(first, 1)} pt`) }, ...xs.map((x) => ({ v: String(x), t: `${x} pt` }))];
-    const pointPick = (x: number | null): string => (x === null ? "usual" : String(x));
+    const autoSize = inch ? "ANSI B" : "A3", autoAngle = inch ? "third" : "first";
+    const autoStyle = p.units === "mm" ? "mm" : p.format.kind === "decimal" ? "in" : p.format.kind; // what the Numbers section gives a drawing that has chosen nothing
+    const styleKey = dd.style === null ? autoStyle : dd.style.system === "mm" ? "mm" : dd.style.kind === "decimal" ? "in" : dd.style.kind;
+    const pointList = (auto: number, xs: number[]): { v: string; t: string }[] => xs.map((x) => ({ v: String(x), t: x === auto ? tag(`${fxn(x, 1)} pt`) : `${fxn(x, 1)} pt` }));
+    const pointPick = (x: number | null, auto: number): string => String(x ?? auto);
+    const pointSet = (x: string, auto: number): number | null => (Number(x) === auto ? null : Number(x));
+    const AUTO_TEXT = +(INK_TEXT_DEFAULT * POINTS.text).toFixed(1), AUTO_LINE = +POINTS.line.toFixed(1);
     body.append(section("New drawings",
       el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "What a drawing starts with when you make one. A drawing you have already made keeps its own, and each sheet can still be changed in the Drawings window."),
-      choice("Paper size", [{ v: "usual", t: t("Automatic ({0})", inch ? "ANSI B" : "A3") }, ...SHEET_SIZES.map((s) => ({ v: s, t: s }))], dd.size ?? "usual", (v) => set({ size: v === "usual" ? null : (v as DrawingDefaults["size"]) }), "Automatic follows the number system: A3 in millimetres, ANSI B in inches."),
-      choice("Projection", [{ v: "usual", t: t("Automatic ({0})", t(inch ? "Third angle" : "First angle")) }, { v: "first", t: "First angle" }, { v: "third", t: "Third angle" }], dd.angle ?? "usual", (v) => set({ angle: v === "usual" ? null : (v as DrawingDefaults["angle"]) }), "First angle is the usual in Europe and Asia; third angle in the USA."),
-      choice("Text size", pointList(INK_TEXT_DEFAULT * POINTS.text, [8, 10, 12, 14, 18]), pointPick(dd.textPt), (v) => set({ textPt: v === "usual" ? null : Number(v) }), "The size of the text on the sheet."),
-      choice("Line weight", pointList(POINTS.line, [0.7, 1, 1.4, 2]), pointPick(dd.linePt), (v) => set({ linePt: v === "usual" ? null : Number(v) }), "The weight of the lines on the sheet."),
-      choice("Dimension format", [{ v: "same", t: t("Same as Numbers ({0})", t(inch ? "Inches" : "Millimetres")) }, { v: "mm", t: "Millimetres" }, { v: "in", t: "Decimal inches" }, { v: "fractional", t: "Fractional inches" }, { v: "feet", t: "Feet and inches" }], styleKey, (v) => set({ style: v === "same" ? null : { system: v === "mm" ? "mm" : "in", kind: v === "fractional" || v === "feet" ? v : "decimal", denom: dd.style?.denom ?? 16 } }), "How the dimensions of a new drawing are written."),
+      choice("Paper size", SHEET_SIZES.map((s) => ({ v: s, t: s === autoSize ? tag(s) : s })), dd.size ?? autoSize, (v) => set({ size: v === autoSize ? null : (v as DrawingDefaults["size"]) }), "The default follows the number system: A3 in millimetres, ANSI B in inches."),
+      choice("Projection", [{ v: "first", t: autoAngle === "first" ? tag(t("First angle")) : "First angle" }, { v: "third", t: autoAngle === "third" ? tag(t("Third angle")) : "Third angle" }], dd.angle ?? autoAngle, (v) => set({ angle: v === autoAngle ? null : (v as DrawingDefaults["angle"]) }), "First angle is the usual in Europe and Asia; third angle in the USA."),
+      choice("Text size", pointList(AUTO_TEXT, [8, 10, 12, AUTO_TEXT, 18]), pointPick(dd.textPt, AUTO_TEXT), (v) => set({ textPt: pointSet(v, AUTO_TEXT) }), "The size of the text on the sheet."),
+      choice("Line weight", pointList(AUTO_LINE, [0.7, 1, AUTO_LINE, 2]), pointPick(dd.linePt, AUTO_LINE), (v) => set({ linePt: pointSet(v, AUTO_LINE) }), "The weight of the lines on the sheet."),
+      choice("Dimension format", [["mm", "Millimetres"], ["in", "Decimal inches"], ["fractional", "Fractional inches"], ["feet", "Feet and inches"]].map(([v, w]) => ({ v: v!, t: v === autoStyle ? tag(t(w!)) : w! })), styleKey, (v) => set({ style: v === autoStyle ? null : { system: v === "mm" ? "mm" : "in", kind: v === "fractional" || v === "feet" ? v : "decimal", denom: dd.style?.denom ?? 16 } }), "How the dimensions of a new drawing are written. The default is how the Numbers section shows lengths."),
       ...(dd.style && dd.style.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(dd.style.denom), (v) => set({ style: { ...dd.style!, denom: Number(v) as Denominator } }), "Lengths are rounded to the nearest one of these.")] : []),
     ));
     // for a computer with little power (`dec_settings_more`, `in_3036`): off is how the app is; the button puts them all back
@@ -170,7 +176,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       usualRow,
     ));
     body.append(section("Sketching", choice("Grid spacing", gridList, stepPick(p.gridStep, gridList), (v) => { change({ what: "gridStep", value: v === "usual" ? null : Number(v) }); draw(); }, "Automatic: a round spacing that fits what is in view, and finer as you zoom in. A chosen spacing is kept, and only made coarser when it would be too close to see."),
-      choice("Arrow key step", stepList, stepPick(p.step, stepList), (v) => { change({ what: "step", value: v === "usual" ? null : Number(v) }); draw(); }, "How far an arrow key, or a drag on an arrow, changes a distance. The default is 0.1 mm."),
+      choice("Arrow key step", stepList, stepPick(p.step, stepList), (v) => { change({ what: "step", value: v === "usual" || Number(v) === STEP_DEFAULT_MM ? null : Number(v) }); draw(); }, "How far an arrow key, or a drag on an arrow, changes a distance. The default is 0.1 mm."),
       choice("Snapping", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.snapSketch ? "on" : "off", (v) => { change({ what: "snapSketch", value: v === "on" }); draw(); }, "On: while drawing, a point is pulled to corners and edges, and a line to level, upright or parallel. Off: it is where the pointer is. Typed sizes are the same either way.")));
     // a switch for each kind of constraint a snap offers (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`): all off unless the person switches one on, so the default stays an offer, never made unasked (`in_2691`)
     body.append(section("Constraints made automatically",

@@ -12916,3 +12916,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Also after the tutorial is done, I think it needs to say tutorial complete and it needs to do its same little tag thing that it does when you close the tutorial.
 
 (the owner, reporting what they saw while using the tutorial: the practice project took the place of their model, step numbers, the diameter loop, the double click box, the empty "Bring the part into view" after the turn, the concentric circle, the pull through's direction in the world, and the end of the course.)
+
+## in_3087 — 2026-12-18 — directive
+
+> Why don't we just show the actual size and put a little default text next to the default ones?
+
+(the owner, after the New drawings rows said "Automatic (A3)" and "Default (14.4 pt)" as their first option: list the real values and tag the default one.)
