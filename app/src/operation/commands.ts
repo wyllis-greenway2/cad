@@ -288,6 +288,10 @@ function editedParts(c: Command): Ref[] {
 }
 /** The name a body's colour or glass is kept under: its own (`b/<id>/o`), the same whether it is the only body (whose part is `b/body/o`) or one of several; the ref of a part that is not a body as it is. */
 export const bodyKeyOf = (s: Scene, ref: Ref): Ref => { const p = s.parts[ref]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : ref; };
+/** Is this body hidden (`dec_hidden_bodies`)? Hiding is kept under the body's own name (`bodyKeyOf`), so what a lone body wears is not worn by the next one made; a file made before keeps its ref, which is read too. */
+export const isBodyHidden = (s: Scene, ref: Ref): boolean => !!s.hiddenBodies?.length && (s.hiddenBodies.includes(bodyKeyOf(s, ref)) || s.hiddenBodies.includes(ref));
+/** The refs of the bodies that are hidden now. */
+export const hiddenRefsOf = (s: Scene): Ref[] => (s.hiddenBodies?.length ? (Object.values(s.parts) as Part[]).filter((p) => p.kind === "body" && isBodyHidden(s, p.ref)).map((p) => p.ref) : []);
 export function apply(s: Scene, c: Command): Result<Scene> {
   const ids = (s.patterns?.length ?? 0) ? repeatsOfCopies(s, editedParts(c)) : [];
   if (ids.length) {
@@ -538,7 +542,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
     }
     case "hideBodies": {
       const now = new Set(s.hiddenBodies ?? []);
-      for (const r of c.refs) { if (c.hidden) now.add(r); else now.delete(r); }
+      for (const r of c.refs) { const key = bodyKeyOf(s, r); if (c.hidden) { now.delete(r); now.add(key); } else { now.delete(r); now.delete(key); } }
       const { hiddenBodies: _old, ...rest } = s;
       return ok(now.size ? { ...rest, hiddenBodies: [...now].sort() } : rest);
     }

@@ -1,6 +1,7 @@
 // A part of a body as a point, a line or a plane (`dec_body_alignment` section 1, `in_2662`): every relation between two bodies is written over these three kinds (`aligntable.ts`), so a new part is a line here
 // and not a new rule. A corner is a point; a straight edge is a line with its two ends; a round face and a circular edge are the line of their axis; a flat face is a plane, taken at the middle of the face (a
 // point ON the face: `Plane.at` of a flat face is only somewhere on its plane). The world's origin, axes and planes are the same three kinds with no body (they are only ever moved to). Pure: the scene in, numbers out.
+import { isBodyHidden } from "./commands.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { sub, add, scale, dot, cross, mid, dist, length, normalize } from "../math/vec.ts";
@@ -132,7 +133,7 @@ export const sharersOf = (scene: Scene, ref: Ref): readonly Ref[] => keptFor(sce
  * corner or edge again among these, `mates.ts` `findFeature`: hiding a body does not undo its mates). A corner or an edge where the body meets another is in the lists of both (`keptFor`).
  */
 export function partsOfBody(scene: Scene, body: Ref, hiddenToo = false): AlignPart[] {
-  return !hiddenToo && scene.hiddenBodies?.includes(body) ? [] : keptFor(scene).parts.get(body) ?? [];
+  return !hiddenToo && isBodyHidden(scene, body) ? [] : keptFor(scene).parts.get(body) ?? [];
 }
 
 const ON_MM = 1e-3, ON_DEG = 0.05; // (how near counts as the same place and the same way: the steps of an alignment are rounded far finer than this)

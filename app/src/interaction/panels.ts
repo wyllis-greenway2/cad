@@ -1,4 +1,5 @@
 // The two lists the ⋯ menu opens (`in_132`): the bodies (with their names) and the history of building steps. Pure: derived from the scene; the UI draws them.
+import { hiddenRefsOf } from "../operation/commands.ts";
 import { lengthText, lengthWithUnit } from "../shared/units.ts";
 import { roundedText, angleText, angleWithUnit } from "../shared/numbers.ts";
 import { settings } from "../shared/settings.ts";
@@ -115,7 +116,7 @@ function withBodies(scene: Scene, step: PanelRow, selection: readonly Ref[], hid
 }
 function bodiesPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const bodies = Object.values(scene.parts).filter((p) => p.kind === "body");
-  const hidden = new Set(scene.hiddenBodies ?? []);
+  const hidden = new Set(hiddenRefsOf(scene));
   return {
     kind: "bodies",
     title: "Bodies",
@@ -280,7 +281,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
   const shownSketches = new Set(shownStep ? sketchesOfStep(scene, shownStep) : []);
   const eyeOn = (k: string): boolean => shownSketches.has(k) || sketchShown(scene, k); // (the person's eye, or the sketch is shown through its step, `in_2079`)
-  const hiddenBodies = new Set(scene.hiddenBodies ?? []);
+  const hiddenBodies = new Set(hiddenRefsOf(scene));
   const chosen = chosenSketch(scene, selection);
   const sketchRow = (k: string, on: boolean, used: boolean): PanelRow[] => [sketchRowOf(scene, k, on, used, open === k, errors[`sk:${k}`], k === chosen)]; // (no constraints under it in the History, `in_2022`: they are not steps and a busy sketch flooded the list; the Sketches list has them)
   const rows: PanelRow[] = [

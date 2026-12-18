@@ -9888,3 +9888,19 @@ Item 3's rest (`in_3079`): `nameCopies`, `nameCorners`, `nameCarried` and the fi
 ## Handoff 2631
 
 The third adversarial pass is done and recorded: `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`. Nothing mended from it. The worst: the side lesson (face.pulled at release while the pull is still open; on an unlinked body a wall pull never makes `setRadius`), touch cannot pick the whole body by a double tap, the practice circle of the solid lesson is not found by the "hidden" check, the step counter (total moves, not reset by the bar), the phone keypad hiding the typing line, the circle tool with no plane getting BACKOUT, the delete notice without Undo. The dev server on 5191 is stopped. The owner has not yet said whether to fix these.
+
+## Handoff 2640
+
+Hidden bodies leaked like colours did (user: "yes check if hidden bodies leak too"): `hiddenBodies` kept a lone body's ref (`b/body/o`), so the next lone body made came out hidden. The `hideBodies` command now stores `bodyKeyOf(scene, ref)` (the body's own name); `isBodyHidden` and `hiddenRefsOf` in `operation/commands.ts` are the one reading (they also accept a ref from a file made before), used by frame, objects, explode, assembly, bodies, measure, panels, boxselect and alignparts. Typecheck only (the one error in `test/guidegame.test.ts` is not from this). Touches what hiding shares: a testing session is worth asking for.
+
+## Handoff 2641
+
+The lines in the cut area while a face is pulled on a cut model (user screenshot): not on purpose. The pale edges of the cut-away half (`cutWire`, `in_2250`) were also built for the invisible, unindexed glass mesh of each body, whose junk triangles gave long spikes; the same mesh that broke the cut face. `ui/view.ts` `applyClip` now skips meshes that are not visible there too. Checked by a targeted page check (user: "Run targeted check"): a cut half cylinder, a pull of its top face: before, 16 invisible meshes got 197 edges each; after, only the real rims show. Typecheck is not changed by this.
+
+## Handoff 2642
+
+`in_3080`: the world axes (X Y Z arrows) now take the theme's axis colour when it changes: `ui/world.ts` `update` recolours the lines and arrowheads when `settings.theme.axis` differs from what they wear (they were built once, in charcoal, so the dark theme's light `DARK_VIEW.axis` never reached them). Typecheck only; not seen in a page.
+
+## Handoff 2643
+
+`in_3081`: the "Sketch hidden after extrude" notice (`ui/notices.ts`, the `done` notice) stood at the History icon's fixed corner, so it was wrong when the guide pushes the icon down and it sat under the guide's card. It now reads the icon's own place (`[data-guide-part="history"]`) for its top and left (the fixed corner stays as the fallback), and `LAYER.doneNotice` is 17, over the guide's card (16). Typecheck only; not seen in a page.
