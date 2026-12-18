@@ -9896,3 +9896,7 @@ Hidden bodies leaked like colours did (user: "yes check if hidden bodies leak to
 ## Handoff 2641
 
 The lines in the cut area while a face is pulled on a cut model (user screenshot): not on purpose. The pale edges of the cut-away half (`cutWire`, `in_2250`) were also built for the invisible, unindexed glass mesh of each body, whose junk triangles gave long spikes; the same mesh that broke the cut face. `ui/view.ts` `applyClip` now skips meshes that are not visible there too. Checked by a targeted page check (user: "Run targeted check"): a cut half cylinder, a pull of its top face: before, 16 invisible meshes got 197 edges each; after, only the real rims show. Typecheck is not changed by this.
+
+## Handoff 2642
+
+`in_3080`: the world axes (X Y Z arrows) now take the theme's axis colour when it changes: `ui/world.ts` `update` recolours the lines and arrowheads when `settings.theme.axis` differs from what they wear (they were built once, in charcoal, so the dark theme's light `DARK_VIEW.axis` never reached them). Typecheck only; not seen in a page.

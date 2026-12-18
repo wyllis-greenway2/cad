@@ -12869,3 +12869,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > yes please proceed
 
 (the owner, answering "Do you approve building the item 3 naming rules as described, in that order?": repeat copies, import, round rims and corners, then combine and reshape; `q_kernel_history_names`.)
+
+## in_3080 — 2026-12-18 — directive
+
+> when the app goes to dark mode, the world xyz arrows stay black and are almost invisible, I think it should turn white.
