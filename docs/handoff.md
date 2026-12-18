@@ -9892,3 +9892,7 @@ The third adversarial pass is done and recorded: `docs/reviews/tutorial_adversar
 ## Handoff 2640
 
 Hidden bodies leaked like colours did (user: "yes check if hidden bodies leak too"): `hiddenBodies` kept a lone body's ref (`b/body/o`), so the next lone body made came out hidden. The `hideBodies` command now stores `bodyKeyOf(scene, ref)` (the body's own name); `isBodyHidden` and `hiddenRefsOf` in `operation/commands.ts` are the one reading (they also accept a ref from a file made before), used by frame, objects, explode, assembly, bodies, measure, panels, boxselect and alignparts. Typecheck only (the one error in `test/guidegame.test.ts` is not from this). Touches what hiding shares: a testing session is worth asking for.
+
+## Handoff 2641
+
+The lines in the cut area while a face is pulled on a cut model (user screenshot): not on purpose. The pale edges of the cut-away half (`cutWire`, `in_2250`) were also built for the invisible, unindexed glass mesh of each body, whose junk triangles gave long spikes; the same mesh that broke the cut face. `ui/view.ts` `applyClip` now skips meshes that are not visible there too. Checked by a targeted page check (user: "Run targeted check"): a cut half cylinder, a pull of its top face: before, 16 invisible meshes got 197 edges each; after, only the real rims show. Typecheck is not changed by this.
