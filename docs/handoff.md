@@ -9803,3 +9803,6 @@ The decimal mark reaches the part builders' messages (`in_3066`): every `toFixed
 ## Handoff 2529
 
 Piece 7: the cost was two whole-body meshings per cut; both made cheaper in `interpreter.mjs` (3.4 s to 2.5 s for 30 cuts after a pull). Next: record the decisions of the eleven answers (`dec_history_navigation`, `dec_step_reopen`, `dec_sketch_body_link`), then the position lookups.
+
+## Handoff 2530
+`in_3068`: sentences held in object properties were not catalogued, so some messages stayed English. `check_i18n.py` now reads any sentence-like string literal as a text that must be registered (`// i18n:ok` for the rest); 2,213 texts added in 21 languages (3,550 in all, machine translated, not read by a speaker); the Language hint rewritten. `choice` in `ui/settings.ts` shows a drop-down for more than four or long options and wraps otherwise. Not run in a page or a test (the owner checks pages). Next: a speaker's read of each language; plural-ending pieces; canvas text; RTL.

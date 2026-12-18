@@ -12795,3 +12795,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Start piece 7
 
 (the owner's go-ahead for piece 7, a cheaper way for a pull in front of many cuts, answered "Find a cheaper way first" in `in_3059`.)
+
+## in_3068 — 2026-12-18 — directive
+
+> Okay I am seeing lots of messages that are not changing language. Also there are lots of settings in the message page that spill over to the right way to far, we should probably have a drop down selector for many option items
+
+(the owner, with a screenshot of "草图 and body fully independent, edits do not inform each other" half translated: the catalogue missed sentences held in object properties, and the Settings choice rows run off the right edge.)
