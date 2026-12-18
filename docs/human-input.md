@@ -12889,3 +12889,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > What does the new drawings settings area mean? it says usual and stuff? shouldn't it just show what the default setting is? What is usual? And what does "By number system" mean? And what is same as settings?
 
 (the owner, about the New drawings section of Settings: its first option on each row read "Usual", "By number system" or "Same as Settings".)
+
+## in_3084 — 2026-12-18 — directive
+
+> can you check that these four are actually still problems? We fixed a lot of things since
+
+(answers the offer to diagnose the four regressions of the floated round: first see whether they still fail on the branch as it now stands.)
+

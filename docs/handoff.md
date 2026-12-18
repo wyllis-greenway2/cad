@@ -9912,3 +9912,8 @@ The lines in the cut area while a face is pulled on a cut model (user screenshot
 
 ## Handoff 2645
 `in_3083`: "Usual", "By number system" and "Same as Settings" in New drawings and Sketching now say what they give (Automatic (A3), Default (14.4 pt), Same as Numbers (Millimetres), ...); "Back to usual" and "Usual grey" are "default". Seven old texts out of, eight in, the 21 tables (3,615). Not run in a page.
+
+## Handoff 2646
+
+`in_3084`: after merging 260 commits from other sessions, the four files that failed with the floated round (`scaling`, `extrudecut`, `apartfuse`, `pieces`) run again alone: all four pass. The roadmap line says so (and that what mended them is not known). No code changed. The 19 other failing files of the testing session were not rerun.
+
