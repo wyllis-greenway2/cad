@@ -9821,3 +9821,6 @@ Pull arrow on the fillet of a cylinder's rim (the owner's case: cylinder, fillet
 ## Handoff 2550
 
 The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction/entry.ts` no longer puts the word of what it measures (Length, Tall, Longitude and the like, `short: label`, `in_2682`) beside the number of a push, pull or hollow with a dimension; the Ø mark stays. (2) `main.ts`: the shaft of each arrow, in small boxes from the tip back to its other end, is now among what `standClear` keeps a bubble off, so a bubble pushed in from a screen edge or beside a short arrow no longer stands on it. Read, not run; `npm run typecheck` shows only the missing `node` types. `in_2682` asked for those words, so the owner's present word replaces it; a testing session may find a check that expects them.
+
+## Handoff 2551
+`in_3072`: the Keyboard section's profile buttons removed (`ui/settings.ts` `familyRows`, `FAMILY_HINT`); the Profile section at the top is the only chooser (`dec_settings_profiles`). Three texts taken out of the 21 language tables (3,614). Not run in a page.

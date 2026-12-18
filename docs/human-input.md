@@ -12820,3 +12820,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > yes please do all of them
 
 (the owner, answering "Should I start with the decision entries and then the position lookups?" after the AI said what remains: the decision entries for the eleven answers, then the position lookups the AI can build without a design choice, with a short proposal asked once for item 4 and the rest of item 3.)
+
+## in_3072 — 2026-12-18 — approval
+
+> Remove them
+
+(the owner, answering "Remove the Keyboard section's profile buttons and keep only the top Profile section?", asked after they asked why there are two places for profiles, `in_3070`.)

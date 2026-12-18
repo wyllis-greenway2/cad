@@ -29,7 +29,6 @@ export const PREVIEW_WORDS = "These settings would change. Untick any you want t
 /** What the profile chooser says under its buttons. */
 export const PROFILE_HINT = "A profile is a named set of these settings. Default is the app's own. A CAD program's profile sets only what that program has a habit for (its keys, mouse and wheel, constraints and display), never your units or number format, and is close to the program, not the same. Taking one shows what would change first, and you can leave any of it as it is. Your own profiles hold every setting.";
 /** What the chooser in Keyboard says: the same sets, keys only. */
-export const FAMILY_HINT = "Taking one here changes the keys only, and shows which first. The profiles at the top of the page change more.";
 /** The words under the length format choice. */
 export const FORMAT_HINT = "Decimal: as the number system says. Fractional inches and Feet and inches show lengths as 1 3/8\" and 5'-3 1/2\", rounded to the smallest fraction chosen; they are in inches. Only what is shown changes: the model keeps every size exactly. You can type 1 3/8, 1+3/8 or 5'-3 1/2\" into any length box.";
 
@@ -184,7 +183,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks and Fusion 360."),
     ));
     const keys = el("div", "");
-    const k = section("Keyboard", ...familyRows(p), el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
+    const k = section("Keyboard", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
@@ -262,17 +261,6 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     }
     rows.push(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px`, PROFILE_HINT));
     return section("Profile", ...rows);
-  };
-  /** The key binding chooser of the Keyboard section (`in_2707`): the same sets, and taking one changes the keys only. */
-  const familyRows = (p: Prefs): HTMLElement[] => {
-    const now = currentFamily(p.keys, p.usualKeys, p.families, p.family);
-    const rows: HTMLElement[] = [el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:0 0 2px`, "Key binding family")];
-    const pickers = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;padding:6px 0`);
-    for (const f of [...BUILT_IN_FAMILIES.map((b) => ({ id: b.id, label: b.label })), ...p.families.map((o) => ({ id: o.id, label: o.name }))]) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id, true) }));
-    const note = el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`);
-    note.append(el("span", "", `Keys now: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}.`), " ", el("span", "", FAMILY_HINT)); // two texts, each registered, so each is translated whole
-    rows.push(pickers, note);
-    return rows;
   };
   /** The preview of what a profile would change (`in_3022`): each setting with what it is now and what it would be, a box to leave it as it is, and the number that will change. */
   const previewBody = (p: Prefs, a: Extract<Asking, { kind: "preview" }>, card: HTMLElement): void => {
