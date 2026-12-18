@@ -269,7 +269,9 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const rows: HTMLElement[] = [el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:0 0 2px`, "Key binding family")];
     const pickers = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;padding:6px 0`);
     for (const f of [...BUILT_IN_FAMILIES.map((b) => ({ id: b.id, label: b.label })), ...p.families.map((o) => ({ id: o.id, label: o.name }))]) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id, true) }));
-    rows.push(pickers, el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`, `Keys now: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}. ${FAMILY_HINT}`));
+    const note = el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px;padding-bottom:10px;border-bottom:${lineOf(C.rule)}`);
+    note.append(el("span", "", `Keys now: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}.`), " ", el("span", "", FAMILY_HINT)); // two texts, each registered, so each is translated whole
+    rows.push(pickers, note);
     return rows;
   };
   /** The preview of what a profile would change (`in_3022`): each setting with what it is now and what it would be, a box to leave it as it is, and the number that will change. */

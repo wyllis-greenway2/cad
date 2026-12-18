@@ -9811,3 +9811,6 @@ Piece 7: the cost was two whole-body meshings per cut; both made cheaper in `int
 
 ## Handoff 2531
 `in_3069`: sentences held in object properties were not catalogued, so some messages stayed English. `check_i18n.py` now reads any sentence-like string literal as a text that must be registered (`// i18n:ok` for the rest); 2,213 texts added in 21 languages (3,550 in all, machine translated, not read by a speaker); the Language hint rewritten. `choice` in `ui/settings.ts` shows a drop-down for more than four or long options and wraps otherwise. Not run in a page or a test (the owner checks pages). Next: a speaker's read of each language; plural-ending pieces; canvas text; RTL.
+
+## Handoff 2532
+`in_3070`: the "Keys now: ..." line was one text of two pieces, so it stayed English; split into two registered texts. `check_i18n.py` now reads texts with `${}` pieces from two words on: 63 more registered in 21 languages (3,617). Keys of a keyboard without Latin letters work by their place (`letterOf`, also in `chordOf` and the game-mode flying); the font stack names more faces. Two profile choosers (the Profile section and the Keyboard section's "keys only" one) are as `dec_settings_profiles` decided; the owner asked why, answer and a question put to them. Not run in a page or a test.

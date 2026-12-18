@@ -30,7 +30,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   let sig = "";
   let madeWas = ""; // (the row last brought into view as the step that made the selected face or edge)
   /** The mark of a row that is shown as the maker of the selection, not chosen: a line down its left edge (`dec_feature_face_to_step`). */
-  const MADE_MARK = `inset 3px 0 0 ${C.teal}`;
+  const MADE_MARK = `inset 3px 0 0 ${C.teal}`; // i18n:ok a CSS shadow
   let shut = true, wasList = false;
   // (`in_2689`, `sw-history-panel-fold-and-scroll-reset`: the list is built again whenever what it says changes; the body that scrolls now, the list it was built for and the step whose numbers were open are kept, so the new one stands where the old one stood)
   let live: HTMLElement | null = null, kindWas = "", openWas = "";

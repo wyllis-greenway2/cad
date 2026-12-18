@@ -205,7 +205,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     tip = document.createElement("div");
   const BTN = "width:156px;flex:none;box-sizing:border-box;";
   closeBtn.dataset.guide = "close";
-  closeBtn.innerHTML = `${iconSvg("cross")}<span>Close Tutorial</span>`;
+  closeBtn.innerHTML = `${iconSvg("cross")}<span>Close Tutorial</span>`; // i18n:ok markup; "Close Tutorial" is a text node the page translator reads
   closeBtn.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
   closeBtn.style.cssText = `flex:none;box-sizing:border-box;${pillCss("light", "small")}`;
   closeBtn.addEventListener("click", () => on.close());

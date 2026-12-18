@@ -88,8 +88,10 @@ def display_texts():
         for m in PROSE.finditer(c):
             t = norm(next(g for g in m.groups() if g is not None))
             bare = re.sub(r"\{\d+\}", "", t)
-            if len(t.split()) < 3 or not re.match(r"[A-Za-z{(\"']", t) or t[0] == "'": continue
-            if sum(1 for w_ in t.split() if len(re.findall(r"[A-Za-z]", re.sub(r"\{\d+\}", "", w_))) >= 2) < 3: continue
+            if len(t.split()) < 2 or not re.match(r"[A-Za-z{(\"']", t) or t[0] == "'": continue
+            # a text with pieces of its own (`${...}`) is a message from two words on ("Keys now: {0}"); a plain string needs three
+            need = 2 if re.search(r"\{\d+\}", t) and m.group(2) is not None else 3
+            if sum(1 for w_ in t.split() if len(re.findall(r"[A-Za-z]", re.sub(r"\{\d+\}", "", w_))) >= 2) < need: continue
             if sum(ch.isalpha() or ch == " " for ch in bare) < 0.75 * max(1, len(bare)): continue
             if re.search(r"[;{}]\s*[\w-]+\s*:|=>|\bpx\b|var\(--|rgba?\(|translate\(|\w\(.*\)\s*;|https?:|\.ts\b|\bfunction\b|\breturn\b|\bconst\b", bare): continue
             line = c.count("\n", 0, m.start()) + 1
