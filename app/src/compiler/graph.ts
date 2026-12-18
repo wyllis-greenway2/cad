@@ -754,7 +754,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         // the body made hollow (`in_391`, `in_393`): `faces` named by where they were; `mode` "open" leaves those open, "keep" keeps them as walls and opens every other, "closed" leaves no face open; the wall is `thickness`, inward when positive, outward when negative
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
-        const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz] = f.split(",").map(Number); return { n: [nx, ny, nz], d: fd, point: [px, py, pz] }; });
+        const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz, name] = f.split(","); return { n: [Number(nx), Number(ny), Number(nz)], d: Number(fd), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; });
         const mode = String(p.mode ?? "open");
         if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}), ...ofBody(st) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }
@@ -853,7 +853,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         const continues: boolean = !two && !!chain && last?.type === "edgeMod" && last.id === prev && chain.mode === mode && end === undefined && !(last as { end?: number }).end;
         const here = { ref: refs, value };
         chain = continues ? { ...chain!, mods: [...chain!.mods, here] } : { base: prev, mode, mods: [here] };
-        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!] } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}), ...ofBody(st) });
+        ops.push({ id: xid, type: "edgeMod", target: prev, ref: refs, mode, value, ...(two && two.length === 7 ? { dist2: Number(st.params.d2), face: { n: [two[0]!, two[1]!, two[2]!], d: two[3]!, point: [two[4]!, two[5]!, two[6]!], ...(typeof st.params.dface === "string" && st.params.dface ? { name: st.params.dface } : {}) } } : {}), ...(end !== undefined ? { stations: stationsOf(value, end, st.params) } : {}), ...(st.params.corner ? { corner: true } : {}), ...(chain.mods.length > 1 ? { together: { base: chain.base, mods: chain.mods } } : {}), ...ofBody(st) });
         prev = xid;
         break;
       }

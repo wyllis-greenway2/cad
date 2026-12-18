@@ -62,7 +62,7 @@ function withLaterMotion(session: Session, id: string, edge: Ref | undefined, at
   const m = laterMotion(now.steps, now.steps.findIndex((x) => x.id === id), (b) => b === bodyId, true, bodyId);
   const still = m.k === 1 && m.shift.every((v) => Math.abs(v) < 1e-9) && m.turn.every((v, k) => Math.abs(v - (k % 4 === 0 ? 1 : 0)) < 1e-9);
   if (still) return op;
-  return { ...op, edges: op.edges.map((e) => ({ ...e, mid: applyPoint(m, e.mid), dir: normalize(applyDir(m, e.dir)), ...(e.ends ? { ends: [applyPoint(m, e.ends[0]), applyPoint(m, e.ends[1])] as [Vec3, Vec3] } : {}) })) };
+  return { ...op, edges: op.edges.map((e) => ({ ...e, mid: applyPoint(m, e.mid), dir: normalize(applyDir(m, e.dir)), ...(e.circle ? { circle: { center: applyPoint(m, e.circle.center), normal: normalize(applyDir(m, e.circle.normal)), radius: e.circle.radius * m.k } } : {}), ...(e.ends ? { ends: [applyPoint(m, e.ends[0]), applyPoint(m, e.ends[1])] as [Vec3, Vec3] } : {}) })) };
 }
 
 // (asked for again every frame while the face is selected: kept for the history it was made from)
@@ -205,7 +205,7 @@ export function reopenHollow(session: Session, id: string, cam: Camera): Op | nu
   // (the body whose box holds the point the step names: the first face named, or the point a closed one was made at)
   const holding = (at: Vec3): typeof bodies => bodies.filter((q) => q.kind === "body" && !!q.bbox && [0, 1, 2].every((i) => at[i]! >= q.bbox!.min[i]! - 1e-3 && at[i]! <= q.bbox!.max[i]! + 1e-3));
   if (!body) {
-    const f = faces.split(";")[0]!.split(",").map(Number);
+    const f = faces.split(";")[0]!.split(",").slice(0, 7).map(Number); // (the lasting name, when there is one, is the eighth field)
     const named: Vec3 | null = mode !== "closed" && f.length === 7 && f.every((v) => Number.isFinite(v)) ? [f[4]!, f[5]!, f[6]!] : st.params.px !== undefined ? [Number(st.params.px), Number(st.params.py), Number(st.params.pz)] : null;
     const owners = named && named.every((v) => Number.isFinite(v)) ? holding(named) : [];
     if (owners.length === 1) body = owners[0]!;

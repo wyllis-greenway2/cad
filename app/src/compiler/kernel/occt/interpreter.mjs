@@ -1938,7 +1938,10 @@ const OPS = {
           const beside = want && set ? facesOf(t).filter((f) => [...set].every((h) => f.edges.some((x) => x.hashCode === h))) : [];
           if (want && set && !beside.length) throw Object.assign(new Error("the edges selected do not lie on one face: select edges of one face"), { final: true });
           const ranked = beside.map((f) => ({ f, dot: unit(f).reduce((acc, v, i) => acc + v * want[i], 0) })).sort((x, y) => y.dot - x.dot);
-          if (!ranked.length || ranked[0].dot < 0.2) throw Object.assign(new Error("the face the first distance is measured along is not beside this edge any more (the model changed since this step was made)"), { final: true });
+          // the face's lasting name, when the step has it and the body still has that face beside the edge: it says which face is first when the directions no longer do (`in_3071`, item 16: an earlier turn edited, the two distances swapped)
+          const named = op.face.name && beside.length > 1 ? (() => { try { const ref = refOfName(ctx.peek(op.target, "solid").faceNames, op.face.name); const got = ref ? findFace(t, ref) : null; return got ? ranked.find((r) => r.f.hashCode === got.hashCode) : null; } catch { return null; } })() : null;
+          if (named) { ranked.splice(ranked.indexOf(named), 1); ranked.unshift(named); }
+          if (!ranked.length || (!named && ranked[0].dot < 0.2)) throw Object.assign(new Error("the face the first distance is measured along is not beside this edge any more (the model changed since this step was made)"), { final: true });
           const face = ranked[0].f;
           const second = resolve(op.dist2, ctx.params);
           const two = t.chamfer({ distances: [size, second], selectedFace: (ff) => ff.when(({ element }) => element.hashCode === face.hashCode) }, pick);
@@ -2486,9 +2489,10 @@ const OPS = {
     if (!(Math.abs(th) >= 0.01)) throw Object.assign(new Error("the wall must be at least 0.01 mm thick (a thinner one is not made: the kernel gave the body back unchanged)"), { final: true });
     // the faces left open (`in_391`, `in_393`): named by where they were (`op.refs`, as a push / pull names a face); or the faces named are the walls and every other is open (`op.keep`); or none is open (`op.closed`)
     let open;
-    if (op.keep) { const keepH = new Set(op.keep.map((r) => findFace(t, r).hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
+    const named = (list) => list.map((r) => { if (!r.name) return r; const names = ctx.peek(op.target, "solid").faceNames; const found = refOfName(names, r.name); if (found) return found; if (!names) return r; throw new Error(`face not found (${r.name} is not a face of the body any more)`); }); // (a face left open or kept that has a lasting name is found by it, and a name the body has lost is an error, not the nearest face, `in_3071`, item 7)
+    if (op.keep) { const keepH = new Set(named(op.keep).map((r) => findFace(t, r).hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
-    else open = (op.refs ?? []).map((r) => findFace(t, r));
+    else open = named(op.refs ?? []).map((r) => findFace(t, r));
     // an outward wall with faces left open: the kernel's thick solid cannot make it (it comes back as the body turned inside out, or throws); it is made as the closed outward wall less everything beyond each open face's plane, so the wall ends flush with the open face (`in_2326`)
     if (!op.closed && th < 0 && open.length) {
       let wall = closedWall(t, th);

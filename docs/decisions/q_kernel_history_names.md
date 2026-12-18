@@ -1,0 +1,34 @@
+---
+id: q_kernel_history_names
+kind: question
+status: open
+origin: ai-unreviewed
+human_input: in_3074
+date: 2026-12-18
+depends_on:
+  - dec_stable_reference_mechanism: that entry chose matching first and the kernel's own history (option A) later "where matching is wrong"; this asks to build that later step
+alternative_to:
+---
+# Should names be carried by the kernel's own record of what each face became, with today's matching as the fallback?
+
+**Proposal (the AI's; not approved; nothing built).** Today `nameFaces` (`facenames.mjs`) carries each name from one step to the next by matching the new faces to the old by plane, box and place. That guess is the root of the lost-name cases of `docs/reviews/position_lookups_2026-12-17.md` item 4 and item 8: a face cut in two, a pin inside a moved block, curved faces after a turn, a body split by a cut.
+The kernel knows the answer. OCCT's boolean and shape-modifying builders keep a record: `Modified(face)` (the faces that face became), `Generated(...)`, `IsDeleted(face)`. `dec_stable_reference_mechanism` named this as option A, to be added where matching is wrong.
+
+**What would be built, in order, each piece checked by the targeted tests before the next:**
+1. *One place that asks.* The interpreter's booleans (cut, fuse, intersect: `keptBoolean`) call replicad's `shape.cut`, which hides the builder. They would call the OCCT builder themselves and keep its record next to the result: for each old face, the new faces it became (none: deleted).
+2. *Names from the record.* `nameFaces` takes the record when the step has one: a face the record says came from a named face gets that name; a face cut in two gets the name and a piece number (`<name>#1`, `#2`, ordered by the record's order, not by place); a face the record says is new gets a role name as today, else `<op>:<rank>`.
+3. *Bodies.* `trackBodies` takes the solids the record says came from each body, so a cut that splits a body gives each piece its heir from the record, not from a marker point's box.
+4. *Fallback.* A step with no record (a round, a hollow offset, a loft, an import, anything not done yet) is matched as today. Nothing existing is removed in the first version.
+5. *Then* the other builders, one at a time (fillet and chamfer: `BRepFilletAPI_*`, offset: `BRepOffsetAPI_*`), each adding its record the same way.
+
+**Checks.** The saved models of `test/fixtures` (about 150) opened before and after: every name a face had must still be there on the same face (same plane and box), and the cases above are the new tests. A step whose record and whose matching disagree is said in a scratch report, not silently taken.
+
+**What it does not do.** A face with no ancestor (a hollow's inner wall, a repeat's copy, a round's rim) still needs a naming rule (item 3 of the lookups). Steps that never saved a name (fastener holes, revolve axis, loft start, pivots) still need their own fix. The last hop of a pull (item 1, ring and island) is a separate fix.
+
+**Risks.** (a) It touches every step, so it is slower to land and larger to review. (b) The record of a merge or of the region round (`rimTool`, which makes its own booleans) may be incomplete: those keep the matching until they report. (c) It ties names to OCCT, which `dec_kernel_hybrid` wanted to avoid: the record is kept in our own table (`faceNames`) so the names stay ours, and a different kernel would have to fill the same table. (d) Files keep their saved names, so nothing in a saved file changes.
+
+**For the owner.** Approve building steps 1 and 2 for cut and fuse first (with the fallback and the fixture check), or say not to.
+
+## Rationale
+
+The lookups review found that most silent wrong-face cases come from one guess, and that the guess was always meant to be replaced by the kernel's own record where it is not enough. This entry asks before doing it because it changes where every name comes from.

@@ -12801,3 +12801,41 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Mend the rest
 
 (the owner, answering whether to mend the rest of the second pass's list, after the six serious ones, `in_3065`.)
+
+## in_3069 — 2026-12-18 — directive
+
+> Okay I am seeing lots of messages that are not changing language. Also there are lots of settings in the message page that spill over to the right way to far, we should probably have a drop down selector for many option items
+
+(the owner, with a screenshot of "草图 and body fully independent, edits do not inform each other" half translated: the catalogue missed sentences held in object properties, and the Settings choice rows run off the right edge.)
+
+## in_3070 — 2026-12-18 — question
+
+> There are still a few messages and things that are not fully translated. Also why are there two places now to set settings profiles? the top has fusion solidworks etc, and the key bindings also has those same things. I thought we decided they would be system wide, and if that particular profile only changed key bindings, say fusion for example, then clicking it only flipped the things needed to be inline with that profile? Also if we are going to have different languages, do we also need to ask about different keyboards? or would we auto know what keyboard if we know what language? because the language is in chinese and then all the keybindings are in latin letters. Also I think it would probably change the tutorial which shows specific keyboard keys to hit? and would it even change the keybindings or other settings that would swap on the profiles like fusion, solidworkds etc?
+
+(the owner, with a screenshot of Settings in Chinese: the "Keys now: ..." line in English, and the Keyboard section's own profile buttons beside the Profile section's.)
+
+
+## in_3071 — 2026-12-18 — directive
+
+> yes please do all of them
+
+(the owner, answering "Should I start with the decision entries and then the position lookups?" after the AI said what remains: the decision entries for the eleven answers, then the position lookups the AI can build without a design choice, with a short proposal asked once for item 4 and the rest of item 3.)
+
+## in_3072 — 2026-12-18 — approval
+
+> Remove them
+
+(the owner, answering "Remove the Keyboard section's profile buttons and keep only the top Profile section?", asked after they asked why there are two places for profiles, `in_3070`.)
+
+## in_3073 — 2026-12-18 — directive
+
+> So do we need to ask or detect what kind of keyboard someone has for the cases when they dont have latin letters or maybe in other cases? If so, how should we do it? ask them to press a button and detect? or just select from a drop down? Also if someone arrives in the wrong language for any reason, it can be really hard to fix because they cant read anything. Maybe we should make things a little more obvious with icons. Can we have the settings area have a gear icon in the ... menu. Then each settings area can have a icon at its top to help identify it. Also for the language one, perhaps we should have a translation icon and speaking icon, and perhaps that particular area of the menu should not be a drop down, instead I think it should just be a grid of buttons with the language written on each. That way even if someone cant read anything else, they can still see their language on the surface level without needing to find a drop down box.
+
+(the owner: a gear icon on the Settings row of the ⋯ menu, a picture at the head of each Settings section, the Language section with a translation icon and a speaking icon and its languages as a grid of buttons each in its own name; and a question whether the keyboard must be asked or detected.)
+
+
+## in_3074 — 2026-12-18 — approval
+
+> yes
+
+(the owner, answering "Should I write the item 4 proposal for you to approve before I build anything?": the AI writes the proposal, `q_kernel_history_names`; nothing is built until the owner approves it.)

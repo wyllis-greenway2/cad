@@ -92,7 +92,7 @@ export interface Op {
   /** push / pull of several flat faces at once: each face's own direction and middle (the first is `normal` and `origin`) */
   faces?: { normal: Vec3; origin: Vec3 }[];
   /** fillet / chamfer: where each edge's arrow stands (the edges themselves are gone once the step is made) */
-  edges?: { mid: Vec3; dir: Vec3; /** a straight edge: its two ends, the first being where the sizes start (`in_2130`) */ ends?: [Vec3, Vec3] }[];
+  edges?: { mid: Vec3; dir: Vec3; /** a straight edge: its two ends, the first being where the sizes start (`in_2130`) */ ends?: [Vec3, Vec3]; /** a round rim: its circle, for an arrow turned about it to where a face of the round was clicked */ circle?: { center: Vec3; normal: Vec3; radius: number } }[];
   /** linear and circular repeat: what each field starts as, and what has been typed in it (empty = as it starts); `axis` is the field typing goes to */
   pat: string[];
   /** a repeat reopened: the record (a repeat of a drawn figure) or the step (a repeat of the body) whose numbers it sets again (`in_257`) */
@@ -421,7 +421,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       return { f, n, c };
     });
     const first = info[0]!;
-    const openFaces = info.map((x) => [...x.n, x.n[0] * x.c[0] + x.n[1] * x.c[1] + x.n[2] * x.c[2], ...x.c].map((v) => Math.round(v * 1e6) / 1e6).join(",")).join(";");
+    const openFaces = info.map((x) => [...[...x.n, x.n[0] * x.c[0] + x.n[1] * x.c[1] + x.n[2] * x.c[2], ...x.c].map((v) => Math.round(v * 1e6) / 1e6), ...(x.f.stable ? [x.f.stable] : [])].join(",")).join(";"); // (each face: its numbers, then its lasting name when it has one, `in_3071`)
     return { ok: true, op: { ...base, parts: flats.map((f) => f.ref), origin: first.c, normal: scale(first.n, -1), openFaces, hollowMode: "open" } };
   }
   if (kind === "offsetplane") {
@@ -663,7 +663,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
         // out of the corner is away from the axis for a post and towards it for a hole (the air is inside a hole)
         const wall = l.circle ? Object.values(scene.parts).find((q) => q.kind === "plane" && q.origin === "body" && !!q.curved && Math.abs(q.curved.radius - l.circle!.radius) < 1e-3 && [0, 1, 2].every((i) => i === q.curved!.axis || Math.abs(q.curved!.center[i]! - l.circle!.center[i]!) < 1e-3)) : undefined;
         const out = normalize(sub(m, centre));
-        return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at, wall && wall.kind === "plane" && wall.curved && !wall.curved.convex ? scale(out, -1) : out) }];
+        return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at, wall && wall.kind === "plane" && wall.curved && !wall.curved.convex ? scale(out, -1) : out), ...(l.circle ? { circle: { center: l.circle.center, normal: l.circle.normal, radius: l.circle.radius } } : {}) }];
       }
       if (m) return [{ mid: m, dir: edgeDirection(scene, pa.at, pb.at) }]; // (a curve that is not a circle: the arrow stands on the curve, in the middle of it)
       return [{ mid: add(pa.at, scale(sub(pb.at, pa.at), 0.25)), dir: edgeDirection(scene, pa.at, pb.at), ends: [pa.at, pb.at] as [Vec3, Vec3] }];
@@ -821,6 +821,8 @@ const anyStop = (op: Op): boolean => (op.stops ?? []).slice(0, sectionsOf(op) - 
 /** The faces an edge operation's first distance can be measured along (`dec_chamfer_two_distances`), as `startOp` found them (`Op.round`, `dec_edge_round_description`): nothing is worked out again here. */
 export const chamferFaces = (_scene: Scene, op: Op): { ref: Ref; spec: string }[] => op.round?.faces ?? [];
 /** The face the first distance is measured along: the one chosen (the swap goes round them), else the first. */
+/** The lasting name of the face the first distance of a two-distance chamfer is along, as a step param (`in_3071`, item 16 of the position lookups): the direction the step records can swap when an earlier turn is edited, the name does not. */
+export const chosenFaceName = (scene: Scene, face: { ref: Ref } | null): { dface?: string } => { const p = face ? scene.parts[face.ref] : undefined; return p && "stable" in p && typeof p.stable === "string" && p.stable ? { dface: p.stable } : {}; };
 export const chosenFace = (scene: Scene, op: Op): { ref: Ref; spec: string } | null => {
   const faces = chamferFaces(scene, op);
   return faces.length ? faces[(op.dfaceIx ?? 0) % faces.length]! : null;
@@ -1430,11 +1432,11 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
   if (op.kind === "edge" && op.roundStep) { // opened again: the same step, with the numbers the options now say (what it was made with that it no longer has is gone)
     const was = scene.steps.find((x) => x.id === op.roundStep);
     if (!was || Math.abs(v) < MIN_ROUND_MM) return null;
-    const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "end", "sizes", "mid", "q1", "q3", "even"].includes(k)));
+    const keep = Object.fromEntries(Object.entries(was.params).filter(([k]) => !["mode", "value", "d2", "face", "dface", "end", "sizes", "mid", "q1", "q3", "even"].includes(k)));
     const face = op.twoDist ? chosenFace(scene, op) : null;
     const second = typedLength(op.endTyped ?? "");
     const params: Record<string, string | number> = op.twoDist && face
-      ? { ...keep, mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec }
+      ? { ...keep, mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...chosenFaceName(scene, face) }
       : { ...keep, mode: v > 0 ? "fillet" : "chamfer", value: Math.abs(v), ...(variableEnd(op, v) !== null ? { end: variableEnd(op, v)! } : {}), ...variableStops(op, v), ...(op.evenWall === false ? { even: 0 } : {}) };
     return { type: "setStepParams", id: op.roundStep, params, replace: true };
   }
@@ -1442,7 +1444,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const face = chosenFace(scene, op);
     if (!face) return null;
     const second = typedLength(op.endTyped ?? "");
-    return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts), ...bodyOfParts(scene, op.parts) } } };
+    return { type: "addStep", step: { id, type: "edgeMod", parts: op.parts, params: { mode: "chamfer", value: Math.abs(v), d2: second !== null && second > 0 ? second : Math.abs(v), face: face.spec, ...chosenFaceName(scene, face), ...(op.ranks ? { ranks: op.ranks } : {}), ...(op.sigs ? { sigs: op.sigs } : {}) , ...stableEdges(scene, op.parts), ...bodyOfParts(scene, op.parts) } } };
   }
   if (op.kind === "edge" && Math.abs(v) >= MIN_ROUND_MM) {
     // the step before it is the same round on the same edges (a drag that was let go twice, `model_88`: two fillets of 0.0013741922999084353): the edge is already rounded, a second one is not made

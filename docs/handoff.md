@@ -9808,3 +9808,36 @@ Piece 7: the cost was two whole-body meshings per cut; both made cheaper in `int
 ## Handoff 2530
 
 `in_3068`: the rest of the second tutorial pass (`docs/reviews/tutorial_adversarial_2026-12-17_pass2.md`) mended where it could be. Done: the plane lesson waits for a pane that is in the picture (a pane flown out of sight is no target: the next lesson or a notice speaks); "Cut the view" no longer shows while the offset arrow is open; "Make it concentric" waits for an amber icon on the page (new page-counted fact `offers`) and "Put the tool away" shows when there is none (an off-centre circle); the "leave the sketch" step has no mouse in the picture for a trackpad, a tap for a finger (`leaveFor`); the tap-too-short hint of game mode is only for the fly keys in the fly step; pen: faceDrop and view3dAgain words, the false "No button? Press and hold." taken from the ring line (all 20 languages edited by cutting the second sentence), undo and redo said as buttons in notices; notices: Undo offered when the body was deleted, Redo when nothing is left to undo, "Click Sketches" for the History's other tabs, the Reset camera button named on a phone. Seen in a page: amber icon on and off the middle, offset arrow, flown plane (the circle lesson speaks instead), the pen skip; the four-environment fuzz (24 actions, seed 33) had no silence. Not mended, with the reason: the NaN on Cross section while the offset is pending (an app bug in the kernel preview, not the guide); the step counter jumps (the number is the step's place in its sequence over the optional ones too; a fix needs a rule for which steps count); a straight view from below turning only in some drag directions (the orbit clamp at the pole, an app behaviour); a click on the exact middle of a circle picks the sketch not the region; the review tag in an open sketch (by design); a pen press and hold does not open the ring (the app; the lesson no longer says it does); the notice "hidden" while a rotation is pending and the body is whole in sight (trackpad-W2, not found). No suite run; typecheck: only the old `guidegame.test.ts` error.
+
+## Handoff 2531
+`in_3069`: sentences held in object properties were not catalogued, so some messages stayed English. `check_i18n.py` now reads any sentence-like string literal as a text that must be registered (`// i18n:ok` for the rest); 2,213 texts added in 21 languages (3,550 in all, machine translated, not read by a speaker); the Language hint rewritten. `choice` in `ui/settings.ts` shows a drop-down for more than four or long options and wraps otherwise. Not run in a page or a test (the owner checks pages). Next: a speaker's read of each language; plural-ending pieces; canvas text; RTL.
+
+## Handoff 2532
+`in_3070`: the "Keys now: ..." line was one text of two pieces, so it stayed English; split into two registered texts. `check_i18n.py` now reads texts with `${}` pieces from two words on: 63 more registered in 21 languages (3,617). Keys of a keyboard without Latin letters work by their place (`letterOf`, also in `chordOf` and the game-mode flying); the font stack names more faces. Two profile choosers (the Profile section and the Keyboard section's "keys only" one) are as `dec_settings_profiles` decided; the owner asked why, answer and a question put to them. Not run in a page or a test.
+## Handoff 2533
+
+Pull arrow on the fillet of a cylinder's rim (the owner's case: cylinder, fillet its edge, select the fillet face): the edge operation of a round on a circular rim had no circle in its edges, so my earlier face-click code (`grabMove`, `control/handles.ts`) gave up on it. `Op.edges[].circle` (center, normal, radius) is now kept by `startOp` for a rim, carried through later moves by `withLaterMotion` (`roundedit.ts`), and `grabMove` turns the arrow about the rim's axis to the click. Read, not run; `npm run typecheck` shows only the missing `node` types. Touches the shared handles: a testing session is worth asking for.
+
+## Handoff 2550
+
+The value bubble of a pull (the owner's ask, no new `in_` row): (1) `interaction/entry.ts` no longer puts the word of what it measures (Length, Tall, Longitude and the like, `short: label`, `in_2682`) beside the number of a push, pull or hollow with a dimension; the Ø mark stays. (2) `main.ts`: the shaft of each arrow, in small boxes from the tip back to its other end, is now among what `standClear` keeps a bubble off, so a bubble pushed in from a screen edge or beside a short arrow no longer stands on it. Read, not run; `npm run typecheck` shows only the missing `node` types. `in_2682` asked for those words, so the owner's present word replaces it; a testing session may find a check that expects them.
+
+## Handoff 2551
+`in_3072`: the Keyboard section's profile buttons removed (`ui/settings.ts` `familyRows`, `FAMILY_HINT`); the Profile section at the top is the only chooser (`dec_settings_profiles`). Three texts taken out of the 21 language tables (3,614). Not run in a page.
+
+## Handoff 2552
+`in_3073`: the Settings row of the ⋯ list has a gear (`cog`); each Settings section has a picture at its head (`SECTION_ICONS`; nine new icons: cog, translate, speak, person, keyboard, database, mouse, gauge, bars); the Language section is a grid of buttons in each language's own name (`languageRow`), not a drop-down. The keyboard question answered in `dec_languages` (nothing to ask). Not run in a page or a test.
+
+
+## Handoff 2553
+
+Items 16 and 7 of the position lookups built (`dface`; names beside the hollow's face numbers); 6b not reproduced. `chamferlag` pinned (needs a worker). Next: the rest of the lookups, one piece at a time.
+
+
+## Handoff 2560
+
+Pull arrow on the round edge of a turned cylinder (the owner's case): in `grabMove`, `control/handles.ts`, the rim branch tested the arrow's middle (the kernel's point) against the part's circle, whose centre, axis and radius are rounded for the part's name (`Plane` and `Line` comments), to a thousandth; on a turned body the two stand further apart, so the click was refused as "another edge". It now uses the circle's `exact` numbers when there are any and tests to a hundredth of the radius. Read, not run; `npm run typecheck` shows only the missing `node` types. The straight-edge branch has the same fixed `tol` and may need the same on a turned body.
+
+## Handoff 2561
+
+Wrote the item 4 proposal as `q_kernel_history_names` (open question) for the owner to approve; nothing built.

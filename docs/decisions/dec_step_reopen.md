@@ -35,6 +35,8 @@ Rows 6, 7, 19, 23 of `docs/reviews/modelling_session_2026-12-17.md`; the recomme
 - **A line repeat opened again by its pencil** opens with the same arrow in use as a new repeat (`cnt:x`), so its two bubbles (Copies, Apart) are there (`openRepeat`).
 - Tests written, not run: `app/test/pencilnumber.test.ts`.
 
+**Answers of the owner on the pencil and the number box (`in_3057`, `in_3059`, questions 1 and 11 of `in_3017`; built `in_3059`):** the number box of an open pull on a locked number takes the typed number and the lock goes with it, as typed keys do (the arrow still refuses). A push right through a body (typed or dragged, plain, rounded or turned) deletes the body and the bar says "The whole body was cut away. Undo brings it back"; a step's own number (pencil or History box) refuses what would take the body away, in the same words for both.
+
 ## Rationale
 
 A step edited again used to open as something else (a push / pull of its face): its kind could not be changed back, the two distances were lost and the picture shook or refused (`in_2138`). The human asked for the rule to hold in general.

@@ -3,7 +3,7 @@ id: dec_settings_profiles
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3021, in_3022, in_3023
+human_input: in_3021, in_3022, in_3023, in_3072
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the profile chooser is the top section of that page and a profile holds that page's settings
@@ -21,7 +21,7 @@ alternative_to:
 - **A profile the person saved holds every setting of the page** (keys, units, decimals, length format, view, sketching, constraints, mouse and trackpad, Space). Not the usage statistics, the log in saved files, or anything that is not on the page.
 - **Taking a profile shows a preview first.** A card lists every setting that would change as one row, "now → new", grouped as the page is, and each row has a box, ticked, to **leave it as it is**. The keys are a row for each group of the Keyboard list (Edit, File, Sketch, ...), with a line for each action whose key changes. **Apply N changes** takes the ticked rows and nothing else; **Cancel** changes nothing. Rows that already match are not listed; with nothing to change the profile is only marked as taken.
 - **Leaving rows out leaves the settings in a mix, which is shown as Custom** ("Fusion 360, with these left out" is not remembered). The existing question, "Save your current settings first?", comes before the preview whenever the settings match no profile, with Save, Don't save and Cancel as before.
-- **A small key chooser stays in Keyboard** (`in_2707`'s own place): the same profiles, and taking one there changes the keys only, through the same preview limited to the keys.
+- **One chooser only (`in_3072`).** The Keyboard section has no profile buttons: the Profile section at the top is the one place. (An earlier version kept a small keys-only chooser in Keyboard; the owner asked why there were two and said to remove it.)
 
 **Not said by the owner (the AI's choices, for the owner to confirm or change).**
 1. A program's profile also holds the constraints made by themselves and the detailed display (they are in its line of the table with sources), not only the keys and the mouse, which is what the AI first said aloud. They are rows in the preview like the rest.
