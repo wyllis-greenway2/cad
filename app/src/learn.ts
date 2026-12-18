@@ -347,7 +347,7 @@ export function createLearn(p: LearnParts) {
   const strength = (now: number) => L.pulseLow + (L.pulseHigh - L.pulseLow) * (0.5 - 0.5 * Math.cos((2 * Math.PI * now) / L.pulseMs));
   /** the number of the step on show: the steps shown so far in this run of its sequence, of the steps there are less those passed over (an optional step that did not come), so it never jumps (`in_3075`) */
   let lastRun = "";
-  let wallFrom: number | null = null; // (the history's cursor when a round wall's pull opened: a pull kept leaves it further on, `in_3076`)
+  let wallFrom: number | null = null; // (the history's cursor when a round wall's pull opened: a pull kept leaves it further on, `in_3082`)
   const runs = new Map<string, { seen: Set<string>; max: number }>();
   const stepOf = (q: Sequence, st: Lesson): { n: number; total: number; bare?: true } => {
     const i = q.steps.indexOf(st);
@@ -425,7 +425,7 @@ export function createLearn(p: LearnParts) {
         const sides = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.curved);
         const side = sides[sides.length - 1] ?? null;
         if (!side?.curved) {
-          // a turned body's side is a rounded face with no axis to read: its two end circles are there still, and the higher one is the top (`in_3076`)
+          // a turned body's side is a rounded face with no axis to read: its two end circles are there still, and the higher one is the top (`in_3082`)
           const ends = parts.filter((q): q is Extract<typeof q, { kind: "line" }> & { circle: NonNullable<Extract<typeof q, { kind: "line" }>["circle"]> } => q.kind === "line" && q.origin === "body" && !!q.circle);
           const high = ends.reduce<(typeof ends)[number] | null>((a, b) => (!a || b.circle.center[2] > a.circle.center[2] ? b : a), null);
           return { side, rim: ends.length >= 2 && high ? { center: high.circle.center, normal: high.circle.normal, radius: high.circle.radius } : null };

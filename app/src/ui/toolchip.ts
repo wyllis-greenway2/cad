@@ -170,7 +170,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
     small = smallWindow();
     const live = items.filter((it) => !it.away?.());
-    const spoken = (host.querySelector("#status")?.textContent ?? "").trim() !== ""; // (a line of the guide or a message stands above the keypad too: only the tools give way, `in_3076`)
+    const spoken = (host.querySelector("#status")?.textContent ?? "").trim() !== ""; // (a line of the guide or a message stands above the keypad too: only the tools give way, `in_3082`)
     const sig = `${small}|${awayNow}|${spoken}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}${shownNow(leave) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
     if (sig !== fitSig) {
       fitSig = sig;

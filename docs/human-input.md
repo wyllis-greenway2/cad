@@ -12877,3 +12877,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3081 — 2026-12-18 — directive
 
 > there is a small bug where the note that says the sketch is hidden after an extrusion doesn't actually go next to the history icon, it floats behind the tutorial thing if it is open and the history thing is pushed down, it doesn't go next to it, if there is no tutorial it does but only be coincidence
+
+## in_3082 — 2026-12-18 — approval
+
+> Fix serious ones
+
+(the owner, answering whether to fix the third adversarial pass's findings: the serious ones, `docs/reviews/tutorial_adversarial_2026-12-18_pass3.md`.)

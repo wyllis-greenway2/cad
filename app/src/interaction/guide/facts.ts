@@ -116,7 +116,7 @@ export const ACTIONS = {
   "region.picked": { how: "observed", where: "a closed part of a drawing is picked" },
   "extrude.made": { how: "observed", where: "an Extrude step is added" },
   "extrude.face": { how: "observed", where: "an Extrude step is added while a circle stands on a sketch on a body's face" },
-  "face.pulled": { how: "emitted", where: "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`" }, // (counted in `learn.ts`: the open pull of a wall ends with the history further on than when it began, `in_3076`)
+  "face.pulled": { how: "emitted", where: "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`" }, // (counted in `learn.ts`: the open pull of a wall ends with the history further on than when it began, `in_3082`)
   "rim.fillet": { how: "observed", where: "a round has been pulled out, away from the body (a fillet)" },
   "rim.chamfer": { how: "observed", where: "a round has been pulled in past nothing (a chamfer)" },
   "rim.both": { how: "observed", where: "the open round has been pulled both ways, out for a fillet and in for a chamfer" },

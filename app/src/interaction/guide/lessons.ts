@@ -903,7 +903,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
   move: { say: "Tap an arrow, then drag its tab.", target: [{ tab: "handle" }, { mover: "arrows" }] }, // (only the arrow chosen has a tab, `in_2999`)
   moveBack: { say: "Tap the icon on the orb until the straight arrows come back.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="modeSwitch"]'] }] },
-  movePick: { say: TRIPLE_TAP }, // (the first tap lifts the pull's helper, whose next tap is an apply: a double tap cannot reach the body, `in_3076`)
+  movePick: { say: TRIPLE_TAP }, // (the first tap lifts the pull's helper, whose next tap is an apply: a double tap cannot reach the body, `in_3082`)
   turnPick: { say: TRIPLE_TAP },
   turnMode: { say: "Tap the icon on the orb." },
   turn: { say: "Drag a curved arrow's tab.", target: [{ tab: "handle" }, { mover: "turns" }] },
