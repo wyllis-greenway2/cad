@@ -12869,3 +12869,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > yes please proceed
 
 (the owner, answering "Do you approve building the item 3 naming rules as described, in that order?": repeat copies, import, round rims and corners, then combine and reshape; `q_kernel_history_names`.)
+
+## in_3080 — 2026-12-18 — approval
+
+> no that is okay, I have another Claude working on the tutorial, okay do you want to do the testing you mentioned
+
+(the owner, answering the AI's offer to fix the tutorial's pointing at a turned post (not from this work: `learn.ts` `column()` knows only posts along a world axis) and its proposal of the full unit suite plus targeted page checks; the fix is declined, the testing is approved.)

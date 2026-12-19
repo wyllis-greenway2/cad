@@ -9883,3 +9883,7 @@ Item 4 steps 3 and 5 (`in_3077`): `heirsByRecord` in `bodies.mjs` (bodies from t
 ## Handoff 2630
 
 Item 3's rest (`in_3079`): `nameCopies`, `nameCorners`, `nameCarried` and the file-order names in `facenames.mjs`; the repeat's `copies`, the reshape's `carries` and the new arguments of `nameFaces` in `interpreter.mjs`; `reshape.mjs` reports what each piece came from. Test `copynames` (5); the targeted files in the roadmap bullet pass. Names only change for faces that had rank names, which stay as names they answer to (`also`) for imports and round corners; the repeat copies and reshape pieces too (each answers to the rank name it had). Not seen in a page. Next: the owner chooses (items 17, 19, 26 need a place in the tool for a name; the 7 name disagreements; a full testing session).
+
+## Handoff 2640
+
+Testing session (`in_3080`): full unit suite, each file alone, compared with the code before this session's work; one test brought up to date (`transfer`, the file's first characters now have `linkMark`); the rest of the failures are the same before and after, listed in the roadmap bullet. A page check of 23 saved models (rounds, hollows, repeats, cuts) in the real page: same volumes as in node, no errors. The owner asked about the tutorial breaking on a turned body: read, not from this work (the guide finds a post only along a world axis); another session has the tutorial. Next: the owner chooses (the 7 name disagreements; items 17, 19, 26 need a place in the tool for a name).

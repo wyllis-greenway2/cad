@@ -42,7 +42,7 @@ const volume = (s: Session) => Object.values(scene(s).parts).reduce((t, p) => t 
 test("a project file says at its top what made it and when; a file saved before opens as it did and has none; a damaged block is not an about", () => {
   const s = block();
   const text = saveText(s, { app: "CAD", build: "abc123", saved: "2026-11-16T09:30:00.000Z" });
-  assert.ok(text.startsWith('{"format":"cad-project","version":1,"about":{"app":"CAD","build":"abc123","saved":"2026-11-16T09:30:00.000Z"},"base"'), text.slice(0, 120));
+  assert.ok(text.startsWith('{"format":"cad-project","version":1,"linkMark":1,"about":{"app":"CAD","build":"abc123","saved":"2026-11-16T09:30:00.000Z"},"base"'), text.slice(0, 120));
   assert.deepEqual(aboutOf(text), { app: "CAD", build: "abc123", saved: "2026-11-16T09:30:00.000Z" });
   const back = openSession(kernel, text);
   assert.ok(back.ok, back.ok ? "" : back.error);
