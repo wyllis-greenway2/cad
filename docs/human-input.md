@@ -12922,3 +12922,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Why don't we just show the actual size and put a little default text next to the default ones?
 
 (the owner, after the New drawings rows said "Automatic (A3)" and "Default (14.4 pt)" as their first option: list the real values and tag the default one.)
+
+## in_3088 — 2026-12-19 — directive
+
+> rerun the other 19 failing files
+
+(answers the offer to rerun the other failing files of the testing session after the merge of other sessions' work.)
+

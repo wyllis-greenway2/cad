@@ -9929,3 +9929,8 @@ The lines in the cut area while a face is pulled on a cut model (user screenshot
 
 ## Handoff 2649
 `in_3087`: New drawings (and the arrow key step) list the real values and tag the default with "(default)" instead of a first option "Automatic (A3)"/"Default (14.4 pt)"; picking the tagged one stores nothing. Five texts out of, three in, the 21 tables. Not run in a page.
+
+## Handoff 2650
+
+`in_3088`: the 19 other failing files of the testing session run again, each alone, on the branch after a merge: `hollowrolled` now passes; 18 still fail (counts in the roadmap line of the testing session). `gizmo` has 3 failing tests now (1 on 2026-12-16); with the floating switched off it fails 4, so the floating is not the cause. No code changed (the switch was put back). Not run: whole `npm test`, page checks.
+
