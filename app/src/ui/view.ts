@@ -296,7 +296,7 @@ export function createView(host: HTMLElement) {
       const mat = new THREE.LineBasicMaterial({ color: HEX.sectionLine, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
       for (const root of [body, moverGroup]) root?.traverse((o) => {
         const mesh = o as THREE.Mesh;
-        if (!mesh.isMesh || !mesh.geometry.getAttribute("position") || mesh.userData.noGhost) return;
+        if (!mesh.isMesh || !mesh.visible || !mesh.geometry.getAttribute("position") || mesh.userData.noGhost) return; // (an unseen mesh, the glass one, has no edges to show: its triangles are not a surface)
         let edges = ghostEdges.get(mesh.geometry);
         if (!edges) { edges = new THREE.EdgesGeometry(mesh.geometry, 25); ghostEdges.set(mesh.geometry, edges); }
         const twin = new THREE.LineSegments(edges, mat);

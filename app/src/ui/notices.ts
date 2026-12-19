@@ -160,7 +160,11 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           done.style.right = `${Math.max(4, Math.round(innerWidth - envRect.right))}px`;
           Object.assign(dArrow.style, { top: "-8px", left: "auto", right: `${Math.max(6, Math.round(envRect.width / 2 - 7))}px`, borderTop: "0", borderBottom: `11px solid ${C.paper}`, borderLeft: "7px solid transparent", borderRight: "7px solid transparent" });
         } else if (menuSide) { done.style.left = "auto"; done.style.right = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { left: "auto", right: "-7px", borderRight: "0", borderLeft: `11px solid ${C.paper}` }); }
-        else { done.style.right = "auto"; done.style.left = `${ICON_AT.side + ICON_AT.size + 12}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `11px solid ${C.paper}` }); }
+        else {
+          const icon = document.querySelector('[data-guide-part="history"]')?.getBoundingClientRect(); // (the History icon where it stands now: the guide pushes it down while it is open, so its fixed corner is not where it is)
+          const at = icon && icon.width > 4 ? icon : null;
+          if (at) done.style.top = `${Math.round(at.top + (at.height - BAR_BTN) / 2)}px`;
+          done.style.right = "auto"; done.style.left = `${Math.round(at ? at.right + 12 : ICON_AT.side + ICON_AT.size + 12)}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `11px solid ${C.paper}` }); }
         const sig = JSON.stringify([d.text, act?.label, d.side ?? ""]);
         if (sig !== doneShown) {
           doneShown = sig;

@@ -42,7 +42,7 @@ export interface TagView {
   title: string;
   say: string;
   demo: Demo;
-  /** which step this is, of how many */ step: { n: number; total: number };
+  /** which step this is, of how many */ step: { n: number; total: number; /** say the number only, not "of" the total */ bare?: true };
   /** the little stage is drawn (false: the gesture is drawn in the world) */ stage: boolean;
   /** the tag says it was done, for a moment, and goes */ thanks: boolean;
   /** the Space bar of its picture is drawn red for a moment: Space was let go too soon (`in_2766`) */ warn?: boolean;
@@ -326,12 +326,12 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       const ph = phoneWide();
       phoneLook(ph);
       // a phone: the words are said in the page's own bottom line (`line()`, put there by `main.ts`), not in a card of their own over the X Y Z buttons
-      lineNow = ph && v && visible ? { text: v.thanks ? "✓ Got it" : `${v.step.total > 1 ? `${v.step.n}/${v.step.total} ` : ""}${v.title}: ${v.say}`, thanks: v.thanks } : null;
+      lineNow = ph && v && visible ? { text: v.thanks ? "✓ Got it" : `${v.step.total > 1 ? (v.step.bare ? `${v.step.n}. ` : `${v.step.n}/${v.step.total} `) : ""}${v.title}: ${v.say}`, thanks: v.thanks } : null;
       tag.style.display = ph ? "none" : "";
       if (v?.thanks && !(shown?.thanks && shown.id === v.id)) flash();
       if (ph) { shown = v; return; }
       if (v && (!shown || shown.id !== v.id || shown.thanks !== v.thanks || shown.title !== v.title || shown.stage !== v.stage || shown.step.n !== v.step.n || shown.say !== v.say || !!shown.warn !== !!v.warn)) {
-        stepEl.textContent = v.thanks || v.step.total < 2 ? "" : `Step ${v.step.n} of ${v.step.total}`;
+        stepEl.textContent = v.thanks || v.step.total < 2 ? "" : v.step.bare ? `Step ${v.step.n}` : `Step ${v.step.n} of ${v.step.total}`;
         stepEl.style.display = v.thanks ? "none" : "block";
         if (v.thanks) title.innerHTML = `<span style="display:inline-block;color:${C.green};animation:guideGot ${L.thanksMs}ms ease-out">✓</span> Got it`;
         else title.textContent = v.title;

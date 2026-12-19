@@ -41,7 +41,7 @@ export type Target = ScreenTarget | ModelTarget;
 export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t || "tab" in t;
 
 /** the gesture shown in the world itself (`ui/guideworld.ts`): a ghost pointer, arrows and the picture of the input drawn over the real model, by what the lesson is about; no words (the words are the tag's) */
-export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true }
+export interface WorldAnim { kind: "orbit" | "pan" | "zoom" | "click" | "dblclick" | "pick2" | "rightclick" | "ring" | "circle" | "pull" | "keys"; /** a pull: the pointer goes back along the arrow, in past the edge (a chamfer), not out along it (a round) */ way?: "in" | "through"; keys?: readonly string[]; /** how the keys are pressed (`KeyPress`) */ press?: KeyPress; /** a tool put away (the right button on free space): the icon of the tool, which rides on the pointer and is gone after the press */ drop?: string; /** the click is in free space: the pointer goes to the part of the screen farthest from the model */ free?: true; /** a circle drawn in the real model: the circle of the gesture is on the middle of the one that is there, smaller (a circle on the same centre) */ on?: "drawn"; /** the Space key of the keys picture flashes red (game mode was let go, or Space tapped too soon) */ warn?: true }
 /**
  * How the keys of a picture are pressed (left out: all together and let go, a chord such as Ctrl + Z). `held`: the first key is held down all through, drawn as a long bar under the others (Space under W A S D), and
  * the others are pressed one after another; `turns`: every key is pressed in its turn, none held; `released`: the first key, a bar, is down and then let go (`dec_game_mode_lesson`).
@@ -61,7 +61,7 @@ export type Scene =
   | { kind: "cube"; move: "orbit" | "pan" | "zoom" }
   | { kind: "panes" }
   | { kind: "ring"; level: string; pick?: string; open: number }
-  | { kind: "circle"; fill?: true }
+  | { kind: "circle"; fill?: true; /** a circle there already (the top of the cylinder): the new one is drawn from its middle, concentric (`in_3086`) */ around?: true }
   | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" | "top" }
   | { kind: "rim"; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
   | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
@@ -463,7 +463,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Set the distance",
     say: "Drag the arrow, then click the pulsing button at the bottom.",
     done: ["plane.offset"],
-    when: (f) => f.editing && f.sketching && f.offsets === 0 && f.arrow,
+    when: (f) => f.editing && f.sketching && f.arrow, // (also once the plane is counted while its distance is still open: the next steps wait for the arrow to be done with, `in_3085`)
     target: [{ arrow: true }],
     demo: { track: [[0, 120, 100], [0.2, 120, 100], [0.7, 120, 50], [1, 120, 50]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "bar", button: "offset", on: true } },
   },
@@ -475,7 +475,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Turn the view round again",
     say: "Click and drag the view.",
     done: ["edit.free"],
-    when: (f) => f.editing && f.sketching && f.straight && f.offsets >= 1,
+    when: (f) => f.editing && f.sketching && f.straight && f.offsets >= 1 && !f.arrow,
     world: { kind: "orbit" },
     demo: { track: [[0, 80, 80], [0.15, 80, 80], [0.75, 150, 50], [1, 150, 50]], hold: [{ from: 0.15, to: 0.75, button: "left" }], scene: { kind: "cube", move: "orbit" } },
   },
@@ -486,7 +486,8 @@ export const MOUSE: readonly Lesson[] = [
     title: "Look straight at the plane",
     say: "Click Normal to.",
     done: ["edit.flat"],
-    when: (f) => f.editing && f.sketching && !f.straight && f.offsets >= 1,
+    when: (f) => f.editing && f.sketching && !f.straight && f.offsets >= 1 && !f.arrow, // (once: the plane looked at straight is not asked for again after the turn back; not while the offset arrow is open, `in_3085`)
+    once: true,
     target: [{ dom: ['[data-guide-part="normalTo"]'] }],
     world: { kind: "click" },
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "normalTo", on: false } },
@@ -499,7 +500,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Leave the sketch",
     say: "Click Exit sketch at the bottom.",
     done: ["sketch.left"],
-    when: (f) => f.editing && f.sketching && f.straight && f.offsets >= 1,
+    when: (f) => f.editing && f.sketching && f.straight && f.offsets >= 1 && !f.arrow,
     target: [{ dom: ['[data-guide-part="exitSketch"]'] }],
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "exit" } },
   },
@@ -752,8 +753,8 @@ export const MOUSE: readonly Lesson[] = [
     say: "Click the middle of the top, then click for the size.",
     done: ["face.circle"],
     when: (f) => (f.facePlanes >= 1 || f.faceSketching) && f.faceCircles === 0 && f.tool === "circle",
-    world: { kind: "circle" },
-    demo: { track: [[0, 60, 90], [0.2, 100, 66], [0.3, 100, 66], [0.65, 124, 66], [1, 124, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle" } },
+    world: { kind: "circle", on: "drawn" }, // (drawn from the middle of the circle on top, the amber guide lines at it: concentric, `in_3086`)
+    demo: { track: [[0, 60, 90], [0.2, 120, 66], [0.3, 120, 66], [0.65, 148, 66], [1, 148, 66]], hold: [{ from: 0.25, to: 0.33, button: "left" }, { from: 0.68, to: 0.76, button: "left" }], scene: { kind: "circle", around: true } },
   },
   {
     id: "faceJoin",
@@ -794,7 +795,7 @@ export const MOUSE: readonly Lesson[] = [
   {
     id: "through",
     seq: "sideSketch",
-    world: { kind: "pull" },
+    world: { kind: "pull", way: "through" }, // (the arrow is dragged back, down through the part: not out along it, which would make a part, `in_3086`)
     name: "Extrude through",
     title: "Cut it through",
     say: "Click inside the circle, then drag its arrow down through the part.",
@@ -874,6 +875,7 @@ function forHand(env: "touch" | "pen", words: Readonly<Record<string, HandWords>
  * What a finger does differently (`in_2941`): a tap sets a point and a press and hold is the ring; an arrow or a point being drawn has a round pull tab by it (`ui/touchcursor.ts`) that the finger drags, so the pointer in the world
  * stands on the tab and pulls it, not on the arrow; a tool is put away with the check of the bottom bar, there is no right click to do it. The words are said in the page's own bottom line (`ui/guide.ts` `line`).
  */
+const TRIPLE_TAP = "Tap the side three times, quickly, to pick the whole body.";
 const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers on the view." }, // (no Zoom step on a finger: a pinch is known, and a slide always zooms a little, so two steps could never both pass, `in_2962`)
@@ -902,6 +904,8 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   redo: { say: "Tap Redo.", stay: true, target: REDO_BUTTON, world: { kind: "click" }, demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Redo"] } } },
   move: { say: "Tap an arrow, then drag its tab.", target: [{ tab: "handle" }, { mover: "arrows" }] }, // (only the arrow chosen has a tab, `in_2999`)
   moveBack: { say: "Tap the icon on the orb until the straight arrows come back.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="modeSwitch"]'] }] },
+  movePick: { say: TRIPLE_TAP }, // (the first tap lifts the pull's helper, whose next tap is an apply: a double tap cannot reach the body, `in_3082`)
+  turnPick: { say: TRIPLE_TAP },
   turnMode: { say: "Tap the icon on the orb." },
   turn: { say: "Drag a curved arrow's tab.", target: [{ tab: "handle" }, { mover: "turns" }] },
 });

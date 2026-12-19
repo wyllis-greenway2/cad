@@ -116,8 +116,11 @@ export function createWorld(scene3: THREE.Scene, host: HTMLElement) {
   }
   /** Place the axes at their real size in the world (so they grow and shrink as you zoom), and their labels (hidden when the model is in front of them). */
   let placedFor = "";
+  let inked = settings.theme.axis.join();
   /** `key`: what the labels' places and their being hidden depend on besides the camera and the size (the model as drawn): while it is the same the labels are where they were and are not worked out again. */
   function update(cam: Camera, size: { w: number; h: number }, occluders: readonly THREE.Object3D[], key = "") {
+    const ink = settings.theme.axis.join(); // (the axes take the theme's colour when it changes: light in the dark theme)
+    if (ink !== inked) { inked = ink; const c = srgb(settings.theme.axis); for (const m of axes.lines) m.color.copy(c); for (const h of axes.heads) (h.material as THREE.MeshBasicMaterial).color.copy(c); }
     const now = `${cam.target.join(",")}|${cam.distance}|${cam.azimuth}|${cam.elevation}|${cam.straight}|${cam.mix}|${size.w}x${size.h}|${off}|${key}`;
     const k = (settings.world.axisLengthMm / AXIS_LEN) * gizmoScale(cam); // (always the size on the screen they have at the home view, `in_2657`)
     axes.group.scale.setScalar(k);

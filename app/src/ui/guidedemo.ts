@@ -5,6 +5,7 @@ import type { RingItem } from "./ring.ts";
 import type { Button, Demo, KeyPress } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
 import { FONT, V } from "../shared/style.ts";
+import { forDevice } from "../shared/words.ts";
 
 const W = settings.learn.stagePx[0],
   H = settings.learn.stagePx[1],
@@ -123,18 +124,19 @@ function ring(host: DemoHost, s: { level: string; pick?: string; open: number },
   });
   return { svg: out, tip };
 }
-function circleScene(fill: boolean, d: Demo, t: number, ms: number): string {
+function circleScene(fill: boolean, d: Demo, t: number, ms: number, around = false): string {
   const grid = Array.from({ length: 6 }, (_, i) => Array.from({ length: 11 }, (_, j) => `<circle cx="${20 + j * 20}" cy="${16 + i * 20}" r="1" fill="${DIM}"/>`).join("")).join("");
   if (fill) {
     const sel = t > 0.55;
     return `${grid}<circle cx="120" cy="66" r="34" fill="${BLUE}" fill-opacity="${sel ? 0.75 : glow(ms)}" stroke="${INK}" stroke-width="1.8"/>`;
   }
-  const c = [100, 66],
+  const c = around ? [120, 66] : [100, 66],
     cur = at(d.track, t),
     placed = t >= 0.28,
     done = t >= 0.7,
     r = done ? Math.abs(at(d.track, 0.68)[0] - c[0]!) : Math.abs(cur[0] - c[0]!);
-  return `${grid}${placed ? `<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="${INK}"/>` : ""}${placed && !done ? line(c[0]!, c[1]!, cur[0], c[1]!, 'stroke-dasharray="3 3" opacity=".7"') : ""}${placed ? `<circle cx="${c[0]}" cy="${c[1]}" r="${f1(r)}" fill="none" stroke="${INK}" stroke-width="2"/>` : ""}`;
+  const outer = around ? `<circle cx="120" cy="66" r="52" fill="${V.fillStage}" stroke="${INK}" stroke-width="1.8"/>${t > 0.1 && t < 0.78 ? `<g stroke="${V.demoDrawn}" stroke-width="1.4" stroke-dasharray="5 4" opacity=".9"><line x1="58" y1="66" x2="182" y2="66"/><line x1="120" y1="4" x2="120" y2="128"/></g>` : ""}` : ""; // (a circle there already: the guide lines come as the pointer is on its middle, and the new circle is round the same point)
+  return `${grid}${outer}${placed ? `<circle cx="${c[0]}" cy="${c[1]}" r="3" fill="${INK}"/>` : ""}${placed && !done ? line(c[0]!, c[1]!, cur[0], c[1]!, 'stroke-dasharray="3 3" opacity=".7"') : ""}${placed ? `<circle cx="${c[0]}" cy="${c[1]}" r="${f1(r)}" fill="none" stroke="${INK}" stroke-width="2"/>` : ""}`;
 }
 function cylinder(cx: number, cy: number, rx: number, h: number, wall: number, ms: number): string {
   const ry = 11;
@@ -235,7 +237,7 @@ function pickBodyScene(t: number, ms: number): string {
     first = t >= 0.4, whole = t >= 0.54,
     ring = (from: number): string => { const k = prog(t, from, from + 0.2); return k > 0 && k < 1 ? `<circle cx="112" cy="84" r="${f1(4 + 14 * k)}" fill="none" stroke="${BLUE}" stroke-width="2" opacity="${f1(1 - k)}"/>` : ""; };
   const outline = `M${cx - rx} ${cy} V${cy - h} A${rx} ${ry} 0 0 1 ${cx + rx} ${cy - h} V${cy} A${rx} ${ry} 0 0 1 ${cx - rx} ${cy}Z`;
-  return `${cylinder(cx, cy, rx, h, first && !whole ? 1.4 : t < 0.35 ? 0.8 : 0, ms)}${whole ? `<path d="${outline}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${cx}" cy="${cy - h}" rx="${rx}" ry="${ry}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}${ring(0.4)}${ring(0.54)}`;
+  return `${cylinder(cx, cy, rx, h, first && !whole ? 1.4 : t < 0.35 ? 0.8 : 0, ms)}${whole ? `<path d="${outline}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${cx}" cy="${cy - h}" rx="${rx}" ry="${ry}" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}${ring(0.4)}${ring(0.54)}${t > 0.36 && t < 0.92 ? `<g transform="translate(112 22)"><rect x="-52" y="-14" width="104" height="26" rx="13" fill="${V.paper}" stroke="${BLUE}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">${forDevice("Double click")}</text></g>` : ""}`; // (the words of the gesture, as the picture over the model has them: two quick clicks)
 }
 function historyScene(t: number, ms: number): string {
   const open = t >= 0.5;
@@ -475,7 +477,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       break;
     }
     case "circle":
-      body = circleScene(!!s.fill, d, t, ms);
+      body = circleScene(!!s.fill, d, t, ms, !!s.around);
       break;
     case "pull": {
       const r = pull(s.what, d, t, ms);

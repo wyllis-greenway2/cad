@@ -1,4 +1,5 @@
 // Hiding and showing bodies, and the Bodies list's own actions (`dec_hidden_bodies`, `in_489`, `in_497`): the eye on a body or on a row, select all and none, hide all and show all, delete a body.
+import { isBodyHidden } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import { actionsFor } from "../actions.ts";
@@ -25,7 +26,7 @@ export function doHideBodies(s: AppState, refs: readonly Ref[], hidden: boolean)
 
 /** The eye of one body: hidden bodies are shown, shown ones hidden. */
 export function doBodyEye(s: AppState, ref: Ref): AppState {
-  const hidden = !!sceneOf(s.session).hiddenBodies?.includes(ref);
+  const hidden = isBodyHidden(sceneOf(s.session), ref);
   return doHideBodies(s, [ref], !hidden);
 }
 
@@ -33,7 +34,7 @@ export function doBodyEye(s: AppState, ref: Ref): AppState {
 export function doBodiesAction(s: AppState, id: string): AppState {
   const sc = sceneOf(s.session);
   const all = bodyRefs(sc);
-  if (id === "bodies:all") return withSession(s, { ...s.session, click: { ...s.session.click, selection: all.filter((r) => !sc.hiddenBodies?.includes(r)) }, message: null });
+  if (id === "bodies:all") return withSession(s, { ...s.session, click: { ...s.session.click, selection: all.filter((r) => !isBodyHidden(sc, r)) }, message: null });
   if (id === "bodies:none") return withSession(s, { ...s.session, click: { ...s.session.click, selection: [] }, message: null });
   if (id === "bodies:hide") return doHideBodies(s, all, true);
   if (id === "bodies:show") return doHideBodies(s, all, false);

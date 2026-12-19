@@ -29,6 +29,14 @@ function thingsFor(sc: Scene): Thing[] {
   const hi = [-Infinity, -Infinity, -Infinity];
   let any = false;
   for (const p of Object.values(sc.parts)) if (p.kind === "corner" && p.origin === "drawn") { any = true; for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, p.at[i]!); hi[i] = Math.max(hi[i]!, p.at[i]!); } }
+  // a drawn circle is as wide as its radius: a drawing of one circle is not a point to frame (`in_3082`)
+  for (const p of Object.values(sc.parts)) {
+    if (p.kind !== "circle" || p.origin !== "drawn") continue;
+    const c = sc.parts[p.center];
+    if (c?.kind !== "corner") continue;
+    any = true;
+    for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i]!, c.at[i]! - p.radius); hi[i] = Math.max(hi[i]!, c.at[i]! + p.radius); }
+  }
   return any ? [{ id: SKETCH, lo: lo as unknown as Vec3, hi: hi as unknown as Vec3 }] : [];
 }
 
