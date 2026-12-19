@@ -12934,3 +12934,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > no that is okay, I have another Claude working on the tutorial, okay do you want to do the testing you mentioned
 
 (the owner, answering the AI's offer to fix the tutorial's pointing at a turned post (not from this work: `learn.ts` `column()` knows only posts along a world axis) and its proposal of the full unit suite plus targeted page checks; the fix is declined, the testing is approved.)
+
+## in_3090 — 2026-12-19 — directive
+
+> yes go through all the failures and classify each one
+
+(the owner, answering "Do you want me to go through all the failures and classify each one?" after the testing session: each failing test is read and marked "test out of date" or "code fault".)
+

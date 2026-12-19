@@ -9937,3 +9937,8 @@ The lines in the cut area while a face is pulled on a cut model (user screenshot
 ## Handoff 2651
 
 Testing session (`in_3089`): full unit suite, each file alone, compared with the code before this session's work; one test brought up to date (`transfer`, the file's first characters now have `linkMark`); the rest of the failures are the same before and after, listed in the roadmap bullet. A page check of 23 saved models (rounds, hollows, repeats, cuts) in the real page: same volumes as in node, no errors. The owner asked about the tutorial breaking on a turned body: read, not from this work (the guide finds a post only along a world axis); another session has the tutorial. Next: the owner chooses (the 7 name disagreements; items 17, 19, 26 need a place in the tool for a name).
+
+## Handoff 2652
+
+The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed by `38f3ab40`, designs changed on purpose), 9 code faults or gaps (the worst: a saved model, `two-bodies`, no longer opens since `6ae4b30b`, `in_2942`), 1 unclear (`gizmo` fillet/chamfer by double arrow), 7 the kernel's memory in a node process. The list is in the roadmap bullet. No code or test changed in this entry. Next: the owner chooses: bring the 45 tests up to date; mend the 9; look at the unclear one in a page.
+
