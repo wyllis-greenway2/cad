@@ -13061,3 +13061,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > it is still pretty slow, would it make sense to only snap to things on its plane? Presumably you could still select edges out of plane to set specific constraints to them if needed, it would just stop snapping and offering suggested? what do you think?
 
 (asked before anything is decided; the AI timed a throwaway version and answered; nothing changed in the app.)
+
+## in_3116 — 2026-12-22 — directive
+
+> okay but ctrlz and ctrly no longer work for undo and redo in explode mode

@@ -8,7 +8,7 @@ import { settings } from "../../shared/settings.ts";
 import { hoverOn, run, scene as sceneOf, selection as selectionOf } from "../session.ts";
 import { refusal } from "../actions.ts";
 import { bodyUnder, drawnApart, drawnMiddle, explodeMoves, whyNoExplode } from "../explode.ts";
-import type { ExplodeKept } from "../explode.ts";
+import type { ExplodeKept, Moves } from "../explode.ts";
 import { dragTo, hitHandle, placeHandles, startDrag } from "../gizmo.ts";
 import { projector } from "../camera.ts";
 import type { Env } from "./state.ts";
@@ -46,7 +46,7 @@ const keptOf = (s: AppState): ExplodeKept => s.explodeKept ?? { amount: settings
 
 /** The exploded view switched on (as it was left) or off. It is a state of the view: the model is not changed, and nothing is selected while it is on. */
 export function doExplode(s: AppState): AppState {
-  const off = { menu: null, explodePicks: [], explodeDrag: null, gizmoHover: null };
+  const off = { menu: null, explodePicks: [], explodeSteps: { back: [], forth: [] }, explodeDrag: null, gizmoHover: null };
   if (s.exploded !== null) return { ...s, ...off, exploded: null, session: { ...s.session, message: null } };
   const why = s.op || s.tool || s.repeat || s.sketchOn || s.motion ? "finish what is open first: the exploded view is for looking at the model as it is" : whyNoExplode(sceneOf(s.session));
   if (why) return { ...s, menu: null, session: { ...s.session, message: why } };
@@ -61,7 +61,16 @@ export function doExplodeAt(s: AppState, amount: number): AppState {
 }
 
 /** Reset on the bar: what was dragged goes back to where the exploded view itself puts it. */
-export const doExplodeReset = (s: AppState): AppState => (s.exploded === null ? s : { ...s, explodeKept: { ...keptOf(s), moves: {} }, explodeDrag: null });
+export const doExplodeReset = (s: AppState): AppState => (s.exploded === null ? s : { ...stepped(s, keptOf(s).moves), explodeKept: { ...keptOf(s), moves: {} }, explodeDrag: null });
+/** The moves as they were before this change, kept for Undo. */
+const stepped = (s: AppState, before: Moves): AppState => (Object.keys(before).length === 0 && Object.keys(keptOf(s).moves).length === 0 ? s : { ...s, explodeSteps: { back: [...s.explodeSteps.back, before], forth: [] } });
+/** Undo and Redo while the view is exploded: they step through the moves of the bodies; the model's steps are not touched. */
+function stepExploded(s: AppState, which: "undo" | "redo"): AppState {
+  const { back, forth } = s.explodeSteps, from = which === "undo" ? back : forth, moves = from.at(-1);
+  if (!moves) return { ...s, menu: null, session: { ...s.session, message: which === "undo" ? "nothing more to undo" : "nothing to redo" } };
+  const kept = keptOf(s), rest = from.slice(0, -1);
+  return { ...s, menu: null, explodeDrag: null, explodeKept: { ...kept, moves }, explodeSteps: which === "undo" ? { back: rest, forth: [...forth, kept.moves] } : { back: [...back, kept.moves], forth: rest }, session: { ...s.session, message: null } };
+}
 
 /** The pointer's ray in the picture. */
 const rayAt = (s: AppState, env: Env, x: number, y: number) => projector(s.cam, env.w, env.h).ray(x, y);
@@ -80,7 +89,7 @@ function dragExploded(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: E
     if (i.view || i.cont || s.drag || s.box) return null;
     const [x, y] = [i.x - i.dx, i.y - i.dy], hit = handleAt(s, env, x, y), d = hit && startDrag(hit.g, hit.h, rayAt(s, env, x, y), s.cam);
     if (!hit || !d) return null;
-    held = { handle: d, from: Object.fromEntries(s.explodePicks.map((r) => [r, explodeMoves(s.explodeKept)[r] ?? [0, 0, 0]])), centre: hit.g.centre };
+    held = { handle: d, from: Object.fromEntries(s.explodePicks.map((r) => [r, explodeMoves(s.explodeKept)[r] ?? [0, 0, 0]])), centre: hit.g.centre, before: keptOf(s).moves };
   }
   const amount = s.exploded!, began = { ...s, explodeDrag: held, gizmoHover: held.handle.id };
   if (amount < settings.assembly.dragFromAmount) return { ...began, session: { ...s.session, message: "slide the bodies apart before placing one" } };
@@ -117,7 +126,9 @@ export function whileExploded(s: AppState, i: Intent, env: Env): { state: AppSta
     const placed = dragExploded(s, i, env);
     return placed ? { state: placed } : i.view || s.drag ? null : { intent: { ...i, view: true } };
   }
-  if (i.type === "dragEnd" && s.explodeDrag) return { state: { ...s, explodeDrag: null, gizmoHover: null } };
+  if (i.type === "dragEnd" && s.explodeDrag) { const moved = keptOf(s).moves !== s.explodeDrag.before; return { state: { ...(moved ? stepped(s, s.explodeDrag.before) : s), explodeDrag: null, gizmoHover: null } }; }
+  if (i.type === "undo" || i.type === "redo") return { state: stepExploded(s, i.type) };
+  if (i.type === "runAction" && (i.id === "undo" || i.id === "redo")) return { state: stepExploded(s, i.id) };
   if (LOOKS.has(i.type) || (i.type === "runAction" && LOOK_ACTIONS.test(i.id))) return null;
   if (i.type === "typed" || i.type === "tapAim" || i.type === "movePoint") return { state: s };
   return { state: { ...s, menu: null, session: { ...s.session, message: EXPLODED_SAYS } } };

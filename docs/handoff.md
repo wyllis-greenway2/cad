@@ -10037,3 +10037,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2673
 
 `in_3114`: (1) with whole bodies selected, a Shift click took the whole body (`in_291`'s rule); now it takes the face, Shift + double click adds the body, a Shift click on a face of a chosen body takes it out. (2) The exploded view picks several with Shift and moves them together. `independent.test.ts`'s Shift test brought up to date; **nothing run**.
+
+## Handoff 2674
+
+`in_3116`: Undo and Redo in the exploded view were refused with the model's changes; they now step through the bodies' moves (drags and Reset) since the view was opened. Test added in `assemblyaids.test.ts`, **not run**.
