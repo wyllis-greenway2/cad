@@ -1,6 +1,7 @@
 // WORKING IN A DRAWING with the app's own interface (`dec_drawings`, `in_2711`): the panel on the left that holds the drawing's set-up (its sheet, views and title block), the ring of the right click that holds the
 // tools for working on the sheet (add a view, measure, scale), and the measuring itself. This file says what each shows and what each choice comes to; the windows only draw it and report (`ui/drawingbox.ts`,
 // `ui/ring.ts`, `ui/drawingstage.ts`). A change of the drawing is a `setDrawing` command, made by the page from what this gives.
+import { t } from "../shared/i18n.ts";
 import type { Scene } from "../operation/scene.ts";
 import { withMark } from "../shared/numbers.ts";
 import type { Result } from "../shared/result.ts";
@@ -41,7 +42,8 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
     sections: [
       { title: "", rows: [sheets] },
       { title: "Views", rows: [
-        { kind: "choice", id: "scale", label: "Scale", value: scaleChoice(d), choices: [{ value: "fit", label: "Fit to sheet" }, ...[...new Set([...STANDARD_SCALES, ...(d.scale ? [d.scale] : []), ...(d.views[0] ? [d.views[0].scale] : [])])].sort((a, b) => a - b).map((s) => ({ value: String(s), label: scaleText(s) }))] },
+        { kind: "choice", id: "scale", label: "Scale", value: scaleChoice(d), choices: [{ value: "fit", label: scaleChoice(d) === "fit" && d.views[0] ? `${scaleText(d.views[0].scale)} · ${t("Fit to sheet")}` : "Fit to sheet" }, ...[...new Set([...STANDARD_SCALES, ...(d.scale ? [d.scale] : []), ...(d.views[0] ? [d.views[0].scale] : [])])].sort((a, b) => a - b).map((s) => ({ value: String(s), label: scaleText(s) }))] },
+        ...(d.views.length ? [{ kind: "check" as const, id: "hidden", label: "Hidden lines", value: d.views.every((v) => v.hidden) }] : []),
         { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
       ] },
       { title: "Sheet", rows: [
@@ -77,6 +79,7 @@ export function panelChange(scene: Scene, d: Drawing, selected: string | null, i
       return style ? keep({ ...d, style }) : err(`${text} is not a way of writing lengths`);
     }
     case "styleDenom": { const n = DENOMINATORS.find((x) => String(x) === text); return n && d.style ? keep({ ...d, style: { ...d.style, denom: n } }) : err(`${text} is not a smallest fraction`); }
+    case "hidden": return keep(withHidden(d, value === true));
     case "angle": return keep({ ...d, angle: text === "third" ? "third" : "first" });
     case "scale": { // (one scale for every view of the sheet, or the one that fits)
       if (text === "fit") return keep(refit(d, lines));

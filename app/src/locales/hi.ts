@@ -3625,4 +3625,5 @@ export const HI: Record<string, string> = {
   "Type a name for the preset.": "प्रीसेट का नाम लिखें।",
   "Your {0} match no saved preset. {1}": "आपकी {0} किसी सहेजे प्रीसेट से मेल नहीं खातीं। {1}",
   "What this does": "यह क्या करता है",
+  "Hidden lines": "छिपी रेखाएँ",
 };

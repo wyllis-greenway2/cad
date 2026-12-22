@@ -3625,4 +3625,5 @@ export const PL: Record<string, string> = {
   "Type a name for the preset.": "Wpisz nazwę zestawu.",
   "Your {0} match no saved preset. {1}": "Twoje {0} nie pasują do żadnego zestawu. {1}",
   "What this does": "Co to robi",
+  "Hidden lines": "Linie ukryte",
 };

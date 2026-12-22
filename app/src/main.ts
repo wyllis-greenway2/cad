@@ -1013,7 +1013,7 @@ async function exportDialogFlow(first?: "backup") {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
+const dctx = { noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -1190,7 +1190,7 @@ function drawingRingOpen(x: number, y: number, id: string | null = null): void {
 /** The tool of a sheet that is in hand (`in_2741`): Measure is the tool of rest, on whenever nothing else is; Note is picked from the ring and is put away by a right click, Esc or the cross, which returns to Measure. */
 function drawingDropTool(): void {
   if (dctx.tool === "dimension") return;
-  dctx.tool = "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; drawingStage.capture(false);
+  dctx.tool = "dimension"; dctx.noteOnce = false; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; drawingStage.capture(false);
   say("tool put away: measuring again");
   drawingRender();
 }
@@ -1209,7 +1209,7 @@ function drawingRingChoice(id: string): void {
   const c = ringChoice(id, d, dctx.selected, dctx.dim);
   if (!c) return;
   if (c.kind === "action") drawingAct(c.action);
-  else if (c.kind === "tool") { dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : c.tool === "scale" ? "scale" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : dctx.tool === "scale" ? "scale: drag a view bigger or smaller, or type the number in its bubble (a right click puts it away)" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
+  else if (c.kind === "tool") { dctx.noteOnce = false; dctx.tool = c.tool === "note" && dctx.tool !== "note" ? "note" : c.tool === "scale" ? "scale" : "dimension"; dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; say(dctx.tool === "dimension" ? "measuring: click a line, a curve or (Shift) a corner" : dctx.tool === "scale" ? "scale: drag a view bigger or smaller, or type the number in its bubble (a right click puts it away)" : "note: click what it points at (a right click puts it away)"); drawingRender(); }
   else if (c.what === "pages") { dctx.panel = true; drawingRender(); } // (the History window of a sheet, at its root: the pages, `in_2748`)
   else if (c.what === "sheet") { if (!d) { say("there is no sheet yet: New drawing makes one"); return; } dctx.panel = true; drawingRender(); } // (the same window, at the open sheet's own settings)
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
@@ -1234,6 +1234,8 @@ function drawingDelete(id: string): void {
   if (dctx.id === id) { dctx.id = null; dctx.selected = null; }
   drawingRefresh();
 }
+/** A note begun by a double click is one note: the measure tool is back after it. */
+const drawingNoteDone = (): void => { if (dctx.noteOnce) { dctx.noteOnce = false; dctx.tool = "dimension"; } };
 const fieldNote = createFieldNote(document.getElementById("bottombar")!);
 const sheetScroll = createScroll(settings.input); // (the sheet reads the wheel as the model's view does: two fingers pan, a notch or a pinch zooms)
 const drawingStage = createDrawingStage(document.body, {
@@ -1242,21 +1244,24 @@ const drawingStage = createDrawingStage(document.body, {
   slide: (id, by) => drawingAct({ kind: "slide", view: id, by }),
   move: (id, dx, dy) => { const d = dnow(); const v = d?.views.find((x) => x.id === id); if (d && v) drawingAct({ kind: "move", view: id, at: [v.at[0] + dx, v.at[1] + dy] }); else drawingRender(); },
   menu: (x, y, id) => drawingRingOpen(x, y, id),
-  tool: (p, shift, dim) => {
+  tool: (p, shift, dim, double) => {
     const d = dnow();
     if (!d || !dctx.tool || dctx.tool === "scale") return false; // (the Scale tool works on the views, in the stage)
     if (dim && !dctx.draft && !dctx.note) return false; // (a dimension or a note that is already on the sheet is taken hold of, not measured again)
+    const toNote = double && dctx.tool === "dimension" && !dim && !!pickAt(d, dctx.lines, p, true); // (a double click on a line, a curve or a corner writes a note there instead)
+    if (toNote) { dctx.draft = null; dctx.tool = "note"; dctx.noteOnce = true; }
     if (dctx.tool === "note") { // (a note: click what it points at, then click where the words go and type them, `in_2721`)
       if (!dctx.note) { // (the first click picks what is noted; the words can be typed at once, before the note is set down, `in_2723`)
         const t = noteTarget(d, dctx.lines, p); if (!t) return false;
         dctx.note = { ...t, text: "" }; dctx.cursor = p; dctx.hover = null;
-        drawingStage.capture({ initial: "", onText: (v) => { if (dctx.note) { dctx.note.text = v; drawingRender(); } }, onEsc: () => { dctx.note = null; drawingRender(); } });
+        drawingStage.capture({ initial: "", onText: (v) => { if (dctx.note) { dctx.note.text = v; drawingRender(); } }, onEsc: () => { dctx.note = null; drawingNoteDone(); drawingRender(); } });
         say("type the note, then click where it goes");
         drawingRender();
-        return true;
+        return toNote ? "note" : true;
       }
       const n = dctx.note, at = viewPoint(d, dctx.lines, n.view, p), typed = drawingStage.capture(false).trim();
       dctx.note = null;
+      drawingNoteDone();
       if (!at) { drawingRender(); return true; }
       drawingAct({ kind: "addNote", view: n.view, tip: n.tip, at, text: typed || "Note" }); // (the words go on being typed in a box over the note until a click elsewhere)
       const made = dnow()?.notes?.at(-1);

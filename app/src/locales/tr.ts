@@ -3625,4 +3625,5 @@ export const TR: Record<string, string> = {
   "Type a name for the preset.": "Ön ayar için bir ad yazın.",
   "Your {0} match no saved preset. {1}": "{0} kayıtlı hiçbir ön ayarla eşleşmiyor. {1}",
   "What this does": "Bu ne yapar",
+  "Hidden lines": "Gizli çizgiler",
 };

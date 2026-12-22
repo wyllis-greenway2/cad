@@ -3625,4 +3625,5 @@ export const EN: readonly string[] = [
   "Type a name for the preset.",
   "Your {0} match no saved preset. {1}",
   "What this does",
+  "Hidden lines",
 ];

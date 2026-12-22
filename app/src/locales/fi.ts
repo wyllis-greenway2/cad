@@ -3625,4 +3625,5 @@ export const FI: Record<string, string> = {
   "Type a name for the preset.": "Kirjoita esiasetukselle nimi.",
   "Your {0} match no saved preset. {1}": "{0} eivät vastaa mitään esiasetusta. {1}",
   "What this does": "Mitä tämä tekee",
+  "Hidden lines": "Piiloviivat",
 };

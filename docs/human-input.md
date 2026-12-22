@@ -13151,3 +13151,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3133 — 2026-12-22 — directive
 
 > Okay a few more things, can we make the question icon only show up on hover unless it is a touch device? Lets also have it show up on tap in case it is a touch device and its not recognized as one. Lets get rid of the sentence that says what the current preset is. It is obvious because it is highlighted blue already. lets have the create new preset just be a plus icon at the end of the presets row. Also why does the cache say no answer was kept on this page?
+
+## in_3134 — 2026-12-22 — directive
+
+> can we have it so that the fit to page setting on the drawing sheet actually just shows the scale it selected. So it just says fit to sheet, then when selected it prepend itself with the scale it selected in the drop down display value. Can we have the show hidden lines toggle on the menu as well. Can we have it so that a single click does the measure tool just like it does now but a double click swaps to a note?

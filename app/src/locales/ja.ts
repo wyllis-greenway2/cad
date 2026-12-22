@@ -3625,4 +3625,5 @@ export const JA: Record<string, string> = {
   "Type a name for the preset.": "プリセットの名前を入力してください。",
   "Your {0} match no saved preset. {1}": "現在の{0}はどの保存済みプリセットとも一致しません。{1}",
   "What this does": "この設定の説明",
+  "Hidden lines": "隠れ線",
 };

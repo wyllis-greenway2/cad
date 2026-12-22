@@ -3625,4 +3625,5 @@ export const ID: Record<string, string> = {
   "Type a name for the preset.": "Ketik nama untuk prasetel.",
   "Your {0} match no saved preset. {1}": "{0} Anda tidak cocok dengan prasetel tersimpan. {1}",
   "What this does": "Fungsinya",
+  "Hidden lines": "Garis tersembunyi",
 };

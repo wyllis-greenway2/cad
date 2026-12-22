@@ -3625,4 +3625,5 @@ export const DE: Record<string, string> = {
   "Type a name for the preset.": "Gib einen Namen für die Vorgabe ein.",
   "Your {0} match no saved preset. {1}": "Deine {0} passen zu keiner gespeicherten Vorgabe. {1}",
   "What this does": "Was das bewirkt",
+  "Hidden lines": "Verdeckte Linien",
 };

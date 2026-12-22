@@ -3625,4 +3625,5 @@ export const ZHTW: Record<string, string> = {
   "Type a name for the preset.": "請輸入預設組名稱。",
   "Your {0} match no saved preset. {1}": "你的{0}與任何已儲存的預設組都不一致。{1}",
   "What this does": "此項的作用",
+  "Hidden lines": "隱藏線",
 };

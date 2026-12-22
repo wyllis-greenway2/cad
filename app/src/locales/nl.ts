@@ -3625,4 +3625,5 @@ export const NL: Record<string, string> = {
   "Type a name for the preset.": "Typ een naam voor de voorinstelling.",
   "Your {0} match no saved preset. {1}": "Je {0} komen met geen voorinstelling overeen. {1}",
   "What this does": "Wat dit doet",
+  "Hidden lines": "Verborgen lijnen",
 };

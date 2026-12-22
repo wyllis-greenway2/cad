@@ -3625,4 +3625,5 @@ export const TH: Record<string, string> = {
   "Type a name for the preset.": "พิมพ์ชื่อพรีเซ็ต",
   "Your {0} match no saved preset. {1}": "{0}ของคุณไม่ตรงกับพรีเซ็ตใด {1}",
   "What this does": "สิ่งนี้ทำอะไร",
+  "Hidden lines": "เส้นที่ซ่อน",
 };

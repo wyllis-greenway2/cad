@@ -3625,4 +3625,5 @@ export const DA: Record<string, string> = {
   "Type a name for the preset.": "Skriv et navn til forvalget.",
   "Your {0} match no saved preset. {1}": "Dine {0} passer ikke til et gemt forvalg. {1}",
   "What this does": "Hvad dette gør",
+  "Hidden lines": "Skjulte linjer",
 };

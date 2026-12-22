@@ -3625,4 +3625,5 @@ export const BN: Record<string, string> = {
   "Type a name for the preset.": "প্রিসেটের একটি নাম লিখুন।",
   "Your {0} match no saved preset. {1}": "আপনার {0} কোনো সংরক্ষিত প্রিসেটের সঙ্গে মেলে না। {1}",
   "What this does": "এটি কী করে",
+  "Hidden lines": "লুকানো রেখা",
 };

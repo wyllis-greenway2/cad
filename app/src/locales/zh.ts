@@ -3625,4 +3625,5 @@ export const ZH: Record<string, string> = {
   "Type a name for the preset.": "请输入预设名称。",
   "Your {0} match no saved preset. {1}": "你的{0}与任何已保存的预设都不一致。{1}",
   "What this does": "此项的作用",
+  "Hidden lines": "隐藏线",
 };

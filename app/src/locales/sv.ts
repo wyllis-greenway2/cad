@@ -3625,4 +3625,5 @@ export const SV: Record<string, string> = {
   "Type a name for the preset.": "Skriv ett namn för förvalet.",
   "Your {0} match no saved preset. {1}": "Dina {0} matchar inget sparat förval. {1}",
   "What this does": "Vad detta gör",
+  "Hidden lines": "Dolda linjer",
 };

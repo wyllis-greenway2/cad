@@ -3625,4 +3625,5 @@ export const CS: Record<string, string> = {
   "Type a name for the preset.": "Zadejte název předvolby.",
   "Your {0} match no saved preset. {1}": "Vaše {0} neodpovídají žádné předvolbě. {1}",
   "What this does": "Co to dělá",
+  "Hidden lines": "Skryté hrany",
 };

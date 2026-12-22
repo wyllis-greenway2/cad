@@ -3625,4 +3625,5 @@ export const VI: Record<string, string> = {
   "Type a name for the preset.": "Nhập tên cho thiết lập sẵn.",
   "Your {0} match no saved preset. {1}": "{0} của bạn không khớp thiết lập sẵn nào. {1}",
   "What this does": "Mục này làm gì",
+  "Hidden lines": "Đường khuất",
 };

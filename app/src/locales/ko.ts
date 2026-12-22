@@ -3625,4 +3625,5 @@ export const KO: Record<string, string> = {
   "Type a name for the preset.": "프리셋 이름을 입력하세요.",
   "Your {0} match no saved preset. {1}": "현재 {0}이(가) 저장한 프리셋과 일치하지 않습니다. {1}",
   "What this does": "이 설정의 설명",
+  "Hidden lines": "숨은선",
 };
