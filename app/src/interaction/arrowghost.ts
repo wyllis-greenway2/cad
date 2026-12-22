@@ -1,7 +1,7 @@
 // The ghost of a hollow wall (`dec_arrow_ghost`, stage 2, `in_2309`): the body's own surface moved inward along its normals by the dragged thickness, drawn while the kernel works the wall out.
 // An estimate: where two moved faces cross the kernel trims them and this does not. Pure: the kernel's answer for the body before the step in, triangles out; nothing is picked from it and nothing is made from it.
 import type { Vec3 } from "../math/vec.ts";
-import type { KernelResult } from "../compiler/kernel/adapter.ts";
+import type { KernelResult } from "./engine.ts";
 
 /** Most triangles a ghost may move in a frame (a body with more is left to the kernel's picture alone: the ghost must cost a few milliseconds). */
 export const GHOST_TRIANGLES_MAX = 150000;

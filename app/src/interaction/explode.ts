@@ -1,7 +1,7 @@
 // The exploded view (`dec_feature_assembly_aids`, `in_2704`): how far each body is drawn from where it is, for a look at how an assembly goes together. Pure: the scene and an amount in, a shift for each body
 // out. Nothing of the model is changed by it: the shifts are only where the picture of each body is drawn (`frame.ts`), and the amount is a state of the view (`AppState.exploded`).
 import { isBodyHidden } from "../operation/commands.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
 import { BODY_OBJECT } from "./engine.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";

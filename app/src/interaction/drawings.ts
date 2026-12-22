@@ -18,7 +18,7 @@ import { dxfOf } from "../operation/sheetdxf.ts";
 import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
-import type { CompileOutcome } from "../compiler/compile.ts";
+import type { CompileOutcome } from "./engine.ts";
 import type { Vec3 } from "../math/vec.ts";
 import { outlineOf } from "../operation/outline.ts";
 import { drawnApart, explodeMoves } from "./explode.ts";

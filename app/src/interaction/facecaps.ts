@@ -1,8 +1,8 @@
 // What a selected face can do when it is pushed or pulled, worked out once (`dec_edge_round_description`, `in_2241`). Readers read `Op.face`; none of them tests flag combinations.
 import type { Ref } from "../shared/ref.ts";
-import type { Scene } from "./scene.ts";
-import type { Part } from "./part.ts";
-import { faceEdit } from "../interaction/faceedit.ts";
+import type { Scene } from "../operation/scene.ts";
+import type { Part } from "../operation/part.ts";
+import { faceEdit } from "./faceedit.ts";
 
 export type FaceClass = "flat" | "flats" | "wall" | "turned" | "ball" | "bevel";
 export interface FaceCaps { kind: FaceClass }

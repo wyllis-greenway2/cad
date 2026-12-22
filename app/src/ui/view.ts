@@ -5,7 +5,7 @@ import { setLook, solidCopy, seeThroughMaterial, seeThroughLine, markMaterial, M
 import * as THREE from "three";
 import { studio } from "./view/studio.ts";
 import type { Scene, Vec3, StandIn } from "../interaction/api.ts";
-import { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";
+import { normalize, sub, add, scale, dot, cross } from "../interaction/api.ts";
 import { settings } from "../interaction/api.ts";
 import type { Camera } from "../interaction/camera.ts";
 import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm } from "../interaction/camera.ts";

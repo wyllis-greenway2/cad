@@ -1,6 +1,6 @@
 // An imported IGES file is slow to read, so its shapes are kept beside it in the project, converted to the kernel's own format (`brep` on the import step, `dec_saved_picture`). The IGES text stays: it is read if the
 // converted shapes cannot be.
-import type { Kernel } from "../compiler/kernel/adapter.ts";
+import type { Kernel } from "./engine.ts";
 import { pack } from "./enginefiles.ts";
 
 const done = new Map<string, string | null>(); // (an IGES import's data -> its shapes converted and packed; null while asked, and for one that could not be)

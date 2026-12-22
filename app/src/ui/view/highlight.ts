@@ -1,7 +1,6 @@
 // The highlight (`in_073` to `in_075`): a thin ring on the surface under the pointer, the teal that spreads over a clicked surface from where it was clicked, teal lines and
 // balls for picked lines and corners, amber for what a relation ties the selection to.
-import { sketchIdOf } from "../../operation/ownership.ts";
-import { isConstruction } from "../../operation/part.ts";
+import { sketchIdOf, isConstruction } from "../../interaction/api.ts";
 import * as THREE from "three";
 import type { Scene, Ref, Vec3, Plane } from "../../interaction/api.ts";
 import { outlineOf, lookup, settings, normalOfPlane, consumed, faceEdges, edgeCentre, sketchOfEdge, splineWorld } from "../../interaction/api.ts";

@@ -10,7 +10,7 @@ import { PAN_CHOICES, currentProfile, formatText, rowsOf, targetOf, type Row, ty
 import { settings } from "../shared/settings.ts";
 import { textButton, pillCss, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
-import { SHEET_SIZES, INK_TEXT_DEFAULT, POINTS, type DrawingDefaults } from "../operation/drawing.ts";
+import { SHEET_SIZES, INK_TEXT_DEFAULT, POINTS, type DrawingDefaults } from "../interaction/api.ts";
 import { LANGUAGES, language, t, type LanguageCode } from "../shared/i18n.ts";
 import { plainField } from "./plainfield.ts";
 import { choiceSelect, fillSelect } from "./panelkit.ts";

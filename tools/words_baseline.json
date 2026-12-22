@@ -259,7 +259,7 @@
   "words": 16,
   "text": "A wall of ${min.toFixed(2)} mm between two cut lines is thinner than the ${kerf} mm kerf"
  },
- "operation/facecaps.ts|message|8eaecc9cc3": {
+ "interaction/facecaps.ts|message|8eaecc9cc3": {
   "kind": "message",
   "words": 16,
   "text": "this curved face cannot be pushed or pulled yet (only round posts, holes, fillets and chamfers)"
