@@ -12941,3 +12941,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (the owner, answering "Do you want me to go through all the failures and classify each one?" after the testing session: each failing test is read and marked "test out of date" or "code fault".)
 
+
+## in_3091 — 2026-12-22 — directive
+
+> When you open a file, it it goes to the history menu side to ask import settings, such as unit type and position etc. However the open file option starts on the right ... menu. I think we should have it stay in the ... menu start to finish.
