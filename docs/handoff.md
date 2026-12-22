@@ -10199,3 +10199,6 @@ Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kep
 
 ## Handoff 2718 — 2026-12-22
 `in_3162`: the motion and exploded view bars are teal, not the green `go` colour. The toolpath preview's slider stays red as its cut line. Typecheck and check_docs only; not looked at in a browser.
+
+## Handoff 2719 — 2026-12-22
+`in_3163`: the toolpath preview slider is teal too. Typecheck and check_docs only.
