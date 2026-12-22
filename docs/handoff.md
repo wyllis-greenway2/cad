@@ -10136,3 +10136,7 @@ Bottom bar (`in_3142`): the tool row has room at its ends for the pulsing button
 
 ## Handoff 2700 — 2026-12-22
 Notice tag (`in_3143`): its buttons are drawn over its arrow. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2701
+
+`in_3144`: the hand on the Space bar is now a pointing hand in outline (`pointingHand` in `ui/guidedemo.ts`, used by the card and the world picture; the flat `grabHand` is gone). Drawn by the AI after the owner's picture. `typecheck` only; the shape was looked at in an image drawn outside the app, not seen on the page.

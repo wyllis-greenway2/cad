@@ -13191,3 +13191,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3143 — 2026-12-22 — directive
 
 > It is fine the way it is for now. There is a small problem where the notice tag when a sketch is closed or when tutorial is closed can have the arrow cover the border of a button if the button is all the way by the edge, can we have the arrow be behind the button?
+
+## in_3144 — 2026-12-22 — directive
+
+> Can we change the hand that presses the space bar to be more like this?
+
+(with a picture of a pointing hand in thick outline: index finger out and slanted, three curled knuckles, the thumb to the left, a cuff below; not kept in the repository)
