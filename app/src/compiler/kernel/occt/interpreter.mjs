@@ -4147,14 +4147,23 @@ function ownSolid(ctx, op, kind, ids, build) {
 }
 
 /** How many bodies' own solids were built and how many were kept ones (read by the tests, `dec_per_body_checks`). */
-export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0 };
+export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0 };
 /** Forget what is kept of bodies, so that the next answer is worked out from nothing (for the tests: the kept and the worked-out answers are to be the same). */
-export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); clearNameCaches(); }
+export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); }
 /** The size (MB) of the kernel's memory above which no step is made (`KERNEL_MEMORY_STOP_MB` in `kernel-async.ts` is the same number: a thread above it is restarted). */
 let memoryStopMb = 3300;
 export function setMemoryStop(mb) { memoryStopMb = mb; }
 const heapMegabytes = () => { try { return Math.round((getOC().wasmMemory?.buffer.byteLength ?? 0) / 1048576); } catch { return 0; } };
 const memo = new Map(); // key -> { value, own }
+/**
+ * Steps that could not be made, by the same key as the answers kept (`memo`): what a step is made from decides whether it can be made, so a step that failed on the same body with the same numbers fails the same way, and
+ * is not tried again for as long as it takes (a fillet of a gear's face that the kernel cannot make took ten seconds to find out, and was found out three times in one change: by the change, by the answer that came after
+ * it and by taking the step back). Only the answer of a whole (not a rough) try is kept, and not a failure of the kernel's memory or of a thread that went: those are of the moment, not of the step.
+ */
+const failed = new Map(); // key -> the error
+const FAILED_COUNT = 200;
+const ofTheMoment = (e) => /memory|out of|abort|unreachable|worker|stack|RuntimeError/i.test(`${e?.name ?? ""} ${e?.message ?? e}`);
+const rememberFailure = (key, e) => { if (!(e instanceof Error) || ofTheMoment(e)) return; failed.delete(key); failed.set(key, e); while (failed.size > FAILED_COUNT) failed.delete(failed.keys().next().value); };
 /**
  * The answers kept for the steps, the oldest forgotten first once they hold more than `MEMO_FACES` faces of their own (a step's own are the faces its answer has beyond its target's, the answers of a row of steps
  * sharing the solids of the bodies before them) or `MEMO_COUNT` answers. A count of 96 was a cliff at 48 plain parts (a sketch and a push each), after which every step made them all again (`in_857`).
@@ -4517,6 +4526,7 @@ export function compile(graph, quick = false) {
       beginStages();
       watchRounds();
       ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
+      if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
       const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
       const value = run(said, ctx, results);
       const stagesOf = endStages();
@@ -4548,6 +4558,7 @@ export function compile(graph, quick = false) {
       remember(key, { value, faces, own: Math.max(1, faces - (op.target ? results.get(op.target)?.faces ?? 0 : 0)), ...(skipChecks && !value.checked ? { unchecked: true } : {}) });
     } catch (e) {
       endStages();
+      if (!quick) rememberFailure(key, e);
       // A round or a chamfer that belongs to an edge a later pull moved (`lenient`, set by the graph for the rounds a pull was made before, `dec_rounds_belong_to_edges`): when it cannot be made on the body as
       // pulled it is left out, and the body it was to be made on goes on to the steps after it. Losing a round is said and can be made again; losing the pull, or the model after it, was the worse failure (`in_2050`).
       const onto = op.type === "edgeMod" && op.target ? results.get(op.target) : null; // (every round and chamfer is left out when it cannot be made, not only the ones a pull moved: the steps after it that do not need it still build, `in_2617`)
