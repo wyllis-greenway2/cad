@@ -3624,6 +3624,5 @@ export const DE: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Es gibt schon eine Vorgabe „{0}“. Gib einen anderen Namen ein.",
   "Type a name for the preset.": "Gib einen Namen für die Vorgabe ein.",
   "Your {0} match no saved preset. {1}": "Deine {0} passen zu keiner gespeicherten Vorgabe. {1}",
-  "Current preset: {0}": "Aktuelle Vorgabe: {0}",
   "What this does": "Was das bewirkt",
 };

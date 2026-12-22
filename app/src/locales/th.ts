@@ -3624,6 +3624,5 @@ export const TH: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "มีพรีเซ็ตชื่อ \"{0}\" แล้ว พิมพ์ชื่ออื่น",
   "Type a name for the preset.": "พิมพ์ชื่อพรีเซ็ต",
   "Your {0} match no saved preset. {1}": "{0}ของคุณไม่ตรงกับพรีเซ็ตใด {1}",
-  "Current preset: {0}": "พรีเซ็ตปัจจุบัน: {0}",
   "What this does": "สิ่งนี้ทำอะไร",
 };

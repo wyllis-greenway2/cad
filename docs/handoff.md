@@ -10101,3 +10101,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2689
 
 `in_3132`: Settings descriptions are behind a "?"; profiles are called **Saved presets**, with a **New preset** button and trash and pencil on your own. Typecheck, check_i18n, check_words pass. **Nothing run**; page scripts that look for the old words are out of date.
+
+## Handoff 2690
+
+`in_3133`: the "?" shows on hover (always on touch); no "Current preset" line; new preset is a plus at the end of the row. The Cache message is the dev server: the kernel's answers are not kept there unless `?cache=1`. Typecheck and check_i18n pass. **Nothing run.**

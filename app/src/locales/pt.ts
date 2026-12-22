@@ -3624,6 +3624,5 @@ export const PT: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Já existe uma predefinição \"{0}\". Digite outro nome.",
   "Type a name for the preset.": "Digite um nome para a predefinição.",
   "Your {0} match no saved preset. {1}": "Seus {0} não correspondem a nenhuma predefinição. {1}",
-  "Current preset: {0}": "Predefinição atual: {0}",
   "What this does": "O que isto faz",
 };

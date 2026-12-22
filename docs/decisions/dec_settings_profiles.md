@@ -3,7 +3,7 @@ id: dec_settings_profiles
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3021, in_3022, in_3023, in_3072, in_3132
+human_input: in_3021, in_3022, in_3023, in_3072, in_3132, in_3133
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the profile chooser is the top section of that page and a profile holds that page's settings
@@ -31,6 +31,8 @@ alternative_to:
 5. The first visit's card ("Which CAD program do you know?") still sets its program's keys and settings at once, as it did.
 
 - **Said as "Saved presets"** (`in_3132`; the AI's pick of the owner's three names): **New preset** is always offered; a person's own preset carries a trash and a pencil on its button (pencil on the right). Descriptions on the whole Settings page are behind a "?".
+
+- **Quieter** (`in_3133`): the "?" shows with the pointer on its row (always on touch); the preset in use is told by its lit button alone; a plus at the end of the row makes a new one.
 
 ## Rationale
 

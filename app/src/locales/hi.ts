@@ -3624,6 +3624,5 @@ export const HI: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "\"{0}\" नाम का प्रीसेट पहले से है। दूसरा नाम लिखें।",
   "Type a name for the preset.": "प्रीसेट का नाम लिखें।",
   "Your {0} match no saved preset. {1}": "आपकी {0} किसी सहेजे प्रीसेट से मेल नहीं खातीं। {1}",
-  "Current preset: {0}": "मौजूदा प्रीसेट: {0}",
   "What this does": "यह क्या करता है",
 };

@@ -3624,6 +3624,5 @@ export const ZH: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "已有名为“{0}”的预设。请输入其他名称。",
   "Type a name for the preset.": "请输入预设名称。",
   "Your {0} match no saved preset. {1}": "你的{0}与任何已保存的预设都不一致。{1}",
-  "Current preset: {0}": "当前预设：{0}",
   "What this does": "此项的作用",
 };

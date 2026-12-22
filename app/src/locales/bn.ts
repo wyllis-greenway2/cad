@@ -3624,6 +3624,5 @@ export const BN: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "\"{0}\" নামে একটি প্রিসেট আছে। অন্য নাম লিখুন।",
   "Type a name for the preset.": "প্রিসেটের একটি নাম লিখুন।",
   "Your {0} match no saved preset. {1}": "আপনার {0} কোনো সংরক্ষিত প্রিসেটের সঙ্গে মেলে না। {1}",
-  "Current preset: {0}": "বর্তমান প্রিসেট: {0}",
   "What this does": "এটি কী করে",
 };

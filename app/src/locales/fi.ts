@@ -3624,6 +3624,5 @@ export const FI: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Esiasetus \"{0}\" on jo olemassa. Kirjoita toinen nimi.",
   "Type a name for the preset.": "Kirjoita esiasetukselle nimi.",
   "Your {0} match no saved preset. {1}": "{0} eivät vastaa mitään esiasetusta. {1}",
-  "Current preset: {0}": "Nykyinen esiasetus: {0}",
   "What this does": "Mitä tämä tekee",
 };

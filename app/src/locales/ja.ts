@@ -3624,6 +3624,5 @@ export const JA: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "「{0}」というプリセットは既にあります。別の名前を入力してください。",
   "Type a name for the preset.": "プリセットの名前を入力してください。",
   "Your {0} match no saved preset. {1}": "現在の{0}はどの保存済みプリセットとも一致しません。{1}",
-  "Current preset: {0}": "現在のプリセット：{0}",
   "What this does": "この設定の説明",
 };

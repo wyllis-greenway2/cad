@@ -3624,6 +3624,5 @@ export const SV: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Det finns redan ett förval \"{0}\". Skriv ett annat namn.",
   "Type a name for the preset.": "Skriv ett namn för förvalet.",
   "Your {0} match no saved preset. {1}": "Dina {0} matchar inget sparat förval. {1}",
-  "Current preset: {0}": "Aktuellt förval: {0}",
   "What this does": "Vad detta gör",
 };

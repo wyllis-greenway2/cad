@@ -3624,6 +3624,5 @@ export const KO: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "\"{0}\" 프리셋이 이미 있습니다. 다른 이름을 입력하세요.",
   "Type a name for the preset.": "프리셋 이름을 입력하세요.",
   "Your {0} match no saved preset. {1}": "현재 {0}이(가) 저장한 프리셋과 일치하지 않습니다. {1}",
-  "Current preset: {0}": "현재 프리셋: {0}",
   "What this does": "이 설정의 설명",
 };

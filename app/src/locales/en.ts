@@ -3624,6 +3624,5 @@ export const EN: readonly string[] = [
   "There is already a preset called \"{0}\". Type another name.",
   "Type a name for the preset.",
   "Your {0} match no saved preset. {1}",
-  "Current preset: {0}",
   "What this does",
 ];

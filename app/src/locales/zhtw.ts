@@ -3624,6 +3624,5 @@ export const ZHTW: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "已有名為「{0}」的預設組。請輸入其他名稱。",
   "Type a name for the preset.": "請輸入預設組名稱。",
   "Your {0} match no saved preset. {1}": "你的{0}與任何已儲存的預設組都不一致。{1}",
-  "Current preset: {0}": "目前預設組：{0}",
   "What this does": "此項的作用",
 };

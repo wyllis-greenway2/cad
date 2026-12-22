@@ -5,7 +5,7 @@ import type { Keys, Auto } from "../interaction/preferences.ts";
 import type { NumberSystem, NumberKind, Denominator } from "../shared/units.ts";
 import { DENOMINATORS } from "../shared/units.ts";
 import { DECIMAL_CHOICES, decimalsToText, decimalsFromText, fxn } from "../shared/numbers.ts";
-import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
+import { BUILT_IN_FAMILIES, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
 import { PAN_CHOICES, currentProfile, formatText, rowsOf, targetOf, type Row, type SettingsValues } from "../interaction/profiles.ts";
 import { settings } from "../shared/settings.ts";
 import { textButton, pillCss, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
@@ -50,6 +50,12 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const page = document.createElement("div");
   page.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.page};overflow-y:auto;font:${fontOf("page")};color:${C.ink}`;
   host.appendChild(page);
+  // the "?" of a description: with a mouse it shows while the pointer is on its row; on a touch screen always, and on one not told as such from the first touch
+  const quiet = document.createElement("style");
+  quiet.textContent = "@media (hover:hover){[data-settings]:not([data-touch]) .why{opacity:0}[data-settings] .whyrow:hover .why,[data-settings] .why:focus-visible,[data-settings] .why[aria-expanded=true]{opacity:1}}";
+  document.head.appendChild(quiet);
+  page.dataset.settings = "1";
+  page.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") page.dataset.touch = "1"; }, true);
   const armed = guardOpenClicks(page); // (the press that opened the page must not click on it, `in_674`)
   let capturing: { action: string; index: number } | null = null;
   let note = "";
@@ -67,6 +73,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     const h = el("h2", `font-size:${TEXT_SIZE.heading};margin:14px 0 6px;display:flex;align-items:center;gap:${SPACE.row}`);
     for (const k of SECTION_ICONS[title] ?? []) { const i = el("span", `display:inline-flex;color:${C.textDim}`); i.innerHTML = iconSvg(k); i.querySelector("svg")?.setAttribute("width", "20"); i.querySelector("svg")?.setAttribute("height", "20"); h.append(i); } // (a picture first: a person who cannot read the page can still find the section, `in_3073`)
     h.append(el("span", "", t(title)));
+    h.className = "whyrow";
     s.append(h, ...rows);
     return s;
   };
@@ -77,6 +84,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     const box = el("div", `font-size:${TEXT_SIZE.note};font-weight:normal;color:${C.textHint};${css}`, text);
     const show = (): void => { const on = opened.has(text); box.style.display = on ? "block" : "none"; mark.setAttribute("aria-expanded", String(on)); };
     (mark as HTMLButtonElement).type = "button";
+    mark.className = "why";
     mark.title = "What this does";
     mark.addEventListener("click", () => { if (!opened.delete(text)) opened.add(text); show(); });
     show();
@@ -99,6 +107,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   };
   const choice = (label: string, options: { v: string; t: string }[], current: string, pick: (v: string) => void, hint = ""): HTMLElement => {
     const r = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:9px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
+    r.className = "whyrow";
     const l = el("div", "flex:1;min-width:180px");
     const name = el("div", `display:flex;align-items:center;gap:${SPACE.row}`);
     name.append(el("span", "", t(label)));
@@ -232,7 +241,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
-    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`); gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, "margin:0 0 4px"); gh.append(mark); k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
+    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`); gh.className = "whyrow"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, "margin:0 0 4px"); gh.append(mark); k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys", keysOnly: true }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
     keys.append(k);
     other.push(keys);
@@ -304,9 +313,10 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       pill.append(bin, name, pen);
       pickers.append(pill);
     }
-    pickers.append(textButton("New preset", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) }));
-    const state = el("div", "padding:4px 0 2px", `Current preset: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}`);
-    return about(section("Saved presets", pickers, state), PROFILE_HINT);
+    const add = textButton("", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) });
+    add.innerHTML = iconSvg("plus"); add.title = "New preset"; add.setAttribute("aria-label", "New preset"); add.style.cssText += ";padding:0";
+    pickers.append(add);
+    return about(section("Saved presets", pickers), PROFILE_HINT);
   };
   /** The preview of what a profile would change (`in_3022`): each setting with what it is now and what it would be, a box to leave it as it is, and the number that will change. */
   const previewBody = (p: Prefs, a: Extract<Asking, { kind: "preview" }>, card: HTMLElement): void => {

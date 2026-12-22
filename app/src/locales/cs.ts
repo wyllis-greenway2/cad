@@ -3624,6 +3624,5 @@ export const CS: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Předvolba „{0}“ už existuje. Zadejte jiný název.",
   "Type a name for the preset.": "Zadejte název předvolby.",
   "Your {0} match no saved preset. {1}": "Vaše {0} neodpovídají žádné předvolbě. {1}",
-  "Current preset: {0}": "Aktuální předvolba: {0}",
   "What this does": "Co to dělá",
 };

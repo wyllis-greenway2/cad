@@ -3624,6 +3624,5 @@ export const IT: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Esiste già una preimpostazione \"{0}\". Scrivi un altro nome.",
   "Type a name for the preset.": "Scrivi un nome per la preimpostazione.",
   "Your {0} match no saved preset. {1}": "I tuoi {0} non corrispondono a nessuna preimpostazione. {1}",
-  "Current preset: {0}": "Preimpostazione attuale: {0}",
   "What this does": "A cosa serve",
 };

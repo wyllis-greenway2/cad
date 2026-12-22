@@ -3624,6 +3624,5 @@ export const ID: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Sudah ada prasetel \"{0}\". Ketik nama lain.",
   "Type a name for the preset.": "Ketik nama untuk prasetel.",
   "Your {0} match no saved preset. {1}": "{0} Anda tidak cocok dengan prasetel tersimpan. {1}",
-  "Current preset: {0}": "Prasetel saat ini: {0}",
   "What this does": "Fungsinya",
 };

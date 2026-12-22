@@ -3624,6 +3624,5 @@ export const NL: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Er is al een voorinstelling \"{0}\". Typ een andere naam.",
   "Type a name for the preset.": "Typ een naam voor de voorinstelling.",
   "Your {0} match no saved preset. {1}": "Je {0} komen met geen voorinstelling overeen. {1}",
-  "Current preset: {0}": "Huidige voorinstelling: {0}",
   "What this does": "Wat dit doet",
 };

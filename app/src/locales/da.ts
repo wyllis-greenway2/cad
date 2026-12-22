@@ -3624,6 +3624,5 @@ export const DA: Record<string, string> = {
   "There is already a preset called \"{0}\". Type another name.": "Der er allerede et forvalg \"{0}\". Skriv et andet navn.",
   "Type a name for the preset.": "Skriv et navn til forvalget.",
   "Your {0} match no saved preset. {1}": "Dine {0} passer ikke til et gemt forvalg. {1}",
-  "Current preset: {0}": "Aktuelt forvalg: {0}",
   "What this does": "Hvad dette gør",
 };
