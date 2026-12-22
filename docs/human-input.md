@@ -12969,3 +12969,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3096 — 2026-12-22 — preference
 
 > does making the parts lighter actually help with rendering speed? What is it for? The goal was to make the app perform well and have a good user experience even if it is loading in a huge set of parts. I remember one rule for this was that the world view shouldn't freeze, The user should still be able to navigate around and do normal things while the preview loading boxes populate parts in the world. Does this sound like how it works now?
+
+## in_3097 — 2026-12-22 — directive
+
+> Start the loading work
+
+(the owner, to the AI's question "Should I start on the first three?": the loading sign shown at once; a project read without locking the view; preview boxes for every saved project.)

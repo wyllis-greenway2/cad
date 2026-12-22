@@ -19,7 +19,7 @@ import { readEnvironment, readLayout } from "./platform/environment.ts";
 import { attachInput } from "./platform/dom-input.ts";
 import { createRecognizer } from "./interaction/recognizer.ts";
 import { mateStatus } from "./operation/mates.ts";
-import { createSession, needsKernelReplay, openReplayed, openSession, saveText, settleSession, run, scene, selection, refresh } from "./interaction/session.ts";
+import { createSession, needsKernelReplay, openReplayed, openSession, openSessionSteps, saveText, settleSession, run, scene, selection, refresh } from "./interaction/session.ts";
 import type { Session } from "./interaction/session.ts";
 import type { ReceiverValues, ReceiverPlan } from "./interaction/addpart.ts";
 import { pickPlace, dragTarget, rowOf, movedBy, movedTarget } from "./interaction/holemove.ts";
@@ -95,7 +95,7 @@ import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { pasteBodiesPlan, armTextTool } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
-import { projector, position, basis } from "./interaction/camera.ts";
+import { projector, position, basis, frame as frameCamera } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
 import { createWarmer } from "./sections-warm.ts";
@@ -112,6 +112,7 @@ import { ringItemsNow } from "./interaction/control/pointer.ts";
 import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
+import { boxesOf, savedBoxes, aroundBoxes, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
 import { createIsolateButtons } from "./ui/isolatebutton.ts";
 import { INSERT_ID, ISOLATE_ID, EXPLODE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
 import { tickMotion, motionHolds } from "./interaction/motion.ts";
@@ -763,7 +764,11 @@ let refusedText = "", refusedAt = 0; // (the bottom line holds a refusing messag
 let panesFading = false; // (the world panes are fading in or out: keep drawing, `in_442`)
 /** The boxes of the parts of a project that is being opened, drawn while its commands are replayed (`dec_progressive_open`, `in_1058`); null when nothing is being opened or the project has none. */
 let openingGhosts: StandIn[] | null = null;
-const nextPaint = () => new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)));
+const nextPaint = () => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 100); }); // (a tab that is not shown draws no frames: the work goes on all the same)
+/** A file is being read (`in_3097`): the person may look about but change nothing, and `looked` says they have, so the view is then left where they put it. */
+let reading = 0, looked = false;
+/** A wait whose sign is on the screen before the work begins: the work holds the page's thread, so a sign asked for later would never be drawn (`in_3097`). */
+const loading = <T>(label: string, work: () => Promise<T>): Promise<T> => spinner.wrap(label, async () => { await nextPaint(); return work(); }, { delayMs: 0 });
 /** Open a project's text: a box for each of its parts at once (from the commands alone, in a few milliseconds), the picture drawn, and then the commands are replayed, which takes seconds for a big project and freezes the page while it does. */
 /** The view a project was saved with (`state.camera` in its file): put back when it is opened, not the home view (`in_2673`); a file with none, and every import, is framed whole. */
 let savedView: { target: Vec3; distance: number; azimuth: number; elevation: number; straight: boolean; mix?: number } | null = null;
@@ -775,14 +780,25 @@ function viewOfFile(text: string): typeof savedView {
     return { target: [t[0], t[1], t[2]] as Vec3, distance: c.distance as number, azimuth: c.azimuth as number, elevation: c.elevation as number, straight: c.straight === true, ...(typeof c.mix === "number" && c.mix < 1 ? { mix: c.mix } : {}) };
   } catch { return null; }
 }
-async function openProjectText(text: string) {
-  const end = spinner.begin("Opening the project"); // (the one wait sign, `in_2817`: ended whatever way this goes)
-  try { return await openProjectTextOf(text); } finally { end(); }
+const boxStandIns = (list: readonly { id: string; min: Vec3; max: Vec3 }[]): StandIn[] => list.map((b): StandIn => ({ step: b.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: { min: b.min, max: b.max } }));
+/** `show`: the project is to be put on the page (its boxes are drawn and the view goes to it); not so for one read to take a part from. */
+async function openProjectText(text: string, show = true) {
+  const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the one wait sign, `in_2817`: ended whatever way this goes)
+  reading++; looked = false;
+  try { return await openProjectTextOf(text, show); } finally { reading--; end(); }
 }
-async function openProjectTextOf(text: string) {
-  const parts = ghostsFromProject(text);
-  savedView = viewOfFile(text);
-  if (parts) { openingGhosts = parts.map((g): StandIn => ({ step: g.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: g.box })); dirty = true; await nextPaint(); }
+async function openProjectTextOf(text: string, show: boolean) {
+  if (show) {
+    // a box for each body at once, from the file (`boxes`, saved with it) or, for an older file of plain parts, from its commands
+    const boxes = savedBoxes(text) ?? ghostsFromProject(text)?.map((g) => ({ id: g.id, ...g.box })) ?? null;
+    savedView = viewOfFile(text);
+    openingGhosts = boxes ? boxStandIns(boxes) : null;
+    const { mix: _mix, ...view0 } = savedView ?? { mix: 1 };
+    if (savedView) state = { ...state, cam: { ...state.cam, ...view0 } };
+    else if (boxes) { const a = aroundBoxes(boxes); state = { ...state, cam: frameCamera(state.cam, a.centre, a.radius) }; }
+    dirty = true;
+  }
+  await nextPaint();
   // a project whose steps read the body is made again by the kernel's own thread, where each step finds the body the steps before it made (`in_2100`): made here, with the thread's answers still to come, a step found no body and
   // was left unsolved, and the same file opened as another model
   let snapshots: Awaited<ReturnType<NonNullable<typeof engine.replay>>> | null = null;
@@ -791,14 +807,22 @@ async function openProjectTextOf(text: string) {
     if (!snapshots.ok && snapshots.file) return { ok: false as const, error: snapshots.error };
     if (!snapshots.ok) console.warn(`the kernel's thread could not make the project again (${snapshots.error}): it is opened here`);
   }
-  const open = () => (snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots) : openSession(engine, text));
-  let tried = sections.attempt(open);
-  while (!tried.ok) { await spinner.wrap("Working out the wheel", tried.ready, { cancel: () => dispatch({ type: "cancelWork" }) }); if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; tried = sections.attempt(open); } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
-  return tried.value;
+  // read a slice at a time, the page drawn between (`in_3097`); a wheel whose sections are not kept stops the reading, which starts again when they are
+  const begin = function* () { return snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots) : yield* openSessionSteps(engine, text); };
+  for (;;) {
+    const work = begin();
+    let drawn = performance.now();
+    for (;;) {
+      const tried = sections.attempt(() => work.next());
+      if (!tried.ok) { await spinner.wrap("Working out the wheel", tried.ready, { cancel: () => dispatch({ type: "cancelWork" }) }); if (tried.cancelled()) return { ok: false as const, error: "cancelled" }; break; } // (a project with a worm wheel: its sections first, off the page's thread, `in_990`)
+      if (tried.value.done) return tried.value.value;
+      if (performance.now() - drawn > READ_SLICE_MS) { await nextPaint(); drawn = performance.now(); }
+    }
+  }
 }
 let stepsSeen: readonly { type?: string }[] | null = null, undoSince = false; // (`stepWatch`, below)
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { stepsSeen = null; /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ openingGhosts = null; pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = savedView; savedView = null; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { stepsSeen = null; /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = looked ? null : savedView, keep = looked; savedView = null; looked = false; state = { ...createState(session), cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; menu.hide(); ring.hide(); fitUntil = view0 || keep ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
@@ -896,12 +920,14 @@ async function refreshCases(): Promise<SupportCase[]> {
     return merged;
   } catch { return list; }
 }
+/** The project as it is kept and saved: its text, with the box of each body beside the model, for the preview when it is opened (`in_3097`). */
+const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof saveText>[1]): string => { const boxes = boxesOf(scene(state.session), state.session.outcome.kernel); const all = { ...extra, ...(boxes ? { boxes } : {}) }; return saveText(state.session, about, Object.keys(all).length ? all : undefined); };
 /** A file of everything about the state of the page, to send for a bug report (the project in it can be opened again). */
 /** The project as the text of a file: the model and its history (`saveText`) and, under `state`, what the page knew when it was saved (the view, the selection, what the kernel answered, the last things done): one file to send when something is to be looked into (`in_1083`). */
 function projectText(): string {
   const at = new Date();
   const snap = snapshotOf(state, { intents: keepHistory ? intentLog : [], viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: typeof __BUILD__ === "string" ? __BUILD__ : "", scrollMode: recognizer.scrollMode, timing: timing.summary(), at: at.toISOString(), pointer });
-  return saveText(state.session, { app: "CAD", build: typeof __BUILD__ === "string" ? __BUILD__ : "", saved: at.toISOString() }, { state: snap }); // (what made the file is written at its top, `in_528`)
+  return keptText({ state: snap }, { app: "CAD", build: typeof __BUILD__ === "string" ? __BUILD__ : "", saved: at.toISOString() }); // (what made the file is written at its top, `in_528`)
 }
 const EXPORT_KEY = "cad.exportOptions";
 const dialog = createDialog(document.body);
@@ -1743,7 +1769,8 @@ async function projectsList(mode: "open" | "delete" = "open") {
 }
 /** A new, empty project: the one left is written first and stays in the list (`dec_save_on_every_edit`). */
 function projectNew() {
-  adopt(createSession(engine), { name: projects.freshName() });
+  if (reading) return;
+  openingGhosts = null; adopt(createSession(engine), { name: projects.freshName() });
   fitUntil = 0; // (nothing to frame: the first thing drawn does not pull the camera to itself)
   say("a new project: the one before is kept, ⋯ then Open opens it again");
 }
@@ -1753,7 +1780,7 @@ function projectRenameTo(typed: string) {
   if (!name) return say("the project keeps its name: no name was typed");
   projects.rename(name);
   const h = state.session.history;
-  projects.edit(() => saveText(state.session), h.commands.length); // (the store's row takes the name with this write; an empty project is not kept, and has the name when its first step is)
+  projects.edit(() => keptText(), h.commands.length); // (the store's row takes the name with this write; an empty project is not kept, and has the name when its first step is)
   say(`this project is now called ${name}`);
 }
 /** A project chosen in the delete list is taken out of this browser's store, after a question: there is no way back but a file exported before. */
@@ -1768,7 +1795,8 @@ async function projectDelete(pid: string) {
   say(`deleted ${kept.meta.name}`);
 }
 async function projectOpen(pid: string) {
-  const end = spinner.begin("Opening the project"); // (the read of the store and the opening are one wait, `in_2817`)
+  if (reading) return; // (one file at a time, `in_3097`)
+  const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the read of the store and the opening are one wait, `in_2817`)
   let kept: Awaited<ReturnType<typeof projects.load>>, r: Awaited<ReturnType<typeof openProjectText>> | null = null;
   try {
     await projects.flush();
@@ -1825,7 +1853,7 @@ async function insertAt(at: Vec3): Promise<void> {
   const p = pendingInsert;
   if (!p) return;
   pendingInsert = null;
-  const r = await spinner.wrap(`Importing ${p.name}`, importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at }));
+  const r = await loading(`Importing ${p.name}`, () => importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at }));
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
@@ -1855,6 +1883,7 @@ function insertPointer(raw: Extract<RawInput, { id: number }>): boolean {
   return true;
 }
 async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /** the choice of "Where" the question opens on (Insert file: where the next click is) */ where?: ImportOptions["place"]) {
+  if (reading) return;
   if (state.exploded !== null) return say(EXPLODED_SAYS); // (the exploded view is for looking: nothing comes into the model through the ⋯ list, a key or a dropped file while it is on, `dec_feature_assembly_aids`)
   const taken = (): string | null => (hardware ? "close the Fastener panel first" : busyNow(state) ? "finish what is open first" : null); // (the next click in the view is that tool's, not the file's)
   if (where === "click") { const no = taken(); if (no) return say(`${no}: a file is placed by the next click in the view`); }
@@ -1876,7 +1905,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
       if (!ok) return;
       if ((ok as { existing?: string }).existing === "add") { // (`in_2767`: a part from another project into this model: its final bodies are made as an exact solid file and come in through the import question, where they go and in what units)
         if (dctx.open) return say("a model goes into the 3D model: leave the drawing first (⋯ then 3D modeling)");
-        const other = await openProjectText(new TextDecoder().decode(picked.bytes));
+        const other = await openProjectText(new TextDecoder().decode(picked.bytes), false);
         if (!other.ok) return say(other.error);
         const made = await exportFile(other.value, engine, "step", undefined, "part.step");
         if (!made.ok) return say(`${picked.name}: ${made.error}`);
@@ -1906,12 +1935,12 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
     }
   }
   if (existing === "replace" && there) { // into a new project: the one left is written first and stays in Projects, nothing is lost (`dec_save_on_every_edit`); if the file cannot be read the project stays as it is
-    const r = await spinner.wrap(`Importing ${name}`, importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions));
+    const r = await loading(`Importing ${name}`, () => importWith(createSession(engine), name, picked.bytes, answers as unknown as ImportOptions));
     if (!r.ok) { state = { ...state, session: { ...state.session, message: r.error } }; dirty = true; return; }
     adopt({ ...r.session, message: r.message }, { name: name.replace(/\.[^.]+$/, "") || "Imported file" });
     return;
   }
-  const r = await spinner.wrap(`Importing ${name}`, importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions));
+  const r = await loading(`Importing ${name}`, () => importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions));
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
@@ -1962,6 +1991,7 @@ const SHEET_PASSES = new Set<string>(["undo", "redo", "escape", "panel", "menu",
 const stateUnchanged = (a: typeof state, b: typeof state): boolean => a.session.history === b.session.history && sameRefs(a.session.click.selection, b.session.click.selection) && a.tool === b.tool && a.op === b.op && a.menu === b.menu && a.sketchOn === b.sketchOn && a.cam === b.cam;
 const sameRefs = (a: readonly unknown[], b: readonly unknown[]): boolean => JSON.stringify(a) === JSON.stringify(b); // (a click makes a new session object each time, with the spot it was at: what counts is the history and the selection by value)
 function dispatch(i: Intent, again = false) {
+  if (reading) { if (!WHILE_READING.has(i.type)) return; if (i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "dragEnd") looked = true; }
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
   if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)
@@ -2279,6 +2309,7 @@ addEventListener("online", () => void projects.resume());
 void projects.resume();
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") { autosave.flush(); void projects.flush(); } });
 let keptHistory: unknown = null;
+let boxedHistory: unknown = null;
 let demoHistory: Session["history"] | null = null, demoTake = false; // (the demo's box, untouched: nothing is kept of it, and the copy that was there is taken over only when the demo is changed)
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;
@@ -2309,8 +2340,10 @@ function frame(now: number) {
   if (state.motion?.playing) lastPlayFrame = now;
   const tStart = performance.now();
   engine.eye = [...position(state.cam)] as [number, number, number]; // (the kernel makes a model of many parts apart nearest the eye first, `dec_progressive_open`)
-  if (state.session.history !== keptHistory && state.session.history === demoHistory) { keptHistory = demoHistory; projects.edit(() => saveText(state.session), demoHistory.commands.length); } // (the demo's box as it was made: no copy is kept of it, so the person's own copy is still the one offered at the next start, `print-restore-prompt-contradicts-saved`)
-  if (state.session.history !== keptHistory) { if (demoHistory) { demoHistory = null; if (demoTake) autosave.takeOver(); } keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => saveText(state.session), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name }); projects.edit(() => saveText(state.session), h.commands.length); } // (a moment after the last change, `in_997`)
+  if (state.session.history !== keptHistory && state.session.history === demoHistory) { keptHistory = demoHistory; projects.edit(() => keptText(), demoHistory.commands.length); } // (the demo's box as it was made: no copy is kept of it, so the person's own copy is still the one offered at the next start, `print-restore-prompt-contradicts-saved`)
+  if (state.session.history !== keptHistory) { if (demoHistory) { demoHistory = null; if (demoTake) autosave.takeOver(); } keptHistory = state.session.history; const h = state.session.history; autosave.remember(() => keptText(), h.commands.length, (why) => say(why), { id: projects.id, name: projects.name }); projects.edit(() => keptText(), h.commands.length); } // (a moment after the last change, `in_997`)
+  // written once more when the kernel has answered for it, so the boxes kept are the model's
+  if (state.session.history === keptHistory && keptHistory !== boxedHistory && !demoHistory && !reading && !state.session.outcome.kernel?.stale) { boxedHistory = keptHistory; if (boxesOf(scene(state.session), state.session.outcome.kernel)) projects.edit(() => keptText(), state.session.history.commands.length); }
   if (drawnAt !== null) { timing.add("browser: from a drawn frame to the next one (commit, the graphics card, the screen's refresh)", tStart - drawnAt); drawnAt = null; }
   if (state.anim || state.flash || state.mixT0 !== null || state.recent || state.sketchHid || state.rowFlash || state.through !== null || state.tookBack) { state = advance(state, now); dirty = true; }
   if (state.motion && !state.motion.playing && state.motion.contact?.target != null) { state = { ...state, motion: solveContact(scene(state.session), { ...state.motion, amount: state.motion.contact.target }, state.session.outcome) }; dirty = true; } // (a scrub the time ran out on goes on to where it was asked, a part each frame)
@@ -2349,7 +2382,9 @@ function frame(now: number) {
     view.setClash(f.clash);
     view.setCutGhosts(f.cutGhosts);
     const standShown = staleSince !== null && performance.now() - staleSince >= STANDIN_MS; // (the discs for gear bodies the kernel has not made: after a short wait, `dec_gear_standin`)
-    view.setStandIns(openingGhosts ?? f.standIns, standShown || !!openingGhosts || f.standIns.some((d) => d.box)); // (the parts of a model made in pieces are drawn at once: there is nothing to wait for, `dec_progressive_open`)
+    if (openingGhosts && !reading && !state.session.outcome.kernel?.stale) openingGhosts = null; // (the kernel has answered: the model stands where its boxes did)
+    const made = new Set(reading ? [] : (state.session.outcome.kernel?.bodies ?? []).map((b) => b.id));
+    view.setStandIns(openingGhosts?.filter((g) => !made.has(g.step)) ?? f.standIns, standShown || !!openingGhosts || f.standIns.some((d) => d.box)); // (the parts of a model made in pieces are drawn at once: there is nothing to wait for, `dec_progressive_open`)
     const pageAt = projector(state.cam, size.w, size.h).project;
     const onPageAt = (p: Vec3): [number, number] | null => { const q = pageAt(p); return q && q[0] > -50 && q[1] > -50 && q[0] < size.w + 50 && q[1] < size.h + 50 ? [q[0] + page.left, q[1] + page.top] : null; };
     const waitSecs = staleSince === null ? 0 : Math.floor((performance.now() - staleSince) / 1000);

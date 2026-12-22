@@ -390,7 +390,13 @@ const REPLAY_STEP = 64;
 const ADDING = new Set(["addPart", "addRelation", "addStep", "transformFigure", "movePart"]);
 const adding = (c: Command): boolean => (c.type === "batch" ? c.commands.every(adding) : ADDING.has(c.type));
 export function replay(base: Scene, commands: readonly Command[], cursor = commands.length, derive?: (s: Scene) => Scene, every = REPLAY_STEP): Result<History> {
-  if (!derive || commands.length <= every || !commands.every(adding)) return replayEachStep(base, commands, cursor, derive);
+  return drain(replaySteps(base, commands, cursor, derive, every));
+}
+/** Run a stepped piece of work to its end in one go. */
+export function drain<T>(g: Generator<void, T>): T { for (;;) { const r = g.next(); if (r.done) return r.value; } }
+/** `replay` a command at a time: it pauses (`yield`) between commands, never after the last, so the page can draw and answer the person while a big project is read (`in_3097`). */
+export function* replaySteps(base: Scene, commands: readonly Command[], cursor = commands.length, derive?: (s: Scene) => Scene, every = REPLAY_STEP): Generator<void, Result<History>> {
+  if (!derive || commands.length <= every || !commands.every(adding)) return yield* replayEachSteps(base, commands, cursor, derive);
   const d = derive;
   const first = newHistory(base, d);
   let scene = first.scene;
@@ -398,10 +404,11 @@ export function replay(base: Scene, commands: readonly Command[], cursor = comma
   const snapshots: Scene[] = [scene];
   for (let i = 0; i < n; i++) {
     const r = apply(scene, commands[i]!);
-    if (!r.ok) return replayEachStep(base, commands, cursor, derive);
+    if (!r.ok) return yield* replayEachSteps(base, commands, cursor, derive);
     const whole = i >= n - KEEP_WHOLE - 1, derived = whole || (i + 1) % every === 0;
     scene = derived ? d(r.value) : r.value;
     snapshots.push(whole ? scene : derived ? lean(scene) : { ...scene, lean: true }); // (a scene not derived has no body parts to take out)
+    if (i + 1 < n) yield;
   }
   let cur: History = { derive: d, base, commands: [...commands], cursor: n, scene, snapshots: thin(snapshots) };
   while (cur.cursor > cursor) cur = undo(cur);
@@ -409,11 +416,15 @@ export function replay(base: Scene, commands: readonly Command[], cursor = comma
 }
 /** Every command made and the scene derived after each: what a history does as it is worked, and what `replay` falls back to. */
 export function replayEachStep(base: Scene, commands: readonly Command[], cursor = commands.length, derive?: (s: Scene) => Scene): Result<History> {
+  return drain(replayEachSteps(base, commands, cursor, derive));
+}
+function* replayEachSteps(base: Scene, commands: readonly Command[], cursor: number, derive?: (s: Scene) => Scene): Generator<void, Result<History>> {
   let h = newHistory(base, derive);
-  for (const c of commands) {
+  for (const [i, c] of commands.entries()) {
     const r = exec(h, c);
     if (!r.ok) return r;
     h = r.value;
+    if (i + 1 < commands.length) yield;
   }
   let cur = h;
   while (cur.cursor > cursor) cur = undo(cur);

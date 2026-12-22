@@ -20,12 +20,12 @@ import { apply } from "../operation/commands.ts";
 import { freezeNew } from "./linkstate.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { History } from "../operation/history.ts";
-import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, putBack, undoOff, redoOn, lastDoneAt } from "../operation/history.ts";
+import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, putBack, undoOff, redoOn, lastDoneAt, drain } from "../operation/history.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok } from "../shared/result.ts";
 import { settled as settledHistory } from "../operation/history.ts";
-import { fromSettled, fromText, readsBody, toText } from "../operation/file.ts";
+import { fromSettled, fromText, fromTextSteps, readsBody, toText } from "../operation/file.ts";
 import type { About } from "../operation/file.ts";
 import { emptyScene } from "../operation/scene.ts";
 import type { Selection } from "./selection.ts";
@@ -99,8 +99,12 @@ export function createSession(kernel: Kernel, base: Scene = emptyScene()): Sessi
 }
 /** A session from the text of a project file (see `operation/file.ts`), or why it cannot be opened. */
 export function openSession(kernel: Kernel, text: string): Result<Session> {
+  return drain(openSessionSteps(kernel, text));
+}
+/** `openSession` with a pause between commands, for a page that must go on drawing while it reads (`in_3097`). */
+export function* openSessionSteps(kernel: Kernel, text: string): Generator<void, Result<Session>> {
   const c = makeCompiler(kernel);
-  const h = fromText(text, c.derive);
+  const h = yield* fromTextSteps(text, c.derive);
   return h.ok ? ok(wrap(h.value, c.outcomeOf, !!kernel.lagging)) : h;
 }
 /**
