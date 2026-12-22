@@ -3,6 +3,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../../src/compiler/kernel/index.ts";
+import { clearKernelCaches } from "../../src/compiler/kernel/occt/interpreter.mjs";
+import { restartOC } from "../../src/compiler/kernel/occt/oc.mjs";
 import { createSession, scene, run } from "../../src/interaction/session.ts";
 import { ENGINE_START, ENGINE_PRESETS, engineGeometry, engineProblem, engineSteps } from "../../src/operation/modelengine.ts";
 import { pistonFit, defaultPin } from "../../src/operation/pistondesign.ts";
@@ -196,7 +198,10 @@ test("the shell: the wall is half the crown, the cavity is narrower under the gr
 });
 
 // The oil drain holes (`dec_piston_drain`): each hole takes out about pi r^2 times the wall between the groove's floor and the cavity.
-function pistonKernelVolume(spec: typeof ENGINE_START): number {
+async function pistonKernelVolume(spec: typeof ENGINE_START): Promise<number> {
+  // (a test that builds the engine six times: node never gives the kernel's memory back, so the kernel is started again before each, as the page restarts its worker)
+  clearKernelCaches();
+  await restartOC();
   const r = engineSteps(spec);
   assert.ok(r.ok);
   if (!r.ok) return 0;
@@ -210,14 +215,14 @@ function pistonKernelVolume(spec: typeof ENGINE_START): number {
 }
 for (const [name, spec] of [["the usual engine", ENGINE_START], ["Honda GX160", ENGINE_PRESETS[1]!.spec]] as const) {
   if (!mine(name)) continue;
-  test(`${name}: the oil drain holes take out their own volume, two sides of 0 to 4 holes, none without an oil ring groove`, () => {
+  test(`${name}: the oil drain holes take out their own volume, two sides of 0 to 4 holes, none without an oil ring groove`, async () => {
     const g = engineGeometry(spec), gr = g.belt.grooves.find((x) => x.oil)!, rh = Math.min(0.03 * spec.bore, 0.8 * gr.height) / 2, wall = g.rp - g.belt.depth - g.shell.innerBelt;
-    const v0 = pistonKernelVolume({ ...spec, drain: 0 });
+    const v0 = await pistonKernelVolume({ ...spec, drain: 0 });
     for (const n of [1, 2, 4]) {
-      const taken = v0 - pistonKernelVolume({ ...spec, drain: n }), expect = 2 * n * Math.PI * rh * rh * wall;
+      const taken = v0 - await pistonKernelVolume({ ...spec, drain: n }), expect = 2 * n * Math.PI * rh * rh * wall;
       assert.ok(Math.abs(taken - expect) / expect < 0.15, `${n} a side: the kernel took out ${taken.toFixed(2)} mm3, the holes' ${expect.toFixed(2)} mm3`);
     }
-    assert.equal(pistonKernelVolume({ ...spec, oil: 0, drain: 0 }), pistonKernelVolume({ ...spec, oil: 0, drain: 3 }), "no oil ring groove: no holes");
+    assert.equal(await pistonKernelVolume({ ...spec, oil: 0, drain: 0 }), await pistonKernelVolume({ ...spec, oil: 0, drain: 3 }), "no oil ring groove: no holes");
   });
 }
 test("the oil drain holes are 0 to 4 a side, whole", { skip: !numbersHere }, () => {
