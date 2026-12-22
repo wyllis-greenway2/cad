@@ -46,7 +46,7 @@ const keptOf = (s: AppState): ExplodeKept => s.explodeKept ?? { amount: settings
 
 /** The exploded view switched on (as it was left) or off. It is a state of the view: the model is not changed, and nothing is selected while it is on. */
 export function doExplode(s: AppState): AppState {
-  const off = { menu: null, explodePick: null, explodeDrag: null, gizmoHover: null };
+  const off = { menu: null, explodePicks: [], explodeDrag: null, gizmoHover: null };
   if (s.exploded !== null) return { ...s, ...off, exploded: null, session: { ...s.session, message: null } };
   const why = s.op || s.tool || s.repeat || s.sketchOn || s.motion ? "finish what is open first: the exploded view is for looking at the model as it is" : whyNoExplode(sceneOf(s.session));
   if (why) return { ...s, menu: null, session: { ...s.session, message: why } };
@@ -65,12 +65,11 @@ export const doExplodeReset = (s: AppState): AppState => (s.exploded === null ? 
 
 /** The pointer's ray in the picture. */
 const rayAt = (s: AppState, env: Env, x: number, y: number) => projector(s.cam, env.w, env.h).ray(x, y);
-/** The Move handles on the picked body, where it is drawn; null with none picked. */
+/** The Move handles on the picked bodies, where it is drawn; null with none picked. */
 export function explodeHandles(s: AppState) {
-  if (s.exploded === null || !s.explodePick) return null;
-  const sc = sceneOf(s.session), picked = drawnApart(sc, s.session.outcome, s.exploded, explodeMoves(s.explodeKept)).find((b) => b.body === s.explodePick);
-  const centre = picked && drawnMiddle(sc, picked.body, picked.shift);
-  return centre ? placeHandles(centre, s.cam) : null;
+  if (s.exploded === null || !s.explodePicks.length) return null;
+  const sc = sceneOf(s.session), mids = drawnApart(sc, s.session.outcome, s.exploded, explodeMoves(s.explodeKept)).filter((b) => s.explodePicks.includes(b.body)).flatMap((b) => { const m = drawnMiddle(sc, b.body, b.shift); return m ? [m] : []; });
+  return mids.length ? placeHandles(scale(mids.reduce(add), 1 / mids.length), s.cam) : null; // (several: the handles stand at the middle of them)
 }
 const handleAt = (s: AppState, env: Env, x: number, y: number) => { const g = explodeHandles(s), h = g && hitHandle(g, projector(s.cam, env.w, env.h).project, x, y); return g && h ? { g, h } : null; };
 
@@ -81,7 +80,7 @@ function dragExploded(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: E
     if (i.view || i.cont || s.drag || s.box) return null;
     const [x, y] = [i.x - i.dx, i.y - i.dy], hit = handleAt(s, env, x, y), d = hit && startDrag(hit.g, hit.h, rayAt(s, env, x, y), s.cam);
     if (!hit || !d) return null;
-    held = { handle: d, from: explodeMoves(s.explodeKept)[s.explodePick!] ?? [0, 0, 0], centre: hit.g.centre };
+    held = { handle: d, from: Object.fromEntries(s.explodePicks.map((r) => [r, explodeMoves(s.explodeKept)[r] ?? [0, 0, 0]])), centre: hit.g.centre };
   }
   const amount = s.exploded!, began = { ...s, explodeDrag: held, gizmoHover: held.handle.id };
   if (amount < settings.assembly.dragFromAmount) return { ...began, session: { ...s.session, message: "slide the bodies apart before placing one" } };
@@ -89,7 +88,7 @@ function dragExploded(s: AppState, i: Extract<Intent, { type: "orbit" }>, env: E
   if (!to) return began;
   const gone = "value" in to ? scale(held.handle.dir, to.value) : sub(to.pivot, held.centre); // (an arrow goes along its line, the ball across the screen)
   const kept = keptOf(s);
-  return { ...began, explodeKept: { ...kept, moves: { ...kept.moves, [s.explodePick!]: add(held.from, scale(gone, 1 / amount)) } } };
+  return { ...began, explodeKept: { ...kept, moves: { ...kept.moves, ...Object.fromEntries(Object.entries(held.from).map(([r, at]) => [r, add(at, scale(gone, 1 / amount))])) } } };
 }
 
 /** What is said when something that selects or changes is asked for while the model is drawn exploded. */
@@ -98,7 +97,7 @@ export const EXPLODED_SAYS = "the exploded view only arranges bodies: close it t
 const LOOKS = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "resetView", "walk", "swivel", "turn", "zoom", "look", "standardView", "home", "fitAll", "hoverEnd", "menu", "menuTurn", "panel", "fieldFocus", "save", "open", "explodeAt", "explodeReset", "holdFlash", "learnRestart", "learnHold", "cancelWork"]); // (not Undo and Redo: they change the model)
 const LOOK_ACTIONS = /^(view:wireframe|view:detailed|view:constraints|view:cuts|world:toggle|assembly:explode|say:.*)$/;
 /**
- * An input while the exploded view is on: null when it goes on as it is (it only looks, or it is the view's own), else what it does instead. A click picks a body where it is drawn, which puts the Move handles
+ * An input while the exploded view is on: null when it goes on as it is (it only looks, or it is the view's own), else what it does instead. A click picks a body where it is drawn (with Shift, several), which puts the Move handles
  * on it; a drag of a handle moves it in the picture only, and any other drag turns the view. Esc goes back to the assembled view, and anything that would change the model says that the view is to be closed first.
  */
 export function whileExploded(s: AppState, i: Intent, env: Env): { state: AppState } | { intent: Intent } | null {
@@ -107,8 +106,11 @@ export function whileExploded(s: AppState, i: Intent, env: Env): { state: AppSta
   if (i.type === "escape") return s.menu ? null : { state: doExplode(s) };
   if (i.type === "hover") return { state: { ...s, session: s.session.hover === undefined ? s.session : hoverOn(s.session, undefined), hoverPoint: null, gizmoHover: handleAt(s, env, i.x, i.y)?.h.id ?? null } };
   if (i.type === "click") {
-    if (handleAt(s, env, i.x, i.y)) return { state: s }; // (a click on a handle keeps its body picked)
-    return { state: { ...s, menu: null, gizmoHover: null, explodePick: bodyUnder(sceneOf(s.session), s.session.outcome, s.exploded, explodeMoves(s.explodeKept), rayAt(s, env, i.x, i.y))?.body ?? null } };
+    if (handleAt(s, env, i.x, i.y)) return { state: s }; // (a click on a handle keeps what is picked)
+    const hit = bodyUnder(sceneOf(s.session), s.session.outcome, s.exploded, explodeMoves(s.explodeKept), rayAt(s, env, i.x, i.y))?.body;
+    const more = i.shift || s.keys.shift || s.keys.ctrl; // (Shift adds a body or takes it out; a click on nothing with it keeps them, `in_3114`)
+    const explodePicks = !more ? (hit ? [hit] : []) : !hit ? s.explodePicks : s.explodePicks.includes(hit) ? s.explodePicks.filter((r) => r !== hit) : [...s.explodePicks, hit];
+    return { state: { ...s, menu: null, gizmoHover: null, explodePicks } };
   }
   if (i.type === "hold") return { state: s }; // (no rectangle: a press held still on a handle goes on to drag it)
   if (i.type === "orbit") {

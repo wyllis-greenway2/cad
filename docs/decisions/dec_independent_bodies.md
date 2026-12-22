@@ -3,7 +3,7 @@ id: dec_independent_bodies
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_269, in_270, in_353, in_2691, in_2692, in_3112
+human_input: in_269, in_270, in_353, in_2691, in_2692, in_3112, in_3114
 date: 2026-11-10
 depends_on:
   - dec_stable_references: a body needs a name that stays when the model is edited, and its faces and edges are named under it; a change to how references are named changes how bodies are named
@@ -102,4 +102,8 @@ The owner asked for the fault left above to be fixed (`in_2803`: "okay so lets f
 ## Several bodies selected show the orb (`in_3112`)
 
 With several whole bodies selected (Shift), the Move orb shows by itself as for one; tapping its icon turns it into the rotate orb. They move or turn together, about the middle of them all (`in_345`, `in_2582`).
+
+## One click is a face, with Shift too (`in_3114`)
+
+This replaces "Shift adds the whole body" (`in_291`): one click, with or without Shift, takes a face, so a body and a face can be chosen together for an alignment. Shift + double click adds a whole body; a Shift click on a face of a body already chosen whole takes that body out. In the exploded view, where only bodies are picked, Shift picks several and the handles move them together.
 

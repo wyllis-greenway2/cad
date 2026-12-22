@@ -13051,3 +13051,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > It works. Okay another problem, so if you isolate this part, then click on this plane to sketch on it, then it is extremely slow. Why and how to fix?
 
 (with a screenshot of the isolated bracket plate, its face with the hex holes selected, and the Laser-Assembly project.)
+
+## in_3114 — 2026-12-22 — directive
+
+> okay but why does a single click now start selecting bodies? I thought that single click was supposed to select face and double click was supposed to select bodies? what if I need to select a body and a plane for an alignment operation? now I cant do that. Also you cannot shift select bodies in exploded view at all

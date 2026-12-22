@@ -10033,3 +10033,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2672
 
 `in_3113`: sketching on a face was slow with a drawing tool in hand: the places to snap to were worked out again several times at each pointer move, and `live()` made a new scene each call, so what could be seen was forgotten. Both are now kept (`operation/anchors.ts`, `operation/ownership.ts`, `seer` in `picking.ts`). Timed in Node on the owner's file (app code, no drawing on screen): about 600 to 1000 ms a move before, about 50 after; the first move after a change still about 350 ms (every round face is checked for being in sight once). Not tried in a browser; unit tests not run.
+
+## Handoff 2673
+
+`in_3114`: (1) with whole bodies selected, a Shift click took the whole body (`in_291`'s rule); now it takes the face, Shift + double click adds the body, a Shift click on a face of a chosen body takes it out. (2) The exploded view picks several with Shift and moves them together. `independent.test.ts`'s Shift test brought up to date; **nothing run**.
