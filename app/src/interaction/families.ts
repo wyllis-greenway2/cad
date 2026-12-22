@@ -122,10 +122,10 @@ export function nextFamilyName(saved: readonly SavedFamily[]): string {
 /** Why a family cannot be called `name`, in words for the page, or null when it can. `except`: the family being renamed, which may keep its own name. */
 export function familyNameProblem(name: string, saved: readonly SavedFamily[], except: string | null = null): string | null {
   const n = tidy(name);
-  if (!n) return "Type a name for the profile.";
+  if (!n) return "Type a name for the preset.";
   if (n.length > settings.input.familyNameMax) return `The name is too long: ${settings.input.familyNameMax} letters at most.`;
   if (BUILT_IN_FAMILIES.some((f) => alike(f.label, n)) || alike(CUSTOM_LABEL, n)) return `"${n}" is a name the app uses. Type another.`;
-  if (saved.some((f) => f.id !== except && alike(f.name, n))) return `There is already a profile called "${n}". Type another name.`;
+  if (saved.some((f) => f.id !== except && alike(f.name, n))) return `There is already a preset called "${n}". Type another name.`;
   return null;
 }
 /** The keys saved as a new family called `name` (the name must have no problem: `familyNameProblem`). The new family is last in the list. */

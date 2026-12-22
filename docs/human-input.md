@@ -13143,3 +13143,15 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Under the circle menu /View, there is a thing that toggles between detailed display and simple display? What is that? I am assuming that is changing how default sketch bubbles show for suggested or applied constraints etc? If so lets move that to the settings area as well if it isn't already. 
 >
 > Also in the same area, what does hide cuts show cuts do?, I am suspicious that should also live in the settings area.
+
+## in_3132 — 2026-12-22 — directive
+
+> Okay the settings area is pretty cluttered with description text. Maybe we should make a little ? icon next to the setting name which if clicked opens up text describing it? Also how do I make a new profile? It is not clear. Also can we have the rename and delete abilities on a profile be our regular pencil icon and trash icon directly on the button? Pencil on right. Also maybe profile is not the most clear name for this area? Maybe we should call it Saved Presets, or Setting Binding Profiles, or Saved Settings States
+
+## in_3133 — 2026-12-22 — directive
+
+> Okay a few more things, can we make the question icon only show up on hover unless it is a touch device? Lets also have it show up on tap in case it is a touch device and its not recognized as one. Lets get rid of the sentence that says what the current preset is. It is obvious because it is highlighted blue already. lets have the create new preset just be a plus icon at the end of the presets row. Also why does the cache say no answer was kept on this page?
+
+## in_3134 — 2026-12-22 — directive
+
+> can we have it so that the fit to page setting on the drawing sheet actually just shows the scale it selected. So it just says fit to sheet, then when selected it prepend itself with the scale it selected in the drop down display value. Can we have the show hidden lines toggle on the menu as well. Can we have it so that a single click does the measure tool just like it does now but a double click swaps to a note?

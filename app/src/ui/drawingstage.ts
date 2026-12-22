@@ -17,7 +17,7 @@ export interface DrawingStageHandlers {
   /** the right click: where, and on which view */
   menu(x: number, y: number, view: string | null): void;
   /** a click while a tool is on: the place on the sheet (millimetres, y up); returns whether the tool took it (then it is not a selection or a drag) */
-  tool(at: [number, number], shift: boolean, dim: string | null): boolean;
+  tool(at: [number, number], shift: boolean, dim: string | null, /** the second press of a double click */ double: boolean): boolean | "note";
   /** the pointer moved over the sheet while a tool is on */
   hover(at: [number, number] | null, shift: boolean): void;
   /** a dimension was pressed (and let go without moving): it is the one selected; null: none */
@@ -172,6 +172,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "scale"; id: string; ids: string[]; centre: [number, number]; screen: [number, number]; d0: number; factor: number } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   let pickedDim: string | null = null; // (the mark that was selected by the last press: pressed again without a drag, a note is typed into, `in_2743`)
   let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
+  let last = { at: -1e9, x: 0, y: 0 }, tookDouble = false; // (two presses on one spot are a double click, told here: the tool hears the press, not the click)
   root.addEventListener("pointerdown", (e) => {
     e.stopPropagation();
     downEl = e.target instanceof Element ? e.target : null;
@@ -180,7 +181,12 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (e.button > 1) return;
     const p = at(e);
     const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
-    if (toolOn && p && e.button === 0 && h.tool(p, e.shiftKey, dimId)) return;
+    if (e.button === 0) {
+      const double = e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 6;
+      last = { at: double ? -1e9 : e.timeStamp, x: e.clientX, y: e.clientY };
+      tookDouble = false;
+      if (toolOn && p) { const took = h.tool(p, e.shiftKey, dimId, double); tookDouble = took === "note"; if (took) return; }
+    }
     if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false, again: pickedDim === dimId }; pickedDim = dimId; return; }
     const act = e.button === 0 ? (e.target as Element).closest("[data-act]")?.getAttribute("data-act") : null;
     if (act) { e.preventDefault(); h.act(act); return; }
@@ -263,6 +269,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   });
   root.addEventListener("pointercancel", () => { if (drag?.kind === "scale") for (const id of drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
   root.addEventListener("dblclick", (e) => {
+    if (tookDouble) { tookDouble = false; e.stopPropagation(); return; } // (it began a note: the set of views is not taken as well)
     const under = downEl ?? (e.target as Element);
     const cap = under.closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
     if (cap) { e.stopPropagation(); const id = cap.getAttribute("data-caption")!, live = root.querySelector(`[data-caption="${CSS.escape(id)}"]`) ?? cap, r = live.getBoundingClientRect(); /* (the picture is made again at each press, so the node pressed may be gone) */ openEditor({ left: r.left - 8, top: r.top - 4, width: Math.max(150, r.width + 16), height: Math.max(24, r.height + 8) }, cap.getAttribute("data-name") ?? "", "Name", (text) => { if (text !== null) h.rename(id, text); }); return; }

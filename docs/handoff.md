@@ -10097,3 +10097,15 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2688
 
 `in_3131`: Group and Ungroup buttons in the bottom bar with the bubbles. View ring: Show cuts, Detailed display, XYZ-tool and Groups taken out (their keys still work); Show cuts and Axes and planes are on the Settings page and kept (`cad.showcuts`, `cad.axes`). History tabs: History, Sketches, Bodies and a "…" list with Params and Groups. Typecheck, check_i18n, check_words pass. **Nothing run.**
+
+## Handoff 2689
+
+`in_3132`: Settings descriptions are behind a "?"; profiles are called **Saved presets**, with a **New preset** button and trash and pencil on your own. Typecheck, check_i18n, check_words pass. **Nothing run**; page scripts that look for the old words are out of date.
+
+## Handoff 2690
+
+`in_3133`: the "?" shows on hover (always on touch); no "Current preset" line; new preset is a plus at the end of the row. The Cache message is the dev server: the kernel's answers are not kept there unless `?cache=1`. Typecheck and check_i18n pass. **Nothing run.**
+
+## Handoff 2691
+
+`in_3134`: the Scale list shows the chosen scale before "Fit to sheet"; Hidden lines is a checkbox in the drawing's menu; a double click on a line, curve or corner writes one note, then measure is back. Typecheck and check_i18n pass. **Nothing run.**
