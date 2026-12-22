@@ -16,7 +16,7 @@ import { panelOf, markIsolated, sketchLabel, bodyLabel, regionSketches, stepLabe
 import { patternCentre, liveRepeat } from "./pattern.ts";
 import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
-import { explodeShifts } from "./explode.ts";
+import { explodable, explodePlaces, explodeShifts } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
 import { SCREW_ID, ISOLATE_ID, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -1712,6 +1712,8 @@ function bodyTrisOf(sc: Scene, outcome: CompileOutcome, refs: readonly (Ref | un
 /** The part of the mesh that is one body of several, for a move, turn or scale of that body (null for the whole body): its triangles, from the faces the kernel says are its, and its box (`in_273`). */
 /** The splits of the bodies of an answer of the kernel, kept while that answer stands (the exploded view asks for every body's at every frame). */
 const splitMemo = new WeakMap<CompileOutcome, Map<Ref, Frame["bodySplit"]>>();
+/** Where the bodies count as standing, kept while the answer stands and the same bodies are shown (looking through the mesh is not work for every frame). */
+const placesMemo = new WeakMap<CompileOutcome, { of: string; places: ReturnType<typeof explodePlaces> }>();
 /**
  * The exploded view as the view draws it (`dec_feature_assembly_aids`, `in_2704`): the first body that moves by its matrix, the others as followers, each by its own (`explode.ts` `explodeShifts`). Null when
  * the view is not exploded, when nothing moves at this amount, and while a tool, an operation, a repeat, a sketch or a motion is open (those draw the model where it is).
@@ -1721,9 +1723,15 @@ function explodedOf(s: AppState, sc: Scene, outcome: CompileOutcome): { matrix: 
   let known = splitMemo.get(outcome);
   if (!known) { known = new Map(); splitMemo.set(outcome, known); }
   const moved: Frame["followers"] = [];
-  for (const { body, shift } of explodeShifts(sc, s.exploded)) {
-    if (!known.has(body)) known.set(body, splitOfBody(sc, outcome, body));
-    const split = known.get(body);
+  const split_ = (body: Ref) => { if (!known.has(body)) known.set(body, splitOfBody(sc, outcome, body)); return known.get(body); };
+  const shown = explodable(sc).map((b) => b.ref).join(" "), mesh = outcome.kernel?.mesh;
+  let stand = placesMemo.get(outcome);
+  if (stand?.of !== shown) {
+    stand = { of: shown, places: explodePlaces(sc, (body) => { const split = split_(body); return split && mesh ? { vertices: mesh.vertices, triangles: mesh.triangles, runs: split.tris } : null; }) };
+    placesMemo.set(outcome, stand);
+  }
+  for (const { body, shift } of explodeShifts(sc, s.exploded, stand.places)) {
+    const split = split_(body);
     if (split) moved.push({ matrix: matrixOf({ ...NONE, shift }), split });
   }
   const first = moved[0];

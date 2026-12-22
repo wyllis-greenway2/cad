@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3097
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -75,3 +75,6 @@ This replaces what is said above about where these two are and about the Isolate
 **Why both were slow:** the view was painted with the bodies' colours at every frame, with no check that anything had changed, and painting builds the hidden bodies' and the moved bodies' meshes again (`ui/view.ts` `setBodyColors`).
 
 **Isolate is for whole bodies only (`in_3095`),** one or many; a selected face or edge offers nothing. Its bar button is a button of its own with the word on it (`ui/isolatebutton.ts`), not one of the bottom line's icons, so no message there takes it away.
+
+## A body no longer passes another (`in_3097`)
+The owner saw two discs fly past the plate that stood outside them. Each body moved by its box's middle, and an L-shaped bracket's middle is past the discs beside its upright. Now, along each axis, the bodies' meshes are looked through and one that lies wholly before another keeps counting as before it (`explodePlaces`); where the box middles already agree, nothing changes. Bodies that reach round one another keep their box middles. The way it is judged (a grid of 96 cells, at most one cell in ten the other way, the two giving way equally) is the AI's choice, not seen by the owner. Read and typechecked only.

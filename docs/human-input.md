@@ -12969,3 +12969,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3096 — 2026-12-22 — preference
 
 > does making the parts lighter actually help with rendering speed? What is it for? The goal was to make the app perform well and have a good user experience even if it is loading in a huge set of parts. I remember one rule for this was that the world view shouldn't freeze, The user should still be able to navigate around and do normal things while the preview loading boxes populate parts in the world. Does this sound like how it works now?
+
+## in_3097 — 2026-12-22 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch please? I am trying to use the exploded view tool. It does something odd. See if I explode this part, it moves these two plates faster then this one plate. See in the first screen shot before exploded, the plate all the way to the right is the right most plate. Then as it explodes, that plate moves slower then the rest and is no longer the right most plate because the other plates fly past it.
+
+(two screenshots of the view along -X, assembled and exploded, and the project file `Laser-Assembly.cad.json`, not kept in the repository)
