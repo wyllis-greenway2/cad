@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3104
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -48,7 +48,7 @@ alternative_to:
 - *Screw in, after review:* a round hole of another body that lies on the hole's axis, under its mouth, inside a body whose box holds the mouth is still taken for the hole (not met in an ordinary joint; a washer in a counterbore and a nut under a plate are told apart). The file-waiting line and the page's refusals are in `main.ts`, which no unit test reaches: they are checked by reading only.
 - *Repeats that carry their mates:* wait for `q_body_constraints` (open), as above.
 - *Insert:* a drawing (SVG, DXF) and a dropped file are not placed by a click; nothing follows the pointer before the click.
-- *Exploded view:* no stages, no saved exploded states, no moving one body by hand, not along the axes of fasteners or mates; sketches and the marks of bodies stay at their true places.
+- *Exploded view:* no stages, not along the axes of fasteners or mates; sketches and the marks of bodies stay at their true places.
 - *Screw in:* nuts and washers; a check of the screw's length against the hole or of a hole already filled; a mate made with it (the screw is placed, not held). A screw made before today keeps no record of what it is and is not recognised (a hole made before today is, by its name in History).
 - *Mates:* no list under each body; a row lights its bodies when chosen, not on hover.
 
@@ -84,3 +84,16 @@ The owner saw two discs fly past the plate that stood outside them. Each body mo
 ## Exit Exploded View (`in_3103`)
 
 While the view is exploded a breathing **Exit Exploded View** button stands at the bottom of the page, as Exit Isolation does. The bar's cross and Esc stay. Read and typechecked only.
+
+## Bodies placed by hand, and saved views (`in_3104`)
+
+**Asked for by the owner:** bodies in the exploded view can be selected and moved, and an exploded view can be saved and returned to. The model is still not changed there; what would change it is still refused.
+
+**The AI's choices, not seen by the owner:**
+- A click picks one body where it is drawn (teal); a drag on a body moves it across the screen; any other drag turns the view. Nothing is offered for the picked body and it is not the selection.
+- What is dragged is kept for each unit of the slider, so the slider still closes the view and spreads the dragged places with the rest. Below 0.1 a body is not dragged.
+- The bar has the list of views, New view (a copy of the one up), Reset (the dragged bodies back), Delete view. There is no Save button: the view that is up keeps what is done in it. Views are named View 1, View 2; renaming is not built.
+- The views are written in the project file (`explodes`), beside the model and not as steps: Undo does not reach them.
+- Names of parts of a view are body refs: a body made by a cut starts where the automatic rule puts it.
+
+Read and typechecked only; not run, not seen in a page.

@@ -13001,3 +13001,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3103 — 2026-12-22 — directive
 
 > Okay and maybe exploded view should have a persistent "Exit Exploded View" button just like how exit isolation is persistent?
+
+## in_3104 — 2026-12-22 — directive
+
+> Build moving and saving
+
+(to the AI's proposal for the exploded view: step 1, select and drag bodies in it; step 2, save, name and switch between views.)

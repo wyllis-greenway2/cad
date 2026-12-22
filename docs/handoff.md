@@ -9993,3 +9993,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2662
 
 `in_3103`: added the Exit Exploded View button (`ui/isolatebutton.ts`, `main.ts`, 21 locales). The bar's cross is kept. Typecheck and the record checks only; not seen in a page. Still waiting: whether to build moving bodies and saved views.
+
+## Handoff 2663
+
+`in_3104`: bodies can be picked and dragged in the exploded view and views are saved in the project (`explode.ts` `bodyUnder`, `ExplodeBook`; `control/assembly.ts` `whileExploded`, `doExplodeView`; `ui/explodebar.ts`; `main.ts` `keptText`; 10 strings in 21 languages). `assemblyaids` test brought up to date by reading, not run. Typecheck and record checks only; not seen in a page. It touches what is saved in every project file and how input is routed: a targeted page check is worth asking for. Next: step 3 (editing while exploded), the owner's choice.
