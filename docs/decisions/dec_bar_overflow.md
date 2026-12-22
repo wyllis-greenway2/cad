@@ -3,7 +3,7 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952
+human_input: in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952, in_3146
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
@@ -20,6 +20,8 @@ The bar at the bottom of the page (`ui/toolchip.ts`) never runs off the page and
 **Where the counts live.** On this device. The owner's wish is counts of all users, so that a new person meets what most people expect; there is no server to gather them, and nothing is sent from the page. `SHARED` in `baruse.ts` is where such counts would go, put in at build time. Whether a gathering service is wanted (and what the people who use the app are told about it) is for the owner to say.
 
 **Other changes of `in_2949`** (the keypad and the phone's keys): with the keypad up, the bottom bar and the row of X Y Z, Undo, Redo and the keys are hidden; the keypad of a box that takes sums has two pages (numbers; units, "/", brackets, plus, minus, times, `abc`), the 0 is a regular key with the minus to its left, Backspace is under the swap key at the upper right; the right-hand key of the phone's row is a trash (Delete) where Ctrl was (Ctrl's "take out" rectangle has no key on a phone now); a value bubble has no ± of its own, the keypad's ± is the one.
+
+**Every message folds (`in_3146`).** Errors, messages with a button and tutorial lines fold as the others do. The AI's reading: after one of those is folded, or when one arrives, other words open the bar again, so a fold never silences the guide or an error.
 
 ## Rationale
 

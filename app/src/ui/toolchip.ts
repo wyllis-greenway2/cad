@@ -187,7 +187,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(inline ? [leave] : []), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
       chipEmpty = !ghostEl && !inline && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
-    chip.style.display = (wantChip || ghostEl || inlineRuns.length || extras.some(shownNow)) && !chipEmpty ? "flex" : "none";
+    chip.style.display = (wantChip || ghostEl || noteWanted || inlineRuns.length || extras.some(shownNow)) && !chipEmpty ? "flex" : "none";
     const ticking = shownNow(tick) && tickLive;
     tick.style.animation = ticking ? tickBreath : "none";
     leave.style.animation = ticking ? "none" : leaveBreath;

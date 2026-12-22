@@ -461,7 +461,7 @@ export function createLearn(p: LearnParts) {
         const r = el.getBoundingClientRect();
         if (!(r.width > 0 && r.height > 0)) return null;
         const round = Math.abs(r.width - r.height) < 2 && (getComputedStyle(el).borderRadius.includes("%") || parseFloat(getComputedStyle(el).borderRadius) >= r.width / 2 - 1);
-        // the box round it has the thing's own corners; a button or bar with none of its own is taken for a pill, as the buttons are (`in_3146`)
+        // the box round it has the thing's own corners; a button or bar with none of its own is taken for a pill, as the buttons are (`in_3147`)
         return round ? { kind: "halo", x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || (r.height > 60 ? 10 : r.height / 2) }; // (a round button is lit by a ring round it, not by a box)
       },
       dom = (sels: readonly string[]): Shape[] => {
@@ -683,7 +683,7 @@ export function createLearn(p: LearnParts) {
     return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: about && dRing ? about.radius : 2 * r, w, h, center: at(tg), avoid: at([0, 0, 0]), size: Math.min(w, h) * 0.4, snap: about ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
-  let finaleSince: number | null = null; // (the last lesson is learned: "Tutorial complete" is written over the middle of the view before the tutorial goes, `in_3146`)
+  let finaleSince: number | null = null; // (the last lesson is learned: "Tutorial complete" is written over the middle of the view before the tutorial goes, `in_3147`)
   let lineWas = ""; // (the words of the step in a phone's bottom line: a frame is drawn when they change)
   return {
     on: (): boolean => progress.on,
