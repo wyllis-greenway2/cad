@@ -10127,3 +10127,6 @@ Drawings (`in_3139`): the sheet name box is in the world, above its sheet. Typec
 
 ## Handoff 2697 — 2026-12-22
 Drawings (`in_3140`): a click out in space closes the drawing's window. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2698 — 2026-12-22
+Drawings (`in_3141`): a selected sheet pans freely. Typecheck, check_docs only; nothing was run or tried in a browser.

@@ -150,15 +150,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       return;
     }
     if (!sheetW || !fitS) return;
-    // THE GUARD RAILS of a selected sheet: not out past the whole sheet, nor in past `MAX_ZOOM` times that, and not off it: zoomed out, it stays whole in the window; zoomed in, the window stays on it and its margin.
+    // A selected sheet: only the zoom is held (not out past `MIN_ZOOM` of the whole sheet, nor in past `MAX_ZOOM` times it); it may be moved anywhere, off the window too, and Zoom to fit brings it back.
     const s = Math.min(Math.max(vw / box.w, fitS * MIN_ZOOM), fitS * MAX_ZOOM);
     const [w, h] = [vw / s, vh / s];
-    const m = Math.max(sheetW, sheetH) * 0.15; // (the room to move past the sheet's edge, `in_2744`)
-    const axis = (centre: number, size: number, extent: number, extra: number): number => {
-      const x = centre - size / 2;
-      return size >= extent + 2 * m ? Math.min(-m, Math.max(extent + m - size, x)) : Math.min(extent + m - size, Math.max(-m - extra, x));
-    };
-    box = { x: org[0] + axis(box.x + box.w / 2 - org[0], w, sheetW, left / s), y: org[1] + axis(box.y + box.h / 2 - org[1], h, sheetH, HEAD / s), w, h };
+    box = { x: box.x + box.w / 2 - w / 2, y: box.y + box.h / 2 - h / 2, w, h };
   };
   const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeNote(); placeName(); };
   /** The selected sheet whole in the window; with none selected, the sheets across it, scrolled to the current one. */

@@ -13179,3 +13179,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3140 — 2026-12-22 — directive
 
 > Can we have it so that when you click out in space it also closes the history page menu thing
+
+## in_3141 — 2026-12-22 — directive
+
+> Can we have it so that it no longer prevents you from panning a sheet off the screen if it is selected
