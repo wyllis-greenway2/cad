@@ -13055,3 +13055,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3114 — 2026-12-22 — directive
 
 > okay but why does a single click now start selecting bodies? I thought that single click was supposed to select face and double click was supposed to select bodies? what if I need to select a body and a plane for an alignment operation? now I cant do that. Also you cannot shift select bodies in exploded view at all
+
+## in_3115 — 2026-12-22 — question
+
+> it is still pretty slow, would it make sense to only snap to things on its plane? Presumably you could still select edges out of plane to set specific constraints to them if needed, it would just stop snapping and offering suggested? what do you think?
+
+(asked before anything is decided; the AI timed a throwaway version and answered; nothing changed in the app.)
