@@ -3,9 +3,9 @@
 // description of the same shape and only their values are put in again, so a box being typed in keeps the cursor.
 import type { PanelDesc, PanelRow } from "../interaction/drawingtools.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, choiceSelect, sectionTitle } from "./panelkit.ts";
-import { textButton, ROW_HOVER } from "./look.ts";
+import { textButton, pillCss, ROW_HOVER } from "./look.ts";
 import { iconSvg } from "./icons.ts";
-import { cube } from "./viewtiles.ts";
+import { cube, outline } from "./viewtiles.ts";
 import { C, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 
@@ -19,7 +19,11 @@ export interface DrawingBoxHandlers {
   close(): void;
 }
 
-const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.mode, r.items.map((i) => [i.value, i.label, i.views]), r.adding, r.tiles] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
+const keys = new WeakMap<Uint8Array, number>();
+let made = 0;
+/** A number for a picture: whether it is the one shown, without reading it through. */
+const keyOf = (p: Uint8Array): number => keys.get(p) ?? (keys.set(p, ++made), made);
+const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.mode, r.items.map((i) => [i.value, i.label, i.views]), r.adding, r.tiles.map((t) => [t.dir, t.on, t.enabled, t.picture ? keyOf(t.picture) : 0])] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
@@ -111,11 +115,12 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
           k.addEventListener("click", () => h.pick(v.value));
           k.append(kn);
           if (v.exploded !== undefined) { // (each view is drawn apart or assembled on its own)
-            const ke = document.createElement("div");
-            ke.innerHTML = iconSvg("explode");
+            const ke = document.createElement("button"); // (a button with its words: the icon alone was not seen, so the menu seemed to have no way to do it)
+            ke.type = "button";
+            ke.textContent = "Exploded view";
             ke.title = v.exploded ? "Assembled view" : "Exploded view";
             ke.setAttribute("aria-pressed", String(v.exploded));
-            ke.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:${RADIUS.row};${v.exploded ? `background:${C.tealChoiceFill};color:${C.tealInk}` : ""}`;
+            ke.style.cssText = `${pillCss(v.exploded ? "accent" : "light")};flex:none;height:24px;min-width:0;padding:0 9px;font-size:${TEXT_SIZE.note}`;
             ke.addEventListener("click", (e) => { e.stopPropagation(); h.button(`explodeview:${v.value}`); });
             k.append(ke);
           }
@@ -139,7 +144,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
               k.dataset.tile = t.dir;
               k.setAttribute("aria-pressed", String(t.on));
               k.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};padding:${SPACE.tight};border-radius:${RADIUS.card};border:${lineOf(t.on ? C.tealDark : C.line)};background:${t.on ? C.tealChoiceFill : C.paper};color:${t.enabled ? C.ink : C.textOff};opacity:${t.enabled ? "1" : "0.45"};cursor:${t.enabled ? "pointer" : "default"};font:${fontOf("note", t.on ? "strong" : "plain")}`;
-              k.append(cube(t.dir), document.createTextNode(t.label));
+              k.append(t.picture ? outline(t.picture, 144, 120) : cube(t.dir), document.createTextNode(t.label));
               k.addEventListener("click", () => h.button(`view:${t.dir}`));
               grid.appendChild(k);
             }

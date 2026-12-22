@@ -293,6 +293,14 @@ const hiddenSets = new WeakMap<readonly Ref[], ReadonlySet<Ref>>();
 const hiddenSet = (list: readonly Ref[]): ReadonlySet<Ref> => { let set = hiddenSets.get(list); if (!set) { set = new Set(list); hiddenSets.set(list, set); } return set; };
 /** Is this body hidden (`dec_hidden_bodies`)? Hiding is kept under the body's own name (`bodyKeyOf`), so what a lone body wears is not worn by the next one made; a file made before keeps its ref, which is read too. */
 export const isBodyHidden = (s: Scene, ref: Ref): boolean => !!s.hiddenBodies?.length && (hiddenSet(s.hiddenBodies).has(bodyKeyOf(s, ref)) || hiddenSet(s.hiddenBodies).has(ref));
+/**
+ * A step made while bodies are hidden leaves them alone, as if they were not there (`dec_hidden_bodies`): it keeps their names (`spare`), so showing or hiding them later changes nothing. Read from the list as it
+ * stands where the step is added, which a file read again reaches the same way. A file read in only adds, and spares nothing.
+ */
+function sparing(s: Scene, step: Step): Step {
+  const names = (s.hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []);
+  return !names.length || step.type === "import" || step.type === "importMesh" ? step : { ...step, params: { ...step.params, spare: names.join(" ") } };
+}
 /** The refs of the bodies that are hidden now. */
 export const hiddenRefsOf = (s: Scene): Ref[] => (s.hiddenBodies?.length ? (Object.values(s.parts) as Part[]).filter((p) => p.kind === "body" && isBodyHidden(s, p.ref)).map((p) => p.ref) : []);
 export function apply(s: Scene, c: Command): Result<Scene> {
@@ -474,11 +482,11 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) ? { ...r, locked: false, lapsed: true as const } : r)) });
     case "addStep":
       if (s.steps.some((x) => x.id === c.step.id)) return err(`step ${c.step.id} already exists`);
-      return ok(bumpCounter({ ...s, steps: [...s.steps, c.step] }, c.step.id));
+      return ok(bumpCounter({ ...s, steps: [...s.steps, sparing(s, c.step)] }, c.step.id));
     case "setStepParams": {
       const st = s.steps.find((x) => x.id === c.id);
       if (!st) return err(`step ${c.id} does not exist`);
-      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, params: c.replace ? { ...c.params } : { ...x.params, ...c.params } }, Object.keys(c.params)) : x)) }); // (a number typed over a tied one lets it go)
+      return ok({ ...s, steps: s.steps.map((x) => (x.id === c.id ? unlinked({ ...x, params: c.replace ? { ...(x.params.spare !== undefined ? { spare: x.params.spare } : {}), ...c.params } : { ...x.params, ...c.params } }, Object.keys(c.params)) : x)) }); // (a number typed over a tied one lets it go)
     }
     case "removeStep":
       if (!s.steps.some((x) => x.id === c.id)) return err(`step ${c.id} does not exist`);

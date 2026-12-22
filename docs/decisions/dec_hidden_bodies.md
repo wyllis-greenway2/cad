@@ -3,7 +3,7 @@ id: dec_hidden_bodies
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2005, in_612, in_613, in_620
+human_input: in_2005, in_612, in_613, in_620, in_3127
 date: 2026-11-16
 depends_on:
   - dec_independent_bodies: a body is named and selected on its own; hiding works on those names
@@ -22,7 +22,13 @@ depends_on:
 3. **Not interactive.** A hidden body, and its faces, edges and corners, cannot be hovered, selected, boxed, snapped to or sketched on, and hides nothing behind it from the pointer. Hiding a body takes it (and its parts) out of the selection.
 4. **The icon.** An eye icon on the body, shown while the pointer is over the body's footprint on the screen (a visible body too: to hide it), fading in and out; one click hides or shows it. It is put by the body's own middle on the screen.
 5. **The Bodies list.** An eye on each row (open: shown; crossed: hidden); buttons for select all, select none, hide all, show all; each row can be deleted (the existing delete of a body, with its steps and sketches).
-6. **Mates, constraints, steps, the cross section and the export are not changed by hiding.** A hidden body still takes part in mates and in the history, is cut by cross section planes (and so drawn faintly cut), and is **in the export** (hiding is only how it is looked at).
+6. **Mates, constraints, the steps already made, the cross section and the export are not changed by hiding.** A hidden body still takes part in mates and in the history, is cut by cross section planes (and so drawn faintly cut), and is **in the export** (hiding is only how it is looked at).
+
+## Steps leave hidden bodies alone (`in_3127`)
+
+**The owner's:** for pulls, cuts and the other operations a hidden body is treated as not there; relations and constraints to it stay.
+
+**How it is built (the AI's choice):** a step keeps the names of the bodies hidden when it was made (`spare`), read from the command list as the step is added, and the kernel sets those bodies aside while it makes the step. Showing or hiding later changes no step. A file made before is read the same way, so a step in it that was made while bodies were hidden now leaves them alone. A file read in spares nothing; a body the step itself names is not set aside.
 
 ## Rationale
 

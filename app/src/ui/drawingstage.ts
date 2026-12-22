@@ -2,7 +2,6 @@
 // in the app. It shows the picture the interaction layer makes and reports what the pointer does as plain events: a press on a view (or on the paper), a drag of a view, the right click, the pointer moving over the
 // sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
 import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
-import { textButton } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { plainField } from "./plainfield.ts";
 
@@ -26,8 +25,6 @@ export interface DrawingStageHandlers {
   /** a dimension is being dragged to this place on the sheet, and let go there */
   dragDim(id: string, at: [number, number]): void;
   dropDim(id: string, at: [number, number]): void;
-  /** the bar at the bottom was pressed: the drawing is made again from the model */
-  update(): void;
   /** a dimension or a note was double clicked */
   editMark(id: string): void;
   /** a tool of the title block was pressed (its trash, plus and the rest, `in_2744`): the words say which */
@@ -55,13 +52,6 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const note = document.createElement("div"); // (said in the middle of the window when there is no sheet to show)
   note.style.cssText = `position:absolute;left:350px;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:${C.textMuted};pointer-events:none`;
   root.appendChild(note);
-  const bar = document.createElement("div"); // (the bar across the bottom that says the model has changed since the views were made, and makes them again)
-  bar.style.cssText = `position:absolute;left:12px;right:12px;bottom:12px;display:none`; // (it stands after the sheet in the window, so it is over it)
-  const barButton = textButton("Update drawing: the model has changed", { tone: "primary", click: () => h.update() });
-  barButton.style.cssText += ";width:100%;box-sizing:border-box;justify-content:center;padding:12px 16px";
-  bar.appendChild(barButton);
-  bar.addEventListener("pointerdown", (e) => e.stopPropagation());
-  root.appendChild(bar);
   let svg: SVGSVGElement | null = null;
   let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
   let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
@@ -358,7 +348,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       if (!svg) return;
       svg.removeAttribute("width"); svg.removeAttribute("height");
       svg.style.cssText = `position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(${SHEET_SHADOW})`;
-      root.insertBefore(svg, bar); // (the bar stays last: it is over the sheet)
+      root.appendChild(svg);
       if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
     },
     /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
@@ -377,8 +367,6 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     },
     /** The Scale tool is in hand (a drag on a view scales it) or not. */
     scaleTool(on: boolean): void { scaleOn = on; if (!on) { bubbleView = ""; bubble.style.display = "none"; } },
-    /** The bar across the bottom: shown while the views are out of date with the model. */
-    stale(on: boolean, bottom = 12, words = "Update drawing: the model has changed"): void { if (barButton.textContent !== words) barButton.textContent = words; bar.style.bottom = `${bottom}px`; bar.style.display = on ? "block" : "none"; }, // (`bottom`: clear of what the page puts over the bottom of this window, `staleBarBottom`)
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
     /** The window of the drawings is shown or put away: the room the sheet is fitted in changes (the sheet is fitted again when it is put away or brought back and the view has not been moved). */

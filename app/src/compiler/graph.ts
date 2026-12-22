@@ -1016,6 +1016,9 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
     }
   }
   flush();
+  // a step made while bodies were hidden leaves them alone (`dec_hidden_bodies`): every op of it that works on the model is told their names, for the kernel
+  const spares = new Map<string, string[]>(scene.steps.flatMap((st) => (st.params.spare ? [[`x_${st.id}`, String(st.params.spare).split(" ")] as [string, string[]]] : [])));
+  for (const [k, o] of ops.entries()) { const spare = o.target ? spares.get(o.id) : undefined; if (spare) ops[k] = { ...o, spare } as KernelOp; }
   return { graph: { params: {}, ops, names: true }, errors, ...(floated ? { floated: true as const } : {}), ...(ahead.length ? { ahead, behind } : {}) };
 }
 

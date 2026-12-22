@@ -1,4 +1,5 @@
-// THE BLOCKS OF THE VIEWS in the panel of a drawing (`dec_drawings`): a small picture of each view, as the side of a box seen from the front (`cube`). It knows nothing of how a view is made.
+// THE BLOCKS OF THE VIEWS in the panel of a drawing (`dec_drawings`): a small picture of each view, the model's outline from there (`outline`), or with no model to look at the side of a box seen from the front
+// (`cube`). It knows nothing of how a view is made.
 import type { ViewDir } from "../interaction/drawings.ts";
 import { C } from "../shared/style.ts";
 
@@ -16,6 +17,22 @@ const FACES: Record<Exclude<ViewDir, "iso">, number[][]> = {
   left: [A, D, back(D), back(A)],
   bottom: [D, Cc, back(Cc), back(D)],
 };
+/** The model's outline in a block: the ink is a mask over the words' own colour, so it follows the theme. */
+export function outline(ink: Uint8Array, w: number, h: number): HTMLElement {
+  let url = urls.get(ink);
+  if (!url) {
+    const c = document.createElement("canvas");
+    c.width = w; c.height = h;
+    const g = c.getContext("2d")!, img = g.createImageData(w, h);
+    for (let i = 0; i < ink.length; i++) img.data[4 * i + 3] = ink[i]!;
+    g.putImageData(img, 0, 0);
+    urls.set(ink, (url = c.toDataURL()));
+  }
+  const el = document.createElement("div");
+  el.style.cssText = `width:${w / 2}px;height:${h / 2}px;background:currentColor;-webkit-mask:url(${url}) center/contain no-repeat;mask:url(${url}) center/contain no-repeat`;
+  return el;
+}
+const urls = new WeakMap<Uint8Array, string>();
 export function cube(dir: ViewDir): SVGSVGElement {
   const s = document.createElementNS(SVG, "svg");
   s.setAttribute("viewBox", "0 0 44 48");

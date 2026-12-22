@@ -83,7 +83,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     /** A message is folded away: its button is in the bar's row (`dot`: other words came since). */
     folded(): { on: boolean; dot: boolean } { return { on: folded, dot: foldDot }; },
     /** The round icon buttons of the bottom line's status (the pencil and the eye of a selected sketch): they stand in the row of the bar's controls with the others, not in the words' line (`in_2970`). */
-    inline(): { icon?: string; label?: string; title: string; run: () => void }[] { return inlineNow.map((a) => ({ ...(a.icon ? { icon: a.icon } : { label: a.label }), title: a.title, run: () => fire(a) })); },
+    inline(): { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[] { return inlineNow.map((a) => ({ ...(a.icon ? { icon: a.icon } : { label: a.label }), title: a.title, ...(a.pulse ? { pulse: a.pulse } : {}), run: () => fire(a) })); },
     /** The folded message is shown again. */
     unfold(): void { folded = false; foldDot = false; statusShown = ""; onChange(); },
     say(text: string): void { status.textContent = forDevice(text); },
@@ -100,7 +100,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       lastText = st?.text ?? "";
       const hidden = foldable && folded;
       inlineNow = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
-      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.also?.label ?? "", ctx.touch || COARSE, foldable, language.code]);
+      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.action?.pulse ?? "", st?.also?.label ?? "", ctx.touch || COARSE, foldable, language.code]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         const plain = hidden ? "" : st?.text ?? "", words = tr(plain); // (in the language chosen, `dec_languages`; the refusal is told by its English words)

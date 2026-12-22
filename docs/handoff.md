@@ -10073,3 +10073,11 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2682
 
 `in_3124`: fixed the fill of a sketch face with the same hole given twice (a drawn circle on the rim of the body's hole): `interaction/surfaces.ts`; the owner's face filled 7205 mm2 of about 19500, now 19535 (worked out in Node, not looked at on screen; unit tests not run). Found, not changed: steps act on hidden bodies; slow load and slow cut (see the roadmap).
+
+## Handoff 2683
+
+`in_3126`: the drawing's own blue bar is gone: out-of-date views are said in the status line with a breathing yellow **Update drawing** in the bar's row. A view's row has an **Exploded view** button with its words. The view blocks show the model's outline, made from the screen's mesh (`operation/outline.ts`). Typecheck, check_i18n, check_words pass. **Nothing run**; the `staleBarBottom` test went with the function.
+
+## Handoff 2684
+
+`in_3127`: steps leave hidden bodies alone (`operation/commands.ts` `sparing`, `compiler/graph.ts`, `run` in `kernel/occt/interpreter.mjs`). Opened the owner's pull file in Node: the hole and the pull now change only the shown plate, no loose pieces, and it opens in 13 s (31 before). Only that case was tried: not a move or a mirror of the whole model with bodies hidden, nothing in the browser, unit tests not run. Faster loading is proposed, not built.
