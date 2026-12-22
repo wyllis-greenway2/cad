@@ -463,9 +463,21 @@ export const MOUSE: readonly Lesson[] = [
     title: "Set the distance",
     say: "Drag the arrow, then click the pulsing button at the bottom.",
     done: ["plane.offset"],
-    when: (f) => f.editing && f.sketching && f.arrow, // (also once the plane is counted while its distance is still open: the next steps wait for the arrow to be done with, `in_3085`)
+    when: (f) => f.editing && f.sketching && f.arrow && (!f.pending || f.dragging), // (also once the plane is counted while its distance is still open: the next steps wait for the arrow to be done with, `in_3085`; once it has been pulled and let go, `offsetApply` asks for the button, `in_3116`)
     target: [{ arrow: true }],
     demo: { track: [[0, 120, 100], [0.2, 120, 100], [0.7, 120, 50], [1, 120, 50]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "bar", button: "offset", on: true } },
+  },
+  {
+    id: "offsetApply",
+    seq: "history",
+    world: { kind: "click" },
+    name: "Apply it",
+    title: "Apply it",
+    say: "Click the pulsing button at the bottom.",
+    done: ["plane.offset"],
+    when: (f) => f.editing && f.sketching && f.arrow && f.pending && !f.dragging,
+    target: [{ dom: ['[data-guide-part="barCheck"]'] }],
+    demo: { track: [[0, 60, 40], [0.45, 78, 108], [1, 78, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "offset", on: true } },
   },
   {
     id: "view3dAgain",
@@ -890,6 +902,7 @@ const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   view3dEdit: { say: "Drag one finger on the view." },
   view3dAgain: { say: "Drag one finger on the view." },
   offsetSet: { say: "Drag the arrow's tab, then tap the pulsing button at the bottom.", target: [{ tab: "handle" }, { arrow: true }] },
+  offsetApply: { say: "Tap the pulsing button at the bottom." },
   diameter: { say: "Drag the arrow's tab.", target: [{ tab: "handle" }, { arrow: true }] },
   rim: { say: "Drag the tab out to round, or in to chamfer.", target: [{ tab: "handle" }, { arrow: true }] },
   rimIn: { say: "Now drag the tab in, past the edge, to chamfer.", target: [{ tab: "handle", in: true }, { arrow: true }] },

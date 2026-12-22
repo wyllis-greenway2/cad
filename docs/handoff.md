@@ -10041,3 +10041,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2674
 
 `in_3115`: the two serious findings of 2673 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.
+
+## Handoff 2675
+
+`in_3116`: the tutorial's "Set the distance" kept asking for a pull after the arrow was pulled and let go; it finishes only on the pulsing button. Read from the code (not tried): new step `offsetApply` points at that button once the arrow is let go. Not seen in a page, no test run. If the button itself does not move the tutorial on, that is a second fault: ask the owner for a saved project file.

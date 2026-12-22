@@ -491,6 +491,7 @@ export const TH: Record<string, string> = {
   "Click Exit sketch at the bottom.": "คลิกออกจากสเก็ตช์ที่ด้านล่าง",
   "Click Exit sketch.": "คลิกออกจากสเก็ตช์",
   "Click Normal to.": "คลิกตั้งฉากกับ",
+  "Click the pulsing button at the bottom.": "คลิกปุ่มที่กะพริบด้านล่าง",
   "Click Offset plane.": "คลิกระนาบออฟเซ็ต",
   "Click Sketches.": "คลิกสเก็ตช์",
   "Click a pane by the origin.": "คลิกบานหน้าต่างใกล้จุดกำเนิด",

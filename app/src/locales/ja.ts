@@ -491,6 +491,7 @@ export const JA: Record<string, string> = {
   "Click Exit sketch at the bottom.": "下の「スケッチ終了」をクリックします。",
   "Click Exit sketch.": "「スケッチ終了」をクリックします。",
   "Click Normal to.": "「法線方向」をクリックします。",
+  "Click the pulsing button at the bottom.": "下の点滅しているボタンをクリックします。",
   "Click Offset plane.": "「オフセット平面」をクリックします。",
   "Click Sketches.": "「スケッチ」をクリックします。",
   "Click a pane by the origin.": "原点のそばのペインをクリックします。",

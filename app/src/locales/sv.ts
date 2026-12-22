@@ -491,6 +491,7 @@ export const SV: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Klicka på Avsluta skiss längst ned.",
   "Click Exit sketch.": "Klicka på Avsluta skiss.",
   "Click Normal to.": "Klicka på Vinkelrät mot.",
+  "Click the pulsing button at the bottom.": "Klicka på den pulserande knappen längst ned.",
   "Click Offset plane.": "Klicka på Förskjutet plan.",
   "Click Sketches.": "Klicka på Skisser.",
   "Click a pane by the origin.": "Klicka på en ruta vid origo.",

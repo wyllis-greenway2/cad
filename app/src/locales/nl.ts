@@ -491,6 +491,7 @@ export const NL: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Klik onderaan op Schets verlaten.",
   "Click Exit sketch.": "Klik op Schets verlaten.",
   "Click Normal to.": "Klik op Loodrecht op.",
+  "Click the pulsing button at the bottom.": "Klik onderaan op de pulserende knop.",
   "Click Offset plane.": "Klik op Verschoven vlak.",
   "Click Sketches.": "Klik op Schetsen.",
   "Click a pane by the origin.": "Klik op een paneel bij de oorsprong.",

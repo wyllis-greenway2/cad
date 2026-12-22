@@ -491,6 +491,7 @@ export const CS: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Klikněte dole na Opustit skicu.",
   "Click Exit sketch.": "Klikněte na Opustit skicu.",
   "Click Normal to.": "Klikněte na Kolmo k.",
+  "Click the pulsing button at the bottom.": "Klikněte dole na pulzující tlačítko.",
   "Click Offset plane.": "Klikněte na Posunutou rovinu.",
   "Click Sketches.": "Klikněte na Skicy.",
   "Click a pane by the origin.": "Klikněte na plochu u počátku.",

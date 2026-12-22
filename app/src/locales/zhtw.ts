@@ -491,6 +491,7 @@ export const ZHTW: Record<string, string> = {
   "Click Exit sketch at the bottom.": "點擊底部的結束草圖。",
   "Click Exit sketch.": "點擊結束草圖。",
   "Click Normal to.": "點擊垂直於。",
+  "Click the pulsing button at the bottom.": "點一下底部閃動的按鈕。",
   "Click Offset plane.": "點擊偏移平面。",
   "Click Sketches.": "點擊草圖。",
   "Click a pane by the origin.": "點擊原點旁的面板。",

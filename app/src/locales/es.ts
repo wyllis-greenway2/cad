@@ -491,6 +491,7 @@ export const ES: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Haz clic en Salir del croquis, abajo.",
   "Click Exit sketch.": "Haz clic en Salir del croquis.",
   "Click Normal to.": "Haz clic en Normal a.",
+  "Click the pulsing button at the bottom.": "Haz clic en el botón que parpadea abajo.",
   "Click Offset plane.": "Haz clic en Plano desfasado.",
   "Click Sketches.": "Haz clic en Croquis.",
   "Click a pane by the origin.": "Haz clic en un panel junto al origen.",

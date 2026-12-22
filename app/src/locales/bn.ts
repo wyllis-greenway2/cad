@@ -491,6 +491,7 @@ export const BN: Record<string, string> = {
   "Click Exit sketch at the bottom.": "নিচে স্কেচ থেকে বেরোন ক্লিক করুন।",
   "Click Exit sketch.": "স্কেচ থেকে বেরোন ক্লিক করুন।",
   "Click Normal to.": "নরমাল-টু ক্লিক করুন।",
+  "Click the pulsing button at the bottom.": "নিচের স্পন্দিত বোতামে ক্লিক করুন।",
   "Click Offset plane.": "অফসেট প্লেন ক্লিক করুন।",
   "Click Sketches.": "স্কেচ ক্লিক করুন।",
   "Click a pane by the origin.": "আদিবিন্দুর কাছের একটি পেনে ক্লিক করুন।",

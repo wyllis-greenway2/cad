@@ -13061,3 +13061,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Fix both problems
 
 (the owner, answering "Should I fix the two serious tutorial problems next?": the highlights on a chamfered part, and the view left away from the model after the game mode lesson.)
+
+## in_3116 — 2026-12-22 — directive
+
+> Anyway it gets stuck on step 11 just asking you to pull the offset plane arrow over and over and never triggering when you do.
+
+(with a screenshot of the tutorial's sketch on a face: the offset plane pulled to 7.7, the card still "Set the distance", the check button pulsing on the bottom bar)

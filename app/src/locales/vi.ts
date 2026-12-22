@@ -491,6 +491,7 @@ export const VI: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Nhấn Thoát bản phác ở phía dưới.",
   "Click Exit sketch.": "Nhấn Thoát bản phác.",
   "Click Normal to.": "Nhấn Vuông góc với.",
+  "Click the pulsing button at the bottom.": "Nhấp vào nút đang nhấp nháy ở dưới cùng.",
   "Click Offset plane.": "Nhấn Mặt phẳng offset.",
   "Click Sketches.": "Nhấn Các bản phác.",
   "Click a pane by the origin.": "Nhấn một mặt phẳng gần gốc tọa độ.",
