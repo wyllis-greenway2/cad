@@ -12978,9 +12978,16 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 ## in_3098 — 2026-12-22 — directive
 
-> Can you help me work on claude/exciting-ptolemy-rdfums ? Can you please run the tutorial on this app in the headless browser and check it for any quality problems a human might run into? Then after that we need to update our guidegame tests for the tutorial.
+> Can you help me work on claude/exciting-ptolemy-rdfums branch please? I am trying to use the exploded view tool. It does something odd. See if I explode this part, it moves these two plates faster then this one plate. See in the first screen shot before exploded, the plate all the way to the right is the right most plate. Then as it explodes, that plate moves slower then the rest and is no longer the right most plate because the other plates fly past it.
+
+(two screenshots of the view along -X, assembled and exploded, and the project file `Laser-Assembly.cad.json`, not kept in the repository)
+
 
 ## in_3099 — 2026-12-22 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums ? Can you please run the tutorial on this app in the headless browser and check it for any quality problems a human might run into? Then after that we need to update our guidegame tests for the tutorial.
+
+## in_3100 — 2026-12-22 — directive
 
 > Fix both problems
 
