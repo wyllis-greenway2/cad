@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122, in_3123, in_3126, in_3134, in_3135, in_3136, in_3137, in_3138
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122, in_3123, in_3126, in_3134, in_3135, in_3136, in_3137, in_3138, in_3139
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -112,6 +112,9 @@ This takes the place of the default three-view drawing of `in_2713`, of the Add 
 - A selected sheet is dragged by its blank paper while the whole of it is in view (zoomed in, that drag pans: the AI's choice).
 - A drag draws the sheets much smaller and shows the number of the place, large, in the dashed drop position.
 - The page's buttons of the bottom bar (Back to 3D, Group, Isolate, the exits) stand in the bar's one row.
+
+## The sheet's name in the world (`in_3139`; typecheck only, nothing run)
+- The selected sheet's name box stands directly above it and moves and scales with it, in place of the box at the top of the screen. The other sheets show their names as words in the same place (the AI's reading).
 
 ## Rationale
 

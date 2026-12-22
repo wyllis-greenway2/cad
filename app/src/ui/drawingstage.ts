@@ -72,24 +72,26 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
   let fitKey = "";
   let toolOn = false;
-  const GAP = 30, END = 40, HEAD = 46; // (between two sheets and the slot at the end, sheet mm; the room of the name at the top, screen px)
+  const GAP = 40, END = 40, HEAD = 16, NAME = 17; // (between two sheets and the slot at the end, sheet mm; the room at the top of the window, screen px; the room a sheet's name takes above it, mm)
   let sheets: StageSheet[] = [], current: string | null = null, active = false; // (`active`: a sheet is selected)
   let spots: { id: string; x: number; y: number; w: number; h: number }[] = []; // (where each sheet lies in the world, mm, y down)
   let org: [number, number] = [0, 0]; // (the upper left corner of the current sheet in the world)
   let worldW = 297, worldH = 210;
   const nodes = new Map<string, { g: SVGGElement; picture: string }>();
-  const head = document.createElement("div"); // (the selected sheet's name, typed over, and its number)
-  head.style.cssText = `position:absolute;top:8px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;z-index:${LAYER.window}`;
-  const named = document.createElement("input");
+  const named = document.createElement("input"); // (the selected sheet's name: a box of the world, directly above its sheet, moved and sized with it)
   named.type = "text"; named.title = "Sheet name"; named.dataset.sheetName = "1"; plainField(named, "name");
-  named.style.cssText = `width:220px;max-width:44vw;height:30px;box-sizing:border-box;text-align:center;padding:0 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};font:${fontOf("page", "strong")}`;
-  const numbered = document.createElement("span");
-  numbered.style.cssText = `color:${C.textMuted};font:${fontOf("body", "strong")};white-space:nowrap`;
-  head.append(named, numbered);
-  head.addEventListener("pointerdown", (k) => k.stopPropagation());
+  named.style.cssText = `position:fixed;display:none;box-sizing:border-box;margin:0;text-align:center;padding:0 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};z-index:${LAYER.drawings}`;
+  named.addEventListener("pointerdown", (k) => k.stopPropagation());
   named.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") named.blur(); else if (k.key === "Escape") { named.value = sheets.find((x) => x.id === current)?.name ?? ""; named.blur(); } });
   named.addEventListener("change", () => h.renameSheet(named.value));
-  root.appendChild(head);
+  root.appendChild(named);
+  const placeName = (): void => {
+    const m = svg?.getScreenCTM(), q = spots.find((x) => x.id === current);
+    if (!m || !q || !active || (drag?.kind === "sheet" && drag.on)) { named.style.display = "none"; return; }
+    const at = new DOMPoint(q.x + q.w / 2, q.y - 3).matrixTransform(m);
+    const high = Math.max(22, 12 * m.a), wide = Math.min(innerWidth - 8, Math.max(160, high * 8));
+    Object.assign(named.style, { display: "block", left: `${at.x - wide / 2}px`, top: `${at.y - high}px`, width: `${wide}px`, height: `${high}px`, font: `600 ${Math.max(12, high * 0.55)}px ${SHEET.face}` });
+  };
   const foot = (): number => document.getElementById("bottombar")?.offsetHeight ?? 0; // (the bar at the bottom lies over the window)
   const leftRoom = (): number => (root.clientWidth > 760 && panelOn ? 350 : 0); // (the panel stands there: the slot's width and its margin)
   /** Where each sheet lies, for an order; `hole`: a place left open for one being dragged. */
@@ -158,7 +160,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     };
     box = { x: org[0] + axis(box.x + box.w / 2 - org[0], w, sheetW, left / s), y: org[1] + axis(box.y + box.h / 2 - org[1], h, sheetH, HEAD / s), w, h };
   };
-  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeNote(); };
+  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeNote(); placeName(); };
   /** The selected sheet whole in the window; with none selected, the sheets across it, scrolled to the current one. */
   const fit = (): void => {
     const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
@@ -170,9 +172,9 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       return;
     }
     const pad = Math.max(sheetW, sheetH) * 0.03, room = Math.max(100, vh - HEAD - foot());
-    const s = Math.min((vw - left) / (sheetW + 2 * pad), room / (sheetH + 2 * pad)); // (screen pixels to a millimetre of the sheet)
+    const s = Math.min((vw - left) / (sheetW + 2 * pad), room / (sheetH + NAME + 2 * pad)); // (screen pixels to a millimetre of the sheet)
     fitS = s;
-    box = { x: org[0] + sheetW / 2 - (left + (vw - left) / 2) / s, y: org[1] + sheetH / 2 - (HEAD + room / 2) / s, w: vw / s, h: vh / s };
+    box = { x: org[0] + sheetW / 2 - (left + (vw - left) / 2) / s, y: org[1] + (sheetH - NAME) / 2 - (HEAD + room / 2) / s, w: vw / s, h: vh / s };
     apply();
   };
   /** A pointer position as a place on the sheet (millimetres, y up). */
@@ -460,9 +462,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const out: string[] = [];
     spots.forEach((q, i) => {
       put(nodes.get(q.id)!.g, q.x, q.y);
-      const y = q.y - GAP / 2;
-      out.push(`<g data-insert="${i}" style="cursor:pointer"><title>${esc(t("Add a sheet here"))}</title><rect x="${q.x}" y="${q.y - GAP + 2}" width="${q.w}" height="${GAP - 10}" style="fill:transparent"/><path d="M${q.x} ${y - 3}H${-9}M9 ${y - 3}H${q.x + q.w}" ${ink} stroke-width="1" opacity=".35"/><circle cx="0" cy="${y - 3}" r="7" ${ink} stroke-width="1"/><path d="M-3.5 ${y - 3}h7M0 ${y - 6.5}v7" ${ink} stroke-width="1.2"/></g>`);
-      out.push(`<text x="${q.x}" y="${q.y - 3}" font-size="9" style="fill:${C.textMuted}" pointer-events="none">${i + 1} / ${n}</text>`);
+      const y = q.y - GAP + 13;
+      out.push(`<g data-insert="${i}" style="cursor:pointer"><title>${esc(t("Add a sheet here"))}</title><rect x="${q.x}" y="${q.y - GAP + 3}" width="${q.w}" height="${GAP - NAME - 3}" style="fill:transparent"/><path d="M${q.x} ${y}H${-9}M9 ${y}H${q.x + q.w}" ${ink} stroke-width="1" opacity=".35"/><circle cx="0" cy="${y}" r="7" ${ink} stroke-width="1"/><path d="M-3.5 ${y}h7M0 ${y - 3.5}v7" ${ink} stroke-width="1.2"/></g>`);
+      out.push(`<text x="${q.x}" y="${q.y - 5}" font-size="9" style="fill:${C.textMuted}" pointer-events="none">${i + 1} / ${n}</text>`);
+      if (!active || q.id !== current) out.push(`<text x="${q.x + q.w / 2}" y="${q.y - 5}" font-size="9" font-weight="600" text-anchor="middle" style="fill:${C.ink}" data-sheet="${q.id}">${esc(sheets[i]!.name)}</text>`);
       if (active && q.id === current) out.push(`<rect x="${q.x - 2}" y="${q.y - 2}" width="${q.w + 4}" height="${q.h + 4}" style="stroke:${C.teal};fill:none" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
     });
     const w = spots[n - 1]?.w ?? worldW;
@@ -480,7 +483,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     drag = s0;
   };
   const world = (x: number, y: number): [number, number] => { const m = svg!.getScreenCTM()!; const p = new DOMPoint(x, y).matrixTransform(m.inverse()); return [p.x, p.y]; };
-  const view = (): void => { if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
+  const view = (): void => { if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeName(); };
   const sheetStart = (d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>): void => {
     const spot = spots.find((x) => x.id === d.id), node = nodes.get(d.id);
     if (drag !== d || d.on || !spot || !node || !svg || !box) return;
@@ -570,7 +573,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       if (!svg) {
         svg = document.createElementNS(NS, "svg");
         svg.style.cssText = `position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(${SHEET_SHADOW})`;
-        root.insertBefore(svg, head);
+        root.insertBefore(svg, named);
       }
       for (const [id, x] of nodes) if (!sheets.some((q) => q.id === id)) { x.g.remove(); nodes.delete(id); }
       for (const q of sheets) {
@@ -582,8 +585,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       const spot = spots[at0];
       sheetW = me?.w ?? worldW; sheetH = me?.h ?? 210;
       org = spot ? [spot.x, spot.y] : [0, 0];
-      head.style.display = active ? "flex" : "none";
-      if (active && me) { if (document.activeElement !== named) named.value = me.name; numbered.textContent = `${at0 + 1} / ${sheets.length}`; }
+      if (active && me && document.activeElement !== named) named.value = me.name;
       if (key !== fitKey || !box) { fitKey = key; fit(); } else apply();
     },
     /** The name at the top is ready to be typed over (a sheet just made). */

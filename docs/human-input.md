@@ -13171,3 +13171,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3138 — 2026-12-22 — directive
 
 > The back to 3D button is not inline with the normal button row. All the buttons are supposed to be inline on the row. Can we have it so that you can start dragging a sheet even if it is a selected sheet? Can we have it so that when you start dragging to reorient it zooms out a little more and shows a large centered page number position overlaid in the dashed blue drop position. Also when a sheet is not selected, you cannot scroll low enough to actually see the add page button
+
+## in_3139 — 2026-12-22 — directive
+
+> Can we have the page name live in an input box in with the pages in the world like the lines and plus icons do? It should live directly above the sheet that is selected when it is selected.

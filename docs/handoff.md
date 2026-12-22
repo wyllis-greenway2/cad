@@ -10121,3 +10121,6 @@ Drawings: snapping of dragged notes and dimensions (`in_3137`, `operation/drawin
 
 ## Handoff 2695 — 2026-12-22
 Drawings (`in_3138`): selected sheets drag by blank paper, smaller view and place number while dragging, scroll reaches the Add sheet slot; bottom bar buttons moved into the tool row (`toolChip.add`), which touches Group, Isolate and the exit buttons in 3D too. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.
+
+## Handoff 2696 — 2026-12-22
+Drawings (`in_3139`): the sheet name box is in the world, above its sheet. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.
