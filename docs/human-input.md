@@ -13001,3 +13001,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3103 — 2026-12-22 — directive
 
 > Okay and maybe exploded view should have a persistent "Exit Exploded View" button just like how exit isolation is persistent?
+
+## in_3102 — 2026-12-22 — directive
+
+> Make them fill in
+
+(the owner, to the AI's question "Should I make your own sketched and pulled models fill in gradually?")

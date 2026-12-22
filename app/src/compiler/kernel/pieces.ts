@@ -95,7 +95,15 @@ function analyse(graph: KernelGraph): Analysed | null {
       const tool = ghostOf(sk, x);
       if (!tool) return null;
       const w = creators.map((c, i) => [c, i] as const).filter(([c]) => meet(c.swept, tool)).map(([, i]) => i);
-      if (!w.length) return null; // (a cut that meets no body may add one)
+      if (!w.length) {
+        if (x.mode !== "cutOrAdd") return null; // (a cut that meets no body may add one)
+        // a shape pulled by hand carries no word of "new" (the graph says cut or add): where it meets nothing made before it, it is a body of its own (`in_3102`)
+        byId.set(x.id, creators.length);
+        creators.push({ ghost: { id: x.id, box: tool }, swept: tool, ops: [sk, ...(holes as KernelOp[]), x], index: k });
+        continue;
+      }
+      // (what may have been added to a part is part of it for the steps after: they are told whether they meet it)
+      if (x.mode === "cutOrAdd") for (const i of w) creators[i]!.swept = hull(creators[i]!.swept, tool);
       mods.push({ ops: [sk, ...(holes as KernelOp[]), x], index: k, with: w });
       owner.set(x.id, w);
     } else if (x.type === "transform" && x.mode === "move" && typeof x.body === "string" && byId.has(x.body)) { // a body moved along an axis, or by a vector
@@ -104,7 +112,7 @@ function analyse(graph: KernelGraph): Analysed | null {
       if (!by) return null;
       const c = creators[byId.get(x.body)!]!;
       c.ghost = { id: c.ghost.id, box: shifted(c.ghost.box, by) }; // (the picture is of the model as it ends)
-      c.swept = hull(c.swept, c.ghost.box); // (and the parts that it may meet are those it passes)
+      c.swept = hull(hull(c.swept, c.ghost.box), shifted(c.swept, by)); // (and the parts that it may meet are those it passes, with what was added to it)
       mods.push({ ops: [x], index: k, with: [byId.get(x.body)!] });
     } else return null;
   }
