@@ -13281,3 +13281,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 Answering the AI's question whether the red toolpath preview slider should be teal too.
 
 > Make it teal too
+
+## in_3164 — 2026-12-22 — directive
+
+> Why does the gear profile show up with this extra thick blue circle line in it istead of just showing the gear teeth profile?
+
+> Make it thin and dashed

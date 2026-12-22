@@ -10202,3 +10202,7 @@ Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kep
 
 ## Handoff 2719 — 2026-12-22
 `in_3163`: the toolpath preview slider is teal too. Typecheck and check_docs only.
+
+## Handoff 2720
+
+`in_3164`: the circle of the gear number being edited (pitch circle and the others) is drawn thin and dashed (`p.marks` in `app/src/ui/view.ts`). Typecheck only, not looked at in a browser.
