@@ -162,6 +162,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
   ];
+  const extras: HTMLElement[] = []; // (the page's own buttons of the bar, after the operation's: Back to 3D, Group, Isolate, the exits)
   words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); leave.style.order = "2"; /* (always the last thing in the bar, whatever is added to it later) */ // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
   let fitSig = "";
   let small = false;
@@ -185,7 +186,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(inline ? [leave] : []), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
       chipEmpty = !ghostEl && !inline && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
-    chip.style.display = (wantChip || ghostEl || inlineRuns.length) && !chipEmpty ? "flex" : "none";
+    chip.style.display = (wantChip || ghostEl || inlineRuns.length || extras.some(shownNow)) && !chipEmpty ? "flex" : "none";
     const ticking = shownNow(tick) && tickLive;
     tick.style.animation = ticking ? tickBreath : "none";
     leave.style.animation = ticking ? "none" : leaveBreath;
@@ -251,6 +252,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       }
       fit();
     },
+    /** A button of the page's that stands in the bar's one row, shown and hidden by its own maker. */
+    add(el: HTMLElement): void { extras.push(el); items.push({ id: `extra${extras.length}`, el, base: 90 }); el.remove(); fit(); },
     /** The keypad is up: the bar and the + are gone. */
     away(on: boolean): void { awayNow = on; },
     /** A message folded away stands in the row as a round button (`dot`: other words came meanwhile); pressing it calls `open`. */

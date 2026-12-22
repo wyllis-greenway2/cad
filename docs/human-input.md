@@ -13167,3 +13167,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3137 — 2026-12-22 — directive
 
 > Can we have some snapping features for the arrow shoulders and lines? So can we have them snap to virtical, horizontal, and also the should should snap back to its original position. Also can we have lines snap to when their lines are parallel with their neighbor and also snap to align text or dimension values when they are aligned with each other in a certain way? left alighted, right aligned, at a proper row spacing above below etc? What kind of snapping do you think we should offer?
+
+## in_3138 — 2026-12-22 — directive
+
+> The back to 3D button is not inline with the normal button row. All the buttons are supposed to be inline on the row. Can we have it so that you can start dragging a sheet even if it is a selected sheet? Can we have it so that when you start dragging to reorient it zooms out a little more and shows a large centered page number position overlaid in the dashed blue drop position. Also when a sheet is not selected, you cannot scroll low enough to actually see the add page button
