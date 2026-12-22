@@ -20,6 +20,8 @@ export interface Highlight {
   seeThrough?: string | null;
   /** the triangles of the bodies of several that are selected or pointed at (ranges of the index list of the mesh): the fill of a body is all of them, not only the faces that are parts (`in_867`) */
   bodyTris?: Record<string, [number, number][]>;
+  /** bodies drawn away from their place (the exploded view): their light is drawn as far away */
+  shifts?: Record<string, readonly [number, number, number]>;
   hover: Ref | undefined;
   /** the point under the pointer on the hovered surface, for the ring */
   hoverPoint: Vec3 | null;
@@ -156,7 +158,7 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   if (h.temp?.length || h.red?.refs.length || h.green?.refs.length) return null;
   const spreading = !!h.spread && nowMs - h.spread.startMs < settings.orb.fillMs + 50;
   if (spreading) return null;
-  return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.amber ?? [], h.mates ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
+  return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.shifts ?? null, h.amber ?? [], h.mates ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
@@ -231,7 +233,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
       const edge = p.kind === "plane" && p.origin === "body" ? faceEdges(s, p).flatMap((r) => { const l = get(r); const o = l ? outlineOf(get, l) : null; return o?.shape === "polyline" ? o.pts.slice(1).flatMap((q, i) => [...o.pts[i]!, ...q]) : o?.shape === "segment" ? [...o.a, ...o.b] : o?.shape === "circle" ? ringPairs(o) : []; }) : outlineOfTriangles(tris);
       if (edge.length) { const line = pen.raise(pen.segments(edge, tealHex, settings.pick.edgeWidthPx, true)); line.renderOrder = 5; overlay.add(line); }
     }
-    if (tris) return void overlay.add(surfaceOrb(kind, ref, tris, h, unit, nowMs));
+    if (tris) { const lit = surfaceOrb(kind, ref, tris, h, unit, nowMs); const by = h.shifts?.[ref]; if (by) lit.position.set(...(by as [number, number, number])); return void overlay.add(lit); }
     const o = outlineOf(get, p);
     const w = kind === "select" ? settings.pick.edgeWidthPx * (p.origin === "body" && (p.kind === "line" || p.kind === "circle") ? 1.7 : 1) : settings.pick.edgeHoverWidthPx; // (a picked edge of a body is heavier than the outline of a picked face, so a face and an edge together can be told from the face alone, `in_2673`)
     const col = kind === "amber" || kind === "mates" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? TEMP : tealHex;

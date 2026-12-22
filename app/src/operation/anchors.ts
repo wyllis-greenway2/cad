@@ -22,7 +22,26 @@ function nearest<T extends { offset: number }>(items: T[], same: (a: T, b: T) =>
   return out;
 }
 /** Which of the body's parts to offer: `seen` says whether a point of the model can be seen (`in_312`: an edge that is not in the plane and cannot be seen is not offered by proximity; it can still be chosen by selecting it). */
-export interface AnchorOpts { seen?: (p: Vec3) => boolean }
+export interface AnchorOpts { seen?: Seen }
+/** `key`: says the answers are the same wherever the key is (the same scene, eye and plane), so what was found with it can be kept. */
+export type Seen = ((p: Vec3) => boolean) & { key?: string };
+
+// What is offered depends on the scene, the plane and what can be seen, not on where the pointer is: it is found once and kept. Found afresh, several times for each move of the pointer, a face with a few holes
+// took half a second a move.
+const FOUND = new WeakMap<Scene, Map<string, unknown[]>>();
+const KEPT_MAX = 24; // (a turning view makes a new key each time: the oldest goes)
+function kept<T>(scene: Scene, pl: Plane, opts: AnchorOpts, what: string, find: () => T[]): T[] {
+  if (opts.seen && opts.seen.key === undefined) return find();
+  let of = FOUND.get(scene);
+  if (!of) FOUND.set(scene, (of = new Map()));
+  const key = `${what}|${pl.at.join()}|${normalOfPlane(pl).join()}|${opts.seen?.key ?? ""}`;
+  let got = of.get(key) as T[] | undefined;
+  if (!got) {
+    of.set(key, (got = find()));
+    if (of.size > KEPT_MAX) of.delete(of.keys().next().value!);
+  }
+  return got;
+}
 const near3 = (a: Vec3, b: Vec3, t = 1e-3): boolean => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) <= t;
 
 /**
@@ -58,6 +77,9 @@ function curvePieces(scene: Scene): Set<Ref> {
  * facing falls on a point and is left out; of two that fall on one line (the top and the bottom of a wall) the nearer to the plane is the one. `a` and `b` are the ends as they fall on the plane.
  */
 export function anchorLines(scene: Scene, pl: Plane, opts: AnchorOpts = {}): AnchorLine[] {
+  return kept(scene, pl, opts, "anchorLines", () => findLines(scene, pl, opts));
+}
+function findLines(scene: Scene, pl: Plane, opts: AnchorOpts): AnchorLine[] {
   const get = lookup(scene);
   const n = normalOfPlane(pl);
   const found: AnchorLine[] = [];
@@ -85,6 +107,9 @@ export function anchorLines(scene: Scene, pl: Plane, opts: AnchorOpts = {}): Anc
  * held by being on each of those lines.
  */
 export function anchorCutCorners(scene: Scene, pl: Plane): { at: Vec3; refs: Ref[] }[] {
+  return kept(scene, pl, {}, "anchorCutCorners", () => findCutCorners(scene, pl));
+}
+function findCutCorners(scene: Scene, pl: Plane): { at: Vec3; refs: Ref[] }[] {
   const out: { at: Vec3; refs: Ref[] }[] = [];
   for (const l of anchorLines(scene, pl)) {
     if (l.offset !== 0) continue; // (the cut of a flat face: its trace, or, with the cut face a real face of the body, the edge of it that is there: the real edge wins where both fall on one line, `in_681`)
@@ -98,6 +123,9 @@ export function anchorCutCorners(scene: Scene, pl: Plane): { at: Vec3; refs: Ref
 
 /** The corners of the body as they fall on this plane, the nearer to the plane where two fall on one place: a point or a curve drawn there can be put on them. */
 export function anchorCorners(scene: Scene, pl: Plane, opts: AnchorOpts = {}): AnchorCorner[] {
+  return kept(scene, pl, opts, "anchorCorners", () => findCorners(scene, pl, opts));
+}
+function findCorners(scene: Scene, pl: Plane, opts: AnchorOpts): AnchorCorner[] {
   const n = normalOfPlane(pl);
   const found = Object.values(scene.parts).flatMap((p): AnchorCorner[] => (p.kind === "corner" && p.origin === "body" && !(Math.abs(along(pl, n, p.at)) > 1e-3 && opts.seen && !opts.seen(p.at)) ? [{ ref: p.ref, at: onto(pl, n, p.at), offset: along(pl, n, p.at) }] : []));
   return nearest(found, (x, y) => near3(x.at, y.at));
@@ -105,6 +133,9 @@ export function anchorCorners(scene: Scene, pl: Plane, opts: AnchorOpts = {}): A
 
 /** The circular edges of the body as they fall on this plane (their circle faces the same way as the plane; its centre falls on the plane): a circle or an arc drawn there can be tied to them. */
 export function anchorRounds(scene: Scene, pl: Plane, opts: AnchorOpts = {}): AnchorRound[] {
+  return kept(scene, pl, opts, "anchorRounds", () => findRounds(scene, pl, opts));
+}
+function findRounds(scene: Scene, pl: Plane, opts: AnchorOpts): AnchorRound[] {
   const get = lookup(scene);
   const n = normalOfPlane(pl);
   const found: AnchorRound[] = [];

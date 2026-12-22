@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111, in_3116
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -92,3 +92,8 @@ This replaces the saved views and the free drag built just before it. **The owne
 **The AI's choices, told to the owner before the build:** the Move tool's arrows and ball, no turn rings; a drag anywhere else turns the view; what is dragged is kept for each unit of the slider, and below 0.1 nothing is moved; the slider's place and the moves are written in the project file (`explodes`), beside the model, so Undo does not reach them.
 
 Checked once in a headless browser on the owner's assembly (mouse, not touch): a click, the Z arrow, the ball, a drag of empty space, Reset, and reopening the kept copy.
+
+## Undo in the exploded view (`in_3116`)
+
+Ctrl+Z and Ctrl+Y step through where the bodies have been placed (drags and Reset) since the view was opened. The model's history is not touched while the view is open.
+

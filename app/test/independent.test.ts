@@ -364,7 +364,7 @@ test("deleting one of two bodies takes that body only: its step and sketch go, t
   assert.equal(bodies(run(one, del3.run())).length, 0);
 });
 
-test("Shift adds a second body to a selected body (the whole body, not a face of it), and takes it out again (`in_291`)", () => {
+test("Shift and a double click add a second body to a selected body, a Shift click takes it out again, and a single Shift click on another body takes its face (`in_291`, `in_3114`)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   let st: AppState = { ...createState(s), cam: homeCamera() };
@@ -373,7 +373,10 @@ test("Shift adds a second body to a selected body (the whole body, not a face of
   click(a!, 1, false, 0); click(a!, 2, false, 100);
   assert.deepEqual(st.session.click.selection, [a!.ref], "the whole body a is selected");
   click(b!, 1, true, 2000);
-  assert.deepEqual(st.session.click.selection, [a!.ref, b!.ref], "shift adds the whole body b");
+  assert.equal(st.session.click.selection.length, 2);
+  assert.ok(!st.session.click.selection.includes(b!.ref), "one Shift click takes a face, not the body");
+  click(b!, 2, true, 2100);
+  assert.deepEqual(st.session.click.selection, [a!.ref, b!.ref], "Shift and a double click adds the whole body b");
   click(b!, 1, true, 4000);
   assert.deepEqual(st.session.click.selection, [a!.ref], "and takes it out again");
 });
