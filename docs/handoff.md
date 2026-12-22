@@ -10081,3 +10081,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2684
 
 `in_3127`: steps leave hidden bodies alone (`operation/commands.ts` `sparing`, `compiler/graph.ts`, `run` in `kernel/occt/interpreter.mjs`). Opened the owner's pull file in Node: the hole and the pull now change only the shown plate, no loose pieces, and it opens in 13 s (31 before). Only that case was tried: not a move or a mirror of the whole model with bodies hidden, nothing in the browser, unit tests not run. Faster loading is proposed, not built.
+
+## Handoff 2685
+
+`in_3128`: on a drawing, corner dots show only under the pointer and when picked, 9 screen pixels at every zoom (`Op` dot `px`, a non-scaling round stroke). `cornersOf` removed. Typecheck passes. **Nothing run.**

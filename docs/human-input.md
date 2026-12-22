@@ -13117,3 +13117,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3127 — 2026-12-22 — directive
 
 > Wouldn't it make sense that if we convert already and save then we at least store that in our file format so that we dont have to constantly convert again? Also what else can we do to make our files load really fast? Can we make it so that hidden bodies basically just don't interact at all, essentially as if they are not even there, except for of course relations and constraints to them. But in terms of extruding, pushing pulling interactions etc, can we treat them as entirely gone?
+
+## in_3128 — 2026-12-22 — directive
+
+> Also in the drawing, the virticies are always shown, and they can really clutter things up in some parts such that you can't even see the drawing at all. Also the verticies aren't scale free like in 3d, they get bigger the more you zoom in, that smells like of like duplicate code? We already have verticy rendering logic dont we? Also Can we make the verticies only show up on hover and selection and be scale free so they stay the same size as you zoom in?
