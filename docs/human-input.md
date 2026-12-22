@@ -13233,3 +13233,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3152 — 2026-12-22 — directive
 
 > Can we change the blue check mark on the pulsing operation button that is used to apply the operation? Instead of having the check mark centered, can we have it low and also larger so it appears to checkmark below and across the icon?
+
+## in_3153 — 2026-12-22 — directive
+
+> There is a bug where if you draw a cylinder, then rotate it, then click its round wall, the arrow no longer shows up where you clicked.

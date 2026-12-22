@@ -10168,3 +10168,7 @@ Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothi
 ## Handoff 2709
 
 `in_3152`: the check on the apply button is larger and lower (`tickMark` in `app/src/ui/toolchip.ts`). Typecheck only, not looked at in a browser.
+
+## Handoff 2710
+
+`in_3153`: the arrow on a turned round wall goes to the click: the placing used the wall's `axis` and not its `dir` (`app/src/interaction/control/handles.ts`). Found by reading; typecheck only, not tried in a browser.
