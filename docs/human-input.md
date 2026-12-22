@@ -13125,3 +13125,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3129 — 2026-12-22 — directive
 
 > Build fast loading
+
+## in_3130 — 2026-12-22 — approval
+
+> Build it
+
+(to the AI's proposal for keeping the person's work apart from the tutorial: pausing returns to their own project and Start lesson brings the practice part back; importing or opening a file pauses first; extra things do not auto-pause, the guide offers Reset step or keeping them as their own project; Start lesson pulses a few times when the tutorial pauses itself. It answers the owner's question: "Okay the tutorial if started after a part is being modeled it sets that part aside and goes into the part for the tutorial, however, if you import a part while in the tutorial, or make other stuff in the tutorial, it can completely cover and hide the tutorial part and also if you made a bunch of progress it hides the tutorial. So how should we solve for this? maybe importing a part closes the tutorial? or pauses? maybe play and pause work the same as close where pausing lets the user do what they want to do but playing always hides everything except the tutorial and creating bodies not prompted by the tutorial or importing files auto pauses? Maybe the "Start Lesson" button should pulse to make it more obvious when it has stopped? What do you think?")

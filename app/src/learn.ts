@@ -47,7 +47,7 @@ export interface LearnParts {
   inPractice(): boolean;
   /** the view goes back, smoothly, to one held before */
   restoreView(to: AppState["cam"]): void;
-  /** the tutorial is paused: the person's own project is put back on the page if the practice project is on it (`in_NEWNUM`) */
+  /** the tutorial is paused: the person's own project is put back on the page if the practice project is on it (`in_3130`) */
   aside(): Promise<void>;
   /** the tutorial plays again: null when nothing was put aside, else the practice project is being opened again (false: there is none, one is to be made) */
   back(): Promise<boolean> | null;
@@ -333,7 +333,7 @@ export function createLearn(p: LearnParts) {
   };
   /** playing: the tag and the animations are there at once, for the stage the bar is at, with the model put where that stage begins (`in_2628`) */
   /** `open`: the tutorial is opened (the ⋯ list's Open tutorial, the notice's button, a first visit), not only started again by the bar's button: over a project of the person's own that has anything in it, it moves to the practice project, whatever the stage (`in_2691`, question 30d: over an open project the lessons ran on the person's model and jumped to a Redo step with Redo greyed, `in_2689`, `print-empty-start-nothing-to-go-on`) */
-  // Playing shows the practice part, paused shows the person's own work (`in_NEWNUM`): while one project is being swapped for the other, the guide shows and counts nothing
+  // Playing shows the practice part, paused shows the person's own work (`in_3130`): while one project is being swapped for the other, the guide shows and counts nothing
   let swapping = false,
     nudge = false, // (the tutorial paused itself: the Start lesson button pulses)
     extras = false, // (more than one body in the practice project: the part a step points at may be hidden among them)
@@ -694,7 +694,7 @@ export function createLearn(p: LearnParts) {
     paused: (): boolean => progress.on && progress.paused,
     /** the page has just opened what it had: a paused tutorial leaves the practice project */
     async settle(): Promise<void> { if (progress.on && progress.paused) await pauseNow(); },
-    /** a file is coming in or another project is opening: a running tutorial pauses first, so it never lands in the practice project (`in_NEWNUM`) */
+    /** a file is coming in or another project is opening: a running tutorial pauses first, so it never lands in the practice project (`in_3130`) */
     async interrupt(): Promise<void> {
       if (!progress.on || progress.paused) return;
       nudge = true;

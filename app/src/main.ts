@@ -565,7 +565,7 @@ function runFromKey(id0: string): void {
 const ring = createRing(document.body, ringPick, (id) => { if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
-const LEARN_AWAY_KEY = "cad.learn.away"; // (the practice project was put aside by a pause: Start lesson brings it back, `in_NEWNUM`)
+const LEARN_AWAY_KEY = "cad.learn.away"; // (the practice project was put aside by a pause: Start lesson brings it back, `in_3130`)
 const LEARN_FROM_KEY = "cad.learn.from"; // (the id of the project that was open when the guide moved to its practice project: what the tutorial's end puts back, `in_3086`)
 const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
 const learn = createLearn({
@@ -582,7 +582,7 @@ const learn = createLearn({
   leave: () => { webStore.set(LEARN_AWAY_KEY, ""); void learnLeave(); },
   aside: async () => { if (projects.id !== PRACTICE_ID) return; webStore.set(LEARN_AWAY_KEY, "1"); await learnLeave(); },
   back: () => learnBack(),
-  keep: () => { // (the practice project's model as a project of the person's own, `in_NEWNUM`; the practice part is made again when the tutorial plays)
+  keep: () => { // (the practice project's model as a project of the person's own, `in_3130`; the practice part is made again when the tutorial plays)
     webStore.set(LEARN_FROM_KEY, "");
     webStore.set(LEARN_AWAY_KEY, "fresh");
     const session = state.session;
@@ -1938,7 +1938,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   if (where === "click") { const no = taken(); if (no) return say(`${no}: a file is placed by the next click in the view`); }
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
-  await learn.interrupt(); // (before anything is asked about what is there: a file never comes into the practice project, `in_NEWNUM`)
+  await learn.interrupt(); // (before anything is asked about what is there: a file never comes into the practice project, `in_3130`)
   dialog.cancel(); // (a question of the left still open, as when a file is dropped on it, is given up: two open at once would both take Enter)
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
   if (!isProject && dctx.open) return say("a model file goes into the 3D model: leave the drawing first (⋯ then 3D modeling)"); // (a drawing takes no import, `in_2717`)
@@ -2282,7 +2282,7 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   const newer = !stopped?.step && stored && stored.meta.changedAt > kept.savedAt ? stored.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
   const r = await openProjectText(newer ?? (stopped?.step ? stopped.text : kept.text));
   if (r.ok) { adopt(r.value, stored ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
-  if (r.ok) void learn.settle(); // (a page opened with the tutorial paused on its practice project shows the person's own, `in_NEWNUM`)
+  if (r.ok) void learn.settle(); // (a page opened with the tutorial paused on its practice project shows the person's own, `in_3130`)
 }
 async function boot() {
   const endLoad = spinner.begin("Loading the geometry kernel", { delayMs: 0 }); // (up from the first paint, `in_2814`, `in_2817`)

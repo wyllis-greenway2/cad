@@ -50,7 +50,7 @@ export interface TagView {
 }
 export interface BarView {
   paused: boolean;
-  /** the tutorial paused itself: the Start lesson button pulses a few times (`in_NEWNUM`) */
+  /** the tutorial paused itself: the Start lesson button pulses a few times (`in_3130`) */
   nudge?: boolean;
   env: Env | null;
   done: number;
