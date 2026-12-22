@@ -10013,3 +10013,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2667
 
 `in_3108`: the owner asked whether exploding should be real moves. Answered: not advised; proposed instead editing one body at a time, kept at its true place while the others are drawn relative to it (the camera shifted so nothing jumps). Not decided, no code changed.
+
+## Handoff 2668
+
+`in_3109`: the owner answered that move, edit, move back already works by hand. Agreed: the AI had overstated it. Offered: explode by real moves (removed again when nothing was edited). Not decided, no code changed.
