@@ -13229,3 +13229,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3151 — 2026-12-22 — directive
 
 > Okay lets keep and show the sketch. There is a small issue where in dark mode, the history button becomes light themed for a moment when the closed sketch notice tag appears next to it and pulses it blue to click it.
+
+## in_3152 — 2026-12-22 — directive
+
+> There is a problem where the hollow tool flashes a lot as you drag, I think that is normally because our system creates the part on the fly as you drag and it renders the real part instead of the preview after its done. Can we have hollow be special and just show the hollow preview until drag end and then it creates the real part?
