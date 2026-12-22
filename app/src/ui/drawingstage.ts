@@ -130,10 +130,6 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
 
   const MIN_ZOOM = 0.6; // (the whole sheet may be seen at this much of its fitted size: a little room round it, `in_2716`)
   const MAX_ZOOM = 25; // (times the whole sheet: a line is read at this, there is nothing to see beyond)
-  /**
-   * The guard rails: the view cannot zoom out past the whole sheet, nor in past `MAX_ZOOM` times that, and cannot be moved off the sheet: zoomed out, the sheet stays whole in the window (it may be moved about under
-   * the panel but not out of the window); zoomed in, the window stays on the sheet and its margin, and may go as far under the panel as the panel covers. There is no empty room to move to: the sheet is all there is.
-   */
   let panelOn = false; // (the window of the drawings stands on the left: the sheets are fitted and kept in the room it leaves; closed, the whole window is theirs)
   /** The scale, in screen pixels to a millimetre, at which the widest sheet fills the window's room. */
   const acrossS = (): number => Math.min(3.2, (Math.max(1, root.clientWidth) - leftRoom()) / (worldW * 1.12));
