@@ -1,12 +1,11 @@
 // THE ONE WAIT SIGN (`in_2814`, `in_2817`): a small turning ring and a few words ("Opening the project…"), in the upper middle of the page (`in_3101`; it was in the bottom line, where it was easy to miss), for every wait there is: the geometry
 // kernel at start, a project opened, a file made or read, a copy made, a model worked out. The person is never left wondering what is going on, and there is one sign for it, not several.
-// A wait that can be stopped has its Cancel here too, after a few seconds; a wait of over four seconds says "still working" so it never looks frozen. It never takes a press, but for the Cancel (pointer-events:none on the rest).
+// A wait that can be stopped has its Cancel here too, after a few seconds; it keeps one height and the same words from start to end (the turning ring says it is not frozen), with room for the Cancel from the start. It never takes a press, but for the Cancel (pointer-events:none on the rest).
 import { C, LAYER, RADIUS, SHADOW, SPACE, fontOf, lineOf } from "../shared/style.ts";
-import { choiceRow } from "./look.ts";
+import { BAR_BTN, choiceRow } from "./look.ts";
 
 const SHOW_AFTER_MS = 250; // (a quick answer never flashes it)
 const CANCEL_AFTER_MS = 3000; // (how long a wait that can be stopped has been up before it offers Cancel, `dec_work_limits_hold`)
-const STILL_AFTER_MS = 4000; // (after this long the words say that it is still working)
 export interface WaitOptions {
   /** the wait before the sign shows (ms; 0: at once) */
   delayMs?: number;
@@ -17,7 +16,7 @@ export interface WaitOptions {
 }
 /** The end of a wait (call it once the wait is over: more calls do nothing); `update` changes its words or its Cancel while it lasts. */
 export type Wait = (() => void) & { update: (label: string, cancel?: (() => void) | null) => void };
-interface Open { label: string; cancel: (() => void) | null; title: string; shown: boolean; offer: boolean; slow: boolean; timers: ReturnType<typeof setTimeout>[] }
+interface Open { label: string; cancel: (() => void) | null; title: string; shown: boolean; offer: boolean; timers: ReturnType<typeof setTimeout>[] }
 const plain = (label: string): string => label.replace(/[\s….]+$/, "");
 
 export function createSpinner(onChange: () => void = () => {}) { // (`onChange`: the page draws again when the sign shows or goes, so the strip's height reaches the buttons above it, `in_2817`)
@@ -27,7 +26,7 @@ export function createSpinner(onChange: () => void = () => {}) { // (`onChange`:
   const el = document.createElement("span");
   el.dataset.spinner = "1";
   el.setAttribute("role", "status");
-  el.style.cssText = `position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:${LAYER.doneNotice};display:none;align-items:center;gap:${SPACE.row};padding:8px 16px;width:max-content;max-width:92vw;box-sizing:border-box;border-radius:${RADIUS.tag};background:${C.paper};border:${lineOf(C.lineSoft)};box-shadow:${SHADOW.button};color:${C.ink};pointer-events:none`;
+  el.style.cssText = `position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:${LAYER.doneNotice};display:none;align-items:center;gap:${SPACE.row};padding:4px 16px;min-height:${BAR_BTN + 10}px;width:max-content;max-width:92vw;box-sizing:border-box;border-radius:${RADIUS.tag};background:${C.paper};border:${lineOf(C.lineSoft)};box-shadow:${SHADOW.button};color:${C.ink};pointer-events:none`;
   const ring = document.createElement("span");
   ring.setAttribute("aria-hidden", "true");
   ring.style.cssText = `box-sizing:border-box;flex:none;width:14px;height:14px;border-radius:${RADIUS.circle};border:${lineOf(C.lineSoft, "bold")};border-top-color:${C.teal};animation:cadSpin .8s linear infinite`;
@@ -44,7 +43,7 @@ export function createSpinner(onChange: () => void = () => {}) { // (`onChange`:
     for (const w of waits) if (w.shown) now = w;
     if (!now) { el.style.display = "none"; delete el.dataset.on; drawn = null; drawnOffer = ""; return; }
     el.style.display = "inline-flex"; el.dataset.on = "1";
-    words.textContent = `${plain(now.label)}…${now.slow ? " still working" : ""}`;
+    words.textContent = `${plain(now.label)}…`;
     const offer = now.offer && now.cancel ? now.title : "";
     if (now !== drawn || offer !== drawnOffer) {
       drawn = now; drawnOffer = offer;
@@ -57,12 +56,11 @@ export function createSpinner(onChange: () => void = () => {}) { // (`onChange`:
     el,
     /** a wait begins; the returned function ends it (also an exception ends it: put it in a `finally`). The sign shows after `delayMs` (0: at once) and tells of the newest wait that is on. */
     begin(label = "Working", o: WaitOptions = {}): Wait {
-      const w: Open = { label, cancel: o.cancel ?? null, title: o.cancelTitle ?? "Stop working this out and take back what was begun (Esc does the same)", shown: false, offer: false, slow: false, timers: [] };
+      const w: Open = { label, cancel: o.cancel ?? null, title: o.cancelTitle ?? "Stop working this out and take back what was begun (Esc does the same)", shown: false, offer: false, timers: [] };
       waits.push(w);
       const later = (ms: number, fn: () => void) => { if (ms <= 0) fn(); else w.timers.push(setTimeout(fn, ms)); };
       later(o.delayMs ?? SHOW_AFTER_MS, () => { w.shown = true; render(); });
       later(o.cancelAfterMs ?? CANCEL_AFTER_MS, () => { w.offer = true; render(); });
-      later(STILL_AFTER_MS, () => { w.slow = true; render(); }); // (the only timers: they end with the wait, none is left running)
       let ended = false;
       const end = (() => {
         if (ended) return;

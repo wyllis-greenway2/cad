@@ -10212,3 +10212,6 @@ Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kep
 
 ## Handoff 2722 — 2026-12-22
 `in_3166`: a cylinder wall 6.1 tall was taken for the face of a 6.1 fillet, because `edgeStep` (`app/src/interaction/faceedit.ts`) found a round's step by the face's smallest extent alone. A cylinder now also has to have the step's radius (less for a round asked past what fits) and is never a chamfer's. Faces that carry the step's name are found as before. Checked with a scratch script on the owner's model (the wall now gets push / pull with the arrow at the click; pulls of 2 and -2 made no error); typecheck and check_docs. No tests run; not looked at in a browser.
+
+## Handoff 2723 — 2026-12-22
+`in_3167`: the wait sign keeps one height (room for Cancel from the start) and no longer adds "still working". Gear stand-in labels unchanged. Typecheck and record checks only; not looked at in a browser.

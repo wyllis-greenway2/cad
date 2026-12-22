@@ -13299,3 +13299,9 @@ About the slow face pull on the attached model; answering the AI's question whet
 With a screenshot of a band of a hollow body's inner round wall selected, showing the chamfer / fillet arrow, and the model file.
 
 > Why is this selected edge on this model being treated as a chamfer when it is a wall? it is putting the arrow in a weird spot and giving me chamfer operation options
+
+## in_3167 — 2026-12-22 — directive
+
+About the loading sign changing size and style; answering the AI's question whether to make it keep one size and style.
+
+> Make it consistent
