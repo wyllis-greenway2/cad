@@ -97,7 +97,7 @@ function analyse(graph: KernelGraph): Analysed | null {
       const w = creators.map((c, i) => [c, i] as const).filter(([c]) => meet(c.swept, tool)).map(([, i]) => i);
       if (!w.length) {
         if (x.mode !== "cutOrAdd") return null; // (a cut that meets no body may add one)
-        // a shape pulled by hand carries no word of "new" (the graph says cut or add): where it meets nothing made before it, it is a body of its own (`in_3102`)
+        // a shape pulled by hand carries no word of "new" (the graph says cut or add): where it meets nothing made before it, it is a body of its own (`in_3104`)
         byId.set(x.id, creators.length);
         creators.push({ ghost: { id: x.id, box: tool }, swept: tool, ops: [sk, ...(holes as KernelOp[]), x], index: k });
         continue;

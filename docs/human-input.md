@@ -13002,7 +13002,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 > Okay and maybe exploded view should have a persistent "Exit Exploded View" button just like how exit isolation is persistent?
 
-## in_3102 — 2026-12-22 — directive
+## in_3104 — 2026-12-22 — directive
 
 > Make them fill in
 

@@ -9994,6 +9994,6 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 `in_3103`: added the Exit Exploded View button (`ui/isolatebutton.ts`, `main.ts`, 21 locales). The bar's cross is kept. Typecheck and the record checks only; not seen in a page. Still waiting: whether to build moving bodies and saved views.
 
-## Handoff 2661
+## Handoff 2663
 
-`in_3102`: `pieces.ts` takes a `cutOrAdd` push that meets nothing as a part of its own, so hand-pulled models of 24+ separate parts fill in. Tests written in `pieces.test.ts` (one old line changed: "cut or add" meeting nothing is no longer refused), **not run**. To check in a testing session: `pieces`, `kernelpieces`, `pieceghosts`, and that body names match the whole's.
+`in_3104`: `pieces.ts` takes a `cutOrAdd` push that meets nothing as a part of its own, so hand-pulled models of 24+ separate parts fill in. Tests written in `pieces.test.ts` (one old line changed: "cut or add" meeting nothing is no longer refused), **not run**. To check in a testing session: `pieces`, `kernelpieces`, `pieceghosts`, and that body names match the whole's.

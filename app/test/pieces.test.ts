@@ -58,10 +58,10 @@ test("a graph that is anything but pushes into bodies of their own, or has few p
   assert.equal(ghostsOf({ ...g, ops: g.ops.map((o) => (o.type === "extrude" && o.id === "x_s_004" ? { ...o, mode: "cut" } : o)) }), null, "a cut that meets no body");
 });
 
-/** The project of `projectText` with no push saying "new", as the app saves a shape pulled by hand (`in_3102`). */
+/** The project of `projectText` with no push saying "new", as the app saves a shape pulled by hand (`in_3104`). */
 const byHand = (text: string): string => text.replaceAll(',"mode":"new"', "");
 
-test("shapes pulled by hand, apart from each other, are pieces, and their bodies and volumes are the whole's (`in_3102`)", () => {
+test("shapes pulled by hand, apart from each other, are pieces, and their bodies and volumes are the whole's (`in_3104`)", () => {
   const g = graphFor(byHand(projectText(30)));
   assert.ok(g.ops.some((o) => o.type === "extrude" && o.mode === "cutOrAdd"), "the graph says cut or add");
   const plan = planPieces(g)!;
@@ -72,7 +72,7 @@ test("shapes pulled by hand, apart from each other, are pieces, and their bodies
   assert.deepEqual(parts.flatMap((r) => r.bodies.map((b) => b.id)).sort(), whole.bodies.map((b) => b.id).sort());
 });
 
-test("a shape pulled by hand that touches a part is made with it, and so is one that touches only what was added (`in_3102`)", () => {
+test("a shape pulled by hand that touches a part is made with it, and so is one that touches only what was added (`in_3104`)", () => {
   // the second stands against the first; the third against the second only
   const at = (k: number): [number, number] => (k < 3 ? [k * 8, 0] : [(k % 8) * 20, 20 + Math.floor(k / 8) * 20]);
   const plan = planPieces(graphFor(byHand(projectText(30, at))))!;
