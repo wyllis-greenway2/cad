@@ -10044,16 +10044,20 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 ## Handoff 2675
 
-`in_3117`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+`in_3117`: profiled in a headless browser on the owner's file (software graphics). Ordinary movement was slow for two reasons: the highlight's line materials were disposed before the next ones were drawn, so a shader program was compiled at every pointer move (`ui/view/pen.ts` keeps one set back now), and `faceEdges` was worked out again at each move with a face selected (kept now). Median per move, before and after: face selected 194 to 91 ms, line tool 204 to 108, sketch open with face selected 145 to 89, sketch open with line tool 212 to 114. Not checked on real graphics hardware; unit tests not run. On-plane-only snapping (the owner's question) is not decided.
 
 ## Handoff 2676
 
-`in_3118`: the two serious findings of 2675 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.
+`in_3118`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
 
 ## Handoff 2677
 
-`in_3119`: the tutorial's "Set the distance" kept asking for a pull after the arrow was pulled and let go; it finishes only on the pulsing button. Read from the code (not tried): new step `offsetApply` points at that button once the arrow is let go. Not seen in a page, no test run. If the button itself does not move the tutorial on, that is a second fault: ask the owner for a saved project file.
+`in_3119`: the two serious findings of 2676 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.
 
 ## Handoff 2678
 
-`in_3120`: the owner had not been getting the tutorial work: it was only on `claude/sleepy-newton-aiog98`. At the owner's word it is merged and pushed to `claude/exciting-ptolemy-rdfums`; work there from now on. The step 11 fix (2677) is still not seen in a page.
+`in_3120`: the tutorial's "Set the distance" kept asking for a pull after the arrow was pulled and let go; it finishes only on the pulsing button. Read from the code (not tried): new step `offsetApply` points at that button once the arrow is let go. Not seen in a page, no test run. If the button itself does not move the tutorial on, that is a second fault: ask the owner for a saved project file.
+
+## Handoff 2679
+
+`in_3121`: the owner had not been getting the tutorial work: it was only on `claude/sleepy-newton-aiog98`. At the owner's word it is merged and pushed to `claude/exciting-ptolemy-rdfums`; work there from now on. The step 11 fix (2678) is still not seen in a page.

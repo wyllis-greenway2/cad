@@ -53,6 +53,8 @@ export const sphereAt = (p: Vec3, radius: number, color: number, depthTest = fal
 export function createPen() {
   const mats: { mat: LineMaterial; tag: string }[] = []; // (every thick line's material, told the screen's size; `tag` says whose it is, so what was built for the highlight can be let go when it is built again)
   let tag = "";
+  // the materials a build let go of last time, freed at the next one: freed at once, the graphics card dropped their program before the new lines were drawn and compiled it again, at every move of the pointer
+  const retired = new Map<string, LineMaterial[]>();
   let size = { w: 1, h: 1 };
   return {
     line(pts: number[], color: number | THREE.Color, widthPx: number, depthTest = true): Line2 {
@@ -105,7 +107,12 @@ export function createPen() {
     /** The lines made from now on are the `name`'s (an empty name is the scene's own). */
     tagAs(name: string) { tag = name; },
     /** Let go of the lines of `name` (their group was cleared): their materials are freed, not kept for ever. */
-    release(name: string) { for (let i = mats.length - 1; i >= 0; i--) if (mats[i]!.tag === name) { mats[i]!.mat.dispose(); mats.splice(i, 1); } },
+    release(name: string) {
+      for (const mat of retired.get(name) ?? []) mat.dispose();
+      const old: LineMaterial[] = [];
+      for (let i = mats.length - 1; i >= 0; i--) if (mats[i]!.tag === name) { old.push(mats[i]!.mat); mats.splice(i, 1); }
+      retired.set(name, old);
+    },
     /** Build something of lines under a name: what that name built before is let go first, and the lines made inside `make` are its. */
     build(name: string, make: () => void) { this.release(name); const was = tag; tag = name; try { make(); } finally { tag = was; } },
     /** How many lines' materials are kept (for a test). */

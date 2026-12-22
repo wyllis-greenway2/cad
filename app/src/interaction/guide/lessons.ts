@@ -463,7 +463,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Set the distance",
     say: "Drag the arrow, then click the pulsing button at the bottom.",
     done: ["plane.offset"],
-    when: (f) => f.editing && f.sketching && f.arrow && (!f.pending || f.dragging), // (also once the plane is counted while its distance is still open: the next steps wait for the arrow to be done with, `in_3085`; once it has been pulled and let go, `offsetApply` asks for the button, `in_3119`)
+    when: (f) => f.editing && f.sketching && f.arrow && (!f.pending || f.dragging), // (also once the plane is counted while its distance is still open: the next steps wait for the arrow to be done with, `in_3085`; once it has been pulled and let go, `offsetApply` asks for the button, `in_3120`)
     target: [{ arrow: true }],
     demo: { track: [[0, 120, 100], [0.2, 120, 100], [0.7, 120, 50], [1, 120, 50]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "bar", button: "offset", on: true } },
   },
