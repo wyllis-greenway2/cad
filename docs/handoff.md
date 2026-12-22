@@ -10041,3 +10041,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2674
 
 `in_3116`: Undo and Redo in the exploded view were refused with the model's changes; they now step through the bodies' moves (drags and Reset) since the view was opened. Test added in `assemblyaids.test.ts`, **not run**.
+
+## Handoff 2675
+
+`in_3117`: profiled in a headless browser on the owner's file (software graphics). Ordinary movement was slow for two reasons: the highlight's line materials were disposed before the next ones were drawn, so a shader program was compiled at every pointer move (`ui/view/pen.ts` keeps one set back now), and `faceEdges` was worked out again at each move with a face selected (kept now). Median per move, before and after: face selected 194 to 91 ms, line tool 204 to 108, sketch open with face selected 145 to 89, sketch open with line tool 212 to 114. Not checked on real graphics hardware; unit tests not run. On-plane-only snapping (the owner's question) is not decided.

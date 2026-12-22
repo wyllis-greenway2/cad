@@ -13065,3 +13065,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3116 — 2026-12-22 — directive
 
 > okay but ctrlz and ctrly no longer work for undo and redo in explode mode
+
+## in_3117 — 2026-12-22 — question
+
+> its actually ordinary movement that feels the most sluggish, why is that so slow? it seems to be in the model I shared with that particular part isolated and that plane sketched on. Why is it so sluggish and how can we make it better?

@@ -23,6 +23,15 @@ const norm2 = (v: V2): V2 => { const l = Math.hypot(v[0], v[1]) || 1; return [v[
 
 /** The edges of a flat face of the body: the lines that lie on the boundary of its triangles. */
 export function faceEdges(scene: Scene, face: Extract<Part, { kind: "plane" }>): Ref[] {
+  // kept for each face of a scene: the highlight of a selected face asks at every move of the pointer, and finding them (every edge against every side of the outline) took a tenth of a second
+  let of = EDGES.get(scene);
+  if (!of) EDGES.set(scene, (of = new Map()));
+  let got = of.get(face);
+  if (!got) of.set(face, (got = findFaceEdges(scene, face)));
+  return [...got];
+}
+const EDGES = new WeakMap<Scene, Map<Part, Ref[]>>();
+function findFaceEdges(scene: Scene, face: Extract<Part, { kind: "plane" }>): Ref[] {
   const m = face.mesh;
   if (!m) return [];
   const key = (i: number) => `${Math.round(m[i]! * 1e3)},${Math.round(m[i + 1]! * 1e3)},${Math.round(m[i + 2]! * 1e3)}`;
