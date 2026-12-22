@@ -37,7 +37,7 @@ function arcSample(a: P, mid: P, b: P, c: P): P[] {
 /** The lines, curves and corners of a view's pieces (the hidden ones too when the view shows them). */
 export function geoOf(l: ViewPieces | undefined, withHidden: boolean): Geo {
   const g: Geo = { lines: [], curves: [], points: [] };
-  if (!l) return g;
+  if (!l || l.pending) return g; // (the boxes that stand for a view still being made are nothing to measure)
   const each = (q: ViewPiece): void => {
     if (q.k === "line") { g.lines.push({ a: q.a, b: q.b }); g.points.push(q.a, q.b); }
     else if (q.k === "arc") { const c = circleThrough(q.a, q.mid, q.b); if (c) g.curves.push({ c: c.c, r: c.r, full: false, pts: arcSample(q.a, q.mid, q.b, c.c) }); g.points.push(q.a, q.b); }
@@ -92,7 +92,7 @@ function resolveRef(r: DimRef, g: Geo, tol: number): DimRef | null {
 function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing): { dim: Dimension; lost: boolean } {
   const view = d.views.find((v) => v.id === m.view);
   const pieces = lines[m.view];
-  if (!view || !pieces) return { dim: m, lost: false }; // (the views are not made yet: as it was)
+  if (!view || !pieces || pieces.pending) return { dim: m, lost: false }; // (the views are not made yet: as it was)
   const e = extentOf(pieces, view.hidden), tol = Math.max(0.5, e ? 0.1 * Math.hypot(e.max[0] - e.min[0], e.max[1] - e.min[1]) : 1);
   const g = geoOf(pieces, view.hidden);
   const a = resolveRef(m.a, g, tol), b = m.b ? resolveRef(m.b, g, tol) : null;

@@ -501,8 +501,8 @@ export function exportViews(graph, requests) {
   const out = [];
   const shapes = new Map(); // (the bodies of a request, made once for all the views that show them)
   for (const r of requests) {
-    const key = (r.bodies ?? []).join(",");
-    if (!shapes.has(key)) shapes.set(key, exportShape(graph, r.bodies?.length ? r.bodies : undefined));
+    const key = `${(r.bodies ?? []).join(",")}|${r.apart ? JSON.stringify(r.apart) : ""}`;
+    if (!shapes.has(key)) shapes.set(key, r.apart ? apartShape(graph, r.bodies, r.apart) : exportShape(graph, r.bodies?.length ? r.bodies : undefined));
     const picked = shapes.get(key);
     if (!picked.ok) return picked;
     try {
@@ -512,6 +512,19 @@ export function exportViews(graph, requests) {
     }
   }
   return { ok: true, views: out };
+}
+
+/** The bodies of a view drawn apart (an exploded drawing): each body's solids moved by its shift. The model is not changed: copies are moved. */
+function apartShape(graph, only, apart) {
+  const whole = exportShape(graph);
+  if (!whole.ok) return whole;
+  const fin = finalSolid(graph, compile(graph));
+  const ids = only?.length ? only : (fin.markers ?? []).map((m) => m.id);
+  const found = ids.length ? lumpsByName(whole.shape, fin.markers ?? [], ids) : null;
+  if (!found) return only?.length ? { ok: false, error: "that body is not there any more" } : whole;
+  const parts = found.picked.map((p, i) => (apart[ids[i]] ? p.clone().translate(apart[ids[i]]) : p));
+  if (!only?.length) parts.push(...found.rest);
+  return { ok: true, shape: parts.length === 1 ? parts[0] : makeCompound(parts) };
 }
 
 /** What an export is made of: the final solid of the graph, or the solids of the bodies named, and its box; or why there is nothing. */

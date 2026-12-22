@@ -44,20 +44,17 @@ import type { ExportOptions } from "./interaction/transfer.ts";
 import type { ImportOptions } from "./interaction/importfile.ts";
 import type { ImportContext } from "./interaction/transfer.ts";
 import { createDialog } from "./ui/dialog.ts";
-import { createViewPicker } from "./ui/viewpicker.ts";
-import type { Preview } from "./ui/viewpicker.ts";
 import { createDrawingBox } from "./ui/drawingbox.ts";
 import { createScroll } from "./interaction/input/scroll.ts";
 import { createDrawingStage } from "./ui/drawingstage.ts";
-import { askPreviews, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, defaultChoices, emptyDrawingCommand, fillViews, drawingFile, drawingNamed, drawingPicture, drawingsOf, makeDrawing, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
+import { apartChanged, apartNow, linesNow, settled, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, emptyDrawingCommand, drawingFile, drawingNamed, drawingPicture, drawingsOf, bodiesOf, whyNoExplode, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
-import { VIEW_DIRS } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
 import { CELL_KINDS, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
 import type { BlockGrid } from "./operation/titlegrid.ts";
 import { borderBox, drawingDefaults, gridOf, NO_DRAWING_DEFAULTS, scaleText, type DrawingDefaults } from "./operation/drawing.ts";
 import { ok } from "./shared/result.ts";
-import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, viewTiles, VIEW_SETS, viewParentWords, previewPaths, parseScale, staleBarBottom } from "./interaction/drawingtools.ts";
+import { dimClick, dimOverlay, drawingPanel, noteTarget, drawingRing, panelChange, ringChoice, ringWhy, sheetToolWhy, parseScale, staleBarBottom } from "./interaction/drawingtools.ts";
 import { sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "./interaction/sheetkeys.ts";
 import { otherContext } from "./interaction/context.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
@@ -937,7 +934,6 @@ function projectText(): string {
 }
 const EXPORT_KEY = "cad.exportOptions";
 const dialog = createDialog(document.body);
-const viewPicker = createViewPicker(document.body);
 const fileBox = createDialog(document.body, "right"); // (the files going out and coming in, Save… and Open…, are asked on the right, where the ⋯ list they are chosen from is, `in_2252`, `in_3091`; the other questions on the left)
 /** A question is open, on either side. */
 const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
@@ -989,11 +985,18 @@ async function exportDialogFlow(first?: "backup") {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { open: false, fitAfter: false, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
+const dctx = { open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a new sheet is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number] } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
 const dnote = (t: string | null) => { dctx.error = t; };
+/** How the exploded view stands (`apartNow`): what a sheet drawn apart is taken from. */
+const apart3d = () => apartNow(dscene(), state.session.outcome, state.explodeKept);
+/** The one wait sign while views are being made, ended when none is (`in_3101`). */
+function drawingWait(on: boolean): void {
+  if (on) dctx.wait ??= spinner.begin("Making the views");
+  else { dctx.wait?.(); dctx.wait = null; }
+}
 
 /** Put the picture and the panel as they are now. */
 function drawingRender(): void {
@@ -1010,8 +1013,8 @@ function drawingRender(): void {
   drawingStage.show(shown ? drawingPicture(shown, dctx.lines, { selected: dctx.selected, sheetNo: dsheetNo(), asking: dctx.asking, overlay, icon: iconSvg, ...(dctx.flash ? { flash: dctx.flash } : {}) }) : null, d ? sheetSize(d) : [297, 210], d ? `${d.id}|${d.size}|${d.portrait}` : "", (id) => (d ? viewGroup(d, id) : { id, family: [] }), dctx.tool === "note" ? "crosshair" : dctx.hover ? "crosshair" : "", d ? null : "No drawing here. Make one with New drawing… in the panel, or from the ring of the right click.");
   drawingStage.scaleTool(dctx.tool === "scale");
   { const sv = dctx.tool === "scale" ? d?.views.find((x) => x.id === dctx.selected) : null; drawingStage.scaleBubble(sv ? { view: sv.id, text: scaleText(sv.scale) } : null); } // (the Scale tool's number, over the view it works on, `in_2768`)
-  drawingStage.stale(dctx.stale, staleBarBottom(innerHeight, [bottomBarRect()?.top, controls.rect()?.top])); // (above the bottom line and the Undo and Redo buttons: under the line it could not be read or pressed, `in_2740`)
-  drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error }) : null);
+  drawingStage.stale(dctx.stale || dctx.apartStale, staleBarBottom(innerHeight, [bottomBarRect()?.top, controls.rect()?.top]), dctx.stale ? undefined : "Update drawing: the exploded view has changed"); // (above the bottom line and the Undo and Redo buttons: under the line it could not be read or pressed, `in_2740`)
+  drawingBox.update(dctx.panel ? drawingPanel(all, d, dctx.selected, { error: dctx.error, adding: dctx.adding, bodies: bodiesOf(dscene()).length > 0, apart: whyNoExplode(dscene()) === null }) : null); // (only whether it can be: working the places out is slow on a big assembly, and is left until it is wanted)
   controls.listOpen(slot.top ? "history" : null);
 }
 /** Draw what is known, then ask the kernel for the lines (once for each model and view) and draw again. */
@@ -1027,19 +1030,33 @@ function drawingRefresh(): void {
   if (!dctx.open) return;
   dctx.sceneSeen = dscene();
   dctx.stale = false;
-  drawingRender();
   const d = dnow();
-  if (!d) { dctx.lines = {}; dctx.asking = false; return; }
   const mine = ++dctx.token;
-  dctx.asking = true;
+  dctx.apartStale = !!d && apartChanged(d, apart3d());
+  if (!d) { dctx.lines = {}; dctx.asking = false; drawingWait(false); drawingRender(); return; }
+  dctx.lines = linesNow(dscene(), d, viewKept, viewStamp); // (every view at its size and place at once: the ones still to be made as their bodies' boxes)
+  const waiting = d.views.some((v) => !dctx.lines[v.id] || dctx.lines[v.id]!.pending);
+  if (d.views.some((v) => !dctx.lines[v.id])) dctx.fitAfter = true; // (a body whose size is not known yet: laid out once its lines are here)
+  dctx.asking = waiting;
+  drawingWait(waiting);
   drawingRender();
-  void askViews(engine, dscene(), d, viewKept, viewStamp).then((r) => {
-    if (mine !== dctx.token || !dctx.open) return;
+  if (!waiting) { drawingFitAfter(); return; }
+  const stale = () => mine !== dctx.token || !dctx.open;
+  void askViews(engine, dscene(), d, viewKept, viewStamp, { stale, partial: (lines) => { if (stale()) return; dctx.lines = lines; drawingRender(); } }).then((r) => {
+    if (stale()) return;
     dctx.asking = false;
+    drawingWait(false);
     if (r.ok) { dctx.lines = r.value; dnote(null); } else dnote(r.error);
     drawingRender();
-    if (r.ok && dctx.fitAfter) { dctx.fitAfter = false; drawingAct({ kind: "refit" }); } // (the first views of a drawing are fitted once their sizes are known)
+    if (r.ok) drawingFitAfter();
   });
+}
+/** The views that could not be placed before their lines were here are laid out now, if the sheet is still the app's to lay out. */
+function drawingFitAfter(): void {
+  const d = dnow();
+  if (!dctx.fitAfter) return;
+  dctx.fitAfter = false;
+  if (d?.auto) drawingKeepSettled(ok({ drawing: d, select: dctx.selected })); // (at the sheet's own scale, if it has one)
 }
 /** A drawing as it should now be, kept as a step of the history. */
 function drawingKeep(r: Result<{ drawing: Drawing; select: string | null }>): boolean {
@@ -1055,28 +1072,28 @@ function drawingKeep(r: Result<{ drawing: Drawing; select: string | null }>): bo
   return true;
 }
 function drawingAct(a: DrawingAction): void { const d = dnow(); if (d) drawingKeep(applyAction(dscene(), d, a, dctx.lines)); }
+/** A change that can move things on a sheet the app lays out: laid out again before it is kept. */
+function drawingKeepSettled(r: Result<{ drawing: Drawing; select: string | null }>): void {
+  drawingKeep(r.ok ? ok({ drawing: settled(dscene(), r.value.drawing, viewKept, viewStamp), select: r.value.select }) : r);
+}
 /**
- * Another drawing (`in_2716`): it carries what the one open has (the paper, the turn, the projection angle and the project's boxes of the title block) with no views, and the person changes what differs; with none
- * yet, the default one is made (as on entering). No question is asked.
+ * Another drawing (`in_2716`): it carries what the one open has (the paper, the turn, the projection angle, the scale and the project's boxes of the title block) with no views, and the blocks of the views are open
+ * to choose them; with none yet, the default one. No question is asked.
  */
-async function drawingNew(): Promise<void> {
-  const d = dnow();
-  let command: Command;
-  if (d) command = sheetFrom(dscene(), d);
-  else {
-    const made = await spinner.wrap("Making the drawing", makeDrawing(dscene(), engine, defaultChoices(units.system === "in"), viewKept, viewStamp));
-    command = made.ok ? made.value : emptyDrawingCommand(dscene(), units.system === "in");
-  }
+function drawingNew(): void {
+  const d = dnow(), apart = dctx.fromApart ? apart3d() : {};
+  const command: Command = d ? sheetFrom(dscene(), d, apart) : emptyDrawingCommand(dscene(), units.system === "in", apart);
   const next = run(state.session, command);
   if (next.message) return say(next.message);
   state = { ...state, session: next };
   dirty = true;
-  if (command.type === "addDrawing") { dctx.id = command.drawing.id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.panel = true; }
+  if (command.type === "addDrawing") { dctx.id = command.drawing.id; dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.panel = true; dctx.adding = true; }
   drawingRefresh();
   if (command.type === "addDrawing") setTimeout(() => drawingBox.rename(command.drawing.id), 0); // (the new page's name is in a box, ready to type: the window is open on it, `in_2762`)
 }
-async function drawingEnter(id?: string | null): Promise<void> {
+function drawingEnter(id?: string | null): void {
   if (!dctx.open) {
+    dctx.fromApart = state.exploded !== null; // (read before the model is put away)
     // (what was being done in the model is put away, so the sheet starts from a model at rest and none of it shows or answers: an open sketch is left (it is kept), and an operation, a tool, a pick, a list and the ring are
     // put away, one Esc for each layer that holds one, `in_2747`)
     if (state.sketchOn) dispatch({ type: "exitSketch" });
@@ -1090,39 +1107,32 @@ async function drawingEnter(id?: string | null): Promise<void> {
     learn.suspend(true); // (the lessons are about the model: not about a sheet)
   }
   if (id) dctx.id = id;
+  dctx.adding = false;
+  drawingDefault();
   drawingRefresh();
-  { const d0 = dnow(); if (d0) drawingStage.fit(sheetSize(d0)); } // (entered: the whole sheet, centred in the whole window)
-  await drawingDefault();
+  { const d0 = dnow(); if (d0) drawingStage.fit(sheetSize(d0)); } // (entered: the whole sheet, centred in the room the window leaves)
 }
 /**
- * A drawing is there to be looked at and changed (`in_2713`): with none yet, the default one is made (the front, top and right views on the sheet the number system gives; with no body yet, just the sheet and its
- * title block), and a drawing with no views gets them when there is a body. Each is a step of the history, so it can be undone, and the panel's rows then show what they change.
+ * A sheet with no views opens on the choice of them (`dec_drawings`): with no drawing yet, an empty sheet is made from the defaults, and its window is open with the blocks of the views. A sheet that has views
+ * opens with the window put away.
  */
-async function drawingDefault(): Promise<void> {
-  if (!dctx.open) return;
-  const sc = dscene();
-  let command: Command | null = null;
-  if (!drawingsOf(sc).length) {
-    const made = await spinner.wrap("Making the drawing", makeDrawing(sc, engine, defaultChoices(units.system === "in"), viewKept, viewStamp));
-    command = made.ok ? made.value : emptyDrawingCommand(sc, units.system === "in");
-  } else {
-    const d = dnow() ?? drawingsOf(sc)[0]!;
-    if (d.views.length || drawingsOf(sc).length > 1) return; // (a sheet made empty on purpose stays so)
-    const filled = await spinner.wrap("Making the views", fillViews(sc, engine, d, viewKept, viewStamp));
-    if (filled.ok) command = filled.value;
+function drawingDefault(): void {
+  if (!drawingsOf(dscene()).length) {
+    const command = emptyDrawingCommand(dscene(), units.system === "in", dctx.fromApart ? apart3d() : {});
+    const next = run(state.session, command);
+    if (next.message) { say(next.message); return; }
+    state = { ...state, session: next };
+    dirty = true;
+    if (command.type === "addDrawing") dctx.id = command.drawing.id;
   }
-  if (!command || !dctx.open) return;
-  const next = run(state.session, command);
-  if (next.message) { say(next.message); return; }
-  state = { ...state, session: next };
-  dirty = true;
-  if (command.type === "addDrawing") dctx.id = command.drawing.id;
-  drawingRefresh();
+  const d = dnow() ?? drawingsOf(dscene())[0];
+  if (d && !d.views.length) { dctx.panel = true; dctx.adding = true; }
 }
 function drawingLeave(): void {
   if (!dctx.open) return;
   dctx.open = false;
   dctx.token++;
+  drawingWait(false);
   ring.hide();
   drawingStage.hide();
   fieldNote.hide();
@@ -1165,29 +1175,18 @@ function drawingRingChoice(id: string): void {
   else if (c.what === "pages") { dctx.panel = true; drawingRender(); } // (the History window of a sheet, at its root: the pages, `in_2748`)
   else if (c.what === "sheet") { if (!d) { say("there is no sheet yet: New drawing makes one"); return; } dctx.panel = true; drawingRender(); } // (the same window, at the open sheet's own settings)
   else if (c.what === "panel") { dctx.panel = !dctx.panel; drawingRender(); }
-  else if (c.what === "views") void drawingViews();
+  else if (c.what === "views") { dctx.panel = true; dctx.adding = true; drawingRender(); }
   else if (c.what === "update") drawingUpdate();
-  else if (c.what === "new") void drawingNew();
+  else if (c.what === "new") drawingNew();
   else if (c.what === "zoom" && d) drawingStage.fit(sheetSize(d));
   else if (c.what === "close") drawingLeave();
 }
-/** Add views: the window shows each one that could be added, and those chosen are made together, lined up with the view selected or the first (`in_2733`). */
-async function drawingViews(): Promise<void> {
-  const d = dnow();
-  if (!d) return;
-  const previews = spinner.wrap("Making the views", askPreviews(engine, dscene(), d, dctx.selected, viewKept, viewStamp)).then((all) => {
-    if (!all) return null;
-    const out: Partial<Record<ViewDir, Preview>> = {};
-    for (const dir of VIEW_DIRS) { const p = all[dir], q = p && previewPaths(p, 56, 48, 4); if (q) out[dir] = q; }
-    return out;
-  }, () => null);
-  const dirs = await viewPicker.open({ tiles: viewTiles(d, dctx.selected), sets: VIEW_SETS, where: viewParentWords(d, dctx.selected), previews });
-  if (!dirs?.length) return;
-  dctx.fitAfter = !d.views.length;
-  drawingAct({ kind: "addViews", dirs, from: dctx.selected });
-}
 /** The views made again from the model as it is now: what was kept of the kernel's answers is forgotten. (They follow the model by themselves as it changes; this is for when one looks out of date.) */
-function drawingUpdate(): void { viewKept.clear(); viewStamp.graph = ""; drawingRefresh(); say("the views are made again from the model as it is now"); }
+function drawingUpdate(): void {
+  const d = dnow(), now = apart3d();
+  if (d && !dctx.stale && apartChanged(d, now)) { drawingKeepSettled(ok({ drawing: { ...d, apart: now }, select: dctx.selected })); return; }
+  viewKept.clear(); viewStamp.graph = ""; drawingRefresh(); say("the views are made again from the model as it is now");
+}
 function drawingDelete(id: string): void {
   const next = run(state.session, { type: "deleteDrawing", id });
   if (next.message) return say(next.message);
@@ -1355,16 +1354,18 @@ function drawingFieldChange(id: string, value: string | boolean): void {
     return;
   }
   if (id.startsWith("name:") && d) { drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); const nm = String(value).trim(); if (nm && sheetsWithField(drawingsOf(dscene()), nm) > 1) fieldNote.show(`Field renamed to "${nm}": other sheets have a field of that name`, { label: "Link matching field names", run: () => drawingLink(id.slice(5), true) }); return; } // (the name of a cell clicked on the sheet)
-  if (d) drawingKeep(panelChange(dscene(), d, dctx.selected, id, value, dctx.lines));
+  if (d) drawingKeepSettled(panelChange(dscene(), d, dctx.selected, id, value, dctx.lines, id === "exploded" && value === true ? apart3d() : {}));
 }
 const drawingBox = createDrawingBox(document.body, {
   change: (id, value) => {
-    if (id === "drawing") { dctx.id = String(value); dctx.selected = null; dctx.dim = null; dctx.draft = null; drawingRefresh(); return; }
+    if (id === "drawing") { dctx.id = String(value); dctx.selected = null; dctx.dim = null; dctx.draft = null; dctx.adding = !dnow()?.views.length; drawingRefresh(); return; }
     drawingFieldChange(id, value);
   },
   button: (id) => {
     const d = dnow();
-    if (id === "new") { void drawingNew(); return; }
+    if (id === "new") { drawingNew(); return; }
+    if (id === "addview") { dctx.adding = !dctx.adding; drawingRender(); return; }
+    if (d && id.startsWith("view:")) { drawingKeepSettled(applyAction(dscene(), d, { kind: "toggleView", dir: id.slice(5) as ViewDir, from: dctx.selected }, dctx.lines)); return; }
     if (d && id.startsWith("deleteview:")) drawingAct({ kind: "deleteView", view: id.slice(11) });
   },
   pick: (id) => { dctx.selected = id; drawingRender(); },
@@ -1380,7 +1381,7 @@ const drawingBox = createDrawingBox(document.body, {
 // A window that has the keys to itself (a question, Save, the Settings page, Add views) is left alone: a key pressed there does nothing here. A box being typed in (the title block, a note, a dimension's
 // number, the Drawings window) keeps its keys too.
 const drawingKeys = (e: KeyboardEvent): void => {
-  if (!dctx.open || sheetKeysStandDown({ dialog: dialog.isOpen, save: fileBox.isOpen, settings: settingsPage.isOpen, addViews: viewPicker.isOpen })) return;
+  if (!dctx.open || sheetKeysStandDown({ dialog: dialog.isOpen, save: fileBox.isOpen, settings: settingsPage.isOpen })) return;
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
   const a = typing ? null : keyAction(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, settings.input.keys, e.code);
   if (ring.open || menu.open) {

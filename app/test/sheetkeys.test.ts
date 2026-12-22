@@ -125,9 +125,9 @@ test("[in_2739] Scale: next steps the view selected through the ring's ratios, a
 });
 
 test("[in_2739] the sheet's keys stand down behind a question, the Save window, the Settings page and the Add views window; a list open over the sheet keeps only its own keys", () => {
-  const shut = { dialog: false, save: false, settings: false, addViews: false };
+  const shut = { dialog: false, save: false, settings: false };
   assert.equal(sheetKeysStandDown(shut), false);
-  for (const k of ["dialog", "save", "settings", "addViews"] as const) assert.equal(sheetKeysStandDown({ ...shut, [k]: true }), true, k);
+  for (const k of ["dialog", "save", "settings"] as const) assert.equal(sheetKeysStandDown({ ...shut, [k]: true }), true, k);
   for (const k of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Escape", "Tab"]) assert.ok(isListKey(k), k);
   for (const k of ["d", "e", "Delete", "Backspace", "z", " ", "Shift"]) assert.ok(!isListKey(k), k);
 });

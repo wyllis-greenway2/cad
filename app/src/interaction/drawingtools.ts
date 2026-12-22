@@ -2,14 +2,14 @@
 // tools for working on the sheet (add a view, measure, scale), and the measuring itself. This file says what each shows and what each choice comes to; the windows only draw it and report (`ui/drawingbox.ts`,
 // `ui/ring.ts`, `ui/drawingstage.ts`). A change of the drawing is a `setDrawing` command, made by the page from what this gives.
 import type { Scene } from "../operation/scene.ts";
+import type { Vec3 } from "../math/vec.ts";
 import { withMark } from "../shared/numbers.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Drawing, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { SHEET_SIZES, styleOf, gridOf, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, canProject, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS, extentOf } from "../operation/drawing.ts";
+import { SHEET_SIZES, styleOf, gridOf, inkOf, linePoints, textPoints, POINTS, STANDARD_SCALES, dirLabel, isSheetSize, layout, scaleText, sheetMm, viewCaption, VIEW_DIRS } from "../operation/drawing.ts";
 import type { DrawingAction } from "./drawings.ts";
-import { applyAction, applyProperties, projectFrom, withBlock, withHidden, withScale } from "./drawings.ts";
-import { pathOf as piecePath } from "../operation/sheetsvg.ts";
+import { applyAction, applyProperties, refit, withBlock, withHidden, withScale } from "./drawings.ts";
 import type { DimRef } from "../operation/drawing.ts";
 import type { Picked } from "../operation/drawingdim.ts";
 import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, viewPoint } from "../operation/drawingdim.ts";
@@ -20,7 +20,7 @@ export type PanelRow =
   | { kind: "choice"; id: string; label: string; value: string; choices: { value: string; label: string }[]; note?: string }
   | { kind: "text"; id: string; label: string; value: string }
   | { kind: "check"; id: string; label: string; value: boolean }
-  | { kind: "sheets"; /** the list of drawings (with the dashed slot for another), or just the open one with its views (`in_2727`: the window has two layers) */ mode: "list" | "sheet"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it */ views?: { value: string; label: string }[] }[]; value: string; /** the view selected */ view: string }
+  | { kind: "sheets"; /** the list of drawings (with the dashed slot for another), or just the open one with its views (`in_2727`: the window has two layers) */ mode: "list" | "sheet"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it */ views?: { value: string; label: string }[] }[]; value: string; /** the view selected */ view: string; /** the blocks of the views are open under the open drawing */ adding: boolean; tiles: ViewTile[] }
   | { kind: "list"; id: string; items: { value: string; label: string }[]; value: string; empty: string }
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
@@ -29,16 +29,23 @@ export interface PanelDesc { title: string; sections: { title: string; rows: Pan
 const styleChoice = (d: Drawing): string => (!d.style ? "same" : d.style.kind !== "decimal" ? d.style.kind : d.style.system);
 const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm({ size: s, portrait: false }).map((n) => withMark(String(+n.toFixed(1)))).join(" × ")} mm)`;
 
+/** What the scale row shows: the sheet's own, "fit" while the app chooses, else what the views have. */
+const scaleChoice = (d: Drawing): string => (d.scale ? String(d.scale) : d.auto || !d.views[0] ? "fit" : String(d.views[0].scale));
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
-export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null }): PanelDesc {
+export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** how the exploded view stands (`apartNow`) */ apart?: boolean }): PanelDesc {
   const sheet = !!d; // (one layer, `in_2756`: the drawings, the open one with its views under it, and under them its settings)
-  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })) } : {}) })), value: d?.id ?? "" };
+  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", adding: !!o.adding, tiles: d ? viewTiles(d, o.bodies !== false) : [], items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })) } : {}) })), value: d?.id ?? "" };
   if (!sheet) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
   return {
     title: "Drawings",
-    warn: o.error,
+    warn: o.error ?? (o.adding && o.bodies === false ? "nothing to draw yet: make a body first" : null),
     sections: [
       { title: "", rows: [sheets] },
+      { title: "Views", rows: [
+        { kind: "choice", id: "scale", label: "Scale", value: scaleChoice(d), choices: [{ value: "fit", label: "Fit to sheet" }, ...[...new Set([...STANDARD_SCALES, ...(d.scale ? [d.scale] : []), ...(d.views[0] ? [d.views[0].scale] : [])])].sort((a, b) => a - b).map((s) => ({ value: String(s), label: scaleText(s) }))] },
+        { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
+        ...(d.apart || o.apart ? [{ kind: "check" as const, id: "exploded", label: "Exploded view", value: !!d.apart }] : []),
+      ] },
       { title: "Sheet", rows: [
         { kind: "choice", id: "size", label: "Size", value: d.size, choices: SHEET_SIZES.map((s) => ({ value: s, label: sizeLabel(s) })) },
         { kind: "check", id: "portrait", label: "Portrait", value: d.portrait },
@@ -47,14 +54,13 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         // how lengths are written on this sheet (`dec_length_formats`): its own, or as Settings has it; the smallest fraction only where the sheet's own format uses fractions
         { kind: "choice", id: "style", label: "Dimension format", value: styleChoice(d), choices: [{ value: "same", label: "Same as Settings" }, { value: "mm", label: "Millimetres" }, { value: "in", label: "Inches (decimal)" }, { value: "fractional", label: "Fractional inches" }, { value: "feet", label: "Feet and inches" }] },
         ...(d.style && d.style.kind !== "decimal" ? [{ kind: "choice" as const, id: "styleDenom", label: "Smallest fraction", value: String(d.style.denom), choices: DENOMINATORS.map((n) => ({ value: String(n), label: `1/${n} inch` })) }] : []),
-        { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
       ] },
     ],
   };
 }
 
 /** A change of one row of the panel: the drawing after it (and the view to have selected), or why not. `lines` fit the views again when the sheet changes. */
-export function panelChange(scene: Scene, d: Drawing, selected: string | null, id: string, value: string | boolean | number, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
+export function panelChange(scene: Scene, d: Drawing, selected: string | null, id: string, value: string | boolean | number, lines: Record<string, ViewPieces>, apart: Record<string, Vec3> = {}): Result<{ drawing: Drawing; select: string | null }> {
   const text = String(value);
   const keep = (drawing: Drawing): Result<{ drawing: Drawing; select: string | null }> => ok({ drawing, select: selected });
   switch (id) {
@@ -74,6 +80,15 @@ export function panelChange(scene: Scene, d: Drawing, selected: string | null, i
     }
     case "styleDenom": { const n = DENOMINATORS.find((x) => String(x) === text); return n && d.style ? keep({ ...d, style: { ...d.style, denom: n } }) : err(`${text} is not a smallest fraction`); }
     case "angle": return keep({ ...d, angle: text === "third" ? "third" : "first" });
+    case "scale": { // (one scale for every view of the sheet, or the one that fits)
+      if (text === "fit") return keep(refit(d, lines));
+      const s = Number(text);
+      return s > 0 && Number.isFinite(s) ? keep({ ...d, scale: s, views: d.views.map((v) => ({ ...v, scale: s })) }) : err(`${text} is not a scale`);
+    }
+    case "exploded": {
+      if (value !== true) { const { apart: _a, ...rest } = d; return keep(rest); }
+      return Object.keys(apart).length ? keep({ ...d, apart }) : err("an exploded view is of two bodies or more that are shown");
+    }
     case "title": case "company": case "drawnBy": case "date": case "material": case "revision": return keep(withBlock(d, { [id]: text }));
   }
   return err(`${id} is not something the panel changes`);
@@ -162,34 +177,11 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
 }
 
 // ---- adding views (`in_2733`) ----
-/** One tile of the picture of views that can be added: a direction, its name, and whether it can be added (and why not). */
-export interface ViewTile { dir: ViewDir; label: string; enabled: boolean; why: string | null }
-/** The views offered as tiles for a drawing and the view it would be projected from (the selected one, or the first base view). */
-export function viewTiles(d: Drawing, selected: string | null): ViewTile[] {
-  return VIEW_DIRS.map((dir): ViewTile => {
-    const refused = d.views.some((v) => v.dir === dir) ? `there is ${dir === "iso" ? "an isometric" : `a ${dirLabel(dir).toLowerCase()}`} view already`
-      : dir !== "iso" && d.views.length && !projectFrom(d, selected, dir) ? "no view here can show it" : null;
-    return { dir, label: dirLabel(dir), enabled: !refused, why: refused };
-  });
+/** One block of the views: a direction, its name, whether the sheet has it, and whether it can be pressed. */
+export interface ViewTile { dir: ViewDir; label: string; on: boolean; enabled: boolean }
+export function viewTiles(d: Drawing, bodies: boolean): ViewTile[] {
+  return VIEW_DIRS.map((dir): ViewTile => { const on = d.views.some((v) => v.dir === dir); return { dir, label: dirLabel(dir), on, enabled: on || bodies }; });
 }
-/** A view's lines drawn small, as the paths of an SVG that is `w` by `h` (the lines fitted with `pad` round them, y down): what a tile of Add views shows of the model. */
-export function previewPaths(p: ViewPieces, w: number, h: number, pad: number): { visible: string; hidden: string } | null {
-  const box = extentOf(p, true);
-  if (!box) return null;
-  const bw = Math.max(box.max[0] - box.min[0], 1e-6), bh = Math.max(box.max[1] - box.min[1], 1e-6);
-  const k = Math.min((w - 2 * pad) / bw, (h - 2 * pad) / bh);
-  const ox = (w - bw * k) / 2, oy = (h - bh * k) / 2;
-  const to = (q: readonly [number, number]): [number, number] => [ox + (q[0] - box.min[0]) * k, oy + (box.max[1] - q[1]) * k];
-  return { visible: p.visible.map((q) => piecePath(q, to)).join(""), hidden: p.hidden.map((q) => piecePath(q, to)).join("") };
-}
-/** The sets to add with one press: the ones a drawing begins with, all the straight views, and the isometric. */
-export const VIEW_SETS: readonly { id: string; label: string; dirs: ViewDir[] }[] = [
-  { id: "three", label: "Front, top and right", dirs: ["front", "top", "right"] },
-  { id: "six", label: "All six straight views", dirs: ["front", "back", "top", "bottom", "left", "right"] },
-  { id: "iso", label: "Isometric", dirs: ["iso"] },
-];
-/** Where the views chosen will stand, as the words of the picture say it. */
-export const viewParentWords = (d: Drawing, selected: string | null): string => { const p = d.views.find((v) => v.id === selected) ?? d.views.find((v) => !v.from && v.dir !== "iso"); return p ? `Lined up with the ${dirLabel(p.dir).toLowerCase()} view (or one that can show it)` : "The first one chosen is the one the others are lined up with"; };
 
 // ---- dimensioning (`in_2717`) ----
 export type MeasureTool = "dimension" | "note" | "scale";

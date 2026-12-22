@@ -5,8 +5,8 @@ import type { Command } from "../operation/commands.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
-import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces } from "../operation/drawing.ts";
-import { EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange, defaultSheet, canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
+import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces, ViewRequest } from "../operation/drawing.ts";
+import { boxPieces, layout, EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange,  canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
 import { fieldKey, addCell, addRow, anchored, cloneGrid, defaultGrid, findCell, removeCell, removeRow, setCell } from "../operation/titlegrid.ts";
 import type { BlockGrid } from "../operation/titlegrid.ts";
 import type { Dialog } from "./transfer.ts";
@@ -18,6 +18,12 @@ import { dxfOf } from "../operation/sheetdxf.ts";
 import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
+import type { CompileOutcome } from "../compiler/compile.ts";
+import type { Vec3 } from "../math/vec.ts";
+import { drawnApart, explodeMoves } from "./explode.ts";
+export { whyNoExplode } from "./explode.ts";
+import type { ExplodeKept } from "./explode.ts";
+import { settings } from "../shared/settings.ts";
 import { bodyLabel } from "./panels.ts";
 
 /** The bodies a view can show, as the lists name them. */
@@ -31,95 +37,83 @@ export const drawingNamed = (scene: Scene, id: string | null): Drawing | null =>
 export const modelStamp = (scene: Scene): string => JSON.stringify(graphOf(scene));
 /** What the page holds of the lines: the answer for each view by its id, for the model as it stood when they were asked. */
 export interface ViewLines { pieces: Record<string, ViewPieces>; /** the kernel has been asked and has not answered */ asking: boolean; error: string | null }
+/** The bodies' boxes as the model has them now (`boxPieces`). */
+const bodyBoxes = (scene: Scene): { id: string; min: readonly number[]; max: readonly number[] }[] => Object.values(scene.parts).flatMap((p) => (p.kind === "body" && typeof p.id === "string" && p.bbox ? [{ id: p.id, min: p.bbox.min, max: p.bbox.max }] : []));
+const collect = (scene: Scene, asks: readonly ViewRequest[], kept: ReadonlyMap<string, ViewPieces>): Record<string, ViewPieces> => {
+  const boxes = bodyBoxes(scene), out: Record<string, ViewPieces> = {};
+  for (const r of asks) { const k = kept.get(requestKey(r)); const got = k ? { ...k, id: r.id } : boxPieces(r, boxes); if (got) out[r.id] = got; }
+  return out;
+};
+/** What can be drawn of each view at once, without asking the kernel: its lines where they are kept for this model, else the outlines of its bodies' boxes (`pending`). */
+export const linesNow = (scene: Scene, d: Drawing, kept: ReadonlyMap<string, ViewPieces>, stamp: { graph: string }): Record<string, ViewPieces> =>
+  collect(scene, requestsOf(d), stamp.graph === modelStamp(scene) ? kept : new Map());
+
+/** The questions the kernel is working on now, so a view asked for again while it is being made is not made twice. */
+const flying = new WeakMap<Map<string, ViewPieces>, Map<string, ReturnType<NonNullable<Kernel["exportViews"]>>>>();
 /**
  * The lines of every view of a drawing, from the kernel. The answers are kept for the model and the question they were made for (`kept`): asking again for a drawing whose model and views are the same gives them at once,
- * and a view that was moved or rescaled is not asked again (its lines are the same). Resolves to an error text when the kernel cannot (a model with no body yet).
+ * and a view that was moved or rescaled is not asked again (its lines are the same). The views are asked one at a time, so each can be shown as it comes (`partial`, the others as their boxes), and no more are
+ * asked once `stale` says the sheet is no longer the one asked for. Resolves to an error text when the kernel cannot (a model with no body yet).
  */
-export async function askViews(kernel: Kernel, scene: Scene, d: Drawing, kept: Map<string, ViewPieces>, stamp: { graph: string }): Promise<Result<Record<string, ViewPieces>>> {
+export async function askViews(kernel: Kernel, scene: Scene, d: Drawing, kept: Map<string, ViewPieces>, stamp: { graph: string }, o: { partial?: (lines: Record<string, ViewPieces>) => void; stale?: () => boolean } = {}): Promise<Result<Record<string, ViewPieces>>> {
   if (!kernel.exportViews) return err("this kernel cannot make drawing views");
   const graph = graphOf(scene);
   const gkey = JSON.stringify(graph);
   if (gkey !== stamp.graph) { kept.clear(); stamp.graph = gkey; } // (the model changed: nothing kept is true any more)
   const asks = requestsOf(d);
-  const missing = asks.filter((r) => !kept.has(requestKey(r)));
-  if (missing.length) {
-    const a = await kernel.exportViews(graph, missing.filter((r, i) => missing.findIndex((q) => requestKey(q) === requestKey(r)) === i));
+  const busy = flying.get(kept) ?? new Map<string, ReturnType<NonNullable<Kernel["exportViews"]>>>();
+  flying.set(kept, busy);
+  for (const r of asks) {
+    if (stamp.graph !== gkey || o.stale?.()) break;
+    const key = requestKey(r);
+    if (kept.has(key)) continue;
+    const mine = gkey + key;
+    let p = busy.get(mine);
+    if (!p) { p = kernel.exportViews(graph, [r]); busy.set(mine, p); void p.finally(() => busy.delete(mine)).catch(() => {}); }
+    const a = await p;
     if (!a.ok) return err(a.error);
-    for (const v of a.views) { const r = missing.find((q) => q.id === v.id); if (r) kept.set(requestKey(r), v); }
-    // (views that ask the same thing share one answer)
-    for (const r of missing) if (!kept.has(requestKey(r))) { const same = a.views.find((v) => { const q = missing.find((m) => m.id === v.id); return q && requestKey(q) === requestKey(r); }); if (same) kept.set(requestKey(r), same); }
+    const v = a.views[0];
+    if (v && stamp.graph === gkey) { kept.set(key, v); o.partial?.(collect(scene, asks, kept)); }
   }
   const out: Record<string, ViewPieces> = {};
   for (const r of asks) { const k = kept.get(requestKey(r)); if (k) out[r.id] = { ...k, id: r.id }; }
   return ok(out);
 }
 
-/**
- * What each direction would show, for the picture of the Add views window (`in_2735`): the kernel is asked for the views a drawing would have with every direction added (lined up as they would be), through the
- * same answers that are kept for the sheet, so a direction asked once is not asked again, and the views then added are made from what is kept. Null when the model cannot answer.
- */
-export async function askPreviews(kernel: Kernel, scene: Scene, d: Drawing, from: string | null, kept: Map<string, ViewPieces>, stamp: { graph: string }): Promise<Partial<Record<ViewDir, ViewPieces>> | null> {
-  const made = withViews(scene, d, VIEW_DIRS, from);
-  const trial = made.ok ? made.value.drawing : d;
-  if (!trial.views.length) return null;
-  const all = bodiesOf(scene).map((b) => b.id);
-  const whole: Drawing = { ...trial, views: trial.views.map((v) => (v.bodies.length ? v : { ...v, bodies: all })) }; // (a drawing with no view yet shows all the bodies)
-  const r = await askViews(kernel, scene, whole, kept, stamp);
-  if (!r.ok) return null;
-  const out: Partial<Record<ViewDir, ViewPieces>> = {};
-  for (const v of whole.views) { const p = r.value[v.id]; if (p && !out[v.dir]) out[v.dir] = p; }
+// ---- the bodies drawn apart ----
+/** How far each body is drawn from its place in the 3D view's exploded view, as it was left (or as it would open), by body id. Empty when there is nothing to take apart. */
+export function apartNow(scene: Scene, outcome: CompileOutcome, left: ExplodeKept | null): Record<string, Vec3> {
+  const out: Record<string, Vec3> = {};
+  for (const b of drawnApart(scene, outcome, left?.amount || settings.assembly.explodeStart, explodeMoves(left))) {
+    const part = scene.parts[b.body];
+    if (part?.kind === "body" && typeof part.id === "string" && b.shift.some((x) => Math.abs(x) > 1e-6)) out[part.id] = [+b.shift[0].toFixed(3), +b.shift[1].toFixed(3), +b.shift[2].toFixed(3)];
+  }
   return out;
 }
+/** Whether a sheet drawn apart no longer says what the exploded view does. */
+export const apartChanged = (d: Drawing, now: Record<string, Vec3>): boolean => !!d.apart && Object.keys(now).length > 0 && JSON.stringify(Object.entries(d.apart).sort()) !== JSON.stringify(Object.entries(now).sort());
+
+/** A sheet still laid out by the app, laid out again (at its own scale, or the one that fits); one the person has placed is left as it is. */
+export const settled = (scene: Scene, d: Drawing, kept: ReadonlyMap<string, ViewPieces>, stamp: { graph: string }): Drawing => (d.auto && d.views.length ? arrange(d, linesNow(scene, d, kept, stamp)) : d);
 
 // ---- making a drawing ----
-export type FirstViews = "front" | "three" | "four";
-export interface NewDrawingChoices { views: FirstViews; /** the bodies to show (their ids); none: all of them */ bodies: string[]; size: SheetSize; portrait: boolean; angle: ProjectionAngle; title: string; company: string; drawnBy: string; material: string }
-
 const nextIds = (scene: Scene, count: number): string[] => Array.from({ length: count }, (_, i) => formatId("dr", scene.counter + 1 + i));
 const viewId = (scene: Scene, k: number): string => formatId("v", scene.counter + 1 + k);
 
-/** The views a first set is made of: the front, with the top and the right one projected from it, and for four views the isometric one. */
-function firstViews(scene: Scene, first: FirstViews, bodies: string[], firstIndex: number): DrawingView[] {
-  const base = (k: number, dir: ViewDir, from?: string): DrawingView => ({ id: viewId(scene, firstIndex + k), bodies: [...bodies], dir, scale: 1, at: [0, 0], hidden: true, ...(from ? { from } : {}) });
-  const front = base(0, "front");
-  if (first === "front") return [front];
-  const out = [front, base(1, "top", front.id), base(2, "right", front.id)];
-  return first === "four" ? [...out, base(3, "iso")] : out;
-}
-
-/** The drawing to make from the choices: its views are laid out at the scale that fits once the kernel has given their lines. A refusal says why (no body, a body that is not there). */
-export async function makeDrawing(scene: Scene, kernel: Kernel, c: NewDrawingChoices, kept: Map<string, ViewPieces>, stamp: { graph: string }): Promise<Result<Command>> {
-  if (!bodiesOf(scene).length) return err("nothing to draw yet: make a body first");
-  const id = nextIds(scene, 1)[0]!;
-  const d0: Drawing = { ...newDrawing(id, freeName(drawingsOf(scene).map((x) => x.name), "Drawing"), false, { title: c.title, company: c.company || sharedBlock(scene).company, drawnBy: c.drawnBy || sharedBlock(scene).drawnBy, material: c.material || sharedBlock(scene).material, revision: sharedBlock(scene).revision, date: today() }), size: c.size, portrait: c.portrait, angle: c.angle, views: firstViews(scene, c.views, c.bodies, 1) };
-  const lines = await askViews(kernel, scene, d0, kept, stamp);
-  if (!lines.ok) return lines;
-  const d = arrange(d0, lines.value);
-  return ok({ type: "addDrawing", drawing: d });
-}
-/** The choices a drawing is made with when nobody has been asked: the front, top and right views of every body, on the sheet the number system gives (A3 and first angle in millimetres, ANSI B and third angle in inches). */
-export const defaultChoices = (inches: boolean): NewDrawingChoices => ({ views: "three", bodies: [], ...defaultSheet(inches), portrait: false, title: "", company: "", drawnBy: "", material: "" });
 /** A drawing with the sheet and its title block and no views (the model has no body yet): the paper, the border and the boxes can still be set up. */
-export const emptyDrawingCommand = (scene: Scene, inches: boolean): Command => ({ type: "addDrawing", drawing: newDrawing(nextIds(scene, 1)[0]!, freeName(drawingsOf(scene).map((x) => x.name), "Drawing"), inches, { ...sharedBlock(scene), date: today() }) });
-/** The first views put into a drawing that has none (a drawing made before the model had a body): the front, top and right of every body, at the scale that fits. */
-export async function fillViews(scene: Scene, kernel: Kernel, d: Drawing, kept: Map<string, ViewPieces>, stamp: { graph: string }): Promise<Result<Command>> {
-  if (!bodiesOf(scene).length) return err("nothing to draw yet: make a body first");
-  const d0: Drawing = { ...d, views: firstViews(scene, "three", [], 0) };
-  const lines = await askViews(kernel, scene, d0, kept, stamp);
-  if (!lines.ok) return lines;
-  return ok({ type: "setDrawing", drawing: arrange(d0, lines.value) });
-}
+export const emptyDrawingCommand = (scene: Scene, inches: boolean, apart: Record<string, Vec3> = {}): Command => ({ type: "addDrawing", drawing: { ...newDrawing(nextIds(scene, 1)[0]!, freeName(drawingsOf(scene).map((x) => x.name), "Drawing"), inches, { ...sharedBlock(scene), date: today() }), auto: true, ...(Object.keys(apart).length ? { apart } : {}) } });
 /** The boxes of the title block that are the project's, typed once and the same on every sheet (`in_2715`); the title, the date and the sheet's own number are each sheet's. */
 const SHARED_FIELDS = ["company", "drawnBy", "material", "revision"] as const;
 type SharedField = (typeof SHARED_FIELDS)[number];
 /** What the project's sheets say in the shared boxes: the first sheet's (they are kept the same). */
 const sharedBlock = (scene: Scene): Pick<TitleBlock, SharedField> => { const b = drawingsOf(scene)[0]?.block; return { company: b?.company ?? "", drawnBy: b?.drawnBy ?? "", material: b?.material ?? "", revision: b?.revision ?? "" }; };
-/** A new sheet like this one (`in_2715`): the same paper, turn and projection angle and the shared boxes of the title block, with no views, its own name and the date of today. The views are added on it as on any sheet. */
-export function sheetFrom(scene: Scene, d: Drawing): Command {
+/** A new sheet like this one (`in_2715`): the same paper, turn, projection angle, scale and the shared boxes of the title block, with no views, its own name and the date of today. The views are added on it as on any sheet; whether it is drawn apart is how the 3D view stands (`apart`), not the sheet before. */
+export function sheetFrom(scene: Scene, d: Drawing, apart: Record<string, Vec3> = {}): Command {
   const id = nextIds(scene, 1)[0]!;
   const name = freeName(drawingsOf(scene).map((x) => x.name), "Drawing");
-  const { dims: _dims, notes: _notes, ...carried } = d; // (the marks belong to the views: a drawing with none carries none)
-  return { type: "addDrawing", drawing: { ...carried, id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, ...(d.grid ? { grid: gridForNewSheet(d.grid) } : {}), views: [] } };
+  const { dims: _dims, notes: _notes, apart: _apart, ...carried } = d; // (the marks belong to the views: a drawing with none carries none)
+  const scale = d.scale ?? d.views[0]?.scale;
+  return { type: "addDrawing", drawing: { ...carried, auto: true, ...(scale ? { scale } : {}), ...(Object.keys(apart).length ? { apart } : {}), id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, ...(d.grid ? { grid: gridForNewSheet(d.grid) } : {}), views: [] } };
 }
 /** The block of a new sheet (`dec_title_block_grid`): the structure of this one with the shared cells as they are, the date of today and the other typed cells empty. */
 export const gridForNewSheet = (g: BlockGrid): BlockGrid => ({ ...cloneGrid(g), rows: g.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, value: c.kind ? "" : c.shared ? c.value : c.id === "date" ? today() : "" })) })) });
@@ -191,6 +185,46 @@ export const projectFrom = (d: Drawing, from: string | null, dir: ViewDir): Draw
 const withViewNo = (scene: Scene, d: Drawing, dir: ViewDir, from: string | null, made: number): Result<{ drawing: Drawing; added: string }> => withView({ ...scene, counter: scene.counter + made }, d, dir, from);
 /** A view and the views projected from it taken away. */
 const withoutView = (d: Drawing, id: string): Drawing => { const gone = new Set(familyOf(d, id)); const dims = (d.dims ?? []).filter((m) => !gone.has(m.view)), notes = (d.notes ?? []).filter((m) => !gone.has(m.view)); const { dims: _x, notes: _y, ...rest } = d; return { ...rest, views: d.views.filter((v) => !gone.has(v.id)), ...(dims.length ? { dims } : {}), ...(notes.length ? { notes } : {}) }; };
+/** One view taken away, the ones projected from it kept: each is lined up with another that can show it, or stands by itself where it was. */
+function removeOne(d: Drawing, id: string, lines: Record<string, ViewPieces>): Drawing {
+  const at = new Map(layout(d, lines).map((p) => [p.view.id, p.at]));
+  const dims = (d.dims ?? []).filter((m) => m.view !== id), notes = (d.notes ?? []).filter((m) => m.view !== id);
+  const { dims: _x, notes: _y, ...rest } = d;
+  let cur: Drawing = { ...rest, views: d.views.filter((v) => v.id !== id), ...(dims.length ? { dims } : {}), ...(notes.length ? { notes } : {}) };
+  for (const v of d.views.filter((x) => x.from === id)) {
+    const { from: _f, gap: _g, ...alone } = v;
+    const others = { ...cur, views: cur.views.filter((x) => !familyOf(cur, v.id).includes(x.id)) };
+    const p = projectFrom(others, null, v.dir);
+    cur = { ...cur, views: cur.views.map((x) => (x.id === v.id ? { ...alone, at: at.get(v.id) ?? v.at, ...(p ? { from: p.id } : {}) } : x)) };
+  }
+  return cur;
+}
+/** The views of a sheet the app lays out, lined up afresh as if they had been added together (the front first); each keeps its id, name and marks. */
+function relined(d: Drawing): Drawing {
+  let cur: Drawing = { ...d, views: [] };
+  let pending = [...d.views].sort((x, y) => VIEW_DIRS.indexOf(x.dir) - VIEW_DIRS.indexOf(y.dir));
+  const put = (v: DrawingView, from: DrawingView | null): void => { const { from: _f, gap: _g, ...rest } = v; cur = { ...cur, views: [...cur.views, { ...rest, ...(from ? { from: from.id } : {}) }] }; pending = pending.filter((x) => x !== v); };
+  while (pending.length) {
+    const next = pending.find((v) => !cur.views.length || v.dir === "iso" || projectFrom(cur, null, v.dir));
+    put(next ?? pending[0]!, next && next.dir !== "iso" ? projectFrom(cur, null, next.dir) : null);
+  }
+  return cur;
+}
+/** A view's block pressed: the view of that direction is added, or taken away when it is there. */
+function toggleView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
+  const there = d.views.filter((v) => v.dir === dir);
+  let next: Drawing, select: string | null = null;
+  if (there.length) next = there.reduce((acc, v) => removeOne(acc, v.id, lines), d);
+  else {
+    const p = dir === "iso" ? null : projectFrom(d, from, dir);
+    const r = withView(scene, d, dir, p?.id ?? null);
+    if (!r.ok) return r;
+    next = r.value.drawing;
+    select = r.value.added;
+    if (d.scale !== undefined) next = { ...next, views: next.views.map((v) => (v.id === select && !v.from ? { ...v, scale: d.scale! } : v)) };
+  }
+  return ok({ drawing: next.auto ? relined(next) : next, select });
+}
 /** The scale of a view and of what is projected from it, and of the view it is projected from (a family keeps one scale, or its edges would not line up). */
 export function withScale(d: Drawing, id: string, scale: number): Drawing {
   let root = d.views.find((v) => v.id === id);
@@ -205,7 +239,9 @@ const withName = (d: Drawing, name: string): Drawing => ({ ...d, name: name.trim
 const withSheet = (d: Drawing, size: SheetSize, portrait: boolean, angle: ProjectionAngle): Drawing => ({ ...d, size, portrait, angle });
 export const withBlock = (d: Drawing, block: Partial<TitleBlock>): Drawing => ({ ...d, block: { ...d.block, ...block } });
 /** The views fitted to the sheet again, at the scale that fits (after the sheet or the views changed). */
-export const refit = (d: Drawing, lines: Record<string, ViewPieces>): Drawing => arrange(d, lines);
+export const refit = (d: Drawing, lines: Record<string, ViewPieces>): Drawing => { const { scale: _s, ...rest } = d; return arrange({ ...rest, auto: true }, lines); };
+/** The app no longer lays the views out: the person has placed or sized one. */
+const byHand = (d: Drawing): Drawing => { const { auto: _a, ...rest } = d; return rest; };
 
 // ---- the questions (the same dialog as the file dialogs, `ui/dialog.ts`) ----
 /** The question of Export while a drawing is open (`in_2717`): only what a drawing can be made into (the model's own formats are for the model: `dec_contexts`). */
@@ -257,6 +293,7 @@ export type DrawingAction =
   | { kind: "move"; view: string; at: [number, number] }
   | { kind: "slide"; view: string; by: number }
   | { kind: "addViews"; dirs: ViewDir[]; from: string | null }
+  | { kind: "toggleView"; dir: ViewDir; from: string | null }
   | { kind: "addView"; dir: ViewDir; from: string | null }
   | { kind: "deleteView"; view: string }
   | { kind: "hidden"; on: boolean }
@@ -271,11 +308,12 @@ export type DrawingAction =
 /** The drawing after an action, and the view to have selected after it; or why it cannot be done. The scene is only for the ids of new views. */
 export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
   switch (a.kind) {
-    case "scale": return ok({ drawing: withScale(d, a.view, a.scale), select: a.view });
+    case "scale": return ok({ drawing: byHand(withScale(d, a.view, a.scale)), select: a.view });
+    case "toggleView": return toggleView(scene, d, a.dir, a.from, lines);
     case "addViews": { const r = withViews(scene, d, a.dirs, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.first }) : r; }
     case "nameView": return ok({ drawing: { ...d, views: d.views.map((v) => { if (v.id !== a.view) return v; const { name: _n, ...rest } = v; return a.name.trim() ? { ...rest, name: a.name.trim() } : rest; }) }, select: a.view });
-    case "slide": return ok({ drawing: { ...d, views: d.views.map((v) => (v.id === a.view && v.from ? { ...v, gap: Math.max(2, (v.gap ?? VIEW_GAP) + a.by) } : v)) }, select: a.view });
-    case "move": return ok({ drawing: withMovedView(d, a.view, a.at), select: a.view });
+    case "slide": return ok({ drawing: byHand({ ...d, views: d.views.map((v) => (v.id === a.view && v.from ? { ...v, gap: Math.max(2, (v.gap ?? VIEW_GAP) + a.by) } : v)) }), select: a.view });
+    case "move": return ok({ drawing: byHand(withMovedView(d, a.view, a.at)), select: a.view });
     case "addView": { const r = withView(scene, d, a.dir, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.added }) : r; }
     case "deleteView": return ok({ drawing: withoutView(d, a.view), select: null });
     case "hidden": return ok({ drawing: withHidden(d, a.on), select: null });

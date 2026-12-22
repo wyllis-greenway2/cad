@@ -378,7 +378,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     /** The Scale tool is in hand (a drag on a view scales it) or not. */
     scaleTool(on: boolean): void { scaleOn = on; if (!on) { bubbleView = ""; bubble.style.display = "none"; } },
     /** The bar across the bottom: shown while the views are out of date with the model. */
-    stale(on: boolean, bottom = 12): void { bar.style.bottom = `${bottom}px`; bar.style.display = on ? "block" : "none"; }, // (`bottom`: clear of what the page puts over the bottom of this window, `staleBarBottom`)
+    stale(on: boolean, bottom = 12, words = "Update drawing: the model has changed"): void { if (barButton.textContent !== words) barButton.textContent = words; bar.style.bottom = `${bottom}px`; bar.style.display = on ? "block" : "none"; }, // (`bottom`: clear of what the page puts over the bottom of this window, `staleBarBottom`)
     /** Show the whole sheet in the window. */
     fit(size: [number, number]): void { fit(size[0], size[1]); },
     /** The window of the drawings is shown or put away: the room the sheet is fitted in changes (the sheet is fitted again when it is put away or brought back and the view has not been moved). */

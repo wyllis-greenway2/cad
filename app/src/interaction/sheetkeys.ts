@@ -53,7 +53,7 @@ export function sheetKeyPlan(action: string | null): SheetKeyPlan | null {
  * A window over the sheet that has the keys to itself (`in_2737`, `in_2739`): a question (a dialog), the Save window, the Settings page (a key pressed there is being set) and the Add views window. While one
  * is open the sheet's keys do nothing at all: each of these has its own listener.
  */
-export const sheetKeysStandDown = (open: { dialog: boolean; save: boolean; settings: boolean; addViews: boolean }): boolean => open.dialog || open.save || open.settings || open.addViews;
+export const sheetKeysStandDown = (open: { dialog: boolean; save: boolean; settings: boolean }): boolean => open.dialog || open.save || open.settings;
 /** The keys of a list that is open over the sheet (the ring, the ⋯ list). The page works the list with them itself (`listKeyPlan`): none of them goes on to the model behind the sheet. Any other key is the sheet's. */
 export const isListKey = (key: string): boolean => /^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Enter|Escape|Tab)$/.test(key);
 /** What a list key does to the list open over a sheet: `step` lights the next or the previous row or bubble, `choose` takes the lit one, `close` puts the list away, `none` is swallowed (the list stays, nothing else happens). */

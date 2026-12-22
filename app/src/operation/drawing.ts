@@ -75,6 +75,12 @@ export interface Drawing {
   ink?: { text: number; line: number };
   /** how lengths are written on this sheet (`dec_length_formats`): its own number system and format, whatever Settings has; absent: the Settings' */
   style?: NumberStyle;
+  /** the scale chosen for the sheet, or carried from the sheet before; absent: the views are fitted to the paper */
+  scale?: number;
+  /** the views are still where the app put them, so adding or taking away a view lays them out again; absent once a view is moved or scaled by hand */
+  auto?: true;
+  /** the sheet shows the bodies drawn apart: how far each is shifted (by body id, model millimetres), as the exploded view had them when it was last taken; absent: assembled */
+  apart?: Record<string, Vec3>;
 }
 
 // ---- the sheet ----
@@ -168,12 +174,31 @@ export type ViewPiece =
   | { k: "arc"; a: [number, number]; b: [number, number]; mid: [number, number] }
   | { k: "circle"; c: [number, number]; r: number }
   | { k: "poly"; pts: [number, number][] };
-export interface ViewPieces { id: string; visible: ViewPiece[]; hidden: ViewPiece[] }
-export interface ViewRequest { id: string; bodies: string[]; n: Vec3; x: Vec3 }
+export interface ViewPieces { id: string; visible: ViewPiece[]; hidden: ViewPiece[]; /** not the view's lines yet: the outlines of its bodies' boxes, while the kernel works */ pending?: true }
+export interface ViewRequest { id: string; bodies: string[]; n: Vec3; x: Vec3; apart?: Record<string, Vec3> }
 /** The questions the kernel is asked for a drawing: one for each view. */
-export const requestsOf = (d: Drawing): ViewRequest[] => d.views.map((v) => { const f = frameOf(d, v); return { id: v.id, bodies: [...v.bodies], n: f.n, x: f.x }; });
+export const requestsOf = (d: Drawing): ViewRequest[] => d.views.map((v) => { const f = frameOf(d, v); return { id: v.id, bodies: [...v.bodies], n: f.n, x: f.x, ...(d.apart ? { apart: d.apart } : {}) }; });
 /** A key for the questions: the same key means the same lines (the page keeps the answers by it, so a drawing is not asked again for what has not changed). */
-export const requestKey = (r: ViewRequest): string => `${r.bodies.join(",")}|${r.n.join(",")}|${r.x.join(",")}`;
+export const requestKey = (r: ViewRequest): string => `${r.bodies.join(",")}|${r.n.join(",")}|${r.x.join(",")}${r.apart ? `|${JSON.stringify(r.apart)}` : ""}`;
+
+/** What stands for a view until the kernel has answered: the edges of each of its bodies' boxes seen from its direction, so the view has its size and place at once. Null with no box to draw. */
+export function boxPieces(r: ViewRequest, bodies: readonly { id: string; min: readonly number[]; max: readonly number[] }[]): ViewPieces | null {
+  const up = cross(r.n, r.x);
+  const lines = new Map<string, ViewPiece>(); // (seen square on, the edges of a box fall on one another: each is kept once)
+  for (const b of bodies) {
+    if (r.bodies.length && !r.bodies.includes(b.id)) continue;
+    const by = r.apart?.[b.id] ?? [0, 0, 0];
+    const at = [0, 1, 2, 3, 4, 5, 6, 7].map((i): [number, number] => { const c: Vec3 = [(i & 1 ? b.max : b.min)[0]! + by[0]!, (i & 2 ? b.max : b.min)[1]! + by[1]!, (i & 4 ? b.max : b.min)[2]! + by[2]!]; return [dot(c, r.x), dot(c, up)]; });
+    for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) {
+      if (i & bit) continue;
+      const p = at[i]!, q = at[i | bit]!;
+      if (Math.hypot(q[0] - p[0], q[1] - p[1]) < 1e-6) continue;
+      const ends = [p, q].map((e) => `${e[0].toFixed(3)},${e[1].toFixed(3)}`).sort().join(" ");
+      lines.set(ends, { k: "line", a: p, b: q });
+    }
+  }
+  return lines.size ? { id: r.id, visible: [...lines.values()], hidden: [], pending: true } : null;
+}
 
 /** The box a view's pieces fill, in the view's frame (model mm); null when it has none. */
 export function extentOf(p: ViewPieces | undefined, withHidden: boolean): { min: [number, number]; max: [number, number] } | null {
@@ -237,6 +262,7 @@ export const onSheet = (p: Placed, pt: readonly [number, number]): [number, numb
 /**
  * The scale and the places for a set of views: the biggest standard scale at which they fit in the room the sheet leaves, the first base view and the views projected from it laid out as the projection puts them,
  * every other base view (an isometric one) beside them, top first, and the whole set in the middle of the room. A projected view's own `at` is not used, so only the base views get one.
+ * A sheet with a scale of its own (`scale`) keeps it and is only laid out.
  */
 export function arrange(d: Drawing, pieces: Readonly<Record<string, ViewPieces | undefined>>): Drawing {
   const bases = d.views.filter((v) => !v.from);
@@ -264,8 +290,8 @@ export function arrange(d: Drawing, pieces: Readonly<Record<string, ViewPieces |
     }
     return { box: union(boxes), extra };
   };
-  let chosen = STANDARD_SCALES[0]!;
-  for (const s of STANDARD_SCALES) { const m = measure(s); if (m && m.box.w <= room.w && m.box.h <= room.h) chosen = s; }
+  let chosen = d.scale ?? STANDARD_SCALES[0]!;
+  if (d.scale === undefined) for (const s of STANDARD_SCALES) { const m = measure(s); if (m && m.box.w <= room.w && m.box.h <= room.h) chosen = s; }
   const m = measure(chosen);
   if (!m) return d;
   const shift: [number, number] = [room.x + room.w / 2 - (m.box.x + m.box.w / 2), room.y + room.h / 2 - (m.box.y + m.box.h / 2)];

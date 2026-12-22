@@ -5,6 +5,7 @@ import type { PanelDesc, PanelRow } from "../interaction/drawingtools.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, choiceSelect, sectionTitle } from "./panelkit.ts";
 import { textButton, ROW_HOVER } from "./look.ts";
 import { iconSvg } from "./icons.ts";
+import { cube } from "./viewtiles.ts";
 import { C, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 
@@ -18,7 +19,7 @@ export interface DrawingBoxHandlers {
   close(): void;
 }
 
-const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.mode, r.items.map((i) => [i.value, i.label, i.views])] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
+const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.mode, r.items.map((i) => [i.value, i.label, i.views]), r.adding, r.tiles] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
@@ -112,6 +113,29 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
           box.appendChild(k);
           return [v.value, k] as const;
         });
+        if (it.value === r.value) { // (under the open drawing: the slot that opens the blocks of the views, and the blocks, each on while its view is on the sheet)
+          const more = document.createElement("div");
+          more.textContent = "+ Add view";
+          more.style.cssText = `margin:2px 0 4px 22px;padding:6px 10px;border-radius:${RADIUS.row};border:${lineOf(C.line, "hair", "dashed")};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.note};text-align:center`;
+          more.addEventListener("click", () => h.button("addview"));
+          box.appendChild(more);
+          if (r.adding) {
+            const grid = document.createElement("div");
+            grid.style.cssText = `display:grid;grid-template-columns:repeat(3,1fr);gap:${SPACE.tight};margin:0 0 8px`;
+            for (const t of r.tiles) {
+              const k = document.createElement("button");
+              k.type = "button";
+              k.disabled = !t.enabled;
+              k.dataset.tile = t.dir;
+              k.setAttribute("aria-pressed", String(t.on));
+              k.style.cssText = `display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};padding:${SPACE.tight};border-radius:${RADIUS.card};border:${lineOf(t.on ? C.tealDark : C.line)};background:${t.on ? C.tealChoiceFill : C.paper};color:${t.enabled ? C.ink : C.textOff};opacity:${t.enabled ? "1" : "0.45"};cursor:${t.enabled ? "pointer" : "default"};font:${fontOf("note", t.on ? "strong" : "plain")}`;
+              k.append(cube(t.dir), document.createTextNode(t.label));
+              k.addEventListener("click", () => h.button(`view:${t.dir}`));
+              grid.appendChild(k);
+            }
+            box.appendChild(grid);
+          }
+        }
         return [it.value, b, kids] as const;
       });
       const add = document.createElement("div");

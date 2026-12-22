@@ -48,6 +48,8 @@ export interface SheetOptions {
   waiting?: boolean;
 }
 
+/** A turning ring at a place of the page: something is being made there. */
+const turning = (cx: number, cy: number, r: number): string => `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="none" stroke="${SHEET.label}" stroke-opacity=".25" stroke-width="${n(r * 0.18)}"/><path d="M ${n(cx + r)} ${n(cy)} A ${n(r)} ${n(r)} 0 0 0 ${n(cx)} ${n(cy - r)}" fill="none" stroke="${SHEET.teal}" stroke-width="${n(r * 0.18)}" stroke-linecap="round" pointer-events="none"><animateTransform attributeName="transform" type="rotate" from="0 ${n(cx)} ${n(cy)}" to="360 ${n(cx)} ${n(cy)}" dur="0.9s" repeatCount="indefinite"/></path>`;
 /** The sheet as an SVG. `pieces` are the lines the kernel made for each view (by the view's id); a view with none yet is said to be waiting. */
 export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces | undefined>>, opts: SheetOptions = {}): string {
   const [W, H] = sheetMm(d);
@@ -113,15 +115,20 @@ export function sheetSvg(d: Drawing, pieces: Readonly<Record<string, ViewPieces 
     const answer = pieces[v.id]!;
     out.push(`<g data-view="${esc(v.id)}">`);
     out.push(`<rect data-hit="${esc(v.id)}" x="${n(p.box.x - 3)}" y="${n(H - p.box.y - p.box.h - 3)}" width="${n(p.box.w + 6)}" height="${n(p.box.h + 6)}" fill="transparent" stroke="${opts.selected === v.id ? SELECT : "none"}" stroke-width="0.4" stroke-dasharray="2 1.5"/>`);
-    if (v.hidden && answer.hidden.length) out.push(`<path d="${answer.hidden.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thin * inkOf(d).line}" stroke-dasharray="${LINE.dash.join(" ")}"/>`);
-    out.push(`<path d="${answer.visible.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thick * inkOf(d).line}" stroke-linecap="round" stroke-linejoin="round"/>`);
+    if (answer.pending) { // (the view's place and size from its bodies' boxes while its lines are made: it can be moved and scaled already)
+      const r = Math.max(2.5, Math.min(p.box.w, p.box.h) * 0.07);
+      out.push(`<path d="${answer.visible.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${SHEET.label}" stroke-opacity=".45" stroke-width="${LINE.thin}"/>`);
+      out.push(turning(p.box.x + p.box.w / 2, H - p.box.y - p.box.h / 2, Math.min(8, r)));
+    }
+    else if (v.hidden && answer.hidden.length) out.push(`<path d="${answer.hidden.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thin * inkOf(d).line}" stroke-dasharray="${LINE.dash.join(" ")}"/>`);
+    if (!answer.pending) out.push(`<path d="${answer.visible.map((q) => pathOf(q, map)).join("")}" fill="none" stroke="${INK}" stroke-width="${LINE.thick * inkOf(d).line}" stroke-linecap="round" stroke-linejoin="round"/>`);
     out.push(`<text data-caption="${esc(v.id)}" data-name="${esc(viewName(v))}" x="${n(p.at[0])}" y="${n(H - p.box.y + captionDrop(d))}" font-size="${n(captionSize(d))}" text-anchor="middle" fill="${INK}">${esc(viewCaption(v))}</text>`);
     out.push("</g>");
   }
   const waiting = d.views.filter((v) => !made.has(v.id));
   if (waiting.length && opts.waiting) { // (the kernel has been asked: a turning arc in the middle of the paper, and a few words, in place of a line of names, `in_2773`)
     const cx = bd.x + bd.w / 2, cy = H - bd.y - bd.h / 2, r = Math.max(4, Math.min(bd.w, bd.h) * 0.04);
-    out.push(`<g data-waiting="1"><circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="none" stroke="${SHEET.label}" stroke-opacity=".25" stroke-width="${n(r * 0.18)}"/><path d="M ${n(cx + r)} ${n(cy)} A ${n(r)} ${n(r)} 0 0 0 ${n(cx)} ${n(cy - r)}" fill="none" stroke="${SHEET.teal}" stroke-width="${n(r * 0.18)}" stroke-linecap="round"><animateTransform attributeName="transform" type="rotate" from="0 ${n(cx)} ${n(cy)}" to="360 ${n(cx)} ${n(cy)}" dur="0.9s" repeatCount="indefinite"/></path><text x="${n(cx)}" y="${n(cy + r * 2.2)}" font-size="${n(r * 0.7)}" text-anchor="middle" fill="${SHEET.label}">Making the views from the model</text></g>`);
+    out.push(`<g data-waiting="1">${turning(cx, cy, r)}<text x="${n(cx)}" y="${n(cy + r * 2.2)}" font-size="${n(r * 0.7)}" text-anchor="middle" fill="${SHEET.label}">Making the views from the model</text></g>`);
   } else if (waiting.length) out.push(`<text x="${n(bd.x + 5)}" y="${n(H - bd.y - bd.h + 8)}" font-size="3.5" fill="${SHEET.waiting}">${esc(waiting.map(viewCaption).join(", ") + ": nothing to show")}</text>`);
   if (opts.overlay) out.push(opts.overlay);
   out.push("</svg>");
