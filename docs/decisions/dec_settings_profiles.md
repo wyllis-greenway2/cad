@@ -3,7 +3,7 @@ id: dec_settings_profiles
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3021, in_3022, in_3023, in_3072
+human_input: in_3021, in_3022, in_3023, in_3072, in_3132
 date: 2026-12-17
 depends_on:
   - dec_settings_page: the profile chooser is the top section of that page and a profile holds that page's settings
@@ -29,6 +29,8 @@ alternative_to:
 3. Renaming and deleting a saved profile stay as they were, in the Profile section.
 4. The old "Change these settings too" button under the key chooser is gone: the preview does its work, row by row.
 5. The first visit's card ("Which CAD program do you know?") still sets its program's keys and settings at once, as it did.
+
+- **Said as "Saved presets"** (`in_3132`; the AI's pick of the owner's three names): **New preset** is always offered; a person's own preset carries a trash and a pencil on its button (pencil on the right). Descriptions on the whole Settings page are behind a "?".
 
 ## Rationale
 

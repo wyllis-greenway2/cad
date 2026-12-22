@@ -10097,3 +10097,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2688
 
 `in_3131`: Group and Ungroup buttons in the bottom bar with the bubbles. View ring: Show cuts, Detailed display, XYZ-tool and Groups taken out (their keys still work); Show cuts and Axes and planes are on the Settings page and kept (`cad.showcuts`, `cad.axes`). History tabs: History, Sketches, Bodies and a "…" list with Params and Groups. Typecheck, check_i18n, check_words pass. **Nothing run.**
+
+## Handoff 2689
+
+`in_3132`: Settings descriptions are behind a "?"; profiles are called **Saved presets**, with a **New preset** button and trash and pencil on your own. Typecheck, check_i18n, check_words pass. **Nothing run**; page scripts that look for the old words are out of date.

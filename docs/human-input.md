@@ -13143,3 +13143,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Under the circle menu /View, there is a thing that toggles between detailed display and simple display? What is that? I am assuming that is changing how default sketch bubbles show for suggested or applied constraints etc? If so lets move that to the settings area as well if it isn't already. 
 >
 > Also in the same area, what does hide cuts show cuts do?, I am suspicious that should also live in the settings area.
+
+## in_3132 — 2026-12-22 — directive
+
+> Okay the settings area is pretty cluttered with description text. Maybe we should make a little ? icon next to the setting name which if clicked opens up text describing it? Also how do I make a new profile? It is not clear. Also can we have the rename and delete abilities on a profile be our regular pencil icon and trash icon directly on the button? Pencil on right. Also maybe profile is not the most clear name for this area? Maybe we should call it Saved Presets, or Setting Binding Profiles, or Saved Settings States

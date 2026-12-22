@@ -8,7 +8,7 @@ import { DECIMAL_CHOICES, decimalsToText, decimalsFromText, fxn } from "../share
 import { BUILT_IN_FAMILIES, CUSTOM_LABEL, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
 import { PAN_CHOICES, currentProfile, formatText, rowsOf, targetOf, type Row, type SettingsValues } from "../interaction/profiles.ts";
 import { settings } from "../shared/settings.ts";
-import { textButton, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
+import { textButton, pillCss, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
 import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { SHEET_SIZES, INK_TEXT_DEFAULT, POINTS, type DrawingDefaults } from "../operation/drawing.ts";
 import { LANGUAGES, language, t, type LanguageCode } from "../shared/i18n.ts";
@@ -17,7 +17,7 @@ import { choiceSelect, fillSelect } from "./panelkit.ts";
 import { iconSvg } from "./icons.ts";
 
 /** The picture at the head of each section of the page (`in_3073`). */
-const SECTION_ICONS: Record<string, string[]> = { Profile: ["person"], Language: ["translate", "speak"], Keyboard: ["keyboard"], Cache: ["database"], "Constraints made automatically": ["constraint"], "Mouse and trackpad": ["mouse"], "New drawings": ["insertfile"], Numbers: ["dimension"], Performance: ["gauge"], "Saved files": ["save"], Sketching: ["pencil"], "Usage statistics": ["bars"], View: ["eye"] };
+const SECTION_ICONS: Record<string, string[]> = { "Saved presets": ["person"], Language: ["translate", "speak"], Keyboard: ["keyboard"], Cache: ["database"], "Constraints made automatically": ["constraint"], "Mouse and trackpad": ["mouse"], "New drawings": ["insertfile"], Numbers: ["dimension"], Performance: ["gauge"], "Saved files": ["save"], Sketching: ["pencil"], "Usage statistics": ["bars"], View: ["eye"] };
 
 export interface Prefs { /** the language the page and the texts that are translated are shown in (`q_languages`) */ language: LanguageCode; /** the settings of `dec_settings_more` (`in_3034`): angles shown in decimals or degrees, minutes and seconds; the theme; lighter graphics; zooming toward the pointer; the grid spacing and the arrow key step in millimetres (null: usual); what a new drawing starts with */ angle: "decimal" | "dms"; /** the decimal mark shown (`dec_number_marks`, `in_3063`) */ mark: "auto" | "point" | "comma"; theme: "light" | "dark" | "system"; light: boolean; plain: boolean; zoomToCursor: boolean; gridStep: number | null; step: number | null; drawing: DrawingDefaults; /** how lengths are written: decimal, fractional inches or feet and inches, and the smallest fraction (`dec_length_formats`) */ format: { kind: NumberKind; denom: Denominator }; /** the kernel's answers are kept between sessions (`dec_description_cache`): the Cache section has a button to forget them */ canClearCache: boolean; units: NumberSystem; /** how many decimal places a length or an angle is shown with; null is Standard (`dec_feature_tolerances_decimals`) */ decimals: number | null; outlines: boolean; /** the tools of the cuts are drawn as ghosts */ cuts: boolean; /** a new project shows the axes and planes */ axes: boolean; /** the detailed display (`dec_detailed_display`): off unless the person switched it on */ detailed: boolean; scrollMode: "auto" | "pan" | "zoom"; panScale: number; /** what a drag with the middle button does, and whether the wheel zooms the other way (`in_2691` question 26) */ middleButton: "pan" | "orbit"; wheelReversed: boolean; /** how Space begins and ends game mode (`dec_game_mode_hold_space`) */ spaceFly: "hold" | "toggle"; keys: Keys; usualKeys: Keys; /** the key binding families the person saved, and the family last taken or saved (`dec_key_binding_families`, `in_2707`): which family is the current one is read off the keys */ families: SavedFamily[]; family: string | null; keepHistory: boolean; /** usage statistics (`dec_feedback_and_friction`): on unless switched off; `usageLines` are the last events as they would be sent */ usage: boolean; usageLines: () => string[]; snapSketch: boolean; /** which kinds of constraint a snap makes by itself (`dec_auto_constraint_toggles`): all off unless the person switched one on */ autoConstraints: Auto }
 export type Change =
@@ -31,7 +31,7 @@ export const SAVE_FIRST_TITLE = "Save your current settings first?";
 /** The card that lists what taking a profile would change (`in_3022`: "a preview which shows everything changed and allows you to cancel individual changes"). */
 export const PREVIEW_WORDS = "These settings would change. Untick any you want to keep as they are; nothing else is touched.";
 /** What the profile chooser says under its buttons. */
-export const PROFILE_HINT = "A profile is a named set of these settings. Default is the app's own. A CAD program's profile sets only what that program has a habit for (its keys, mouse and wheel, constraints and display), never your units or number format, and is close to the program, not the same. Taking one shows what would change first, and you can leave any of it as it is. Your own profiles hold every setting.";
+export const PROFILE_HINT = "A preset keeps every setting on this page under a name. Choosing one shows what would change first. A CAD program's preset sets only what that program has habits for.";
 /** What the chooser in Keyboard says: the same sets, keys only. */
 /** The words under the length format choice. */
 export const FORMAT_HINT = "Decimal: as the number system says. Fractional inches and Feet and inches show lengths as 1 3/8\" and 5'-3 1/2\", rounded to the smallest fraction chosen; they are in inches. Only what is shown changes: the model keeps every size exactly. You can type 1 3/8, 1+3/8 or 5'-3 1/2\" into any length box.";
@@ -70,18 +70,40 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     s.append(h, ...rows);
     return s;
   };
+  const opened = new Set<string>(); // (the descriptions shown: a change draws the page again, and they stay open)
+  /** A "?" after a name: pressed, `text` is shown in `box`, and again it goes. */
+  const why = (text: string, css: string): { mark: HTMLElement; box: HTMLElement } => {
+    const mark = el("button", `flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border-radius:${RADIUS.circle};border:${lineOf(C.line)};background:${C.paper};color:${C.textHint};font:${fontOf("page", "strong")};font-size:${TEXT_SIZE.note};cursor:pointer`, "?") as HTMLButtonElement;
+    const box = el("div", `font-size:${TEXT_SIZE.note};font-weight:normal;color:${C.textHint};${css}`, text);
+    const show = (): void => { const on = opened.has(text); box.style.display = on ? "block" : "none"; mark.setAttribute("aria-expanded", String(on)); };
+    (mark as HTMLButtonElement).type = "button";
+    mark.title = "What this does";
+    mark.addEventListener("click", () => { if (!opened.delete(text)) opened.add(text); show(); });
+    show();
+    return { mark, box };
+  };
+  /** A section with its description behind a "?" beside its heading. */
+  const about = (s: HTMLElement, text: string): HTMLElement => {
+    const h = s.firstElementChild!, { mark, box } = why(text, "margin:0 0 8px");
+    h.append(mark);
+    h.after(box);
+    return s;
+  };
   /** The languages as a grid of buttons, each in its own name: a person who cannot read the page still finds theirs (`in_3073`). */
-  const languageRow = (current: string, pick: (v: string) => void, hint: string): HTMLElement => {
+  const languageRow = (current: string, pick: (v: string) => void): HTMLElement => {
     const r = el("div", `padding:9px 0;border-top:${lineOf(C.rule)}`);
     const grid = el("div", `display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:${SPACE.close}`);
     for (const l of LANGUAGES) { const b = textButton(l.name, { on: l.code === current, click: () => pick(l.code) }); b.lang = l.code; b.setAttribute("translate", "no"); b.style.width = "100%"; grid.append(b); }
-    r.append(grid, el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin-top:8px`, hint));
+    r.append(grid);
     return r;
   };
   const choice = (label: string, options: { v: string; t: string }[], current: string, pick: (v: string) => void, hint = ""): HTMLElement => {
     const r = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:9px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
     const l = el("div", "flex:1;min-width:180px");
-    l.append(el("div", "", t(label))); if (hint) l.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin-top:2px`, hint));
+    const name = el("div", `display:flex;align-items:center;gap:${SPACE.row}`);
+    name.append(el("span", "", t(label)));
+    l.append(name);
+    if (hint) { const { mark, box } = why(hint, "margin-top:2px"); name.append(mark); l.append(box); }
     const g = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;justify-content:flex-end;max-width:100%`);
     // many choices, or long ones in the language chosen, are a dropdown: a row of buttons would run off the page to the right
     const many = options.length > 4 || options.reduce((n, o) => n + t(o.t).length, 0) > 34;
@@ -124,9 +146,9 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
     body.append(profileSection(p));
-    body.append(section("Language", languageRow(p.language, (v) => { change({ what: "language", value: v as LanguageCode }); draw(); }, "The page, tooltips and messages are shown in this language; a text that is not translated yet stays in English.")));
+    body.append(about(section("Language", languageRow(p.language, (v) => { change({ what: "language", value: v as LanguageCode }); draw(); })), "The page, tooltips and messages are shown in this language; a text that is not translated yet stays in English."));
     // the kept answers have a section (`in_2779`); the named numbers are the Params tab of the History list now (`in_3024`)
-    body.append(section("Cache", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 8px`, p.canClearCache ? "The answers the kernel worked out are kept between visits so a model opens faster. Clearing them is safe: they are made again when needed." : "No answers are kept in this page."), ...(p.canClearCache ? [textButton("Clear cache", { click: () => { change({ what: "clearCache" }); draw(); } })] : [])));
+    body.append(about(section("Cache", ...(p.canClearCache ? [textButton("Clear cache", { click: () => { change({ what: "clearCache" }); draw(); } })] : [])), p.canClearCache ? "The answers the kernel worked out are kept between visits so a model opens faster. Clearing them is safe: they are made again when needed." : "No answers are kept in this page."));
     body.append(section("Numbers", choice("Number system", [{ v: "mm", t: "Millimetres" }, { v: "in", t: "Inches" }], p.units, (v) => { change({ what: "units", value: v as NumberSystem }); draw(); }, "What lengths are shown and typed in. The model itself is kept exactly, whichever you use."),
       // how a length is written (`dec_length_formats`, `in_3028`): in decimals, fractional inches or feet and inches; the two with fractions are inch formats, and round to the smallest fraction chosen
       choice("Length format", [{ v: "decimal", t: "Decimal" }, { v: "fractional", t: "Fractional inches" }, { v: "feet", t: "Feet and inches" }], p.units === "in" ? p.format.kind : "decimal", (v) => { change({ what: "format", kind: v as NumberKind, denom: p.format.denom }); draw(); }, FORMAT_HINT),
@@ -158,33 +180,33 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const pointPick = (x: number | null, auto: number): string => String(x ?? auto);
     const pointSet = (x: string, auto: number): number | null => (Number(x) === auto ? null : Number(x));
     const AUTO_TEXT = +(INK_TEXT_DEFAULT * POINTS.text).toFixed(1), AUTO_LINE = +POINTS.line.toFixed(1);
-    body.append(section("New drawings",
-      el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "What a drawing starts with when you make one. A drawing you have already made keeps its own, and each sheet can still be changed in the Drawings window."),
+    body.append(about(section("New drawings",
+      
       choice("Paper size", SHEET_SIZES.map((s) => ({ v: s, t: s === autoSize ? tag(s) : s })), dd.size ?? autoSize, (v) => set({ size: v === autoSize ? null : (v as DrawingDefaults["size"]) }), "The default follows the number system: A3 in millimetres, ANSI B in inches."),
       choice("Projection", [{ v: "first", t: autoAngle === "first" ? tag(t("First angle")) : "First angle" }, { v: "third", t: autoAngle === "third" ? tag(t("Third angle")) : "Third angle" }], dd.angle ?? autoAngle, (v) => set({ angle: v === autoAngle ? null : (v as DrawingDefaults["angle"]) }), "First angle is the usual in Europe and Asia; third angle in the USA."),
       choice("Text size", pointList(AUTO_TEXT, [8, 10, 12, AUTO_TEXT, 18]), pointPick(dd.textPt, AUTO_TEXT), (v) => set({ textPt: pointSet(v, AUTO_TEXT) }), "The size of the text on the sheet."),
       choice("Line weight", pointList(AUTO_LINE, [0.7, 1, AUTO_LINE, 2]), pointPick(dd.linePt, AUTO_LINE), (v) => set({ linePt: pointSet(v, AUTO_LINE) }), "The weight of the lines on the sheet."),
       choice("Dimension format", [["mm", "Millimetres"], ["in", "Decimal inches"], ["fractional", "Fractional inches"], ["feet", "Feet and inches"]].map(([v, w]) => ({ v: v!, t: v === autoStyle ? tag(t(w!)) : w! })), styleKey, (v) => set({ style: v === autoStyle ? null : { system: v === "mm" ? "mm" : "in", kind: v === "fractional" || v === "feet" ? v : "decimal", denom: dd.style?.denom ?? 16 } }), "How the dimensions of a new drawing are written. The default is how the Numbers section shows lengths."),
       ...(dd.style && dd.style.kind !== "decimal" ? [choice("Smallest fraction", DENOMINATORS.map((n) => ({ v: String(n), t: `1/${n}` })), String(dd.style.denom), (v) => set({ style: { ...dd.style!, denom: Number(v) as Denominator } }), "Lengths are rounded to the nearest one of these.")] : []),
-    ));
+    ), "What a drawing starts with when you make one. A drawing you have already made keeps its own, and each sheet can still be changed in the Drawings window."));
     // for a computer with little power (`dec_settings_more`, `in_3036`): off is how the app is; the button puts them all back
     const lowPower = p.light || p.plain;
     const usualRow = el("div", `padding:8px 0 2px;display:flex;align-items:center;gap:${SPACE.loose}`);
     usualRow.append(textButton("Back to default", { click: () => { change({ what: "performanceUsual" }); draw(); } }), el("span", `font-size:${TEXT_SIZE.note};color:${C.textHint}`, lowPower ? "Some of these are on." : "As the app is."));
-    body.append(section("Performance",
-      el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "For a computer with little memory or power. All are off, which is how the app is. Edge lines (View) and Detailed display also cost a little when on."),
+    body.append(about(section("Performance",
+      
       choice("Light graphics", [{ v: "off", t: "Off" }, { v: "on", t: "On" }], p.light ? "on" : "off", (v) => { change({ what: "light", value: v === "on" }); draw(); }, "The picture is drawn at one pixel to a screen pixel, never more. The biggest saving on a sharp screen; lines and text are a little softer."),
       choice("Plain surfaces", [{ v: "off", t: "Off" }, { v: "on", t: "On" }], p.plain ? "on" : "off", (v) => { change({ what: "plain", value: v === "on" }); draw(); }, "A body is drawn without its glossy coat and the reflection of the studio. A little flatter, and lighter to draw."),
       usualRow,
-    ));
+    ), "For a computer with little memory or power. All are off, which is how the app is. Edge lines (View) and Detailed display also cost a little when on."));
     body.append(section("Sketching", choice("Grid spacing", gridList, stepPick(p.gridStep, gridList), (v) => { change({ what: "gridStep", value: v === "usual" ? null : Number(v) }); draw(); }, "Automatic: a round spacing that fits what is in view, and finer as you zoom in. A chosen spacing is kept, and only made coarser when it would be too close to see."),
       choice("Arrow key step", stepList, stepPick(p.step, stepList), (v) => { change({ what: "step", value: v === "usual" || Number(v) === STEP_DEFAULT_MM ? null : Number(v) }); draw(); }, "How far an arrow key, or a drag on an arrow, changes a distance. The default is 0.1 mm."),
       choice("Snapping", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.snapSketch ? "on" : "off", (v) => { change({ what: "snapSketch", value: v === "on" }); draw(); }, "On: while drawing, a point is pulled to corners and edges, and a line to level, upright or parallel. Off: it is where the pointer is. Typed sizes are the same either way.")));
     // a switch for each kind of constraint a snap offers (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`): all off unless the person switches one on, so the default stays an offer, never made unasked (`in_2691`)
-    body.append(section("Constraints made automatically",
-      el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Off: a snap only places the point or the line, and its constraint is offered as an amber icon you can click. On: a constraint of that kind is made at once, as in other CAD programs. All are off unless you switch them on here."),
+    body.append(about(section("Constraints made automatically",
+      
       ...AUTO_KINDS.map((k) => choice(k.label, [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.autoConstraints[k.id] ? "on" : "off", (v) => { change({ what: "autoConstraint", kind: k.id, value: v === "on" }); draw(); }, k.hint)),
-    ));
+    ), "Off: a snap only places the point or the line, and its constraint is offered as an amber icon you can click. On: a constraint of that kind is made at once, as in other CAD programs. All are off unless you switch them on here."));
     body.append(section("Saved files", choice("Include the log of what was done", [{ v: "on", t: "Include" }, { v: "off", t: "Leave out" }], p.keepHistory ? "on" : "off", (v) => { change({ what: "keepHistory", value: v === "on" }); draw(); }, "A saved project always holds the model and its steps. With this on it also holds the last few hundred things done (clicks, typed numbers, menu choices) so a problem can be looked into from the file; it makes the file larger.")));
     body.append(section("Usage statistics", choice("Help improve the app", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.usage ? "on" : "off", (v) => { change({ what: "usage", value: v === "on" }); draw(); }, USAGE_HINT),
       ...(p.usage ? [el("div", `padding:6px 0 2px;border-top:${lineOf(C.rule)}`)] : []),
@@ -196,21 +218,21 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       if (showSent) box.append(el("pre", `font:${fontOf("page")};font-size:${TEXT_SIZE.note};color:${C.textHint};white-space:pre-wrap;margin:8px 0 0;max-height:240px;overflow:auto`, lines.length ? lines.join("\n") : "Nothing yet."));
     }
     const other: HTMLElement[] = []; // (the sections that make no sense for a finger: scroll wheel, trackpad, middle button, the keys and Space)
-    other.push(section("Mouse and trackpad",
-      el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."), // (the hold is kept and taught, `in_2691` question 28, `sw-box-select-needs-hold`)
+    other.push(about(section("Mouse and trackpad",
+       // (the hold is kept and taught, `in_2691` question 28, `sw-box-select-needs-hold`)
       choice("Scrolling", [{ v: "auto", t: "Automatic" }, { v: "pan", t: "Pans" }, { v: "zoom", t: "Zooms" }], p.scrollMode, (v) => { change({ what: "scrollMode", value: v as Prefs["scrollMode"] }); draw(); }, "Automatic: a trackpad's two-finger scroll pans and a wheel zooms. A pinch always zooms."),
       choice("Trackpad pan speed", PAN.map((x) => ({ v: String(x.v), t: x.t })), String(PAN.reduce((a, x) => (Math.abs(x.v - p.panScale) < Math.abs(a.v - p.panScale) ? x : a)).v), (v) => { change({ what: "panScale", value: Number(v) }); draw(); }, "How much of a two-finger scroll the view moves by. Follows the fingers: the view moves as far as they do."),
       // the habits of other CAD programs (`in_2691` question 26, `in_2689`, `sw-view-habits-do-nothing-or-something-else`)
       choice("Middle button drag", [{ v: "pan", t: "Pans" }, { v: "orbit", t: "Rotates" }], p.middleButton, (v) => { change({ what: "middleButton", value: v as Prefs["middleButton"] }); draw(); }, "Rotates: as in SolidWorks; Ctrl or Shift with the middle button then pans. Clicking the middle button twice zooms to fit either way."),
       choice("Zoom toward the pointer", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.zoomToCursor ? "on" : "off", (v) => { change({ what: "zoomToCursor", value: v === "on" }); draw(); }, "On: the wheel zooms in and out at the point under the pointer. Off: toward the middle of the view."),
       choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks and Fusion 360."),
-    ));
+    ), "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."));
     const keys = el("div", "");
-    const k = section("Keyboard", el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension)."));
+    const k = about(section("Keyboard"), "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension).");
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
-    for (const g of KEY_GROUPS) { k.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`, g)); const said = KEY_GROUP_NOTES[g]; if (said) k.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 4px`, said)); /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
+    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`); gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, "margin:0 0 4px"); gh.append(mark); k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys", keysOnly: true }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
     keys.append(k);
     other.push(keys);
@@ -265,25 +287,26 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     change({ what: "familySave", name: askName });
     if (a.kind === "saveFirst") goOn(a); else unask();
   };
-  /** The chooser at the top of the page: Default, each CAD program, the person's own; the one the settings are now is lit. */
+  /** The chooser at the top of the page: Default, each CAD program, the person's own (with its trash and pencil on the button); the one the settings are now is lit. */
   const profileSection = (p: Prefs): HTMLElement => {
     const now = currentProfile(valuesOf(p), p.usualKeys, p.families, p.family);
-    const rows: HTMLElement[] = [];
     const pickers = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;padding:6px 0`);
-    for (const f of [...BUILT_IN_FAMILIES.map((b) => ({ id: b.id, label: b.label })), ...p.families.map((o) => ({ id: o.id, label: o.name }))]) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id, false) }));
-    rows.push(pickers);
-    const state = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:4px 0 8px;flex-wrap:wrap`);
-    state.append(el("div", "flex:1;min-width:180px", `Current profile: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}`));
-    if (now === null) state.append(textButton("Save as a profile", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) })); // (offered only while there is something that is not saved)
-    rows.push(state);
-    // the person's own profiles: each can be renamed and deleted without being taken
+    for (const f of BUILT_IN_FAMILIES) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id, false) }));
     for (const o of p.families) {
-      const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
-      r.append(el("div", "flex:1;min-width:150px;overflow-wrap:anywhere", o.rest ? o.name : `${o.name} (keys only)`), textButton("Rename", { click: () => ask({ kind: "rename", id: o.id }, o.name) }), textButton("Delete", { click: () => ask({ kind: "delete", id: o.id }) }));
-      rows.push(r);
+      const on = o.id === now, pill = el("span", `${pillCss(on ? "accent" : "light")};padding:0 4px;gap:0;max-width:100%`);
+      const part = (css: string, title: string, go: () => void): HTMLButtonElement => { const b = el("button", `display:inline-flex;align-items:center;justify-content:center;height:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;${css}`) as HTMLButtonElement; b.type = "button"; b.title = title; b.addEventListener("click", go); return b; };
+      const bin = part("min-width:30px;padding:0", "Delete", () => ask({ kind: "delete", id: o.id }));
+      bin.innerHTML = iconSvg("trash");
+      const name = part("padding:0 6px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", o.rest ? o.name : `${o.name} (keys only)`, () => choose(o.id, false));
+      name.textContent = o.name; name.setAttribute("aria-pressed", String(on)); name.setAttribute("translate", "no");
+      const pen = part("min-width:30px;padding:0", "Rename", () => ask({ kind: "rename", id: o.id }, o.name));
+      pen.innerHTML = iconSvg("pencil");
+      pill.append(bin, name, pen);
+      pickers.append(pill);
     }
-    rows.push(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:4px 0 10px`, PROFILE_HINT));
-    return section("Profile", ...rows);
+    pickers.append(textButton("New preset", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) }));
+    const state = el("div", "padding:4px 0 2px", `Current preset: ${now === null ? CUSTOM_LABEL : familyLabel(now, p.families) ?? CUSTOM_LABEL}`);
+    return about(section("Saved presets", pickers, state), PROFILE_HINT);
   };
   /** The preview of what a profile would change (`in_3022`): each setting with what it is now and what it would be, a box to leave it as it is, and the number that will change. */
   const previewBody = (p: Prefs, a: Extract<Asking, { kind: "preview" }>, card: HTMLElement): void => {
@@ -330,10 +353,10 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const card = el("div", `${WINDOW};padding:${SPACE.setting} 18px;width:${a.kind === "preview" ? 560 : 420}px;max-width:100%;box-sizing:border-box`);
     card.setAttribute("role", "dialog");
     if (a.kind === "preview") { previewBody(p, a, card); veil.append(card); return veil; }
-    const title = a.kind === "saveFirst" ? SAVE_FIRST_TITLE : a.kind === "save" ? "Save as a profile" : a.kind === "rename" ? "Rename the profile" : `Delete the profile "${called(a.id)}"?`;
-    const words = a.kind === "saveFirst" ? `Your ${a.keysOnly ? "keys" : "settings"} match no saved profile. ${a.then === "usualKeys" ? "Putting every key back" : `Taking ${called(a.then)}`} replaces ${a.then === "usualKeys" || a.keysOnly ? "them" : "some of them"}. Save them as a profile to keep them; Cancel changes nothing.`
-      : a.kind === "save" ? "Every setting on this page, as it is now, is kept under this name, and can be taken again from the list of profiles."
-      : a.kind === "rename" ? "" : "The profile is taken off the list. The settings you have now stay as they are.";
+    const title = a.kind === "saveFirst" ? SAVE_FIRST_TITLE : a.kind === "save" ? "New preset" : a.kind === "rename" ? "Rename the preset" : `Delete the preset "${called(a.id)}"?`;
+    const words = a.kind === "saveFirst" ? `Your ${a.keysOnly ? "keys" : "settings"} match no saved preset. ${a.then === "usualKeys" ? "Putting every key back" : `Taking ${called(a.then)}`} replaces ${a.then === "usualKeys" || a.keysOnly ? "them" : "some of them"}. Save them as a preset to keep them; Cancel changes nothing.`
+      : a.kind === "save" ? "Every setting on this page is saved under this name."
+      : a.kind === "rename" ? "" : "The preset is deleted. Your settings stay as they are.";
     card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, title));
     if (words) card.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 10px`, words));
     if (a.kind !== "delete") {
