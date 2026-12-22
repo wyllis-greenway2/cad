@@ -35,7 +35,8 @@ export type ModelTarget =
   | { circleEdge: "big" | "small" } // the line of the biggest (or smallest) drawn circle, at a point on it
   | { rim: true } // the edge round the top of the body
   | { round: true } // the face of a fillet or chamfer already on the body
-  | { mover: "arrows" | "turns" }; // the mover orb's straight or curved arrows
+  | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
+  | { spot: readonly (readonly [number, number, number])[] }; // a place of a mini lesson's practice model, in mm (its numbers are fixed, `mini/kit.ts`): one point is pointed at; more are a line, pointed at in its middle
 export type Target = ScreenTarget | ModelTarget;
 /** a target of the page (not of the model) */
 export const isScreen = (t: Target): t is ScreenTarget => "dom" in t || "ringItem" in t || "tab" in t;

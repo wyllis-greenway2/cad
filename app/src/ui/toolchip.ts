@@ -149,6 +149,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const noteDot = document.createElement("span");
   noteDot.style.cssText = `position:absolute;right:-1px;top:-1px;width:10px;height:10px;box-sizing:border-box;border-radius:${RADIUS.circle};background:${C.teal};border:${lineOf(C.paper, "bold")};display:none`;
   noteB.appendChild(noteDot);
+  // Teach me (`dec_mini_lessons`, `in_3149`): the graduation cap, on every operation or tool that a mini lesson teaches
+  const teachB = textButton("", {});
+  teachB.innerHTML = `${iconSvg("teach")}<span>Teach me</span>`; // i18n:ok markup; "Teach me" is a text node the page translator reads
+  teachB.title = "Start the lesson for this operation";
+  teachB.dataset.guidePart = "teach";
+  teachB.style.cssText += `;display:none;flex:none;height:${BAR_BTN}px;box-sizing:border-box;gap:${SPACE.close};align-items:center;white-space:nowrap`;
+  let teacher: { has(kind: string): boolean; run(kind: string): void } | null = null, onKind: string | null = null;
+  teachB.addEventListener("click", (e) => { e.stopPropagation(); if (onKind) teacher?.run(onKind); });
   let noteOpen: () => void = () => {}, noteWanted = false;
   let awayNow = false, wantChip = false, chipEmpty = false;
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
@@ -159,7 +167,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const items: Item[] = [
     { id: "name", el: nameBox, base: 20 }, { id: "inline", el: inlineBox, base: 70 }, { id: "icon", el: icon, base: 1000 }, 
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
-    { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
+    { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 }, { id: "teach", el: teachB, base: 40 },
   ];
   const extras: HTMLElement[] = []; // (the page's own buttons of the bar, after the operation's: Back to 3D, Group, Isolate, the exits)
   words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); leave.style.order = "2"; /* (always the last thing in the bar, whatever is added to it later) */ // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
@@ -235,6 +243,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let madeSeen = 0;
   chip.replaceChildren(x, row, tick);
   const api = {
+    /** The icon of the tool or operation in the bar (null: none): what the guide reads, and what Teach me teaches. */
+    kind: (): string | null => onKind,
+    teach(t: { has(kind: string): boolean; run(kind: string): void }): void { teacher = t; },
+    /** The Teach me button of what is in the bar, shown while there is a lesson for it (asked each frame: it goes while that lesson runs). */
+    offerTeach(): void { const d = onKind && teacher?.has(onKind) ? "inline-flex" : "none"; if (teachB.style.display !== d) { teachB.style.display = d; fitSig = ""; fit(); } },
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
@@ -262,6 +275,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
     update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
       const on = confirm ?? tool;
+      onKind = on?.kind ?? null;
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
       // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)

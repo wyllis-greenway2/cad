@@ -94,6 +94,14 @@ export interface Facts {
   cursor: number;
   /** the open pull is a round wall's (a diameter), whichever way the body keeps it */
   wallPull: boolean;
+  /** the icon of the tool or operation that stands in the bottom bar (null: none; the page says it: `learn.ts`) */
+  bar: string | null;
+  /** drawn lines and circles that are picked */
+  curvesPicked: number;
+  /** bodies that are picked whole */
+  bodiesPicked: number;
+  /** the constraints of the model, by kind */
+  relations: readonly string[];
 }
 
 /** every thing a lesson can wait for; `observed` ones are found by `observe`, `emitted` ones are said by the one place that knows them (the note says where) */
@@ -165,7 +173,8 @@ export const ACTIONS = {
   "body.moved": { how: "observed", where: "a Move step is added" },
   "body.turned": { how: "observed", where: "a Turn step is added" },
 } as const;
-export type ActionId = keyof typeof ACTIONS;
+/** beside the named ones, for the mini lessons: `used:<icon>` (something was made while that tool or operation was in the bar), `added:<kind>` (a step of that kind), `rel:<kind>` (a constraint of that kind) */
+export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string}` | `rel:${string}`;
 
 const count = (f: Facts, kind: string, mode?: string): number =>
   f.steps.filter((s) => s.kind === kind && (mode === undefined || s.mode === mode)).length;
@@ -232,5 +241,8 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.pick.whole && cur.pick.whole) out.push("body.picked");
   if (up(count(prev, "move"), count(cur, "move"))) out.push("body.moved");
   if (up(count(prev, "turn"), count(cur, "turn"))) out.push("body.turned");
+  if (prev.bar && cur.cursor > prev.cursor) out.push(`used:${prev.bar}`);
+  for (const k of new Set(cur.steps.map((s) => s.kind))) if (up(count(prev, k), count(cur, k))) out.push(`added:${k}`);
+  for (const k of new Set(cur.relations)) if (cur.relations.filter((x) => x === k).length > prev.relations.filter((x) => x === k).length) out.push(`rel:${k}`);
   return out;
 }
