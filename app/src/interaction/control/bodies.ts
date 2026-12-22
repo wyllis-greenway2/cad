@@ -42,7 +42,7 @@ export function doBodiesAction(s: AppState, id: string): AppState {
   return s;
 }
 
-/** The cross of a row of the Bodies list: the body goes with its steps and sketches, as when it is selected and Delete is pressed (`in_192`). */
+/** The cross of a row of the Bodies list: the body goes with its steps (its sketches stay), as when it is selected and Delete is pressed (`dec_sketch_follows_body`). */
 export function doDeleteBody(s: AppState, ref: Ref): AppState {
   if (s.tool || s.op || s.repeat) return s;
   const sc = sceneOf(s.session);
