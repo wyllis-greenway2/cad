@@ -10130,3 +10130,6 @@ Drawings (`in_3140`): a click out in space closes the drawing's window. Typechec
 
 ## Handoff 2698 — 2026-12-22
 Drawings (`in_3141`): a selected sheet pans freely. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2699 — 2026-12-22
+Bottom bar (`in_3142`): the tool row has room at its ends for the pulsing buttons' glow. Typecheck, check_docs only; nothing was run or tried in a browser.

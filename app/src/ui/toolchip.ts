@@ -1,7 +1,7 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, pillCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
+import { PULSE_ROOM, choiceRow, pillCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
@@ -144,6 +144,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const row = document.createElement("div"); // (the operation's controls, in their order)
   row.style.cssText = `display:flex;flex:1 1 0;align-items:center;justify-content:safe center;gap:${SPACE.row};min-width:0`;
   scrollCue(row); // (the middle of the bar: what the mode offers, scrolling between the cross that stays at the left and the apply button that stays at the right, `in_2969`)
+  Object.assign(row.style, { paddingInline: `${PULSE_ROOM}px`, marginInline: `-${PULSE_ROOM}px` }); // (and the room at its two ends, where the first and the last button's glow shows)
   // a message folded away (`in_2952`): its round button stands in the row, a dot on it when other words came while it was folded
   const noteB = round("note", "Show the message", () => noteOpen());
   noteB.style.display = "none"; noteB.style.position = "relative"; noteB.dataset.guidePart = "barNote";

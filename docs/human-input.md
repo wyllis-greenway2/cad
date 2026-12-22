@@ -13183,3 +13183,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3141 — 2026-12-22 — directive
 
 > Can we have it so that it no longer prevents you from panning a sheet off the screen if it is selected
+
+## in_3142 — 2026-12-22 — directive
+
+> We now have a problem where buttons get their pulsing blue border clipped. I think it happened after your edit to put buttons in line.
