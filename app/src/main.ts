@@ -577,6 +577,7 @@ const learn = createLearn({
   inPractice: () => projects.id === PRACTICE_ID,
   practice: (kind) => { if (projects.id !== PRACTICE_ID) webStore.set(LEARN_FROM_KEY, projects.id); /* (the project the person is in, kept to put back when the tutorial is closed or finished, `in_3086`) */ adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open."); },
   leave: () => { void learnLeave(); },
+  restoreView: (to) => { state = { ...state, anim: { from: state.cam, to, t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
   storage: webStore,
   // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and

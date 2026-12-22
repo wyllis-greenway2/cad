@@ -9974,3 +9974,8 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2658
 
 `in_3098`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+
+## Handoff 2659
+
+`in_3099`: the two serious findings of 2658 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.
+

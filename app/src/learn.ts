@@ -12,6 +12,7 @@ import { NONE as RIM_NONE, rimSet, type RimSeen } from "./interaction/guide/rim.
 import { GROUNDED, flightDid, flightSet, type Flight } from "./interaction/guide/flight.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
 import { gizmoOf } from "./interaction/control/handles.ts";
+import { valueOf } from "./interaction/operations.ts";
 import { projector, gizmoScale } from "./interaction/camera.ts";
 import { paneCorners, type WorldName } from "./interaction/panes.ts";
 import { scene } from "./interaction/session.ts";
@@ -44,6 +45,8 @@ export interface LearnParts {
   dispatch(i: Intent): void;
   /** the project being worked on is the guide's own practice project */
   inPractice(): boolean;
+  /** the view goes back, smoothly, to one held before */
+  restoreView(to: AppState["cam"]): void;
   /** the tutorial was closed or finished: the project the person had open when it began is put back on the page (`in_3086`) */
   leave(): void;
   /** the practice part is made in a project of its own (the one that was open is kept, as for any project opened), and it is the one on the page */
@@ -170,6 +173,8 @@ export function createLearn(p: LearnParts) {
   addEventListener("keyup", (e) => { const t = performance.now(), at = downAt.get(e.code); downAt.delete(e.code); if (at !== undefined && t - at < L.flySec * 1000 && (current?.id === "gameFly" || current?.id === "gameLook") && flight.on && (current?.id === "gameLook" ? /^Arrow/ : /^(Arrow|Key[WASD])/).test(e.code)) tapUntil = t + 2200; }, { capture: true, passive: true });
   addEventListener("keyup", (e) => { const t = performance.now(); if (e.code === "Space" && settings.input.spaceFly === "hold" && current?.id === "gameOn" && !flight.held && t - spaceDownAt < L.holdMs) nudgeUntil = t + 1800; }, { capture: true, passive: true });
   let flight: Flight = GROUNDED; // (game mode and what this flight has done: said by the page and by the intents of the hands, `flight.ts`)
+  let tookOff: AppState["cam"] | null = null, // (the view as game mode found it)
+    taught = false; // (a step of the game mode lesson was on show in this flight)
   const flying = (): Flight => (flight = flightSet(flight, p.game()));
   /** the flying keys of the picture that this flight has used: ticked green in it (`in_2897`) */
   const ticks = (look: boolean): string[] => { if (look) return flight.on || flight.looked ? ARROW_LABELS.filter((_, k) => flight.arrows[k]) : []; const ls = flyLabels(settings.input); return flight.on || flight.flew ? ls.filter((_, k) => flight.keys[k]) : []; };
@@ -428,7 +433,7 @@ export function createLearn(p: LearnParts) {
       sc = scene(s.session),
       parts = Object.values(sc.parts),
       /** the one round column's parts: the side (a curved face), the rim (the circle edge at the top of its axis), and every end circle from the highest down (`rims`: a step that points at the top takes the first of them that is in the picture, `in_3086`) */
-      column = (): { side: Plane | null; rim: { center: Vec3; normal: Vec3; radius: number } | null; rims: { center: Vec3; normal: Vec3; radius: number }[] } => {
+      column = (): { side: Plane | null; rim: { center: Vec3; normal: Vec3; radius: number } | null; rims: { center: Vec3; normal: Vec3; radius: number }[]; caps: { center: Vec3; normal: Vec3; radius: number }[] } => {
         const sides = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !!q.curved),
           side = sides[sides.length - 1] ?? null,
           ends = parts.filter((q): q is Extract<typeof q, { kind: "line" }> & { circle: NonNullable<Extract<typeof q, { kind: "line" }>["circle"]> } => q.kind === "line" && q.origin === "body" && !!q.circle),
@@ -439,7 +444,18 @@ export function createLearn(p: LearnParts) {
         if (!list.length && ends.length >= 2) list = ends.map((q) => ({ center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius, z: q.circle.center[2] }));
         list.sort((x, y) => y.z - x.z);
         const rims = list.map(({ center, normal, radius }) => ({ center, normal, radius }));
-        return { side, rim: rims[0] ?? null, rims };
+        // the flat ends: the circles that lie on a flat face, the highest first (on one face the outer circle, not a hole's). A chamfer or a round takes the side's own circle off the top, and the circle left at the side's size is under it (`in_3099`)
+        const flats = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !q.curved && !q.round && !q.rounded),
+          caps = ends
+            .filter((q) => flats.some((f) => {
+              const n = normalOfPlane(f),
+                c = q.circle.center,
+                m = q.circle.normal;
+              return Math.abs(m[0] * n[0] + m[1] * n[1] + m[2] * n[2]) > 0.999 && Math.abs((c[0] - f.at[0]) * n[0] + (c[1] - f.at[1]) * n[1] + (c[2] - f.at[2]) * n[2]) < 1e-2;
+            }))
+            .map((q) => ({ center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius }))
+            .sort((x, y) => (Math.abs(x.center[2] - y.center[2]) > 1e-3 ? y.center[2] - x.center[2] : y.radius - x.radius));
+        return { side, rim: rims[0] ?? null, rims, caps };
       };
     if ("dom" in t) return dom(t.dom);
     if ("ringItem" in t) return dom([`[data-menu-item="${t.ringItem}"]`]);
@@ -491,7 +507,8 @@ export function createLearn(p: LearnParts) {
     }
     if ("face" in t) {
       if (t.face === "top") { // (the flat top: the circle of the rim, outlined; a body turned over may have the end that was the top out of the picture: the other end is a flat circle to pick as well, `in_3086`)
-        const shown = column().rims.map((r) => poly(circleAt(r.center, r.normal, r.radius)));
+        const { caps, rims } = column(),
+          shown = (caps.length ? caps : rims).map((r) => poly(circleAt(r.center, r.normal, r.radius)));
         return shown.find((x) => x[0] && inView(x[0])) ?? shown[0] ?? [];
       }
       if (t.face !== "side") return [];
@@ -517,7 +534,10 @@ export function createLearn(p: LearnParts) {
         on = angles.map(facing),
         start = on.findIndex((v, i) => v && !on[(i + 47) % 48]), // (the arc that faces the eye can wrap past the angle 0: it begins where the one before it does not face)
         vis = on.every(Boolean) ? angles : start < 0 ? [] : Array.from({ length: 48 }, (_, i) => angles[(start + i) % 48]!).filter((_, i) => on[(start + i) % 48]),
-        top = vis.map((a) => at(cv.hi, a)),
+        // a fillet or chamfer still open is on the page and not yet in the model: the band stops short of it (`in_3099`), and a little of it is kept when the cut takes the whole side
+        open = s.op?.kind === "edge" && !s.op.roundStep ? Math.abs(valueOf(s.op) ?? 0) : 0,
+        hi = Math.max(cv.hi - open, cv.lo + (cv.hi - cv.lo) * 0.1),
+        top = vis.map((a) => at(hi, a)),
         bottom = vis.map((a) => at(cv.lo, a)).reverse();
       return vis.length > 2 ? poly([...top, ...bottom]) : [];
     }
@@ -589,7 +609,9 @@ export function createLearn(p: LearnParts) {
         return [a[0] + pg.left, a[1] + pg.top];
       },
       sc = scene(s.session),
-      face = Object.values(sc.parts).filter((q): q is Plane => q.kind === "plane" && !!q.face && q.origin !== "body").pop(),
+      on = s.sketchOn ? sc.parts[s.sketchOn.ref] : undefined,
+      // (the sketch on a face has no plane of its own until something is drawn in it: till then it is the face of the body itself, or the gesture went to the middle of a circle drawn before, `in_3099`)
+      face = on?.kind === "plane" && (on.origin === "body" || !!on.face) ? on : Object.values(sc.parts).filter((q): q is Plane => q.kind === "plane" && !!q.face && q.origin !== "body").pop(),
       axes: Record<string, Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] },
       r = s.cam.distance * 0.14,
       tg = s.cam.target;
@@ -688,6 +710,15 @@ export function createLearn(p: LearnParts) {
       }
       { // Space held for a moment is a hold (or, switched on, game mode is on): a tap starts game mode and ends it at once, which passes nothing
         const g = flying();
+        // a flight made for the lesson ends where it began: it left the person looking away from the model, and the lessons after it point at the model (`in_3099`)
+        if (g.on) {
+          tookOff ??= p.state().anim?.to ?? p.state().cam;
+          if (current?.seq === "game" && progress.on) taught = true;
+        } else {
+          if (tookOff && taught && progress.on) p.restoreView(tookOff);
+          tookOff = null;
+          taught = false;
+        }
         if (g.on) { if (gameSince === null) gameSince = now; if (!g.held && (settings.input.spaceFly !== "hold" || now - gameSince >= L.holdMs)) flight = { ...g, held: true }; } else gameSince = null;
       }
       const facts = fnow();
