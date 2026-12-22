@@ -12975,3 +12975,11 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Start the loading work
 
 (the owner, to the AI's question "Should I start on the first three?": the loading sign shown at once; a project read without locking the view; preview boxes for every saved project.)
+
+## in_3098 — 2026-12-22 — question
+
+> can you give me a file to load into the system to test it?
+
+## in_3099 — 2026-12-22 — directive
+
+> okay when I try to isolate a part it freezes

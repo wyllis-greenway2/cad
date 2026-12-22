@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3099
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -75,3 +75,5 @@ This replaces what is said above about where these two are and about the Isolate
 **Why both were slow:** the view was painted with the bodies' colours at every frame, with no check that anything had changed, and painting builds the hidden bodies' and the moved bodies' meshes again (`ui/view.ts` `setBodyColors`).
 
 **Isolate is for whole bodies only (`in_3095`),** one or many; a selected face or edge offers nothing. Its bar button is a button of its own with the word on it (`ui/isolatebutton.ts`), not one of the bottom line's icons, so no message there takes it away.
+
+**Isolate froze with many bodies (`in_3099`):** the list of hidden bodies was made again for every face and edge asked about, at every move of the pointer. Asking about one body no longer makes the list; the hidden and exploded pictures are worked out in one pass over the bodies.

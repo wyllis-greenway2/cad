@@ -7,7 +7,7 @@ import { linePairsBySketch } from "../../interaction/linepairs.ts";
 import type { Pen } from "./pen.ts";
 import { clearGroup, trisMesh, rgb } from "./pen.ts";
 import { cornerEdgesOf } from "./edges.ts";
-import { ownSegments } from "./split.ts";
+import { ownSegments, splitSegments } from "./split.ts";
 
 export interface BodyMesh { vertices: Float32Array; normals: Float32Array; triangles: Uint32Array; /** the sharp edges found by the kernel (`dec_sharp_edges_once`) and the angle they were found for */ sharp?: Float32Array; sharpDeg?: number }
 
@@ -275,7 +275,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     setGlassIndex(owner);
     for (let t = 0; t < owner.length; t++) { if (hiddenTri && hiddenTri[t]) continue; if (glassTri && glassTri[t] && owner[t]! < 0) continue; (owner[t]! >= 0 ? mine[owner[t]!]! : rest).push(fullIndex[3 * t]!, fullIndex[3 * t + 1]!, fullIndex[3 * t + 2]!); }
     g.setIndex(new THREE.BufferAttribute(Uint32Array.from(rest), 1));
-    let remaining: number[] | Float32Array = edgeBase;
+    const lines = edgeLines && edgePos ? splitSegments(edgeBase, orig, mine, rest) : null;
     items.forEach((_, k) => {
       const kid = new THREE.Group();
       kid.matrixAutoUpdate = false;
@@ -287,16 +287,13 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       if (g.getAttribute("color")) gm.setAttribute("color", g.getAttribute("color")!);
       gm.setIndex(new THREE.BufferAttribute(Uint32Array.from(mine[k]!), 1));
       kid.add(new THREE.Mesh(gm, material));
-      if (edgeLines && edgePos) {
-        const others = [...rest, ...mine.flatMap((m, q) => (q === k ? [] : m))];
-        const { go, stay } = ownSegments(remaining, orig, mine[k]!, others);
-        remaining = stay;
+      if (lines) {
         const eg2 = new THREE.BufferGeometry();
-        eg2.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(go), 3));
+        eg2.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(lines.each[k]!), 3));
         kid.add(new THREE.LineSegments(eg2, edge));
       }
     });
-    if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(remaining), 3));
+    if (lines) edgeLines!.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(lines.stay), 3));
   };
   // a body with a colour of its own, or glass (`dec_body_colours`): a colour is on the vertices of the body's triangles and the material takes colours only while some body has one, so with none the picture is what it always was.
   // A glass body's triangles are left out of the solid mesh and drawn by a mesh of their own that lets the light through (a colour with some alpha, or clear), with the same gloss and reflection.

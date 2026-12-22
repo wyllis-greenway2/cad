@@ -211,15 +211,17 @@ export function createView(host: HTMLElement) {
   const BODY_VEIL = 0.8;
   function pushHidden() {
     const list: { tris: [number, number][]; alpha: number }[] = hidWant.map((it) => { const f = hidFade.get(it.ref); return { tris: it.tris, alpha: f && f.dir === "out" ? BODY_VEIL * (1 - f.k) : 0 }; });
-    for (const [ref, f] of hidFade) if (f.dir === "in" && !hidWant.some((it) => it.ref === ref)) list.push({ tris: f.tris, alpha: BODY_VEIL * f.k });
+    const wanted = new Set(hidWant.map((it) => it.ref));
+    for (const [ref, f] of hidFade) if (f.dir === "in" && !wanted.has(ref)) list.push({ tris: f.tris, alpha: BODY_VEIL * f.k });
     hiddenNow = list.length ? list : null;
     hider?.(hiddenNow);
   }
   function setHiddenBodies(items: { ref: string; tris: [number, number][] }[] | null) {
     const now = items ?? [];
     if (hidSeen) {
-      for (const it of now) if (!hidWant.some((w) => w.ref === it.ref)) hidFade.set(it.ref, { tris: it.tris, t0: null, dir: "out", k: 0 });
-      for (const w of hidWant) if (!now.some((it) => it.ref === w.ref)) hidFade.set(w.ref, { tris: w.tris, t0: null, dir: "in", k: 0 });
+      const had = new Set(hidWant.map((w) => w.ref)), has = new Set(now.map((w) => w.ref));
+      for (const it of now) if (!had.has(it.ref)) hidFade.set(it.ref, { tris: it.tris, t0: null, dir: "out", k: 0 });
+      for (const w of hidWant) if (!has.has(w.ref)) hidFade.set(w.ref, { tris: w.tris, t0: null, dir: "in", k: 0 });
     }
     hidSeen = true;
     hidWant = now;

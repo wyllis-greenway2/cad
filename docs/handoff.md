@@ -9973,3 +9973,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2657
 
 `in_3097` (loading, first three): wait sign painted before opening or importing; projects read in slices (`replaySteps`, `openSessionSteps`), look-only meanwhile; body boxes saved with the project (`boxes`) and drawn until the kernel answers, camera goes to them. Read and typechecked; **not run, not seen in a page**. It touches how every project is replayed and saved: a testing session is worth asking for (history, file, pieceghosts, projectghosts tests; open a saved project in a page). Next: part-by-part filling for hand-made models, then STEP.
+
+## Handoff 2658
+
+`in_3099`: isolate froze with many bodies: `inHiddenBody` called `hiddenRefsOf` (every part × every hidden body) for every part, in picking at each pointer move. Now a set lookup; `hiddenItemsOf` and the view's hidden fade one pass; exploded split one pass (`splitSegments`, same rule as `ownSegments`). Read and typechecked, not run or timed. Test files for loading were made in the scratchpad and sent (`in_3098`), not committed.

@@ -1668,19 +1668,20 @@ function hiddenItemsOf(sc: Scene, outcome: CompileOutcome): { ref: string; tris:
   const k = outcome.kernel;
   if (!hidden?.length || !k?.mesh) return null;
   const out: { ref: string; tris: [number, number][] }[] = [];
+  // (the faces are gone through once for all the hidden bodies, not once for each: this is done at every frame, `in_3099`)
+  const indexOf = new Map((k.bodies ?? []).map((b, i) => [b.id, i])), trisOf = new Map<number, [number, number][]>();
+  if (k.bodies && k.bodies.length >= 2) for (const f of k.faces ?? []) {
+    if (f.body === undefined) continue;
+    let tris = trisOf.get(f.body);
+    if (!tris) trisOf.set(f.body, (tris = []));
+    for (const r of (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }]) tris.push([r.start, r.count]);
+  }
   for (const ref of hidden) {
     const body = sc.parts[ref];
     if (body?.kind !== "body") continue;
     if (!k.bodies || k.bodies.length < 2) { out.push({ ref, tris: [[0, k.mesh.triangles.length]] }); continue; }
-    const index = k.bodies.findIndex((b) => b.id === body.id);
-    if (index < 0) continue;
-    const tris: [number, number][] = [];
-    for (const f of k.faces ?? []) {
-      if (f.body !== index) continue;
-      const ranges = (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }];
-      for (const r of ranges) tris.push([r.start, r.count]);
-    }
-    if (tris.length) out.push({ ref, tris });
+    const index = indexOf.get(body.id as string), tris = index === undefined ? undefined : trisOf.get(index);
+    if (tris?.length) out.push({ ref, tris });
   }
   return out.length ? out : null;
 }

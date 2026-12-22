@@ -288,8 +288,11 @@ function editedParts(c: Command): Ref[] {
 }
 /** The name a body's colour or glass is kept under: its own (`b/<id>/o`), the same whether it is the only body (whose part is `b/body/o`) or one of several; the ref of a part that is not a body as it is. */
 export const bodyKeyOf = (s: Scene, ref: Ref): Ref => { const p = s.parts[ref]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : ref; };
+/** The hidden list as a set, made once for each list (a scene's list is never changed, a new one is made): asked for every face and edge at every move of the pointer (`in_3099`). */
+const hiddenSets = new WeakMap<readonly Ref[], ReadonlySet<Ref>>();
+const hiddenSet = (list: readonly Ref[]): ReadonlySet<Ref> => { let set = hiddenSets.get(list); if (!set) { set = new Set(list); hiddenSets.set(list, set); } return set; };
 /** Is this body hidden (`dec_hidden_bodies`)? Hiding is kept under the body's own name (`bodyKeyOf`), so what a lone body wears is not worn by the next one made; a file made before keeps its ref, which is read too. */
-export const isBodyHidden = (s: Scene, ref: Ref): boolean => !!s.hiddenBodies?.length && (s.hiddenBodies.includes(bodyKeyOf(s, ref)) || s.hiddenBodies.includes(ref));
+export const isBodyHidden = (s: Scene, ref: Ref): boolean => !!s.hiddenBodies?.length && (hiddenSet(s.hiddenBodies).has(bodyKeyOf(s, ref)) || hiddenSet(s.hiddenBodies).has(ref));
 /** The refs of the bodies that are hidden now. */
 export const hiddenRefsOf = (s: Scene): Ref[] => (s.hiddenBodies?.length ? (Object.values(s.parts) as Part[]).filter((p) => p.kind === "body" && isBodyHidden(s, p.ref)).map((p) => p.ref) : []);
 export function apply(s: Scene, c: Command): Result<Scene> {
