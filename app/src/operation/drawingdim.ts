@@ -137,11 +137,11 @@ interface Look { /** how a length is written on the sheet (`Drawing.style`, `dec
 const pensOf = (o: Look): { thin: Pen; dash: Pen; f: { faded?: true } } => { const f = o.faded ? { faded: true as const } : {}, w = o.w ?? 1; return { f, thin: { w: 0.2 * w, color: o.color, layer: "dim", ...f }, dash: { w: 0.25 * w, dash: [1.6, 0.8], color: o.color, layer: "dim", ...f } }; };
 
 /** The marks of one dimension in sheet millimetres (`S` takes a point of the view's frame to the sheet), and the number it says. */
-/** The tolerance as it is written beside a measure: "±0.1" when the two are the same, else "+0.2/−0.1" (a unit is the measure's). Nothing when there is none. */
+/** The tolerance as it is written beside a measure: "±0.1" when the two are the same, else "+0.2/−0.1" ("+0.2/0" when one is zero; a unit is the measure's). Nothing when there is none. */
 export function tolText(tol: { plus: number; minus: number } | undefined, fmt: NumberStyle): string {
   if (!tol || (tol.plus === 0 && tol.minus === 0)) return "";
   const v = (x: number): string => (x === 0 ? "0" : formatLength(x, fmt, decimals.places));
-  return tol.plus === tol.minus ? ` ±${v(tol.plus)}` : ` +${v(tol.plus)}/−${v(tol.minus)}`;
+  return tol.plus === tol.minus ? ` ±${v(tol.plus)}` : ` +${v(tol.plus)}/${tol.minus === 0 ? "" : "−"}${v(tol.minus)}`; // (a zero is written bare, "+0.2/0": the minus sign is only for a size)
 }
 /** The dimension with a tolerance, or without when `tol` is null. */
 export const withTolerance = (d: Drawing, id: string, tol: { plus: number; minus: number } | null): Drawing => ({ ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const { tol: _old, ...rest } = m; return tol ? { ...rest, tol: { ...tol } } : rest; }) });
