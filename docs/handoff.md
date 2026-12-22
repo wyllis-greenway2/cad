@@ -10093,3 +10093,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2687
 
 `in_3130`: built what the owner approved: pause returns the person's project (`aside`/`back` in `main.ts`), import, Open and New pause first, two-button notice for extra bodies in the practice project (`also` now drawn on a `done` notice), Start lesson pulses after an automatic pause; four new texts in all languages (AI translations). `typecheck`, `check_docs`, `check_i18n`, `check_words` only: not seen in a page, no test run or written. Work is on `claude/exciting-ptolemy-rdfums`.
+
+## Handoff 2688
+
+`in_3131`: Group and Ungroup buttons in the bottom bar with the bubbles. View ring: Show cuts, Detailed display, XYZ-tool and Groups taken out (their keys still work); Show cuts and Axes and planes are on the Settings page and kept (`cad.showcuts`, `cad.axes`). History tabs: History, Sketches, Bodies and a "…" list with Params and Groups. Typecheck, check_i18n, check_words pass. **Nothing run.**

@@ -10,7 +10,7 @@ import { forDevice } from "../shared/words.ts";
 import { C, V, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 
-export interface PanelData { kind: string; title: string; /** the project's name, shown beside the corner's cross on the three lists, and edited by a click on it (`in_2752`) */ file?: string; rows: { /** the row has the Exit Isolation button (`in_3093`) */ unisolate?: boolean; /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** an extrusion's sketch row: the link icon, lit when the body is linked to its sketch (`dec_sketch_body_link`) */ link?: boolean; linked?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
+export interface PanelData { kind: string; title: string; /** the project's name, shown beside the corner's cross on the three lists, and edited by a click on it (`in_2752`) */ file?: string; rows: { /** the row has the Exit Isolation button (`in_3093`) */ unisolate?: boolean; /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** an extrusion's sketch row: the link icon, lit when the body is linked to its sketch (`dec_sketch_body_link`) */ link?: boolean; linked?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean; more?: true }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
 export interface PanelHandlers { /** the project was given this name by a click on it in the corner (`in_2752`) */ renameFile(name: string): void; row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; /** a number of a step was given in its box; `entered`: with Enter, which also closes the step's numbers (the box left by a click elsewhere keeps them open for the next one, `in_3017`) */ set(id: string, key: string, value: number, entered?: boolean): void; link(id: string, key: string, expr: string, entered?: boolean): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
 /** What the list is told about a place a dragged row is held over. */
 export interface RowMoveAsk { why: string | null; ids: string[]; same: boolean }
@@ -37,6 +37,8 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   let live: HTMLElement | null = null, kindWas = "", openWas = "";
   /** ends the drag of a row that is under way, or armed, without moving anything: the list is built again under it, or closed (`dec_feature_history_rows`, `in_2705`) */
   let dragOff: (() => void) | null = null;
+  let drop: (() => void) | null = null; // (the list dropped from the "…" tab, while it is open)
+  const closeDrop = (): void => { drop?.(); drop = null; };
   const btn = (text: string, title: string, on: () => void): HTMLElement => {
     const b = document.createElement("div");
     b.innerHTML = text;
@@ -51,6 +53,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
   return {
     update(p: PanelData | null) {
       if (!p) { // (the History list goes back into its icon, `in_2002`)
+        closeDrop();
         dragOff?.();
         if (!shut) { shut = true; sig = ""; openWas = ""; madeWas = ""; slot.leave("list"); if (wasList) shrinkInto(el, "left", () => { if (shut) el.style.display = "none"; }); else el.style.display = "none"; }
         return;
@@ -105,10 +108,30 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         name.appendChild(label);
         head.appendChild(name);
       }
+      closeDrop();
       if (p.tabs?.length) {
         const bar = document.createElement("div");
         bar.style.cssText = `display:flex;flex-wrap:nowrap;gap:${SPACE.tight};align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;padding:0 4px 4px ${lists && p.file === undefined ? ICON_AT.size + 2 : 4}px`;
-        for (const t of p.tabs) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:32px;padding:0 4px;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
+        for (const t of p.tabs.filter((x) => !x.more)) { const b = btn(t.label, ({ history: "Every step, with the sketches and the bodies it is made of", sketches: "Only the sketches", bodies: "Only the bodies" } as Record<string, string>)[t.id] ?? "" /* (they had no words on the pointer, `in_2689`, `onshape-history-names-duplicate-and-cut-called-extrude`) */, () => { if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;height:32px;padding:0 4px;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; if (t.on) b.onpointerleave = () => (b.style.background = ROW_LIT); bar.appendChild(b); }
+        const rest = p.tabs.filter((x) => x.more);
+        if (rest.length) { // (the lists that are not looked at as often stand under one button, in a list that drops from it)
+          const lit = rest.some((t) => t.on);
+          const more = btn("…", "More lists", () => {
+            if (drop) { closeDrop(); return; }
+            const list = document.createElement("div");
+            const at = more.getBoundingClientRect();
+            list.style.cssText = `position:fixed;top:${Math.round(at.bottom + 4)}px;left:${Math.round(at.left)}px;display:flex;flex-direction:column;min-width:96px;padding:4px;background:${C.paper};border:${lineOf(C.line)};border-radius:${RADIUS.box};box-shadow:${SHADOW.frame};z-index:${LAYER.menu};font:${fontOf("page")};color:${C.ink}`;
+            for (const t of rest) { const b = btn(t.label, "", () => { closeDrop(); if (!t.on) h.tab(t.id); }); b.dataset.guidePart = `tab:${t.id}`; b.style.cssText += `;justify-content:flex-start;height:32px;padding:0 10px;white-space:nowrap;${t.on ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`; list.appendChild(b); }
+            for (const e of ["pointerdown", "pointerup", "click", "wheel"]) list.addEventListener(e, (ev) => ev.stopPropagation());
+            document.body.appendChild(list);
+            const away = (ev: Event): void => { if (!list.contains(ev.target as Node) && !more.contains(ev.target as Node)) closeDrop(); };
+            addEventListener("pointerdown", away, true);
+            drop = () => { list.remove(); removeEventListener("pointerdown", away, true); };
+          });
+          more.style.cssText += `;flex:none;width:32px;height:32px;${lit ? `background:${ROW_LIT};font-weight:${WEIGHT.strong}` : ""}`;
+          if (lit) more.onpointerleave = () => (more.style.background = ROW_LIT);
+          bar.appendChild(more);
+        }
         head.appendChild(bar);
       }
       if (p.actions?.length) {

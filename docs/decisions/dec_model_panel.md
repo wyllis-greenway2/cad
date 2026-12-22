@@ -3,7 +3,7 @@ id: dec_model_panel
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2252, in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638, in_2022, in_2029, in_2074, in_2079, in_2083, in_2088
+human_input: in_2252, in_2014, in_2013, in_2011, in_2010, in_2009, in_2008, in_2007, in_2006, in_2005, in_2004, in_2002, in_2001, in_2000, in_1999, in_1994, in_1993, in_1991, in_1989, in_1988, in_1987, in_1986, in_1985, in_612, in_613, in_622, in_632, in_636, in_637, in_638, in_2022, in_2029, in_2074, in_2079, in_2083, in_2088, in_3131
 date: 2026-11-16
 depends_on:
   - dec_history_navigation: the Steps tab is that History, unchanged
@@ -98,6 +98,9 @@ The older text below describes what was built before and is kept where it still 
 - **Not tried in the page:** built by reading and typecheck.
 
 **Export stands on the right (`in_2252`).** The Export questions stand in a window of the right, where the ⋯ list comes from, as the gear box stands in the window of the left: `rightSlot` beside `slot` in `ui/slot.ts` (its own stack, grown out of its corner), `createDialog(host, "right")` for Export alone, and the ⋯ icon is its cross while it is open (it stands above the window; pressed, the window closes). Import and the other questions (path repeat and the like) are still on the left; moving them is a one-word change each. I read "the right hand side menu" as the ⋯ list's place.
+
+- **Three tabs and a "…"** (`in_3131`): History, Sketches and Bodies are side by side; Params and Groups drop from the "…" after them. Groups is no longer in the View ring.
+- **Out of the View ring** (`in_3131`): Show cuts and the axes and planes are settings (the axes one is how a new or opened project starts; the dot at the origin still switches them); the detailed display was on the Settings page already. Group and Ungroup also stand in the bottom bar while offered beside the selection.
 
 ## Rationale
 

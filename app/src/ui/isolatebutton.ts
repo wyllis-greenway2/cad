@@ -55,3 +55,19 @@ export function createIsolateButtons(host: HTMLElement, press: () => void) {
     },
   };
 }
+
+/** Group and Ungroup in the bar, while the bubbles beside the selection offer them (`shown`: the ids on offer). */
+export function createGroupButtons(host: HTMLElement, press: (id: string) => void) {
+  const made = ([["select:group", "Group"], ["select:ungroup", "Ungroup"]] as const).map(([id, words]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = words;
+    b.title = words;
+    b.style.cssText = `${pillCss("light", "bar")};flex:none;white-space:nowrap;cursor:pointer;order:3;align-self:center;display:none`;
+    b.addEventListener("pointerdown", (e) => e.stopPropagation());
+    b.addEventListener("click", (e) => { e.stopPropagation(); press(id); });
+    host.appendChild(b);
+    return { id, b };
+  });
+  return { update(shown: readonly string[]): void { for (const { id, b } of made) b.style.display = shown.includes(id) ? "inline-flex" : "none"; } };
+}

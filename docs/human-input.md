@@ -13131,3 +13131,15 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Build it
 
 (to the AI's proposal for keeping the person's work apart from the tutorial: pausing returns to their own project and Start lesson brings the practice part back; importing or opening a file pauses first; extra things do not auto-pause, the guide offers Reset step or keeping them as their own project; Start lesson pulses a few times when the tutorial pauses itself. It answers the owner's question: "Okay the tutorial if started after a part is being modeled it sets that part aside and goes into the part for the tutorial, however, if you import a part while in the tutorial, or make other stuff in the tutorial, it can completely cover and hide the tutorial part and also if you made a bunch of progress it hides the tutorial. So how should we solve for this? maybe importing a part closes the tutorial? or pauses? maybe play and pause work the same as close where pausing lets the user do what they want to do but playing always hides everything except the tutorial and creating bodies not prompted by the tutorial or importing files auto pauses? Maybe the "Start Lesson" button should pulse to make it more obvious when it has stopped? What do you think?")
+
+## in_3131 — 2026-12-22 — directive
+
+> When multiple things are selected we offer the group suggested operation in the world view. Can we also offer it as a button in the bottom full width bar thing? Can we offer group and ungroup options down there in sync with when we offer them in the world? 
+>
+>  Also I think we should remove View/Show axis and planes from the circle menu and instead put it in the settings area. You can still switch the view by clicking on the eye thing that shows up when you hover origin, so the setting just changes the default on new file state on or off. 
+>
+>  Also can we remove show groups form the View/ part of the circle menu. Instead lets put it up in the history menu next to Perams. Since we now have too many things there to show side by side, then lets have the History, Sketches, Bodies, be the main things followed by a little ... icon that opens a drop list to more things including Perams and Groups
+>
+> Under the circle menu /View, there is a thing that toggles between detailed display and simple display? What is that? I am assuming that is changing how default sketch bubbles show for suggested or applied constraints etc? If so lets move that to the settings area as well if it isn't already. 
+>
+> Also in the same area, what does hide cuts show cuts do?, I am suspicious that should also live in the settings area.
