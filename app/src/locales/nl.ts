@@ -1472,7 +1472,7 @@ export const NL: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Graden dat de volger bovenaan blijft voor hij naar beneden komt. 0 voor geen.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Verwijder de beperking om door te gaan",
-  "Delete this body (with the steps and sketches that made it)": "Dit lichaam verwijderen (met de stappen en schetsen die het maakten)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Dit lichaam verwijderen (met de stappen die het maakten; de schetsen blijven)",
   "Delete this constraint": "Deze beperking verwijderen",
   "Delete this sketch and what is drawn in it": "Deze schets en wat erin getekend is verwijderen",
   "Delete what is selected": "Verwijder wat is geselecteerd",

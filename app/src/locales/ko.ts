@@ -1472,7 +1472,7 @@ export const KO: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "팔로워가 내려오기 전에 꼭대기에 머무는 각도. 없으면 0.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "진행하려면 구속조건을 삭제하세요",
-  "Delete this body (with the steps and sketches that made it)": "이 바디 삭제(그것을 만든 단계와 스케치 포함)",
+  "Delete this body (with the steps that made it; the sketches stay)": "이 바디 삭제(만든 단계도 삭제되고 스케치는 남음)",
   "Delete this constraint": "이 구속조건 삭제",
   "Delete this sketch and what is drawn in it": "이 스케치와 그 안에 그려진 것 삭제",
   "Delete what is selected": "선택한 항목 삭제",

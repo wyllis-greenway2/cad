@@ -341,7 +341,7 @@ test("Copy of one body that has a sketch on its face: the copies are the solid, 
 });
 
 import { actionsFor } from "../src/interaction/actions.ts";
-test("deleting one of two bodies takes that body only: its step and sketch go, the other body and its step stay (`in_291`)", () => {
+test("deleting one of two bodies takes that body only: its step goes (the sketch stays), the other body and its step stay (`in_291`)", () => {
   const s = box(box(createSession(kernel), 0, 0), 40, 0);
   const [a, b] = bodies(s);
   const del = actionsFor(scene(s), [a!.ref]).find((x) => x.id === "delete")!;

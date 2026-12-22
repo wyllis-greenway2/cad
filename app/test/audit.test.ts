@@ -184,7 +184,7 @@ test("nothing of a deleted body's sketches is suggested or snapped to: no concen
   assert.equal(parts(t).filter((p) => p.kind === "corner" && p.origin === "drawn").length, 3, "a line started where the hidden corner is gets a corner of its own");
 });
 
-test("deleting the body removes the sketches it was made from; a drawing that was not used stays", () => {
+test("deleting the body keeps the sketch it was made from, and the drawings not used (`dec_sketch_follows_body`)", () => {
   let s = createSession(kernel);
   const a = drawCircle(scene(s), XY, [0, 0, 0], 10);
   s = run(s, a.command);
@@ -194,9 +194,9 @@ test("deleting the body removes the sketches it was made from; a drawing that wa
   const del = actionsFor(scene(s), ["b/body/o" as never]).find((x) => x.id === "delete")!;
   const t = run(s, del.run());
   assert.deepEqual(scene(t).steps, []);
-  assert.equal(parts(t).some((p) => p.kind === "circle"), false, "the circle and its centre are gone");
+  assert.equal(parts(t).some((p) => p.kind === "circle"), true, "the circle stays");
   assert.equal(parts(t).filter((p) => p.kind === "line" && p.origin === "drawn").length, 1, "the free line stays, with its points");
-  assert.equal(parts(t).filter((p) => p.kind === "corner" && p.origin === "drawn").length, 2);
+  assert.equal(parts(t).filter((p) => p.kind === "corner" && p.origin === "drawn").length, 3, "its centre and the line's two ends");
 });
 
 // ---- the sources of an extruded cut shape go with the body (`in_201`) ----

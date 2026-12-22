@@ -6,7 +6,7 @@ import { roundButton, ICON_AT, PILL, pillCss, BAR_BTN } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
-import { C, SHADOW as SHADOWS, V, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, SHADOW as SHADOWS, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 const FIXED = "position:fixed",
   COLUMN = "display:flex;flex-direction:column",
@@ -312,7 +312,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const fly = (el: HTMLElement): void => {
     const from = el.getBoundingClientRect(),
       to = envBtn.getBoundingClientRect();
-    const flash = () => (envBtn as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.fillPale }, { boxShadow: `0 0 0 6px ${V.tealGlow45}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.fillPale }], { duration: 900, iterations: 2, easing: "ease-in-out" });
+    const flash = () => (envBtn as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${C.tealGlow0}`, background: C.fillPale }, { boxShadow: `0 0 0 6px ${C.tealGlow45}`, background: C.tealPulse }, { boxShadow: `0 0 0 12px ${C.tealGlow0}`, background: C.fillPale }], { duration: 900, iterations: 2, easing: "ease-in-out" });
     const anim = (el as { animate?: HTMLElement["animate"] }).animate;
     if (!anim || from.width === 0 || to.width === 0) { el.style.display = "none"; flash(); return; }
     leaving = true;

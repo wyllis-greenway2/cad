@@ -1472,7 +1472,7 @@ export const TR: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "İzleyicinin inmeden önce tepede kaldığı derece. Yoksa 0.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Devam etmek için kısıtlamayı sil",
-  "Delete this body (with the steps and sketches that made it)": "Bu gövdeyi sil (onu yapan adımlar ve çizimlerle birlikte)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Bu gövdeyi sil (onu oluşturan adımlarla birlikte; eskizler kalır)",
   "Delete this constraint": "Bu kısıtlamayı sil",
   "Delete this sketch and what is drawn in it": "Bu çizimi ve içinde çizileni sil",
   "Delete what is selected": "Seçileni sil",

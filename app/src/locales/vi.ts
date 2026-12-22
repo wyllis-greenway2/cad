@@ -1472,7 +1472,7 @@ export const VI: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Số độ cơ cấu theo dõi đứng yên ở đỉnh trước khi hạ xuống. 0 là không có.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Xóa ràng buộc để tiếp tục",
-  "Delete this body (with the steps and sketches that made it)": "Xóa khối này (cùng các bước và bản phác thảo đã tạo ra nó)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Xóa khối này (cùng các bước đã tạo nó; phác thảo được giữ lại)",
   "Delete this constraint": "Xóa ràng buộc này",
   "Delete this sketch and what is drawn in it": "Xóa bản phác thảo này và những gì vẽ trong đó",
   "Delete what is selected": "Xóa phần đang chọn",

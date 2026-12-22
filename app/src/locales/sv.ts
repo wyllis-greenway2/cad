@@ -1472,7 +1472,7 @@ export const SV: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Grader som följaren stannar i toppen innan den går ner. 0 för ingen.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Ta bort begränsningen för att fortsätta",
-  "Delete this body (with the steps and sketches that made it)": "Ta bort den här kroppen (med stegen och skisserna som skapade den)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Ta bort den här kroppen (med stegen som skapade den; skisserna finns kvar)",
   "Delete this constraint": "Ta bort den här begränsningen",
   "Delete this sketch and what is drawn in it": "Ta bort den här skissen och det som är ritat i den",
   "Delete what is selected": "Ta bort det markerade",

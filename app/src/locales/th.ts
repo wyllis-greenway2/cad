@@ -1472,7 +1472,7 @@ export const TH: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "องศาที่ตัวตามอยู่ที่ยอดก่อนลงมา 0 คือไม่มี",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "ลบข้อจำกัดเพื่อดำเนินการต่อ",
-  "Delete this body (with the steps and sketches that made it)": "ลบบอดี้นี้ (พร้อมขั้นตอนและสเก็ตช์ที่สร้างมัน)",
+  "Delete this body (with the steps that made it; the sketches stay)": "ลบชิ้นนี้ (พร้อมขั้นตอนที่สร้างมัน ส่วนสเก็ตช์ยังอยู่)",
   "Delete this constraint": "ลบข้อจำกัดนี้",
   "Delete this sketch and what is drawn in it": "ลบสเก็ตช์นี้และสิ่งที่วาดอยู่ในนั้น",
   "Delete what is selected": "ลบสิ่งที่เลือก",

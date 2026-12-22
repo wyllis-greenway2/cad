@@ -1472,7 +1472,7 @@ export const PL: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Stopnie, przez które popychacz pozostaje na szczycie, zanim opadnie. 0 oznacza brak.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Usuń więz, aby kontynuować",
-  "Delete this body (with the steps and sketches that made it)": "Usuń tę bryłę (z krokami i szkicami, które ją utworzyły)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Usuń tę bryłę (wraz z krokami, które ją utworzyły; szkice zostają)",
   "Delete this constraint": "Usuń ten więz",
   "Delete this sketch and what is drawn in it": "Usuń ten szkic i to, co w nim narysowano",
   "Delete what is selected": "Usuń zaznaczone",

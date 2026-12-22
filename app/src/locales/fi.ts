@@ -1472,7 +1472,7 @@ export const FI: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Asteet, jotka seurain pysyy ylhäällä ennen laskeutumista. 0 = ei lainkaan.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Poista rajoite jatkaaksesi",
-  "Delete this body (with the steps and sketches that made it)": "Poista tämä kappale (sen tehneiden askelten ja luonnosten kanssa)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Poista tämä kappale (sen tehneiden vaiheiden kanssa; luonnokset säilyvät)",
   "Delete this constraint": "Poista tämä rajoite",
   "Delete this sketch and what is drawn in it": "Poista tämä luonnos ja siihen piirretty",
   "Delete what is selected": "Poista valittu",

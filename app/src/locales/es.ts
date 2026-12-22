@@ -1472,7 +1472,7 @@ export const ES: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Grados que el seguidor se queda arriba antes de bajar. 0 para ninguno.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Elimina la restricción para continuar",
-  "Delete this body (with the steps and sketches that made it)": "Eliminar este cuerpo (con los pasos y croquis que lo hicieron)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Eliminar este cuerpo (con los pasos que lo hicieron; los croquis se conservan)",
   "Delete this constraint": "Eliminar esta restricción",
   "Delete this sketch and what is drawn in it": "Eliminar este croquis y lo dibujado en él",
   "Delete what is selected": "Eliminar lo seleccionado",

@@ -2,6 +2,7 @@
 // whether it is enabled (or why not), a measure when it has a number, and `run -> command`. The menu, the number chip, the keyboard and the touch
 // long-press all ask this one function. Generalises the prototype's relations table (`relations.mjs`) from sketch parts to any parts.
 // Geometry is read in 3D from the scene, so no plane or sketch is involved in measuring.
+import { sketchesOfStep } from "../operation/ownership.ts";
 import { mirrorOfCopy } from "../operation/repeat.ts";
 import { projectionOfPart, deleteProjection } from "../operation/projection.ts";
 import { textDelete } from "./texttool.ts";
@@ -299,8 +300,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
       id, label, group: "operation", dimensional: false, unit: null, parts: whole,
       enabled, why, measure: () => null, spot: () => null,
       run: (): Command => {
-        // the body is gone, and so is all that made it: its steps (they would make a body that is deleted again at once) and the sketches they used, which were only hidden (`in_192`). What is not used up stays: a corner another drawing stands on, the circle that a piece of was extruded
-        const gone = new Set<Ref>();
+        // the body is gone, and so are the steps that made it (they would make a body that is deleted again at once). The sketches they used are the person's drawing: they stay, and are shown again (`dec_sketch_follows_body`)
         // with several bodies only the selected ones go: the step that made each (named in its id, `x_<step>`) and the steps that were made on it alone (`in_291`: deleting one cylinder took the other too)
         const all = Object.values(scene.parts).filter((q) => q.kind === "body");
         const ids = new Set(whole.map((r) => (get(r) as { id?: string }).id).filter((x): x is string => !!x));
@@ -336,24 +336,14 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
           if ([...keptTools].some((id) => st.id === id.replace(/^x_/, "") || st.params.body === id)) return false;
           return mine(st) || (st.params.mode === "cut" && onlyHere(st));
         });
-        for (const st of steps) {
-          if (st.type !== "extrude" && st.type !== "revolve") continue; // (a turned body's profile goes too, `in_1262`)
-          const cut = st.params.cut !== undefined || figureRefs(st).some((r) => r.includes("@")); // (a piece of a cut shape: the sides stay with the other pieces)
-          for (const r of figureRefs(st)) { const p = get(r); if (p?.movable && !r.includes("@") && (!cut || p.kind === "circle")) gone.add(r); }
-        }
-        const corners = [...gone].flatMap((r): Ref[] => { const p = get(r); return p?.kind === "circle" ? [p.center] : p?.kind === "line" ? [p.a, p.b, ...(p.center ? [p.center] : [])] : []; });
-        const alone = (c: Ref) => !!get(c)?.movable && !Object.values(scene.parts).some((q) => !gone.has(q.ref) && ((q.kind === "circle" && q.center === c) || (q.kind === "line" && (q.a === c || q.b === c || q.center === c))));
-        const refs0 = [...gone, ...new Set(corners.filter(alone))].filter((r) => r in scene.parts);
-        // a plane a model made for its sketches (a turned body's profile stands on one) goes when nothing is left on it and no step still names it (`in_1262`)
-        const leaving = new Set<Ref>(refs0), keptSteps = scene.steps.filter((st) => !steps.includes(st));
-        const planes = Object.values(scene.parts).filter((q) => q.kind === "plane" && q.origin === "drawn" && !q.movable && !leaving.has(q.ref) && Object.values(scene.parts).some((x) => leaving.has(x.ref) && (x as { plane?: Ref | null }).plane === q.ref) && !Object.values(scene.parts).some((x) => !leaving.has(x.ref) && x.kind !== "face" && (x as { plane?: Ref | null }).plane === q.ref) && !keptSteps.some((st) => JSON.stringify(st).includes(q.ref))).map((q) => q.ref);
-        const refs = [...refs0, ...planes]; 
+        const inUse = new Set(scene.steps.filter((st) => !steps.includes(st)).flatMap((st) => sketchesOfStep(scene, st)));
+        const freedSketches = [...new Set(steps.flatMap((st) => sketchesOfStep(scene, st)))].filter((k) => !inUse.has(k)); // (a sketch another body is made from stays as it was)
         // the planes drawn on a face of a body that goes stay where they are, free: the sketch on them stays (`in_2399`)
-        const freed = Object.values(scene.parts).filter((q) => q.kind === "plane" && q.origin === "drawn" && !!q.onBody && !!q.body && ids.has(q.body) && !refs.includes(q.ref)).map((q) => q.ref);
+        const freed = Object.values(scene.parts).filter((q) => q.kind === "plane" && q.origin === "drawn" && !!q.onBody && !!q.body && ids.has(q.body)).map((q) => q.ref);
         const mates = scene.relations.filter((r) => r.kind === "mate" && r.parts.some((q) => whole.includes(q))).map((r): Command => ({ type: "removeRelation", id: r.id })); // (a mate of a body that is deleted goes with it, `in_315`)
         const drops = [...dropped].map(([id, tools]): Command => ({ type: "setStepParams", id, params: { drop: [...String(scene.steps.find((x) => x.id === id)?.params.drop ?? "").split(",").filter(Boolean), ...tools].join(",") } }));
         const skipCmds = [...skips].map(([id, n]): Command => ({ type: "setStepParams", id, params: { skip: [...new Set([...String(scene.steps.find((x) => x.id === id)?.params.skip ?? "").split(",").filter(Boolean).map(Number), ...n])].sort((a, b) => a - b).join(",") } }));
-        return { type: "batch", commands: [...mates, ...drops, ...skipCmds, ...[...steps].reverse().map((st): Command => ({ type: "removeStep", id: st.id })), ...(refs.length ? [{ type: "deleteParts", refs } as Command] : []), ...(freed.length ? [{ type: "freePlanes", refs: freed } as Command] : [])] };
+        return { type: "batch", commands: [...mates, ...drops, ...skipCmds, ...[...steps].reverse().map((st): Command => ({ type: "removeStep", id: st.id })), ...(freedSketches.length ? [{ type: "sketchEyes", set: Object.fromEntries(freedSketches.map((k) => [k, true])) } as Command] : []), ...(freed.length ? [{ type: "freePlanes", refs: freed } as Command] : [])] };
       },
     });
     pushDelete(whole, "delete", "Delete", !blocked, blocked);

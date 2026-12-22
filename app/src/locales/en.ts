@@ -1472,7 +1472,7 @@ export const EN: readonly string[] = [
   "Degrees the follower stays at the top before it comes down. 0 for none.",
   "DejaVu Sans Mono",
   "Delete constraint to proceed",
-  "Delete this body (with the steps and sketches that made it)",
+  "Delete this body (with the steps that made it; the sketches stay)",
   "Delete this constraint",
   "Delete this sketch and what is drawn in it",
   "Delete what is selected",

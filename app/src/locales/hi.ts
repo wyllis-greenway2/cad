@@ -1472,7 +1472,7 @@ export const HI: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "नीचे आने से पहले फ़ॉलोअर ऊपर कितने डिग्री रुकता है। नहीं के लिए 0।",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "आगे बढ़ने के लिए कंस्ट्रेंट हटाएँ",
-  "Delete this body (with the steps and sketches that made it)": "इस बॉडी को हटाएँ (इसे बनाने वाले स्टेप और स्केच के साथ)",
+  "Delete this body (with the steps that made it; the sketches stay)": "इस बॉडी को हटाएँ (इसे बनाने वाले चरणों सहित; स्केच बने रहते हैं)",
   "Delete this constraint": "इस कंस्ट्रेंट को हटाएँ",
   "Delete this sketch and what is drawn in it": "इस स्केच और उसमें बनी चीज़ें हटाएँ",
   "Delete what is selected": "जो चुना है उसे हटाएँ",

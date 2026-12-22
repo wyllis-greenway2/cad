@@ -1472,7 +1472,7 @@ export const BN: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "নামার আগে ফলোয়ার যত ডিগ্রি উপরে থাকে। 0 মানে নেই।",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "এগোতে সীমাবদ্ধতা মুছুন",
-  "Delete this body (with the steps and sketches that made it)": "এই বডি মুছুন (যে ধাপ ও স্কেচ এটি বানিয়েছে সহ)",
+  "Delete this body (with the steps that made it; the sketches stay)": "এই বডি মুছুন (যে ধাপগুলো এটি বানিয়েছে সেগুলোসহ; স্কেচ থেকে যায়)",
   "Delete this constraint": "এই সীমাবদ্ধতা মুছুন",
   "Delete this sketch and what is drawn in it": "এই স্কেচ ও এতে আঁকা সব মুছুন",
   "Delete what is selected": "নির্বাচিত মুছুন",

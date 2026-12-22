@@ -1,6 +1,6 @@
 import { iconSvg } from "./icons.ts";
 import { COARSE, TOUCH_MIN, BAR_BTN, smallWindow } from "./look.ts";
-import { C, SHADOW, V, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, SHADOW, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
 const B40 = COARSE ? TOUCH_MIN : 40, B34 = BAR_BTN; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
@@ -127,9 +127,9 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** The icon is the cross of the window open; `back` (a window with layers, on its second layer): an arrow back to the first instead, `in_2727`. */
     listOpen(name: string | null, back = false) { for (const l of lists) { const on = name === "history" || name === "bodies" || name === "sketches", mark = on ? (back ? "2" : "1") : ""; if (l.b.dataset.on !== mark) { l.b.dataset.on = mark; turn(l.b, on, l.icon, l.title, back ? "back" : "cross"); } } },
     /** The History icon flashes for a moment (`in_2001`): something was just put in the list it opens. It begins as the notice arrives under it. */
-    flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.paper }, { boxShadow: `0 0 0 6px ${V.tealGlow35}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); }, // (twice, slowly, `in_2003`)
+    flashList() { for (const l of lists) (l.b as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${C.tealGlow0}`, background: C.paper }, { boxShadow: `0 0 0 6px ${C.tealGlow35}`, background: C.tealPulse }, { boxShadow: `0 0 0 12px ${C.tealGlow0}`, background: C.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); }, // (twice, slowly, `in_2003`)
     /** The ⋯ button flashes the way the History icon does: the notice beside it is about it (learning paused, restart there). */
-    flashMenu() { (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.paper }, { boxShadow: `0 0 0 6px ${V.tealGlow35}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); },
+    flashMenu() { (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${C.tealGlow0}`, background: C.paper }, { boxShadow: `0 0 0 6px ${C.tealGlow35}`, background: C.tealPulse }, { boxShadow: `0 0 0 12px ${C.tealGlow0}`, background: C.paper }], { duration: 1300, iterations: 2, delay: 800, easing: "ease-in-out" }); },
     /** A yellow "!" on the ⋯ button while the work is not being kept and a file is due (`in_2759`); when it first comes the button flashes yellow. */
     menuWarn(on: boolean) {
       let m = menu.querySelector<HTMLElement>("[data-warn]");
@@ -138,7 +138,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       m = document.createElement("span"); m.dataset.warn = "1"; m.innerHTML = iconSvg("warn");
       m.style.cssText = `position:absolute;right:-5px;top:-5px;width:18px;height:18px;box-sizing:border-box;border-radius:${halfOf(18)};background:${C.amber};color:${C.ink};display:flex;align-items:center;justify-content:center;pointer-events:none`;
       menu.appendChild(m);
-      (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${C.amber}00`, background: C.paper }, { boxShadow: `0 0 0 6px ${C.amber}aa`, background: C.amberFill }, { boxShadow: `0 0 0 12px ${C.amber}00`, background: C.paper }], { duration: 1300, iterations: 3, easing: "ease-in-out" });
+      (menu as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: "0 0 0 0 transparent", background: C.paper }, { boxShadow: `0 0 0 6px ${C.amberRing}`, background: C.amberFill }, { boxShadow: "0 0 0 12px transparent", background: C.paper }], { duration: 1300, iterations: 3, easing: "ease-in-out" });
     },
     menuOpen(on: boolean) { const t = on ? "cross" : "more"; if (menu.dataset.icon !== t) { menu.dataset.icon = t; turn(menu, on, "more", "Settings and options"); } },
     /** A ring round the button of the axis the selected plane lies across (`in_299`); the colour of the buttons is the view's (`facing`). */

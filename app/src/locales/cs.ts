@@ -1472,7 +1472,7 @@ export const CS: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Stupně, po které zdvihátko zůstává nahoře, než klesne. 0 = žádné.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Smazat vazbu a pokračovat",
-  "Delete this body (with the steps and sketches that made it)": "Smazat toto těleso (s kroky a náčrty, které ho vytvořily)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Smazat toto těleso (s kroky, které ho vytvořily; náčrty zůstanou)",
   "Delete this constraint": "Smazat tuto vazbu",
   "Delete this sketch and what is drawn in it": "Smazat tento náčrt a vše, co je v něm nakresleno",
   "Delete what is selected": "Smazat vybrané",

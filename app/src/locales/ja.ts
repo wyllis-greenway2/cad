@@ -1472,7 +1472,7 @@ export const JA: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "従動節が下降を始める前に頂点で止まる角度(度)。0 でなし。",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "拘束を削除してから続行",
-  "Delete this body (with the steps and sketches that made it)": "このボディを削除(作成したステップとスケッチも)",
+  "Delete this body (with the steps that made it; the sketches stay)": "このボディを削除(作成したステップも削除し、スケッチは残ります)",
   "Delete this constraint": "この拘束を削除",
   "Delete this sketch and what is drawn in it": "このスケッチと描かれた内容を削除",
   "Delete what is selected": "選択したものを削除",

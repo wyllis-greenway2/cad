@@ -13225,3 +13225,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3150 — 2026-12-22 — preference
 
 > Right now deleting a body deletes the sketch that made it, does that sound right? What do other cad programs do? I would think that deleting a body would not delete its sketch
+
+## in_3151 — 2026-12-22 — directive
+
+> Okay lets keep and show the sketch. There is a small issue where in dark mode, the history button becomes light themed for a moment when the closed sketch notice tag appears next to it and pulses it blue to click it.

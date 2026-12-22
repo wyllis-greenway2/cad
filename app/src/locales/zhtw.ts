@@ -1472,7 +1472,7 @@ export const ZHTW: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "從動件在下降之前停在頂端的角度，單位為度。0 表示沒有。",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "刪除拘束後才能繼續",
-  "Delete this body (with the steps and sketches that made it)": "刪除此實體（連同建立它的步驟與草圖）",
+  "Delete this body (with the steps that made it; the sketches stay)": "刪除此實體（連同建立它的步驟；草圖保留）",
   "Delete this constraint": "刪除此拘束",
   "Delete this sketch and what is drawn in it": "刪除此草圖及其中所繪的內容",
   "Delete what is selected": "刪除選取的物件",

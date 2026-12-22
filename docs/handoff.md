@@ -10161,3 +10161,6 @@ Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothi
 
 ## Handoff 2707 — 2026-12-22
 `in_3150`: the owner asks whether deleting a body should keep its sketch. It goes now by `in_192` and `in_1262` (`dec_sketch_follows_body`, `dec_hub_spoke`). Asked whether to change it; nothing changed until answered.
+
+## Handoff 2708 — 2026-12-22
+`in_3151`: deleting a body keeps its sketches and shows them; three tests brought up to date (not run). The flashes of the History and ⋯ buttons, the guide's button and a changed row use the theme's colours. Typecheck and record checks only; nothing was run in a browser.

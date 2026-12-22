@@ -1472,7 +1472,7 @@ export const ZH: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "从动件上升所对应的转角度数，从 +x 方向起逆时针计。",
   "DejaVu Sans Mono": "从动件在顶部停留的度数，然后才下降。0 表示不停留。",
   "Delete constraint to proceed": "DejaVu Sans Mono",
-  "Delete this body (with the steps and sketches that made it)": "删除此实体（连同生成它的步骤和草图）",
+  "Delete this body (with the steps that made it; the sketches stay)": "删除此实体（连同生成它的步骤；草图保留）",
   "Delete this constraint": "删除此约束",
   "Delete this sketch and what is drawn in it": "删除此草图及其中所绘内容",
   "Delete what is selected": "删除所选对象",

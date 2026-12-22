@@ -1472,7 +1472,7 @@ export const ID: Record<string, string> = {
   "Degrees the follower stays at the top before it comes down. 0 for none.": "Derajat pengikut tetap di puncak sebelum turun. 0 untuk tanpa.",
   "DejaVu Sans Mono": "DejaVu Sans Mono",
   "Delete constraint to proceed": "Hapus constraint untuk melanjutkan",
-  "Delete this body (with the steps and sketches that made it)": "Hapus bodi ini (beserta langkah dan sketsa yang membuatnya)",
+  "Delete this body (with the steps that made it; the sketches stay)": "Hapus benda ini (beserta langkah pembuatnya; sketsanya tetap ada)",
   "Delete this constraint": "Hapus constraint ini",
   "Delete this sketch and what is drawn in it": "Hapus sketsa ini dan yang tergambar di dalamnya",
   "Delete what is selected": "Hapus yang dipilih",
