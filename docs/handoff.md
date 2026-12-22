@@ -10085,3 +10085,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2685
 
 `in_3128`: on a drawing, corner dots show only under the pointer and when picked, 9 screen pixels at every zoom (`Op` dot `px`, a non-scaling round stroke). `cornersOf` removed. Typecheck passes. **Nothing run.**
+
+## Handoff 2686
+
+`in_3129`: fast loading (`dec_saved_picture`): `interaction/picture.ts`, `interaction/brepkeep.ts`, `setOpening` in `ui/view.ts`, `brep` on the import op. Typecheck only: not run in a browser or the kernel, no file saved or opened with it. To try: open a project, wait until it is made, save, open the saved file.

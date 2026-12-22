@@ -109,6 +109,9 @@ import { ringItemsNow } from "./interaction/control/pointer.ts";
 import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
+import { pictureOf, savedPicture } from "./interaction/picture.ts";
+import type { Picture } from "./interaction/picture.ts";
+import { convertNext, withBrep } from "./interaction/brepkeep.ts";
 import { boxesOf, savedBoxes, aroundBoxes, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
 import { savedExplodes } from "./interaction/explode.ts";
 import type { ExplodeKept } from "./interaction/explode.ts";
@@ -765,6 +768,7 @@ let refusedText = "", refusedAt = 0; // (the bottom line holds a refusing messag
 let panesFading = false; // (the world panes are fading in or out: keep drawing, `in_442`)
 /** The boxes of the parts of a project that is being opened, drawn while its commands are replayed (`dec_progressive_open`, `in_1058`); null when nothing is being opened or the project has none. */
 let openingGhosts: StandIn[] | null = null;
+let openingPicture: Picture | null = null; // (the saved picture of the model being opened, shown while `openingGhosts` is up)
 const nextPaint = () => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); setTimeout(resolve, 100); }); // (a tab that is not shown draws no frames: the work goes on all the same)
 /** A file is being read (`in_3097`): the person may look about but change nothing, and `looked` says they have, so the view is then left where they put it. */
 let reading = 0, looked = false;
@@ -797,6 +801,7 @@ async function openProjectTextOf(text: string, show: boolean) {
     savedView = viewOfFile(text);
     openingExplode = savedExplodes(text, settings.assembly.explodeMax);
     openingGhosts = boxes ? boxStandIns(boxes) : null;
+    openingPicture = boxes ? savedPicture(text) : null;
     const { mix: _mix, ...view0 } = savedView ?? { mix: 1 };
     if (savedView) state = { ...state, cam: { ...state.cam, ...view0 } };
     else if (boxes) { const a = aroundBoxes(boxes); state = { ...state, cam: frameCamera(state.cam, a.centre, a.radius) }; }
@@ -925,7 +930,9 @@ async function refreshCases(): Promise<SupportCase[]> {
   } catch { return list; }
 }
 /** The project as it is kept and saved: its text, with the box of each body beside the model, for the preview when it is opened (`in_3097`). */
-const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof saveText>[1]): string => { const boxes = boxesOf(scene(state.session), state.session.outcome.kernel); const all = { ...extra, ...(boxes ? { boxes } : {}), ...(state.explodeKept ? { explodes: state.explodeKept } : {}) }; return saveText(state.session, about, Object.keys(all).length ? all : undefined); };
+const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof saveText>[1]): string => { const boxes = boxesOf(scene(state.session), state.session.outcome.kernel); const hidden = new Set((scene(state.session).hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []));
+  const picture = pictureOf(state.session.outcome.kernel, hidden);
+  const all = { ...extra, ...(boxes ? { boxes } : {}), ...(picture ? { picture } : {}), ...(state.explodeKept ? { explodes: state.explodeKept } : {}) }; return withBrep(saveText(state.session, about, Object.keys(all).length ? all : undefined)); };
 /** A file of everything about the state of the page, to send for a bug report (the project in it can be opened again). */
 /** The project as the text of a file: the model and its history (`saveText`) and, under `state`, what the page knew when it was saved (the view, the selection, what the kernel answered, the last things done): one file to send when something is to be looked into (`in_1083`). */
 function projectText(): string {
@@ -2376,6 +2383,8 @@ function frame(now: number) {
     state = { ...state, motion: solveContact(sc, mo, oc) }; dirty = true;
   } else if (!state.motion?.playing) ahead.stop(); // (paused or closed: the thread has nothing to work ahead for, and stops using the processor)
   stepWatch();
+  // (an IGES import is converted once, in the kernel's idle time, and kept with the project from then on)
+  if (!reading && !inPage && !(engine as { pending?: boolean }).pending && !state.session.outcome.kernel?.stale) convertNext(engine, state.session.history.commands);
   const spreading = state.spread && now - state.spread.startMs < settings.orb.fillMs + 50;
   if (dirty || spreading || state.flash) {
     const size = view.size();
@@ -2405,7 +2414,9 @@ function frame(now: number) {
     const standShown = staleSince !== null && performance.now() - staleSince >= STANDIN_MS; // (the discs for gear bodies the kernel has not made: after a short wait, `dec_gear_standin`)
     if (openingGhosts && !reading && !state.session.outcome.kernel?.stale) openingGhosts = null; // (the kernel has answered: the model stands where its boxes did)
     const made = new Set(reading ? [] : (state.session.outcome.kernel?.bodies ?? []).map((b) => b.id));
-    view.setStandIns(openingGhosts?.filter((g) => !made.has(g.step)) ?? f.standIns, standShown || !!openingGhosts || f.standIns.some((d) => d.box)); // (the parts of a model made in pieces are drawn at once: there is nothing to wait for, `dec_progressive_open`)
+    const picture = openingGhosts ? openingPicture : null;
+    view.setOpening(picture);
+    view.setStandIns(picture ? [] : openingGhosts?.filter((g) => !made.has(g.step)) ?? f.standIns, standShown || !!openingGhosts || f.standIns.some((d) => d.box)); // (the parts of a model made in pieces are drawn at once: there is nothing to wait for, `dec_progressive_open`)
     const pageAt = projector(state.cam, size.w, size.h).project;
     const onPageAt = (p: Vec3): [number, number] | null => { const q = pageAt(p); return q && q[0] > -50 && q[1] > -50 && q[0] < size.w + 50 && q[1] < size.h + 50 ? [q[0] + page.left, q[1] + page.top] : null; };
     const waitSecs = staleSince === null ? 0 : Math.floor((performance.now() - staleSince) / 1000);
