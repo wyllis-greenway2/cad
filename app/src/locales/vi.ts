@@ -2979,6 +2979,7 @@ export const VI: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "góc xoắn phải từ 1 đến 45 độ (dấu trừ là xoắn trái); bánh răng không xoắn là công cụ bánh răng thường",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "góc xoắn phải từ 1 đến 45 độ (dấu trừ là xoắn trái); thanh răng không xoắn là thanh răng thường",
   "the hidden lines of the views shown or hidden": "các đường ẩn của các góc nhìn được hiện hoặc ẩn",
+  "the exploded view of the view selected, shown or put away": "chế độ xem tách rời của chế độ xem đã chọn, hiện hoặc cất đi",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "lỗ ({0} mm) phải hẹp hơn hốc đai ốc ({1} mm giữa hai mặt phẳng)",
   "the hole diameter": "đường kính lỗ",
   "the hook is from 0 to 30 degrees": "góc móc từ 0 đến 30 độ",

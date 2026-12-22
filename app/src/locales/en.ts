@@ -2979,6 +2979,7 @@ export const EN: readonly string[] = [
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack",
   "the hidden lines of the views shown or hidden",
+  "the exploded view of the view selected, shown or put away",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)",
   "the hole diameter",
   "the hook is from 0 to 30 degrees",

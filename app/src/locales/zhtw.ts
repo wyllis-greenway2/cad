@@ -2979,6 +2979,7 @@ export const ZHTW: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "螺旋角必須為 1 至 45 度（負號表示左旋）；沒有螺旋的齒輪請用一般齒輪工具",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "螺旋角必須為 1 至 45 度（負號表示左旋）；沒有螺旋的齒條請用一般齒條",
   "the hidden lines of the views shown or hidden": "視圖中隱藏線的顯示或隱藏",
+  "the exploded view of the view selected, shown or put away": "所選視圖的爆炸視圖，顯示或收起",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "孔 ({0} mm) 必須比螺帽槽 ({1} mm 對邊寬) 更窄",
   "the hole diameter": "孔直徑",
   "the hook is from 0 to 30 degrees": "鉤為 0 至 30 度",

@@ -263,7 +263,7 @@ test("[in_2705] nothing of the ring or of the ⋯ list is without a keyboard act
   // the tools of the sheet's ring have their own rows and none is left out (`in_2739`); each ratio of its Scale ring is the one action that steps through them
   for (const id of ["drawing:note", "drawing:views", "drawing:scale:fit", "drawing:hidden", "drawing:new"]) assert.ok(runs.has(id), `${id} has a keyboard action`);
   // (`in_2748`: the sheet's settings and the pages are items of the ring that only open the Drawings window at the sheet or the pages; those two are named as left out, each with its reason, and the Scale tool is a row of its own)
-  assert.deepEqual([...out, ...under].filter((id) => id.startsWith("drawing:")).sort(), ["drawing:pages", "drawing:sheet", "drawing:tol"], "of the sheet's ring only the two items that open the Drawings window and the tolerance bubbles are left out (`in_3124`)");
+  assert.deepEqual([...out, ...under].filter((id) => id.startsWith("drawing:")).sort(), ["drawing:pages", "drawing:sheet", "drawing:tol"], "of the sheet's ring only the two items that open the Drawings window and the tolerance bubbles are left out (`in_3125`)");
   assert.ok(runs.has("drawing:scale:tool"), "the Scale tool of the sheet's ring has a keyboard action");
   assert.ok(!("import" in KEY_OWN), "the row Open… is the list of projects, which the key of Browse files does not open");
 });

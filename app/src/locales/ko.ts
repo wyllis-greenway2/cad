@@ -2979,6 +2979,7 @@ export const KO: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "헬릭스 각은 1 ~ 45도여야 합니다 (마이너스 부호는 왼나사 헬릭스). 헬릭스 없는 기어는 일반 기어 도구입니다",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "헬릭스 각은 1 ~ 45도여야 합니다 (마이너스 부호는 왼나사 헬릭스). 헬릭스 없는 랙은 일반 랙입니다",
   "the hidden lines of the views shown or hidden": "표시되거나 숨겨진 뷰의 숨은선",
+  "the exploded view of the view selected, shown or put away": "선택한 뷰의 분해 뷰, 표시하거나 치우기",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "구멍 ({0} mm)이 너트 포켓 (평행면 {1} mm)보다 좁아야 합니다",
   "the hole diameter": "구멍 지름",
   "the hook is from 0 to 30 degrees": "훅은 0 ~ 30도입니다",

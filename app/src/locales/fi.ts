@@ -2979,6 +2979,7 @@ export const FI: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "kierrekulman on oltava 1–45 astetta (miinusmerkki on vasenkätinen kierre); hammaspyörä ilman kierrettä on tavallinen hammaspyörätyökalu",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "kierrekulman on oltava 1–45 astetta (miinusmerkki on vasenkätinen kierre); hammastanko ilman kierrettä on tavallinen hammastanko",
   "the hidden lines of the views shown or hidden": "näytettyjen tai piilotettujen näkymien piilotetut viivat",
+  "the exploded view of the view selected, shown or put away": "valitun näkymän räjäytyskuva, näytetty tai pois pantu",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "reiän ({0} mm) on oltava kapeampi kuin mutterin tasku ({1} mm vastakkaisten sivujen välillä)",
   "the hole diameter": "reiän halkaisija",
   "the hook is from 0 to 30 degrees": "koukku on 0–30 astetta",

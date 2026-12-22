@@ -32,7 +32,7 @@ export const ON_SHEET: Record<string, string> = {
   sheetScaleNext: "the view selected gets the next scale of the ring",
   sheetHidden: "the hidden lines of the views shown or hidden",
   sheetNew: "another drawing, as New drawing of the Drawings window",
-  sheetExplode: "the exploded view of the view selected, shown or put away (a view with parts apart)",
+  sheetExplode: "the exploded view of the view selected, shown or put away",
 };
 /** What a key comes to on a sheet. `own`: one of the sheet's own doings; `run`: a command run as its ring item or its row is (`main.ts`, `runFromKey`); `say`: it is for the 3D model, and this is said. */
 export type SheetKeyPlan =

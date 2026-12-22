@@ -2979,6 +2979,7 @@ export const SV: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "spiralvinkeln måste vara från 1 till 45 grader (ett minustecken är en vänstergänga); ett kugghjul utan spiral är det vanliga kugghjulsverktyget",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "spiralvinkeln måste vara från 1 till 45 grader (ett minustecken är en vänstergänga); en kuggstång utan spiral är den vanliga kuggstången",
   "the hidden lines of the views shown or hidden": "de dolda linjerna i vyerna visade eller dolda",
+  "the exploded view of the view selected, shown or put away": "den valda vyns sprängvy, visad eller undanlagd",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "hålet ({0} mm) måste vara smalare än mutterfickan ({1} mm över planen)",
   "the hole diameter": "håldiametern",
   "the hook is from 0 to 30 degrees": "haken är från 0 till 30 grader",

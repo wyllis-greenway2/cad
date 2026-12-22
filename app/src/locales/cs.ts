@@ -2979,6 +2979,7 @@ export const CS: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "úhel šroubovice musí být od 1 do 45 stupňů (znaménko minus je levá šroubovice); kolo bez šroubovice je běžný nástroj Ozubené kolo",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "úhel šroubovice musí být od 1 do 45 stupňů (znaménko minus je levá šroubovice); hřeben bez šroubovice je běžný hřeben",
   "the hidden lines of the views shown or hidden": "skryté čáry zobrazených nebo skrytých pohledů",
+  "the exploded view of the view selected, shown or put away": "rozložený pohled vybraného pohledu, zobrazený nebo odložený",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "otvor ({0} mm) musí být užší než kapsa pro matici ({1} mm přes plochy)",
   "the hole diameter": "průměr otvoru",
   "the hook is from 0 to 30 degrees": "hák je od 0 do 30 stupňů",

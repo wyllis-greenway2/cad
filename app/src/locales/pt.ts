@@ -2979,6 +2979,7 @@ export const PT: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "o ângulo de hélice deve ser de 1 a 45 graus (um sinal de menos é hélice à esquerda); uma engrenagem sem hélice é a ferramenta de engrenagem simples",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "o ângulo de hélice deve ser de 1 a 45 graus (um sinal de menos é hélice à esquerda); uma cremalheira sem hélice é a cremalheira simples",
   "the hidden lines of the views shown or hidden": "as linhas ocultas das vistas mostradas ou ocultadas",
+  "the exploded view of the view selected, shown or put away": "a vista explodida da vista selecionada, mostrada ou guardada",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "o furo ({0} mm) deve ser mais estreito que o bolso da porca ({1} mm entre faces)",
   "the hole diameter": "o diâmetro do furo",
   "the hook is from 0 to 30 degrees": "o gancho é de 0 a 30 graus",

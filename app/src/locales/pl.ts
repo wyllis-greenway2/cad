@@ -2979,6 +2979,7 @@ export const PL: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "kąt linii śrubowej musi wynosić od 1 do 45 stopni (minus oznacza lewą linię śrubową); koło bez linii śrubowej to zwykłe narzędzie koła zębatego",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "kąt linii śrubowej musi wynosić od 1 do 45 stopni (minus oznacza lewą linię śrubową); listwa bez linii śrubowej to zwykła listwa",
   "the hidden lines of the views shown or hidden": "ukryte linie pokazanych lub ukrytych widoków",
+  "the exploded view of the view selected, shown or put away": "rozbity widok wybranego widoku, pokazany lub schowany",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "otwór ({0} mm) musi być węższy niż kieszeń nakrętki ({1} mm na płask)",
   "the hole diameter": "średnica otworu",
   "the hook is from 0 to 30 degrees": "hak wynosi od 0 do 30 stopni",

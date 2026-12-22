@@ -2979,6 +2979,7 @@ export const ID: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "sudut helix harus dari 1 sampai 45 derajat (tanda minus berarti helix tangan kiri); gear tanpa helix adalah alat gear biasa",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "sudut helix harus dari 1 sampai 45 derajat (tanda minus berarti helix tangan kiri); rack tanpa helix adalah rack biasa",
   "the hidden lines of the views shown or hidden": "garis tersembunyi pada tampilan ditampilkan atau disembunyikan",
+  "the exploded view of the view selected, shown or put away": "tampilan terurai dari tampilan yang dipilih, ditampilkan atau disimpan",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "lubang ({0} mm) harus lebih sempit dari kantong mur ({1} mm lebar antar sisi datar)",
   "the hole diameter": "diameter lubang",
   "the hook is from 0 to 30 degrees": "hook dari 0 sampai 30 derajat",

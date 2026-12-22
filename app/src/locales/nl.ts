@@ -2979,6 +2979,7 @@ export const NL: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "de schroefhoek moet 1 tot 45 graden zijn (een minteken is een linkse schroeflijn); een tandwiel zonder schroeflijn is het gewone tandwielgereedschap",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "de schroefhoek moet 1 tot 45 graden zijn (een minteken is een linkse schroeflijn); een tandheugel zonder schroeflijn is de gewone tandheugel",
   "the hidden lines of the views shown or hidden": "de verborgen lijnen van de getoonde of verborgen weergaven",
+  "the exploded view of the view selected, shown or put away": "de uit elkaar getrokken weergave van de gekozen weergave, getoond of weggelegd",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "het gat ({0} mm) moet smaller zijn dan de moerzak ({1} mm over de sleutelvlakken)",
   "the hole diameter": "de diameter van het gat",
   "the hook is from 0 to 30 degrees": "de haak is 0 tot 30 graden",

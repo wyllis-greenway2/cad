@@ -2979,6 +2979,7 @@ export const BN: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "হেলিক্স অ্যাঙ্গেল 1 থেকে 45 ডিগ্রি হতে হবে (বিয়োগ চিহ্ন মানে বাঁ-হাতি হেলিক্স); হেলিক্স ছাড়া গিয়ার সাধারণ গিয়ার টুল",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "হেলিক্স অ্যাঙ্গেল 1 থেকে 45 ডিগ্রি হতে হবে (বিয়োগ চিহ্ন মানে বাঁ-হাতি হেলিক্স); হেলিক্স ছাড়া র‍্যাক সাধারণ র‍্যাক",
   "the hidden lines of the views shown or hidden": "দেখানো বা লুকানো ভিউয়ের লুকানো লাইন",
+  "the exploded view of the view selected, shown or put away": "নির্বাচিত ভিউয়ের বিস্ফোরিত দৃশ্য, দেখানো বা সরানো",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "হোল ({0} mm) নাট পকেটের ({1} mm ফ্ল্যাটের দূরত্ব) চেয়ে সরু হতে হবে",
   "the hole diameter": "হোলের ব্যাস",
   "the hook is from 0 to 30 degrees": "হুক 0 থেকে 30 ডিগ্রি",

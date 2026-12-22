@@ -2979,6 +2979,7 @@ export const DE: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "der Schrägungswinkel muss von 1 bis 45 Grad sein (ein Minuszeichen ist ein linker Schrägungswinkel); ein Zahnrad ohne Schrägung ist das einfache Zahnrad-Werkzeug",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "der Schrägungswinkel muss von 1 bis 45 Grad sein (ein Minuszeichen ist ein linker Schrägungswinkel); eine Zahnstange ohne Schrägung ist die einfache Zahnstange",
   "the hidden lines of the views shown or hidden": "die verdeckten Linien der gezeigten oder ausgeblendeten Ansichten",
+  "the exploded view of the view selected, shown or put away": "die Explosionsansicht der gewählten Ansicht, gezeigt oder weggelegt",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "das Loch ({0} mm) muss schmaler als die Mutterntasche ({1} mm Schlüsselweite) sein",
   "the hole diameter": "der Lochdurchmesser",
   "the hook is from 0 to 30 degrees": "der Haken ist von 0 bis 30 Grad",

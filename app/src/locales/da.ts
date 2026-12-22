@@ -2979,6 +2979,7 @@ export const DA: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "skrueviklingsvinklen skal være fra 1 til 45 grader (et minus er en venstregående skrue); et tandhjul uden skrue er det almindelige tandhjulsværktøj",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "skrueviklingsvinklen skal være fra 1 til 45 grader (et minus er en venstregående skrue); en tandstang uden skrue er den almindelige tandstang",
   "the hidden lines of the views shown or hidden": "de skjulte linjer i de viste eller skjulte visninger",
+  "the exploded view of the view selected, shown or put away": "den valgte visnings sprængte visning, vist eller lagt væk",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "hullet ({0} mm) skal være smallere end møtrikfordybningen ({1} mm på tværs af fladerne)",
   "the hole diameter": "hullets diameter",
   "the hook is from 0 to 30 degrees": "krogen er fra 0 til 30 grader",

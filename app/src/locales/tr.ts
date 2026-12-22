@@ -2979,6 +2979,7 @@ export const TR: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "helis açısı 1 ile 45 derece olmalı (eksi işareti sol yönlü helistir); helissiz bir dişli düz dişli aracıdır",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "helis açısı 1 ile 45 derece olmalı (eksi işareti sol yönlü helistir); helissiz bir kremayer düz kremayerdir",
   "the hidden lines of the views shown or hidden": "gösterilen veya gizlenen görünümlerin gizli çizgileri",
+  "the exploded view of the view selected, shown or put away": "seçili görünümün patlatılmış görünümü, gösterilir veya kaldırılır",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "delik ({0} mm) somun cebinden ({1} mm yüzler arası) dar olmalı",
   "the hole diameter": "delik çapı",
   "the hook is from 0 to 30 degrees": "kanca 0 ile 30 derece arasındadır",

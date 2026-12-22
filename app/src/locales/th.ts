@@ -2979,6 +2979,7 @@ export const TH: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "มุมเกลียวต้องอยู่ระหว่าง 1 ถึง 45 องศา (เครื่องหมายลบคือเกลียวซ้าย); เฟืองไม่มีเกลียวใช้เครื่องมือเฟืองธรรมดา",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "มุมเกลียวต้องอยู่ระหว่าง 1 ถึง 45 องศา (เครื่องหมายลบคือเกลียวซ้าย); เฟืองสะพานไม่มีเกลียวคือเฟืองสะพานธรรมดา",
   "the hidden lines of the views shown or hidden": "เส้นซ่อนของมุมมองที่แสดงหรือซ่อน",
+  "the exploded view of the view selected, shown or put away": "มุมมองแยกส่วนของมุมมองที่เลือก แสดงหรือเก็บ",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "รู ({0} mm) ต้องแคบกว่าช่องน็อต ({1} mm ระหว่างด้านแบน)",
   "the hole diameter": "เส้นผ่านศูนย์กลางรู",
   "the hook is from 0 to 30 degrees": "ตะขอตั้งแต่ 0 ถึง 30 องศา",

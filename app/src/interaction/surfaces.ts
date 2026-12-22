@@ -10,6 +10,22 @@ export { triangulate, joinTouching }; // (kept here for the callers that ask the
 /** How far an infinite plane is drawn for highlighting (mm): far past anything you will look at. */
 const INFINITE = 20000;
 
+type Ring = [number, number][];
+const size = (r: Ring): number => Math.abs(r.reduce((a, p, i) => { const q = r[(i + 1) % r.length]!; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
+const middle = (r: Ring): [number, number] => [r.reduce((a, p) => a + p[0], 0) / r.length, r.reduce((a, p) => a + p[1], 0) / r.length];
+const within = (q: [number, number], r: Ring): boolean => r.reduce((in_, a, i) => { const b = r[(i + 1) % r.length]!; return a[1] > q[1] !== b[1] > q[1] && q[0] < a[0] + ((q[1] - a[1]) / (b[1] - a[1])) * (b[0] - a[0]) ? !in_ : in_; }, false);
+
+/** The holes that are each cut once: one given twice (a circle drawn on the rim of a hole of the body) or lying wholly in a bigger one is left out. Given both, the triangles came out wrong and left most of the face unfilled. */
+function apart(holes: Ring[]): Ring[] {
+  const kept: Ring[] = [];
+  for (const h of [...holes].sort((a, b) => size(b) - size(a))) {
+    const c = middle(h);
+    const covered = kept.some((k) => { const d = middle(k); return (Math.hypot(c[0] - d[0], c[1] - d[1]) < 0.05 && Math.abs(size(k) - size(h)) < 0.01 * size(k)) || h.every((q) => within(q, k)); });
+    if (!covered) kept.push(h);
+  }
+  return kept;
+}
+
 /** The triangles of a surface part, or null if the part is not a surface. */
 export function surfaceTriangles(get: Lookup, p: Part): number[] | null {
   if (p.kind === "plane") {
@@ -38,7 +54,7 @@ export function surfaceTriangles(get: Lookup, p: Part): number[] | null {
   if (holes.length) {
     const outer = shape(p);
     if (!outer) return null;
-    const merged = withHoles2d(outer, joinTouching(holes));
+    const merged = withHoles2d(outer, joinTouching(apart(holes)));
     return triangulate(merged).flatMap((i) => [...lift(merged[i]![0], merged[i]![1])]);
   }
   let poly: [number, number][];

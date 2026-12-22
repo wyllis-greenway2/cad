@@ -26,7 +26,7 @@ test("[in_2739] the sheet's tools are keyboard actions of a group of their own, 
   }
   assert.ok((KEY_GROUP_NOTES["Drawing"] ?? "").length > 20, "the page says where these act");
   // (`in_2748`: the sheet's settings and the pages only open the Drawings window at the sheet or the pages, and are named as left out; every other item of the ring has an action)
-  assert.deepEqual(KEY_LEFT_OUT.map((x) => x.id ?? x.under ?? "").filter((id) => id.startsWith("drawing:")).sort(), ["drawing:pages", "drawing:sheet", "drawing:tol"]); // (and the tolerance bubbles that stand together, `in_3124`)
+  assert.deepEqual(KEY_LEFT_OUT.map((x) => x.id ?? x.under ?? "").filter((id) => id.startsWith("drawing:")).sort(), ["drawing:pages", "drawing:sheet", "drawing:tol"]); // (and the tolerance bubbles that stand together, `in_3125`)
   // every bubble of the sheet's ring, in each of its states, has an action: a row of its own, or one of the keys' own
   const runs = new Set(KEY_ACTIONS.filter((a) => a.run !== undefined).map((a) => a.run!));
   const leaves: string[] = [];
@@ -36,7 +36,7 @@ test("[in_2739] the sheet's tools are keyboard actions of a group of their own, 
   assert.ok(leaves.length >= 11);
   // (`in_2748`: the sheet's settings and the pages only open the Drawings window, and are named as left out)
   const leftOut = new Set(KEY_LEFT_OUT.map((x) => x.id));
-  const leftUnder = KEY_LEFT_OUT.flatMap((x) => (x.under ? [x.under] : [])); // (the tolerance bubbles are left out as a set, `in_3124`)
+  const leftUnder = KEY_LEFT_OUT.flatMap((x) => (x.under ? [x.under] : [])); // (the tolerance bubbles are left out as a set, `in_3125`)
   for (const id of leaves) assert.ok(runs.has(id) || id in KEY_OWN || leftOut.has(id) || leftUnder.some((u) => id.startsWith(`${u}:`)), `${id} has a keyboard action, or is named as left out`);
 });
 

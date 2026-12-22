@@ -2979,6 +2979,7 @@ export const JA: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "ねじれ角は 1 から 45 度でなければなりません (マイナス記号は左ねじれ); ねじれのない歯車は通常の歯車ツールです",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "ねじれ角は 1 から 45 度でなければなりません (マイナス記号は左ねじれ); ねじれのないラックは通常のラックです",
   "the hidden lines of the views shown or hidden": "表示または非表示にしたビューの隠れ線",
+  "the exploded view of the view selected, shown or put away": "選択したビューの分解ビュー、表示または片付け",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "穴 ({0} mm) はナットポケット ({1} mm 二面幅) より狭くなければなりません",
   "the hole diameter": "穴径",
   "the hook is from 0 to 30 degrees": "フックは 0 から 30 度です",

@@ -103,8 +103,8 @@ export const KEY_LEFT_OUT: { id?: string; under?: string; why: string }[] = [
   { id: "build", why: "it says which version is running and does nothing" },
   { id: "drawing:sheet", why: "it only opens the Drawings window at the open sheet's settings (text, lines, paper, projection, title block): values chosen there (`in_2748`, the AI's choice)" },
   { id: "drawing:pages", why: "it only opens the Drawings window at its list of pages: a key for the window, or for the next or the previous page, is for the owner to ask (`in_2748`, the AI's choice)" },
-  { under: "drawing:tol", why: "the tolerances of a dimension, among them None: bubbles that stand together, each a size chosen by eye; a key for each is easy to hit by mistake (`in_3124`, the owner: leave them out)" },
-  { under: "colour", why: "the body colours and the glass kinds, among them the usual grey: a set of bubbles that stand together, each a colour or a look chosen by eye; a key for each is easy to hit by mistake (`in_3124`, the owner: leave the usual colour out)" },
+  { under: "drawing:tol", why: "the tolerances of a dimension, among them None: bubbles that stand together, each a size chosen by eye; a key for each is easy to hit by mistake (`in_3125`, the owner: leave them out)" }, // i18n:ok a note for the code, shown to nobody // words:ok a note for the code, shown to nobody
+  { under: "colour", why: "the body colours and the glass kinds, among them the usual grey: a set of bubbles that stand together, each a colour or a look chosen by eye; a key for each is easy to hit by mistake (`in_3125`, the owner: leave the usual colour out)" }, // i18n:ok a note for the code, shown to nobody // words:ok a note for the code, shown to nobody
   { id: "recents", why: "it only opens the list of the projects kept here, to choose one by name: Open… has the key" },
 ];
 export const KEY_GROUPS = [...new Set(KEY_ACTIONS.map((a) => a.group))];

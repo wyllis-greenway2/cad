@@ -2979,6 +2979,7 @@ export const HI: Record<string, string> = {
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a gear with no helix is the plain gear tool": "हेलिक्स कोण 1 से 45 डिग्री होना चाहिए (ऋण चिह्न बाएँ हाथ का हेलिक्स है); बिना हेलिक्स का गियर सादा गियर टूल है",
   "the helix angle must be from 1 to 45 degrees (a minus sign is a left hand helix); a rack with no helix is the plain rack": "हेलिक्स कोण 1 से 45 डिग्री होना चाहिए (ऋण चिह्न बाएँ हाथ का हेलिक्स है); बिना हेलिक्स का रैक सादा रैक है",
   "the hidden lines of the views shown or hidden": "दिखाए या छिपाए व्यू की छिपी रेखाएँ",
+  "the exploded view of the view selected, shown or put away": "चुने गए व्यू का विस्फोटित दृश्य, दिखाया या हटाया गया",
   "the hole ({0} mm) must be narrower than the nut pocket ({1} mm across flats)": "छेद ({0} mm) नट पॉकेट ({1} mm फ़्लैट के आर-पार) से संकरा होना चाहिए",
   "the hole diameter": "छेद का व्यास",
   "the hook is from 0 to 30 degrees": "हुक 0 से 30 डिग्री है",
