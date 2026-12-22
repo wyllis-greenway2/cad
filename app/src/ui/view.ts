@@ -614,6 +614,26 @@ export function createView(host: HTMLElement) {
     }
     });
   }
+  let opening: object | null = null;
+  const openingGroup = new THREE.Group();
+  scene3.add(openingGroup);
+  /** The saved picture of a model being opened, in place of what is on the page until the model is made; null takes it away. */
+  function setOpening(p: { vertices: Float32Array; triangles: Uint32Array; lines: Float32Array } | null): void {
+    content.visible = overlay.visible = marks.visible = !p;
+    if (p === opening) return;
+    opening = p;
+    clearGroup(openingGroup);
+    if (!p) return;
+    const faces = new THREE.BufferGeometry();
+    faces.setAttribute("position", new THREE.BufferAttribute(p.vertices, 3));
+    faces.setIndex(new THREE.BufferAttribute(p.triangles, 1));
+    faces.computeVertexNormals();
+    const lines = new THREE.BufferGeometry();
+    lines.setAttribute("position", new THREE.BufferAttribute(p.lines, 3));
+    const body = new THREE.Mesh(faces, bodyMaterial(envMap));
+    const rim = new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }));
+    for (const o of [body, rim]) { o.frustumCulled = false; openingGroup.add(o); }
+  }
   let thinShown: number[] | null = null;
   /** Mark the triangles (nine numbers each) that are too thin to print, in the colour of `settings.measure`; none to put the marks away. The same list is not built again. */
   let standKey = "";
@@ -821,5 +841,5 @@ export function createView(host: HTMLElement) {
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setOpening, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

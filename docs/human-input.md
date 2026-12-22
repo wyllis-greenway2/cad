@@ -13121,3 +13121,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3128 — 2026-12-22 — directive
 
 > Also in the drawing, the virticies are always shown, and they can really clutter things up in some parts such that you can't even see the drawing at all. Also the verticies aren't scale free like in 3d, they get bigger the more you zoom in, that smells like of like duplicate code? We already have verticy rendering logic dont we? Also Can we make the verticies only show up on hover and selection and be scale free so they stay the same size as you zoom in?
+
+## in_3129 — 2026-12-22 — directive
+
+> Build fast loading
