@@ -69,7 +69,7 @@ test("a mate that hard bodies stop is refused with what it ran into: the hardnes
   const s = open();
   const st = pick(s, [FAR_HOLE, PIN]);
   assert.equal(st.session.history, s.history, "no empty step in the history");
-  assert.match(st.session.message ?? "", /hard bodies do not go into each other/);
+  assert.match(st.session.message ?? "", /hard bodies cannot overlap/);
   assert.deepEqual(st.session.conflict?.soften, ["x_s_084"]);
   assert.ok(st.session.conflict?.retry, "with the mate to make once it is soft");
 });

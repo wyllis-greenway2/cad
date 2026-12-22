@@ -55,6 +55,7 @@ test("the names of the edges are the same when the faces' and edges' details wer
 
 test("the surfaces of a shape are the same found again from what was kept, and are not shared (changing one answer does not change the next)", () => {
   const box = makeBox([0, 0, 0], [10, 20, 30]);
+  // (a face now says which lump of the compound it is in, `in_2997`: that is what a compound adds to a single body, so it is left out of the comparison)
   const strip = (l: object[]) => l.map((e) => { const { face: _f, ...rest } = e as { face?: unknown }; return rest; });
   const a = surfacesOf(box);
   const b = surfacesOf(box);
@@ -64,7 +65,7 @@ test("the surfaces of a shape are the same found again from what was kept, and a
 });
 
 test("the surfaces of several bodies are those of each body one after the other, and the names of the edges are those of each body's own faces", () => {
-  const strip = (l: object[]) => l.map((e) => { const { face: _f, owner: _o, ...rest } = e as { face?: unknown; owner?: unknown }; return rest; });
+  const strip = (l: object[]) => l.map((e) => { const { face: _f, owner: _o, lump: _l, ...rest } = e as { face?: unknown; owner?: unknown; lump?: unknown }; return rest; });
   const [a, b] = [() => makeBox([0, 0, 0], [10, 20, 30]), () => makeBox([50, 0, 0], [60, 5, 5])]; // (a compound uses up the shapes it is made of: made again each time)
   const both = surfacesOf(makeCompound([a(), b()]));
   assert.deepEqual(strip(both), [...strip(surfacesOf(a())), ...strip(surfacesOf(b()))]);

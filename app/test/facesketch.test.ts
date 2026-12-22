@@ -79,7 +79,7 @@ test("a constraint from a sketch on a face to something that stays holds the bod
   const op = { ...mv.op, axis: 1 as const, value: 7 };
   const out = runOp(s, op)!;
   assert.ok(out, "the move is answered");
-  assert.match(out.session.message ?? "", /the body cannot move: .*r_tie.* ties the sketch on its face to something that stays; delete it to go on/);
+  assert.match(out.session.message ?? "", /the body cannot move: .*r_tie.* ties a sketch on its face to something fixed; delete it to go on/);
   assert.equal(out.session.history, s.history, "a refusal, not a step");
   assert.deepEqual(out.session.conflict?.victims, ["r_tie"], "the constraint is named");
   const box = bodies(out.session).find((p) => p.bbox!.min[0] < 1)!.bbox!;

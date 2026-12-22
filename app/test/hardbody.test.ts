@@ -49,7 +49,7 @@ test("hard bodies stop against each other: the block pushed at the other stops w
   const s = hardOf(two(), [A, B]);
   assert.deepEqual([...scene(s).hard!].sort(), ["x_s_100", "x_s_101"]);
   const r = moveBy(s, [40, 0, 0])!;
-  assert.match(r.session.message ?? "", /taken as far as it could go/, "it says what stopped it (`inv_constraint_uniformity`)");
+  assert.match(r.session.message ?? "", /went as far as it could/, "it says what stopped it (`inv_constraint_uniformity`)");
   const b = box(r.session, A);
   assert.ok(Math.abs(b.max[0]! - 30) < 0.05, `it stops against the other: ${b.max[0]}`);
   assert.ok(Math.abs(box(r.session, B).min[0]! - 30) < 1e-6, "the other did not move");
@@ -111,7 +111,7 @@ test("while a hard body is dragged at another the picture stops where it meets i
 test("a hard body pushed at the face of another slides along it: it goes the way the pointer went along the surface and no further into it (`in_474`)", () => {
   const s = hardOf(two(), [A, B]);
   const r = moveBy(s, [40, 5, 0])!;
-  assert.match(r.session.message ?? "", /taken as far as it could go/);
+  assert.match(r.session.message ?? "", /went as far as it could/);
   const b = box(r.session, A);
   assert.ok(Math.abs(b.max[0]! - 30) < 0.05, `against the face: ${b.max[0]}`);
   assert.ok(Math.abs(b.min[1]! - 5) < 0.05, `and along it, the 5 of the way across: ${b.min[1]}`);
@@ -457,7 +457,7 @@ test("the face of a chamfer pulled out (the chamfer made smaller, the corner fil
   assert.equal(limitedOp(scene(s), { ...op, value: -2 }), null, "pushed in, the chamfer is bigger: it goes away from the body in the notch");
   assert.equal(limitedOp(scene(run(run(s, { type: "setHard", body: "x_s_200", on: false }), { type: "setHard", body: h.id ? "x_s_100" : "x_s_100", on: false })), { ...op, value: 3 }), null, "both soft");
   const made = runOp(s, { ...op, value: 3 })!;
-  assert.ok(!made.session.message || /taken as far as it could go/.test(made.session.message), `${made.session.message}`);
+  assert.ok(!made.session.message || /went as far as it could/.test(made.session.message), `${made.session.message}`);
   assert.deepEqual(hardOverlaps(scene(made.session)), [], "what was made does not overlap");
 });
 
@@ -504,7 +504,7 @@ test("a pin in a hole of the same size, dragged about for a long time: it collid
     assert.ok(!lim || "op" in lim, `a drag is cut short, not refused: ${JSON.stringify(lim)}`);
     const made = runOp(s, { ...(st as { op: Op }).op, free });
     if (!made) continue; // (against the wall: nothing to make)
-    assert.ok(!made.session.message || /taken as far as it could go/.test(made.session.message), `${made.session.message}`); // (cut short and said, never refused: `inv_constraint_uniformity`)
+    assert.ok(!made.session.message || /went as far as it could/.test(made.session.message), `${made.session.message}`); // (cut short and said, never refused: `inv_constraint_uniformity`)
     s = made.session; moved++;
     assert.deepEqual(hardOverlaps(scene(s)), [], `still clear after drag ${i}`);
   }

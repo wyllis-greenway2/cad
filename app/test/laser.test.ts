@@ -144,7 +144,7 @@ test("layers: score and engrave are followed on the line, once, at their own pow
 
 test("findings: an open line to cut, a feature too small for the kerf, a wall thinner than the kerf, nothing to cut, a part bigger than the machine", () => {
   const f = (pieces: FlatPiece[], s = {}, m = machine()) => runRoute(route, part(pieces), ctx({ kerf: 0.3, ...s }, m)).findings.map((x) => `${x.severity}: ${x.message}`);
-  assert.ok(f([...rect(40, 20).slice(0, 3)]).some((x) => /^warning: A line to cut does not close/.test(x)));
+  assert.ok(f([...rect(40, 20).slice(0, 3)]).some((x) => /^warning: A cut line does not close/.test(x)));
   assert.ok(f([...rect(40, 20), { kind: "circle", center: [20, 10], radius: 0.1 }]).some((x) => /^warning: A feature is too small for a 0.3 mm kerf/.test(x)));
   assert.ok(f([...rect(40, 20), { kind: "circle", center: [20, 10], radius: 9.9 }]).some((x) => /^warning: A wall of 0\.1\d mm .* thinner than the 0\.3 mm kerf/.test(x)));
   assert.deepEqual(f([...rect(40, 20, 0, 0, "score")]), ["info: Nothing is marked to cut: every line is score or engrave"]);

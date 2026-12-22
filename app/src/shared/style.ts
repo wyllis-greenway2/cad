@@ -376,9 +376,9 @@ export const LAYER = {
   bubble: "8", // the bubbles of a sketch, the mode switch, the bottom bar
   window: "9", // a window, a slot, a chip, a bubble's menu, a short notice, the icon at the pointer
   menu: "10", // the right click menu
-  doneNotice: "17", // the notice beside the list button: over the guide's card, which it must not float behind
   guideTag: "15", // the guide's tag
   guideCard: "16", // the guide's card
+  doneNotice: "17", // the notice beside the list button: over the guide's card, which it must not float behind
   pointer: "30", // the crosshair, a tip
   drop: "50", // the frame while a file is dragged over
   dialog: "1000", // the veil of a dialog

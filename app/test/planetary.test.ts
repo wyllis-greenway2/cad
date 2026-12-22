@@ -415,7 +415,7 @@ test("harmonic and contact checks (`in_870`): the contact ratio is the textbook 
   assert.ok(helical.sunPlanet > c.sunPlanet + 0.5, "a helix adds the overlap of the width");
   // a set whose contact ratio is under 1.2: a warning that says so
   const low = problemsOf({ ...base, sun: 9, planet: 9, pressure: 30 });
-  assert.ok(low.some((p) => !p.fatal && /contact ratio of the sun and planet is 1\.[12]\d/.test(p.text)), JSON.stringify(low));
+  assert.ok(low.some((p) => !p.fatal && /the sun and planet's contact ratio is 1\.[12]\d/.test(p.text)), JSON.stringify(low));
   assert.ok(!low.some((p) => p.fatal));
   // teeth with a common factor: a warning with the factor; none without
   const shared = problemsOf({ ...base, sun: 24, planet: 18 });
@@ -423,7 +423,7 @@ test("harmonic and contact checks (`in_870`): the contact ratio is the textbook 
   assert.ok(!problemsOf({ ...base, sun: 24, planet: 17 }).some((p) => /factor/.test(p.text)));
   assert.ok(!shared.some((p) => p.fatal), "only a warning");
   // from 8 teeth up with the standard tooth none is under 1; three teeth at 14.5 degrees in a ring are (0.66, with the ring's tips ending where they would cut into the planet, `in_2805`; 0.92 before, which counted contact below the planet's base circle): refused, as the planet would let go of the ring
-  assert.ok(problemsOf({ ...base, sun: 3, planet: 3, pressure: 14.5 }).some((p) => p.fatal && /contact ratio of the planet and ring is 0\.66/.test(p.text)));
+  assert.ok(problemsOf({ ...base, sun: 3, planet: 3, pressure: 14.5 }).some((p) => p.fatal && /the planet and ring's contact ratio is 0\.66/.test(p.text)));
   let least = Infinity;
   for (let a = 8; a <= 40; a++) for (let b = 8; b <= 40; b++) for (const pressure of [14.5, 20, 25, 30]) { const r = contactRatios({ ...base, sun: a, planet: b, pressure }); least = Math.min(least, r.sunPlanet, r.planetRing); }
   assert.ok(least > 1, `the least contact ratio of 8 to 40 teeth: ${least}`);
@@ -431,7 +431,7 @@ test("harmonic and contact checks (`in_870`): the contact ratio is the textbook 
 
 test("a planet too small for the ring (found in review of `in_2805`): with the ring's tips ending at the planet's foot the contact is the planet's own tooth above its base circle, whatever the sun, so a spur set with a planet of up to 7 teeth at 14.5 degrees, 6 at 20, 5 at 25, 4 at 30 is refused, and the reason says what makes it longer", () => {
   const base = { planets: 1, module: 1, width: 6 };
-  const ringFault = (spec: PlanetarySpec) => problemsOf(spec).find((p) => p.fatal && /contact ratio of the planet and ring/.test(p.text));
+  const ringFault = (spec: PlanetarySpec) => problemsOf(spec).find((p) => p.fatal && /the planet and ring's contact ratio/.test(p.text));
   for (const [pressure, last] of [[14.5, 7], [20, 6], [25, 5], [30, 4]] as const) for (const sun of [12, 25, 60]) for (let planet = 3; planet <= 12; planet++) {
     const [spec, what] = [{ ...base, sun, planet, pressure }, `${sun} / ${planet} teeth at ${pressure} degrees`];
     const [bad, c] = [ringFault(spec), contactRatios(spec).planetRing];
@@ -443,7 +443,7 @@ test("a planet too small for the ring (found in review of `in_2805`): with the r
   }
   assert.ok(Math.abs(contactRatios({ ...base, sun: 25, planet: 6 }).planetRing - 0.96) < 0.006); // (2.08 with the standard ring, which counted contact below the planet's base circle)
   const l = layoutOf({ ...base, sun: 25, planet: 6 }, { u: [1, 0, 0], v: [0, 1, 0] }, [0, 0, 0]);
-  assert.ok(!l.ok && /contact ratio of the planet and ring is 0\.9\d, under 1/.test(l.error), "such a set is not laid out: not made, and one saved before is not edited, moved or rotated (it opens as it was saved)");
+  assert.ok(!l.ok && /the planet and ring's contact ratio is 0\.9\d, under 1/.test(l.error), "such a set is not laid out: not made, and one saved before is not edited, moved or rotated (it opens as it was saved)");
   assert.equal(ringFault({ ...base, sun: 25, planet: 6, pressure: 25 }), undefined, "a larger pressure angle is a cure");
   assert.equal(ringFault({ ...base, sun: 25, planet: 6, helix: 20 }), undefined, "a helix is a cure");
   // where the standard tooth clears the planet the advice is the usual one (the sun and planet's figure is not changed)

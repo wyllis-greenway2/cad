@@ -316,7 +316,7 @@ test("a screw and a hole of its size selected: the screw is offered the hole, an
 test("a screw of another size, or of the wrong head, is not offered the hole: the reason is said (`in_2704`)", () => {
   const size = blockHoleScrew({ kind: "clearance", size: "M5" }, { family: "socketHead", size: "M4", length: "12" });
   const a = screwAndHole(scene(size.s), [size.screw, size.wall]);
-  assert.ok(!a.ok && a.both && /the screw is M4 and the hole is M5/.test(a.why), a.ok ? "" : a.why);
+  assert.ok(!a.ok && a.both && /the screw is M4 and the hole M5/.test(a.why), a.ok ? "" : a.why);
   assert.equal(ringItem(stateOf(select(size.s, [size.screw, size.wall])), SCREW_ID)?.enabled, false);
   const head = blockHoleScrew({ kind: "countersunk" }, { family: "socketHead", size: "M4", length: "12" });
   const b = screwAndHole(scene(head.s), [head.screw, head.wall]);

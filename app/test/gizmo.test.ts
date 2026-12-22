@@ -880,15 +880,11 @@ test("the two-body model: both later extrudes add their piece", () => {
   assert.ok(r.value.outcome.kernel!.volume! > 3000, `the new pieces are there (${r.value.outcome.kernel!.volume})`);
 });
 
-test("a curved surface says what its number is: Ø for the diameter of a round post or hole, R for the radius of a fillet", () => {
+test("a curved surface says what its number is when its arrow is pulled: Ø for the diameter of a round post or hole (a selected wall shows no R of its own, `in_3000`)", () => {
   const s = channel();
   const sc = scene(s);
   const fillet = Object.values(sc.parts).find((p) => p.kind === "plane" && p.origin === "body" && p.rounded === "CYLINDRE" && Math.abs((p.radius ?? 0) - 1.9) < 1e-3)!;
-  const r = annotationsFor(sc, [fillet.ref], null).find((a) => a.id === "radius")!;
-  assert.ok(r);
-  assert.equal(r.symbol, "R");
-  near(r.value!, 1.9, 1e-3);
-  assert.equal(r.readOnly, true);
+  assert.equal(annotationsFor(sc, [fillet.ref], null).find((a) => a.id === "radius"), undefined, "selecting a curved wall shows no read-only R: the number belongs to the pull arrow's own bubble (`in_3000`)");
   // the bore (a full round hole): its push / pull bubble is the diameter, Ø
   const bore = Object.values(sc.parts).find((p) => p.kind === "plane" && p.curved)!;
   let st: AppState = { ...createState(s), cam: homeCamera() };

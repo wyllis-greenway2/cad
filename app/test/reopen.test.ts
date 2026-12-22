@@ -56,7 +56,7 @@ test("a round opened again is the round operation with its kind and size; it can
   // and again: a chamfer that was made can be made a fillet (in_2138: "you can never change it back")
   const again = open(chamfered.session, "s_014");
   assert.equal(again.op!.mode, "chamfer");
-  assert.equal(again.op!.pick, "chamfer");
+  assert.equal(again.op!.pick, "fillet", "out is a fillet and in a chamfer whatever the step is (`in_2897`, `in_2907`)");
   const filleted = commitOp(withOp(again, { mode: "fillet", pick: "fillet", value: 2 }));
   const f = step(filleted.session, "s_014");
   assert.equal(f.params.mode, "fillet");

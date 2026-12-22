@@ -51,7 +51,7 @@ test("[in_2704] index.html and the type face: the page's own styles refer to the
 test("[in_2704] nothing looks different: the values the files held are the values the table holds", () => {
   // the page
   assert.equal(V.paper, "#fff"); assert.equal(V.onDark, "#fff"); assert.equal(V.ink, "#2b2b2d"); assert.equal(V.line, "#cfd0d4"); assert.equal(V.lineSoft, "#d6d7db");
-  assert.equal(V.teal, "#1ab8b3"); assert.equal(V.danger, "#c0392b"); assert.equal(V.pill, "rgba(32,34,38,.92)"); assert.equal(V.shade08, "rgba(0,0,0,.08)"); assert.equal(FONT, "system-ui,sans-serif");
+  assert.equal(V.teal, "#1ab8b3"); assert.equal(V.danger, "#c0392b"); assert.equal(V.pill, "rgba(32,34,38,.92)"); assert.equal(V.shade08, "rgba(0,0,0,.08)"); assert.equal(FONT, "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
   // the 3D view's object, which takes its colours from the table
   const t = settings.theme;
   assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x2a2a2d); assert.equal(t.markScore, 0x2f6fdd); assert.equal(t.markEngrave, 0xd9822b);
@@ -135,16 +135,16 @@ test("[in_2704] nothing looks different: the sizes the files held are the sizes 
   assert.deepEqual(RADIUS, { numberBox: "4px", scrollThumb: "5px", small: "6px", row: "7px", knob: "7px", box: "8px", close: "9px", card: "10px", chip: "12px", help: "13px", drop: "14px", wordButton: "14px", tag: "16px", guideCard: "18px", window: "20px", circle: "50%" });
   assert.deepEqual(LINE_WIDTH, { hair: "1px", fine: "1.5px", bold: "2px", heavy: "3px" });
   assert.deepEqual(SPACE, { bubble: "3px", tight: "4px", close: "6px", row: "8px", loose: "10px", head: "12px", setting: "14px" });
-  assert.deepEqual(LAYER, { drawings: "4", stickyHead: "1", bubbleHover: "2", bubbleOpen: "3", onModel: "5", hint: "6", control: "7", bubble: "8", window: "9", menu: "10", doneNotice: "12", guideTag: "15", guideCard: "16", pointer: "30", drop: "50",
+  assert.deepEqual(LAYER, { drawings: "4", stickyHead: "1", bubbleHover: "2", bubbleOpen: "3", onModel: "5", hint: "6", control: "7", bubble: "8", window: "9", menu: "10", doneNotice: "17", guideTag: "15", guideCard: "16", pointer: "30", drop: "50",
     dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", tip: "1012", page: "1100", pageQuestion: "1101" });
 });
 
 test("[in_2704] the words, an edge and a round corner are written out as the files wrote them", () => {
-  assert.equal(fontOf("body"), "13px system-ui,sans-serif");
-  assert.equal(fontOf("body", "strong"), "600 13px system-ui,sans-serif");
-  assert.equal(fontOf("body", undefined, "hint"), "13px/1.35 system-ui,sans-serif");
-  assert.equal(fontOf("body", "heavy", 32), "700 13px/32px system-ui,sans-serif"); // (a line as high as the box it stands in)
-  assert.equal(fontOf("badge", "heavy", 16), "700 10px/16px system-ui,sans-serif");
+  assert.equal(fontOf("body"), "13px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
+  assert.equal(fontOf("body", "strong"), "600 13px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
+  assert.equal(fontOf("body", undefined, "hint"), "13px/1.35 system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
+  assert.equal(fontOf("body", "heavy", 32), "700 13px/32px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif"); // (a line as high as the box it stands in)
+  assert.equal(fontOf("badge", "heavy", 16), "700 10px/16px system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
   assert.equal(fontOf("small", undefined, "record", MONO), "11px/1.3 monospace");
   assert.equal(lineOf(C.line), `1px solid ${C.line}`);
   assert.equal(lineOf(C.teal, "fine"), `1.5px solid ${C.teal}`);

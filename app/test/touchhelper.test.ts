@@ -31,8 +31,7 @@ test("an arrow of Move is tapped to select it; then the helper stands on it, the
   let st = oneBox();
   st = reduce(st, { type: "begin", name: "move" }, env);
   let f = frameOf(st, { w: env.w, h: env.h });
-  assert.equal(f.touchHelper?.points.length, 3, "three arrows and none chosen: each has a pad at its tip from the start, a tap on an arrow selects it and a tap elsewhere applies (`in_292`, `in_2809`)");
-  assert.ok(f.touchHelper!.points.every((q) => q.pad && !q.pad.chosen), "none of the pads is the chosen one");
+  assert.equal(f.touchHelper?.points.length, 0, "three arrows and none chosen: no pull tab yet, only the chosen arrow offers one; a tap on an arrow selects it and a tap elsewhere applies (`in_292`, `in_2809`, `in_2999`)");
   assert.equal(f.touchHelper?.handles.length, 4);
   const h = f.gizmo!.handles.find((x) => x.id === "move:x")!;
   const pr = projector(st.cam, env.w, env.h);
@@ -41,6 +40,7 @@ test("an arrow of Move is tapped to select it; then the helper stands on it, the
   f = frameOf(st, { w: env.w, h: env.h });
   assert.equal(f.touchHelper?.kind, "handle", "the arrow is chosen: the helper is offered");
   assert.equal(f.touchHelper?.applies, true, "an operation is open: the check applies it");
+  assert.equal(f.touchHelper!.points.filter((q) => q.pad).length, 1, "one pull tab, for the arrow that is chosen (`in_2999`)");
   const padX = f.touchHelper!.points.find((q) => q.pad?.chosen)!;
   const at = pr.project(padX.at);
   const tip = pr.project(h.points[1]!);

@@ -7,14 +7,14 @@ import { VERBS, verb, say, device, isTouch, setDevice, forDevice, touchWords } f
 /** Mouse words as the app writes them today, and what a finger says of each. */
 const PAIRS: [string, string][] = [
   ["Click it now (Esc to leave)", "Tap it now (the cross leaves)"],
-  ["x: Enter or a right click makes it, Esc gives it up", "x: the check makes it, the cross gives it up"],
-  ["Gap for \"a\": 3 mm. Enter sets it, Esc gives it up", "Gap for \"a\": 3 mm. The check sets it, the cross gives it up"],
-  ["type the number of copies and press Enter", "type the number of copies and tap the check"],
-  ["click a second thing to measure to, or press Enter (or click empty space) for this one's own size", "tap a second thing to measure to, or tap the check (or tap empty space) for this one's own size"],
-  ["Sweep: shape and 3 paths picked. Press the check or Enter for the options (click more path lines to lengthen it)", "Sweep: shape and 3 paths picked. Tap the check for the options (tap more path lines to lengthen it)"],
-  ["Intersect: Enter or the check makes it (Esc to leave)", "Intersect: the check makes it (the cross leaves)"],
-  ["Project: finish what is open first (Enter or Esc)", "Project: finish what is open first (the check or the cross)"],
-  ["apply it (Enter) or leave it (Esc) before Redo", "apply it (the check) or leave it (the cross) before Redo"],
+  ["x: Enter or a right click makes it, Esc gives it up", "x: the pulsing button makes it, the cross gives it up"],
+  ["Gap for \"a\": 3 mm. Enter sets it, Esc gives it up", "Gap for \"a\": 3 mm. The pulsing button sets it, the cross gives it up"],
+  ["type the number of copies and press Enter", "type the number of copies and tap the pulsing button"],
+  ["click a second thing to measure to, or press Enter (or click empty space) for this one's own size", "tap a second thing to measure to, or tap the pulsing button (or tap empty space) for this one's own size"],
+  ["Sweep: shape and 3 paths picked. Press the pulsing button or Enter for the options (click more path lines to lengthen it)", "Sweep: shape and 3 paths picked. Press the pulsing button for the options (tap more path lines to lengthen it)"],
+  ["Intersect: Enter or the pulsing button makes it (Esc to leave)", "Intersect: the pulsing button makes it (the cross leaves)"],
+  ["Project: finish what is open first (Enter or Esc)", "Project: finish what is open first (the pulsing button or the cross)"],
+  ["apply it (Enter) or leave it (Esc) before Redo", "apply it (the pulsing button) or leave it (the cross) before Redo"],
   ["the sketch is deleted: Ctrl+Z brings it back", "the sketch is deleted: Undo brings it back"],
   ["joined into one: Ctrl+Z undoes it", "joined into one: Undo takes it back"],
   ["copied: Ctrl+V pastes it beside the original", "copied: Paste in the Repeat ring pastes it beside the original"],
@@ -27,7 +27,7 @@ const PAIRS: [string, string][] = [
   ["put where you clicked, standing on that point", "put where you tapped, standing on that point"],
   ["working out the wheel… (Esc cancels)", "working out the wheel…"],
   ["Back to the assembled view (Esc)", "Back to the assembled view (the cross)"],
-  ["Apply (Enter or right click)", "Apply (the check)"],
+  ["Apply (Enter or right click)", "Apply (the pulsing button)"],
   ["the exploded view: the cross on its bar, or Esc, goes back", "the exploded view: the cross on its bar, goes back"],
   ["the first along the face that is lit, the second along the other (Tab goes between them)", "the first along the face that is lit, the second along the other"],
 ];
@@ -61,7 +61,7 @@ test("the table of verbs", () => {
   assert.deepEqual(VERBS.click, { mouse: "click", touch: "tap" });
   assert.deepEqual(VERBS.rightClick, { mouse: "right click", touch: "press and hold" });
   assert.deepEqual(VERBS.doubleClick, { mouse: "double click", touch: "double tap" });
-  assert.deepEqual(VERBS.enter, { mouse: "Enter", touch: "the check" });
+  assert.deepEqual(VERBS.enter, { mouse: "Enter", touch: "the pulsing button" });
   assert.deepEqual(VERBS.esc, { mouse: "Esc", touch: "the cross" });
   assert.deepEqual(VERBS.undo, { mouse: "Ctrl+Z", touch: "Undo" });
   assert.deepEqual(VERBS.paste, { mouse: "Ctrl+V", touch: "Paste in the Repeat ring" });

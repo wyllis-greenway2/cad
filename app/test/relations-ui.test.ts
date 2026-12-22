@@ -60,7 +60,7 @@ test("a dimension cannot start from a selection that has no number", () => {
   let st = select(st0, [a.corners[0]!]);
   st = reduce(st, { type: "begin", name: "dimension" }, env);
   // (in_464: the operation waits for the click and the reason is in the bubble, not in the message line)
-  assert.match(st.picking?.why ?? "", /two parts that can be measured/);
+  assert.match(st.picking?.why ?? "", /select two parts to measure/);
   assert.equal(st.op, null);
 });
 

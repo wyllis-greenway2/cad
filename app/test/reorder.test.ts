@@ -363,7 +363,7 @@ test("[in_2705] a step taken out at an earlier step, which a later move of steps
   const row = rows.find((x) => x.id.startsWith("failed:move:"));
   assert.ok(row);
   assert.equal(row!.label, MOVE_LOST.label);
-  assert.match(row!.error ?? "", /could not be made again after an earlier change.*step A does not exist/);
+  assert.match(row!.error ?? "", /could not be rebuilt after an earlier change.*step A does not exist/);
 });
 
 test("[in_2705] the bar of the History list is put where the list says, once steps were moved: only at a point at which the model was the rows down to there; elsewhere it is said, and the pencil opens the step at the end", () => {
