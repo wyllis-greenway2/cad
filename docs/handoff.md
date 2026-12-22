@@ -9942,6 +9942,13 @@ Testing session (`in_3089`): full unit suite, each file alone, compared with the
 
 The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed by `38f3ab40`, designs changed on purpose), 9 code faults or gaps (the worst: a saved model, `two-bodies`, no longer opens since `6ae4b30b`, `in_2942`), 1 unclear (`gizmo` fillet/chamfer by double arrow), 7 the kernel's memory in a node process. The list is in the roadmap bullet. No code or test changed in this entry. Next: the owner chooses: bring the 45 tests up to date; mend the 9; look at the unclear one in a page.
 
+
+## Handoff 2653
+
+`in_3091`: Open's questions now stand on the right, where the ⋯ list is, not in the History list's place on the left. `main.ts`: the right-hand dialog is `fileBox` (was `exportBox`) and `importDialogFlow` asks in it (Import and Open project), so also for Ctrl+O, a dropped file and Insert file. `asking()` covers both dialogs where only the left one was looked at. `ui/dialog.ts` has `cancel()`: the import gives up a left question still open, so two do not both take Enter. Not moved: Delete project? (from Recents) and the laser, help and material questions. Typecheck only; not seen in a page.
+
+## Handoff 2659
+
 ## Handoff 2653 (2026-12-22)
 
 **Asked (`in_3092`):** bring the out-of-date tests up to date, then walk the owner through the other problems.
@@ -9950,10 +9957,6 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 **Next:** the owner's walkthrough of the faults (steps to reproduce in the app).
 
-
-## Handoff 2653
-
-`in_3091`: Open's questions now stand on the right, where the ⋯ list is, not in the History list's place on the left. `main.ts`: the right-hand dialog is `fileBox` (was `exportBox`) and `importDialogFlow` asks in it (Import and Open project), so also for Ctrl+O, a dropped file and Insert file. `asking()` covers both dialogs where only the left one was looked at. `ui/dialog.ts` has `cancel()`: the import gives up a left question still open, so two do not both take Enter. Not moved: Delete project? (from Recents) and the laser, help and material questions. Typecheck only; not seen in a page.
 
 ## Handoff 2654
 
@@ -9977,8 +9980,64 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 ## Handoff 2659
 
-`in_3099`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+`in_3100`: isolate froze with many bodies: `inHiddenBody` called `hiddenRefsOf` (every part × every hidden body) for every part, in picking at each pointer move. Now a set lookup; `hiddenItemsOf` and the view's hidden fade one pass; exploded split one pass (`splitSegments`, same rule as `ownSegments`). Read and typechecked, not run or timed. Test files for loading were made in the scratchpad and sent (`in_3098`), not committed.
 
 ## Handoff 2660
 
-`in_3100`: the two serious findings of 2659 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.
+`in_3101`: the one wait sign moved from the bottom line to the upper middle of the page (`ui/spinner.ts`; `createNotices` no longer takes it). The owner said the 1000-part test file loads well. Typechecked, not seen in a page.
+
+## Handoff 2661
+
+`in_3102`: the owner asked how to make the exploded view better (moving bodies, saved views, editing while exploded). Answered in chat with a proposal in three steps; nothing decided, no code changed. Waiting for the owner's choice.
+
+## Handoff 2662
+
+`in_3103`: added the Exit Exploded View button (`ui/isolatebutton.ts`, `main.ts`, 21 locales). The bar's cross is kept. Typecheck and the record checks only; not seen in a page. Still waiting: whether to build moving bodies and saved views.
+
+## Handoff 2663
+
+`in_3104`: `pieces.ts` takes a `cutOrAdd` push that meets nothing as a part of its own, so hand-pulled models of 24+ separate parts fill in. Tests written in `pieces.test.ts` (one old line changed: "cut or add" meeting nothing is no longer refused), **not run**. To check in a testing session: `pieces`, `kernelpieces`, `pieceghosts`, and that body names match the whole's.
+
+## Handoff 2664
+
+`in_3105`: bodies can be picked and dragged in the exploded view and views are saved in the project (`explode.ts` `bodyUnder`, `ExplodeBook`; `control/assembly.ts` `whileExploded`, `doExplodeView`; `ui/explodebar.ts`; `main.ts` `keptText`; 10 strings in 21 languages). `assemblyaids` test brought up to date by reading, not run. Typecheck and record checks only; not seen in a page. It touches what is saved in every project file and how input is routed: a targeted page check is worth asking for. Next: step 3 (editing while exploded), the owner's choice.
+
+## Handoff 2665
+
+`in_3106`: a few heavy bodies now show one at a time: `evaluateByBody` (`kernel-pieces.ts`) sends the model up to each import or new body, when the work has taken 200 ms, at most 64 such steps. Read and typechecked; test written in `kernelpieces.test.ts`, not run. The owner's `Laser-Assembly` has no saved boxes (saved before them): it gets preview boxes after being saved again; its slowness is the reading of 8 IGES files, not timed.
+
+## Handoff 2666
+
+`in_3107`: the owner expects normal editing in the exploded view (step 3, not built) and says nothing can be moved. The drag path read (`mouse.ts`, `dispatch`, `whileExploded`): no fault found by reading; not run. Asked: what a drag does for them, whether the bar shows New view, and leave to run the app in a page while building step 3.
+
+## Handoff 2667
+
+`in_3108`: the owner asked whether exploding should be real moves. Answered: not advised; proposed instead editing one body at a time, kept at its true place while the others are drawn relative to it (the camera shifted so nothing jumps). Not decided, no code changed.
+
+## Handoff 2668
+
+`in_3109`: the owner answered that move, edit, move back already works by hand. Agreed: the AI had overstated it. Offered: explode by real moves (removed again when nothing was edited). Not decided, no code changed.
+
+## Handoff 2669
+
+`in_3110`: the owner proposes a view-only exploded view: parts moved with the mover orb, last places remembered, a reset, no saved views. The AI agreed. Waiting for the go-ahead; no code changed.
+
+## Handoff 2670
+
+`in_3111`: the simple exploded view: click a part, move it with the Move handles; Reset; places kept in the project; saved views taken out. Run in a headless browser on the owner's assembly (mouse): all of it worked, including reopening. Not tried: touch, a very large assembly; unit tests not run. The earlier report that nothing could be dragged was not reproduced on the code before this change (a mouse drag moved a body there too).
+
+## Handoff 2671
+
+`in_3112`: `autoOp` gave the orb to one body only; now to any selection of whole bodies. Move, turn and scale of several were already there (`in_345`, `in_2582`). Test added in `bodies.test.ts`, **not run**.
+
+## Handoff 2672
+
+`in_3113`: sketching on a face was slow with a drawing tool in hand: the places to snap to were worked out again several times at each pointer move, and `live()` made a new scene each call, so what could be seen was forgotten. Both are now kept (`operation/anchors.ts`, `operation/ownership.ts`, `seer` in `picking.ts`). Timed in Node on the owner's file (app code, no drawing on screen): about 600 to 1000 ms a move before, about 50 after; the first move after a change still about 350 ms (every round face is checked for being in sight once). Not tried in a browser; unit tests not run.
+
+## Handoff 2673
+
+`in_3114`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+
+## Handoff 2674
+
+`in_3115`: the two serious findings of 2673 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.

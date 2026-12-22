@@ -12982,12 +12982,81 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (two screenshots of the view along -X, assembled and exploded, and the project file `Laser-Assembly.cad.json`, not kept in the repository)
 
+## in_3099 — 2026-12-22 — question
 
-## in_3099 — 2026-12-22 — directive
+> can you give me a file to load into the system to test it?
+
+## in_3100 — 2026-12-22 — directive
+
+> okay when I try to isolate a part it freezes
+
+## in_3101 — 2026-12-22 — directive
+
+> okay your 1000 part thing loads pretty good. Can we have the loading symbol generically always be in the middle upper portion of the screen instead of in the full width message bar thing? it is easy to miss it down there.
+
+## in_3102 — 2026-12-22 — question
+
+> Okay now how can we make the exploded view tool better? It seems like it would be really nice if you could still select and move individual bodies in the exploded view in order to get them where you want. Also I think it would be nice if you could save an exploded view so that you could swap to and from it after you fine tune the positions without losing those fine tunings. Also Exploding a part might be really helpful for opening things up to work inside of parts. How should we resolve if a user cuts or modifies a body in exploded view, then they put back into normal view? should all those edits move with the body as per normal? And what about sketches drawn on the surface of those bodies? And what could go wrong? Or maybe we should make it so you cant explode a part and then keep working on it, and instead exploded parts go into a view state that must be ended before you can go back to normal editing?
+
+## in_3103 — 2026-12-22 — directive
+
+> Okay and maybe exploded view should have a persistent "Exit Exploded View" button just like how exit isolation is persistent?
+
+## in_3104 — 2026-12-22 — directive
+
+> Make them fill in
+
+(the owner, to the AI's question "Should I make your own sketched and pulled models fill in gradually?")
+
+## in_3105 — 2026-12-22 — directive
+
+> Build moving and saving
+
+(to the AI's proposal for the exploded view: step 1, select and drag bodies in it; step 2, save, name and switch between views.)
+
+## in_3106 — 2026-12-22 — directive
+
+> Maybe we should have it start working on files with less parts that still take a long time? for example this file has few parts but takes a long time, why not preview and load the same? it makes it feel more like it is doing what you want when it previews stuff
+
+(with the project file `Laser-Assembly.cad.json`, eight IGES imports and one combine, not kept in the repository)
+
+## in_3107 — 2026-12-22 — directive
+
+> okay so now the exploded view should basically just allow me to operate on the part as if it was normal in the editor except a few operations that need me to close exploded view first? Because it doesn't seem like that, I can't actually move anything around, or do normal part modifications.
+
+## in_3108 — 2026-12-22 — question
+
+> Would it make more sense to think of exploded view as a real body move operation? so it is literally just a helper that remembers where things are, then helps you move them all to a new place, then to unexplode it does actual real moves back to the positions it remembers?
+
+## in_3109 — 2026-12-22 — question
+
+> why would it have any of those problems? Can't I already make parts, move them, edit them, move them back, and nothing gets tangled?
+
+## in_3110 — 2026-12-22 — question
+
+> okay how about this, how about for now, just to stay simple explode is just a view for view purposes only, it lets the parts move, and when you click individual parts it lets you move them with the regular mover orb. It doesn't need to save views, I think instead it can just remember where you last left things and have a reset button to wipe your custom moves on top of the regular explode moves. Do you think that is a good idea?
+
+## in_3111 — 2026-12-22 — directive
+
+> Build the simple version
+
+(to the AI's account of the owner's simpler exploded view: view only; a clicked part is moved with the mover's arrows and ball; places remembered with the project; Reset; saved views removed; the app run in a browser with the laser assembly to check it.)
+
+## in_3112 — 2026-12-22 — directive
+
+> can we make it so that if you shift select multiple bodies then you can operate on them all together with the mover orb or rotate orb?
+
+## in_3113 — 2026-12-22 — directive
+
+> It works. Okay another problem, so if you isolate this part, then click on this plane to sketch on it, then it is extremely slow. Why and how to fix?
+
+(with a screenshot of the isolated bracket plate, its face with the hex holes selected, and the Laser-Assembly project.)
+
+## in_3114 — 2026-12-22 — directive
 
 > Can you help me work on claude/exciting-ptolemy-rdfums ? Can you please run the tutorial on this app in the headless browser and check it for any quality problems a human might run into? Then after that we need to update our guidegame tests for the tutorial.
 
-## in_3100 — 2026-12-22 — directive
+## in_3115 — 2026-12-22 — directive
 
 > Fix both problems
 

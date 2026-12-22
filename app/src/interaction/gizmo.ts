@@ -128,6 +128,9 @@ function moverHandles(kind: "move" | "rotate" | "both", centre: Vec3, L: number,
   return { centre, handles: kind === "move" ? [...arrows("move"), ball] : [...rings(), ball] };
 }
 
+/** The Move tool's own handles at a point, for what is moved that is no step of the model (the exploded view, `dec_feature_assembly_aids`): the three arrows and the ball. */
+export const placeHandles = (centre: Vec3, cam: Camera): Gizmo => moverHandles("move", centre, cam.distance * settings.gizmo.sizeOfView, false);
+
 /** A full circle round `axis` through `centre`, so which plane it turns in is plain to see; the arrowhead sits a little way round. */
 /** With `middle` (a direction square to the axis): half of the circle, its middle that way and its two ends square to it (`in_2031`). */
 function ring(id: string, centre: Vec3, axis: Vec3, R: number, i: 0 | 1 | 2 | null, middle?: Vec3): Handle {

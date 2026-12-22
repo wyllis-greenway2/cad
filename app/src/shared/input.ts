@@ -112,6 +112,8 @@ export type Intent =
   | { type: "motionClose" }
   /** the slider of the exploded view (`dec_feature_assembly_aids`): how far apart the bodies are drawn, 0 for the assembly as it is. The view is closed by `runAction` `assembly:explode` */
   | { type: "explodeAt"; amount: number }
+  /** Reset on that bar: the dragged bodies go back to where the exploded view puts them */
+  | { type: "explodeReset" }
   | { type: "previewClose" }
   /** open or close a list from the ⋯ menu (the bodies, the history) */
   | { type: "panel"; name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure" }

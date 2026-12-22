@@ -35,3 +35,30 @@ export async function evaluateInPieces(kernel: Pick<Kernel, "evaluate">, graph: 
   }
   return { ...mergeAnswers(answers), totalMs: hooks.now() - t0 };
 }
+
+/** The steps that make a body of their own out of much work: a file read, a body pulled, turned, lofted or swept as a new one. */
+const makesBody = (o: KernelGraph["ops"][number]): boolean => o.type === "import" || o.type === "importMesh" || o.mode === "new";
+/** More than this many and the answers so far are not asked for: each is the model up to there. */
+const MOST_STEPS = 64;
+/**
+ * A model that is not of the pieces' kind but has several bodies that each take work (a few imported parts, `in_3106`): the model is worked out up to each such step in turn and what there is by then is sent, then the whole. The kernel keeps
+ * each step it has made, so nothing is made twice. `null` when there is nothing to show on the way (the caller then makes it whole).
+ */
+export async function evaluateByBody(kernel: Pick<Kernel, "evaluate">, graph: KernelGraph, hooks: PieceHooks): Promise<KernelResult | null | "stopped"> {
+  const marks = graph.projections?.length ? [] : graph.ops.flatMap((o, i) => (makesBody(o) && i + 1 < graph.ops.length ? [i] : []));
+  if (!marks.length || marks.length > MOST_STEPS) return null;
+  const t0 = hooks.now();
+  let sentAt = -Infinity;
+  for (const [n, i] of marks.entries()) {
+    if (hooks.stopped()) return "stopped";
+    const sofar = kernel.evaluate({ ...graph, ops: graph.ops.slice(0, i + 1) });
+    const now = hooks.now();
+    // (a model that is quick is not sent on the way: it is there at once)
+    if (now - t0 >= EVERY_MS && now - sentAt >= EVERY_MS) {
+      hooks.partial({ ...sofar, partial: { done: n + 1, total: marks.length + (makesBody(graph.ops.at(-1)!) ? 1 : 0) } });
+      sentAt = hooks.now();
+      await hooks.yieldNow();
+    }
+  }
+  return kernel.evaluate(graph);
+}

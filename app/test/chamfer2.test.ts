@@ -26,13 +26,15 @@ test("a chamfer with distances d1 along one face and d2 along the other takes a 
   }
 });
 
-test("a face that is not there, or that the edge does not lie on, is refused with the reason (no region to fall back on)", () => {
+test("a face that is not there, or that the edge does not lie on, is left out with the reason (no region to fall back on, `in_2050`)", () => {
   const gone = set(block(), { mode: "chamfer", value: 3, d2: 4, face: "1,0,0,99,99,15,9" });
   // (the first face is a side of the edge, found beside it by its direction, `in_2203`: where it was recorded no longer matters, so a stale place is not an error)
   assert.equal(Object.values(gone.outcome.errors).length, 0, "a stale place is found beside the edge by its direction");
-  const far = set(block(), { mode: "chamfer", value: 3, d2: 4, face: "0,1,0,21.51,22,21.51,9" }); // (the opposite face: the edge is not on it)
-  assert.ok(Object.values(far.outcome.errors).length > 0, "an edge not on the face");
-  assert.ok(/could not be made|not there|does not lie|not beside/.test(String(Object.values(far.outcome.errors)[0])), String(Object.values(far.outcome.errors)[0]));
+  // the opposite face: the edge is not on it. A round that cannot be made on a body is left out and said, the body stays (`in_2050`, `in_2053`): it is in `skipped`, not in `errors`
+  const far = set(block(), { mode: "chamfer", value: 3, d2: 4, face: "0,1,0,21.51,22,21.51,9" });
+  const why = String(far.outcome.skipped?.["s_014"] ?? "");
+  assert.ok(/not beside this edge/.test(why), `an edge not on the face is left out with the reason: ${why}`);
+  assert.equal(vol(far), vol(set(block(), { value: 0.001 })), "and the body is as it was");
 });
 
 test("[in_3071] the first face of a two-distance chamfer is found by its lasting name when the step has it: the recorded direction, turned the other way, makes the same chamfer (item 16 of the position lookups)", () => {

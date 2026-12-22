@@ -177,3 +177,14 @@ test("where one solid is nearer a body's point than the rest the name goes to it
   const r = kernel.evaluate(g);
   assert.deepEqual(r.bodies!.map((b) => [b.id, Math.round(b.volume)]).sort(), [["c", 4500], ["x_a", 6500]]);
 });
+
+test("several whole bodies selected show the move orb by themselves, and it moves all of them (`in_3112`)", async () => {
+  const { assembly } = await import("./pieceshelp.ts");
+  const { scene } = await import("../src/interaction/session.ts");
+  const { autoOp } = await import("../src/interaction/operations.ts");
+  const sc = scene(assembly(3));
+  const two = Object.values(sc.parts).filter((p) => p.kind === "body").map((p) => p.ref).slice(0, 2);
+  const op = autoOp(sc, two);
+  assert.equal(op?.kind, "move");
+  assert.deepEqual([...op!.parts].sort(), [...two].sort());
+});

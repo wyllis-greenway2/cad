@@ -3,7 +3,7 @@
 import { kernel } from "./compiler/kernel/index.ts";
 import { initWeb, heapBytes } from "./compiler/kernel/occt/web.mjs";
 import type { ExportQuality, KernelGraph, KernelResult, Vec } from "./compiler/kernel/adapter.ts";
-import { evaluateInPieces } from "./kernel-pieces.ts";
+import { evaluateInPieces, evaluateByBody, type PieceHooks } from "./kernel-pieces.ts";
 import { replayText } from "./kernel-replay.ts";
 
 const post = (message: unknown, transfer: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(message, transfer);
@@ -51,12 +51,13 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
     stopId = -1;
     // a model of many parts apart is made in pieces, nearest the eye first, and what is made so far is sent as it goes (the page draws it, and ghosts for the rest); anything else is made whole, as it always was
     if (!e.data.draft && !e.data.lite) {
-      void evaluateInPieces(kernel, e.data.graph, e.data.eye, {
+      const hooks: PieceHooks = {
         partial: (r) => post({ id, partial: true, result: r }, buffers(r)),
         stopped: () => stopId === id,
         yieldNow: tick,
         now: () => performance.now(),
-      }).then((r) => {
+      };
+      void evaluateInPieces(kernel, e.data.graph, e.data.eye, hooks).then((r) => r ?? evaluateByBody(kernel, e.data.graph, hooks)).then((r) => {
         if (r === "stopped") { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576) }); return; }
         if (r === null) { try { whole(); } catch (err) { post({ id, failed: String(err) }); } return; }
         post({ id, result: r, heapMB: Math.round(heapBytes() / 1048576), at: { started, sent: performance.timeOrigin + performance.now() } }, buffers(r));

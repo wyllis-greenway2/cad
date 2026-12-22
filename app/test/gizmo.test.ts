@@ -161,15 +161,16 @@ test("Fillet / chamfer is one operation with a double arrow on the edge: drag ou
   const out = leave(drag(st, centre, add(centre, scale(d, 2)))); // (a fillet is held: the drag sets the size and Enter makes the step, `dec_work_limits_hold` section 3, `in_2467`)
   assert.deepEqual({ mode: scene(out.session).steps.at(-1)!.params.mode, value: scene(out.session).steps.at(-1)!.params.value }, { mode: "fillet", value: 2 }); // (the step also remembers which edge: ranks, sigs)
   near(out.session.outcome.kernel!.volume!, 16000 - (1 - Math.PI / 4) * 4 * 40, 0.1);
-  // the first way it is pulled makes the kind that was chosen, a fillet unless Chamfer was (`in_2138`): in by 2 is a fillet of 2 too
+  // pulled away from the body is the kind that was chosen, a fillet unless Chamfer was; pulled toward it the other kind (`in_2133`, `in_2897`): in by 2 is a chamfer of 2
   const inn = leave(drag(st, centre, add(centre, scale(d, -2))));
-  assert.deepEqual({ mode: scene(inn.session).steps.at(-1)!.params.mode, value: scene(inn.session).steps.at(-1)!.params.value }, { mode: "fillet", value: 2 });
-  // with Chamfer chosen, either way is a chamfer of that size
+  assert.deepEqual({ mode: scene(inn.session).steps.at(-1)!.params.mode, value: scene(inn.session).steps.at(-1)!.params.value }, { mode: "chamfer", value: 2 });
+  near(inn.session.outcome.kernel!.volume!, 16000 - 0.5 * 4 * 40, 0.1);
+  // with Chamfer chosen, out is a chamfer of that size and in is a fillet
   const chosen = reduce(st, { type: "sizeKind", kind: "chamfer" }, env);
-  for (const sign of [1, -1]) {
+  for (const [sign, mode, lost] of [[1, "chamfer", 0.5], [-1, "fillet", 1 - Math.PI / 4]] as const) {
     const c = leave(drag(chosen, centre, add(centre, scale(d, 2 * sign))));
-    assert.deepEqual({ mode: scene(c.session).steps.at(-1)!.params.mode, value: scene(c.session).steps.at(-1)!.params.value }, { mode: "chamfer", value: 2 });
-    near(c.session.outcome.kernel!.volume!, 16000 - 0.5 * 4 * 40, 0.1);
+    assert.deepEqual({ mode: scene(c.session).steps.at(-1)!.params.mode, value: scene(c.session).steps.at(-1)!.params.value }, { mode, value: 2 });
+    near(c.session.outcome.kernel!.volume!, 16000 - lost * 4 * 40, 0.1);
   }
   // while dragging the chip says which
   const mid = reduce(st, { type: "orbit", dx: 5, dy: 0, x: px(st, centre)[0] + 5, y: px(st, centre)[1] }, env);

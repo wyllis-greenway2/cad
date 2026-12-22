@@ -1,6 +1,8 @@
 // The exploded view (`dec_feature_assembly_aids`, `in_2704`): how far each body is drawn from where it is, for a look at how an assembly goes together. Pure: the scene and an amount in, a shift for each body
 // out. Nothing of the model is changed by it: the shifts are only where the picture of each body is drawn (`frame.ts`), and the amount is a state of the view (`AppState.exploded`).
 import { isBodyHidden } from "../operation/commands.ts";
+import type { CompileOutcome } from "../compiler/compile.ts";
+import { BODY_OBJECT } from "./engine.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
@@ -98,9 +100,9 @@ export function explodePlaces(scene: Scene, surfaceOf: (body: Ref) => Surface | 
 
 /**
  * How far each body is drawn from its place at `amount`: straight away from the middle of the assembly (the middle of the box round every body shown), by `amount` times how far from that middle the body counts
- * as standing (`places`, from `explodePlaces`; its box's middle where none is given). At 0 nothing moves. A body that stands at the assembly's middle stays where it is. Only the bodies that move are listed.
+ * as standing (`places`, from `explodePlaces`; its box's middle where none is given) and by what the person has dragged it (`moves`, for each unit of the amount). At 0 nothing moves. A body that stands at the assembly's middle stays where it is. Only the bodies that move are listed.
  */
-export function explodeShifts(scene: Scene, amount: number, places?: ReadonlyMap<Ref, Vec3>): { body: Ref; shift: Vec3 }[] {
+export function explodeShifts(scene: Scene, amount: number, places?: ReadonlyMap<Ref, Vec3>, moves?: Moves): { body: Ref; shift: Vec3 }[] {
   const bodies = explodable(scene);
   if (bodies.length < 2 || !(amount > 0) || !Number.isFinite(amount)) return [];
   const lo: [number, number, number] = [Infinity, Infinity, Infinity], hi: [number, number, number] = [-Infinity, -Infinity, -Infinity];
@@ -111,7 +113,103 @@ export function explodeShifts(scene: Scene, amount: number, places?: ReadonlyMap
   const c = middle({ min: lo, max: hi });
   return bodies.flatMap((b) => {
     const at = places?.get(b.ref) ?? b.at;
-    const shift: Vec3 = [(at[0] - c[0]) * amount, (at[1] - c[1]) * amount, (at[2] - c[2]) * amount];
+    const by = moves?.[b.ref] ?? [0, 0, 0];
+    const shift: Vec3 = [(at[0] - c[0] + by[0]) * amount, (at[1] - c[1] + by[1]) * amount, (at[2] - c[2] + by[2]) * amount];
     return Math.hypot(shift[0], shift[1], shift[2]) > 1e-9 ? [{ body: b.ref, shift }] : [];
   });
+}
+
+// ---- the bodies as they are drawn apart, and what the pointer is over ----
+
+/** The part of the mesh that is one body of several: its triangles, from the faces the kernel says are its, and its box (`in_273`); null for the only body, and for one the kernel has no faces of. */
+export interface BodySplit { tris: [number, number][]; box: { min: Vec3; max: Vec3 } }
+export function splitOfBody(scene: Scene, outcome: CompileOutcome, ref: Ref): BodySplit | null {
+  const body = scene.parts[ref];
+  const k = outcome.kernel;
+  if (body?.kind !== "body" || body.ref === BODY_OBJECT || !body.id || !body.bbox || !k?.bodies || k.bodies.length < 2) return null;
+  const index = k.bodies.findIndex((b) => b.id === body.id);
+  if (index < 0) return null;
+  const tris: [number, number][] = [];
+  for (const f of k.faces ?? []) {
+    if (f.body !== index) continue;
+    const ranges = (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }];
+    for (const r of ranges) tris.push([r.start, r.count]);
+  }
+  return tris.length ? { tris, box: { min: body.bbox.min, max: body.bbox.max } } : null;
+}
+
+/** Kept while the kernel's answer stands and the same bodies are shown: splitting the mesh and looking through it is not work for every frame. */
+const memo = new WeakMap<CompileOutcome, { of: string; splits: Map<Ref, BodySplit>; places: ReturnType<typeof explodePlaces> }>();
+function looked(scene: Scene, outcome: CompileOutcome) {
+  const refs = explodable(scene).map((b) => b.ref), of = refs.join(" ");
+  let known = memo.get(outcome);
+  if (known?.of !== of) {
+    const splits = new Map<Ref, BodySplit>(), mesh = outcome.kernel?.mesh;
+    for (const ref of refs) { const split = splitOfBody(scene, outcome, ref); if (split) splits.set(ref, split); }
+    known = { of, splits, places: explodePlaces(scene, (body) => { const split = splits.get(body); return split && mesh ? { vertices: mesh.vertices, triangles: mesh.triangles, runs: split.tris } : null; }) };
+    memo.set(outcome, known);
+  }
+  return known;
+}
+
+/** Each shown body as it is drawn: its triangles and how far from its place (nothing for one that stays). */
+export function drawnApart(scene: Scene, outcome: CompileOutcome, amount: number, moves?: Moves): { body: Ref; split: BodySplit; shift: Vec3 }[] {
+  const { splits, places } = looked(scene, outcome);
+  const shifts = new Map(explodeShifts(scene, amount, places, moves).map((s) => [s.body, s.shift]));
+  return [...splits].map(([body, split]) => ({ body, split, shift: shifts.get(body) ?? [0, 0, 0] }));
+}
+
+/** The body under the pointer's ray in the picture as it is drawn apart, and the point of it that is hit (in the picture's place), or null. */
+export function bodyUnder(scene: Scene, outcome: CompileOutcome, amount: number, moves: Moves | undefined, ray: { o: Vec3; d: Vec3 }): { body: Ref; at: Vec3 } | null {
+  const mesh = outcome.kernel?.mesh;
+  if (!mesh) return null;
+  const V = mesh.vertices, [dx, dy, dz] = ray.d;
+  let best: Ref | null = null, near = Infinity;
+  for (const { body, split, shift } of drawnApart(scene, outcome, amount, moves)) {
+    const ox = ray.o[0] - shift[0], oy = ray.o[1] - shift[1], oz = ray.o[2] - shift[2]; // (the ray moved back, rather than the body moved out)
+    for (const [start, count] of split.tris) for (let t = start; t + 2 < start + count; t += 3) {
+      const a = 3 * mesh.triangles[t]!, b = 3 * mesh.triangles[t + 1]!, c = 3 * mesh.triangles[t + 2]!;
+      const ux = V[b]! - V[a]!, uy = V[b + 1]! - V[a + 1]!, uz = V[b + 2]! - V[a + 2]!;
+      const vx = V[c]! - V[a]!, vy = V[c + 1]! - V[a + 1]!, vz = V[c + 2]! - V[a + 2]!;
+      const px = dy * vz - dz * vy, py = dz * vx - dx * vz, pz = dx * vy - dy * vx;
+      const det = ux * px + uy * py + uz * pz;
+      if (Math.abs(det) < 1e-12) continue;
+      const tx = ox - V[a]!, ty = oy - V[a + 1]!, tz = oz - V[a + 2]!;
+      const u = (tx * px + ty * py + tz * pz) / det;
+      if (u < 0 || u > 1) continue;
+      const qx = ty * uz - tz * uy, qy = tz * ux - tx * uz, qz = tx * uy - ty * ux;
+      const v = (dx * qx + dy * qy + dz * qz) / det;
+      if (v < 0 || u + v > 1) continue;
+      const at = (vx * qx + vy * qy + vz * qz) / det;
+      if (at > 0 && at < near) { near = at; best = body; }
+    }
+  }
+  return best ? { body: best, at: [ray.o[0] + dx * near, ray.o[1] + dy * near, ray.o[2] + dz * near] } : null;
+}
+
+// ---- what the person has dragged ----
+
+/** How far the person has dragged each body, in mm for each unit of the slider's amount: so the slider still closes the view up. */
+export type Moves = Readonly<Record<string, Vec3>>;
+/** What the exploded view is left as, and is written in the project file (`explodes`): how far the slider stands and what was dragged. */
+export interface ExplodeKept { amount: number; moves: Moves }
+const NO_MOVES: Moves = {};
+export const explodeMoves = (kept: ExplodeKept | null): Moves => kept?.moves ?? NO_MOVES;
+
+/** Where the middle of a body is in the picture, drawn `shift` from its place; null for one with no size. */
+export function drawnMiddle(scene: Scene, ref: Ref, shift: Vec3): Vec3 | null {
+  const p = scene.parts[ref];
+  if (p?.kind !== "body" || !p.bbox) return null;
+  const m = middle(p.bbox);
+  return [m[0] + shift[0], m[1] + shift[1], m[2] + shift[2]];
+}
+
+/** What a project's text says of its exploded view, or null: what is not as it should be is left out. */
+export function savedExplodes(text: string, max: number): ExplodeKept | null {
+  try {
+    const k = (JSON.parse(text) as { explodes?: Partial<ExplodeKept> }).explodes;
+    if (!k || typeof k.amount !== "number" || !Number.isFinite(k.amount) || !k.moves || typeof k.moves !== "object") return null;
+    const point = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n));
+    return { amount: Math.min(max, Math.max(0, k.amount)), moves: Object.fromEntries(Object.entries(k.moves).filter(([, m]) => point(m))) };
+  } catch { return null; }
 }

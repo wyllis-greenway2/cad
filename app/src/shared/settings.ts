@@ -95,6 +95,7 @@ export const settings = {
   // the assembly aids of the alignment menu (`dec_feature_assembly_aids`, `in_2704`, `in_2705`)
   assembly: {
     explodeStart: 0.5, // the exploded view opens with each body this much of its distance from the middle of the assembly further out (0 is the assembly as it is)
+    dragFromAmount: 0.1, // a body is not dragged while the slider is nearer the assembled end than this (what is dragged is kept for each unit of the slider's amount)
     explodeMax: 2, // the slider's far end: each body twice its distance further out
     explodeSliderPx: 220, // how wide the slider of the exploded view's bar is at most, px (it is narrower on a narrow screen: `explodeSliderVw`)
     explodeSliderVw: 30,

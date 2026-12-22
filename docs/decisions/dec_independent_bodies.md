@@ -3,7 +3,7 @@ id: dec_independent_bodies
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_269, in_270, in_353, in_2691, in_2692
+human_input: in_269, in_270, in_353, in_2691, in_2692, in_3112
 date: 2026-11-10
 depends_on:
   - dec_stable_references: a body needs a name that stays when the model is edited, and its faces and edges are named under it; a change to how references are named changes how bodies are named
@@ -98,3 +98,8 @@ The owner asked for the fault left above to be fixed (`in_2803`: "okay so lets f
   - *A round where two bodies only touch.* Two bodies that touch have the line where they meet in common and no face; the step's body took such a round from the body found as before, which was not a case of bodies in the same place. The step's body is now taken over another that has the lines only when each line lies between faces that face the same ways on both (`alikeOfStep`, `lumpAt`'s `alike`): two equal blocks, or one pulled taller (the lines at the bottom), and not a block standing on a plate or two blocks side by side, which are as before this section.
 - **Open for the owner (not done):** while two bodies stand in the same place, the kernel's names of their faces are matched by place and the first of equals is taken, so a name can sit on the other body's face (seen: the block drawn first slid onto the second carries the second's names). The step made there is right, by the above; a *later* step made on a face that step changed stores whatever name the kernel shows, and when the earlier move is then changed it can go to the other body (seen: top pulled, a round on the pulled top, the move changed by 60: the round is on the other block). The mend is for the names of faces to follow their bodies in the kernel (`facenames.mjs`), and that names faces otherwise in files saved before that have two bodies in the same place, where a step may then land on the other body or fail. Whether to do that, and so let such files build differently, is the owner's to say. A hollow names its faces by numbers alone, with no lasting name, and so stays where it was made, as it always did.
 - `app/test/samefacebodies.test.ts`.
+
+## Several bodies selected show the orb (`in_3112`)
+
+With several whole bodies selected (Shift), the Move orb shows by itself as for one; tapping its icon turns it into the rotate orb. They move or turn together, about the middle of them all (`in_345`, `in_2582`).
+

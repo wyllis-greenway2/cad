@@ -77,7 +77,14 @@ function looseCorners(s: Scene): ReadonlySet<Ref> {
 }
 
 /** The scene without what an extrude has used up (and what a deleted body took with it) and without the corners nothing is drawn on: the drawing as it is to work on. Snapping, alignment and suggested constraints look here, so nothing hidden is suggested or snapped to. */
+/** Kept for each scene: the pointer asks at every move, and what is kept by scene (what can be seen, the places to snap to) was thrown away with each new copy. */
+const LIVE = new WeakMap<Scene, Scene>();
 export function live(s: Scene): Scene {
+  let got = LIVE.get(s);
+  if (!got) LIVE.set(s, (got = liveMade(s)));
+  return got;
+}
+function liveMade(s: Scene): Scene {
   const used = consumed(s);
   const loose = looseCorners(s);
   if (!used.size && !loose.size) return s;

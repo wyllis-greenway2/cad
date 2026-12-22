@@ -770,7 +770,7 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
 
 /**
  * The operation whose handle shows up by itself for this selection, so the common things need no menu (`in_135`): a closed figure shows its arrow to pull it out, a face of the body
- * the arrow to push or pull it, lines of the body the double arrow of a fillet or chamfer, the whole body its X Y Z arrows. Null for anything else.
+ * the arrow to push or pull it, lines of the body the double arrow of a fillet or chamfer, a whole body, or several, the X Y Z arrows. Null for anything else.
  */
 export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
   if (!selection.length) return null;
@@ -782,7 +782,7 @@ export function autoOp(scene: Scene, selection: readonly Ref[]): Op | null {
     : parts.every((p) => p.kind === "face") && drawnFaces(scene, parts).length ? "extrude" // (the figure itself, not a side or a corner of it: those have numbers of their own, `in_235`)
     : flatBody ? "pushpull"
     : parts.every((p) => p.kind === "line" && p.origin === "body") ? "edge"
-    : parts.length === 1 && parts[0]!.kind === "body" ? "move"
+    : parts.every((p) => p.kind === "body") ? "move" // (one body or several chosen together, `in_3112`: the same orb, and what it does is done to all of them, `in_345`)
     : null;
   if (!kind) return null;
   const r = startOp(scene, selection, kind);

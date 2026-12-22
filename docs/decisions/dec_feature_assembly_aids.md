@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3098
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -48,7 +48,7 @@ alternative_to:
 - *Screw in, after review:* a round hole of another body that lies on the hole's axis, under its mouth, inside a body whose box holds the mouth is still taken for the hole (not met in an ordinary joint; a washer in a counterbore and a nut under a plate are told apart). The file-waiting line and the page's refusals are in `main.ts`, which no unit test reaches: they are checked by reading only.
 - *Repeats that carry their mates:* wait for `q_body_constraints` (open), as above.
 - *Insert:* a drawing (SVG, DXF) and a dropped file are not placed by a click; nothing follows the pointer before the click.
-- *Exploded view:* no stages, no saved exploded states, no moving one body by hand, not along the axes of fasteners or mates; sketches and the marks of bodies stay at their true places.
+- *Exploded view:* no stages, not along the axes of fasteners or mates; sketches and the marks of bodies stay at their true places.
 - *Screw in:* nuts and washers; a check of the screw's length against the hole or of a hole already filled; a mate made with it (the screw is placed, not held). A screw made before today keeps no record of what it is and is not recognised (a hole made before today is, by its name in History).
 - *Mates:* no list under each body; a row lights its bodies when chosen, not on hover.
 
@@ -78,3 +78,17 @@ This replaces what is said above about where these two are and about the Isolate
 
 ## A body no longer passes another (`in_3098`)
 The owner saw two discs fly past the plate that stood outside them. Each body moved by its box's middle, and an L-shaped bracket's middle is past the discs beside its upright. Now, along each axis, the bodies' meshes are looked through and one that lies wholly before another keeps counting as before it (`explodePlaces`); where the box middles already agree, nothing changes. Bodies that reach round one another keep their box middles. The way it is judged (a grid of 96 cells, at most one cell in ten the other way, the two giving way equally) is the AI's choice, not seen by the owner. Read and typechecked only.
+
+**Isolate froze with many bodies (`in_3100`):** the list of hidden bodies was made again for every face and edge asked about, at every move of the pointer. Asking about one body no longer makes the list; the hidden and exploded pictures are worked out in one pass over the bodies.
+
+## Exit Exploded View (`in_3103`)
+
+While the view is exploded a breathing **Exit Exploded View** button stands at the bottom of the page, as Exit Isolation does. The bar's cross and Esc stay. Read and typechecked only.
+
+## Parts moved by hand in the exploded view (`in_3111`)
+
+This replaces the saved views and the free drag built just before it. **The owner's:** the exploded view is for viewing only; a clicked part is moved with the regular mover orb; there are no saved views; where things were last left is remembered; a Reset takes the hand moves off the automatic explode.
+
+**The AI's choices, told to the owner before the build:** the Move tool's arrows and ball, no turn rings; a drag anywhere else turns the view; what is dragged is kept for each unit of the slider, and below 0.1 nothing is moved; the slider's place and the moves are written in the project file (`explodes`), beside the model, so Undo does not reach them.
+
+Checked once in a headless browser on the owner's assembly (mouse, not touch): a click, the Z arrow, the ball, a drag of empty space, Reset, and reopening the kept copy.

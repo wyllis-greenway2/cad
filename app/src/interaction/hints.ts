@@ -10,7 +10,7 @@ import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
 import { live } from "../operation/ownership.ts";
 import { anchorRounds, anchorLines, anchorCorners, anchorCutCorners } from "../operation/anchors.ts";
-import { visibleFrom } from "./picking.ts";
+import { seer } from "./picking.ts";
 import type { Command } from "../operation/commands.ts";
 import { settings } from "../shared/settings.ts";
 import { exactAt } from "../math/exactcurve.mjs";
@@ -26,7 +26,7 @@ const unit = (v: V2): V2 => { const l = lenOf(v) || 1; return [v[0] / l, v[1] / 
 /** A circle or an arc: what a line can end on or be tangent to. An arc's ends say which part of its circle is there (`in_230`: an arc is a circle too, and lit when it is the one the end is on). */
 interface Round { ref: Ref; center: Vec3; radius: number; arc?: { a: Vec3; b: Vec3; ccw: boolean } }
 /** Whether a point of the model can be seen from the view the pointer is in, while sketching on this plane: what the hints and snaps may offer of the body (`in_312`). */
-const seenFrom = (scene: Scene, pv: PointerView, pl: Plane) => (p: Vec3): boolean => visibleFrom(scene, pv, p, { at: pl.at, n: normalOfPlane(pl) });
+const seenFrom = (scene: Scene, pv: PointerView, pl: Plane) => seer(scene, pv, { at: pl.at, n: normalOfPlane(pl) });
 function roundsOf(scene: Scene, get: (r: Ref) => Scene["parts"][string] | undefined, pl?: Plane, seen?: (p: Vec3) => boolean): Round[] {
   const out: Round[] = [];
   if (pl) for (const a of anchorRounds(scene, pl, { seen })) { // (the circular edges of the body in this plane: anchors, `in_308`)
