@@ -9965,5 +9965,12 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 ## Handoff 2656
 
-`in_3095`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+`in_3095`: Isolate is for whole bodies only (2655 undone). Why the owner saw no button on a whole body is not established: it was an icon with no word in the bottom line, which a backup note or a lesson replaces. It is now a labelled button of its own in the bar (`createIsolateButtons`); `Notice.more` removed. Read and typechecked, not seen in a page. Seen by reading, not changed: `openProjectText` paints no frame before the replay unless there are boxes, and the wait sign has a 250 ms delay on the blocked thread, so a small project likely opens with no sign at all.
 
+## Handoff 2657
+
+`in_3097` (loading, first three): wait sign painted before opening or importing; projects read in slices (`replaySteps`, `openSessionSteps`), look-only meanwhile; body boxes saved with the project (`boxes`) and drawn until the kernel answers, camera goes to them. Read and typechecked; **not run, not seen in a page**. It touches how every project is replayed and saved: a testing session is worth asking for (history, file, pieceghosts, projectghosts tests; open a saved project in a page). Next: part-by-part filling for hand-made models, then STEP.
+
+## Handoff 2658
+
+`in_3098`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.

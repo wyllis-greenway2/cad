@@ -12964,5 +12964,24 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 ## in_3095 — 2026-12-22 — directive
 
+> No the isolate and exit isolate is only supposed to show for when whole bodies are selected. Either one or many. The problem was that it didn't show when I selected a whole body. Okay so the problem with loading smaller files is that it still isn't obvious that anything is happening for a short period and makes the app feel froze, should we just extend our system to function the same all the way down to 1 part instead of 24? so everything gets a ghost part loading preview and a loading symbol? Also does the system from /Next look like a good system for handling very large systems or should we just extend rendering solutions we already have to handle large 1000 + assembled parts?
+
+## in_3096 — 2026-12-22 — preference
+
+> does making the parts lighter actually help with rendering speed? What is it for? The goal was to make the app perform well and have a good user experience even if it is loading in a huge set of parts. I remember one rule for this was that the world view shouldn't freeze, The user should still be able to navigate around and do normal things while the preview loading boxes populate parts in the world. Does this sound like how it works now?
+
+## in_3097 — 2026-12-22 — directive
+
+> Start the loading work
+
+(the owner, to the AI's question "Should I start on the first three?": the loading sign shown at once; a project read without locking the view; preview boxes for every saved project.)
+
+## in_3098 — 2026-12-22 — directive
+
 > Can you help me work on claude/exciting-ptolemy-rdfums ? Can you please run the tutorial on this app in the headless browser and check it for any quality problems a human might run into? Then after that we need to update our guidegame tests for the tutorial.
 
+## in_3099 — 2026-12-22 — directive
+
+> Fix both problems
+
+(the owner, answering "Should I fix the two serious tutorial problems next?": the highlights on a chamfered part, and the view left away from the model after the game mode lesson.)
