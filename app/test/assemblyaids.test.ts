@@ -376,3 +376,15 @@ test("a screw moved by any step is followed; one turned about a point that was n
   const other = { ...sc, steps: [...sc.steps, { id: "zz2", type: "move", parts: [screw], params: { axis: 0, value: 0, vx: 9, vy: 0, vz: 0, body: "x_none" } }] } as never as typeof sc;
   close([...screwOfBody(other, screw)!.seat], [...was.seat]);
 });
+
+test("Undo and Redo in the exploded view step through the moves of the bodies, and the model's steps stay (`in_3116`)", () => {
+  const s = createSession(kernel);
+  let st = reduce({ ...createState(s), cam: homeCamera() }, { type: "runAction", id: EXPLODE_ID }, env);
+  const moved = { amount: 1, moves: { "b/x/o": [1, 0, 0] as [number, number, number] } };
+  st = { ...st, exploded: 1, explodeKept: moved, explodeSteps: { back: [{}], forth: [] } };
+  st = reduce(st, { type: "undo" }, env);
+  assert.deepEqual(st.explodeKept?.moves, {});
+  st = reduce(st, { type: "redo" }, env);
+  assert.deepEqual(st.explodeKept?.moves, moved.moves);
+  assert.equal(st.session.history, s.history);
+});

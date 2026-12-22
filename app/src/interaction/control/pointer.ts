@@ -1070,7 +1070,6 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
     const only = selectable[0] ? withSession(base, { ...sess, click: { selection: [selectable[0]], spot: sess.click.spot }, message: null }) : base;
     return turnToPlane(only, pl, false, env.now);
   }
-  // Shift on bodies adds or takes out the whole body: when what is selected are whole bodies, a click on a body (any face of it) is that body, not the face (`in_291`)
   // Shift + a double click on a body adds the whole body, as a double click without Shift takes it: the two clicks each toggled, so the first added and the second took out again and nothing was added
   // (`in_2689`, `print-shift-doubleclick-does-not-add`). Only the quick second click on the same spot; one Shift click at a time still adds or takes out (`in_257`).
   if (i.shift && i.count === 2 && bodyFirst) {
@@ -1080,9 +1079,9 @@ function doClickSelect(base: AppState, i: Extract<Intent, { type: "click" }>, en
       return withSession(base, { ...sess, click: { ...sess.click, selection: [...kept, o] }, message: null });
     }
   }
-  const whole = i.shift && selectionOf(sess).length > 0 && selectionOf(sess).every((r) => sc.parts[r]?.kind === "body");
-  const asBody = whole ? selectable.filter((r) => sc.parts[r]?.origin === "body").slice(0, 1).map((r) => objectOf(sc, r)) : [];
-  const picked = clickOn(sess, asBody.length ? asBody : selectable, i.shift);
+  // One click is a face, with Shift too, so a body and a face can be chosen together (an alignment); only a Shift click on a face of a body that is already chosen whole takes that body out (`in_3114`, over `in_291`)
+  const of = i.shift && bodyFirst ? selectable.filter((r) => sc.parts[r]?.origin === "body").slice(0, 1).map((r) => objectOf(sc, r)).filter((o) => selectionOf(sess).includes(o)) : [];
+  const picked = clickOn(sess, of.length ? of : selectable, i.shift);
   const next: Session = { ...picked, click: { ...picked.click, selection: withTwins(sc, selectionOf(sess), selectionOf(picked), i.shift) } };
   const top = selectionOf(next).at(-1);
   // (a rim of two half circles: the half that was clicked brings its twin, which comes last in the selection and is not under the click; what was clicked is the last of the selection that is, `in_1953`)

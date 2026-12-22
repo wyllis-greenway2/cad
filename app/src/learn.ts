@@ -444,7 +444,7 @@ export function createLearn(p: LearnParts) {
         if (!list.length && ends.length >= 2) list = ends.map((q) => ({ center: q.circle.center, normal: q.circle.normal, radius: q.circle.radius, z: q.circle.center[2] }));
         list.sort((x, y) => y.z - x.z);
         const rims = list.map(({ center, normal, radius }) => ({ center, normal, radius }));
-        // the flat ends: the circles that lie on a flat face, the highest first (on one face the outer circle, not a hole's). A chamfer or a round takes the side's own circle off the top, and the circle left at the side's size is under it (`in_3115`)
+        // the flat ends: the circles that lie on a flat face, the highest first (on one face the outer circle, not a hole's). A chamfer or a round takes the side's own circle off the top, and the circle left at the side's size is under it (`in_3118`)
         const flats = parts.filter((q): q is Plane => q.kind === "plane" && q.origin === "body" && !q.curved && !q.round && !q.rounded),
           caps = ends
             .filter((q) => flats.some((f) => {
@@ -534,7 +534,7 @@ export function createLearn(p: LearnParts) {
         on = angles.map(facing),
         start = on.findIndex((v, i) => v && !on[(i + 47) % 48]), // (the arc that faces the eye can wrap past the angle 0: it begins where the one before it does not face)
         vis = on.every(Boolean) ? angles : start < 0 ? [] : Array.from({ length: 48 }, (_, i) => angles[(start + i) % 48]!).filter((_, i) => on[(start + i) % 48]),
-        // a fillet or chamfer still open is on the page and not yet in the model: the band stops short of it (`in_3115`), and a little of it is kept when the cut takes the whole side
+        // a fillet or chamfer still open is on the page and not yet in the model: the band stops short of it (`in_3118`), and a little of it is kept when the cut takes the whole side
         open = s.op?.kind === "edge" && !s.op.roundStep ? Math.abs(valueOf(s.op) ?? 0) : 0,
         hi = Math.max(cv.hi - open, cv.lo + (cv.hi - cv.lo) * 0.1),
         top = vis.map((a) => at(hi, a)),
@@ -610,7 +610,7 @@ export function createLearn(p: LearnParts) {
       },
       sc = scene(s.session),
       on = s.sketchOn ? sc.parts[s.sketchOn.ref] : undefined,
-      // (the sketch on a face has no plane of its own until something is drawn in it: till then it is the face of the body itself, or the gesture went to the middle of a circle drawn before, `in_3115`)
+      // (the sketch on a face has no plane of its own until something is drawn in it: till then it is the face of the body itself, or the gesture went to the middle of a circle drawn before, `in_3118`)
       face = on?.kind === "plane" && (on.origin === "body" || !!on.face) ? on : Object.values(sc.parts).filter((q): q is Plane => q.kind === "plane" && !!q.face && q.origin !== "body").pop(),
       axes: Record<string, Vec3> = { X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1] },
       r = s.cam.distance * 0.14,
@@ -710,7 +710,7 @@ export function createLearn(p: LearnParts) {
       }
       { // Space held for a moment is a hold (or, switched on, game mode is on): a tap starts game mode and ends it at once, which passes nothing
         const g = flying();
-        // a flight made for the lesson ends where it began: it left the person looking away from the model, and the lessons after it point at the model (`in_3115`)
+        // a flight made for the lesson ends where it began: it left the person looking away from the model, and the lessons after it point at the model (`in_3118`)
         if (g.on) {
           tookOff ??= p.state().anim?.to ?? p.state().cam;
           if (current?.seq === "game" && progress.on) taught = true;

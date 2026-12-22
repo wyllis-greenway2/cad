@@ -13054,16 +13054,34 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 ## in_3114 — 2026-12-22 — directive
 
+> okay but why does a single click now start selecting bodies? I thought that single click was supposed to select face and double click was supposed to select bodies? what if I need to select a body and a plane for an alignment operation? now I cant do that. Also you cannot shift select bodies in exploded view at all
+
+## in_3115 — 2026-12-22 — question
+
+> it is still pretty slow, would it make sense to only snap to things on its plane? Presumably you could still select edges out of plane to set specific constraints to them if needed, it would just stop snapping and offering suggested? what do you think?
+
+(asked before anything is decided; the AI timed a throwaway version and answered; nothing changed in the app.)
+
+## in_3116 — 2026-12-22 — directive
+
+> okay but ctrlz and ctrly no longer work for undo and redo in explode mode
+
+## in_3117 — 2026-12-22 — directive
+
 > Can you help me work on claude/exciting-ptolemy-rdfums ? Can you please run the tutorial on this app in the headless browser and check it for any quality problems a human might run into? Then after that we need to update our guidegame tests for the tutorial.
 
-## in_3115 — 2026-12-22 — directive
+## in_3118 — 2026-12-22 — directive
 
 > Fix both problems
 
 (the owner, answering "Should I fix the two serious tutorial problems next?": the highlights on a chamfered part, and the view left away from the model after the game mode lesson.)
 
-## in_3116 — 2026-12-22 — directive
+## in_3119 — 2026-12-22 — directive
 
 > Anyway it gets stuck on step 11 just asking you to pull the offset plane arrow over and over and never triggering when you do.
 
 (with a screenshot of the tutorial's sketch on a face: the offset plane pulled to 7.7, the card still "Set the distance", the check button pulsing on the bottom bar)
+
+## in_3120 — 2026-12-22 — directive
+
+> its still stuck in a loop forever, am I getting your changes? You should be working on claude/exciting-ptolemy-rdfums branch

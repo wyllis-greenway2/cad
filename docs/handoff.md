@@ -10036,12 +10036,24 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 ## Handoff 2673
 
-`in_3114`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+`in_3114`: (1) with whole bodies selected, a Shift click took the whole body (`in_291`'s rule); now it takes the face, Shift + double click adds the body, a Shift click on a face of a chosen body takes it out. (2) The exploded view picks several with Shift and moves them together. `independent.test.ts`'s Shift test brought up to date; **nothing run**.
 
 ## Handoff 2674
 
-`in_3115`: the two serious findings of 2673 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.
+`in_3116`: Undo and Redo in the exploded view were refused with the model's changes; they now step through the bodies' moves (drags and Reset) since the view was opened. Test added in `assemblyaids.test.ts`, **not run**.
 
 ## Handoff 2675
 
-`in_3116`: the tutorial's "Set the distance" kept asking for a pull after the arrow was pulled and let go; it finishes only on the pulsing button. Read from the code (not tried): new step `offsetApply` points at that button once the arrow is let go. Not seen in a page, no test run. If the button itself does not move the tutorial on, that is a second fault: ask the owner for a saved project file.
+`in_3117`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+
+## Handoff 2676
+
+`in_3118`: the two serious findings of 2675 mended in `learn.ts` (and `restoreView` in `main.ts`): the top face is found by a circle on a flat face, the side band stops short of an open round, a new face sketch's ghost circle uses the face, and a flight in the game mode lesson returns to the view before it. `typecheck` only: not seen in a page, no test run or written. Next: a page check of the two, if the owner asks; then the smaller findings in the roadmap.
+
+## Handoff 2677
+
+`in_3119`: the tutorial's "Set the distance" kept asking for a pull after the arrow was pulled and let go; it finishes only on the pulsing button. Read from the code (not tried): new step `offsetApply` points at that button once the arrow is let go. Not seen in a page, no test run. If the button itself does not move the tutorial on, that is a second fault: ask the owner for a saved project file.
+
+## Handoff 2678
+
+`in_3120`: the owner had not been getting the tutorial work: it was only on `claude/sleepy-newton-aiog98`. At the owner's word it is merged and pushed to `claude/exciting-ptolemy-rdfums`; work there from now on. The step 11 fix (2677) is still not seen in a page.
