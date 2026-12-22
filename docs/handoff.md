@@ -10144,3 +10144,6 @@ Notice tag (`in_3143`): its buttons are drawn over its arrow. Typecheck, check_d
 ## Handoff 2702
 
 `in_3145`: the sketch bar hides its Offset plane button while the offset is open (`ui/toolchip.ts`); the tutorial now asks for a click on an empty spot to apply it (`offsetSet`, `offsetApply`), in all languages (AI translations). Also removed a stale translation key left by the hand change (`check_i18n` was not run then). `typecheck`, `check_i18n`, `check_words`, `check_docs`: not seen in a page, no test run.
+
+## Handoff 2703 — 2026-12-22
+Message bar (`in_3146`): every message can be folded. Typecheck, check_docs only; nothing was run or tried in a browser.
