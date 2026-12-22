@@ -12961,3 +12961,8 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3094 — 2026-12-22 — directive
 
 > First I don't see your edits from the last round, I select a body and I still don't see the "Isolate part" Or "Exit Isolation" buttons in the bottom full width bar thing. Okay we were supposed to have a whole system designed to handle loading and rendering as files get larger, I remember we tested up to 1000 parts or so etc. What ever happened to that system? did we lose it in a regression? Don't spend too much time trying to figure out what happened if it is really lost, we can just rebuild I guess, but lets spend a little time trying to figure out what happened.
+
+## in_3095 — 2026-12-22 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums ? Can you please run the tutorial on this app in the headless browser and check it for any quality problems a human might run into? Then after that we need to update our guidegame tests for the tutorial.
+

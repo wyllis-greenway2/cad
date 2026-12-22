@@ -9942,7 +9942,6 @@ Testing session (`in_3089`): full unit suite, each file alone, compared with the
 
 The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed by `38f3ab40`, designs changed on purpose), 9 code faults or gaps (the worst: a saved model, `two-bodies`, no longer opens since `6ae4b30b`, `in_2942`), 1 unclear (`gizmo` fillet/chamfer by double arrow), 7 the kernel's memory in a node process. The list is in the roadmap bullet. No code or test changed in this entry. Next: the owner chooses: bring the 45 tests up to date; mend the 9; look at the unclear one in a page.
 
-<<<<<<< HEAD
 ## Handoff 2653 (2026-12-22)
 
 **Asked (`in_3092`):** bring the out-of-date tests up to date, then walk the owner through the other problems.
@@ -9951,12 +9950,10 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 **Next:** the owner's walkthrough of the faults (steps to reproduce in the app).
 
-=======
 
 ## Handoff 2653
 
 `in_3091`: Open's questions now stand on the right, where the ⋯ list is, not in the History list's place on the left. `main.ts`: the right-hand dialog is `fileBox` (was `exportBox`) and `importDialogFlow` asks in it (Import and Open project), so also for Ctrl+O, a dropped file and Insert file. `asking()` covers both dialogs where only the left one was looked at. `ui/dialog.ts` has `cancel()`: the import gives up a left question still open, so two do not both take Enter. Not moved: Delete project? (from Recents) and the laser, help and material questions. Typecheck only; not seen in a page.
->>>>>>> 8efe04574797ee6ca7ea970accccc5a9c014be0d
 
 ## Handoff 2654
 
@@ -9965,3 +9962,8 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2655
 
 `in_3094`: the owner saw no Isolate button: it was offered only for a whole body (a double click or the list), a single click selects a face. `frame.ts` now offers it for faces and edges of a body too. Read and typechecked, not run or seen in a page. Loading of large models, looked into by reading, nothing changed: the pieces and boxes of `dec_progressive_open` are still wired, but a push made in the app stores no `mode`, the compiler sends every one after the first as `cutOrAdd`, and `pieces.ts` and `projectghosts.ts` take only `new`: so they very likely never apply to hand-modelled projects (the prototype and tests wrote `mode: "new"` by hand). The level-of-detail ladder (`dec_render_ladder`) is built only in `next/src/render/`. Which to fix or bring over is the owner's choice.
+
+## Handoff 2656
+
+`in_3095`: the tutorial walked in headless Chromium, mouse path, 1280x800, first lesson to "Tutorial complete" (trackpad, touch and pen not walked). Findings are pinned in the roadmap; no app code changed. `test/guidegame.test.ts` brought up to date with the changes made on purpose (`in_2895`, `in_2897`, `in_2902`, `in_2962`): 22 of 22 pass, run alone; `typecheck` clean (the old error in that file is gone); `check_spec` OK. Not run: `npm test`, page checks as scripts. Also removed the merge markers left in Handoff 2653 (both texts kept). Next: the owner chooses which findings to mend.
+
