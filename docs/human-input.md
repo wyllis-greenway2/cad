@@ -13113,3 +13113,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3126 — 2026-12-22 — directive
 
 > Okay the update drawing notice is weird, we have a messaging system for this, and we already have defined button styles. Lets not re make everthing, Can we just use the full width messaging area and a button in the area blelow? I think that this "Update drawing" button should be flashing yellow like other warning buttons. Also can we make it so that the exploded setting can be applied in the menu as well? not just the circle menu? Also I thought our little grid of view selector graphics should a real outine of the real part, not it just seems to show selected cube faces?
+
+## in_3127 — 2026-12-22 — directive
+
+> Wouldn't it make sense that if we convert already and save then we at least store that in our file format so that we dont have to constantly convert again? Also what else can we do to make our files load really fast? Can we make it so that hidden bodies basically just don't interact at all, essentially as if they are not even there, except for of course relations and constraints to them. But in terms of extruding, pushing pulling interactions etc, can we treat them as entirely gone?

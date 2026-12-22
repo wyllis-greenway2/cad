@@ -4368,7 +4368,42 @@ function apartScale(op, from, on) {
   if (k === 1) return op;
   return op.type === "cylRadius" ? { ...op, delta: op.delta / k } : { ...op, distance: op.distance / k };
 }
-function run(op0, ctx, results) {
+/**
+ * A step made while bodies were hidden (`op.spare`: their names, `dec_hidden_bodies`) is made on the other bodies as if those were not there, and they are put back as they were. A body the step itself names is
+ * not set aside.
+ */
+function run(op, ctx, results) {
+  const from = op.target ? results.get(op.target)?.value : null;
+  if (!op.spare?.length || from?.kind !== "solid") return runOn(op, ctx, results);
+  const named = new Set([op.body, op.ofBody, ...(op.bodies ?? [])]);
+  const aside = (from.markers ?? []).filter((m) => op.spare.includes(m.id) && !named.has(m.id));
+  const found = aside.length ? lumpsByName(from.shape, from.markers, aside.map((m) => m.id)) : null;
+  if (!found) return runOn(op, ctx, results);
+  const lumps = lumpsOf(from.shape);
+  const where = found.rest.map((l) => lumps.indexOf(l));
+  const markers = from.markers.filter((m) => !aside.includes(m)).map((m) => (Number.isInteger(m.lump) ? { ...m, lump: where.indexOf(m.lump) } : m));
+  const spared = found.picked.map((l) => l.clone());
+  const said = aside.map((m, i) => ({ id: m.id, key: solidKey(spared[i]) })); // (the very solids they were: they keep their names)
+  // every body set aside: a pull makes a body of its own, and there is nothing for anything else to work on
+  if (!found.rest.length) {
+    if (op.type !== "extrude" && op.type !== "revolve" && op.type !== "loft" && op.type !== "sweep") throw new Error("the bodies are all hidden");
+    if (op.mode === "cut") throw new Error("there is nothing to cut: the bodies are all hidden");
+    const made = runOn({ ...op, target: undefined, mode: "new" }, ctx, results);
+    return made.kind === "solid" ? { ...made, pins: [...(made.pins ?? []), ...said], shape: makeCompound([...spared, ...lumpsOf(made.shape)]) } : made;
+  }
+  const worked = { ...from, markers, shape: found.rest.length === 1 ? found.rest[0] : makeCompound(found.rest) };
+  if (from.faceNames) Object.defineProperty(worked, "edgeNames", { get: () => from.edgeNames, enumerable: true, configurable: true });
+  const copy = () => ({ ...worked, shape: worked.shape.clone() });
+  const only = { ...ctx, get: (id, kind) => (id === op.target ? copy() : ctx.get(id, kind)), peek: (id, kind) => (id === op.target ? worked : ctx.peek(id, kind)) };
+  const value = runOn(op, only, new Map(results).set(op.target, { ...results.get(op.target), value: worked }));
+  if (op.region) return value;
+  if (value.kind === "empty") return { kind: "solid", shape: makeCompound(spared), note: "this cut the whole body away; the hidden bodies stay" };
+  if (value.kind !== "solid") return value;
+  // (a move or a turn of everything in view moves the names of those bodies only, as `withoutLater` does)
+  const tf = value.tf && !value.tf.only ? { ...value.tf, only: markers.map((m) => m.id), box: found.rest.map((l) => quickBox(l)) } : value.tf;
+  return { ...value, ...(tf ? { tf } : {}), pins: [...(value.pins ?? []), ...said], shape: makeCompound([...spared, ...lumpsOf(value.shape)]) };
+}
+function runOn(op0, ctx, results) {
   const from = op0.target ? results.get(op0.target)?.value : null;
   let op = op0;
   const many = !!LOCAL[op.type] && from?.kind === "solid" && (from.markers?.length ?? 0) > 1;

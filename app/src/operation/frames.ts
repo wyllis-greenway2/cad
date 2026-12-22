@@ -87,7 +87,7 @@ export function takenByDrag(before: readonly Step[], after: readonly Step[]): { 
   return out;
 }
 /** Whether a step of the whole model leaves the body of that name as it is (a body is named after the step that made it: `x_<step>`, `x_<step>.<n>`). */
-export const leftAlone = (steps: readonly Step[], st: Step, body: string): boolean => { const maker = body.replace(/^x_/, "").split(".")[0]; return addedLater(steps, st).some((x) => x.id === maker); };
+export const leftAlone = (steps: readonly Step[], st: Step, body: string): boolean => { if (!st.params.body && String(st.params.spare ?? "").split(" ").includes(body)) return true; const maker = body.replace(/^x_/, "").split(".")[0]; return addedLater(steps, st).some((x) => x.id === maker); };
 
 /** What the later steps of the whole body do to something made at step `index`: all their motions, one after another. */
 export function laterMotion(steps: readonly Step[], index: number, belongs: (body: string) => boolean = () => false, /** a move of the body the step itself made counts (false: only those `belongs` says, for a sketch that is tied to a face of another body) */ own = true, /** the body the thing is on, when it is known: a step of the whole model that leaves that body as it is (`leftAlone`) does not count */ of?: string): Rigid {
