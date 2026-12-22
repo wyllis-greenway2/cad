@@ -12,7 +12,7 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
   const btn = (text: string, title: string): HTMLSpanElement => { const b = document.createElement("span"); b.textContent = text; b.title = title; b.style.cssText = "cursor:pointer;padding:0 4px;user-select:none"; return b; };
   const play = btn("⏸", "Play or pause the motion");
   const slider = document.createElement("input");
-  slider.type = "range"; slider.step = "any"; slider.style.cssText = `width:min(30vw,220px);accent-color:${C.go}`; slider.title = "Move the joint by hand";
+  slider.type = "range"; slider.step = "any"; slider.style.cssText = `width:min(30vw,220px);accent-color:${C.teal}`; slider.title = "Move the joint by hand";
   const rev = btn("⇄", "Play the other way round"); 
   const keep = btn("Keep pose", "Make this pose the joint's value (one step, one undo); until then nothing is written");
   const close = btn("✕", "Stop: the joint goes back to where it was"); close.style.opacity = ".8";
@@ -25,14 +25,14 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
   card.style.cssText = `position:absolute;bottom:calc(100% + 46px);left:50%;transform:translateX(-50%);display:none;gap:${SPACE.loose};align-items:center;padding:6px 12px;border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button};font-size:${TEXT_SIZE.notice};width:max-content;max-width:min(86vw,720px);white-space:normal`;
   card.setAttribute("data-fix-card", "");
   const cardText = document.createElement("span");
-  const cardBtn = (text: string, title: string, act: "open" | "apply" | "skip" | "close", strong = false): HTMLSpanElement => { const b = btn(text, title); b.style.cssText += `;border:${lineOf(C.line)};border-radius:${RADIUS.small};padding:1px 8px;${strong ? `background:${C.go};border-color:${C.go};color:${C.inkOnTeal}` : ""}`; b.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionFix", act }); }); return b; };
+  const cardBtn = (text: string, title: string, act: "open" | "apply" | "skip" | "close", strong = false): HTMLSpanElement => { const b = btn(text, title); b.style.cssText += `;border:${lineOf(C.line)};border-radius:${RADIUS.small};padding:1px 8px;${strong ? `background:${C.teal};border-color:${C.teal};color:${C.inkOnTeal}` : ""}`; b.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionFix", act }); }); return b; };
   const applyB = cardBtn("Apply", "Make this joint; the motion then runs on it", "apply", true);
   const skipB = cardBtn("Skip", "Leave this one to the push", "skip");
   const closeB = cardBtn("✕", "Leave this", "close");
   card.append(cardText, applyB, skipB, closeB);
   // the offer to replace the push by joints: a button in the bar itself, at the right (`in_1169`)
   const fixB = btn("Fix Constraints", "Slow animation: it is worked out by collision. Find which pushed bodies could be joints (they cost nothing) and walk through them one at a time");
-  fixB.style.cssText += `;border:${lineOf(C.go)};background:${C.go};border-radius:${RADIUS.small};padding:1px 8px;display:none`;
+  fixB.style.cssText += `;border:${lineOf(C.teal)};background:${C.teal};border-radius:${RADIUS.small};padding:1px 8px;display:none`;
   fixB.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionFix", act: "open" }); });
   // the speed of the play: a clock by the play button (`in_1191`). A tap goes to the next of a few speeds (the first tap after a while sets it back to the normal speed); held and dragged left or right it sets the speed smoothly, as a percent
   const clock = btn("", "Speed: tap for the next speed (the first tap after a while: normal), or hold and drag left or right");

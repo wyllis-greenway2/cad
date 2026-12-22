@@ -13271,3 +13271,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3161 — 2026-12-22 — directive
 
 > The arrow still doesn't show up where you click on a rotated cylinder
+
+## in_3162 — 2026-12-22 — directive
+
+> We have a play bar for the animate tool and also for the explode view tool and possibly elswhere, it is green, can we turn it to our classic teal blue color?

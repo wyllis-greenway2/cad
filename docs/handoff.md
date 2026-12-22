@@ -10196,3 +10196,6 @@ Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kep
 ## Handoff 2717
 
 `in_3161`: the earlier arrow fix never ran: a turned wall's operation says `face.kind` "turned", not "wall" (`control/handles.ts`). Reproduced and checked with a Node script (circle, extrude, rotate, click the wall: the arrow's point is the click, about X, about Z, two turns, a quarter turn). Not tried in a browser.
+
+## Handoff 2718 — 2026-12-22
+`in_3162`: the motion and exploded view bars are teal, not the green `go` colour. The toolpath preview's slider stays red as its cut line. Typecheck and check_docs only; not looked at in a browser.

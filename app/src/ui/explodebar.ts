@@ -15,7 +15,7 @@ export function createExplodeBar(host: HTMLElement, at: (amount: number) => void
   name.title = "The bodies are drawn apart to show how they go together. The model is not changed";
   const slider = document.createElement("input");
   slider.type = "range"; slider.min = "0"; slider.step = "any";
-  slider.style.cssText = `width:min(${a.explodeSliderVw}vw,${a.explodeSliderPx}px);accent-color:${C.go}`;
+  slider.style.cssText = `width:min(${a.explodeSliderVw}vw,${a.explodeSliderPx}px);accent-color:${C.teal}`;
   slider.title = "How far apart the bodies are drawn (at the left: the assembly as it is)";
   const x = document.createElement("span");
   x.textContent = "✕"; x.title = "Back to the assembled view (Esc)"; x.style.cssText = `cursor:pointer;padding:0 ${SPACE.tight};user-select:none`;
