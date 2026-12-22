@@ -395,7 +395,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       el.style.cssText = `${FIXED};left:50%;top:45%;transform:translate(-50%,-50%);z-index:${LAYER.guideCard};pointer-events:none;white-space:nowrap;padding:18px 34px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};border:${EDGE};box-shadow:${SHADOWS.frame};font:${fontOf("body")};font-size:min(40px, 7vw);font-weight:${WEIGHT.heavy}`;
       const words = document.createElement("span");
       words.style.display = "inline-block";
-      words.textContent = text;
+      words.textContent = text; // i18n:ok a CSS easing, not words
       el.appendChild(words);
       document.body.appendChild(el);
       (words as { animate?: HTMLElement["animate"] }).animate?.([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: FINALE_MS * 0.35, easing: `steps(${Math.max(1, text.length)}, end)`, fill: "backwards" });
