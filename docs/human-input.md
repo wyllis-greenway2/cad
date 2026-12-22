@@ -13041,3 +13041,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Build the simple version
 
 (to the AI's account of the owner's simpler exploded view: view only; a clicked part is moved with the mover's arrows and ball; places remembered with the project; Reset; saved views removed; the app run in a browser with the laser assembly to check it.)
+
+## in_3112 — 2026-12-22 — directive
+
+> can we make it so that if you shift select multiple bodies then you can operate on them all together with the mover orb or rotate orb?
