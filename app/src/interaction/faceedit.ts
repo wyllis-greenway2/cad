@@ -341,7 +341,11 @@ function edgeStep(scene: Scene, face: Plane): FaceEdit | null {
     const reach = Number.isFinite(d2) && d2 > 0 ? Math.min(value, d2) : value;
     const made: FaceEdit = { kind: "edgeSize", step: st.id, value, ...(Number.isFinite(d2) ? { d2 } : {}), mode };
     if (Number.isFinite(value) && face.stable?.startsWith(`x_${st.id}:`)) return made; // (a face the step itself made, flat or round, carries its name, `x_<step>:round:...` or `x_<step>:<rank>`: found by that, not by its extent, which is its distance only where the walls stand square to the axes, `in_2226`; two rounds of one size had none found, and a pull of the fillet made a ring about its axis, `in_3047`, item 12)
-    if (Number.isFinite(value) && near(reach, size, 2e-3)) found.push(made);
+    // A wall that is a cylinder is found by its size only where it can be that round: a fillet's round along a straight edge has the fillet's own radius (less where it was asked for more than fits), and a chamfer makes no cylinder.
+    // Without this a wall as tall as some fillet's size (a band of a hollow body's inner wall between two rounds) was taken for that fillet: its arrow and its choices showed up on the wall.
+    const radius = /^CYL/i.test(face.rounded ?? "") && face.radius !== undefined ? face.radius * Math.hypot(...sub(applyPoint(back, [1, 0, 0]), applyPoint(back, [0, 0, 0]))) : null;
+    if (radius !== null && (mode === "chamfer" || radius > value + 2e-3)) continue;
+    if (Number.isFinite(value) && near(reach, size, 2e-3) && (radius === null || near(radius, value, 2e-3))) found.push(made);
     else if (Number.isFinite(value) && reach > size && size > 1e-6) over.push({ ...made, value: Number.isFinite(d2) && d2 > 0 ? value * (size / reach) : size, ...(Number.isFinite(d2) ? { d2: d2 * (size / reach) } : {}) });
   }
   // (a face no step fits by its size, and one step that asked for more: it is that step's, at the size it has, so it keeps its arrow)

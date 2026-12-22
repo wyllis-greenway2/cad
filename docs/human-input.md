@@ -13251,3 +13251,69 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3156 — 2026-12-22 — directive
 
 > Okay lets fix the known not fixed category, for the node only memory, should we lighten the tests? What do you think? This is not a real problem in the app right? just the tests? Lets look at the npm run layers and refused fillet next
+
+## in_3157 — 2026-12-22 — directive
+
+> Okay lets get rid of the checkmark on the pulsing operation button and just have it pulsing blue. Lets have it change the icon to only a checkmark on hover.
+
+## in_3158 — 2026-12-22 — directive
+
+> Okay can we change this slightly? Can we have it so that it hides after first extrude, then if you click to show it stays shown except in the case of negative extrude. I think negative extrudes should always hide after extrusion in order for the cavity to be selectable. Also we need to sync the sketch hidden tag message that floats next to the history because it always says hidden even if the sketch isn't actually hidden. Can we sync it so it only reports when the sketch is actually hidden?
+
+## in_3159 — 2026-12-22 — directive
+
+> Okay the hollow tool still has a render problem. On the first hollow drag, if I drag inward I cannot see my preview because it still renders the solid body, if I let go and then drag again it works properly where it just shows the wireframe parts and I can see hollow in or out.
+
+## in_3160 — 2026-12-22 — directive
+
+> If I draw a circle, then positive extrude, then increase cylinder diameter, then show original circle sketch then pull to negative extrude into the cylinder, then it doesn't have the sketch hidden tag message even though the sketch is hidden
+
+## in_3161 — 2026-12-22 — directive
+
+> The arrow still doesn't show up where you click on a rotated cylinder
+
+## in_3162 — 2026-12-22 — directive
+
+> We have a play bar for the animate tool and also for the explode view tool and possibly elswhere, it is green, can we turn it to our classic teal blue color?
+
+## in_3163 — 2026-12-22 — directive
+
+Answering the AI's question whether the red toolpath preview slider should be teal too.
+
+> Make it teal too
+
+## in_3164 — 2026-12-22 — directive
+
+> Why does the gear profile show up with this extra thick blue circle line in it istead of just showing the gear teeth profile?
+
+> Make it thin and dashed
+
+## in_3165 — 2026-12-22 — directive
+
+About the slow face pull on the attached model; answering the AI's question whether to coarsen the edge lines on rounded bodies.
+
+> Coarsen edge lines
+
+## in_3166 — 2026-12-22 — directive
+
+With a screenshot of a band of a hollow body's inner round wall selected, showing the chamfer / fillet arrow, and the model file.
+
+> Why is this selected edge on this model being treated as a chamfer when it is a wall? it is putting the arrow in a weird spot and giving me chamfer operation options
+
+## in_3167 — 2026-12-22 — directive
+
+Starting the mini lessons (`dec_mini_lessons`).
+
+> okay are you ready to make all the mini tutorials?
+
+## in_3168 — 2026-12-22 — approval
+
+Answering the AI's question: "Each mini lesson can get stuck in ways that only show when it's played. Can I play through them in the headless browser as I build them?" The option chosen: "Yes, play each one (Recommended)": "I play each lesson I build and fix where it sticks. Only checks of these lessons and controls, not the full test run. Takes noticeably longer."
+
+> Yes, play each one (Recommended)
+
+## in_3169 — 2026-12-22 — directive
+
+About the loading sign changing size and style; answering the AI's question whether to make it keep one size and style.
+
+> Make it consistent

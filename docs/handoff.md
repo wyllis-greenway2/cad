@@ -10179,3 +10179,42 @@ Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothi
 
 ## Handoff 2712 — 2026-12-22
 Hollow (`in_3155`): ghost only while dragging. The ghost's scoring against the kernel (`ghostShare`) no longer happens for hollow, since no answer comes during the drag. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2713
+
+`in_3157`: the apply button has no check over its icon; hovering it with a mouse or pen swaps the icon for a check (`drawTick` in `app/src/ui/toolchip.ts`). Typecheck only, not looked at in a browser.
+
+## Handoff 2714 — 2026-12-22
+Sketch eyes (`in_3158`): a cut hides a hand-shown sketch (`sketchEyes` value `untilCut`, read against `cutOf`); deletion forgets the eye; the hidden notice only when hidden. Typecheck and record checks only; nothing was run.
+
+## Handoff 2715 — 2026-12-22
+Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kept the solid body on a first drag; it now builds again when the mesh is taken away or given back. Found by reading; typecheck and check_docs only.
+
+## Handoff 2716 — 2026-12-22
+`in_3160`: the hidden-sketch tag is no longer withheld because the sketch was revealed when the step was made; visibility is asked at draw time. The tag's Show turns the eye on; a step made from a looked-at sketch puts the look away. The cause was found by reading, not reproduced; a test in `app/test` that expects Show to reveal through the step may be out of date. Typecheck and check_docs only.
+
+## Handoff 2717
+
+`in_3161`: the earlier arrow fix never ran: a turned wall's operation says `face.kind` "turned", not "wall" (`control/handles.ts`). Reproduced and checked with a Node script (circle, extrude, rotate, click the wall: the arrow's point is the click, about X, about Z, two turns, a quarter turn). Not tried in a browser.
+
+## Handoff 2718 — 2026-12-22
+`in_3162`: the motion and exploded view bars are teal, not the green `go` colour. The toolpath preview's slider stays red as its cut line. Typecheck and check_docs only; not looked at in a browser.
+
+## Handoff 2719 — 2026-12-22
+`in_3163`: the toolpath preview slider is teal too. Typecheck and check_docs only.
+
+## Handoff 2720
+
+`in_3164`: the circle of the gear number being edited (pitch circle and the others) is drawn thin and dashed (`p.marks` in `app/src/ui/view.ts`). Typecheck only, not looked at in a browser.
+
+## Handoff 2721 — 2026-12-22
+`in_3165`: bodies with torus faces and over 5000 triangles cut their edge lines at 0.12 rad instead of 0.05 (`evaluate.mjs`). Timed with a scratch script on the owner's model; The last face pull of the model went from 1.5 s to 0.44 s here. No tests run; not looked at in a browser. The owner's machine took ~12x the time measured here (18 s); cause unknown.
+
+## Handoff 2722 — 2026-12-22
+`in_3166`: a cylinder wall 6.1 tall was taken for the face of a 6.1 fillet, because `edgeStep` (`app/src/interaction/faceedit.ts`) found a round's step by the face's smallest extent alone. A cylinder now also has to have the step's radius (less for a round asked past what fits) and is never a chamfer's. Faces that carry the step's name are found as before. Checked with a scratch script on the owner's model (the wall now gets push / pull with the arrow at the click; pulls of 2 and -2 made no error); typecheck and check_docs. No tests run; not looked at in a browser.
+
+## Handoff 2723 — 2026-12-22
+Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is now close (X), lesson list, play/pause, slider, way of working. Teach me button in the bottom bar; "Your model is hidden ... Return to model"; finished lesson stays complete; reload no longer loses the person's project. `guide/courses.ts`, `guide/mini/kit.ts`, `guide/mini/fillet.ts`. Played in the headless browser (mouse, 1280x800): both fillet chapters to Complete, Teach me from an operation, Return to model, reload and close. `typecheck` passes; `test/guidegame.test.ts` and `rimstep.test.ts` got the new facts fields, no tests run. **Open:** the new words are not translated yet (`check_i18n` lists them; done when the lessons' wording is final); the other lessons of `dec_mini_lessons` are next.
+
+## Handoff 2724 — 2026-12-22
+`in_3169`: the wait sign keeps one height (room for Cancel from the start) and no longer adds "still working". Gear stand-in labels unchanged. Typecheck and record checks only; not looked at in a browser.

@@ -68,7 +68,7 @@ import { sweepOf, revolveOf } from "./lean.ts";
 import { regionFor } from "./regions.ts";
 import type { Step } from "../operation/scene.ts";
 import { neighbourSurfaces, surfacePoint, type Surface, type FaceRecord } from "./neighbours.ts";
-import { sketchOfSelection, planeOfSketch, sketchIdOf, consumed } from "../operation/ownership.ts";
+import { sketchShown, sketchOfSelection, planeOfSketch, sketchIdOf, consumed } from "../operation/ownership.ts";
 import type { Notice, NoticeAction } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
@@ -807,7 +807,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     entries: (s.moverSphere && moverOp(s) && !s.tool && gizmo ? moverPlaceEntries(gizmo, moverOp(s)!.frame, orbShow(s, now), s.lockAxes, s.orbRef, moverOp(s)!.kind === "scale") : shownOp?.kind === "edge" && !s.tool && numberShown && stationEntries(shownOp, gizmo).length ? stationEntries(shownOp, gizmo) : shownOp?.kind === "revolve" && !s.tool ? withAngle(revolveEntries(shownOp, gizmo, s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, s.orbRef), s.drag && "handle" in s.drag ? s.drag.handle.id : s.handleSel, entryWhere(entryOf(sc, s.tool, shownOp), s, gizmo, shownOp)) : shownOp?.kind === "loft" && !s.tool ? loftEntries(sceneOf(s.session), shownOp) : shownOp?.kind === "mirror" ? mirrorEntries(shownOp, gizmo)  : shownOp?.kind === "scale" && shownOp.axes ? scaleEntries(shownOp, gizmo) : s.repeat && !s.op ? repeatEntries(liveRepeat(sceneOf(s.session), s.repeat), gizmo, s.cam, s.repeat.chosen ?? null) : movingOp && (numberShown || s.lockAxes.length > 0) ? moveEntries(s.handleSel?.startsWith("move:") ? { ...movingOp, axis: "xyz".indexOf(s.handleSel[5]!) as 0 | 1 | 2 } : movingOp, gizmo, moveOffset(sceneOf(s.session), movingOp), s.lockAxes) : []).map((e) => inUnits(e)),
     helper: null, // (the words of the repeat arrow are the bar's, `in_2814`)
     fadeHold: (!!s.drag && "handle" in s.drag) || !!s.op, /* (an operation still open keeps its sketch as it was: it is put away when the operation is closed, not when the step first shows, `in_2196`) */
-    done: s.sketchHid && !listOpen && !s.op ? { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Show this sketch again in History", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
+    done: s.sketchHid && !listOpen && !s.op && !sketchShown(sceneOf(s.session), s.sketchHid.sketch) && !(s.session.revealSketch ?? "").split("|").includes(s.sketchHid.sketch) ? /* (said only of a sketch that is in fact hidden) */ { kind: "done", ...(s.sketchHid.centre ? { at: s.sketchHid.centre } : {}), text: `Sketch hidden after ${s.sketchHid.after}`, action: { label: "Show", title: "Show this sketch again in History", intent: { type: "showHidden" }, hold: { type: "holdHidden" } } } : null,
     busy: (!!s.session.outcome.kernel?.stale && !(shown && s.op && previewNow?.ghost)) || !!s.building,
     ...(shown && s.op && outcome.kernel?.stale && !previewNow?.ghost ? { refining: true, ...(outcome.kernel.totalMs > SLOW_ANSWER_MS ? { slow: true } : {}) } : {}),
     ...(s.building ? { busyText: buildingText(s.building) } : s.session.outcome.kernel?.partial ? { busyText: `Building ${s.session.outcome.kernel.partial.done} of ${s.session.outcome.kernel.partial.total} parts…` } : {}),

@@ -91,6 +91,10 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     typing: !!s.fieldFocus,
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
+    bar: null, // (the page says it: `learn.ts`)
+    curvesPicked: sel.filter((p) => p!.origin === "drawn" && (p!.kind === "line" || p!.kind === "circle")).length,
+    bodiesPicked: sel.filter((p) => p!.kind === "body").length,
+    relations: sc.relations.map((r) => r.kind),
     sizes: s.session.history.commands.slice(0, s.session.history.cursor).reduce((n, c) => n + (c.type === "setRadius" ? 1 : c.type === "batch" ? c.commands.filter((x) => x.type === "setRadius").length : 0), 0),
   };
 }

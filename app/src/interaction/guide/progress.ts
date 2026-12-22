@@ -10,9 +10,11 @@ export interface Progress {
   /** how the gesture is shown: in the box on the tag and over the model together (`both`), or one of them */ view: "both" | "world" | "stage";
   learned: string[];
   /** put away with the x: not shown again until the bar is dragged back over it */ skipped: string[];
+  /** the lesson picked in the bar's list (`courses.ts`) */ course: string;
+  /** that lesson was opened by an operation's Teach me button: finished, it ends by itself and the person's model comes back (`in_3154`) */ taught: boolean;
   /** where the person put the tag (it comes back there) */ tag: { x: number; y: number } | null;
 }
-export const fresh = (): Progress => ({ env: null, on: true, paused: false, view: "both", learned: [], skipped: [], tag: null });
+export const fresh = (): Progress => ({ env: null, on: true, paused: false, view: "both", learned: [], skipped: [], course: "beginner", taught: false, tag: null });
 
 export function load(raw: string | null): Progress {
   if (!raw) return fresh();
@@ -27,6 +29,8 @@ export function load(raw: string | null): Progress {
       view: o.view === "stage" || o.view === "world" ? o.view : "both",
       learned: list(o.learned),
       skipped: list(o.skipped),
+      course: typeof o.course === "string" ? o.course : base.course,
+      taught: o.taught === true,
       tag: o.tag && typeof o.tag.x === "number" && typeof o.tag.y === "number" ? { x: o.tag.x, y: o.tag.y } : null,
     });
   } catch {

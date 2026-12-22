@@ -90,6 +90,7 @@ Object.assign(ICONS, {
   arc: svg('<path d="M3 12.5C3 6 8 2.5 13.5 3.5"/><circle cx="3" cy="12.5" r="1"/><circle cx="13.5" cy="3.5" r="1"/>'),
   pause: svg('<path d="M3.8 3.5h2.7v9H3.8zM9.5 3.5h2.7v9H9.5z" fill="currentColor"/>'), // (pause a motion that plays)
   play: svg('<path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/>'), // (play a joint, `dec_mechanism_motion`)
+  teach: svg('<path d="M1.5 6L8 3l6.5 3L8 9z"/><path d="M4 7.4V11c1 1 2.4 1.5 4 1.5s3-.5 4-1.5V7.4"/><path d="M14.5 6v4"/>'), // (a graduation cap: Teach me, `dec_mini_lessons`)
   cam: svg('<circle cx="7" cy="8" r="5"/><circle cx="7" cy="8" r="1.2"/><path d="M12 8h2.5"/>'), // (a cam: a disc turned about a point off its middle, `dec_spline_and_cams`)
   spline: svg('<path d="M2.5 11.5C5 3 7 14 9.5 7.5S12 4 13.5 4.5"/><circle cx="2.5" cy="11.5" r="1"/><circle cx="13.5" cy="4.5" r="1"/>'), // (a smooth curve through points, `dec_spline_and_cams`)
   project: svg('<path d="M4.2 2.2h4.6v4.6H4.2z" fill="currentColor" fill-opacity=".18"/><path d="M4.2 6.8v3.4M8.8 6.8v3.4" stroke-dasharray="1.2 1.2" stroke-width="1"/><path d="M1.8 13.6l2-3.4h9l1.4 3.4z"/><path d="M4.2 11.9h4.6" stroke-width="1.6"/>'), // (a body above a plane and its shadow on it, `dec_feature_project_edges`)

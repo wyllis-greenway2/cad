@@ -265,7 +265,8 @@ function describeSolid(shape, tess0, lite, vol0) {
     // the edges are lines, a few points each, so they are cut much finer than the faces (the blue of a pick follows them, and a curved edge cut like its face showed long straight stretches, `in_2192`)
     // (a twisted bar is one freeform surface the kernel cuts into thousands of triangles; its edges cut at 0.05 radian took 16 s and a gigabyte for one turn, and minutes for ten, where 0.2 takes a tenth of a second for one: the denser the surface, the coarser the angle, the tolerance still keeps the line within a hundredth of a mm of the edge, `in_2835`)
     const dense = free && m.triangles.length / 3 > DENSE_SURFACE_TRIANGLES;
-    const edgeTess = tess0.draft ? tess : { tolerance: Math.min(tess.tolerance, Math.max(0.001, diag * 0.0005)), angular: Math.min(tess.angular, heavy ? 0.12 : dense ? 0.2 : 0.05) };
+    const rounded = m.triangles.length / 3 > DENSE_SURFACE_TRIANGLES && facesOf(shape).some((f) => f.geomType === "TORUS"); // (rounded edges, many triangles: their lines at 0.05 radian took sixteen times as long as at 0.2; 0.12 is some fifty pieces to a circle)
+    const edgeTess = tess0.draft ? tess : { tolerance: Math.min(tess.tolerance, Math.max(0.001, diag * 0.0005)), angular: Math.min(tess.angular, heavy ? 0.12 : dense ? 0.2 : rounded ? 0.12 : 0.05) };
     const em = shape.meshEdges({ tolerance: edgeTess.tolerance, angularTolerance: edgeTess.angular });
     const byHash = new Map(edgesOf(shape).map((e) => [e.hashCode, e]));
     const r4 = (v) => Math.round(v * 1e4) / 1e4;

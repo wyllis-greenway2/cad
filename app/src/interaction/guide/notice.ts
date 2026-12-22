@@ -55,3 +55,10 @@ export function noticeFor(f: Facts, env: Env, left: readonly Sequence[], order: 
   if (f.cursor === 0) return make("out", "This lesson cannot go on from here", "Nothing is made yet to take back: drag the mark of the bar to pick a lesson up again.", []);
   return make("out", "This lesson cannot go on from here", `Take back a step with ${undo}, or drag the mark of the bar to pick a lesson up again.`, ["Ctrl", "Z"]);
 }
+
+/** the last word of a mini lesson when no step fits the page: what is in the way, or how to start the part again */
+export function stuckFor(f: Facts, env: Env): Lesson {
+  const finger = env === "touch";
+  if (f.bar !== null || f.ring.open) return make("away", "Put this away first", finger ? "Put the tool or menu away first (the cross at the bottom, or tap an empty spot); the lesson then continues." : "Press Esc to put the tool or menu away; the lesson then continues.", ["Esc"]);
+  return make("again", "Start this part again", "Drag the mark of the bar at the top to start this part again.", []);
+}

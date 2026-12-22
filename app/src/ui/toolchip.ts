@@ -17,17 +17,15 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
   // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
   const tick = roundButton({ icon: "check", size: BAR_BTN, tone: "light" });
-  /** the blue check over the operation's pulsing button, large and low so it ticks across and below the icon (Exit sketch has none) */
-  const tickMark = (): HTMLElement => {
-    if (!document.getElementById("tickMarkStyle")) { const st = document.createElement("style"); st.id = "tickMarkStyle"; st.textContent = "@keyframes tickMark{0%,100%{opacity:.35}50%{opacity:1}}"; document.head.appendChild(st); }
-    const m = document.createElement("span");
-    m.innerHTML = iconSvg("check");
-    m.style.cssText = `position:absolute;width:100%;height:100%;justify-content:center;align-items:center;left:50%;top:66%;transform:translate(-50%,-50%);display:flex;color:${C.teal};pointer-events:none;filter:drop-shadow(0 0 2px ${C.paper}) drop-shadow(0 0 1px ${C.paper});animation:tickMark 2.6s ease-in-out infinite`;
-    m.querySelector("svg")?.setAttribute("width", "82%"); m.querySelector("svg")?.setAttribute("height", "82%");
-    m.querySelector("svg")?.setAttribute("stroke-width", "1.9");
-    return m;
+  /** The pulsing button wears the operation's icon, and a check while a mouse or a pen is over it. */
+  let tickIcon = "", tickOver = false;
+  const drawTick = (): void => {
+    const size = tickOver ? "26" : "22";
+    tick.innerHTML = iconSvg(tickOver ? "check" : tickIcon);
+    tick.querySelector("svg")?.setAttribute("width", size); tick.querySelector("svg")?.setAttribute("height", size);
   };
-  tick.style.position = "relative";
+  tick.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") { tickOver = true; drawTick(); } });
+  tick.addEventListener("pointerleave", () => { if (tickOver) { tickOver = false; drawTick(); } });
   /** The green check that flashes where the button was: it takes the button's place in the row, so what is beside it does not slide under it, and fades out there (`in_2967`). */
   let ghostEl: HTMLElement | null = null;
   const ghost = (): void => {
@@ -39,7 +37,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     requestAnimationFrame(() => { g.style.opacity = "0"; });
     setTimeout(() => { if (ghostEl === g) { ghostEl = null; g.remove(); fitSig = ""; fit(); } }, 1100);
   };
-  tick.addEventListener("click", (e) => { e.stopPropagation(); ghost(); apply(tick.dataset.mode ?? ""); });
+  tick.addEventListener("click", (e) => { e.stopPropagation(); tickOver = false; drawTick(); ghost(); apply(tick.dataset.mode ?? ""); });
   const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2809` item 3)
   const words = hint.el;
   words.style.display = "none"; words.style.font = fontOf("body", "strong");
@@ -151,6 +149,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const noteDot = document.createElement("span");
   noteDot.style.cssText = `position:absolute;right:-1px;top:-1px;width:10px;height:10px;box-sizing:border-box;border-radius:${RADIUS.circle};background:${C.teal};border:${lineOf(C.paper, "bold")};display:none`;
   noteB.appendChild(noteDot);
+  // Teach me (`dec_mini_lessons`, `in_3149`): the graduation cap, on every operation or tool that a mini lesson teaches
+  const teachB = textButton("", {});
+  teachB.innerHTML = `${iconSvg("teach")}<span>Teach me</span>`; // i18n:ok markup; "Teach me" is a text node the page translator reads
+  teachB.title = "Start the lesson for this operation";
+  teachB.dataset.guidePart = "teach";
+  teachB.style.cssText += `;display:none;flex:none;height:${BAR_BTN}px;box-sizing:border-box;gap:${SPACE.close};align-items:center;white-space:nowrap`;
+  let teacher: { has(kind: string): boolean; run(kind: string): void } | null = null, onKind: string | null = null;
+  teachB.addEventListener("click", (e) => { e.stopPropagation(); if (onKind) teacher?.run(onKind); });
   let noteOpen: () => void = () => {}, noteWanted = false;
   let awayNow = false, wantChip = false, chipEmpty = false;
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
@@ -161,7 +167,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const items: Item[] = [
     { id: "name", el: nameBox, base: 20 }, { id: "inline", el: inlineBox, base: 70 }, { id: "icon", el: icon, base: 1000 }, 
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
-    { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
+    { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 }, { id: "teach", el: teachB, base: 40 },
   ];
   const extras: HTMLElement[] = []; // (the page's own buttons of the bar, after the operation's: Back to 3D, Group, Isolate, the exits)
   words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); leave.style.order = "2"; /* (always the last thing in the bar, whatever is added to it later) */ // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
@@ -237,6 +243,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let madeSeen = 0;
   chip.replaceChildren(x, row, tick);
   const api = {
+    /** The icon of the tool or operation in the bar (null: none): what the guide reads, and what Teach me teaches. */
+    kind: (): string | null => onKind,
+    teach(t: { has(kind: string): boolean; run(kind: string): void }): void { teacher = t; },
+    /** The Teach me button of what is in the bar, shown while there is a lesson for it (asked each frame: it goes while that lesson runs). */
+    offerTeach(): void { const d = onKind && teacher?.has(onKind) ? "inline-flex" : "none"; if (teachB.style.display !== d) { teachB.style.display = d; fitSig = ""; fit(); } },
     /** The sketch or body that is selected, by its id and name (null: none), named at the left of the bar; a name being typed is left alone. */
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
@@ -264,6 +275,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
     update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
       const on = confirm ?? tool;
+      onKind = on?.kind ?? null;
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
       // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
@@ -317,8 +329,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       const key = `${confirm ? (confirm.done ? "d" : confirm.cancelOnly ? "o" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;
       shown = key;
-      for (const b of [icon, tick]) { b.innerHTML = iconSvg(on.kind); b.querySelector("svg")?.setAttribute("width", "22"); b.querySelector("svg")?.setAttribute("height", "22"); }
-      tick.append(tickMark()); // (a check breathing over the low part of the operation's icon: this is the button that applies, `in_2967`)
+      icon.innerHTML = iconSvg(on.kind); icon.querySelector("svg")?.setAttribute("width", "22"); icon.querySelector("svg")?.setAttribute("height", "22");
+      tickIcon = on.kind; drawTick(); // (the operation's icon is the button that applies, `in_2967`)
       if (confirm?.cancelOnly) {
         chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
         x.title = confirm.leaveAction ? "Do not insert: nothing is inserted" : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";

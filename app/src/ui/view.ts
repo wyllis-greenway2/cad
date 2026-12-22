@@ -126,7 +126,7 @@ export function createView(host: HTMLElement) {
   }
   /** Rebuild what is drawn from the scene (called when the scene changes). */
   function setScene(s: Scene, mesh: BodyMesh | null) {
-    if (s === lastScene) return;
+    if (s === lastScene && !mesh === !lastMesh) return; // (the same scene with the body taken away, as under a hollow's ghost on the first drag, or given back, is built again)
     if (mesh !== lastMesh) for (const [ref, f] of hidFade) if (f.dir === "in") hidFade.delete(ref); // (the triangles of a body coming back were the old mesh's)
     const { pairs, sketches } = lastScene ? putAway(lastScene, s) : { pairs: [], sketches: [] };
     if (!pairs.length && fadeSketches.length && fadeSketches.some((k) => inView(s).has(k))) { clearGroup(fadeGroup); fadeSketches = []; } // (back in view: the pull was given up, or the step undone)
@@ -595,7 +595,7 @@ export function createView(host: HTMLElement) {
           preview.add(disc);
         }
       }
-      for (const [a, b] of p.marks ?? []) preview.add(pen.line([...a, ...b], TEAL, 5, false)); // (the lines of the number being edited, lit over the rest: the Marked look, `in_1380`)
+      if (p.marks?.length) preview.add(pen.dashed([p.marks[0]![0], ...p.marks.map((m) => m[1])].flat(), TEAL, 1.2, cam.distance * 0.008)); // (the circle of the number being edited, `in_1380`: thin and dashed, so it does not read as part of the profile; one line, or the dashes start again at every piece)
       if (p.circle) { const ring = ringOf(p.circle.center, p.circle.radius, p.circle.normal); preview.add(p.construction ? pen.dashed(ring, TEAL, 2, consDash) : pen.line(ring, TEAL, 2, false)); }
       preview.traverse((o) => { o.renderOrder = 5; }); // (after the part, the cut and the faces drawn over its hatch: the guides and the figure lie in the surface being drawn on and must not go behind it, `in_1352`)
     });
