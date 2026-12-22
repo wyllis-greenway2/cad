@@ -10005,3 +10005,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2665
 
 `in_3106`: a few heavy bodies now show one at a time: `evaluateByBody` (`kernel-pieces.ts`) sends the model up to each import or new body, when the work has taken 200 ms, at most 64 such steps. Read and typechecked; test written in `kernelpieces.test.ts`, not run. The owner's `Laser-Assembly` has no saved boxes (saved before them): it gets preview boxes after being saved again; its slowness is the reading of 8 IGES files, not timed.
+
+## Handoff 2666
+
+`in_3107`: the owner expects normal editing in the exploded view (step 3, not built) and says nothing can be moved. The drag path read (`mouse.ts`, `dispatch`, `whileExploded`): no fault found by reading; not run. Asked: what a drag does for them, whether the bar shows New view, and leave to run the app in a page while building step 3.

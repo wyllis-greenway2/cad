@@ -13019,3 +13019,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Maybe we should have it start working on files with less parts that still take a long time? for example this file has few parts but takes a long time, why not preview and load the same? it makes it feel more like it is doing what you want when it previews stuff
 
 (with the project file `Laser-Assembly.cad.json`, eight IGES imports and one combine, not kept in the repository)
+
+## in_3107 — 2026-12-22 — directive
+
+> okay so now the exploded view should basically just allow me to operate on the part as if it was normal in the editor except a few operations that need me to close exploded view first? Because it doesn't seem like that, I can't actually move anything around, or do normal part modifications.
