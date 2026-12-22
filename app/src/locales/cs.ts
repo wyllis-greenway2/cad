@@ -1521,6 +1521,7 @@ export const CS: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Každý krok, s náčrty a tělesy, ze kterých se skládá",
   "Exit isolate: show the other bodies again": "Ukončit izolaci: znovu zobrazit ostatní tělesa",
   "Exit Isolation": "Ukončit izolaci",
+  "Exit Exploded View": "Ukončit rozložený pohled",
   "Exit sketch closes it.": "Ukončit náčrt ho zavře.",
   "Exit sketch: the view is whole again": "Ukončit náčrt: pohled je opět celý",
   "Exit {0}: the pencil renames it": "Ukončit {0}: tužka ho přejmenuje",

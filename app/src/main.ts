@@ -113,7 +113,7 @@ import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { boxesOf, savedBoxes, aroundBoxes, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
-import { createIsolateButtons } from "./ui/isolatebutton.ts";
+import { createExitExplodedButton, createIsolateButtons } from "./ui/isolatebutton.ts";
 import { INSERT_ID, ISOLATE_ID, EXPLODE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
 import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
@@ -707,8 +707,8 @@ const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAc
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
 onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2809` item 3)
-const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the bottom line: every wait uses it, `in_2814`, `in_2817`)
-const notices = createNotices(document.body, statusEl, (i) => dispatch(i), spinner.el); notices.onChange(() => { dirty = true; }); // (every message, refusal and help, `in_665`; the wait sign stands at the front of the bottom line, `in_2817`)
+const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the upper middle of the page (`in_3101`): every wait uses it, `in_2814`, `in_2817`)
+const notices = createNotices(document.body, statusEl, (i) => dispatch(i)); document.body.appendChild(spinner.el); notices.onChange(() => { dirty = true; }); // (every message, refusal and help, `in_665`; the wait sign is its own, at the top)
 const keypad = createKeypad(document.body); keypad.onChange(() => { dirty = true; const up = !!keypad.rect(); controls.away(up); toolChip.away(up); }); // (the app's own keypad on a touch screen: the bottom bar, the buttons and the windows stand above it, the bubbles keep off it, `in_2817`)
 let kernelWait: Wait | null = null, kernelSoft = false, kernelGoneAt = 0;
 /**
@@ -732,6 +732,7 @@ const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "pre
 const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID })); // (the exploded view: one slider and the way back, `dec_feature_assembly_aids`)
+const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
 const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
@@ -2423,6 +2424,7 @@ function frame(now: number) {
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
+    exitExploded.update(!dctx.open && !!f.explodeBar);
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     resetView.update(!dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up

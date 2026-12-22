@@ -1521,6 +1521,7 @@ export const ZHTW: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "每個步驟，連同組成它的草圖與實體",
   "Exit isolate: show the other bodies again": "結束隔離：重新顯示其他實體",
   "Exit Isolation": "結束隔離",
+  "Exit Exploded View": "結束爆炸視圖",
   "Exit sketch closes it.": "結束草圖會將它關閉。",
   "Exit sketch: the view is whole again": "結束草圖：視圖恢復完整",
   "Exit {0}: the pencil renames it": "結束 {0}：鉛筆可重新命名",

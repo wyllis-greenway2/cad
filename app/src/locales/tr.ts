@@ -1521,6 +1521,7 @@ export const TR: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Her adım, yapıldığı çizimler ve gövdelerle",
   "Exit isolate: show the other bodies again": "İzolasyondan çık: diğer gövdeleri yeniden göster",
   "Exit Isolation": "Yalıtımdan çık",
+  "Exit Exploded View": "Patlatılmış görünümden çık",
   "Exit sketch closes it.": "Çizimden çıkmak onu kapatır.",
   "Exit sketch: the view is whole again": "Çizimden çık: görünüm yeniden bütün",
   "Exit {0}: the pencil renames it": "{0} öğesinden çık: kalem yeniden adlandırır",

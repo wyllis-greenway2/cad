@@ -1521,6 +1521,7 @@ export const EN: readonly string[] = [
   "Every step, with the sketches and the bodies it is made of",
   "Exit isolate: show the other bodies again",
   "Exit Isolation",
+  "Exit Exploded View",
   "Exit sketch closes it.",
   "Exit sketch: the view is whole again",
   "Exit {0}: the pencil renames it",

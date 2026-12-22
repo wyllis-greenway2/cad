@@ -3,7 +3,7 @@ id: dec_progressive_open
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1001, in_1002, in_1058, in_3096, in_3097
+human_input: in_1001, in_1002, in_1058, in_3096, in_3097, in_3101, in_3104
 date: 2026-11-18
 depends_on:
   - dec_per_body_checks: bodies are kept and described one at a time by their own solid; a model made in pieces uses that, and the history and answers it leaves are the ones that decision bounds
@@ -49,4 +49,11 @@ The owner's rule: the world view does not freeze while a large model loads; the 
 - **Boxes come from the file**: a project is kept and saved with the box of each body shown (`boxes`), so any project saved from now on has its preview, whatever it is made of. They stand until the kernel has answered. An older file of plain parts still has them from its commands.
 
 **Not done:** filling in part by part for hand-made models (their pushes carry no `new`, so they are made whole); STEP and other imports (no boxes, one job); the picture of a big answer is still taken in on the page's thread; a single step that is itself slow still holds the page.
+
+
+**Where the wait sign is (`in_3101`):** every wait's ring and words stand in the upper middle of the page, not in the bottom line (where `in_2817` had put them), which was easy to miss. There is still one sign for every wait.
+
+## Shapes pulled by hand are pieces too (`in_3104`)
+
+A push made in the app carries no `new`; the graph says `cutOrAdd`. Such a push that meets (within 0.5 mm) no part made before it is now a part of its own, so a model sketched and pulled by hand is made piece by piece like any other (24 parts or more). One that meets a part changes it, and that part's box then covers what may have been added, so a later shape against the addition goes with it. This replaces "so very likely never apply to hand-modelled projects" (handoff 2655) and the "Not done" line above about hand-made models.
 

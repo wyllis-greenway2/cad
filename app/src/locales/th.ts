@@ -1521,6 +1521,7 @@ export const TH: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "ทุกขั้นตอน พร้อมสเก็ตช์และบอดี้ที่มันประกอบขึ้น",
   "Exit isolate: show the other bodies again": "ออกจากการแยก: แสดงบอดี้อื่นอีกครั้ง",
   "Exit Isolation": "ออกจากการแยกแสดง",
+  "Exit Exploded View": "ออกจากมุมมองแยกชิ้น",
   "Exit sketch closes it.": "ออกจากสเก็ตช์ปิดสเก็ตช์",
   "Exit sketch: the view is whole again": "ออกจากสเก็ตช์: มุมมองกลับเป็นทั้งหมด",
   "Exit {0}: the pencil renames it": "ออกจาก {0}: ดินสอเปลี่ยนชื่อ",

@@ -1521,6 +1521,7 @@ export const NL: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Elke stap, met de schetsen en de lichamen waaruit hij bestaat",
   "Exit isolate: show the other bodies again": "Isoleren verlaten: toon de andere lichamen weer",
   "Exit Isolation": "Isolatie beëindigen",
+  "Exit Exploded View": "Geëxplodeerde weergave beëindigen",
   "Exit sketch closes it.": "Schets verlaten sluit hem.",
   "Exit sketch: the view is whole again": "Schets verlaten: het aanzicht is weer heel",
   "Exit {0}: the pencil renames it": "{0} verlaten: het potlood hernoemt het",

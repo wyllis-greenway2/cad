@@ -12975,3 +12975,35 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Start the loading work
 
 (the owner, to the AI's question "Should I start on the first three?": the loading sign shown at once; a project read without locking the view; preview boxes for every saved project.)
+
+## in_3098 — 2026-12-22 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch please? I am trying to use the exploded view tool. It does something odd. See if I explode this part, it moves these two plates faster then this one plate. See in the first screen shot before exploded, the plate all the way to the right is the right most plate. Then as it explodes, that plate moves slower then the rest and is no longer the right most plate because the other plates fly past it.
+
+(two screenshots of the view along -X, assembled and exploded, and the project file `Laser-Assembly.cad.json`, not kept in the repository)
+
+## in_3099 — 2026-12-22 — question
+
+> can you give me a file to load into the system to test it?
+
+## in_3100 — 2026-12-22 — directive
+
+> okay when I try to isolate a part it freezes
+
+## in_3101 — 2026-12-22 — directive
+
+> okay your 1000 part thing loads pretty good. Can we have the loading symbol generically always be in the middle upper portion of the screen instead of in the full width message bar thing? it is easy to miss it down there.
+
+## in_3102 — 2026-12-22 — question
+
+> Okay now how can we make the exploded view tool better? It seems like it would be really nice if you could still select and move individual bodies in the exploded view in order to get them where you want. Also I think it would be nice if you could save an exploded view so that you could swap to and from it after you fine tune the positions without losing those fine tunings. Also Exploding a part might be really helpful for opening things up to work inside of parts. How should we resolve if a user cuts or modifies a body in exploded view, then they put back into normal view? should all those edits move with the body as per normal? And what about sketches drawn on the surface of those bodies? And what could go wrong? Or maybe we should make it so you cant explode a part and then keep working on it, and instead exploded parts go into a view state that must be ended before you can go back to normal editing?
+
+## in_3103 — 2026-12-22 — directive
+
+> Okay and maybe exploded view should have a persistent "Exit Exploded View" button just like how exit isolation is persistent?
+
+## in_3104 — 2026-12-22 — directive
+
+> Make them fill in
+
+(the owner, to the AI's question "Should I make your own sketched and pulled models fill in gradually?")

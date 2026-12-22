@@ -1521,6 +1521,7 @@ export const KO: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "모든 단계, 그것을 이루는 스케치와 바디 포함",
   "Exit isolate: show the other bodies again": "분리 종료: 다른 바디를 다시 표시",
   "Exit Isolation": "분리 보기 종료",
+  "Exit Exploded View": "분해 보기 종료",
   "Exit sketch closes it.": "스케치 종료로 닫습니다.",
   "Exit sketch: the view is whole again": "스케치 종료: 뷰가 다시 전체로 돌아갑니다",
   "Exit {0}: the pencil renames it": "{0} 종료: 연필로 이름을 바꿉니다",

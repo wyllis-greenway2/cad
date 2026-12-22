@@ -20,12 +20,11 @@ export interface NoticeContext {
 
 /** The words that open a message saying something did not happen. */
 const ERROR_WORDS = /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |limit of|too |bad |refus|failed|unable|nowhere|the kept copy could not)/i;
-export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void, lead?: HTMLElement) {
+export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: Intent) => void) {
   /** a button's press: it runs what it holds, or sends its intent */
   const fire = (a: NoticeAction): void => { if (a.run) a.run(); else if (a.intent) send(a.intent); };
   let inlineNow: NoticeAction[] = [];
   Object.assign(status.style, { paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (the bottom line scrolls when it is tall, which cuts what is drawn outside its box: a button in it that flashes keeps its whole glow, nothing moves, `in_2811`)
-  if (lead) status.append(lead); // (the wait sign is in the line from the start, so the first load shows it before any words do, `in_2817`)
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
   refusal.style.cssText = WHITE_PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2809` item 3)
@@ -87,7 +86,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     inline(): { icon?: string; label?: string; title: string; run: () => void }[] { return inlineNow.map((a) => ({ ...(a.icon ? { icon: a.icon } : { label: a.label }), title: a.title, run: () => fire(a) })); },
     /** The folded message is shown again. */
     unfold(): void { folded = false; foldDot = false; statusShown = ""; onChange(); },
-    say(text: string): void { status.textContent = forDevice(text); if (lead) status.prepend(lead); /* (the loading ring stands before the words, `in_2814`) */ },
+    say(text: string): void { status.textContent = forDevice(text); },
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
     /** Draw the notices. Returns true while one wants more frames (none does now: the wait sign is the spinner's, `in_2817`). */
@@ -106,7 +105,6 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         statusShown = stSig;
         const plain = hidden ? "" : st?.text ?? "", words = tr(plain); // (in the language chosen, `dec_languages`; the refusal is told by its English words)
         status.textContent = "";
-        if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2814`)
         if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(plain) ? C.red : ""; // (a refusal in red, a success as it is)
         const stay = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
@@ -117,7 +115,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           stay.forEach((a, k) => { if (a.pulse === "warn") pulseWarn(row.children[k] as HTMLElement); });
           status.append(row);
         }
-      } else if (!st && Array.from(status.childNodes).some((n) => n !== lead)) { status.textContent = ""; if (lead) status.append(lead); } // (the words of an old message go; the wait sign stays, `in_2817`)
+      } else if (!st && status.childNodes.length) status.textContent = ""; // (the words of an old message go)
       const strip = (status.parentElement ?? status).offsetHeight; // (the one strip at the very bottom holds the words and the tool bar, `in_2166`)
       document.documentElement.style.setProperty("--status-h", `${strip}px`); // (the X Y Z buttons stand above it: the bar is always there, empty or not, so nothing jumps, `in_2164`)
       // refusal
