@@ -13263,3 +13263,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3159 — 2026-12-22 — directive
 
 > Okay the hollow tool still has a render problem. On the first hollow drag, if I drag inward I cannot see my preview because it still renders the solid body, if I let go and then drag again it works properly where it just shows the wireframe parts and I can see hollow in or out.
+
+## in_3160 — 2026-12-22 — directive
+
+> If I draw a circle, then positive extrude, then increase cylinder diameter, then show original circle sketch then pull to negative extrude into the cylinder, then it doesn't have the sketch hidden tag message even though the sketch is hidden

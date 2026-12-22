@@ -10189,3 +10189,6 @@ Sketch eyes (`in_3158`): a cut hides a hand-shown sketch (`sketchEyes` value `un
 
 ## Handoff 2715 — 2026-12-22
 Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kept the solid body on a first drag; it now builds again when the mesh is taken away or given back. Found by reading; typecheck and check_docs only.
+
+## Handoff 2716 — 2026-12-22
+`in_3160`: the hidden-sketch tag is no longer withheld because the sketch was revealed when the step was made; visibility is asked at draw time. The tag's Show turns the eye on; a step made from a looked-at sketch puts the look away. The cause was found by reading, not reproduced; a test in `app/test` that expects Show to reveal through the step may be out of date. Typecheck and check_docs only.
