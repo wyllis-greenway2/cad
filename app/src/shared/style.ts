@@ -363,6 +363,12 @@ export const SPACE = {
 export const PULSE_ROOM = 12;
 /** The opaque end of a mask (a scroll row's edge fade): what shows, not a colour seen. */
 export const MASK_ON = "#000";
+/** The colours a body can be given (`dec_body_colours`, `in_3040`): muted, so the model still reads as a solid. The ring's palette (`BODY_COLOURS`) and the first colour the colour window offers name them from here. */
+export const BODY_SWATCH = {
+  red: "#c0504d", orange: "#d9822b", yellow: "#d8b83a", green: "#6a9f58", teal: "#3f9aa0", blue: "#4a7fb5", purple: "#8466a8", pink: "#c9739a", brown: "#8a6444", white: "#eeeeee", black: "#333333",
+} as const;
+/** The seven hues of the rainbow disc that stands for "own colour" (the Colour ring's icon). */
+export const RAINBOW = ["#d9534f", "#e8943a", "#e3c63e", "#6a9f58", "#3f9aa0", "#4a7fb5", "#8466a8"] as const;
 
 /** What stands over what (`z-index`), from the bottom up. The first three are inside one thing (a bubble among bubbles, a heading over its page); the rest are layers of the page. */
 export const LAYER = {

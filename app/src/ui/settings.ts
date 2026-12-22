@@ -64,7 +64,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const el = (tag: string, css = "", text = ""): HTMLElement => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
   const section = (title: string, ...rows: HTMLElement[]): HTMLElement => {
     const s = el("div", `background:${C.paper};border:${lineOf(C.lineSection)};border-radius:${RADIUS.chip};padding:6px 18px 12px;margin:0 0 16px`);
-    const h = el("h2", `font-size:${TEXT_SIZE.heading};margin:14px 0 6px;display:flex;align-items:center;gap:8px`);
+    const h = el("h2", `font-size:${TEXT_SIZE.heading};margin:14px 0 6px;display:flex;align-items:center;gap:${SPACE.row}`);
     for (const k of SECTION_ICONS[title] ?? []) { const i = el("span", `display:inline-flex;color:${C.textDim}`); i.innerHTML = iconSvg(k); i.querySelector("svg")?.setAttribute("width", "20"); i.querySelector("svg")?.setAttribute("height", "20"); h.append(i); } // (a picture first: a person who cannot read the page can still find the section, `in_3073`)
     h.append(el("span", "", t(title)));
     s.append(h, ...rows);
@@ -167,7 +167,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     ));
     // for a computer with little power (`dec_settings_more`, `in_3036`): off is how the app is; the button puts them all back
     const lowPower = p.light || p.plain;
-    const usualRow = el("div", `padding:8px 0 2px;display:flex;align-items:center;gap:10px`);
+    const usualRow = el("div", `padding:8px 0 2px;display:flex;align-items:center;gap:${SPACE.loose}`);
     usualRow.append(textButton("Back to default", { click: () => { change({ what: "performanceUsual" }); draw(); } }), el("span", `font-size:${TEXT_SIZE.note};color:${C.textHint}`, lowPower ? "Some of these are on." : "As the app is."));
     body.append(section("Performance",
       el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 6px`, "For a computer with little memory or power. All are off, which is how the app is. Edge lines (View) and Detailed display also cost a little when on."),

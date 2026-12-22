@@ -10,6 +10,7 @@ import { cutFillOf } from "../../operation/roundbody.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { worldRef } from "../../shared/ref.ts";
 import { add, scale, dist, dot, sub, cross, normalize } from "../../math/vec.ts";
+import { BODY_SWATCH } from "../../shared/style.ts";
 import type { Plane } from "../../operation/part.ts";
 import { normalOfPlane, segmentOf, circleOf } from "../../operation/part.ts";
 import { lookup, nextId } from "../../operation/scene.ts";
@@ -215,9 +216,8 @@ const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:lin
 /** The colours a body can be given (`dec_body_colours`): muted, so the model still reads as a solid; the first is the usual grey. */
 const HEX_USUAL = "c9c9cd";
 export const BODY_COLOURS: { id: string; label: string; hex: string | null }[] = [
-  { id: "usual", label: "Default grey", hex: null }, { id: "c0504d", label: "Red", hex: "#c0504d" }, { id: "d9822b", label: "Orange", hex: "#d9822b" }, { id: "d8b83a", label: "Yellow", hex: "#d8b83a" },
-  { id: "6a9f58", label: "Green", hex: "#6a9f58" }, { id: "3f9aa0", label: "Teal", hex: "#3f9aa0" }, { id: "4a7fb5", label: "Blue", hex: "#4a7fb5" }, { id: "8466a8", label: "Purple", hex: "#8466a8" },
-  { id: "c9739a", label: "Pink", hex: "#c9739a" }, { id: "8a6444", label: "Brown", hex: "#8a6444" }, { id: "eeeeee", label: "White", hex: "#eeeeee" }, { id: "333333", label: "Black", hex: "#333333" },
+  { id: "usual", label: "Default grey", hex: null },
+  ...([["red", "Red"], ["orange", "Orange"], ["yellow", "Yellow"], ["green", "Green"], ["teal", "Teal"], ["blue", "Blue"], ["purple", "Purple"], ["pink", "Pink"], ["brown", "Brown"], ["white", "White"], ["black", "Black"]] as const).map(([k, label]) => ({ id: BODY_SWATCH[k].slice(1), label, hex: BODY_SWATCH[k] as string })),
 ];
 const category = (id: string, label: string, icon: string, kids: MenuItem[]): MenuItem => {
   const first = kids.find((k) => k.enabled);

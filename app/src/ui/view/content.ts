@@ -1,5 +1,6 @@
 // What the scene looks like: drawn lines, corners and circles in ink, translucent faces, and the body (a grey physical material with a thin outline where faces meet at a sharp angle).
 import * as THREE from "three";
+import { HEX } from "../../shared/style.ts";
 import type { Scene, Ref } from "../../interaction/api.ts";
 import { outlineOf, lookup, settings, consumed } from "../../interaction/api.ts";
 import { surfaceTriangles } from "../../interaction/surfaces.ts";
@@ -302,7 +303,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const byLight = settings.view.lightGraphics;
   Object.assign(glassMat, { vertexColors: true, side: THREE.DoubleSide, envMapIntensity: Math.min(2, glassMat.envMapIntensity * 1.6) },
     byLight ? { transparent: true, depthWrite: false } : { transmission: 0.92, ior: 1.45, thickness: 0.6, roughness: 0.08, transparent: false, depthWrite: true });
-  glassMat.color.setHex(0xffffff); glassMat.userData.base = 0xffffff;
+  glassMat.color.setHex(HEX.paper); glassMat.userData.base = HEX.paper;
   const gGlass = new THREE.BufferGeometry();
   gGlass.setAttribute("position", g.getAttribute("position")!);
   gGlass.setAttribute("normal", g.getAttribute("normal")!);
@@ -329,7 +330,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       g.setAttribute("color", new THREE.BufferAttribute(col, 3));
     } else g.deleteAttribute("color");
     material.vertexColors = solid.length > 0;
-    material.color.setHex(solid.length ? 0xffffff : settings.theme.bodyColor);
+    material.color.setHex(solid.length ? HEX.paper : settings.theme.bodyColor);
     material.userData.base = material.color.getHex();
     material.needsUpdate = true;
     mover.traverse((o) => { if (o instanceof THREE.Mesh && o.material === material) { const at = g.getAttribute("color"); if (at) o.geometry.setAttribute("color", at); else o.geometry.deleteAttribute("color"); } });

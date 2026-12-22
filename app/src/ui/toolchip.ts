@@ -12,7 +12,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const chip = document.createElement("div");
   chip.style.cssText = `display:none;align-items:center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px;margin:-5px;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
-  icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;background:${C.paper};border:${lineOf(C.lineSoft)};color:${C.ink}`; // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
+  icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:${RADIUS.circle};background:${C.paper};border:${lineOf(C.lineSoft)};color:${C.ink}`; // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
   x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
   // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
@@ -34,7 +34,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     if (tick.style.display === "none") return;
     const g = document.createElement("div");
     g.innerHTML = iconSvg("check");
-    g.style.cssText = `box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:50%;background:${C.tickFlash};border:${lineOf(C.teal)};color:${C.ink};margin-left:${tick.style.marginLeft};opacity:1;transition:opacity .7s ease-out .3s;pointer-events:none`;
+    g.style.cssText = `box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:${RADIUS.circle};background:${C.tickFlash};border:${lineOf(C.teal)};color:${C.ink};margin-left:${tick.style.marginLeft};opacity:1;transition:opacity .7s ease-out .3s;pointer-events:none`;
     ghostEl?.remove(); ghostEl = g; fitSig = ""; fit();
     requestAnimationFrame(() => { g.style.opacity = "0"; });
     setTimeout(() => { if (ghostEl === g) { ghostEl = null; g.remove(); fitSig = ""; fit(); } }, 1100);
@@ -53,14 +53,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leave.setAttribute("role", "button");
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = `${pillCss("light", "bar")};display:none;width:100%;gap:10px;justify-content:space-between`;
+  leave.style.cssText = `${pillCss("light", "bar")};display:none;width:100%;gap:${SPACE.loose};justify-content:space-between`;
   const leaveLabel = document.createElement("span");
   leaveLabel.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0";
   const leavePen = document.createElement("span");
   leavePen.innerHTML = iconSvg("pencil");
   leavePen.title = "Rename this sketch";
   leavePen.setAttribute("role", "button");
-  leavePen.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;border-radius:50%;margin-right:-10px`;
+  leavePen.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;border-radius:${RADIUS.circle};margin-right:-10px`;
   const leaveX = document.createElement("span"); // (a cross at the left: this leaves)
   leaveX.innerHTML = iconSvg("cross");
   leaveX.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;margin-left:-10px`;
@@ -132,7 +132,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       input.addEventListener("blur", () => finish(true));
       if (floating) {
         editor = document.createElement("div");
-        editor.style.cssText = `position:fixed;left:8px;right:8px;bottom:calc(var(--keypad-h, 0px) + 8px);z-index:${LAYER.topButton};display:flex;align-items:center;gap:8px;box-sizing:border-box;padding:6px;border-radius:${halfOf(BAR_BTN + 12)};background:${C.paper};border:${lineOf(C.line)};box-shadow:${SHADOW.control}`;
+        editor.style.cssText = `position:fixed;left:8px;right:8px;bottom:calc(var(--keypad-h, 0px) + 8px);z-index:${LAYER.topButton};display:flex;align-items:center;gap:${SPACE.row};box-sizing:border-box;padding:6px;border-radius:${halfOf(BAR_BTN + 12)};background:${C.paper};border:${lineOf(C.line)};box-shadow:${SHADOW.control}`;
         editor.append(input);
         document.body.appendChild(editor);
       } else nameBox.replaceChildren(input);
@@ -148,7 +148,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const noteB = round("note", "Show the message", () => noteOpen());
   noteB.style.display = "none"; noteB.style.position = "relative"; noteB.dataset.guidePart = "barNote";
   const noteDot = document.createElement("span");
-  noteDot.style.cssText = `position:absolute;right:-1px;top:-1px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:${C.teal};border:2px solid ${C.paper};display:none`;
+  noteDot.style.cssText = `position:absolute;right:-1px;top:-1px;width:10px;height:10px;box-sizing:border-box;border-radius:${RADIUS.circle};background:${C.teal};border:${lineOf(C.paper, "bold")};display:none`;
   noteB.appendChild(noteDot);
   let noteOpen: () => void = () => {}, noteWanted = false;
   let awayNow = false, wantChip = false, chipEmpty = false;

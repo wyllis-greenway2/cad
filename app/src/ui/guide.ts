@@ -87,7 +87,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   flashEl.setAttribute("aria-hidden", "true");
   // a plain green disc with a thin white check that draws itself, and a soft ring that spreads out from it
   flashEl.style.cssText = `${FIXED};left:50%;top:50%;margin:-44px 0 0 -44px;width:88px;height:88px;z-index:${LAYER.guidePulse};pointer-events:none;display:none`;
-  flashEl.innerHTML = `<div style="position:absolute;inset:0;border-radius:50%;border:2px solid ${C.green};animation:guideRing ${L.thanksMs}ms ease-out forwards"></div><div style="position:absolute;inset:0;border-radius:50%;background:${C.green};box-shadow:0 8px 28px ${C.greenGlow70}"></div><svg viewBox="0 0 88 88" width="88" height="88" style="position:absolute;inset:0"><path d="M28 45.5 L39.5 57 L61 33" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="34" style="animation:guideTick ${L.thanksMs}ms ease-out forwards"/></svg>`;
+  flashEl.innerHTML = `<div style="position:absolute;inset:0;border-radius:${RADIUS.circle};border:${lineOf(C.green, "bold")};animation:guideRing ${L.thanksMs}ms ease-out forwards"></div><div style="position:absolute;inset:0;border-radius:${RADIUS.circle};background:${C.green};box-shadow:0 8px 28px ${C.greenGlow70}"></div><svg viewBox="0 0 88 88" width="88" height="88" style="position:absolute;inset:0"><path d="M28 45.5 L39.5 57 L61 33" fill="none" stroke="${C.onDark}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="34" style="animation:guideTick ${L.thanksMs}ms ease-out forwards"/></svg>`;
   document.body.appendChild(flashEl);
   const flash = (): void => {
     flashEl.style.display = "none";

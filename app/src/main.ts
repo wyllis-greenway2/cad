@@ -156,7 +156,7 @@ import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
-import { C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
+import { BODY_SWATCH, C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
 import { isLanguage, language } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
@@ -507,7 +507,7 @@ function ringPick(id: string): void {
   if (id === "view:detailed") { toggleDetailed(); return; } // (the one switch of `dec_detailed_display`: it only changes what is drawn)
   if (id === "colour:custom") { // any colour: the page's own chooser, and the body takes the colour chosen (`dec_body_colours`, `in_3040`)
     const input = document.createElement("input");
-    input.type = "color"; input.value = settings.colours.recent[0] ?? "#4a7fb5"; input.style.cssText = "position:fixed;left:50%;top:50%;opacity:0;pointer-events:none";
+    input.type = "color"; input.value = settings.colours.recent[0] ?? BODY_SWATCH.blue; input.style.cssText = "position:fixed;left:50%;top:50%;opacity:0;pointer-events:none";
     document.body.append(input);
     input.addEventListener("change", () => { rememberColour(input.value); dispatch({ type: "runAction", id: `colour:${input.value.slice(1)}` }); input.remove(); });
     input.addEventListener("cancel", () => input.remove());

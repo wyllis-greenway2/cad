@@ -119,7 +119,7 @@ test("[in_2704] no size of the words, corner, width of an edge, gap or layer is 
     if (rel === "shared/style.ts") continue;
     readFileSync(f, "utf8").split("\n").forEach((line, i) => {
       for (const m of line.match(TYPED) ?? []) {
-        if (rel === "ui/notices.ts" && m === "8px solid ") continue; // (the three sides of the little arrow of a notice: a triangle made of borders, its measure and not an edge's width)
+        if (rel === "ui/notices.ts" && (m === "8px solid " || m === "11px solid ")) continue; // (the sides of the little arrow of a notice: a triangle made of borders, its measure and not an edge's width)
         found.push(`${rel}:${i + 1} ${m}`);
       }
     });
