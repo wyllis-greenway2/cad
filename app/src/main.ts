@@ -94,7 +94,7 @@ import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { pasteBodiesPlan, armTextTool } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
-import { projector, position, basis, frame as frameCamera } from "./interaction/camera.ts";
+import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
 import { createWarmer } from "./sections-warm.ts";
@@ -589,7 +589,17 @@ const learn = createLearn({
   notify: (m) => say(m),
   dispatch: (i) => dispatch(i),
   inPractice: () => projects.id === PRACTICE_ID,
-  practice: (kind) => { if (projects.id !== PRACTICE_ID) webStore.set(LEARN_FROM_KEY, projects.id); /* (the project the person is in, kept to put back when the tutorial is closed or finished, `in_3086`) */ adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open."); },
+  practice: (kind) => {
+    const entering = projects.id !== PRACTICE_ID;
+    if (entering) webStore.set(LEARN_FROM_KEY, projects.id); // (the project the person is in, kept to put back when the tutorial is closed or finished, `in_3086`)
+    adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" });
+    // the view the lesson starts from, not the one the person was left in: the lesson that begins on a drawn circle looks straight down on it, the others look from the home view
+    const home = createState(state.session).cam,
+      far = innerHeight > innerWidth ? Math.min(2.5, innerHeight / innerWidth) : 1;
+    state = { ...state, cam: { ...(kind === "circle" ? standardView(home, "top") : home), distance: home.distance * far } };
+    if (kind === "empty") fitUntil = 0; // (nothing to frame: the first thing drawn does not pull the camera to itself)
+    if (entering) say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open.");
+  },
   leave: () => { webStore.set(LEARN_AWAY_KEY, ""); void learnLeave(); },
   aside: async () => { if (projects.id !== PRACTICE_ID) return; webStore.set(LEARN_AWAY_KEY, "1"); await learnLeave(); },
   back: () => learnBack(),

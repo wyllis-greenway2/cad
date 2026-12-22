@@ -70,9 +70,9 @@ export type Scene =
   | { kind: "exit" }
   | { kind: "bar"; button: "cut" | "offset" | "normalTo"; on: boolean } // the sketch bar at the bottom: its Cross section or Normal to button pressed (`on`: it was lit before)
   | { kind: "pair"; what: "offer" | "pick" | "choose" | "line" } // two circles: the amber offer clicked, both picked, Concentric chosen, the bigger one's line clicked
-  | { kind: "tabs" } // the History list's three buttons, Sketches pressed
+  | { kind: "tabs"; /** the button pressed */ tab?: "Sketches" | "Bodies" } // the History list's three buttons, one of them pressed
   | { kind: "pill" }
-  | { kind: "sketchRow"; /** the icon of the row the step is about (the pencil when left out) */ what?: "eye" | "pencil" }
+  | { kind: "sketchRow"; /** the icon of the row the step is about (the pencil when left out) */ what?: "eye" | "pencil"; /** a body's row, not a sketch's; `off`: its eye is closed, and the press opens it */ body?: true; off?: true }
   | { kind: "rename" }
   | { kind: "lock" }
   | { kind: "keys"; keys: readonly string[]; press?: KeyPress; /** the picture of turning the view: a crosshair and a pointer sweeping across it, with Space held under it (`in_2766`) */ look?: boolean }
@@ -344,6 +344,30 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 120, 100], [0.4, 26, 24], [1, 26, 24]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "history" } },
   },
   {
+    id: "bodiesTab",
+    seq: "history",
+    world: { kind: "click" },
+    name: "Open the bodies",
+    title: "Show the bodies",
+    say: "Click Bodies.",
+    done: ["bodies.open"],
+    when: (f) => (f.panel === "history" || f.panel === "sketches") && steps(f, "extrude") >= 1 && !f.sketching && f.hiddenBodies === 0 && !f.pass.sketchPutAway,
+    target: [{ dom: ['[data-guide-part="tab:bodies"]'] }],
+    demo: { track: [[0, 120, 100], [0.4, 214, 30], [1, 214, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs", tab: "Bodies" } },
+  },
+  {
+    id: "bodyHide",
+    seq: "history",
+    world: { kind: "click" },
+    name: "Hide the body",
+    title: "Hide the body",
+    say: "Click the eye on the body's row.",
+    done: ["body.hidden"],
+    when: (f) => f.panel === "bodies" && steps(f, "extrude") >= 1 && !f.sketching && f.hiddenBodies === 0 && !f.pass.sketchPutAway,
+    target: [{ dom: ['[data-guide-part="bodyEye"]'] }],
+    demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow", what: "eye", body: true } },
+  },
+  {
     id: "sketchesTab",
     seq: "history",
     world: { kind: "click" },
@@ -351,20 +375,19 @@ export const MOUSE: readonly Lesson[] = [
     title: "Show the sketches",
     say: "Click Sketches.",
     done: ["sketches.open"],
-    when: (f) => (f.panel === "history" || f.panel === "bodies") && steps(f, "extrude") >= 1, // (the Bodies tab too, which left the lesson with no step, `in_3028`)
+    when: (f) => (f.panel === "history" || f.panel === "bodies") && steps(f, "extrude") >= 1 && (f.hiddenBodies > 0 ? !f.pass.sketchPutAway : f.shown), // (the body hidden, to look at its sketch; or a sketch left shown, to put it away)
     target: [{ dom: ['[data-guide-part="tab:sketches"]'] }],
-    demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs" } },
+    demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs", tab: "Sketches" } },
   },
   {
     id: "sketchShow",
     seq: "history",
     world: { kind: "click" },
-    once: true,
     name: "Show a sketch",
     title: "Show the sketch",
     say: "Click the eye on its row.",
     done: ["sketch.shown"],
-    when: (f) => f.panel === "sketches" && !f.sketching && !f.shown && steps(f, "extrude") >= 1,
+    when: (f) => f.panel === "sketches" && !f.sketching && !f.shown && f.hiddenBodies > 0 && !f.pass.sketchPutAway && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEye"]'] }],
     demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow", what: "eye" } },
   },
@@ -376,9 +399,45 @@ export const MOUSE: readonly Lesson[] = [
     title: "Put the sketch away",
     say: "Click the eye again.",
     done: ["sketch.hidden"],
-    when: (f) => f.shown && !f.sketching && steps(f, "extrude") >= 1,
+    when: (f) => f.shown && !f.sketching && (f.hiddenBodies > 0 || f.pass.sketchPutAway) && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEye"]'] }],
     demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow", what: "eye" } },
+  },
+  {
+    id: "bodiesTabAgain",
+    seq: "history",
+    world: { kind: "click" },
+    name: "Open the bodies",
+    title: "Show the bodies",
+    say: "Click Bodies.",
+    done: ["bodies.open"],
+    when: (f) => (f.panel === "history" || f.panel === "sketches") && steps(f, "extrude") >= 1 && !f.sketching && f.hiddenBodies > 0 && f.pass.sketchPutAway && !f.shown,
+    target: [{ dom: ['[data-guide-part="tab:bodies"]'] }],
+    demo: { track: [[0, 120, 100], [0.4, 214, 30], [1, 214, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs", tab: "Bodies" } },
+  },
+  {
+    id: "bodyShow",
+    seq: "history",
+    world: { kind: "click" },
+    name: "Show the body",
+    title: "Show the body",
+    say: "Click the eye again.",
+    done: ["body.shown"],
+    when: (f) => f.panel === "bodies" && steps(f, "extrude") >= 1 && !f.sketching && f.hiddenBodies > 0 && f.pass.sketchPutAway,
+    target: [{ dom: ['[data-guide-part="bodyEye"]'] }],
+    demo: { track: [[0, 80, 100], [0.4, 150, 71], [1, 150, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow", what: "eye", body: true, off: true } },
+  },
+  {
+    id: "sketchesTabAgain",
+    seq: "history",
+    world: { kind: "click" },
+    name: "Open the sketches",
+    title: "Show the sketches",
+    say: "Click Sketches.",
+    done: ["sketches.open"],
+    when: (f) => (f.panel === "history" || f.panel === "bodies") && steps(f, "extrude") >= 1 && f.hiddenBodies === 0 && f.pass.bodyShownAgain,
+    target: [{ dom: ['[data-guide-part="tab:sketches"]'] }],
+    demo: { track: [[0, 120, 100], [0.4, 150, 30], [1, 150, 30]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "tabs", tab: "Sketches" } },
   },
   {
     id: "sketchEdit",
@@ -388,7 +447,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Edit your sketch",
     say: "Click the pencil on its row.",
     done: ["sketch.edit"],
-    when: (f) => f.panel === "sketches" && !f.sketching && !f.shown && steps(f, "extrude") >= 1,
+    when: (f) => f.panel === "sketches" && !f.sketching && !f.shown && f.hiddenBodies === 0 && f.pass.bodyShownAgain && steps(f, "extrude") >= 1,
     target: [{ dom: ['[data-guide-part="sketchEdit"]'] }],
     demo: { track: [[0, 80, 100], [0.4, 174, 71], [1, 174, 71]], hold: [{ from: 0.45, to: 0.52, button: "left" }], scene: { kind: "sketchRow" } },
   },
@@ -430,19 +489,6 @@ export const MOUSE: readonly Lesson[] = [
     demo: { track: [[0, 60, 40], [0.45, 120, 100], [1, 120, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: false } },
   },
   {
-    id: "cutOff",
-    seq: "history",
-    once: true,
-    name: "Cut view off",
-    title: "Put the cut view away",
-    say: "Click Cross section again.",
-    done: ["cut.off"],
-    when: (f) => f.editing && f.sketching && !f.straight && f.cut && f.offsets === 0 && !f.arrow,
-    target: [{ dom: ['[data-guide-part="cut"]'] }],
-    world: { kind: "click" },
-    demo: { track: [[0, 60, 40], [0.45, 46, 108], [1, 46, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: true } },
-  },
-  {
     id: "offsetPlane",
     seq: "history",
     world: { kind: "click" },
@@ -477,6 +523,19 @@ export const MOUSE: readonly Lesson[] = [
     done: ["plane.offset"],
     when: (f) => f.editing && f.sketching && f.arrow && f.pending && !f.dragging,
     demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "circle", fill: true } },
+  },
+  {
+    id: "cutOff",
+    seq: "history",
+    once: true,
+    name: "Cut view off",
+    title: "Put the cut view away",
+    say: "Click Cross section again.",
+    done: ["cut.off"],
+    when: (f) => f.editing && f.sketching && f.cut && f.offsets >= 1 && !f.arrow, // (after the plane is set, `in_3153`)
+    target: [{ dom: ['[data-guide-part="cut"]'] }],
+    world: { kind: "click" },
+    demo: { track: [[0, 60, 40], [0.45, 46, 108], [1, 46, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: true } },
   },
   {
     id: "view3dAgain",
@@ -931,8 +990,11 @@ const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
   if (l.id === "drawCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "drawCircle")!.when(f) && f.tabs === 0 }, ...touchTabStep(l, "drawCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
   if (l.id === "faceCircle") return [{ ...l, when: (f) => TOUCH_BASE.find((x) => x.id === "faceCircle")!.when(f) && f.tabs === 0 }, ...touchTabStep(l, "faceCircleSize", "Pull the tab for the size", "Drag the tab out for the size, then tap the pulsing button at the bottom.")];
   // a row of the Sketches list shows its eye and pencil only when it is the chosen one (a finger has no pointer to rest on it): the row is tapped first
-  if (l.id === "sketchShow") {
-    const row: Lesson = { ...l, id: "sketchRow", once: undefined as never, name: "Choose the sketch", title: "Choose the sketch", say: "Tap the sketch's row.", done: ["sketch.row"], target: [{ dom: ['[data-guide-part="sketchRow"]'] }], world: { kind: "click" }, when: (f) => f.panel === "sketches" && !f.sketching && f.eyes === 0 && steps(f, "extrude") >= 1 };
+  if (l.id === "sketchShow" || l.id === "sketchEdit" || l.id === "bodyHide") {
+    const body = l.id === "bodyHide",
+      again = l.id === "sketchEdit",
+      shows = TOUCH_BASE.find((x) => x.id === l.id)!.when;
+    const row: Lesson = { ...l, id: body ? "bodyRow" : again ? "sketchRowAgain" : "sketchRow", name: body ? "Choose the body" : "Choose the sketch", title: body ? "Choose the body" : "Choose the sketch", say: body ? "Tap the body's row." : "Tap the sketch's row.", done: [body ? "body.row" : "sketch.row"], target: [{ dom: [body ? '[data-guide-part="bodyRow"]' : '[data-guide-part="sketchRow"]'] }], world: { kind: "click" }, when: (f) => shows(f) && (body ? f.bodyEyes : f.eyes) === 0 };
     delete (row as { once?: true }).once;
     return [row, l];
   }

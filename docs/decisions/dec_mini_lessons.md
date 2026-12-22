@@ -29,6 +29,8 @@ Order proposed: (1) bar buttons, the hidden-model message, and the reload fault 
 
 Found by reading: after a reload in the middle of a lesson the page starts blank, and starting again overwrites `cad.learn.from` with the blank project, so closing does not bring the person's project back (it stays under Open). `app/src/main.ts` `practice`, `learnBack`, `offerKept`.
 
+**Answered (`in_3153`), the rest of the proposal is not:** a finished lesson does not close by itself; it says it is complete and points at the lesson dropdown and at Close. A lesson entered by a Teach me button ends by itself after a moment and returns to the person's model (the person said "perhaps" and "maybe"). The progress slider is per lesson. None of this is built.
+
 ## Rationale
 
 About a hundred separate lessons would be far more writing, translating (21 languages) and page trials than can be kept working; each lesson can get stuck in ways only a trial shows.
