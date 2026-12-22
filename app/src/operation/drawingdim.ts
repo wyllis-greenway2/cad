@@ -75,11 +75,6 @@ export function pickAt(d: Drawing, lines: Record<string, ViewPieces>, p: readonl
   }
   return best;
 }
-/** Every corner of every view on the sheet (for the dots Shift shows). */
-export function cornersOf(d: Drawing, lines: Record<string, ViewPieces>): P[] {
-  return layout(d, lines).flatMap((pl) => geoOf(lines[pl.view.id], pl.view.hidden).points.map(toSheet(pl)));
-}
-
 // ---- finding a thing again ----
 function resolveRef(r: DimRef, g: Geo, tol: number): DimRef | null {
   if (r.k === "point") { let b: P | null = null, bd = tol; for (const p of g.points) { const dd = len(sub(p, r.p)); if (dd <= bd) { b = p; bd = dd; } } return b ? { k: "point", p: b } : null; }
@@ -272,17 +267,16 @@ export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o:
 /** The dimensions as operations, for the files. */
 export const dimensionOps = (d: Drawing, lines: Record<string, ViewPieces>): Op[] => dimensionItems(d, lines).flatMap((i) => i.ops);
 
-/** The lit things (the one the pointer is over, the ones picked) and, with Shift, the corners as dots, as operations in sheet millimetres. */
-export function pickOps(d: Drawing, lines: Record<string, ViewPieces>, picks: readonly Picked[], corners: boolean, hover: Picked | null): Op[] {
+/** The lit things (the one the pointer is over, the ones picked), as operations in sheet millimetres. A corner is a dot only while it is one of them. */
+export function pickOps(d: Drawing, lines: Record<string, ViewPieces>, picks: readonly Picked[], hover: Picked | null): Op[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const ops: Op[] = [];
-  if (corners) for (const c of cornersOf(d, lines)) ops.push({ k: "dot", c, r: 0.8, color: SHEET.guide, layer: "dim" });
   for (const pk of [...picks, ...(hover ? [hover] : [])]) {
     const p = placed.get(pk.view);
     if (!p) continue;
     const S = toSheet(p), r = pk.ref;
     const pen = { w: 0.7, color: TEAL, layer: "dim" as const };
-    if (r.k === "point") ops.push({ k: "dot", c: S(r.p), r: 1.4, color: TEAL, layer: "dim" });
+    if (r.k === "point") ops.push({ k: "dot", c: S(r.p), r: 1.4, px: 9, color: TEAL, layer: "dim" });
     else if (r.k === "line") ops.push({ k: "line", a: S(r.a), b: S(r.b), ...pen });
     else if (pk.pts) ops.push({ k: "poly", pts: pk.pts.map((q) => S(q)), ...pen });
     else ops.push({ k: "circle", c: S(r.c), r: r.r * p.view.scale, ...pen });

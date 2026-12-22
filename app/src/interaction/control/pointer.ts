@@ -330,7 +330,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
     ...CATEGORIES.slice(0, 1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
     category("constraints", "Constraints", "constraint", groups), // (a hard body is a constraint on every body that meets it, `in_490`; the constraints are one flat list, `in_969`)
     ...CATEGORIES.slice(1).map((c) => category(c.id, c.label, c.icon, c.items.filter((i) => toggled(i) && i !== "select:drag" || view.touch || (i === "select:drag" && view.dragSelect)).map(build))),
-    // the View ring (`in_2122`): every way of looking is here and none is in the ⋯ list (cross section, look straight at, wireframe, hide, all constraints, show cuts, tape measure, game mode, groups)
+    // the View ring (`in_2122`): every way of looking is here and none is in the ⋯ list (cross section, look straight at, wireframe, hide, all constraints, tape measure; show cuts, the detailed display and the axes are on the Settings page, the groups a list of History)
     category("view", "View", "eye", [
       { id: "view:eye", label: "Cross section", icon: "section", enabled: true, why: null },
       { id: "normalTo", label: "Normal to", icon: "normalTo", enabled: true, why: null },
@@ -349,11 +349,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       build(ISOLATE_ID), build(EXPLODE_ID), // (both are ways of looking, `in_3093`: they were in Move)
       ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
-      { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
-      { id: "view:detailed", label: settings.display.detailed ? "Simple display" : "Detailed display", icon: "hdistance", enabled: true, why: null }, // (the one switch of `dec_detailed_display`, `in_2692`, `in_2694`: it only changes what is drawn; also in Settings, where it says what it shows)
       { id: "tape:measure", label: "Tape measure", icon: "tape", enabled: true, why: null },
-      { id: "world:toggle", label: view.worldHidden ? "Show XYZ-tool" : "Hide XYZ-tool", icon: "pivot", enabled: true, why: null }, // (the dot at the origin hides them; the way back was nowhere, `touch-origin-dot-hides-axes`)
-      { id: "groups", label: "Groups", icon: "group", enabled: true, why: null },
     ]),
     // delete: one item with no list under it, that deletes what is selected, or the thing the right click was on when nothing is (`in_1281`); undo and redo are in the ⋯ list
     { id: "delete", label: "Delete", icon: "trash", enabled: !!del?.enabled || (!sel.length && !!overDel?.enabled), why: del?.why ?? (view.touch ? "select something to delete" : "select something to delete, or right click on it") },

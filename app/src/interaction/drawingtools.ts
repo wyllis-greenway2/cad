@@ -241,13 +241,13 @@ export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: D
   if (!kind) return { draft: null, say: "that pair measures nothing" };
   return { draft: null, place: { view: draft.view, a, ...(b ? { b } : {}), at }, say: `${KIND_WORDS[kind]} set down` };
 }
-/** What the sheet shows while dimensioning: the thing under the pointer lit, the things picked, Shift's corners, and the dimension following the pointer, faded, ready to be set down. */
+/** What the sheet shows while dimensioning: the thing under the pointer lit, the things picked (a corner only then), and the dimension following the pointer, faded, ready to be set down. */
 export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number] } | null; tool: MeasureTool | null; note: NoteDraft | null }): string {
   const H = sheetMm(d)[1];
   const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
   const noteDraft = o.note && o.cursor ? { view: o.note.view, tip: o.note.tip, at: o.cursor, text: o.note.text ?? "" } : null;
   const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag });
-  const lit = o.tool && o.tool !== "scale" ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], true, o.note ? null : o.hover) : [];
+  const lit = o.tool && o.tool !== "scale" ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], o.note ? null : o.hover) : [];
   return dimensionOverlay(items, lit, H);
 }
 

@@ -3,7 +3,7 @@ id: dec_learn_guide
 kind: decision
 status: provisional
 origin: ai-unreviewed
-human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847, in_2871, in_2872, in_2874, in_2875, in_2876, in_2878
+human_input: in_2579, in_2623, in_2626, in_2629, in_2631, in_2636, in_2638, in_2648, in_2658, in_2663, in_2667, in_2674, in_2675, in_2678, in_2681, in_2691, in_2705, in_2707, in_2847, in_2871, in_2872, in_2874, in_2875, in_2876, in_2878, in_3130
 date: 2026-12-11
 depends_on:
   - dec_three_surfaces: the guide's tag is a notice-style pill (the dark pill of the page's notices) and the real ring it teaches is the ring of that entry
@@ -88,3 +88,10 @@ The words at the bar's line ("Next: <lesson>", "Start over", "All learned") show
 ## Rationale
 
 A newcomer cannot be asked to know what to do in a new program, so the guide reads what the person did and teaches the next thing, in the person's own model, with the real parts pulsing. Everything above follows from that: lessons are data read from the page, never a script that the person must follow in order, and the guide never changes the person's own project.
+
+## The person's work and the tutorial's (`in_3130`)
+
+- Playing shows the practice project; pausing puts the person's own project back, and Start lesson opens the practice project again as it was left.
+- A file imported or opened, or another project chosen or started, pauses a running tutorial first, so nothing of the person's lands in the practice project.
+- More than one body in the practice project does not pause: the guide offers Reset step, or keeping what is there as the person's own project.
+- Start lesson pulses a few times when the tutorial pauses itself, not when the person pauses it.

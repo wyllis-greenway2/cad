@@ -13117,3 +13117,29 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3127 — 2026-12-22 — directive
 
 > Wouldn't it make sense that if we convert already and save then we at least store that in our file format so that we dont have to constantly convert again? Also what else can we do to make our files load really fast? Can we make it so that hidden bodies basically just don't interact at all, essentially as if they are not even there, except for of course relations and constraints to them. But in terms of extruding, pushing pulling interactions etc, can we treat them as entirely gone?
+
+## in_3128 — 2026-12-22 — directive
+
+> Also in the drawing, the virticies are always shown, and they can really clutter things up in some parts such that you can't even see the drawing at all. Also the verticies aren't scale free like in 3d, they get bigger the more you zoom in, that smells like of like duplicate code? We already have verticy rendering logic dont we? Also Can we make the verticies only show up on hover and selection and be scale free so they stay the same size as you zoom in?
+
+## in_3129 — 2026-12-22 — directive
+
+> Build fast loading
+
+## in_3130 — 2026-12-22 — approval
+
+> Build it
+
+(to the AI's proposal for keeping the person's work apart from the tutorial: pausing returns to their own project and Start lesson brings the practice part back; importing or opening a file pauses first; extra things do not auto-pause, the guide offers Reset step or keeping them as their own project; Start lesson pulses a few times when the tutorial pauses itself. It answers the owner's question: "Okay the tutorial if started after a part is being modeled it sets that part aside and goes into the part for the tutorial, however, if you import a part while in the tutorial, or make other stuff in the tutorial, it can completely cover and hide the tutorial part and also if you made a bunch of progress it hides the tutorial. So how should we solve for this? maybe importing a part closes the tutorial? or pauses? maybe play and pause work the same as close where pausing lets the user do what they want to do but playing always hides everything except the tutorial and creating bodies not prompted by the tutorial or importing files auto pauses? Maybe the "Start Lesson" button should pulse to make it more obvious when it has stopped? What do you think?")
+
+## in_3131 — 2026-12-22 — directive
+
+> When multiple things are selected we offer the group suggested operation in the world view. Can we also offer it as a button in the bottom full width bar thing? Can we offer group and ungroup options down there in sync with when we offer them in the world? 
+>
+>  Also I think we should remove View/Show axis and planes from the circle menu and instead put it in the settings area. You can still switch the view by clicking on the eye thing that shows up when you hover origin, so the setting just changes the default on new file state on or off. 
+>
+>  Also can we remove show groups form the View/ part of the circle menu. Instead lets put it up in the history menu next to Perams. Since we now have too many things there to show side by side, then lets have the History, Sketches, Bodies, be the main things followed by a little ... icon that opens a drop list to more things including Perams and Groups
+>
+> Under the circle menu /View, there is a thing that toggles between detailed display and simple display? What is that? I am assuming that is changing how default sketch bubbles show for suggested or applied constraints etc? If so lets move that to the settings area as well if it isn't already. 
+>
+> Also in the same area, what does hide cuts show cuts do?, I am suspicious that should also live in the settings area.

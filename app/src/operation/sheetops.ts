@@ -18,7 +18,7 @@ export type Op =
   /** an arc round `c` from angle `a0` to `a1`, degrees, turning the way the angles grow (counter-clockwise, y up) */
   | ({ k: "arc"; c: P; r: number; a0: number; a1: number } & Pen)
   /** a filled dot (a corner picked, on the page only) */
-  | { k: "dot"; c: P; r: number; color?: string; layer: Layer; faded?: boolean }
+  | { k: "dot"; c: P; r: number; /** the dot is this many screen pixels across at every zoom, not `r` on the sheet */ px?: number; color?: string; layer: Layer; faded?: boolean }
   /** a filled shape (the tip of an arrow) */
   | { k: "fill"; pts: P[]; color?: string; layer: Layer; faded?: boolean }
   | { k: "text"; at: P; text: string; size: number; anchor: "start" | "middle" | "end"; color?: string; layer: Layer; /** degrees, counter-clockwise */ rot?: number; faded?: boolean; /** a white halo so the words read over lines */ halo?: boolean };
@@ -100,6 +100,7 @@ export function opsToSvg(ops: readonly Op[], H: number): string {
       out.push(`<text x="${n(o.at[0])}" y="${y(o.at[1])}" font-size="${o.size}" text-anchor="${o.anchor}" fill="${o.color ?? SHEET.ink}"${o.halo ? ` stroke="${SHEET.paper}" stroke-width="1" paint-order="stroke"` : ""}${rot}${op}>${esc(o.text)}</text>`);
       continue;
     }
+    if (o.k === "dot" && o.px) { out.push(`<path d="M${n(o.c[0])} ${y(o.c[1])}h0" stroke="${o.color ?? SHEET.ink}" stroke-width="${o.px}" stroke-linecap="round" vector-effect="non-scaling-stroke"${op}/>`); continue; } // (a dot of the page: the same size on the screen at every zoom)
     if (o.k === "dot") { out.push(`<circle cx="${n(o.c[0])}" cy="${y(o.c[1])}" r="${n(o.r)}" fill="${o.color ?? SHEET.ink}"${op}/>`); continue; }
     if (o.k === "fill") { out.push(`<path d="${o.pts.map((p, i) => `${i ? "L" : "M"}${n(p[0])} ${y(p[1])}`).join("")}Z" fill="${o.color ?? SHEET.ink}"${op}/>`); continue; }
     const st = `fill="none" stroke="${o.color ?? SHEET.ink}" stroke-width="${o.w}"${o.dash ? ` stroke-dasharray="${o.dash.join(" ")}"` : ""}${op}`;

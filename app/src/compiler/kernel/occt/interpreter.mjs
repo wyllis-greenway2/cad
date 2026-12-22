@@ -1361,7 +1361,11 @@ const OPS = {
 
   /** The solids of a STEP file, as bodies of their own beside the ones already there (`dec_import`): read here, on this thread, from the text kept in the step. A file with no solid in it (only surfaces or curves) is refused with that. */
   import(op, ctx) {
-    return importedSolids(op, ctx, placedSolids(op.format === "brep" ? readBrep(unpack(op.data)) : op.format === "iges" ? readIgesSolids(unpack(op.data), isValidSolid) : readStep(unpack(op.data)), op));
+    const read = () => (op.format === "brep" ? readBrep(unpack(op.data)) : op.format === "iges" ? readIgesSolids(unpack(op.data), isValidSolid) : readStep(unpack(op.data)));
+    // (the shapes converted earlier and kept beside the file's own text, `brep`: much quicker to read; the text is read when they cannot be)
+    let solids = null;
+    if (op.brep) { try { solids = readBrep(unpack(op.brep)); } catch { /* read from the text */ } }
+    return importedSolids(op, ctx, placedSolids(solids ?? read(), op));
   },
   /** The closed meshes of a step (`dec_import_mesh`): each is sewn into a solid whose faces are its triangles, the flat ones that lie in one plane joined, as a body of its own beside the ones already there. */
   importMesh(op, ctx) {

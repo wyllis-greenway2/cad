@@ -10081,3 +10081,19 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2684
 
 `in_3127`: steps leave hidden bodies alone (`operation/commands.ts` `sparing`, `compiler/graph.ts`, `run` in `kernel/occt/interpreter.mjs`). Opened the owner's pull file in Node: the hole and the pull now change only the shown plate, no loose pieces, and it opens in 13 s (31 before). Only that case was tried: not a move or a mirror of the whole model with bodies hidden, nothing in the browser, unit tests not run. Faster loading is proposed, not built.
+
+## Handoff 2685
+
+`in_3128`: on a drawing, corner dots show only under the pointer and when picked, 9 screen pixels at every zoom (`Op` dot `px`, a non-scaling round stroke). `cornersOf` removed. Typecheck passes. **Nothing run.**
+
+## Handoff 2686
+
+`in_3129`: fast loading (`dec_saved_picture`): `interaction/picture.ts`, `interaction/brepkeep.ts`, `setOpening` in `ui/view.ts`, `brep` on the import op. Typecheck only: not run in a browser or the kernel, no file saved or opened with it. To try: open a project, wait until it is made, save, open the saved file.
+
+## Handoff 2687
+
+`in_3130`: built what the owner approved: pause returns the person's project (`aside`/`back` in `main.ts`), import, Open and New pause first, two-button notice for extra bodies in the practice project (`also` now drawn on a `done` notice), Start lesson pulses after an automatic pause; four new texts in all languages (AI translations). `typecheck`, `check_docs`, `check_i18n`, `check_words` only: not seen in a page, no test run or written. Work is on `claude/exciting-ptolemy-rdfums`.
+
+## Handoff 2688
+
+`in_3131`: Group and Ungroup buttons in the bottom bar with the bubbles. View ring: Show cuts, Detailed display, XYZ-tool and Groups taken out (their keys still work); Show cuts and Axes and planes are on the Settings page and kept (`cad.showcuts`, `cad.axes`). History tabs: History, Sketches, Bodies and a "…" list with Params and Groups. Typecheck, check_i18n, check_words pass. **Nothing run.**
