@@ -324,6 +324,9 @@ export interface Frame {
 
 /** While an operation's number is being set, the scene as it would be after it: the real result (a gray body, a cut, a round) and not a sketch of it. Remembered for the same command. */
 let previewProblem: string | null = null;
+/** What is said while the picture shows a round made together with the edges that meet it at a corner, as the commit will (`in_379`). */
+let previewNote: string | null = null;
+const WITH_CORNER_SAID = "the kernel could not round that edge alone: it was made together with the edges that meet it at a corner"; // (the same words as the commit says, `session.ts`)
 /** The constraints a drag that is held back runs into, while it is held: they flash red as for a drag against mates (`in_338`, `in_1173`). */
 let previewHeld: string[] = [];
 /** The operation those two are about (`in_2030`): they were read for whatever operation was open, so the refusal of one that was closed showed on the next. */
@@ -527,19 +530,22 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   if (memo && memo.history === s.session.history && memo.outcome === s.session.outcome && memo.key === key) return memo.value;
   let value = previewCommand(base, cmd);
   // a size that breaks a step is not shown as the broken body (it collapses into a weird shape): what is there stays, and why it cannot be made is said (`in_229`)
-  const bad = value && !value.outcome.kernel?.stale ? Object.entries(value.outcome.errors).find(([id]) => !(id in base.outcome.errors)) : undefined;
+  const failedNew = (v: { outcome: CompileOutcome } | null): [string, string] | undefined => v && !v.outcome.kernel?.stale ? Object.entries(v.outcome.errors).find(([id]) => !(id in base.outcome.errors)) ?? Object.entries(v.outcome.skipped ?? {}).find(([id]) => !(id in (base.outcome.skipped ?? {}))) : undefined; // (a round that cannot be made on a body is left out and said, not an error, `in_2050`: the picture says so too)
+  const bad = failedNew(value);
   // a fillet or chamfer the kernel cannot make on the edge alone shows what it would be made with the edges that meet it at a corner, as the commit does (`in_379`)
+  let cornered: string | false = false;
   if (bad && s.op?.kind === "edge") {
     const corner = withCorner(cmd);
     const again = corner ? previewCommand(base, corner) : null;
-    if (again && !again.outcome.kernel?.stale && !Object.entries(again.outcome.errors).some(([id]) => !(id in base.outcome.errors))) { value = again; }
+    if (again && !failedNew(again)) { value = again; cornered = Object.values(again.outcome.notes ?? {}).at(-1) ?? WITH_CORNER_SAID; }
   }
-  const stillBad = value && !value.outcome.kernel?.stale ? Object.entries(value.outcome.errors).find(([id]) => !(id in base.outcome.errors)) : undefined;
+  const stillBad = failedNew(value);
   const putBack = !stillBad && value && s.op?.kind === "pushpull" && s.op.edit?.kind === "side" ? sideHeldBack(sceneOf(base), value.scene, cmd) : null; // (a side the constraints put back: refused as when it is let go, `in_208`, `in_1173`)
   const refused = !stillBad && value ? (putBack ? { why: "the constraints on the sketch would put it back", ids: putBack } : previewRefusal(base, cmd, value)) : null; // (a move the solver would undo: what is there stays, and the constraint is named, `in_366`)
   previewHeld = refused?.ids ?? [];
   previewOf = opKey(s.op);
   if (stillBad) { previewProblem = stillBad[1]; value = null; } else if (refused) { previewProblem = refused.why; value = null; } else previewProblem = null;
+  previewNote = value && !stillBad ? (Object.entries(value.outcome.notes ?? {}).filter(([id]) => !(id in (base.outcome.notes ?? {}))).at(-1)?.[1] ?? cornered) || null : null; // (what the kernel says it did to make the round, as the commit says it: the edges that meet it were rounded with it, `in_379`)
   memo = { history: s.session.history, outcome: s.session.outcome, key, value };
   return value;
 }
@@ -648,7 +654,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const gpu = gpuMotion(s);
   if (gpu?.shownFree && s.op?.free) s = { ...s, op: { ...s.op, free: gpu.shownFree } };
   const shown = gpu ? gpu.shown : operationResult(s);
-  if (previewOf !== opKey(s.op)) { previewHeld = []; previewProblem = null; previewOf = opKey(s.op); } // (what was said of another operation is not said of this one)
+  if (previewOf !== opKey(s.op)) { previewHeld = []; previewProblem = null; previewNote = null; previewOf = opKey(s.op); } // (what was said of another operation is not said of this one)
   const sc = shown?.scene ?? sceneOf(s.session);
   const selAll = selectionOf(s.session);
   const sel = foreignSelection(s, selAll) ? [] : selAll; // (another sketch's figure while a sketch is open: none of the usual bubbles, chips or constraints stand for it, only the bottom line's "Edit [name]"; it is still lit, `in_2816`)
@@ -865,7 +871,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sizeKinds: sizeKinds(s),
     cursor: s.tool || s.box ? "crosshair" : s.gizmoHover ? "grab" : isSectionPlane(sc, s.session.hover) ? "pointer" : "", // (the edge of a cross section plane is clickable: the hand, `in_2368`)
     // (held for a drag select: the cursor changes, `in_235`)
-    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
+    message: (s.op?.kind === "revolve" ? turnRefused(sceneOf(s.op.made ? undone(s.session) : s.session), s.op) : null) ?? s.session.message ?? (s.tookBack ? `That was not made: ${s.tookBack.why}` : null) ?? hardWhy?.why ?? hardOverlapMessage(sc) ?? (s.op && previewProblem ? `that size cannot be made: ${previewProblem}${madeByWords(sc, s.op)}` : null) ?? (s.op && previewNote ? previewNote : null) ?? Object.values(outcome.errors)[0] ?? (s.op ? Object.values(outcome.notes ?? {}).at(-1) : undefined) ?? (touch && s.tool?.held && s.tool.cursor ? "Drag the icon to move the point, or tap to set it where the icon is" : undefined) ?? (settings.display.detailed || foreignSelection(s) ? undefined /* (it stands beside the sketch's name on the bar all the time, `sketchState`: not said twice) */ : sketchStateWords(s, sc, outcome)) ?? "",
   };
 }
 
