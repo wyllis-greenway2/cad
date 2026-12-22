@@ -3755,6 +3755,8 @@ function smoothChain0(t, set, byEdge) {
 
 function regionRound(t, set0, size, mode, stations) {
   const { faces, byEdge } = topoOf(t);
+  const rimsOf = new Map(); // (what rimFaces says of an edge does not change in this call, and the wholeRim search below asks it of every edge again for every edge picked)
+  const rimOf = (e, fs) => { let r = rimsOf.get(e.hashCode); if (r === undefined) { r = rimFaces(e, fs); rimsOf.set(e.hashCode, r); } return r; };
   // the kernel's round follows an edge on round the edges that carry it on smoothly (`in_508`: the chamfer of the one straight side of a stadium-shaped slot is the chamfer of the whole outline, two sides and two
   // arcs, for the kernel; the region of the one side took off a third, and a bigger chamfer took off less): the region does the same, when every edge it takes up is one it can make
   const set = stations ? set0 : smoothChain(t, set0, byEdge) ?? set0;
@@ -3774,11 +3776,11 @@ function regionRound(t, set0, size, mode, stations) {
     for (const e of picked) {
       if (skipped.has(e.hashCode)) continue;
       const fs = byEdge.get(e.hashCode) ?? [];
-      const rf = rimFaces(e, fs);
+      const rf = rimOf(e, fs);
       if (!rf) continue;
       const same = (x) => {
         if (x.geomType !== "CIRCLE") return false;
-        const rx = rimFaces(x, byEdge.get(x.hashCode) ?? []); // (the other half is between the same flat face and the other half of the round wall, which the kernel may keep as two faces)
+        const rx = rimOf(x, byEdge.get(x.hashCode) ?? []); // (the other half is between the same flat face and the other half of the round wall, which the kernel may keep as two faces)
         if (!rx || rx.plane.hashCode !== rf.plane.hashCode) return false;
         try {
           const c = x._geomAdaptor().Circle();
@@ -3796,7 +3798,7 @@ function regionRound(t, set0, size, mode, stations) {
   }
   for (const e of edgesOf(t).filter((x) => set.has(x.hashCode) && !skipped.has(x.hashCode))) {
     const fs = byEdge.get(e.hashCode) ?? [];
-    if (rimFaces(e, fs)) {
+    if (rimOf(e, fs)) {
       // a rim: a circle where a flat face meets a round wall about the same axis (the end of a post or a hole, the foot of a post): made by revolving the corner region about the axis (`rimTool`)
       const rim = rimTool(e, fs, size, mode, stations, wholeRim.has(e.hashCode), !stations && !wholeRim.has(e.hashCode) ? rimEnds(t, e, set, faces, byEdge) : null);
       if (!rim) return null;
@@ -3901,21 +3903,25 @@ function regionRound(t, set0, size, mode, stations) {
   if (!tools.length) return null;
   let made = t;
   const diag = (() => { const bb = bounds(t); return Math.hypot(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]); })();
+  let madeVolume = measureVolume(made); // (the volume of what the next tool is cut from or fused to: the volume of the last result, not measured again)
   for (const { tool, convex } of tools) {
-    const before = measureVolume(made);
+    const before = madeVolume;
     const toolVolume = measureVolume(tool);
     let next = convex ? made.cut(tool) : made.fuse(tool);
+    let nextVolume = measureVolume(next);
     // a boolean can do nothing and say nothing (`in_514`: at 10.75 mm one cut of a round of 10 mm took off nothing, at 10.5 and 11 the same cut took off 413 and 454 mm3, so a bigger round left more of the body):
     // the result is a valid body, so no check sees it. A cut or a fill of a tool that has volume and changed nothing is made again with the tool moved a hair, along each axis in turn.
-    if (toolVolume > 1e-6 && Math.abs(measureVolume(next) - before) < 1e-9 * Math.max(1, before)) {
+    if (toolVolume > 1e-6 && Math.abs(nextVolume - before) < 1e-9 * Math.max(1, before)) {
       for (const shift of [[1, 0, 0], [0, 1, 0], [0, 0, 1], [-1, 0, 0], [0, -1, 0], [0, 0, -1]]) {
         let moved;
         try { moved = tool.clone().translate(shift.map((x) => x * 1e-4 * Math.max(1, diag))); next = convex ? made.clone().cut(moved) : made.clone().fuse(moved); } catch { continue; }
-        if (Math.abs(measureVolume(next) - before) >= 1e-9 * Math.max(1, before) && isValidSolid(next)) break;
+        if (Math.abs(measureVolume(next) - before) >= 1e-9 * Math.max(1, before) && isValidSolid(next)) { nextVolume = measureVolume(next); break; }
         next = convex ? made.cut(tool) : made.fuse(tool); // (still nothing: the tool is perhaps not on the body; the first result stands)
+        nextVolume = measureVolume(next);
       }
     }
     made = next;
+    madeVolume = nextVolume;
   }
   // where three rounded edges meet at a corner of three faces at right angles (the corner of a block) and the size is small enough for the rounds not to meet, the corner is a piece of a sphere, as the kernel makes it
   // (the three regions leave the corner as the three rounds cross; the cube of the size at the corner without the ball is taken off)
