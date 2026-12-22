@@ -13004,6 +13004,12 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 ## in_3104 — 2026-12-22 — directive
 
+> Make them fill in
+
+(the owner, to the AI's question "Should I make your own sketched and pulled models fill in gradually?")
+
+## in_3105 — 2026-12-22 — directive
+
 > Build moving and saving
 
 (to the AI's proposal for the exploded view: step 1, select and drag bodies in it; step 2, save, name and switch between views.)

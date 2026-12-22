@@ -187,7 +187,7 @@ export interface AppState {
   /** the axes and the little panes put away with the orb at their junction (`in_463`) */
   /** the exploded view (`dec_feature_assembly_aids`, `in_2704`): how far apart the bodies are drawn (0: as they are, up to `settings.assembly.explodeMax`), or null when it is off. A state of the view: the model is not changed */
   exploded: number | null;
-  /** the saved exploded views (`in_3104`): written in the project file; null while nothing has been done in one */
+  /** the saved exploded views (`in_3105`): written in the project file; null while nothing has been done in one */
   explodeBook: ExplodeBook | null;
   /** the body picked in the exploded view: lit where it is drawn, and nothing is offered for it (it is not the selection) */
   explodePick: Ref | null;

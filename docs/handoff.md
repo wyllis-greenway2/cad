@@ -9996,4 +9996,8 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 ## Handoff 2663
 
-`in_3104`: bodies can be picked and dragged in the exploded view and views are saved in the project (`explode.ts` `bodyUnder`, `ExplodeBook`; `control/assembly.ts` `whileExploded`, `doExplodeView`; `ui/explodebar.ts`; `main.ts` `keptText`; 10 strings in 21 languages). `assemblyaids` test brought up to date by reading, not run. Typecheck and record checks only; not seen in a page. It touches what is saved in every project file and how input is routed: a targeted page check is worth asking for. Next: step 3 (editing while exploded), the owner's choice.
+`in_3104`: `pieces.ts` takes a `cutOrAdd` push that meets nothing as a part of its own, so hand-pulled models of 24+ separate parts fill in. Tests written in `pieces.test.ts` (one old line changed: "cut or add" meeting nothing is no longer refused), **not run**. To check in a testing session: `pieces`, `kernelpieces`, `pieceghosts`, and that body names match the whole's.
+
+## Handoff 2664
+
+`in_3105`: bodies can be picked and dragged in the exploded view and views are saved in the project (`explode.ts` `bodyUnder`, `ExplodeBook`; `control/assembly.ts` `whileExploded`, `doExplodeView`; `ui/explodebar.ts`; `main.ts` `keptText`; 10 strings in 21 languages). `assemblyaids` test brought up to date by reading, not run. Typecheck and record checks only; not seen in a page. It touches what is saved in every project file and how input is routed: a targeted page check is worth asking for. Next: step 3 (editing while exploded), the owner's choice.

@@ -784,7 +784,7 @@ function viewOfFile(text: string): typeof savedView {
   } catch { return null; }
 }
 const boxStandIns = (list: readonly { id: string; min: Vec3; max: Vec3 }[]): StandIn[] => list.map((b): StandIn => ({ step: b.id, centre: [0, 0, 0], normal: [0, 0, 1], depth: 0, radius: 0, hole: 0, box: { min: b.min, max: b.max } }));
-/** The exploded views of the project being opened (`in_3104`), put into its state when it is taken up. */
+/** The exploded views of the project being opened (`in_3105`), put into its state when it is taken up. */
 let openingViews: ExplodeBook | null = null, keptViews: ExplodeBook | null = null;
 /** `show`: the project is to be put on the page (its boxes are drawn and the view goes to it); not so for one read to take a part from. */
 async function openProjectText(text: string, show = true) {

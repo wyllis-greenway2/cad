@@ -187,7 +187,7 @@ export function bodyUnder(scene: Scene, outcome: CompileOutcome, amount: number,
   return best ? { body: best, at: [ray.o[0] + dx * near, ray.o[1] + dy * near, ray.o[2] + dz * near] } : null;
 }
 
-// ---- the saved views (`in_3104`) ----
+// ---- the saved views (`in_3105`) ----
 
 /** How far the person has dragged each body, in mm for each unit of the slider's amount: so the slider still closes the view up. */
 export type Moves = Readonly<Record<string, Vec3>>;

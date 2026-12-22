@@ -42,7 +42,7 @@ export function doIsolate(s: AppState): AppState {
 
 /** The book of exploded views, made when there is none yet. */
 const bookOf = (s: AppState): ExplodeBook => s.explodeBook ?? firstBook(settings.assembly.explodeStart);
-/** The exploded view switched on (the view that was up last, `in_3104`) or off. It is a state of the view: the model is not changed, and nothing is selected while it is on. */
+/** The exploded view switched on (the view that was up last, `in_3105`) or off. It is a state of the view: the model is not changed, and nothing is selected while it is on. */
 export function doExplode(s: AppState): AppState {
   const off = { menu: null, explodePick: null, explodeDrag: null };
   if (s.exploded !== null) return { ...s, ...off, exploded: null, session: { ...s.session, message: null } };
@@ -59,7 +59,7 @@ export function doExplodeAt(s: AppState, amount: number): AppState {
   return { ...s, exploded: at, explodeBook: withView(bookOf(s), { amount: at }) };
 }
 
-/** The saved views on the bar (`in_3104`): another one brought up, a copy of this one made, this one taken away, or its dragged bodies put back. */
+/** The saved views on the bar (`in_3105`): another one brought up, a copy of this one made, this one taken away, or its dragged bodies put back. */
 export function doExplodeView(s: AppState, i: Extract<Intent, { type: "explodeView" }>): AppState {
   if (s.exploded === null) return s;
   const book = bookOf(s), views = book.views;
@@ -102,7 +102,7 @@ const LOOKS = new Set<Intent["type"]>(["orbit", "dragEnd", "pan", "resetView", "
 const LOOK_ACTIONS = /^(view:wireframe|view:detailed|view:constraints|view:cuts|world:toggle|assembly:explode|say:.*)$/;
 /**
  * An input while the exploded view is on: null when it goes on as it is (it only looks, or it is the view's own), else what it does instead. A click picks a body where it is drawn and a drag of a body places
- * it (`in_3104`); any other drag turns the view. Esc goes back to the assembled view, and anything that would change the model says that the exploded view is to be closed first.
+ * it (`in_3105`); any other drag turns the view. Esc goes back to the assembled view, and anything that would change the model says that the exploded view is to be closed first.
  */
 export function whileExploded(s: AppState, i: Intent, env: Env): { state: AppState } | { intent: Intent } | null {
   if (s.exploded === null) return null;

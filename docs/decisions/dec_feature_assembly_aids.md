@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3104
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -85,7 +85,7 @@ The owner saw two discs fly past the plate that stood outside them. Each body mo
 
 While the view is exploded a breathing **Exit Exploded View** button stands at the bottom of the page, as Exit Isolation does. The bar's cross and Esc stay. Read and typechecked only.
 
-## Bodies placed by hand, and saved views (`in_3104`)
+## Bodies placed by hand, and saved views (`in_3105`)
 
 **Asked for by the owner:** bodies in the exploded view can be selected and moved, and an exploded view can be saved and returned to. The model is still not changed there; what would change it is still refused.
 
