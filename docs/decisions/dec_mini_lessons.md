@@ -11,7 +11,7 @@ alternative_to:
 ---
 # Mini lessons: one per family of operations
 
-The person asked (`in_3149`) for a lesson dropdown, a Teach me button for every operation, and a message with "Return to model" while their model is hidden, and asked for the scope to be thought through first. **Nothing is built. The grouping below is a proposal the person has not answered.**
+The person asked (`in_3149`) for a lesson dropdown, a Teach me button for every operation, and a message with "Return to model" while their model is hidden, and asked for the scope to be thought through first. **The grouping below is a proposal the person has not answered in words; its building was asked for in `in_3167`.**
 
 About 91 modeling items are on the ring, plus 8 operations on part icons. Proposed: 36 family lessons plus Beginner (the present course); a Teach me button opens its family's lesson at that operation's own chapter.
 
@@ -30,6 +30,8 @@ Order proposed: (1) bar buttons, the hidden-model message, and the reload fault 
 Found by reading: after a reload in the middle of a lesson the page starts blank, and starting again overwrites `cad.learn.from` with the blank project, so closing does not bring the person's project back (it stays under Open). `app/src/main.ts` `practice`, `learnBack`, `offerKept`.
 
 **Answered (`in_3154`), the rest of the proposal is not:** a finished lesson does not close by itself; it says it is complete and points at the lesson dropdown and at Close. A lesson entered by a Teach me button ends by itself after a moment and returns to the person's model (the person said "perhaps" and "maybe"). The progress slider is per lesson. None of this is built.
+
+**Being built (`in_3167`).** A lesson is one file of `app/src/interaction/guide/mini/` (chapters, each with its practice model and steps) listed in `courses.ts`; the engine is the beginner course's. A Teach me button stands in the bottom bar on every tool or operation whose icon a chapter names. A finished lesson stays with a "Complete!" tag (`in_3154`); one opened by Teach me ends and returns. The reload fault is mended: the blank page no longer takes the place of the project kept (`learnKeepFrom`, `main.ts`), and the page was played through a reload. The mini lessons are written for a mouse; a finger gets the words with "tap". Each is played in the headless browser as it is built (`in_3168`).
 
 ## Rationale
 

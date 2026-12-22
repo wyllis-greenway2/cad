@@ -13302,6 +13302,18 @@ With a screenshot of a band of a hollow body's inner round wall selected, showin
 
 ## in_3167 — 2026-12-22 — directive
 
+Starting the mini lessons (`dec_mini_lessons`).
+
+> okay are you ready to make all the mini tutorials?
+
+## in_3168 — 2026-12-22 — approval
+
+Answering the AI's question: "Each mini lesson can get stuck in ways that only show when it's played. Can I play through them in the headless browser as I build them?" The option chosen: "Yes, play each one (Recommended)": "I play each lesson I build and fix where it sticks. Only checks of these lessons and controls, not the full test run. Takes noticeably longer."
+
+> Yes, play each one (Recommended)
+
+## in_3169 — 2026-12-22 — directive
+
 About the loading sign changing size and style; answering the AI's question whether to make it keep one size and style.
 
 > Make it consistent

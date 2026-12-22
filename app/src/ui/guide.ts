@@ -25,6 +25,8 @@ export interface GuideHandlers {
   pause(): void;
   /** Close Tutorial */
   close(): void;
+  /** a lesson picked in the bar's list */
+  lesson(id: string): void;
   /** the practice part is built again for the step the bar is at (`in_2640`) */
   mark(k: number): void;
   /** the sticker by the ⋯ button: learning is started again */
@@ -55,6 +57,10 @@ export interface BarView {
   env: Env | null;
   done: number;
   total: number;
+  /** every step of the lesson is done: it waits for another to be picked, or the close */ complete?: boolean;
+  /** the lesson picked, and all there are to pick (`courses.ts`) */
+  course: string;
+  courses: readonly { id: string; name: string; group: string }[];
   /** the name of each lesson on the line, in order */ names: readonly string[];
 }
 const L = settings.learn,
@@ -203,6 +209,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   bar.style.cssText = `${FIXED};z-index:${LAYER.guideBar};top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:${fontOf("note")};box-shadow:${SHADOW};${ROW};gap:${SPACE.setting};display:none;${NO_SELECT}`;
   const closeBtn = document.createElement("div"),
     playBtn = document.createElement("div"),
+    lessonSel = document.createElement("select"),
     envBtn = document.createElement("div"),
     track = document.createElement("div"),
     fillEl = document.createElement("div"),
@@ -211,13 +218,23 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   let nudged = false;
   const BTN = "width:156px;flex:none;box-sizing:border-box;";
   closeBtn.dataset.guide = "close";
-  closeBtn.innerHTML = `${iconSvg("cross")}<span>Close Tutorial</span>`; // i18n:ok markup; "Close Tutorial" is a text node the page translator reads
+  closeBtn.innerHTML = iconSvg("cross");
+  closeBtn.setAttribute("aria-label", "Close Tutorial");
+  closeBtn.setAttribute("role", "button");
   closeBtn.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
-  closeBtn.style.cssText = `flex:none;box-sizing:border-box;${pillCss("light", "small")}`;
+  const ICON_BTN = `flex:none;box-sizing:border-box;${pillCss("light", "small")};width:${BAR_BTN}px;min-width:${BAR_BTN}px;height:${BAR_BTN}px;padding:0;justify-content:center`;
+  closeBtn.style.cssText = ICON_BTN;
   closeBtn.addEventListener("click", () => on.close());
   playBtn.dataset.guide = "pause";
-  playBtn.style.cssText = `flex:none;box-sizing:border-box;${pillCss("light", "small")};min-width:128px`;
+  playBtn.setAttribute("role", "button");
+  playBtn.style.cssText = ICON_BTN;
   playBtn.addEventListener("click", () => on.pause());
+  lessonSel.dataset.guide = "lesson";
+  lessonSel.title = "Choose a lesson";
+  lessonSel.setAttribute("aria-label", "Choose a lesson");
+  lessonSel.style.cssText = `flex:0 1 190px;min-width:92px;box-sizing:border-box;height:${BAR_BTN}px;padding:0 10px;border:${lineOf(C.lineSoft)};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("body", "strong")};cursor:pointer;text-overflow:ellipsis`;
+  lessonSel.addEventListener("change", () => { const id = lessonSel.value; lessonSel.blur(); on.lesson(id); }); // (blurred: the app's keys are not typed into the list)
+  lessonSel.addEventListener("keydown", (e) => e.stopPropagation());
   envBtn.dataset.guide = "env";
   envBtn.style.cssText = `${BTN}${pillCss("light", "small")}`;
   envBtn.title = "How you work with the app: change it";
@@ -229,11 +246,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:${RADIUS.box};background:${C.paper};border:${lineOf(L.blue)};box-shadow:${SHADOWS.knob};box-sizing:border-box`;
   tip.style.cssText = `${FIXED};padding:4px 10px;border-radius:${RADIUS.help};background:${C.paper};color:${C.ink};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip};box-shadow:${SHADOWS.button}`; // (the app's own short white tip, as the help on an arrow, `in_2878`)
   track.append(rail, fillEl, handle);
-  bar.append(closeBtn, playBtn, track, envBtn);
+  bar.append(closeBtn, lessonSel, playBtn, track, envBtn);
   // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
   bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
   const narrow = document.createElement("style");
-  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="close"] > span, [data-guide="pause"] > span, [data-guide="env"] > span { display: none } [data-guide="pause"], [data-guide="env"], [data-guide="close"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
+  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
     `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}`;
   document.head.appendChild(narrow);
   stop(bar);
@@ -431,9 +448,25 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       const key = v.paused ? "play" : "pause";
       if (playBtn.dataset.k !== key) { // (one icon: pause while it plays, play while it is paused; the tags and the animations are hidden while it is)
         playBtn.dataset.k = key;
-        playBtn.innerHTML = `${iconSvg(key)}<span>${v.paused ? "Start lesson" : "Pause lesson"}</span>`;
+        playBtn.innerHTML = iconSvg(key);
+        playBtn.setAttribute("aria-label", v.paused ? "Start lesson" : "Pause lesson");
         playBtn.title = v.paused ? "Show the tags and the animations for this stage" : "Hide the tags and the animations";
       }
+      const listed = v.courses.map((c) => `${c.id}:${c.name}`).join("|");
+      if (lessonSel.dataset.listed !== listed) { // (made again only when it changes: rewritten every picture, an open list shut)
+        lessonSel.dataset.listed = listed;
+        let group: HTMLOptGroupElement | null = null;
+        lessonSel.replaceChildren();
+        for (const c of v.courses) {
+          const o = document.createElement("option");
+          o.value = c.id;
+          o.textContent = c.name;
+          if (!c.group) { lessonSel.append(o); continue; }
+          if (group?.dataset.name !== c.group) { group = document.createElement("optgroup"); group.dataset.name = c.group; group.label = c.group; lessonSel.append(group); }
+          group.append(o);
+        }
+      }
+      if (lessonSel.value !== v.course && document.activeElement !== lessonSel) lessonSel.value = v.course;
       if (!!v.nudge !== nudged) { nudged = !!v.nudge; if (nudged) (playBtn as { animate?: HTMLElement["animate"] }).animate?.([{ transform: "scale(1)", boxShadow: `0 0 0 0 ${C.greenGlow90}` }, { transform: "scale(1.12)", boxShadow: `0 0 0 8px ${C.greenGlow0}` }, { transform: "scale(1)", boxShadow: `0 0 0 0 ${C.greenGlow0}` }], { duration: 800, iterations: 5 }); }
       const envHtml = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
       if (envBtn.dataset.html !== envHtml) { envBtn.dataset.html = envHtml; envBtn.innerHTML = envHtml; } // (only when it changed: rewritten every picture, a press on it lost its target and the click never came)

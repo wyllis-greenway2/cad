@@ -581,6 +581,7 @@ const ring = createRing(document.body, ringPick, (id) => { if (id.startsWith("dr
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
 const LEARN_AWAY_KEY = "cad.learn.away"; // (the practice project was put aside by a pause: Start lesson brings it back, `in_3130`)
 const LEARN_FROM_KEY = "cad.learn.from"; // (the id of the project that was open when the guide moved to its practice project: what the tutorial's end puts back, `in_3086`)
+const LEARN_HID_KEY = "cad.learn.hid"; // (that project had something in it: the bottom bar says it is hidden, `in_3149`)
 const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
 const learn = createLearn({
   host: document.body,
@@ -594,14 +595,14 @@ const learn = createLearn({
   inPractice: () => projects.id === PRACTICE_ID,
   practice: (kind) => {
     const entering = projects.id !== PRACTICE_ID;
-    if (entering) webStore.set(LEARN_FROM_KEY, projects.id); // (the project the person is in, kept to put back when the tutorial is closed or finished, `in_3086`)
-    adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" });
+    if (entering) learnKeepFrom();
+    adopt(typeof kind === "string" ? practiceSession(createSession(engine), kind) : kind.build(createSession(engine)), { id: PRACTICE_ID, name: "Learning practice" });
     // the view the lesson starts from, not the one the person was left in: the lesson that begins on a drawn circle looks straight down on it, the others look from the home view
     const home = createState(state.session).cam,
       far = innerHeight > innerWidth ? Math.min(2.5, innerHeight / innerWidth) : 1;
-    state = { ...state, cam: { ...(kind === "circle" ? standardView(home, "top") : home), distance: home.distance * far } };
+    state = { ...state, cam: { ...(kind === "circle" || (typeof kind !== "string" && kind.view === "top") ? standardView(home, "top") : home), distance: home.distance * far } };
     if (kind === "empty") fitUntil = 0; // (nothing to frame: the first thing drawn does not pull the camera to itself)
-    if (entering) say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open.");
+    if (entering && webStore.get(LEARN_HID_KEY) !== "1") say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open.");
   },
   leave: () => { webStore.set(LEARN_AWAY_KEY, ""); void learnLeave(); },
   aside: async () => { if (projects.id !== PRACTICE_ID) return; webStore.set(LEARN_AWAY_KEY, "1"); await learnLeave(); },
@@ -615,6 +616,8 @@ const learn = createLearn({
   },
   restoreView: (to) => { state = { ...state, anim: { from: state.cam, to, t0: performance.now() }, mixT0: null, orthoDebt: 0 }; dirty = true; },
   storage: webStore,
+  bar: () => toolChip.kind(),
+  hidden: () => !!webStore.get(LEARN_FROM_KEY) && webStore.get(LEARN_HID_KEY) === "1",
   // the first-setup question stands before the guide's own, on the same card, until it has been answered once (`dec_first_setup_presets`, `in_2693`, `in_2694`)
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
   // the key binding families in Settings, Keyboard, which say so and ask before changed keys are replaced, are there for them. And not asked at all while `PRESET_ON_FIRST_VISIT` is off.
@@ -778,6 +781,7 @@ const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut",
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
 for (const el of [backButton, groupButtons, isolateButtons, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
+toolChip.teach({ has: (kind) => learn.teaches(kind), run: (kind) => { for (let n = 0; n < 4 && (state.op || state.tool || state.repeat || state.picking || state.awaiting); n++) dispatch({ type: "escape" }); learn.teach(kind); dirty = true; } }); // (what is open on the person's model is given up first, `dec_mini_lessons`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane, view: true }),
@@ -1962,6 +1966,13 @@ async function projectOpen(pid: string) {
   } finally { end(); }
   if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
 }
+/** The project the person is in is kept, to put back when the tutorial is closed or finished (`in_3086`). The blank page a reload starts on does not take the place of one already kept: closing would then bring back nothing. */
+function learnKeepFrom(): void {
+  const work = state.session.history.commands.length > 0;
+  if (!work && webStore.get(LEARN_FROM_KEY)) return;
+  webStore.set(LEARN_FROM_KEY, projects.id);
+  webStore.set(LEARN_HID_KEY, work ? "1" : "");
+}
 /** The tutorial plays again after a pause put the practice project aside: it is opened as it was. Null when nothing was put aside. */
 function learnBack(): Promise<boolean> | null {
   const away = webStore.get(LEARN_AWAY_KEY);
@@ -1970,7 +1981,7 @@ function learnBack(): Promise<boolean> | null {
   if (projects.id === PRACTICE_ID) return null;
   return (async () => {
     if (away !== "1" || !(await projects.load(PRACTICE_ID))) return false;
-    webStore.set(LEARN_FROM_KEY, projects.id);
+    learnKeepFrom();
     await projectOpen(PRACTICE_ID);
     return projects.id === PRACTICE_ID;
   })();
@@ -2594,7 +2605,7 @@ function frame(now: number) {
     { const pg = host.getBoundingClientRect(); const c = projector(state.cam, size.w, size.h).project([0, 0, 0]); worldOrb.update(!dctx.open && c && c[0] > -20 && c[1] > -20 && c[0] < size.w + 20 && c[1] < size.h + 20 ? [c[0] + pg.left, c[1] + pg.top] : null, f.worldHidden, view.originHidden(state.cam)); }
     toolChip.name(dctx.open ? null : f.selectedName);
       barSketchId = f.sketchId;
-      toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
+      toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }
     { const h = hardware ? holesOptions() : null; holeBar.update(h ? h.bar : null); view.setToolpath(h && h.view ? h.view : f.toolpath, state.cam); } // (the holes the panel would cut are drawn over the model, `dec_parts_tool`)
     previewBar.update(f.previewBar);
@@ -2727,7 +2738,7 @@ function frame(now: number) {
     valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, e.at && valueBubbles.length > 0 ? [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...(lastDevice === "touch" && bottomBarRect() ? [[bottomBarRect()!.left, bottomBarRect()!.top, bottomBarRect()!.right, bottomBarRect()!.bottom] as [number, number, number, number]] : []) /* (the bar stands above the keypad: a size bubble keeps off its words too, `in_2819`) */, ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })] : [])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
-    const learnNote = learn.notice();
+    const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
     const working = kernelSign(f.notices.find((n) => n.kind === "busy"), !!(engine as { pending?: boolean }).pending, now); // (the kernel's wait is the one ring in the bottom line, `in_2817`)
     const shownNotices = f.notices.filter((n) => n.kind !== "busy");
     const lessonLine = learn.line(), // (a phone: the step's words go in the bottom line, over a message that only informs, not over one that refuses)
@@ -2736,10 +2747,10 @@ function frame(now: number) {
           refused = !!st && /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text);
         if (!refused) refusedText = "";
         else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
-        return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l.filter((n) => n.kind !== "status")] : l;
+        return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l.filter((n) => n.kind !== "status" || n.keep)] : l;
       };
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());
-    notices.update(withStaleDrawing(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch")), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    notices.update(withStaleDrawing(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch")), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     toolChip.inline(notices.inline()); // (a sketch's pencil and eye stand in the bar's row, not in the words' line, `in_2970`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);

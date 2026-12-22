@@ -95,7 +95,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const foldable = !!st && !!st.text; // (every message of the bar folds away, `dec_bar_overflow`)
+      const foldable = !!st && !!st.text && !st.keep; // (every message of the bar folds away, `dec_bar_overflow`)
       const weighty = !!st && !!(st.action || st.also || st.lesson || ERROR_WORDS.test(st.text)); // (an error, a lesson or a question with a button: other words than the one folded open it again, so the guide is not silenced by a fold, `in_3033`)
       if (!foldable) { folded = false; foldDot = false; }
       else if (folded && st!.text !== foldedText) {
