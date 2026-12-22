@@ -13045,3 +13045,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3112 — 2026-12-22 — directive
 
 > can we make it so that if you shift select multiple bodies then you can operate on them all together with the mover orb or rotate orb?
+
+## in_3113 — 2026-12-22 — directive
+
+> It works. Okay another problem, so if you isolate this part, then click on this plane to sketch on it, then it is extremely slow. Why and how to fix?
+
+(with a screenshot of the isolated bracket plate, its face with the hex holes selected, and the Laser-Assembly project.)

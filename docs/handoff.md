@@ -10029,3 +10029,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2671
 
 `in_3112`: `autoOp` gave the orb to one body only; now to any selection of whole bodies. Move, turn and scale of several were already there (`in_345`, `in_2582`). Test added in `bodies.test.ts`, **not run**.
+
+## Handoff 2672
+
+`in_3113`: sketching on a face was slow with a drawing tool in hand: the places to snap to were worked out again several times at each pointer move, and `live()` made a new scene each call, so what could be seen was forgotten. Both are now kept (`operation/anchors.ts`, `operation/ownership.ts`, `seer` in `picking.ts`). Timed in Node on the owner's file (app code, no drawing on screen): about 600 to 1000 ms a move before, about 50 after; the first move after a change still about 350 ms (every round face is checked for being in sight once). Not tried in a browser; unit tests not run.

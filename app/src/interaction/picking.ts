@@ -341,5 +341,15 @@ export function visibleFrom(scene: Scene, pv: PointerView, point: Vec3, plane?: 
   return seen;
 }
 
+const sceneIds = new WeakMap<Scene, number>();
+let lastSceneId = 0;
+/** `visibleFrom` for a plane being sketched on, with the key that lets what is found with it be kept: it is the same for every place of the pointer. */
+export function seer(scene: Scene, pv: PointerView, plane: { at: Vec3; n: Vec3 }): ((p: Vec3) => boolean) & { key: string } {
+  let id = sceneIds.get(scene);
+  if (id === undefined) sceneIds.set(scene, (id = ++lastSceneId));
+  const ray = pv.rayAt?.(0, 0);
+  const eye = !ray ? "all" : (pv.straight ? ray.d : ray.o).map((v) => Math.round(v * 1e3)).join();
+  return Object.assign((p: Vec3) => visibleFrom(scene, pv, p, plane), { key: `${id}/${eye}/${plane.at.join()}/${plane.n.join()}` });
+}
 /** Whether a point of the model can be seen from a camera while sketching on a plane: for the suggestions, which do not offer a part of the body that is out of sight (`in_312`). */
 export const seenIn = (cam: Camera, sc: Scene, size: { w: number; h: number }) => (plane: Plane, p: Vec3): boolean => visibleFrom(sc, projector(cam, size.w, size.h).view(0, 0), p, { at: plane.at, n: normalOfPlane(plane) });
