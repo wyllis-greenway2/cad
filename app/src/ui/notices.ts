@@ -48,6 +48,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const dText = document.createElement("span");
   dText.style.cssText = "padding:4px 10px 4px 0";
   const dButtons = document.createElement("span");
+  dButtons.style.cssText = "position:relative;z-index:1"; // (over the arrow, whose base runs in under the pill: a button at that edge keeps its border whole)
   done.append(dArrow, dText, dButtons);
   let doneHold: (() => void) | null = null;
   let doneShown = "";

@@ -10133,3 +10133,6 @@ Drawings (`in_3141`): a selected sheet pans freely. Typecheck, check_docs only; 
 
 ## Handoff 2699 — 2026-12-22
 Bottom bar (`in_3142`): the tool row has room at its ends for the pulsing buttons' glow. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2700 — 2026-12-22
+Notice tag (`in_3143`): its buttons are drawn over its arrow. Typecheck, check_docs only; nothing was run or tried in a browser.

@@ -13187,3 +13187,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3142 — 2026-12-22 — directive
 
 > We now have a problem where buttons get their pulsing blue border clipped. I think it happened after your edit to put buttons in line.
+
+## in_3143 — 2026-12-22 — directive
+
+> It is fine the way it is for now. There is a small problem where the notice tag when a sketch is closed or when tutorial is closed can have the arrow cover the border of a button if the button is all the way by the edge, can we have the arrow be behind the button?
