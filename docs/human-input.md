@@ -13023,3 +13023,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3107 — 2026-12-22 — directive
 
 > okay so now the exploded view should basically just allow me to operate on the part as if it was normal in the editor except a few operations that need me to close exploded view first? Because it doesn't seem like that, I can't actually move anything around, or do normal part modifications.
+
+## in_3108 — 2026-12-22 — question
+
+> Would it make more sense to think of exploded view as a real body move operation? so it is literally just a helper that remembers where things are, then helps you move them all to a new place, then to unexplode it does actual real moves back to the positions it remembers?

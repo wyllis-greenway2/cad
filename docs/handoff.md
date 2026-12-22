@@ -10009,3 +10009,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2666
 
 `in_3107`: the owner expects normal editing in the exploded view (step 3, not built) and says nothing can be moved. The drag path read (`mouse.ts`, `dispatch`, `whileExploded`): no fault found by reading; not run. Asked: what a drag does for them, whether the bar shows New view, and leave to run the app in a page while building step 3.
+
+## Handoff 2667
+
+`in_3108`: the owner asked whether exploding should be real moves. Answered: not advised; proposed instead editing one body at a time, kept at its true place while the others are drawn relative to it (the camera shifted so nothing jumps). Not decided, no code changed.
