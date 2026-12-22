@@ -94,3 +94,17 @@ test("each answer so far is a sign that the job is alive: a job made of pieces i
   await new Promise((r) => setTimeout(r, 90));
   assert.equal(stopped, 1, "and stopped when they stop coming");
 });
+
+test("a few imported bodies are sent as each is read, when that takes a while, then the whole (`in_3106`)", async () => {
+  const { evaluateByBody } = await import("../src/kernel-pieces.ts");
+  const graph = { params: {}, ops: [{ id: "a", type: "import" }, { id: "b", type: "import" }, { id: "c", type: "combine" }] };
+  const run = async (each: number) => {
+    let clock = 0;
+    const sent: { done: number; total: number }[] = [], asked: number[] = [];
+    const out = await evaluateByBody({ evaluate: (g) => { asked.push(g.ops.length); clock += each; return { ops: [] } as never; } }, graph as never, { partial: (r) => sent.push(r.partial!), stopped: () => false, yieldNow: async () => {}, now: () => clock });
+    assert.ok(out && out !== "stopped");
+    return { sent, asked };
+  };
+  assert.deepEqual(await run(500), { sent: [{ done: 1, total: 2 }, { done: 2, total: 2 }], asked: [1, 2, 3] });
+  assert.deepEqual((await run(10)).sent, [], "a quick model is not sent on the way");
+});

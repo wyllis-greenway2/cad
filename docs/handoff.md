@@ -10001,3 +10001,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2664
 
 `in_3105`: bodies can be picked and dragged in the exploded view and views are saved in the project (`explode.ts` `bodyUnder`, `ExplodeBook`; `control/assembly.ts` `whileExploded`, `doExplodeView`; `ui/explodebar.ts`; `main.ts` `keptText`; 10 strings in 21 languages). `assemblyaids` test brought up to date by reading, not run. Typecheck and record checks only; not seen in a page. It touches what is saved in every project file and how input is routed: a targeted page check is worth asking for. Next: step 3 (editing while exploded), the owner's choice.
+
+## Handoff 2665
+
+`in_3106`: a few heavy bodies now show one at a time: `evaluateByBody` (`kernel-pieces.ts`) sends the model up to each import or new body, when the work has taken 200 ms, at most 64 such steps. Read and typechecked; test written in `kernelpieces.test.ts`, not run. The owner's `Laser-Assembly` has no saved boxes (saved before them): it gets preview boxes after being saved again; its slowness is the reading of 8 IGES files, not timed.

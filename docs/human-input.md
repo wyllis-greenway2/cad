@@ -13013,3 +13013,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Build moving and saving
 
 (to the AI's proposal for the exploded view: step 1, select and drag bodies in it; step 2, save, name and switch between views.)
+
+## in_3106 — 2026-12-22 — directive
+
+> Maybe we should have it start working on files with less parts that still take a long time? for example this file has few parts but takes a long time, why not preview and load the same? it makes it feel more like it is doing what you want when it previews stuff
+
+(with the project file `Laser-Assembly.cad.json`, eight IGES imports and one combine, not kept in the repository)
