@@ -9981,3 +9981,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2659
 
 `in_3100`: isolate froze with many bodies: `inHiddenBody` called `hiddenRefsOf` (every part × every hidden body) for every part, in picking at each pointer move. Now a set lookup; `hiddenItemsOf` and the view's hidden fade one pass; exploded split one pass (`splitSegments`, same rule as `ownSegments`). Read and typechecked, not run or timed. Test files for loading were made in the scratchpad and sent (`in_3098`), not committed.
+
+## Handoff 2660
+
+`in_3101`: the one wait sign moved from the bottom line to the upper middle of the page (`ui/spinner.ts`; `createNotices` no longer takes it). The owner said the 1000-part test file loads well. Typechecked, not seen in a page.

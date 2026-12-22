@@ -12989,3 +12989,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3100 — 2026-12-22 — directive
 
 > okay when I try to isolate a part it freezes
+
+## in_3101 — 2026-12-22 — directive
+
+> okay your 1000 part thing loads pretty good. Can we have the loading symbol generically always be in the middle upper portion of the screen instead of in the full width message bar thing? it is easy to miss it down there.

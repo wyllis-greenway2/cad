@@ -707,8 +707,8 @@ const hardMarks = createHardMarks(document.body, (id) => dispatch({ type: "runAc
 const worldOrb = createWorldOrb(document.body, () => dispatch({ type: "runAction", id: "world:toggle" }), (x, y) => dispatch({ type: "menu", x, y })); // (a right click on the dot opens the ring as anywhere else, `in_2698`)
 const resetView = createResetView(document.body, () => dispatch({ type: "resetView" }));
 onLongHintToggle(() => { dirty = true; }); // (a long instruction opened or closed: the bar is a different height, `in_2809` item 3)
-const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the bottom line: every wait uses it, `in_2814`, `in_2817`)
-const notices = createNotices(document.body, statusEl, (i) => dispatch(i), spinner.el); notices.onChange(() => { dirty = true; }); // (every message, refusal and help, `in_665`; the wait sign stands at the front of the bottom line, `in_2817`)
+const spinner = createSpinner(() => { dirty = true; }); // (THE one wait sign, the ring and its words in the upper middle of the page (`in_3101`): every wait uses it, `in_2814`, `in_2817`)
+const notices = createNotices(document.body, statusEl, (i) => dispatch(i)); document.body.appendChild(spinner.el); notices.onChange(() => { dirty = true; }); // (every message, refusal and help, `in_665`; the wait sign is its own, at the top)
 const keypad = createKeypad(document.body); keypad.onChange(() => { dirty = true; const up = !!keypad.rect(); controls.away(up); toolChip.away(up); }); // (the app's own keypad on a touch screen: the bottom bar, the buttons and the windows stand above it, the bubbles keep off it, `in_2817`)
 let kernelWait: Wait | null = null, kernelSoft = false, kernelGoneAt = 0;
 /**

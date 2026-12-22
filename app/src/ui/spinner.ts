@@ -1,7 +1,7 @@
-// THE ONE WAIT SIGN (`in_2814`, `in_2817`): a small turning ring and a few words ("Opening the project…"), in the bottom line (`#status`), for every wait there is: the geometry kernel at start, a project opened, a file made or read, a copy made, a model
-// worked out. The person is never left wondering what is going on, and there is one sign for it, not several. `notices.ts` puts it at the front of the line whenever it rewrites the line, so a message that arrives during a wait does not hide it.
+// THE ONE WAIT SIGN (`in_2814`, `in_2817`): a small turning ring and a few words ("Opening the project…"), in the upper middle of the page (`in_3101`; it was in the bottom line, where it was easy to miss), for every wait there is: the geometry
+// kernel at start, a project opened, a file made or read, a copy made, a model worked out. The person is never left wondering what is going on, and there is one sign for it, not several.
 // A wait that can be stopped has its Cancel here too, after a few seconds; a wait of over four seconds says "still working" so it never looks frozen. It never takes a press, but for the Cancel (pointer-events:none on the rest).
-import { C, RADIUS, SPACE, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SHADOW, SPACE, fontOf, lineOf } from "../shared/style.ts";
 import { choiceRow } from "./look.ts";
 
 const SHOW_AFTER_MS = 250; // (a quick answer never flashes it)
@@ -27,7 +27,7 @@ export function createSpinner(onChange: () => void = () => {}) { // (`onChange`:
   const el = document.createElement("span");
   el.dataset.spinner = "1";
   el.setAttribute("role", "status");
-  el.style.cssText = `display:none;align-items:center;gap:${SPACE.row};margin-right:14px;vertical-align:middle;pointer-events:none`;
+  el.style.cssText = `position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:${LAYER.doneNotice};display:none;align-items:center;gap:${SPACE.row};padding:8px 16px;width:max-content;max-width:92vw;box-sizing:border-box;border-radius:${RADIUS.tag};background:${C.paper};border:${lineOf(C.lineSoft)};box-shadow:${SHADOW.button};color:${C.ink};pointer-events:none`;
   const ring = document.createElement("span");
   ring.setAttribute("aria-hidden", "true");
   ring.style.cssText = `box-sizing:border-box;flex:none;width:14px;height:14px;border-radius:${RADIUS.circle};border:${lineOf(C.lineSoft, "bold")};border-top-color:${C.teal};animation:cadSpin .8s linear infinite`;
