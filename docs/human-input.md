@@ -12993,3 +12993,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3101 — 2026-12-22 — directive
 
 > okay your 1000 part thing loads pretty good. Can we have the loading symbol generically always be in the middle upper portion of the screen instead of in the full width message bar thing? it is easy to miss it down there.
+
+## in_3102 — 2026-12-22 — question
+
+> Okay now how can we make the exploded view tool better? It seems like it would be really nice if you could still select and move individual bodies in the exploded view in order to get them where you want. Also I think it would be nice if you could save an exploded view so that you could swap to and from it after you fine tune the positions without losing those fine tunings. Also Exploding a part might be really helpful for opening things up to work inside of parts. How should we resolve if a user cuts or modifies a body in exploded view, then they put back into normal view? should all those edits move with the body as per normal? And what about sketches drawn on the surface of those bodies? And what could go wrong? Or maybe we should make it so you cant explode a part and then keep working on it, and instead exploded parts go into a view state that must be ended before you can go back to normal editing?

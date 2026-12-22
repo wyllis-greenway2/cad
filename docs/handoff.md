@@ -9985,3 +9985,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2660
 
 `in_3101`: the one wait sign moved from the bottom line to the upper middle of the page (`ui/spinner.ts`; `createNotices` no longer takes it). The owner said the 1000-part test file loads well. Typechecked, not seen in a page.
+
+## Handoff 2661
+
+`in_3102`: the owner asked how to make the exploded view better (moving bodies, saved views, editing while exploded). Answered in chat with a proposal in three steps; nothing decided, no code changed. Waiting for the owner's choice.
