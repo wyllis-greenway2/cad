@@ -338,7 +338,6 @@ export const TR: Record<string, string> = {
   "cancelled": "iptal edildi",
   "tool put away: measuring again": "araç kaldırıldı: yeniden ölçüm",
   "there is no sheet yet: New drawing makes one": "henüz sayfa yok: Yeni çizim bir tane oluşturur",
-  "type the note, then click where it goes": "notu yazın, sonra yerleşeceği yere tıklayın",
   "that cannot be done to the title block": "bu işlem başlık bloğuna yapılamaz",
   "the file was not saved": "dosya kaydedilmedi",
   "this is the project open now": "bu, şu an açık olan proje",
@@ -3626,4 +3625,6 @@ export const TR: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "{0} kayıtlı hiçbir ön ayarla eşleşmiyor. {1}",
   "What this does": "Bu ne yapar",
   "Hidden lines": "Gizli çizgiler",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "notu yazın; Shift+tık ok ekler, başka yere tık bitirir",
+  "the arrows of one note point into one view": "bir notun okları tek bir görünümü gösterir",
 };

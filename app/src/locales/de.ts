@@ -338,7 +338,6 @@ export const DE: Record<string, string> = {
   "cancelled": "abgebrochen",
   "tool put away: measuring again": "Werkzeug weggelegt: es wird wieder gemessen",
   "there is no sheet yet: New drawing makes one": "noch kein Blatt: Neue Zeichnung legt eines an",
-  "type the note, then click where it goes": "Notiz eingeben, dann dorthin klicken, wo sie hin soll",
   "that cannot be done to the title block": "das lässt sich am Schriftfeld nicht tun",
   "the file was not saved": "die Datei wurde nicht gespeichert",
   "this is the project open now": "das ist das jetzt geöffnete Projekt",
@@ -3626,4 +3625,6 @@ export const DE: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "Deine {0} passen zu keiner gespeicherten Vorgabe. {1}",
   "What this does": "Was das bewirkt",
   "Hidden lines": "Verdeckte Linien",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "Notiz tippen; Umschalt-Klick fügt einen Pfeil hinzu, Klick daneben beendet",
+  "the arrows of one note point into one view": "die Pfeile einer Notiz zeigen in eine Ansicht",
 };

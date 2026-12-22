@@ -338,7 +338,6 @@ export const BN: Record<string, string> = {
   "cancelled": "বাতিল করা হয়েছে",
   "tool put away: measuring again": "টুল সরানো হয়েছে: আবার মাপা হচ্ছে",
   "there is no sheet yet: New drawing makes one": "এখনও কোনো শিট নেই: নতুন ড্রয়িং একটি বানায়",
-  "type the note, then click where it goes": "নোটটি লিখুন, তারপর যেখানে বসবে সেখানে ক্লিক করুন",
   "that cannot be done to the title block": "টাইটেল ব্লকে এটি করা যায় না",
   "the file was not saved": "ফাইলটি সংরক্ষিত হয়নি",
   "this is the project open now": "এটিই এখন খোলা প্রজেক্ট",
@@ -3626,4 +3625,6 @@ export const BN: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "আপনার {0} কোনো সংরক্ষিত প্রিসেটের সঙ্গে মেলে না। {1}",
   "What this does": "এটি কী করে",
   "Hidden lines": "লুকানো রেখা",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "নোট লিখুন; Shift+ক্লিকে তীর যোগ, অন্যত্র ক্লিকে শেষ",
+  "the arrows of one note point into one view": "একটি নোটের তীরগুলি একটি ভিউতেই থাকে",
 };

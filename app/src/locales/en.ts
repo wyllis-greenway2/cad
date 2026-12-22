@@ -338,7 +338,6 @@ export const EN: readonly string[] = [
   "cancelled",
   "tool put away: measuring again",
   "there is no sheet yet: New drawing makes one",
-  "type the note, then click where it goes",
   "that cannot be done to the title block",
   "the file was not saved",
   "this is the project open now",
@@ -3626,4 +3625,6 @@ export const EN: readonly string[] = [
   "Your {0} match no saved preset. {1}",
   "What this does",
   "Hidden lines",
+  "type the note; shift click adds an arrow, click elsewhere to finish",
+  "the arrows of one note point into one view",
 ];

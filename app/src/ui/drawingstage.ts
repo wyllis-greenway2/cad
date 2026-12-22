@@ -23,8 +23,10 @@ export interface DrawingStageHandlers {
   /** a dimension was pressed (and let go without moving): it is the one selected; null: none */
   pickDim(id: string | null): void;
   /** a dimension is being dragged to this place on the sheet, and let go there */
-  dragDim(id: string, at: [number, number]): void;
-  dropDim(id: string, at: [number, number]): void;
+  dragDim(id: string, at: [number, number], elbow: boolean): void;
+  dropDim(id: string, at: [number, number], elbow: boolean): void;
+  /** shift click while a note is typed: one more arrow; false when it is not taken */
+  noteAlso(at: [number, number]): boolean;
   /** a dimension or a note was double clicked */
   editMark(id: string): void;
   /** a tool of the title block was pressed (its trash, plus and the rest, `in_2744`): the words say which */
@@ -98,7 +100,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     };
     box = { x: axis(box.x + box.w / 2, w, sheetW, left / s), y: axis(box.y + box.h / 2, h, sheetH, 0), w, h };
   };
-  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
+  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeNote(); };
   /** The whole sheet in the window, in the part the panel on the left leaves free. */
   const fit = (w: number, hh: number): void => {
     const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
@@ -112,24 +114,39 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   /** A pointer position as a place on the sheet (millimetres, y up). */
   const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, sheetH - p.y]; };
 
-  /** Words typed before there is a box to type in (`in_2723`): a hidden box takes the keys, and says what is typed as it goes. */
-  let cap: { input: HTMLInputElement; onText: (t: string) => void; onEsc: () => void } | null = null;
-  const capture = (on: false | { initial: string; onText: (t: string) => void; onEsc: () => void }): string => {
-    const was = cap?.input.value ?? "";
-    if (cap) { const i = cap.input; cap = null; i.remove(); }
-    if (!on) return was;
-    const input = document.createElement("input");
-    input.type = "text"; input.value = on.initial; plainField(input, "name"); // (the title block's words: the app's keypad too, `in_2961`)
-    input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
-    input.addEventListener("input", () => cap?.onText(input.value));
-    input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") cap?.onEsc(); });
-    input.addEventListener("blur", () => setTimeout(() => { if (cap?.input === input) input.focus(); }, 0));
-    cap = { input, onText: on.onText, onEsc: on.onEsc };
-    root.appendChild(input);
-    input.focus();
-    return on.initial;
+  /** The box a note's words are typed in, where they will stand: several lines; a click elsewhere or Ctrl+Enter keeps them, Esc does not. */
+  let typing: { el: HTMLTextAreaElement; at: [number, number]; right: boolean; size: number; finish(keep: boolean): void } | null = null;
+  const placeNote = (): void => {
+    const m = svg?.getScreenCTM();
+    if (!typing || !svg || !m) return;
+    const { el, at: p, right, size } = typing, q = new DOMPoint(p[0], sheetH - p[1]).matrixTransform(m);
+    const a = new DOMPoint(0, 0).matrixTransform(m), b = new DOMPoint(sheetW, sheetH).matrixTransform(m); // (the sheet on the screen: the box stays on it)
+    const px = Math.max(12, size * m.a), rows = el.value.split("\n");
+    const w = Math.max(120, Math.max(...rows.map((t) => t.length)) * px * 0.6 + 20), h = rows.length * px * 1.25 + 8;
+    const within = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(Math.max(lo, hi), v));
+    const left = within(right ? q.x - 5 : q.x - w + 5, Math.max(4, a.x), Math.min(innerWidth - 4, b.x) - w);
+    const top = within(q.y - px - 3, Math.max(4, a.y), Math.min(innerHeight - 4, b.y) - h);
+    Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`, fontSize: `${px}px`, textAlign: right ? "left" : "right" });
   };
-  root.addEventListener("mousedown", (e) => { if (cap) e.preventDefault(); }); // (a click on the sheet keeps the keys with the hidden box)
+  const noteEnd = (keep: boolean): void => typing?.finish(keep);
+  const noteEdit = (o: { at: [number, number]; right: boolean; size: number; initial: string; selectAll?: boolean; onText(t: string): void; done(text: string | null): void }): void => {
+    noteEnd(true);
+    const el = document.createElement("textarea");
+    el.value = o.initial; el.placeholder = "Note"; el.wrap = "off"; el.spellcheck = false; plainField(el, "name", { keypad: false }); // (the phone's own keyboard: it has a return key)
+    el.style.cssText = `position:fixed;box-sizing:border-box;margin:0;padding:2px 4px;resize:none;overflow:hidden;line-height:1.25;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font-family:${SHEET.face};z-index:${LAYER.drawings};outline:none`;
+    let finished = false;
+    const finish = (keep: boolean): void => { if (finished) return; finished = true; typing = null; const v = el.value; el.remove(); o.done(keep ? v : null); };
+    el.addEventListener("input", () => { o.onText(el.value); placeNote(); });
+    el.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") { k.preventDefault(); finish(false); } else if (k.key === "Enter" && (k.ctrlKey || k.metaKey)) { k.preventDefault(); finish(true); } });
+    el.addEventListener("blur", () => finish(true));
+    el.addEventListener("pointerdown", (k) => k.stopPropagation());
+    typing = { el, at: o.at, right: o.right, size: o.size, finish };
+    root.appendChild(el);
+    placeNote();
+    el.focus();
+    if (o.selectAll) el.select(); else el.setSelectionRange(el.value.length, el.value.length);
+  };
+  root.addEventListener("mousedown", (e) => { if (typing && e.target !== typing.el) e.preventDefault(); }); // (a click on the sheet leaves the keys with the box; what it does is settled on the press)
   let editor: { finish(keep: boolean): void } | null = null;
   /** A text box where it is wanted, over the sheet: Enter or leaving it keeps what is typed (`done` gets it), Esc leaves it as it was (`done` gets null). */
   const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false, extras: HTMLElement[] = [], show?: string): void => {
@@ -169,7 +186,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     }
     openEditor(box, el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); }, false, extras);
   };
-  let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "scale"; id: string; ids: string[]; centre: [number, number]; screen: [number, number]; d0: number; factor: number } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; elbow: boolean; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "scale"; id: string; ids: string[]; centre: [number, number]; screen: [number, number]; d0: number; factor: number } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   let pickedDim: string | null = null; // (the mark that was selected by the last press: pressed again without a drag, a note is typed into, `in_2743`)
   let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
   let last = { at: -1e9, x: 0, y: 0 }, tookDouble = false; // (two presses on one spot are a double click, told here: the tool hears the press, not the click)
@@ -181,13 +198,21 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (e.button > 1) return;
     const p = at(e);
     const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
+    if (typing && e.button === 0) { // (shift adds an arrow to the note; any other press only ends the typing)
+      if (e.shiftKey && p && h.noteAlso(p)) return;
+      pickedDim = null;
+      noteEnd(true);
+      h.pickDim(null); // (finished is deselected: the next key is not typed into it)
+      return;
+    }
+    if (dimId !== pickedDim) pickedDim = null;
     if (e.button === 0) {
       const double = e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 6;
       last = { at: double ? -1e9 : e.timeStamp, x: e.clientX, y: e.clientY };
       tookDouble = false;
       if (toolOn && p) { const took = h.tool(p, e.shiftKey, dimId, double); tookDouble = took === "note"; if (took) return; }
     }
-    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false, again: pickedDim === dimId }; pickedDim = dimId; return; }
+    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, elbow: !!(e.target as Element).closest("[data-elbow]"), moved: false, again: pickedDim === dimId }; pickedDim = dimId; return; }
     const act = e.button === 0 ? (e.target as Element).closest("[data-act]")?.getAttribute("data-act") : null;
     if (act) { e.preventDefault(); h.act(act); return; }
     const split = e.button === 0 ? (e.target as Element).closest("[data-split], [data-move]") : null;
@@ -232,7 +257,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     }
     if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
     if (drag.kind === "grid") { const q = at(e); if (!q) return; if (drag.pending !== null) { if (Math.hypot(q[0] - drag.from[0], q[1] - drag.from[1]) < 1.5) return; drag.pending = null; } h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
-    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
+    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q, drag.elbow); } return; }
     if (drag.kind === "scale") {
       drag.factor = Math.min(20, Math.max(0.05, Math.hypot(e.clientX - drag.screen[0], e.clientY - drag.screen[1]) / drag.d0));
       const [cx, cy] = drag.centre, f = drag.factor;
@@ -261,7 +286,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (was?.kind === "grid" && was.pending !== null) { const el = root.querySelector(`[data-field="${CSS.escape(was.pending)}"]`); if (el) edit(el); return; }
     if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
     if (was?.kind === "scale") { if (Math.abs(was.factor - 1) > 1e-3) h.scaling(was.id, was.factor, true); else for (const id of was.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); return; }
-    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); else if (!was.moved && was.again) h.editMark(was.id); return; }
+    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q, was.elbow); else if (!was.moved && was.again) h.editMark(was.id); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     if (was.slide) { h.slide(was.id, was.by); return; }
     const p = at(e);
@@ -269,6 +294,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   });
   root.addEventListener("pointercancel", () => { if (drag?.kind === "scale") for (const id of drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
   root.addEventListener("dblclick", (e) => {
+    if (typing) return;
     if (tookDouble) { tookDouble = false; e.stopPropagation(); return; } // (it began a note: the set of views is not taken as well)
     const under = downEl ?? (e.target as Element);
     const cap = under.closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
@@ -343,7 +369,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       root.style.cursor = cursor;
       note.textContent = message ?? "";
       note.style.display = message ? "flex" : "none";
-      if (key !== fitKey) editor?.finish(false); // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
+      if (key !== fitKey) { editor?.finish(false); noteEnd(false); } // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
       root.querySelectorAll(":scope > svg").forEach((n) => n.remove());
       svg = null;
       sheetH = size[1];
@@ -358,14 +384,11 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       root.appendChild(svg);
       if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
     },
-    /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
-    capture,
-    promptAt(at: [number, number], initial: string, done: (text: string | null) => void, caretAtEnd = false, show?: string): void {
-      const m = svg?.getScreenCTM();
-      if (!svg || !m) return done(null);
-      const q = new DOMPoint(at[0], sheetH - at[1]).matrixTransform(m);
-      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd, [], show);
-    },
+    /** The box of a note's words, and it ended (kept or given up). */
+    noteEdit,
+    noteEnd,
+    /** Sheet millimetres to a pixel of the screen, as the sheet is now shown. */
+    mmPerPx(): number { const m = svg?.getScreenCTM(); return m && m.a > 0 ? 1 / m.a : 0.3; },
     /** The Scale tool's bubble (null: the tool is not in hand, or no view is picked): the number of the view's scale, typed over to set it. Not while it is being typed in. */
     scaleBubble(v: { view: string; text: string } | null): void {
       bubbleView = v?.view ?? "";
@@ -378,6 +401,6 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     fit(size: [number, number]): void { fit(size[0], size[1]); },
     /** The window of the drawings is shown or put away: the room the sheet is fitted in changes (the sheet is fitted again when it is put away or brought back and the view has not been moved). */
     panel(on: boolean): void { panelOn = on; },
-    hide(): void { scaleOn = false; bubble.style.display = "none"; capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll(":scope > svg").forEach((n) => n.remove()); svg = null; drag = null; },
+    hide(): void { scaleOn = false; bubble.style.display = "none"; noteEnd(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll(":scope > svg").forEach((n) => n.remove()); svg = null; drag = null; },
   };
 }

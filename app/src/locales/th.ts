@@ -338,7 +338,6 @@ export const TH: Record<string, string> = {
   "cancelled": "ยกเลิกแล้ว",
   "tool put away: measuring again": "เก็บเครื่องมือแล้ว: วัดอีกครั้ง",
   "there is no sheet yet: New drawing makes one": "ยังไม่มีแผ่นงาน: แบบใหม่จะสร้างให้",
-  "type the note, then click where it goes": "พิมพ์บันทึก แล้วคลิกตรงที่จะวาง",
   "that cannot be done to the title block": "ทำกับช่องชื่อแบบไม่ได้",
   "the file was not saved": "ไม่ได้บันทึกไฟล์",
   "this is the project open now": "นี่คือโปรเจกต์ที่เปิดอยู่ตอนนี้",
@@ -3626,4 +3625,6 @@ export const TH: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "{0}ของคุณไม่ตรงกับพรีเซ็ตใด {1}",
   "What this does": "สิ่งนี้ทำอะไร",
   "Hidden lines": "เส้นที่ซ่อน",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "พิมพ์หมายเหตุ Shift+คลิกเพิ่มลูกศร คลิกที่อื่นเพื่อจบ",
+  "the arrows of one note point into one view": "ลูกศรของหมายเหตุหนึ่งชี้ในมุมมองเดียว",
 };

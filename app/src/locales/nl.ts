@@ -338,7 +338,6 @@ export const NL: Record<string, string> = {
   "cancelled": "geannuleerd",
   "tool put away: measuring again": "gereedschap weggelegd: opnieuw meten",
   "there is no sheet yet: New drawing makes one": "er is nog geen blad: Nieuwe tekening maakt er een",
-  "type the note, then click where it goes": "typ de notitie en klik dan waar die moet komen",
   "that cannot be done to the title block": "dat kan niet met het titelblok",
   "the file was not saved": "het bestand is niet opgeslagen",
   "this is the project open now": "dit is het project dat nu open is",
@@ -3626,4 +3625,6 @@ export const NL: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "Je {0} komen met geen voorinstelling overeen. {1}",
   "What this does": "Wat dit doet",
   "Hidden lines": "Verborgen lijnen",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "typ de notitie; Shift-klik voegt een pijl toe, elders klikken is klaar",
+  "the arrows of one note point into one view": "de pijlen van een notitie wijzen in één aanzicht",
 };

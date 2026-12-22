@@ -338,7 +338,6 @@ export const SV: Record<string, string> = {
   "cancelled": "avbrutet",
   "tool put away: measuring again": "verktyget är undanlagt: mäter igen",
   "there is no sheet yet: New drawing makes one": "det finns inget ark än: Ny ritning skapar ett",
-  "type the note, then click where it goes": "skriv anteckningen, klicka sedan där den ska vara",
   "that cannot be done to the title block": "det går inte att göra med titelblocket",
   "the file was not saved": "filen sparades inte",
   "this is the project open now": "det här är projektet som är öppet nu",
@@ -3626,4 +3625,6 @@ export const SV: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "Dina {0} matchar inget sparat förval. {1}",
   "What this does": "Vad detta gör",
   "Hidden lines": "Dolda linjer",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "skriv anteckningen; Skift+klick lägger till en pil, klick utanför avslutar",
+  "the arrows of one note point into one view": "pilarna i en anteckning pekar i en vy",
 };

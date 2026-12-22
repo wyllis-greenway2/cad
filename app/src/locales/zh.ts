@@ -338,7 +338,6 @@ export const ZH: Record<string, string> = {
   "cancelled": "已取消",
   "tool put away: measuring again": "工具已收起:重新测量",
   "there is no sheet yet: New drawing makes one": "尚无图纸:新建工程图会创建一张",
-  "type the note, then click where it goes": "输入注释,然后单击放置位置",
   "that cannot be done to the title block": "无法对标题栏执行该操作",
   "the file was not saved": "文件未保存",
   "this is the project open now": "这是当前打开的工程",
@@ -3626,4 +3625,6 @@ export const ZH: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "你的{0}与任何已保存的预设都不一致。{1}",
   "What this does": "此项的作用",
   "Hidden lines": "隐藏线",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "输入注释；Shift+单击添加箭头，单击别处完成",
+  "the arrows of one note point into one view": "一条注释的箭头只能指向一个视图",
 };

@@ -22,8 +22,8 @@ const ios = (): boolean => typeof navigator === "object" && (/iPhone|iPad|iPod/.
  * the rest is set. A box of the other kinds is type text (no spinner; a sum, a unit and a decimal comma are read by the app, `dec_typed_numbers_are_read`). The name is neutral and unique, so no box looks like a card, an address
  * or a phone number to the browser or to a password manager.
  */
-export function plainField<T extends HTMLInputElement>(input: T, kind: FieldKind, o: { keepType?: true; enterKey?: "done" | "go" | "next"; /** `false`: the phone's keyboard even on a touch screen (a hidden box that catches the keys of a sheet, `in_2817`) */ keypad?: false } & KeypadOptions = {}): T {
-  if (!o.keepType) {
+export function plainField<T extends HTMLInputElement | HTMLTextAreaElement>(input: T, kind: FieldKind, o: { keepType?: true; enterKey?: "done" | "go" | "next"; /** `false`: the phone's keyboard even on a touch screen (a hidden box that catches the keys of a sheet, `in_2817`) */ keypad?: false } & KeypadOptions = {}): T {
+  if (!o.keepType && input instanceof HTMLInputElement) {
     input.type = "text";
     input.inputMode = kind === "number" ? "decimal" : kind === "whole" ? "numeric" : kind === "signed" ? (ios() ? "text" : "decimal") : "text";
   }
@@ -37,6 +37,6 @@ export function plainField<T extends HTMLInputElement>(input: T, kind: FieldKind
   input.setAttribute("data-1p-ignore", "true");
   input.setAttribute("data-bwignore", "true");
   input.setAttribute("data-form-type", "other");
-  if (o.keypad !== false) attachKeypad(input, kind, { ...(o.sign ? { sign: o.sign } : {}), ...(o.next ? { next: true } : {}) }); // (on a touch screen only: the keypad stands in for the phone's keyboard, `in_2817`)
+  if (o.keypad !== false) attachKeypad(input as HTMLInputElement, kind, { ...(o.sign ? { sign: o.sign } : {}), ...(o.next ? { next: true } : {}) }); // (on a touch screen only: the keypad stands in for the phone's keyboard, `in_2817`)
   return input;
 }

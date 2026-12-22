@@ -338,7 +338,6 @@ export const JA: Record<string, string> = {
   "cancelled": "キャンセルしました",
   "tool put away: measuring again": "ツールを片付けました: 再び測定します",
   "there is no sheet yet: New drawing makes one": "まだシートがありません: 新規図面で作成できます",
-  "type the note, then click where it goes": "メモを入力し、置く場所をクリックしてください",
   "that cannot be done to the title block": "タイトルブロックには実行できません",
   "the file was not saved": "ファイルは保存されませんでした",
   "this is the project open now": "これは現在開いているプロジェクトです",
@@ -3626,4 +3625,6 @@ export const JA: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "現在の{0}はどの保存済みプリセットとも一致しません。{1}",
   "What this does": "この設定の説明",
   "Hidden lines": "隠れ線",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "注記を入力。Shift+クリックで矢印を追加、他をクリックで終了",
+  "the arrows of one note point into one view": "1つの注記の矢印は1つのビューを指します",
 };

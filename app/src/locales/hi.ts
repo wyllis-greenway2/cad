@@ -338,7 +338,6 @@ export const HI: Record<string, string> = {
   "cancelled": "रद्द किया",
   "tool put away: measuring again": "टूल हटा दिया: फिर से नाप रहे हैं",
   "there is no sheet yet: New drawing makes one": "अभी कोई शीट नहीं है: नई ड्रॉइंग से बनेगी",
-  "type the note, then click where it goes": "नोट लिखें, फिर क्लिक करें कि वह कहाँ जाए",
   "that cannot be done to the title block": "टाइटल ब्लॉक पर यह नहीं किया जा सकता",
   "the file was not saved": "फ़ाइल सहेजी नहीं गई",
   "this is the project open now": "यह अभी खुला हुआ प्रोजेक्ट है",
@@ -3626,4 +3625,6 @@ export const HI: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "आपकी {0} किसी सहेजे प्रीसेट से मेल नहीं खातीं। {1}",
   "What this does": "यह क्या करता है",
   "Hidden lines": "छिपी रेखाएँ",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "नोट लिखें; Shift+क्लिक से तीर जोड़ें, कहीं और क्लिक करके समाप्त करें",
+  "the arrows of one note point into one view": "एक नोट के तीर एक ही दृश्य में होते हैं",
 };

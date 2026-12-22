@@ -338,7 +338,6 @@ export const DA: Record<string, string> = {
   "cancelled": "annulleret",
   "tool put away: measuring again": "værktøj lagt væk: måler igen",
   "there is no sheet yet: New drawing makes one": "der er endnu intet ark: Ny tegning laver et",
-  "type the note, then click where it goes": "skriv noten, og klik, hvor den skal hen",
   "that cannot be done to the title block": "det kan ikke gøres ved titelfeltet",
   "the file was not saved": "filen blev ikke gemt",
   "this is the project open now": "dette er det åbne projekt nu",
@@ -3626,4 +3625,6 @@ export const DA: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "Dine {0} passer ikke til et gemt forvalg. {1}",
   "What this does": "Hvad dette gør",
   "Hidden lines": "Skjulte linjer",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "skriv noten; Shift+klik tilføjer en pil, klik udenfor afslutter",
+  "the arrows of one note point into one view": "pilene i en note peger i én visning",
 };

@@ -338,7 +338,6 @@ export const VI: Record<string, string> = {
   "cancelled": "đã hủy",
   "tool put away: measuring again": "đã cất công cụ: đo lại",
   "there is no sheet yet: New drawing makes one": "chưa có tờ giấy: Bản vẽ mới sẽ tạo một tờ",
-  "type the note, then click where it goes": "nhập ghi chú, rồi bấm vào nơi đặt nó",
   "that cannot be done to the title block": "không thể làm điều đó với khung tên",
   "the file was not saved": "tệp chưa được lưu",
   "this is the project open now": "đây là dự án đang mở",
@@ -3626,4 +3625,6 @@ export const VI: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "{0} của bạn không khớp thiết lập sẵn nào. {1}",
   "What this does": "Mục này làm gì",
   "Hidden lines": "Đường khuất",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "gõ ghi chú; Shift+bấm để thêm mũi tên, bấm chỗ khác để xong",
+  "the arrows of one note point into one view": "mũi tên của một ghi chú chỉ vào một hình chiếu",
 };

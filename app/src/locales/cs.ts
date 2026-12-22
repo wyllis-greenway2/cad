@@ -338,7 +338,6 @@ export const CS: Record<string, string> = {
   "cancelled": "zrušeno",
   "tool put away: measuring again": "nástroj odložen: opět měření",
   "there is no sheet yet: New drawing makes one": "zatím není žádný list: Nový výkres jej vytvoří",
-  "type the note, then click where it goes": "napište poznámku, pak klikněte na místo, kam patří",
   "that cannot be done to the title block": "s popisovým polem to nelze provést",
   "the file was not saved": "soubor nebyl uložen",
   "this is the project open now": "toto je právě otevřený projekt",
@@ -3626,4 +3625,6 @@ export const CS: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "Vaše {0} neodpovídají žádné předvolbě. {1}",
   "What this does": "Co to dělá",
   "Hidden lines": "Skryté hrany",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "napište poznámku; Shift+klik přidá šipku, klik jinam ukončí",
+  "the arrows of one note point into one view": "šipky jedné poznámky míří do jednoho pohledu",
 };

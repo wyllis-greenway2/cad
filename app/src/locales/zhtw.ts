@@ -338,7 +338,6 @@ export const ZHTW: Record<string, string> = {
   "cancelled": "已取消",
   "tool put away: measuring again": "工具已收起：再次測量",
   "there is no sheet yet: New drawing makes one": "尚無圖紙：「新工程圖」可建立一張",
-  "type the note, then click where it goes": "輸入註解，然後點選放置位置",
   "that cannot be done to the title block": "無法對標題欄執行此操作",
   "the file was not saved": "檔案未儲存",
   "this is the project open now": "這是目前開啟的工程",
@@ -3626,4 +3625,6 @@ export const ZHTW: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "你的{0}與任何已儲存的預設組都不一致。{1}",
   "What this does": "此項的作用",
   "Hidden lines": "隱藏線",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "輸入註解；Shift+按一下加入箭頭，按其他處完成",
+  "the arrows of one note point into one view": "一則註解的箭頭只能指向一個視圖",
 };

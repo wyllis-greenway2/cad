@@ -338,7 +338,6 @@ export const KO: Record<string, string> = {
   "cancelled": "취소됨",
   "tool put away: measuring again": "도구를 치웠습니다: 다시 측정 중",
   "there is no sheet yet: New drawing makes one": "아직 시트가 없습니다: 새 도면으로 만드세요",
-  "type the note, then click where it goes": "메모를 입력한 다음 놓을 곳을 클릭하세요",
   "that cannot be done to the title block": "표제란에는 그렇게 할 수 없습니다",
   "the file was not saved": "파일이 저장되지 않았습니다",
   "this is the project open now": "현재 열려 있는 프로젝트입니다",
@@ -3626,4 +3625,6 @@ export const KO: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "현재 {0}이(가) 저장한 프리셋과 일치하지 않습니다. {1}",
   "What this does": "이 설정의 설명",
   "Hidden lines": "숨은선",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "노트를 입력하세요. Shift+클릭은 화살표 추가, 다른 곳 클릭은 완료",
+  "the arrows of one note point into one view": "한 노트의 화살표는 한 뷰만 가리킵니다",
 };

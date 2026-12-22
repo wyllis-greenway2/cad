@@ -5,7 +5,7 @@
 // A dimension is stored as what it measures and where it was set down, in the view's own frame (`DimRef`, `Dimension`). The kernel gives the lines of a view no lasting names, so when the views are made again
 // each thing is looked for again: the nearest of the same kind within a tenth of the view's size (a dimension whose thing is not there any more is drawn red and says so).
 import type { DimRef, Dimension, Drawing, Note, Placed, ViewPiece, ViewPieces } from "./drawing.ts";
-import { extentOf, inkOf, layout, styleOf } from "./drawing.ts";
+import { extentOf, inkOf, layout, sheetMm, styleOf } from "./drawing.ts";
 import { SHEET } from "../shared/style.ts";
 import type { Op, P, Pen } from "./sheetops.ts";
 import { circleThrough, opsToSvg } from "./sheetops.ts";
@@ -58,6 +58,7 @@ export interface Picked { view: string; ref: DimRef; pts?: P[] }
  * The thing of a view nearest the point of the sheet (millimetres): a line or a curve within `tol`, and, with `corners` (Shift), a corner within a little more, which wins over the line it is on.
  */
 export function pickAt(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number], corners: boolean, tol = 2.5): Picked | null {
+  const s = tol / 2.5; // (the helps below shrink with the reach: zoomed in, the pointer can stand between things)
   // (the nearest thing wins, but a corner is helped by 1.5 mm and a curve by 0.8 mm over a line: a corner is where its lines end, so it would never be nearer than they are, and a small round between two lines is
   // never nearer than they are either; without the help neither could be picked, `in_2732`: the page check found a round of 0.5 mm that no click could take)
   let best: Picked | null = null, bs = Infinity;
@@ -65,12 +66,12 @@ export function pickAt(d: Drawing, lines: Record<string, ViewPieces>, p: readonl
   const take = (pk: Picked, dist: number, help: number, reach: number): void => { if (dist <= reach && dist - help < bs) { best = pk; bs = dist - help; } };
   for (const pl of placed) {
     const g = geoOf(lines[pl.view.id], pl.view.hidden), q = toView(pl, p), k = pl.view.scale;
-    if (corners) for (const pt of g.points) take({ view: pl.view.id, ref: { k: "point", p: pt } }, len(sub(q, pt)) * k, 1.5, tol + 1.5);
+    if (corners) for (const pt of g.points) take({ view: pl.view.id, ref: { k: "point", p: pt } }, len(sub(q, pt)) * k, 1.5 * s, tol + 1.5 * s);
     for (const l of g.lines) take({ view: pl.view.id, ref: { k: "line", a: l.a, b: l.b } }, distSeg(q, l.a, l.b) * k, 0, tol);
     for (const c of g.curves) {
       let dd = Infinity;
       for (let i = 1; i < c.pts.length; i++) dd = Math.min(dd, distSeg(q, c.pts[i - 1]!, c.pts[i]!));
-      take({ view: pl.view.id, ref: { k: "curve", c: c.c, r: c.r, full: c.full }, pts: c.pts }, dd * k, 0.8, tol);
+      take({ view: pl.view.id, ref: { k: "curve", c: c.c, r: c.r, full: c.full }, pts: c.pts }, dd * k, 0.8 * s, tol);
     }
   }
   return best;
@@ -126,7 +127,7 @@ export const kindOf = (a: DimRef, b?: DimRef): "length" | "distance" | "angle" |
 };
 
 // ---- drawing it ----
-const arrow = (tip: P, along: P, color: string, faded?: boolean, k = 1): Op => { const n = left(along); return { k: "fill", pts: [tip, add(add(tip, mul(along, 3.6 * k)), mul(n, 1.1 * k)), add(add(tip, mul(along, 3.6 * k)), mul(n, -1.1 * k))], color, layer: "dim", ...(faded ? { faded } : {}) }; };
+const arrow = (tip: P, along: P, color: string, faded?: boolean, k = 1): Op => { const n = left(along), back = add(tip, mul(along, 3.1 * k)); return { k: "fill", pts: [tip, add(back, mul(n, 0.65 * k)), add(tip, mul(along, 2.4 * k)), add(back, mul(n, -0.65 * k))], color, layer: "dim", ...(faded ? { faded } : {}) }; };
 const degrees = (v: number): string => (angleFormat.kind === "dms" ? dmsText(v) : `${fxn(v, 1)}°`); // (degrees-minutes-seconds when Settings say so, `in_3034`)
 interface Look { /** how a length is written on the sheet (`Drawing.style`, `dec_length_formats`); absent: as Settings has it */ fmt?: NumberStyle; /** the words, arrows and stand-offs, and the weight of the lines, as multiples of the usual (`Drawing.ink`) */ k?: number; w?: number; color: string; faded?: boolean; /** the words stay level (ASME / ANSI, third angle) instead of lying along the dimension line (ISO, first angle) */ level?: boolean }
 const pensOf = (o: Look): { thin: Pen; dash: Pen; f: { faded?: true } } => { const f = o.faded ? { faded: true as const } : {}, w = o.w ?? 1; return { f, thin: { w: 0.2 * w, color: o.color, layer: "dim", ...f }, dash: { w: 0.25 * w, dash: [1.6, 0.8], color: o.color, layer: "dim", ...f } }; };
@@ -140,7 +141,15 @@ export function tolText(tol: { plus: number; minus: number } | undefined, fmt: N
 }
 /** The dimension with a tolerance, or without when `tol` is null. */
 export const withTolerance = (d: Drawing, id: string, tol: { plus: number; minus: number } | null): Drawing => ({ ...d, dims: (d.dims ?? []).map((m) => { if (m.id !== id) return m; const { tol: _old, ...rest } = m; return tol ? { ...rest, tol: { ...tol } } : rest; }) });
-function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) => P, o: Look): { ops: Op[]; text: string } {
+/**
+ * The end of a leader: a short level shoulder from the words to an elbow (a dragged one, `elbowAt` or `bend` from the words; else `usual` or one level step out), where the line to the place pointed at begins.
+ */
+function shoulder(words: P, right: boolean, K: number, bend: readonly [number, number] | undefined, elbowAt: P | undefined, usual?: P): { elbow: P; end: P } {
+  const end: P = [words[0] + (right ? -1 : 1), words[1] + 1.1 * K];
+  return { end, elbow: elbowAt ?? (bend ? add(words, [bend[0], bend[1]]) : usual ?? [end[0] + (right ? -4 : 4) * K, end[1]]) };
+}
+interface Marks { ops: Op[]; text: string; /** where the words stand and where the leader bends, when there is a leader (sheet mm) */ words?: P; elbow?: P }
+function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) => P, o: Look, elbowAt?: P): Marks {
   const shape = shapeOf(m.a, m.b, m.at);
   const at = S(m.at);
   const ops: Op[] = [];
@@ -168,15 +177,15 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
     const read: P = o.level ? [1, 0] : [Math.cos(ang), Math.sin(ang)], up: P = [-read[1], read[0]];
     const rot = o.level ? 0 : (ang * 180) / Math.PI;
     if (L >= 6 && (t < -1 || t > L + 1)) {
-      // pulled out past an arrow: the dashed line goes on, in line with the arrow, to the words, which stand in line with it (`in_2721`)
+      // pulled out past an arrow: the dashed line goes on in line with the arrow to an elbow, and a level shoulder leads to the words (`in_2721`)
       const s: P = t < 0 ? mul(u, -1) : u, E = t < 0 ? A2 : B2;
       const reach = t < 0 ? Math.min(t, -5) : Math.max(t, L + 5);
-      const P0 = add(A2, mul(u, reach));
-      ops.push({ k: "line", a: E, b: P0, ...dash });
-      const side = dot(s, read);
-      const anchor: "start" | "middle" | "end" = Math.abs(side) < 0.5 ? "middle" : side > 0 ? "start" : "end";
-      word(add(add(P0, mul(s, (anchor === "middle" ? 2.4 : 1.2) * K)), mul(up, -1.1 * K)), text, rot, anchor);
-      return { ops, text };
+      const P0 = add(A2, mul(u, reach)), right = s[0] >= -0.01;
+      const words: P = [P0[0] + (right ? 1 : -1) * (4 * K + 1), P0[1] - 1.1 * K];
+      const { elbow, end } = shoulder(words, right, K, m.bend, elbowAt, P0);
+      ops.push({ k: "line", a: E, b: elbow, ...dash }, { k: "line", a: elbow, b: end, ...dash });
+      word(words, text, 0, right ? "start" : "end");
+      return { ops, text, words, elbow };
     }
     const tt = L < 6 ? L / 2 : Math.max(3, Math.min(L - 3, t));
     if (o.level) { // (level words stand off to the upper side of the line; beside an upright line they clear it by half their width)
@@ -212,47 +221,61 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
   let dir: P = sub(at, c);
   dir = len(dir) < 1e-6 ? [Math.SQRT1_2, Math.SQRT1_2] : unit(dir);
   const out = len(sub(at, c)) > r;
-  const tip = add(c, mul(dir, r));
-  if (shape.full) { ops.push({ k: "line", a: add(c, mul(dir, -r)), b: out ? at : tip, ...dash }, arrow(tip, mul(dir, -1), o.color, o.faded, K), arrow(add(c, mul(dir, -r)), dir, o.color, o.faded, K)); }
-  else { ops.push({ k: "line", a: c, b: out ? at : tip, ...dash }, arrow(tip, mul(dir, -1), o.color, o.faded, K), { k: "dot", c, r: 0.5, color: o.color, layer: "dim", ...f }); }
   const text = `${shape.full ? "Ø" : "R"} ${formatLengthWithUnit((shape.full ? 2 : 1) * shape.r, o.fmt ?? styleNow(), decimals.places)}${tolText(m.tol, o.fmt ?? styleNow())}`;
-  word(out ? add(at, mul(dir, 1)) : add(add(c, mul(dir, r * 0.5)), mul(left(dir), 2)), text);
+  const right = at[0] >= c[0];
+  const lead = out ? shoulder(at, right, K, m.bend, elbowAt) : null;
+  if (lead && len(sub(lead.elbow, c)) > 1e-6) dir = unit(sub(lead.elbow, c)); // (the line leaves the circle toward the elbow)
+  const tip = add(c, mul(dir, r)), from = shape.full ? add(c, mul(dir, -r)) : c;
+  ops.push({ k: "line", a: from, b: tip, ...dash }, arrow(tip, mul(dir, -1), o.color, o.faded, K));
+  if (shape.full) ops.push(arrow(from, dir, o.color, o.faded, K));
+  else ops.push({ k: "dot", c, r: 0.5, color: o.color, layer: "dim", ...f });
+  if (lead) {
+    ops.push({ k: "line", a: tip, b: lead.elbow, ...dash }, { k: "line", a: lead.elbow, b: lead.end, ...dash });
+    word(at, text, 0, right ? "start" : "end");
+    return { ops, text, words: at, elbow: lead.elbow };
+  }
+  word(add(add(c, mul(dir, r * 0.5)), mul(left(dir), 2)), text);
   return { ops, text };
 }
 
-/** The marks of a note: its words, and a thin line with an arrow tip from them to the place noted. */
-function noteMarks(n: Note, S: (q: readonly [number, number]) => P, o: Look): Op[] {
-  const tip = S(n.tip), at = S(n.at), { thin, f } = pensOf(o), K = o.k ?? 1;
-  const right = at[0] >= tip[0];
-  const from: P = [at[0] + (right ? -1 : 1), at[1] + 1.2];
-  const ops: Op[] = [];
-  if (len(sub(from, tip)) > 1) ops.push({ k: "line", a: tip, b: from, ...thin }, arrow(tip, unit(sub(from, tip)), o.color, o.faded, K));
-  if (n.text) ops.push({ k: "text", at, text: n.text, size: 3.5 * K, anchor: right ? "start" : "end", color: o.color === NOTE ? SHEET.ink : o.color, layer: "dim", halo: true, ...f });
-  return ops;
+/**
+ * The marks of a note: its words (a line for each line typed), kept on the sheet, a level shoulder to an elbow, and from there a dashed line with an arrow to each place noted. `typing`: the words are in the box.
+ */
+function noteMarks(n: Note, S: (q: readonly [number, number]) => P, o: Look, sheet: readonly [number, number], typing = false, elbowAt?: P): Marks {
+  const tips = [n.tip, ...(n.more ?? [])].map(S), at = S(n.at), { dash, f } = pensOf(o), K = o.k ?? 1;
+  const size = 3.5 * K, high = size * 1.25, rows = n.text ? n.text.split("\n") : [];
+  const wide = Math.max(0, ...rows.map((t) => t.length)) * size * 0.55, right = at[0] >= tips[0]![0];
+  const within = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(Math.max(lo, hi), v));
+  const words: P = [right ? within(at[0], 2, sheet[0] - 2 - wide) : within(at[0], 2 + wide, sheet[0] - 2), within(at[1], 2 + Math.max(0, rows.length - 1) * high, sheet[1] - 2 - size)];
+  const { elbow, end } = shoulder(words, right, K, n.bend, elbowAt);
+  const ops: Op[] = [{ k: "line", a: elbow, b: end, ...dash }];
+  for (const tip of tips) if (len(sub(elbow, tip)) > 1) ops.push({ k: "line", a: tip, b: elbow, ...dash }, arrow(tip, unit(sub(elbow, tip)), o.color, o.faded, K));
+  if (!typing) rows.forEach((t, i) => { if (t) ops.push({ k: "text", at: [words[0], words[1] - i * high], text: t, size, anchor: right ? "start" : "end", color: o.color === NOTE ? SHEET.ink : o.color, layer: "dim", halo: true, ...f }); });
+  return { ops, text: n.text, words, elbow };
 }
 
-export interface DimItem { /** the view it is on (it moves with it) */ view: string; /** the dimension's or the note's id ("draft" for what is being set down) */ id: string; ops: Op[]; text: string; lost: boolean }
+export interface DimItem { /** the view it is on (it moves with it) */ view: string; /** the dimension's or the note's id ("draft" for what is being set down) */ id: string; ops: Op[]; text: string; lost: boolean; words?: P; elbow?: P }
 /**
  * The marks of every dimension and note of the drawing, `selected` in the teal; a dimension or a note being set down (`draft`, `noteDraft`: its place in sheet millimetres) faded. Under the third angle
  * (ANSI) the words of a dimension stay level; under the first (ISO) they lie along the dimension line.
  */
-export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; at: P; text?: string } | null; drag?: { id: string; at: P } | null } = {}): DimItem[] {
+export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o: { selected?: string | null; draft?: { view: string; a: DimRef; b?: DimRef; at: P } | null; noteDraft?: { view: string; tip: [number, number]; more?: [number, number][]; at: P; text?: string } | null; /** the note whose words are in the box */ editing?: string | null; drag?: { id: string; at: P; elbow?: boolean } | null } = {}): DimItem[] {
   const placed = new Map(layout(d, lines).map((p) => [p.view.id, p]));
   const items: DimItem[] = [];
-  const level = d.angle === "third", ink = inkOf(d), ik = { k: ink.text, w: ink.line, fmt: styleOf(d) };
+  const level = d.angle === "third", ink = inkOf(d), ik = { k: ink.text, w: ink.line, fmt: styleOf(d) }, sheet = sheetMm(d);
   for (const m0 of d.dims ?? []) {
     const p = placed.get(m0.view);
     if (!p) continue;
     const { dim, lost } = resolveDim(m0, lines, d);
-    const m = o.drag?.id === m0.id ? { ...dim, at: toView(p, o.drag.at) } : dim;
-    const r = marksOf(m, p.view.scale, toSheet(p), { color: lost ? LOST : m0.id === o.selected ? TEAL : NOTE, level, ...ik });
-    items.push({ view: m0.view, id: m0.id, ops: r.ops, text: lost ? "lost" : r.text, lost });
+    const m = o.drag?.id === m0.id && !o.drag.elbow ? { ...dim, at: toView(p, o.drag.at) } : dim;
+    const r = marksOf(m, p.view.scale, toSheet(p), { color: lost ? LOST : m0.id === o.selected ? TEAL : NOTE, level, ...ik }, o.drag?.id === m0.id && o.drag.elbow ? o.drag.at : undefined);
+    items.push({ ...r, view: m0.view, id: m0.id, text: lost ? "lost" : r.text, lost });
   }
   for (const n0 of d.notes ?? []) {
     const p = placed.get(n0.view);
     if (!p) continue;
-    const n = o.drag?.id === n0.id ? { ...n0, at: toView(p, o.drag.at) } : n0;
-    items.push({ view: n0.view, id: n0.id, ops: noteMarks(n, toSheet(p), { color: n0.id === o.selected ? TEAL : NOTE, ...ik }), text: n0.text, lost: false });
+    const n = o.drag?.id === n0.id && !o.drag.elbow ? { ...n0, at: toView(p, o.drag.at) } : n0;
+    items.push({ ...noteMarks(n, toSheet(p), { color: n0.id === o.selected ? TEAL : NOTE, ...ik }, sheet, o.editing === n0.id, o.drag?.id === n0.id && o.drag.elbow ? o.drag.at : undefined), view: n0.view, id: n0.id, text: n0.text, lost: false });
   }
   if (o.draft) {
     const p = placed.get(o.draft.view);
@@ -260,7 +283,7 @@ export function dimensionItems(d: Drawing, lines: Record<string, ViewPieces>, o:
   }
   if (o.noteDraft) {
     const p = placed.get(o.noteDraft.view);
-    if (p) items.push({ view: o.noteDraft.view, id: "draft", ops: noteMarks({ id: "draft", view: o.noteDraft.view, tip: o.noteDraft.tip, at: toView(p, o.noteDraft.at), text: o.noteDraft.text || "Note" }, toSheet(p), { color: NOTE, faded: true, ...ik }), text: "Note", lost: false });
+    if (p) items.push({ view: o.noteDraft.view, id: "draft", ops: noteMarks({ id: "draft", view: o.noteDraft.view, tip: o.noteDraft.tip, ...(o.noteDraft.more ? { more: o.noteDraft.more } : {}), at: toView(p, o.noteDraft.at), text: o.noteDraft.text ?? "" }, toSheet(p), { color: NOTE, ...ik }, sheet, true).ops, text: "", lost: false });
   }
   return items;
 }
@@ -285,11 +308,12 @@ export function pickOps(d: Drawing, lines: Record<string, ViewPieces>, picks: re
 }
 
 /** The dimensions as SVG over the sheet (the page's own: each is a group that can be pressed, `data-dim`, with a wide invisible line over each of its lines so a thin one is easy to take hold of). */
-export function dimensionOverlay(items: readonly DimItem[], extra: readonly Op[], H: number): string {
-  const out: string[] = [];
+export function dimensionOverlay(items: readonly DimItem[], extra: readonly Op[], H: number, selected: string | null = null): string {
+  // (the elbow of a leader is a point to drag: shown under the pointer, and on the mark that is selected)
+  const out: string[] = ["<style>[data-elbow]{opacity:0}[data-dim]:hover [data-elbow],[data-elbow].on{opacity:1}</style>"];
   for (const it of items) {
     const hit = it.ops.flatMap((o) => (o.k === "line" ? [`<path d="M${o.a[0]} ${H - o.a[1]}L${o.b[0]} ${H - o.b[1]}" stroke="transparent" stroke-width="3.5" fill="none" pointer-events="stroke"/>`] : o.k === "arc" ? [`<path d="${arcD(o, H)}" stroke="transparent" stroke-width="3.5" fill="none" pointer-events="stroke"/>`] : o.k === "text" ? [`<rect x="${o.anchor === "start" ? o.at[0] : o.anchor === "end" ? o.at[0] - o.text.length * o.size * 0.6 : o.at[0] - o.text.length * o.size * 0.3}" y="${H - o.at[1] - o.size}" width="${o.text.length * o.size * 0.6}" height="${o.size * 1.4}" fill="transparent" pointer-events="all"/>`] : [])).join("");
-    out.push(it.id === "draft" ? `<g pointer-events="none">${opsToSvg(it.ops, H)}</g>` : `<g data-dim="${it.id}" data-dview="${it.view}" style="cursor:move">${opsToSvg(it.ops, H)}${hit}</g>`);
+    out.push(it.id === "draft" ? `<g pointer-events="none">${opsToSvg(it.ops, H)}</g>` : `<g data-dim="${it.id}" data-dview="${it.view}" style="cursor:move">${opsToSvg(it.ops, H)}${hit}${it.elbow ? `<path data-elbow${it.id === selected ? ' class="on"' : ""} d="M${it.elbow[0]} ${H - it.elbow[1]}h0" stroke="${TEAL}" stroke-width="10" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="stroke"/>` : ""}</g>`);
   }
   if (extra.length) out.push(`<g data-extra pointer-events="none">${opsToSvg(extra, H)}</g>`);
   return out.join("");
@@ -314,10 +338,14 @@ export const withoutDimension = (d: Drawing, id: string): Drawing => {
 /** A dimension or a note moved to where it was dragged (the view's frame). */
 export const withDimensionAt = (d: Drawing, id: string, at: P): Drawing => ({ ...d, ...(d.dims?.some((m) => m.id === id) ? { dims: d.dims.map((m) => (m.id === id ? { ...m, at } : m)) } : {}), ...(d.notes?.some((m) => m.id === id) ? { notes: d.notes.map((m) => (m.id === id ? { ...m, at } : m)) } : {}) });
 /** A note put on the sheet (`in_2721`), its id not used yet. */
-export function withNote(d: Drawing, view: string, tip: [number, number], at: P, text: string): Drawing {
+/** The elbow of a dimension's or a note's leader put where it was dragged (from the words, sheet mm). */
+export const withBend = (d: Drawing, id: string, bend: P): Drawing => ({ ...d, ...(d.dims?.some((m) => m.id === id) ? { dims: d.dims.map((m) => (m.id === id ? { ...m, bend } : m)) } : {}), ...(d.notes?.some((m) => m.id === id) ? { notes: d.notes.map((m) => (m.id === id ? { ...m, bend } : m)) } : {}) });
+/** A note given one more place to point at (of its own view). */
+export const withNoteTip = (d: Drawing, id: string, tip: [number, number]): Drawing => ({ ...d, notes: (d.notes ?? []).map((m) => (m.id === id ? { ...m, more: [...(m.more ?? []), tip] } : m)) });
+export function withNote(d: Drawing, view: string, tip: [number, number], at: P, text: string, more: [number, number][] = []): Drawing {
   const ids = new Set([...(d.dims ?? []).map((m) => m.id), ...(d.notes ?? []).map((m) => m.id)]);
   let n = 1; while (ids.has(`note${n}`)) n++;
-  return { ...d, notes: [...(d.notes ?? []), { id: `note${n}`, view, tip, at, text }] };
+  return { ...d, notes: [...(d.notes ?? []), { id: `note${n}`, view, tip, at, text, ...(more.length ? { more } : {}) }] };
 }
 export const withNoteText = (d: Drawing, id: string, text: string): Drawing => ({ ...d, notes: (d.notes ?? []).map((m) => (m.id === id ? { ...m, text } : m)) });
 /** A point of the sheet as a point of the view's frame. */

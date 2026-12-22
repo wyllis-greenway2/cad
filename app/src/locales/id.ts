@@ -338,7 +338,6 @@ export const ID: Record<string, string> = {
   "cancelled": "dibatalkan",
   "tool put away: measuring again": "alat disimpan: mengukur lagi",
   "there is no sheet yet: New drawing makes one": "belum ada lembar: Gambar baru membuatnya",
-  "type the note, then click where it goes": "ketik catatan, lalu klik tempatnya",
   "that cannot be done to the title block": "itu tidak bisa dilakukan pada title block",
   "the file was not saved": "file tidak disimpan",
   "this is the project open now": "ini adalah proyek yang sedang terbuka",
@@ -3626,4 +3625,6 @@ export const ID: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "{0} Anda tidak cocok dengan prasetel tersimpan. {1}",
   "What this does": "Fungsinya",
   "Hidden lines": "Garis tersembunyi",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "ketik catatan; Shift+klik menambah panah, klik di tempat lain untuk selesai",
+  "the arrows of one note point into one view": "panah satu catatan menunjuk ke satu tampak",
 };

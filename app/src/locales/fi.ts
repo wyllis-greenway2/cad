@@ -338,7 +338,6 @@ export const FI: Record<string, string> = {
   "cancelled": "peruutettu",
   "tool put away: measuring again": "työkalu pantu pois: mitataan taas",
   "there is no sheet yet: New drawing makes one": "arkkia ei ole vielä: Uusi piirustus tekee sellaisen",
-  "type the note, then click where it goes": "kirjoita merkintä ja napsauta, minne se tulee",
   "that cannot be done to the title block": "sitä ei voi tehdä otsikkokentälle",
   "the file was not saved": "tiedostoa ei tallennettu",
   "this is the project open now": "tämä on nyt avoinna oleva projekti",
@@ -3626,4 +3625,6 @@ export const FI: Record<string, string> = {
   "Your {0} match no saved preset. {1}": "{0} eivät vastaa mitään esiasetusta. {1}",
   "What this does": "Mitä tämä tekee",
   "Hidden lines": "Piiloviivat",
+  "type the note; shift click adds an arrow, click elsewhere to finish": "kirjoita huomautus; Vaihto+napsautus lisää nuolen, napsautus muualle lopettaa",
+  "the arrows of one note point into one view": "yhden huomautuksen nuolet osoittavat yhteen kuvantoon",
 };
