@@ -1,6 +1,6 @@
 // The picture of the finished model, saved in the project file (`picture`, `dec_saved_picture`) and drawn the moment the file is opened, while the model itself is being made again. It is only a picture: nothing is
 // picked or measured on it, and it is dropped when the kernel has answered.
-import { deflateSync, inflateSync } from "fflate";
+import { zip } from "../shared/zip.ts";
 import type { Vec3 } from "./loading.ts";
 
 export interface Picture { /** xyz of the triangles' corners */ vertices: Float32Array; triangles: Uint32Array; /** the edges, two ends each */ lines: Float32Array }
@@ -8,12 +8,12 @@ interface Answer { stale?: boolean; bbox: { min: readonly number[]; max: readonl
 
 const STEPS = 65535; // (a corner is kept to this many parts of the model's box: under a hundredth of a millimetre on a model half a metre across)
 const to64 = (a: ArrayBufferView): string => {
-  const bytes = deflateSync(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), { level: 4 });
+  const bytes = zip().deflate(new Uint8Array(a.buffer, a.byteOffset, a.byteLength), 4);
   let s = "";
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   return btoa(s);
 };
-const from64 = (s: string): ArrayBuffer => inflateSync(Uint8Array.from(atob(s), (c) => c.charCodeAt(0))).slice().buffer;
+const from64 = (s: string): ArrayBuffer => zip().inflate(Uint8Array.from(atob(s), (c) => c.charCodeAt(0))).slice().buffer;
 
 const made = new WeakMap<Answer, { hidden: string; value: object | null }>(); // (asked at every save: worked out once for each answer)
 /** What is written in the file: the shown bodies' triangles and edges. Null when the kernel has not answered for the model as it stands, or nothing is shown. `hidden`: the names of the hidden bodies. */

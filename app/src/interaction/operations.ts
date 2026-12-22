@@ -16,7 +16,7 @@ import type { Curved } from "../operation/part.ts";
 import type { FaceEdit } from "./faceedit.ts";
 import type { OffsetSource } from "./offset.ts";
 import { offsetSource, offsetCommand } from "./offset.ts";
-import { faceCapabilities, type FaceCaps } from "../operation/facecaps.ts";
+import { faceCapabilities, type FaceCaps } from "./facecaps.ts";
 import { faceEdit, editCommand, arcRadiusCommand, figureBehindFace, linkedSideHeld } from "./faceedit.ts";
 import { faceEdges } from "./offsetbody.ts";
 import type { Vec3 } from "../math/vec.ts";

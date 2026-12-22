@@ -22,3 +22,8 @@ export { STANDIN_MS, standInWords } from "./standin.ts";
 // the guide that teaches a new person the app (`dec_learn_guide`): the lessons' types and the ways of working, for the tag and the card that ui/guide.ts draws
 export type { Demo, Button, Env, KeyPress, Lesson, WorldAnim } from "./guide/lessons.ts";
 export { ENVS } from "./guide/lessons.ts";
+export { sketchIdOf } from "../operation/ownership.ts";
+export { isConstruction } from "../operation/part.ts";
+export { SHEET_SIZES, INK_TEXT_DEFAULT, POINTS } from "../operation/drawing.ts";
+export type { DrawingDefaults } from "../operation/drawing.ts";
+export { normalize, sub, add, scale, dot, cross } from "../math/vec.ts";

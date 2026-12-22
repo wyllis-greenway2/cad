@@ -71,7 +71,7 @@ Every case added so far was a new combination of the same facts (what the faces 
 
 ## The same for faces (`in_2241`)
 
-What a selected face can do was decided in many readers by combinations of `curved`, `rounded`, `roundAxis`, `edit.kind` and `faces.length` (the options bar, the growth limit, the arrow's grab, the drag frame, the dimension). Now one function, `faceCapabilities(scene, refs)` in `operation/facecaps.ts`, says it once and `startOp` keeps it as `Op.face`:
+What a selected face can do was decided in many readers by combinations of `curved`, `rounded`, `roundAxis`, `edit.kind` and `faces.length` (the options bar, the growth limit, the arrow's grab, the drag frame, the dimension). Now one function, `faceCapabilities(scene, refs)` in `interaction/facecaps.ts`, says it once and `startOp` keeps it as `Op.face`:
 - `kind`: `flat` (one flat face of the body), `flats` (several flat faces, each along its own normal), `wall` (a round post or hole along an axis; pulling changes the radius), `turned` (a wall made by turning, with an axis in space), `ball` (a sphere made by turning), `bevel` (the face of a fillet or chamfer: its size changes).
 - `kinds`: the choices of Move / Extrude / Extend the bar offers (`[]` for everything but `flat` and `flats`; no Move for `flats`).
 - `ok: false` with the words when the selection is none of these.
