@@ -244,6 +244,8 @@ export interface Frame {
   panel: Panel | null;
   /** Isolate has bodies hidden: the bar has its Exit Isolation button, whatever else is open (`in_3093`) */
   isolated: boolean;
+  /** whole bodies are selected and Isolate would hide others: the bar has its button (`in_3095`) */
+  canIsolate: boolean;
   /** the constraints of the selected parts, each with the spot it is shown at (on the line, at the vertex, between the lines, at the angle) */
   annotations: Annotation[];
   flash: FlashFrame | null;
@@ -638,13 +640,11 @@ export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, to
   const base = linkWords ?? continueNote(s, touch);
   const hide = s.op || s.tool || s.drag || s.repeat || s.picking || s.awaiting ? null : hideOffer(s, sc0, picked) ?? (s.justHid && !picked.length ? { label: "Show", icon: "eyeOff", title: "Show it again", intent: { type: "runAction", id: "view:unhide" } } : null);
   const withHide: Notice | null = !hide ? base : base?.kind === "status" && !base.also && base.action ? { ...base, also: hide } : !base || (base.kind === "status" && !base.action && !base.text) ? { kind: "status", text: base?.text ?? "", action: hide } : base;
-  // a body is selected, or a face or an edge of one (a single click takes the face under it, two the body), and there are others in view: Isolate is offered (`in_3093`, `in_3094`); once isolated the way back is the bar's own pulsing button (`ui/isolatebutton.ts`)
-  const idle = !s.op && !s.tool && !s.drag && !s.repeat && !s.picking && !s.awaiting && !s.sketchOn;
-  const only: NoticeAction | null = idle && picked.length > 0 && picked.every((r) => sc0.parts[r]?.kind === "body" || sc0.parts[r]?.origin === "body") && !isolatedNow(s).length && !whyNoIsolate(sc0, picked) ? { label: "Isolate", icon: "isolate", title: "Isolate", intent: { type: "runAction", id: ISOLATE_ID } } : null;
-  const line: Notice | null = !only ? withHide : !withHide ? { kind: "status", text: "", action: only } : withHide.kind !== "status" ? withHide : withHide.action ? { ...withHide, more: only } : { ...withHide, action: only };
-  return { ...f, notices: noticesOf(f, line) };
+  // whole bodies are selected, one or many, and there are others in view: the bar has an Isolate button of its own (`ui/isolatebutton.ts`, `in_3093`, `in_3095`), so no message or lesson in the line takes it away
+  const canIsolate = !s.op && !s.tool && !s.drag && !s.repeat && !s.picking && !s.awaiting && picked.length > 0 && picked.every((r) => sc0.parts[r]?.kind === "body") && !isolatedNow(s).length && !whyNoIsolate(sc0, picked);
+  return { ...f, canIsolate, notices: noticesOf(f, withHide) };
 }
-function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices"> {
+function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Omit<Frame, "notices" | "canIsolate"> {
   const gpu = gpuMotion(s);
   if (gpu?.shownFree && s.op?.free) s = { ...s, op: { ...s.op, free: gpu.shownFree } };
   const shown = gpu ? gpu.shown : operationResult(s);

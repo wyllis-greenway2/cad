@@ -14,18 +14,24 @@ export function exitIsolationButton(press: () => void, where: "bar" | "row"): HT
   return b;
 }
 
-/** The one at the bottom of the page: in the bar, under everything else there. */
-export function createExitIsolation(host: HTMLElement, press: () => void) {
-  const b = exitIsolationButton(press, "bar");
-  b.dataset.exitIsolate = "1";
-  b.style.order = "3";
-  b.style.alignSelf = "center";
-  b.style.display = "none";
-  host.appendChild(b);
+/** The one at the bottom of the page, in the bar, under everything else there: Isolate while whole bodies are selected (`in_3095`), Exit Isolation all the while they are isolated. */
+export function createIsolateButtons(host: HTMLElement, press: () => void) {
+  const exit = exitIsolationButton(press, "bar");
+  exit.dataset.exitIsolate = "1";
+  const enter = document.createElement("button");
+  enter.type = "button";
+  enter.textContent = "Isolate";
+  enter.title = "Isolate";
+  enter.dataset.isolate = "1";
+  enter.style.cssText = `${pillCss("light", "bar")};flex:none;white-space:nowrap;cursor:pointer`;
+  enter.addEventListener("pointerdown", (e) => e.stopPropagation());
+  enter.addEventListener("click", (e) => { e.stopPropagation(); press(); });
+  for (const b of [enter, exit]) { b.style.order = "3"; b.style.alignSelf = "center"; b.style.display = "none"; host.appendChild(b); }
   return {
-    update(on: boolean): void {
-      b.style.display = on ? "inline-flex" : "none";
-      if (on) b.dataset.on = "1"; else delete b.dataset.on;
+    update(isolated: boolean, can: boolean): void {
+      exit.style.display = isolated ? "inline-flex" : "none";
+      enter.style.display = can ? "inline-flex" : "none";
+      if (isolated) exit.dataset.on = "1"; else delete exit.dataset.on;
     },
   };
 }

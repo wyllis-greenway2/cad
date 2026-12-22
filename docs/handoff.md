@@ -9965,3 +9965,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2655
 
 `in_3094`: the owner saw no Isolate button: it was offered only for a whole body (a double click or the list), a single click selects a face. `frame.ts` now offers it for faces and edges of a body too. Read and typechecked, not run or seen in a page. Loading of large models, looked into by reading, nothing changed: the pieces and boxes of `dec_progressive_open` are still wired, but a push made in the app stores no `mode`, the compiler sends every one after the first as `cutOrAdd`, and `pieces.ts` and `projectghosts.ts` take only `new`: so they very likely never apply to hand-modelled projects (the prototype and tests wrote `mode: "new"` by hand). The level-of-detail ladder (`dec_render_ladder`) is built only in `next/src/render/`. Which to fix or bring over is the owner's choice.
+
+## Handoff 2656
+
+`in_3095`: Isolate is for whole bodies only (2655 undone). Why the owner saw no button on a whole body is not established: it was an icon with no word in the bottom line, which a backup note or a lesson replaces. It is now a labelled button of its own in the bar (`createIsolateButtons`); `Notice.more` removed. Read and typechecked, not seen in a page. Seen by reading, not changed: `openProjectText` paints no frame before the replay unless there are boxes, and the wait sign has a 250 ms delay on the blocked thread, so a small project likely opens with no sign at all.

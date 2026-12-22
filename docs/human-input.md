@@ -12961,3 +12961,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3094 — 2026-12-22 — directive
 
 > First I don't see your edits from the last round, I select a body and I still don't see the "Isolate part" Or "Exit Isolation" buttons in the bottom full width bar thing. Okay we were supposed to have a whole system designed to handle loading and rendering as files get larger, I remember we tested up to 1000 parts or so etc. What ever happened to that system? did we lose it in a regression? Don't spend too much time trying to figure out what happened if it is really lost, we can just rebuild I guess, but lets spend a little time trying to figure out what happened.
+
+## in_3095 — 2026-12-22 — directive
+
+> No the isolate and exit isolate is only supposed to show for when whole bodies are selected. Either one or many. The problem was that it didn't show when I selected a whole body. Okay so the problem with loading smaller files is that it still isn't obvious that anything is happening for a short period and makes the app feel froze, should we just extend our system to function the same all the way down to 1 part instead of 24? so everything gets a ghost part loading preview and a loading symbol? Also does the system from /Next look like a good system for handling very large systems or should we just extend rendering solutions we already have to handle large 1000 + assembled parts?
