@@ -10206,3 +10206,6 @@ Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kep
 ## Handoff 2720
 
 `in_3164`: the circle of the gear number being edited (pitch circle and the others) is drawn thin and dashed (`p.marks` in `app/src/ui/view.ts`). Typecheck only, not looked at in a browser.
+
+## Handoff 2721 — 2026-12-22
+`in_3165`: bodies with torus faces and over 5000 triangles cut their edge lines at 0.12 rad instead of 0.05 (`evaluate.mjs`). Timed with a scratch script on the owner's model; The last face pull of the model went from 1.5 s to 0.44 s here. No tests run; not looked at in a browser. The owner's machine took ~12x the time measured here (18 s); cause unknown.

@@ -13287,3 +13287,9 @@ Answering the AI's question whether the red toolpath preview slider should be te
 > Why does the gear profile show up with this extra thick blue circle line in it istead of just showing the gear teeth profile?
 
 > Make it thin and dashed
+
+## in_3165 — 2026-12-22 — directive
+
+About the slow face pull on the attached model; answering the AI's question whether to coarsen the edge lines on rounded bodies.
+
+> Coarsen edge lines
