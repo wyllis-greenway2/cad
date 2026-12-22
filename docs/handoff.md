@@ -10158,3 +10158,6 @@ Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothi
 ## Handoff 2706
 
 `in_3149`: mini lessons scoped, nothing built: `dec_mini_lessons` (provisional, waiting for the person). Read only; `check_docs` only.
+
+## Handoff 2707 — 2026-12-22
+`in_3150`: the owner asks whether deleting a body should keep its sketch. It goes now by `in_192` and `in_1262` (`dec_sketch_follows_body`, `dec_hub_spoke`). Asked whether to change it; nothing changed until answered.
