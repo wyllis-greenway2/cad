@@ -13203,3 +13203,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > The adjust sketch plane offset step is kind of confusing because it is an operation and it has its icon in the lower full width bar thing so when you start the operation it appears to have two icons showing the same thing. When you start the operation can we have it hide the regular plane offset icon, show the pulsing operation one, instead, then go back to the regular icon when the operation is complete? Also can we please have the tutorial prompt to just click out in free space to apply the sketch plane offset operation?
 
 (with a screenshot of the sketch bar while the offset is open: two offset plane icons side by side)
+
+## in_3146 — 2026-12-22 — directive
+
+> Can we have this little highlighted box thing that draws around stuff your supposed to click on have the same border radius as our buttons? Also when the tutorial is done, can we have "Tutorial Complete" write on the center of the screen for a moment before it fades away and puts the tutorial away.
+
+(with a screenshot of the highlight round the Exit sketch pill: its corners squarer than the pill inside it)

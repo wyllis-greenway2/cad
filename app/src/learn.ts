@@ -18,7 +18,7 @@ import { paneCorners, type WorldName } from "./interaction/panes.ts";
 import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved, Circle } from "./operation/part.ts";
-import { createGuide, phoneWide, type Shape } from "./ui/guide.ts";
+import { FINALE_MS, createGuide, phoneWide, type Shape } from "./ui/guide.ts";
 import type { PresetId } from "./interaction/presets.ts";
 import { setKeyTicks } from "./ui/guidedemo.ts";
 import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
@@ -461,7 +461,8 @@ export function createLearn(p: LearnParts) {
         const r = el.getBoundingClientRect();
         if (!(r.width > 0 && r.height > 0)) return null;
         const round = Math.abs(r.width - r.height) < 2 && (getComputedStyle(el).borderRadius.includes("%") || parseFloat(getComputedStyle(el).borderRadius) >= r.width / 2 - 1);
-        return round ? { kind: "halo", x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height }; // (a round button is lit by a ring round it, not by a box)
+        // the box round it has the thing's own corners; a button or bar with none of its own is taken for a pill, as the buttons are (`in_3146`)
+        return round ? { kind: "halo", x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || (r.height > 60 ? 10 : r.height / 2) }; // (a round button is lit by a ring round it, not by a box)
       },
       dom = (sels: readonly string[]): Shape[] => {
         for (const q of sels) {
@@ -682,6 +683,7 @@ export function createLearn(p: LearnParts) {
     return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: about && dRing ? about.radius : 2 * r, w, h, center: at(tg), avoid: at([0, 0, 0]), size: Math.min(w, h) * 0.4, snap: about ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
+  let finaleSince: number | null = null; // (the last lesson is learned: "Tutorial complete" is written over the middle of the view before the tutorial goes, `in_3146`)
   let lineWas = ""; // (the words of the step in a phone's bottom line: a frame is drawn when they change)
   return {
     on: (): boolean => progress.on,
@@ -702,7 +704,7 @@ export function createLearn(p: LearnParts) {
       p.notify("Tutorial paused");
     },
     notice: (): Notice | null => extras && !(offerShown && offer) ? { kind: "done", side: "menu", text: "Extra bodies may hide the practice part", action: { label: "Reset step", title: "Reset step", run: () => { const q = currentSeq ?? list().find((x) => !progress.learned.includes(x.id) && !progress.skipped.includes(x.id)); if (q) doSetup(q, true); } }, also: { label: "Keep as my project", title: "Keep as my project", run: () => { nudge = true; extras = false; progress = { ...progress, paused: true }; current = null; p.keep(); } } } : offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
-    live: (): boolean => { const f = stickerFlip || offerFlip || extrasFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = extrasFlip = false; const lineMoved = l !== lineWas; lineWas = l; return stickerShown || offerShown || f || lineMoved; },
+    live: (): boolean => { const f = stickerFlip || offerFlip || extrasFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = extrasFlip = false; const lineMoved = l !== lineWas; lineWas = l; return finaleSince !== null || stickerShown || offerShown || f || lineMoved; },
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; if (offerSince !== null) offerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
@@ -786,6 +788,7 @@ export function createLearn(p: LearnParts) {
         saved = progress;
         p.storage.set(L.storageKey, save(progress));
       }
+      if (finaleSince !== null && (!progress.on || progress.paused)) { finaleSince = null; draw.finale(null); }
       if (!progress.on) {
         draw.bar(null);
         draw.tag(null, false);
@@ -828,15 +831,24 @@ export function createLearn(p: LearnParts) {
         return;
       }
       if (current && !thanks) armed = true;
-      if (armed && !thanks && !current && !review && previewK === null && lessons.length && lessons.every((q) => progress.learned.includes(q.id) || progress.skipped.includes(q.id)) && lessons.some((q) => progress.learned.includes(q.id))) { // the last lesson is learned and its thanks have gone: the course is over; it is said, the same way as when it is put away, and the person's own project comes back (`in_3086`)
+      if (finaleSince === null && armed && !thanks && !current && !review && previewK === null && lessons.length && lessons.every((q) => progress.learned.includes(q.id) || progress.skipped.includes(q.id)) && lessons.some((q) => progress.learned.includes(q.id))) { // (the comment on the condition: the course is over only when a step was shown and something of it was learned)
+        finaleSince = now;
+        draw.finale("Tutorial complete");
+      }
+      if (finaleSince !== null) {
+        draw.tag(null, false);
+        draw.pulse([], 0);
+        draw.world(null);
+        current = null;
+        thanks = null;
+        if (now - finaleSince < FINALE_MS) return;
+        finaleSince = null;
+        draw.finale(null);
         closed = true;
         closedText = "Tutorial complete";
         closedFrom = draw.closeAt();
         progress = { ...progress, on: false, paused: false };
         armed = false;
-        draw.tag(null, false);
-        draw.pulse([], 0);
-        draw.world(null);
         p.leave();
         return;
       }
