@@ -144,11 +144,12 @@ export const withTolerance = (d: Drawing, id: string, tol: { plus: number; minus
 /**
  * The end of a leader: a short level shoulder from the words to an elbow (a dragged one, `elbowAt` or `bend` from the words; else `usual` or one level step out), where the line to the place pointed at begins.
  */
-function shoulder(words: P, right: boolean, K: number, bend: readonly [number, number] | undefined, elbowAt: P | undefined, usual?: P): { elbow: P; end: P } {
+function shoulder(words: P, right: boolean, K: number, bend: readonly [number, number] | undefined, elbowAt: P | undefined, usual?: P): { elbow: P; end: P; home: P } {
   const end: P = [words[0] + (right ? -1 : 1), words[1] + 1.1 * K];
-  return { end, elbow: elbowAt ?? (bend ? add(words, [bend[0], bend[1]]) : usual ?? [end[0] + (right ? -4 : 4) * K, end[1]]) };
+  const home: P = usual ?? [end[0] + (right ? -4 : 4) * K, end[1]];
+  return { end, home, elbow: elbowAt ?? (bend ? add(words, [bend[0], bend[1]]) : home) };
 }
-interface Marks { ops: Op[]; text: string; /** where the words stand and where the leader bends, when there is a leader (sheet mm) */ words?: P; elbow?: P }
+interface Marks { ops: Op[]; text: string; /** where the words stand and where the leader bends, when there is a leader (sheet mm) */ words?: P; elbow?: P; /** what a drag of the elbow snaps to: the shoulder's end, the elbow's usual place, what the leader runs from */ end?: P; home?: P; tips?: P[]; /** a length's dimension line, and the size of the marks */ line?: { a: P; b: P; k: number } }
 function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) => P, o: Look, elbowAt?: P): Marks {
   const shape = shapeOf(m.a, m.b, m.at);
   const at = S(m.at);
@@ -182,17 +183,17 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
       const reach = t < 0 ? Math.min(t, -5) : Math.max(t, L + 5);
       const P0 = add(A2, mul(u, reach)), right = s[0] >= -0.01;
       const words: P = [P0[0] + (right ? 1 : -1) * (4 * K + 1), P0[1] - 1.1 * K];
-      const { elbow, end } = shoulder(words, right, K, m.bend, elbowAt, P0);
+      const { elbow, end, home } = shoulder(words, right, K, m.bend, elbowAt, P0);
       ops.push({ k: "line", a: E, b: elbow, ...dash }, { k: "line", a: elbow, b: end, ...dash });
       word(words, text, 0, right ? "start" : "end");
-      return { ops, text, words, elbow };
+      return { ops, text, words, elbow, end, home, tips: [E], line: { a: A2, b: B2, k: K } };
     }
     const tt = L < 6 ? L / 2 : Math.max(3, Math.min(L - 3, t));
     if (o.level) { // (level words stand off to the upper side of the line; beside an upright line they clear it by half their width)
       const nn: P = n[1] < -1e-9 || (Math.abs(n[1]) <= 1e-9 && n[0] < 0) ? mul(n, -1) : n, half = (text.length * 3.2 * K * 0.55) / 2;
       word(add(add(A2, mul(u, tt)), mul(nn, 2.4 * K + Math.abs(nn[0]) * (half + 0.5))), text, 0);
     } else word(add(add(A2, mul(u, tt)), mul(up, 2.4 * K)), text, rot);
-    return { ops, text };
+    return { ops, text, line: { a: A2, b: B2, k: K } };
   }
   if (shape.kind === "angle") {
     const V = S(shape.V), l1 = { a: S(shape.l1.a), b: S(shape.l1.b) }, l2 = { a: S(shape.l2.a), b: S(shape.l2.b) };
@@ -232,7 +233,7 @@ function marksOf(m: Dimension, scale: number, S: (q: readonly [number, number]) 
   if (lead) {
     ops.push({ k: "line", a: tip, b: lead.elbow, ...dash }, { k: "line", a: lead.elbow, b: lead.end, ...dash });
     word(at, text, 0, right ? "start" : "end");
-    return { ops, text, words: at, elbow: lead.elbow };
+    return { ops, text, words: at, elbow: lead.elbow, end: lead.end, home: lead.home, tips: [c] };
   }
   word(add(add(c, mul(dir, r * 0.5)), mul(left(dir), 2)), text);
   return { ops, text };
@@ -247,14 +248,14 @@ function noteMarks(n: Note, S: (q: readonly [number, number]) => P, o: Look, she
   const wide = Math.max(0, ...rows.map((t) => t.length)) * size * 0.55, right = at[0] >= tips[0]![0];
   const within = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(Math.max(lo, hi), v));
   const words: P = [right ? within(at[0], 2, sheet[0] - 2 - wide) : within(at[0], 2 + wide, sheet[0] - 2), within(at[1], 2 + Math.max(0, rows.length - 1) * high, sheet[1] - 2 - size)];
-  const { elbow, end } = shoulder(words, right, K, n.bend, elbowAt);
+  const { elbow, end, home } = shoulder(words, right, K, n.bend, elbowAt);
   const ops: Op[] = [{ k: "line", a: elbow, b: end, ...dash }];
   for (const tip of tips) if (len(sub(elbow, tip)) > 1) ops.push({ k: "line", a: tip, b: elbow, ...dash }, arrow(tip, unit(sub(elbow, tip)), o.color, o.faded, K));
   if (!typing) rows.forEach((t, i) => { if (t) ops.push({ k: "text", at: [words[0], words[1] - i * high], text: t, size, anchor: right ? "start" : "end", color: o.color === NOTE ? SHEET.ink : o.color, layer: "dim", halo: true, ...f }); });
-  return { ops, text: n.text, words, elbow };
+  return { ops, text: n.text, words, elbow, end, home, tips };
 }
 
-export interface DimItem { /** the view it is on (it moves with it) */ view: string; /** the dimension's or the note's id ("draft" for what is being set down) */ id: string; ops: Op[]; text: string; lost: boolean; words?: P; elbow?: P }
+export interface DimItem { /** the view it is on (it moves with it) */ view: string; /** the dimension's or the note's id ("draft" for what is being set down) */ id: string; ops: Op[]; text: string; lost: boolean; words?: P; elbow?: P; end?: P; home?: P; tips?: P[]; line?: { a: P; b: P; k: number } }
 /**
  * The marks of every dimension and note of the drawing, `selected` in the teal; a dimension or a note being set down (`draft`, `noteDraft`: its place in sheet millimetres) faded. Under the third angle
  * (ANSI) the words of a dimension stay level; under the first (ISO) they lie along the dimension line.
@@ -339,7 +340,10 @@ export const withoutDimension = (d: Drawing, id: string): Drawing => {
 export const withDimensionAt = (d: Drawing, id: string, at: P): Drawing => ({ ...d, ...(d.dims?.some((m) => m.id === id) ? { dims: d.dims.map((m) => (m.id === id ? { ...m, at } : m)) } : {}), ...(d.notes?.some((m) => m.id === id) ? { notes: d.notes.map((m) => (m.id === id ? { ...m, at } : m)) } : {}) });
 /** A note put on the sheet (`in_2721`), its id not used yet. */
 /** The elbow of a dimension's or a note's leader put where it was dragged (from the words, sheet mm). */
-export const withBend = (d: Drawing, id: string, bend: P): Drawing => ({ ...d, ...(d.dims?.some((m) => m.id === id) ? { dims: d.dims.map((m) => (m.id === id ? { ...m, bend } : m)) } : {}), ...(d.notes?.some((m) => m.id === id) ? { notes: d.notes.map((m) => (m.id === id ? { ...m, bend } : m)) } : {}) });
+export const withBend = (d: Drawing, id: string, bend: P | null): Drawing => {
+  const put = <T extends { id: string; bend?: [number, number] }>(m: T): T => { if (m.id !== id) return m; const { bend: _old, ...rest } = m; return (bend ? { ...rest, bend } : rest) as T; };
+  return { ...d, ...(d.dims?.some((m) => m.id === id) ? { dims: d.dims.map(put) } : {}), ...(d.notes?.some((m) => m.id === id) ? { notes: d.notes.map(put) } : {}) };
+};
 /** A note given one more place to point at (of its own view). */
 export const withNoteTip = (d: Drawing, id: string, tip: [number, number]): Drawing => ({ ...d, notes: (d.notes ?? []).map((m) => (m.id === id ? { ...m, more: [...(m.more ?? []), tip] } : m)) });
 export function withNote(d: Drawing, view: string, tip: [number, number], at: P, text: string, more: [number, number][] = []): Drawing {

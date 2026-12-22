@@ -59,6 +59,8 @@ import { sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "./inte
 import { otherContext } from "./interaction/context.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
 import type { Picked } from "./operation/drawingdim.ts";
+import type { Op } from "./operation/sheetops.ts";
+import { snapMark, type Snapped } from "./operation/drawingsnap.ts";
 import { dimensionItems, pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
@@ -1014,7 +1016,7 @@ async function exportDialogFlow(first?: "backup") {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { /** a sheet is selected (else they are all scrolled through) */ onSheet: true, /** the lines of every sheet's views, for the sheets that are not the current one */ all: {} as Record<string, Record<string, ViewPieces>>, editing: null as string | null, noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number]; elbow?: boolean } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
+const dctx = { guides: [] as readonly Op[], /** a sheet is selected (else they are all scrolled through) */ onSheet: true, /** the lines of every sheet's views, for the sheets that are not the current one */ all: {} as Record<string, Record<string, ViewPieces>>, editing: null as string | null, noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number]; elbow?: boolean } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -1086,7 +1088,7 @@ function drawingRender(): void {
   if (dctx.selected && !d?.views.some((v) => v.id === dctx.selected)) dctx.selected = null;
   if (dctx.dim && !d?.dims?.some((x) => x.id === dctx.dim) && !d?.notes?.some((x) => x.id === dctx.dim)) dctx.dim = null;
   const shown = d && dctx.gridDraft ? { ...d, grid: dctx.gridDraft } : d; // (an edge of the title block being dragged shows as it will be)
-  const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note, editing: dctx.editing }) : "";
+  const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note, editing: dctx.editing, guides: dctx.guides }) : "";
   const sheets = all.map((x, i) => {
     const [w, h] = sheetSize(x), no: [number, number] = [i + 1, all.length];
     if (x.id === dctx.id && dctx.onSheet) return { id: x.id, name: x.name, w, h, picture: drawingPicture(shown!, dctx.lines, { selected: dctx.selected, sheetNo: no, asking: dctx.asking, overlay, icon: iconSvg, ...(dctx.flash ? { flash: dctx.flash } : {}) }) };
@@ -1356,7 +1358,10 @@ const drawingStage = createDrawingStage(document.body, {
     drawingKeep(ok({ drawing: { ...d, grid: moved }, select: dctx.selected }));
   },
   pickDim: (id) => { if (dctx.dim === id) return; dctx.dim = id; if (id) dctx.selected = null; drawingRender(); },
-  dragDim: (id, p, elbow) => { dctx.drag = { id, at: p, elbow }; drawingRender(); },
+  dragDim: (id, p, elbow, free) => {
+    const s = drawingSnap(id, p, elbow, free);
+    dctx.drag = { id, at: s.at, elbow }; dctx.guides = s.guides; drawingRender();
+  },
   noteAlso: (p) => {
     const d = dnow(), view = dctx.note?.view ?? d?.notes?.find((x) => x.id === dctx.editing)?.view;
     if (!d || !view) return false;
@@ -1366,11 +1371,13 @@ const drawingStage = createDrawingStage(document.body, {
     else if (dctx.editing) drawingAct({ kind: "addTip", id: dctx.editing, tip: t.tip });
     return true;
   },
-  dropDim: (id, p, elbow) => {
+  dropDim: (id, at0, elbow, free) => {
+    const snapped = drawingSnap(id, at0, elbow, free), p = snapped.at;
+    dctx.guides = [];
     if (elbow) { // (the elbow of the leader, kept from where the words stand)
       const d = dnow(), words = d ? dimensionItems(d, dctx.lines).find((i) => i.id === id)?.words : undefined;
       dctx.drag = null;
-      if (words) { dctx.dim = id; drawingAct({ kind: "moveBend", id, bend: [p[0] - words[0], p[1] - words[1]] }); } else drawingRender();
+      if (words) { dctx.dim = id; drawingAct({ kind: "moveBend", id, bend: snapped.home ? null : [p[0] - words[0], p[1] - words[1]] }); } else drawingRender();
       return;
     }
     const d = dnow(), m = d?.dims?.find((x) => x.id === id) ?? d?.notes?.find((x) => x.id === id);
@@ -1411,6 +1418,11 @@ function stepHistory(which: "undo" | "redo"): void {
   if (dctx.open && !sheetCanStep()[which]) { say(which === "undo" ? "nothing more to undo on the sheets: the steps before are the model's (go back to 3D modeling to undo those)" : "nothing more to redo on the sheets"); return; }
   dispatch({ type: which });
   if (dctx.open) drawingSceneChanged();
+}
+/** Where a mark dragged to `p` goes: onto what it lines up with, unless `free` (`operation/drawingsnap.ts`). */
+function drawingSnap(id: string, p: [number, number], elbow: boolean, free: boolean): Snapped {
+  const d = dnow();
+  return d && !free ? snapMark(dimensionItems(d, dctx.lines, { drag: { id, at: p, elbow } }), id, elbow, p, sheetReach()) : { at: p, guides: [] };
 }
 /** How near the pointer must be to a line or a corner to take it, sheet mm: the same on the screen at every zoom once zoomed in. */
 const sheetReach = (): number => Math.min(2.5, (lastDevice === "touch" ? 20 : 8) * drawingStage.mmPerPx());

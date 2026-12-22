@@ -10115,3 +10115,6 @@ Notes and dimension leaders on drawings (`in_3135`, `dec_drawings` "Notes and le
 
 ## Handoff 2693 — 2026-12-22
 Drawings: every sheet in one scrolling view (`in_3136`, `dec_drawings` "All sheets in one view"): `ui/drawingstage.ts` draws the stack, slots, reorder and the name box; `moveDrawing` command; "Back to 3D" button. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser. `app/test/lengthformats.test.ts` was brought to `drawingPanel`'s new arguments, not run.
+
+## Handoff 2694 — 2026-12-22
+Drawings: snapping of dragged notes and dimensions (`in_3137`, `operation/drawingsnap.ts`). Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.

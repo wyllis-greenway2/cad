@@ -1,6 +1,7 @@
 // WORKING IN A DRAWING with the app's own interface (`dec_drawings`, `in_2711`): the panel on the left that holds the drawing's set-up (its sheet, views and title block), the ring of the right click that holds the
 // tools for working on the sheet (add a view, measure, scale), and the measuring itself. This file says what each shows and what each choice comes to; the windows only draw it and report (`ui/drawingbox.ts`,
 // `ui/ring.ts`, `ui/drawingstage.ts`). A change of the drawing is a `setDrawing` command, made by the page from what this gives.
+import type { Op } from "../operation/sheetops.ts";
 import { t } from "../shared/i18n.ts";
 import type { Scene } from "../operation/scene.ts";
 import { withMark } from "../shared/numbers.ts";
@@ -245,14 +246,14 @@ export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: D
   return { draft: null, place: { view: draft.view, a, ...(b ? { b } : {}), at }, say: `${KIND_WORDS[kind]} set down` };
 }
 /** What the sheet shows while dimensioning: the thing under the pointer lit, the things picked (a corner only then), and the dimension following the pointer, faded, ready to be set down. */
-export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number]; elbow?: boolean } | null; tool: MeasureTool | null; note: NoteDraft | null; editing?: string | null }): string {
+export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number]; elbow?: boolean } | null; tool: MeasureTool | null; note: NoteDraft | null; editing?: string | null; /** the lines that show what a dragged mark snapped to */ guides?: readonly Op[] }): string {
   const H = sheetMm(d)[1];
   const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
   const at = o.note?.at ? sheetPoint(d, lines, o.note.view, o.note.at) : null;
   const noteDraft = o.note && at ? { view: o.note.view, tip: o.note.tip, ...(o.note.more ? { more: o.note.more } : {}), at, text: o.note.text ?? "" } : null;
   const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag, editing: o.editing ?? null });
   const lit = o.tool && o.tool !== "scale" ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], o.hover) : [];
-  return dimensionOverlay(items, lit, H, o.selected);
+  return dimensionOverlay(items, [...lit, ...(o.drag ? o.guides ?? [] : [])], H, o.selected);
 }
 
 /** A scale as it is typed (`in_2762`): "1:2" (a half), "2:1" (twice), or one number, the factor the view is drawn at (2 is 2:1, 0.5 is 1:2). Null when it is none of those or not above zero. */

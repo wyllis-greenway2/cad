@@ -37,8 +37,8 @@ export interface DrawingStageHandlers {
   /** a dimension was pressed (and let go without moving): it is the one selected; null: none */
   pickDim(id: string | null): void;
   /** a dimension is being dragged to this place on the sheet, and let go there */
-  dragDim(id: string, at: [number, number], elbow: boolean): void;
-  dropDim(id: string, at: [number, number], elbow: boolean): void;
+  dragDim(id: string, at: [number, number], elbow: boolean, /** Alt held: no snapping */ free: boolean): void;
+  dropDim(id: string, at: [number, number], elbow: boolean, free: boolean): void;
   /** shift click while a note is typed: one more arrow; false when it is not taken */
   noteAlso(at: [number, number]): boolean;
   /** a dimension or a note was double clicked */
@@ -333,7 +333,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (!drag) { if (toolOn && active) h.hover(at(e), e.shiftKey); return; }
     if (drag.kind === "sheet") { sheetMove(e, drag); return; }
     if (drag.kind === "grid") { const q = at(e); if (!q) return; if (drag.pending !== null) { if (Math.hypot(q[0] - drag.from[0], q[1] - drag.from[1]) < 1.5) return; drag.pending = null; } h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
-    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q, drag.elbow); } return; }
+    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q, drag.elbow, e.altKey); } return; }
     if (drag.kind === "scale") {
       drag.factor = Math.min(20, Math.max(0.05, Math.hypot(e.clientX - drag.screen[0], e.clientY - drag.screen[1]) / drag.d0));
       const [cx, cy] = drag.centre, f = drag.factor;
@@ -364,7 +364,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (was?.kind === "grid" && was.pending !== null) { const el = root.querySelector(`[data-field="${CSS.escape(was.pending)}"]`); if (el) edit(el); return; }
     if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
     if (was?.kind === "scale") { if (Math.abs(was.factor - 1) > 1e-3) h.scaling(was.id, was.factor, true); else for (const id of was.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); return; }
-    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q, was.elbow); else if (!was.moved && was.again) h.editMark(was.id); return; }
+    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q, was.elbow, e.altKey); else if (!was.moved && was.again) h.editMark(was.id); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     if (was.slide) { h.slide(was.id, was.by); return; }
     const p = at(e);
