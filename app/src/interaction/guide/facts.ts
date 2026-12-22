@@ -2,6 +2,8 @@
 // A lesson is finished by an action (`ActionId`), and every action has one place that says it happened: either `observe` below (a fact changed) or an `emit` at the one place in the app that knows it (the view's drag, a key), listed in `ACTIONS`.
 // So when the app changes, the guide changes in one of two named places, and `read.ts` and the intents tapped in `learn.ts` are the two places that name them.
 
+import type { Pass } from "./pass.ts";
+
 export interface StepFact {
   id: string;
   kind: string;
@@ -59,6 +61,12 @@ export interface Facts {
   offers: number;
   /** a sketch of the History's list is shown in the view (its eye is open) */
   shown: boolean;
+  /** bodies hidden with their eye */
+  hiddenBodies: number;
+  /** the eye of a body's row can be seen (as `eyes`, for the Bodies list) */
+  bodyEyes: number;
+  /** how far the history lesson has come through its two visits to the lists (`pass.ts`; the page's memory: `learn.ts`) */
+  pass: Pass;
   /** planes made at a distance from another (the Offset plane button of the sketch bar) */
   offsets: number;
   /** two drawn circles of one sketch share a middle (the second was snapped to the first's centre) */
@@ -125,6 +133,10 @@ export const ACTIONS = {
   "face.circle": { how: "observed", where: "a circle is added to a drawing on a body's face" },
   "extrude.pulled": { how: "observed", where: "an operation gets a distance pulled (an extrusion is shown, not yet applied)" },
   "op.applied": { how: "observed", where: "an operation that was open is applied (a click on an empty spot)" },
+  "bodies.open": { how: "observed", where: "the Bodies list is shown" }, // i18n:ok a note for developers
+  "body.row": { how: "observed", where: "a row of the Bodies list is chosen, so its eye shows (a finger)" }, // i18n:ok a note for developers
+  "body.hidden": { how: "observed", where: "a body is hidden (its eye closed)" }, // i18n:ok a note for developers
+  "body.shown": { how: "observed", where: "a hidden body is shown again (its eye opened)" }, // i18n:ok a note for developers
   "sketches.open": { how: "observed", where: "the Sketches list is shown" },
   "sketch.edit": { how: "observed", where: "a sketch made before is opened again to be drawn in" },
   "circle.coaxial": { how: "observed", where: "a second circle is drawn with its middle on the first's" },
@@ -205,6 +217,10 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (prev.pending && !cur.pending && cur.steps.length > prev.steps.length) out.push("op.applied"); // (an apply makes a step; an undo or Esc that took the open pull back did not, and is not learned as an apply, `in_3028`)
   if (prev.panel !== "sketches" && cur.panel === "sketches") out.push("sketches.open");
   if (!prev.editing && cur.editing) out.push("sketch.edit");
+  if (prev.panel !== "bodies" && cur.panel === "bodies") out.push("bodies.open");
+  if (prev.bodyEyes === 0 && cur.bodyEyes > 0) out.push("body.row");
+  if (up(prev.hiddenBodies, cur.hiddenBodies)) out.push("body.hidden");
+  if (cur.hiddenBodies < prev.hiddenBodies) out.push("body.shown");
   if (prev.tool === "circle" && cur.tool === null && cur.editing && cur.circles >= 2) out.push("edit.dropped");
   if (!prev.pickedCircle && cur.pickedCircle && cur.editing) out.push("circle.picked");
   if (!prev.joined && cur.joined) out.push("circle.joined");

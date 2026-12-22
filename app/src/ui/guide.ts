@@ -299,7 +299,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   };
   track.addEventListener("pointerleave", () => { if (dragging === null) tip.style.display = "none"; });
   track.addEventListener("pointerup", finish);
-  track.addEventListener("pointercancel", finish);
+  track.addEventListener("pointercancel", () => { dragging = null; tip.style.display = "none"; on.preview(null); }); // (a press the system took back is no choice: a mark starts the lesson over)
 
   // ---- the card that asks how the person works ----
   const card = document.createElement("div");

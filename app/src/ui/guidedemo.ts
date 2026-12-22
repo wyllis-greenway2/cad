@@ -298,29 +298,29 @@ function pairScene(what: "offer" | "pick" | "choose" | "line", t: number, ms: nu
   return { svg: `${GRID}${ring(120, 66, 34, hit)}${ring(120, 66, 18, false)}${hit ? `<g><rect x="150" y="14" width="64" height="24" rx="12" fill="${V.paper}" stroke="${V.lineSoft}"/><text x="182" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Ø 68</text></g>` : ""}`, tip: [154, 66] };
 }
 /** the History list's three buttons: Sketches pressed, the sketches listed */
-function tabsScene(t: number, ms: number): { svg: string; tip: [number, number] } {
+function tabsScene(t: number, ms: number, pressed: "Sketches" | "Bodies"): { svg: string; tip: [number, number] } {
   const open = t >= 0.5,
     tabs = ["History", "Sketches", "Bodies"],
     tab = (n: string, i: number) => {
-      const lit = open ? n === "Sketches" : n === "History",
-        mine = n === "Sketches" && t < 0.5;
+      const lit = open ? n === pressed : n === "History",
+        mine = n === pressed && t < 0.5;
       return `<rect x="${24 + i * 64}" y="24" width="60" height="26" rx="8" fill="${lit ? V.tealPressed : V.demoCard}" stroke="${mine ? BLUE : lit ? BLUE : V.demoCardLine}" stroke-width="${mine ? f1(1 + 1.8 * pulse(ms)) : 1}"/><text x="${54 + i * 64}" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`;
     };
-  return { svg: `<rect x="14" y="12" width="212" height="112" rx="10" fill="${V.paper}"/>${tabs.map(tab).join("")}${open ? `<rect x="24" y="64" width="192" height="30" rx="8" fill="${V.demoCard}" stroke="${V.demoCardLine}"/><text x="36" y="83" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>` : [["Sketch", 72], ["Extrude", 94], ["Round", 116]].map(([n, y]) => `<text x="36" y="${y as number}" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`).join("")}`, tip: [118, 37] };
+  return { svg: `<rect x="14" y="12" width="212" height="112" rx="10" fill="${V.paper}"/>${tabs.map(tab).join("")}${open ? `<rect x="24" y="64" width="192" height="30" rx="8" fill="${V.demoCard}" stroke="${V.demoCardLine}"/><text x="36" y="83" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${pressed === "Bodies" ? "Body 1" : "Sketch 1"}</text>` : [["Sketch", 72], ["Extrude", 94], ["Round", 116]].map(([n, y]) => `<text x="36" y="${y as number}" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`).join("")}`, tip: [pressed === "Bodies" ? 182 : 118, 37] };
 }
 function exitScene(t: number, ms: number): string {
   const down = t > 0.5 && t < 0.62;
   return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? V.tealPressed : V.fillPale}" stroke="${t < 0.5 ? BLUE : V.line}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="${V.ink}" font-family="${FONT}">Exit sketch</text>`;
 }
 /** the Sketches list with one sketch's row: the icon the step is about (the eye, or the pencil) lights and is pressed; the pencil's press marks the row open, the eye's shows the sketch (`in_3045`: the eye's steps drew the pencil) */
-function sketchRowScene(t: number, ms: number, what: "eye" | "pencil"): string {
+function sketchRowScene(t: number, ms: number, what: "eye" | "pencil", body = false, off = false): string {
   const opened = t >= 0.5,
     at = what === "eye" ? 150 : 174,
     lit = (name: "eye" | "eyeOff" | "pencil", x: number, on: boolean) => icon(name, x, 71, on ? BLUE : INK);
-  return `<rect x="40" y="26" width="160" height="78" rx="10" fill="${V.paper}"/><text x="54" y="46" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Sketches</text>
+  return `<rect x="40" y="26" width="160" height="78" rx="10" fill="${V.paper}"/><text x="54" y="46" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">${body ? "Bodies" : "Sketches"}</text>
     <rect x="48" y="56" width="144" height="30" rx="8" fill="${opened && what === "pencil" ? V.rowHover : V.demoCard}" stroke="${opened && what === "pencil" ? BLUE : V.demoCardLine}"/>
-    <text x="58" y="75" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>${opened && what === "pencil" ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="${FONT}" font-weight="700">open</text>` : ""}
-    ${t < 0.45 ? `<circle cx="${at}" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${lit(what === "eye" && opened ? "eyeOff" : "eye", 150, what === "eye" && opened)}${lit("pencil", 174, what === "pencil" && opened)}`;
+    <text x="58" y="75" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${body ? "Body 1" : "Sketch 1"}</text>${opened && what === "pencil" ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="${FONT}" font-weight="700">open</text>` : ""}
+    ${t < 0.45 ? `<circle cx="${at}" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${lit(what === "eye" && opened !== off ? "eyeOff" : "eye", 150, what === "eye" && opened)}${lit("pencil", 174, what === "pencil" && opened)}`;
 }
 /** a name in the history, double-clicked: it becomes a box with the new name typed in */
 function renameScene(t: number, ms: number): string {
@@ -509,13 +509,13 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       break;
     }
     case "tabs": {
-      const r = tabsScene(t, ms);
+      const r = tabsScene(t, ms, s.tab ?? "Sketches");
       body = r.svg;
       tip = t >= 0.1 ? r.tip : null;
       break;
     }
     case "sketchRow":
-      body = sketchRowScene(t, ms, s.what ?? "pencil");
+      body = sketchRowScene(t, ms, s.what ?? "pencil", s.body, s.off);
       break;
     case "rename":
       body = renameScene(t, ms);

@@ -21,7 +21,7 @@ const LOOK: Counted = { look: true, fly: false },
 /** an empty model with nothing in hand; `game` as given */
 const facts = (game: Partial<Facts["game"]> = {}): Facts => ({
   ring: { open: false, level: "root" }, straight: false, sketching: false, tool: null, circles: 0, faceCircles: 0, facePlanes: 0, region: false, arrow: false, pick: { whole: false, faces: 0, edges: 0, flat: 0, side: 0 }, circlesPicked: 0, mover: "none", rim: { fillet: false, chamfer: false },
-  sizes: 0, steps: [], bodies: 0, history: false, pending: false, panel: null, editing: false, cut: false, shown: false, tabs: 0, eyes: 0, offers: 0, cursor: 0, wallPull: false, faceSketching: false, redoable: false, pulled: false, offsets: 0, coaxial: false, pickedCircle: false, joined: false, diameters: 0, locked: 0, busy: false, dragging: false, typing: false, flatPull: false,
+  sizes: 0, steps: [], bodies: 0, history: false, pending: false, panel: null, editing: false, cut: false, shown: false, tabs: 0, eyes: 0, offers: 0, hiddenBodies: 0, bodyEyes: 0, pass: { sketchSeen: false, sketchPutAway: false, bodyShownAgain: false }, cursor: 0, wallPull: false, faceSketching: false, redoable: false, pulled: false, offsets: 0, coaxial: false, pickedCircle: false, joined: false, diameters: 0, locked: 0, busy: false, dragging: false, typing: false, flatPull: false,
   game: { on: false, held: false, looked: false, arrows: [false, false, false, false], keys: [false, false, false, false], flew: false, ...game },
 });
 /** every arrow key, or every flying key, pressed long enough to count: each is counted by itself (`in_2897`, `in_2902`) */

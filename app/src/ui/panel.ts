@@ -340,6 +340,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         row.style.cssText = `display:flex;align-items:center;gap:${SPACE.close};box-sizing:border-box;${WINDOW_ROW};cursor:${p.kind === "bodies" || p.kind === "groups" || p.kind === "history" || p.kind === "sketches" || p.kind === "constraints" ? "pointer" : "default"};background:${r.active || r.current || r.made ? ROW_LIT : ""};${r.made && !r.active ? `box-shadow:${MADE_MARK};` : ""}opacity:${r.future ? ".45" : "1"}`;
         if (r.made) { madeRow = row; madeId = r.id; }
         if (listKind && !(r.active || r.current || r.made)) { row.addEventListener("pointerenter", () => (row.style.background = ROW_HOVER)); row.addEventListener("pointerleave", () => (row.style.background = "")); } // (as a row of the ⋯ list is, `in_2000`)
+        if (p.kind === "bodies" && r.hidden !== undefined && !r.id.startsWith("sk:")) row.dataset.guidePart = "bodyRow";
         if (r.id.startsWith("sk:")) row.dataset.guidePart = "sketchRow"; // (the guide points at it on a finger: the row is tapped before its icons show)
         const label = document.createElement("span");
         label.textContent = r.label;
@@ -397,7 +398,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
           shown(lit);
           if (!lit) { row.addEventListener("pointerenter", () => shown(true)); row.addEventListener("pointerleave", () => shown(false)); }
         };
-        if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; put(0, btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.body ?? r.id, "hide")), r.hidden); }
+        if (r.hidden !== undefined) { label.style.opacity = r.hidden ? ".45" : "1"; const b = btn(iconSvg(r.hidden ? "eyeOff" : "eye"), r.hidden ? "Hidden: show this body" : "Shown: hide this body", () => h.row(r.body ?? r.id, "hide")); if (p.kind === "bodies") b.dataset.guidePart = "bodyEye"; put(0, b, r.hidden); }
         if (r.sketch !== undefined) { const b = btn(iconSvg(r.sketch ? "eye" : "eyeOff"), r.sketch ? "Shown: put the sketch away" : r.id.startsWith("sk:") ? "Hidden: show this sketch" : "Hidden: show the sketch this extrusion was made from", () => h.row(r.id, "sketch")); b.dataset.guidePart = "sketchEye"; put(0, b); } // (an eye, as a body has; the pencil is for editing, `in_1987`)
         if (r.link) { const b = btn(iconSvg(r.linked ? "link" : "unlink"), r.linked ? "Linked: edits of the body or the sketch inform each other. Click to unlink" : "Not linked: the sketch and the body are independent. Click to link", () => h.row(r.id, "link")); b.dataset.guidePart = "link"; if (r.linked) b.style.background = C.rowLit; put(1, b); }
         if (r.draw !== undefined) { const b = btn(iconSvg("pencil"), r.draw ? "This sketch is open: what is drawn belongs to it (Exit sketch closes it)" : "Edit this sketch: the view goes to its plane and what is drawn belongs to it", () => h.row(r.id, "edit")); if (r.draw) b.style.background = C.rowLit; else b.dataset.guidePart = "sketchEdit"; put(1, b, r.draw); }
