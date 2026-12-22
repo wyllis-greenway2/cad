@@ -69,6 +69,8 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
       window.addEventListener("keyup", onKey, true);
       return new Promise((resolve) => { finish = resolve; });
     },
+    /** An open question is given up, as by its Cancel. */
+    cancel(): void { if (finish) close(null); },
     get isOpen() { return veil.style.display !== "none"; },
   };
 }

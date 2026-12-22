@@ -819,7 +819,7 @@ for (const t of ["keydown", "pointerdown", "wheel", "touchstart"]) window.addEve
 setInterval(() => {
   if (idleTold || !usage.on || document.visibilityState !== "visible" || performance.now() - lastInputAt < IDLE_MS) return;
   const open = state?.tool?.kind ?? (state?.op ? "operation" : null); // (a dialog or the fastener panel is a person typing: not still)
-  if (!open || dialog.isOpen || hardware) return;
+  if (!open || asking() || hardware) return;
   idleTold = true;
   usage.record({ kind: "idle", context: open, secs: Math.round((performance.now() - lastInputAt) / 1000) });
 }, 5000);
@@ -904,7 +904,9 @@ function projectText(): string {
 const EXPORT_KEY = "cad.exportOptions";
 const dialog = createDialog(document.body);
 const viewPicker = createViewPicker(document.body);
-const exportBox = createDialog(document.body, "right"); // (Export stands on the right, where the ⋯ list comes from, as the gear box stands on the left, `in_2252`)
+const fileBox = createDialog(document.body, "right"); // (the files going out and coming in, Save… and Open…, are asked on the right, where the ⋯ list they are chosen from is, `in_2252`, `in_3091`; the other questions on the left)
+/** A question is open, on either side. */
+const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
 const say = (message: string) => { state = { ...state, session: { ...state.session, message } }; dirty = true; };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 /** Every project kept here as one file, said when done. */
@@ -913,7 +915,7 @@ async function exportDialogFlow(first?: "backup") {
   const canBackup = (await projects.list()).length > 0; // (the format "All projects" is offered when one is kept)
   if (dctx.open) { // (in a drawing Export offers what a drawing is made into, and not the model's formats: `dec_contexts`, `in_2717`)
     const d = dnow();
-    const a = await exportBox.open((v) => drawingExportDialog(dscene(), d, v, { backup: canBackup }), { format: first === "backup" && canBackup ? "backup" : d?.views.length ? "pdf" : "project" } as unknown as Values);
+    const a = await fileBox.open((v) => drawingExportDialog(dscene(), d, v, { backup: canBackup }), { format: first === "backup" && canBackup ? "backup" : d?.views.length ? "pdf" : "project" } as unknown as Values);
     if (!a) return;
     if (a.format === "backup") return backupAllFlow();
     if (a.format === "project") { const name = `${suggestedName(state.session, { ...EXPORT_DEFAULTS, format: "project" }, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); return say(`saved ${name}: the model and its drawings`); }
@@ -929,7 +931,7 @@ async function exportDialogFlow(first?: "backup") {
   // (the file name is not an answer until it is typed: the dialog offers its own, the project's name or the one selected body's, and the name it offered last is taken out of the answers before each drawing, so the offer follows
   // the format and what is exported and the box shows it, `in_2689`, `f360-export-names`, `onshape-step-product-names-internal-ids`)
   let offered: string | null = null;
-  const answers = await exportBox.open((v) => {
+  const answers = await fileBox.open((v) => {
     if (offered !== null && v.name === offered) delete v.name;
     const d = exportDialog(state.session, v as unknown as ExportOptions, projectFileName(), { backup: canBackup });
     offered = "name" in v ? null : String(d.fields.find((f) => f.id === "name")?.value ?? "");
@@ -1344,7 +1346,7 @@ const drawingBox = createDrawingBox(document.body, {
 // A window that has the keys to itself (a question, Save, the Settings page, Add views) is left alone: a key pressed there does nothing here. A box being typed in (the title block, a note, a dimension's
 // number, the Drawings window) keeps its keys too.
 const drawingKeys = (e: KeyboardEvent): void => {
-  if (!dctx.open || sheetKeysStandDown({ dialog: dialog.isOpen, save: exportBox.isOpen, settings: settingsPage.isOpen, addViews: viewPicker.isOpen })) return;
+  if (!dctx.open || sheetKeysStandDown({ dialog: dialog.isOpen, save: fileBox.isOpen, settings: settingsPage.isOpen, addViews: viewPicker.isOpen })) return;
   const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement || e.target instanceof HTMLTextAreaElement;
   const a = typing ? null : keyAction(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, settings.input.keys, e.code);
   if (ring.open || menu.open) {
@@ -1598,7 +1600,7 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
 document.addEventListener("contextmenu", (e) => { if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) e.preventDefault(); }); // (no browser menu over the page's own chrome; text boxes keep theirs)
 // Enter cuts and Esc leaves while the bar is open (before the page's own keys: Esc would clear the selection)
 window.addEventListener("keydown", (e) => {
-  if (!hardware || dialog.isOpen) return;
+  if (!hardware || asking()) return;
   const typing = e.target instanceof HTMLInputElement && !holeBar.contains(e.target);
   if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); holesClose(); }
   else if (e.key === "Enter" && !typing) { e.preventDefault(); e.stopPropagation(); holesCut(); }
@@ -1827,7 +1829,7 @@ async function insertAt(at: Vec3): Promise<void> {
 }
 /** The pointer while a file waits for its place; true when the event was for it and the view is not to have it. A press that moves away is given back to the view as a drag, as the Fastener tool's click is. */
 function insertPointer(raw: Extract<RawInput, { id: number }>): boolean {
-  if (!pendingInsert || dialog.isOpen || state.exploded !== null) { insertTap = null; return false; }
+  if (!pendingInsert || asking() || state.exploded !== null) { insertTap = null; return false; }
   if (insertTap && raw.id !== insertTap.id) { const down = insertTap; insertTap = null; for (const i of recognizer.feed(down)) dispatch(i); return false; } // (a second finger: the first was no click, and the two are the view's)
   if (raw.kind === "down") {
     if (insertTap) { const down = insertTap; insertTap = null; for (const i of recognizer.feed(down)) dispatch(i); return false; }
@@ -1856,6 +1858,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   if (where === "click") { const no = taken(); if (no) return say(`${no}: a file is placed by the next click in the view`); }
   const picked = given ?? (await webFiles.pick(IMPORT_KINDS));
   if (!picked) return;
+  dialog.cancel(); // (a question of the left still open, as when a file is dropped on it, is given up: two open at once would both take Enter)
   const isProject = /\.json$/i.test(picked.name) || new TextDecoder().decode(picked.bytes.slice(0, 40)).includes("cad-project");
   if (!isProject && dctx.open) return say("a model file goes into the 3D model: leave the drawing first (⋯ then 3D modeling)"); // (a drawing takes no import, `in_2717`)
   const name = isProject ? picked.name : await spinner.wrap("Reading the file", nameFor(picked.name, picked.bytes, KIND_OF)); // (a file with no ending, or a wrong one, is read as what is in it, `dec_exchange_gaps`)
@@ -1867,7 +1870,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   let answers: unknown = {};
   if (isProject) { // a project cannot be merged into another: with something there it is asked whether to open it (the project now open is kept in Projects), with nothing there it just opens
     if (there) {
-      const ok = await dialog.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as its own project (the open one stays in Recents)" }, { value: "add", label: "Add its bodies to this model (its steps do not come)" }] }] }), { existing: "replace" } as unknown as Values);
+      const ok = await fileBox.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as its own project (the open one stays in Recents)" }, { value: "add", label: "Add its bodies to this model (its steps do not come)" }] }] }), { existing: "replace" } as unknown as Values);
       if (!ok) return;
       if ((ok as { existing?: string }).existing === "add") { // (`in_2767`: a part from another project into this model: its final bodies are made as an exact solid file and come in through the import question, where they go and in what units)
         if (dctx.open) return say("a model goes into the 3D model: leave the drawing first (⋯ then 3D modeling)");
@@ -1879,7 +1882,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
       }
     }
   } else {
-    const got = await dialog.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values);
+    const got = await fileBox.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values);
     if (!got) return;
     answers = got;
     existing = (got as { existing?: string }).existing === "replace" ? "replace" : "add";
@@ -2071,7 +2074,7 @@ setDevice(lastDevice);
 setReach(lastDevice === "touch"); // (a finger pulls a point to places from further than a mouse does, `in_2990`)
 /** A hole of the fastener tool's preview picked up with the pointer and moved over the surface (`in_965`); true when the pointer's event was for it and the view is not to have it. */
 function holesPointer(raw: Extract<RawInput, { id: number }>): boolean {
-  if (!hardware || dialog.isOpen || state.exploded !== null) return false;
+  if (!hardware || asking() || state.exploded !== null) return false;
   const one = holesValues().mode === "one"; // (the mode in effect, not the choice: places picked and a drawn line selected come before "one, by a click", and their holes are holes of a row)
   const { x, y } = raw;
   const pj = projector(state.cam, view.size().w, view.size().h);

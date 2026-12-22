@@ -12941,9 +12941,13 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (the owner, answering "Do you want me to go through all the failures and classify each one?" after the testing session: each failing test is read and marked "test out of date" or "code fault".)
 
+
 ## in_3091 — 2026-12-22 — directive
+
+> When you open a file, it it goes to the history menu side to ask import settings, such as unit type and position etc. However the open file option starts on the right ... menu. I think we should have it stay in the ... menu start to finish.
+
+## in_3092 — 2026-12-22 — directive
 
 > lets bring the 45 tests up to date, then help me review each of the other problems so I can reproduce the problem myself.
 
 (the owner, answering the AI's classification of the 62 failing tests: bring the 45 out-of-date tests up to date, then walk through each of the other 17 (9 faults, 1 unclear, 7 kernel memory) with steps the owner can follow in the app.)
-

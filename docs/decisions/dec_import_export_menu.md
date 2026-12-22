@@ -3,7 +3,7 @@ id: dec_import_export_menu
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_522, in_523, in_524, in_525, in_526, in_527, in_528, in_1009
+human_input: in_522, in_523, in_524, in_525, in_526, in_527, in_528, in_1009, in_3091
 date: 2026-11-16
 depends_on:
   - dec_export_formats: Export… writes 3MF and STEP as well as STL
@@ -36,3 +36,5 @@ The earlier rationale kept Save and Open apart from Import and Export. **The hum
 **Reapply mates is gone, Clearance is under Fabricate (`in_1097`):** the ⋯ list has no *Reapply mates*: edits are not to violate a mate, so putting them back is not something to ask for (the row, and the action behind it, are removed). The **mark of one mate that is not true** in the view still puts just that mate back (`mate:reapply:<id>`): it is the sign of a mate an edit left off, and is the thing to look into. **Clearance** (the gap of the whole model, stepped through 0, 0.1, 0.2, 0.3, 0.5 and 1 mm on each press) is the last row of the Fabricate list.
 
 **The cams are out of the ring, and Models is under Fabricate (`in_1098`):** the ring's **Sketch** has **no Cam category** (the eccentric and snail cams, the ratchet, the linear ratchet, the Geneva drive's *Apart* and *Assembled*, the three disc cams, *Edit cam* and *Follower* are gone from it). **Shape, Fabricate** has a third entry, **Models**, a category whose first (and only) entry is the **Geneva plate**, the **3D model** version of the Geneva drive (`tool:geneva:model`); the other ways to a cam are not offered. **Left in the code:** the tools themselves (`cams`, `geneva`, `ratchet`, the cam follower) and their tests: only the ring's entries are removed; whether to delete them is for the human to say.
+
+**Open's questions stand on the right (`in_3091`):** what a file is asked on the way in (the Import question, and Open project) is drawn where the ⋯ list stands, as Save… already is (`in_2252`), so choosing Open… stays on one side from start to finish. The same questions stand there however the file came (Ctrl+O, a dropped file, Insert file).
