@@ -278,7 +278,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       refresh();
       cutB.style.display = sketching ? "flex" : "none";
       normalB.style.display = sketching ? "flex" : "none";
-      offsetB.style.display = sketching ? "flex" : "none";
+      offsetB.style.display = sketching && confirm?.kind !== "offsetplane" ? "flex" : "none"; // (while the offset is open its apply button carries the same icon: one of the two is enough, `in_3145`)
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       wantChip = !!(on || sketching || named || noteWanted); chip.style.display = wantChip ? "flex" : "none";

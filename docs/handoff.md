@@ -10140,3 +10140,7 @@ Notice tag (`in_3143`): its buttons are drawn over its arrow. Typecheck, check_d
 ## Handoff 2701
 
 `in_3144`: the hand on the Space bar is now a pointing hand in outline (`pointingHand` in `ui/guidedemo.ts`, used by the card and the world picture; the flat `grabHand` is gone). Drawn by the AI after the owner's picture. `typecheck` only; the shape was looked at in an image drawn outside the app, not seen on the page.
+
+## Handoff 2702
+
+`in_3145`: the sketch bar hides its Offset plane button while the offset is open (`ui/toolchip.ts`); the tutorial now asks for a click on an empty spot to apply it (`offsetSet`, `offsetApply`), in all languages (AI translations). Also removed a stale translation key left by the hand change (`check_i18n` was not run then). `typecheck`, `check_i18n`, `check_words`, `check_docs`: not seen in a page, no test run.

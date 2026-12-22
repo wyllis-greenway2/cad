@@ -13197,3 +13197,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Can we change the hand that presses the space bar to be more like this?
 
 (with a picture of a pointing hand in thick outline: index finger out and slanted, three curled knuckles, the thumb to the left, a cuff below; not kept in the repository)
+
+## in_3145 — 2026-12-22 — directive
+
+> The adjust sketch plane offset step is kind of confusing because it is an operation and it has its icon in the lower full width bar thing so when you start the operation it appears to have two icons showing the same thing. When you start the operation can we have it hide the regular plane offset icon, show the pulsing operation one, instead, then go back to the regular icon when the operation is complete? Also can we please have the tutorial prompt to just click out in free space to apply the sketch plane offset operation?
+
+(with a screenshot of the sketch bar while the offset is open: two offset plane icons side by side)
