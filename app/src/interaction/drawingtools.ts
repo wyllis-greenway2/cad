@@ -31,9 +31,9 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 /** What the scale row shows: the sheet's own, "fit" while the app chooses, else what the views have. */
 const scaleChoice = (d: Drawing): string => (d.scale ? String(d.scale) : d.auto || !d.views[0] ? "fit" : String(d.views[0].scale));
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
-export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean }): PanelDesc {
+export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean; /** the model's outline from each direction (`viewPictures`) */ pictures?: Partial<Record<ViewDir, Uint8Array>> | null }): PanelDesc {
   const sheet = !!d; // (one layer, `in_2756`: the drawings, the open one with its views under it, and under them its settings)
-  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", adding: !!o.adding, tiles: d ? viewTiles(d, o.bodies !== false) : [], items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) } : {}) })), value: d?.id ?? "" };
+  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", adding: !!o.adding, tiles: d ? viewTiles(d, o.bodies !== false, o.pictures) : [], items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) } : {}) })), value: d?.id ?? "" };
   if (!sheet) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
   return {
     title: "Drawings",
@@ -175,9 +175,9 @@ export function ringChoice(id: string, d: Drawing | null, selected: string | nul
 
 // ---- adding views (`in_2733`) ----
 /** One block of the views: a direction, its name, whether the sheet has it, and whether it can be pressed. */
-export interface ViewTile { dir: ViewDir; label: string; on: boolean; enabled: boolean }
-export function viewTiles(d: Drawing, bodies: boolean): ViewTile[] {
-  return VIEW_DIRS.map((dir): ViewTile => { const on = d.views.some((v) => v.dir === dir); return { dir, label: dirLabel(dir), on, enabled: on || bodies }; });
+export interface ViewTile { dir: ViewDir; label: string; on: boolean; enabled: boolean; picture?: Uint8Array }
+export function viewTiles(d: Drawing, bodies: boolean, pictures?: Partial<Record<ViewDir, Uint8Array>> | null): ViewTile[] {
+  return VIEW_DIRS.map((dir): ViewTile => { const on = d.views.some((v) => v.dir === dir); const picture = pictures?.[dir]; return { dir, label: dirLabel(dir), on, enabled: on || bodies, ...(picture ? { picture } : {}) }; });
 }
 
 // ---- dimensioning (`in_2717`) ----
@@ -258,12 +258,3 @@ export function parseScale(text: string): number | null {
   const v = m ? Number(m[1]) / Number(m[2]) : /^[0-9]*\.?[0-9]+$/.test(t) ? Number(t) : NaN;
   return Number.isFinite(v) && v > 0 && v < 1000 ? v : null;
 }
-/**
- * How far from the bottom of the window the "Update drawing: the model has changed" bar stands (px): a gap above whatever of the page lies over the bottom of the sheet's window, the bottom line with its words
- * and the round Undo and Redo buttons, given by their tops. Twelve px from the bottom, where it stood, it lay under the bottom line: a hair of its colour showed, its words did not, and a press on it went to
- * the line (`in_2740`, seen in a page: a sheet out of date after an undo, and no way to be seen to make it again). With nothing over the bottom it stands the gap from the bottom.
- */
-export const staleBarBottom = (windowH: number, tops: (number | null | undefined)[], gap = 12): number => {
-  const over = tops.filter((t): t is number => typeof t === "number" && Number.isFinite(t) && t < windowH);
-  return gap + (over.length ? Math.max(0, windowH - Math.min(...over)) : 0);
-};

@@ -6,7 +6,7 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { formatId } from "../shared/ref.ts";
 import type { DimRef, Drawing, DrawingView, ProjectionAngle, SheetSize, TitleBlock, ViewDir, ViewPieces, ViewRequest } from "../operation/drawing.ts";
-import { boxPieces, layout, EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange,  canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
+import { frameOfDir, boxPieces, layout, EMPTY_BLOCK, SHEET_SIZES, gridOf, borderBox, arrange,  canProject, dirLabel, familyOf, freeName, isSheetSize, newDrawing, requestKey, requestsOf, sheetMm, viewArea, VIEW_GAP, VIEW_DIRS, sideOfParent } from "../operation/drawing.ts";
 import { fieldKey, addCell, addRow, anchored, cloneGrid, defaultGrid, findCell, removeCell, removeRow, setCell } from "../operation/titlegrid.ts";
 import type { BlockGrid } from "../operation/titlegrid.ts";
 import type { Dialog } from "./transfer.ts";
@@ -20,6 +20,7 @@ import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
 import type { CompileOutcome } from "../compiler/compile.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { outlineOf } from "../operation/outline.ts";
 import { drawnApart, explodeMoves } from "./explode.ts";
 export { whyNoExplode } from "./explode.ts";
 import type { ExplodeKept } from "./explode.ts";
@@ -78,6 +79,23 @@ export async function askViews(kernel: Kernel, scene: Scene, d: Drawing, kept: M
   const out: Record<string, ViewPieces> = {};
   for (const r of asks) { const k = kept.get(requestKey(r)); if (k) out[r.id] = { ...k, id: r.id }; }
   return ok(out);
+}
+
+// ---- the pictures of the blocks ----
+/** The size of a block's picture, in its own pixels (shown at half that). */
+export const PICTURE = { w: 144, h: 120 } as const;
+const pictured = new WeakMap<object, Partial<Record<ViewDir, Uint8Array>>>();
+/** The outline of the model from each direction (`outlineOf`), made once for a mesh; null with no mesh to look at. */
+export function viewPictures(outcome: CompileOutcome): Partial<Record<ViewDir, Uint8Array>> | null {
+  const mesh = outcome.kernel?.mesh;
+  if (!mesh) return null;
+  let made = pictured.get(mesh);
+  if (!made) {
+    made = {};
+    for (const dir of VIEW_DIRS) { const p = outlineOf(mesh.vertices, mesh.triangles, frameOfDir(dir), PICTURE.w, PICTURE.h); if (p) made[dir] = p; }
+    pictured.set(mesh, made);
+  }
+  return made;
 }
 
 // ---- the bodies drawn apart ----

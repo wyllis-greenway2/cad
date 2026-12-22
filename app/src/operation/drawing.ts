@@ -130,7 +130,7 @@ export const upOf = (f: Frame): Vec3 => cross(f.n, f.x);
 const same = (a: Vec3, b: Vec3): number => dot(a, b);
 
 /** The frame of a view looked at straight from `dir` at the model's own axes (Z up). */
-const frameOfDir = (dir: ViewDir): Frame => (dir === "iso" ? ISO : FRAMES[dir]);
+export const frameOfDir = (dir: ViewDir): Frame => (dir === "iso" ? ISO : FRAMES[dir]);
 
 /**
  * The frame a view is seen in: a base view by its direction; a projected view as the box a part is unfolded from opens out of its parent. Above or below the parent (what it looks from lies along the parent's

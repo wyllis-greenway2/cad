@@ -1,7 +1,7 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, pillCss, pulsePill, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
+import { choiceRow, pillCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
@@ -240,12 +240,12 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       selected = v; refresh();
     },
     /** The round buttons the status line has (pencil, eye): drawn here, in the row of the bar's controls (`in_2970`). */
-    inline(list: readonly { icon?: string; label?: string; title: string; run: () => void }[]): void {
-      const sig = JSON.stringify(list.map((a) => [a.icon, a.label, a.title]));
+    inline(list: readonly { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[]): void {
+      const sig = JSON.stringify(list.map((a) => [a.icon, a.label, a.title, a.pulse]));
       inlineRuns = list.map((a) => a.run);
       if (sig !== inlineSig) {
         inlineSig = sig;
-        inlineBox.replaceChildren(...list.map((a, k) => { const b = a.icon ? roundButton({ icon: a.icon, size: BAR_BTN, tone: "light", title: a.title }) : textButton(a.label ?? "", {}); b.title = a.title; b.style.flex = "none"; b.style.whiteSpace = "nowrap"; onPress(b, () => inlineRuns[k]?.()); return b; }));
+        inlineBox.replaceChildren(...list.map((a, k) => { const b = a.icon ? roundButton({ icon: a.icon, size: BAR_BTN, tone: "light", title: a.title }) : textButton(a.label ?? "", {}); b.title = a.title; b.style.flex = "none"; b.style.whiteSpace = "nowrap"; onPress(b, () => inlineRuns[k]?.()); if (a.pulse === "warn") pulseWarn(b); return b; }));
         inlineBox.style.display = list.length ? "inline-flex" : "none";
         fitSig = "";
       }
