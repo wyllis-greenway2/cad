@@ -48,6 +48,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const dText = document.createElement("span");
   dText.style.cssText = "padding:4px 10px 4px 0";
   const dButtons = document.createElement("span");
+  dButtons.style.cssText = "position:relative;z-index:1"; // (over the arrow, whose base runs in under the pill: a button at that edge keeps its border whole)
   done.append(dArrow, dText, dButtons);
   let doneHold: (() => void) | null = null;
   let doneShown = "";
@@ -64,14 +65,14 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   // A message that only informs can be folded into a round button in the bar's row (`in_2952`, `dec_bar_overflow`): the ✕ at its end does it, the button brings it back. A refusal, a message with a button, a
   // message that says something did not happen, the wait sign and what the app did by itself (`done`) are never folded: a person may need to see them. Folded, it stays folded while other such messages come (a dot
   // on the button says so) and unfolds when there is none left.
-  let folded = false, foldedText = "", foldDot = false, onChange: () => void = () => {};
+  let folded = false, lastWeighty = false, foldedWeighty = false, foldedText = "", foldDot = false, onChange: () => void = () => {};
   const fold = document.createElement("span");
   fold.title = "Fold this message away"; fold.setAttribute("role", "button"); fold.setAttribute("aria-label", "Fold this message away");
   fold.innerHTML = iconSvg("cross");
   fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px 4px;cursor:pointer;color:${C.textMuted};opacity:.8`;
   fold.addEventListener("pointerdown", (e) => e.preventDefault());
   let lastText = "";
-  fold.addEventListener("click", (e) => { e.stopPropagation(); folded = true; foldedText = lastText; foldDot = false; statusShown = ""; onChange(); });
+  fold.addEventListener("click", (e) => { e.stopPropagation(); folded = true; foldedText = lastText; foldedWeighty = lastWeighty; foldDot = false; statusShown = ""; onChange(); });
   let refusalShown = "";
   let statusShown = "";
   let helpShown = "";
@@ -94,9 +95,14 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const foldable = !!st && !st.action && !st.also && !st.lesson && !ERROR_WORDS.test(st.text) && !!st.text; // (the tutorial's own line is never folded: it stayed folded for every later step and the guide went quiet, `in_3033`)
+      const foldable = !!st && !!st.text; // (every message of the bar folds away, `dec_bar_overflow`)
+      const weighty = !!st && !!(st.action || st.also || st.lesson || ERROR_WORDS.test(st.text)); // (an error, a lesson or a question with a button: other words than the one folded open it again, so the guide is not silenced by a fold, `in_3033`)
       if (!foldable) { folded = false; foldDot = false; }
-      else if (folded && st!.text !== foldedText) { foldedText = st!.text; foldDot = true; }
+      else if (folded && st!.text !== foldedText) {
+        if (weighty || foldedWeighty) { folded = false; foldDot = false; }
+        else { foldedText = st!.text; foldDot = true; }
+      }
+      lastWeighty = weighty;
       lastText = st?.text ?? "";
       const hidden = foldable && folded;
       inlineNow = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
@@ -108,7 +114,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(plain) ? C.red : ""; // (a refusal in red, a success as it is)
         const stay = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
-        if (stay.length) {
+        if (stay.length && !hidden) { // (folded: its words and the buttons after them; a button of the bar's row stays there)
           const row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";
           choiceRow(row, stay.map((a, k) => ({ id: String(k), text: tr(a.label), title: a.title, on: false })), (id) => fire(stay[Number(id)]!));

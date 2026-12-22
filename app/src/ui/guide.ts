@@ -6,7 +6,7 @@ import { roundButton, ICON_AT, PILL, pillCss, BAR_BTN } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
-import { C, SHADOW as SHADOWS, V, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, SHADOW as SHADOWS, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 const FIXED = "position:fixed",
   COLUMN = "display:flex;flex-direction:column",
@@ -14,7 +14,7 @@ const FIXED = "position:fixed",
   NO_SELECT = "user-select:none;-webkit-user-select:none";
 
 export type Shape =
-  | { kind: "rect"; x: number; y: number; w: number; h: number }
+  | { kind: "rect"; x: number; y: number; w: number; h: number; radius?: number }
   | { kind: "dot"; x: number; y: number; r: number }
   | { kind: "halo"; x: number; y: number; r: number } // a round part (an icon of the ring) lit by a ring of light round it, not a box
   | { kind: "poly"; pts: readonly (readonly [number, number])[][] } // filled parts (a face, a closed drawing)
@@ -75,6 +75,8 @@ const f1 = (x: number) => Math.round(x * 10) / 10;
 export const PHONE_MQ = "(max-width:600px)";
 export const phoneWide = (): boolean => typeof matchMedia === "function" && matchMedia(PHONE_MQ).matches;
 
+/** how long "Tutorial complete" stands over the view: written, held, then faded */
+export const FINALE_MS = 3200;
 export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHandlers) {
   const stop = (el: HTMLElement) => {
     el.addEventListener("pointerdown", (e) => e.stopPropagation());
@@ -85,6 +87,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // the success flash: a green check in the middle of the screen that swells, then blurs away as the next step comes
   sheet.textContent += `@keyframes guideFlash{0%{transform:scale(.6);opacity:0;filter:blur(0)}22%{transform:scale(1);opacity:1;filter:blur(0)}62%{transform:scale(1);opacity:1;filter:blur(0)}100%{transform:scale(1.18);opacity:0;filter:blur(12px)}}@keyframes guideTick{0%,12%{stroke-dashoffset:34}38%,100%{stroke-dashoffset:0}}@keyframes guideRing{0%{transform:scale(.8);opacity:.55}100%{transform:scale(1.7);opacity:0}}`;
   document.head.appendChild(sheet);
+  let finaleEl: HTMLElement | null = null;
   const flashEl = document.createElement("div");
   flashEl.setAttribute("aria-hidden", "true");
   // a plain green disc with a thin white check that draws itself, and a soft ring that spreads out from it
@@ -296,7 +299,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   };
   track.addEventListener("pointerleave", () => { if (dragging === null) tip.style.display = "none"; });
   track.addEventListener("pointerup", finish);
-  track.addEventListener("pointercancel", finish);
+  track.addEventListener("pointercancel", () => { dragging = null; tip.style.display = "none"; on.preview(null); }); // (a press the system took back is no choice: a mark starts the lesson over)
 
   // ---- the card that asks how the person works ----
   const card = document.createElement("div");
@@ -309,7 +312,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   const fly = (el: HTMLElement): void => {
     const from = el.getBoundingClientRect(),
       to = envBtn.getBoundingClientRect();
-    const flash = () => (envBtn as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${V.tealGlow0}`, background: V.fillPale }, { boxShadow: `0 0 0 6px ${V.tealGlow45}`, background: V.tealPulse }, { boxShadow: `0 0 0 12px ${V.tealGlow0}`, background: V.fillPale }], { duration: 900, iterations: 2, easing: "ease-in-out" });
+    const flash = () => (envBtn as { animate?: HTMLElement["animate"] }).animate?.([{ boxShadow: `0 0 0 0 ${C.tealGlow0}`, background: C.fillPale }, { boxShadow: `0 0 0 6px ${C.tealGlow45}`, background: C.tealPulse }, { boxShadow: `0 0 0 12px ${C.tealGlow0}`, background: C.fillPale }], { duration: 900, iterations: 2, easing: "ease-in-out" });
     const anim = (el as { animate?: HTMLElement["animate"] }).animate;
     if (!anim || from.width === 0 || to.width === 0) { el.style.display = "none"; flash(); return; }
     leaving = true;
@@ -382,6 +385,23 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     },
     /** where the Pause button stands on the page: the notice by the ⋯ button slides in from there */
     closeAt(): [number, number] | null { const r = lastClose; return r && r.width > 0 ? [r.left + r.width / 2, r.top + r.height / 2] : null; },
+    /** words written across the middle of the view, then faded (null: taken away at once) */
+    finale(text: string | null): void {
+      finaleEl?.remove();
+      finaleEl = null;
+      if (text === null) return;
+      const el = document.createElement("div");
+      el.setAttribute("role", "status");
+      el.style.cssText = `${FIXED};left:50%;top:45%;transform:translate(-50%,-50%);z-index:${LAYER.guideCard};pointer-events:none;white-space:nowrap;padding:18px 34px;border-radius:${RADIUS.guideCard};background:${DARK};color:${TEXT};border:${EDGE};box-shadow:${SHADOWS.frame};font:${fontOf("body")};font-size:min(40px, 7vw);font-weight:${WEIGHT.heavy}`;
+      const words = document.createElement("span");
+      words.style.display = "inline-block";
+      words.textContent = text; // i18n:ok the easing of the next line is CSS, not words (the check counts it here)
+      el.appendChild(words);
+      document.body.appendChild(el);
+      (words as { animate?: HTMLElement["animate"] }).animate?.([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: FINALE_MS * 0.35, easing: `steps(${Math.max(1, text.length)}, end)`, fill: "backwards" });
+      (el as { animate?: HTMLElement["animate"] }).animate?.([{ opacity: 1 }, { opacity: 1, offset: 0.7 }, { opacity: 0 }], { duration: FINALE_MS, fill: "forwards" });
+      finaleEl = el;
+    },
     /** the pulse over real parts: the shapes now, and how strong it is (0 to 1) */
     pulse(shapes: readonly Shape[], strength: number): void {
       if (!shapes.length && !lit) return;
@@ -391,7 +411,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       pulses.innerHTML = shapes
         .map((s) => {
           if (s.kind === "rect")
-            return `<rect x="${f1(s.x - 4)}" y="${f1(s.y - 4)}" width="${f1(s.w + 8)}" height="${f1(s.h + 8)}" rx="${f1(Math.min(14, (s.h + 8) / 2))}" fill="${L.blue}" fill-opacity="${fill}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3"/>`;
+            return `<rect x="${f1(s.x - 4)}" y="${f1(s.y - 4)}" width="${f1(s.w + 8)}" height="${f1(s.h + 8)}" rx="${f1(Math.min((s.radius ?? 10) + 4, (s.h + 8) / 2))}" fill="${L.blue}" fill-opacity="${fill}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3"/>`;
           if (s.kind === "halo") return `<circle cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(s.r + 3)}" fill="${L.blue}" fill-opacity="${f1(strength * 0.25)}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3.5"/>`;
           if (s.kind === "dot") return `<circle cx="${f1(s.x)}" cy="${f1(s.y)}" r="${f1(s.r)}" fill="${L.blue}" fill-opacity="${fill}" stroke="${L.blue}" stroke-opacity="${edge}" stroke-width="3"/>`;
           const d = s.pts.map((l) => `M${l.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}${s.kind === "poly" ? "Z" : ""}`).join("");

@@ -8,6 +8,7 @@ import { canRedoOn } from "../../operation/history.ts";
 import { offsetOf } from "../camera.ts";
 import { dot, normalize } from "../../math/vec.ts";
 import type { Facts, StepFact } from "./facts.ts";
+import { PASS_NONE } from "./pass.ts";
 
 /** the kinds of step the lessons name (the app's `Step.type` on the left) */
 const KIND: Record<string, string> = { extrude: "extrude", pushPull: "push", edgeMod: "round", move: "move", rotate: "turn" };
@@ -73,6 +74,9 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     redoable: canRedoOn(s.session.history),
     pulled: !!s.tool && s.tool.points.length === 1 && !!s.tool.cursor && Math.hypot(s.tool.cursor[0] - s.tool.points[0]![0], s.tool.cursor[1] - s.tool.points[0]![1], s.tool.cursor[2] - s.tool.points[0]![2]) > 1, // (a figure's size is being pulled out from its first point, a finger's pull tab: the circle is made by the tap or the pulsing button after)
     eyes: 0,
+    hiddenBodies: (sc.hiddenBodies ?? []).filter((r) => sc.parts[r]?.kind === "body").length,
+    bodyEyes: 0, // (the page counts them: `learn.ts`)
+    pass: PASS_NONE, // (the page remembers it: `learn.ts`)
     offers: 0,
     tabs: 0, // (the page counts them: `learn.ts`)
     shown: !!s.showSketch || sc.steps.some((st) => sketchesOfStep(sc, st).some((k) => sketchShown(sc, k))), // (a sketch's eye is open: through a step, or the person's own eye on its row)

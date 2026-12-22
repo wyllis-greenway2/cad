@@ -2,7 +2,7 @@
 // `learn.ts` says where things are on the screen this picture (`WorldFrame`); this draws one SVG from that and the time. The picture of the input (a mouse with the button that is down lit, or a trackpad with its fingers) follows the pointer; no words are drawn here, they are on the tag.
 import { settings, type Env, type WorldAnim } from "../interaction/api.ts";
 import type { Shape } from "./guide.ts";
-import { grabHand, isTicked, keyBar, keyDown, tickMark } from "./guidedemo.ts";
+import { isTicked, keyBar, keyDown, pointingHand, tickMark } from "./guidedemo.ts";
 import { iconKey, iconSvg } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
 import { FONT, V } from "../shared/style.ts";
@@ -143,7 +143,7 @@ const arrowKey = (label: string): boolean => /^[←↑↓→]$/.test(label);
 /** a hand on a key, black and white, its index finger on it: slanted, a ring where it presses; lifted it hangs a little above with no ring (`in_2906`, `in_2928`) */
 function fingerOn(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 24;
-  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="34" ry="12" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}<g transform="translate(3 ${f1(dy)}) rotate(-8)">${grabHand(1.45)}</g></g>`;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="34" ry="12" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}<g transform="translate(0 ${f1(dy - 3)}) rotate(-20)">${pointingHand(1.6)}</g></g>`;
 }
 /** A point for the picture's press that is not on the origin dot: where it is, or a little way off if it is within 48 px of the dot. */
 function clearOfOrb(p: P2, fr: WorldFrame): P2 {

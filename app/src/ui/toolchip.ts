@@ -17,14 +17,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
   // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
   const tick = roundButton({ icon: "check", size: BAR_BTN, tone: "light" });
-  /** the little blue check in the middle of the operation's pulsing button (Exit sketch has none) */
+  /** the blue check over the operation's pulsing button, large and low so it ticks across and below the icon (Exit sketch has none) */
   const tickMark = (): HTMLElement => {
     if (!document.getElementById("tickMarkStyle")) { const st = document.createElement("style"); st.id = "tickMarkStyle"; st.textContent = "@keyframes tickMark{0%,100%{opacity:.35}50%{opacity:1}}"; document.head.appendChild(st); }
     const m = document.createElement("span");
     m.innerHTML = iconSvg("check");
-    m.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;color:${C.teal};pointer-events:none;filter:drop-shadow(0 0 2px ${C.paper}) drop-shadow(0 0 1px ${C.paper});animation:tickMark 2.6s ease-in-out infinite`;
-    m.querySelector("svg")?.setAttribute("width", "14"); m.querySelector("svg")?.setAttribute("height", "14");
-    m.querySelector("svg")?.setAttribute("stroke-width", "2.6");
+    m.style.cssText = `position:absolute;width:100%;height:100%;justify-content:center;align-items:center;left:50%;top:66%;transform:translate(-50%,-50%);display:flex;color:${C.teal};pointer-events:none;filter:drop-shadow(0 0 2px ${C.paper}) drop-shadow(0 0 1px ${C.paper});animation:tickMark 2.6s ease-in-out infinite`;
+    m.querySelector("svg")?.setAttribute("width", "82%"); m.querySelector("svg")?.setAttribute("height", "82%");
+    m.querySelector("svg")?.setAttribute("stroke-width", "1.9");
     return m;
   };
   tick.style.position = "relative";
@@ -144,6 +144,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const row = document.createElement("div"); // (the operation's controls, in their order)
   row.style.cssText = `display:flex;flex:1 1 0;align-items:center;justify-content:safe center;gap:${SPACE.row};min-width:0`;
   scrollCue(row); // (the middle of the bar: what the mode offers, scrolling between the cross that stays at the left and the apply button that stays at the right, `in_2969`)
+  Object.assign(row.style, { paddingInline: `${PULSE_ROOM}px`, marginInline: `-${PULSE_ROOM}px` }); // (and the room at its two ends, where the first and the last button's glow shows)
   // a message folded away (`in_2952`): its round button stands in the row, a dot on it when other words came while it was folded
   const noteB = round("note", "Show the message", () => noteOpen());
   noteB.style.display = "none"; noteB.style.position = "relative"; noteB.dataset.guidePart = "barNote";
@@ -162,6 +163,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 },
   ];
+  const extras: HTMLElement[] = []; // (the page's own buttons of the bar, after the operation's: Back to 3D, Group, Isolate, the exits)
   words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); leave.style.order = "2"; /* (always the last thing in the bar, whatever is added to it later) */ // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
   let fitSig = "";
   let small = false;
@@ -185,7 +187,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(inline ? [leave] : []), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
       chipEmpty = !ghostEl && !inline && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
     }
-    chip.style.display = (wantChip || ghostEl || inlineRuns.length) && !chipEmpty ? "flex" : "none";
+    chip.style.display = (wantChip || ghostEl || noteWanted || inlineRuns.length || extras.some(shownNow)) && !chipEmpty ? "flex" : "none";
     const ticking = shownNow(tick) && tickLive;
     tick.style.animation = ticking ? tickBreath : "none";
     leave.style.animation = ticking ? "none" : leaveBreath;
@@ -251,6 +253,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       }
       fit();
     },
+    /** A button of the page's that stands in the bar's one row, shown and hidden by its own maker. */
+    add(el: HTMLElement): void { extras.push(el); items.push({ id: `extra${extras.length}`, el, base: 90 }); el.remove(); fit(); },
     /** The keypad is up: the bar and the + are gone. */
     away(on: boolean): void { awayNow = on; },
     /** A message folded away stands in the row as a round button (`dot`: other words came meanwhile); pressing it calls `open`. */
@@ -274,7 +278,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       refresh();
       cutB.style.display = sketching ? "flex" : "none";
       normalB.style.display = sketching ? "flex" : "none";
-      offsetB.style.display = sketching ? "flex" : "none";
+      offsetB.style.display = sketching && confirm?.kind !== "offsetplane" ? "flex" : "none"; // (while the offset is open its apply button carries the same icon: one of the two is enough, `in_3145`)
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       wantChip = !!(on || sketching || named || noteWanted); chip.style.display = wantChip ? "flex" : "none";
@@ -314,7 +318,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       if (key === shown) return true;
       shown = key;
       for (const b of [icon, tick]) { b.innerHTML = iconSvg(on.kind); b.querySelector("svg")?.setAttribute("width", "22"); b.querySelector("svg")?.setAttribute("height", "22"); }
-      tick.append(tickMark()); // (a small check breathing in the middle of the operation's icon: this is the button that applies, `in_2967`)
+      tick.append(tickMark()); // (a check breathing over the low part of the operation's icon: this is the button that applies, `in_2967`)
       if (confirm?.cancelOnly) {
         chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
         x.title = confirm.leaveAction ? "Do not insert: nothing is inserted" : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";

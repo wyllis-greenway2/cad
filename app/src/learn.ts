@@ -8,6 +8,7 @@ import { observe, type ActionId, type Facts } from "./interaction/guide/facts.ts
 import { did as didP, fresh, known, learnedCount, load, pick, save, setMark, skip, type PickCtx, type Progress } from "./interaction/guide/progress.ts";
 import { factsOf } from "./interaction/guide/read.ts";
 import { NOTICE_SEQ, isNotice, noticeFor } from "./interaction/guide/notice.ts";
+import { passSet, PASS_NONE, type Pass } from "./interaction/guide/pass.ts";
 import { NONE as RIM_NONE, rimSet, type RimSeen } from "./interaction/guide/rim.ts";
 import { GROUNDED, flightDid, flightSet, type Flight } from "./interaction/guide/flight.ts";
 import { exact, NEEDS, needOf, type Fixture } from "./interaction/guide/fixtures.ts";
@@ -18,7 +19,7 @@ import { paneCorners, type WorldName } from "./interaction/panes.ts";
 import { scene } from "./interaction/session.ts";
 import { normalOfPlane } from "./operation/part.ts";
 import type { Plane, Curved, Circle } from "./operation/part.ts";
-import { createGuide, phoneWide, type Shape } from "./ui/guide.ts";
+import { FINALE_MS, createGuide, phoneWide, type Shape } from "./ui/guide.ts";
 import type { PresetId } from "./interaction/presets.ts";
 import { setKeyTicks } from "./ui/guidedemo.ts";
 import { drawWorld, type WorldFrame } from "./ui/guideworld.ts";
@@ -112,7 +113,6 @@ export function createLearn(p: LearnParts) {
     asking = false,
     lostSince = null as number | null, // (since when no step fits the page, `notice.ts`)
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
-    review: { q: Sequence; i: number; at: number } | null = null, // (the bar was dragged back to a sequence the model already shows done: its steps are played as a demonstration, one after another)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
     previewId = "",
     previewAt = 0,
@@ -185,6 +185,7 @@ export function createLearn(p: LearnParts) {
   /** the flying keys of the picture that this flight has used: ticked green in it (`in_2897`) */
   const ticks = (look: boolean): string[] => { if (look) return flight.on || flight.looked ? ARROW_LABELS.filter((_, k) => flight.arrows[k]) : []; const ls = flyLabels(settings.input); return flight.on || flight.flew ? ls.filter((_, k) => flight.keys[k]) : []; };
   let rimSeen: RimSeen = RIM_NONE; // (which ways the open fillet or chamfer was pulled, `rim.ts`)
+  let pass: Pass = PASS_NONE; // (how far the history lesson has come through its two visits to the lists, `pass.ts`)
   const fnow = () => {
     const st = p.state();
     if (!scene(st.session).steps.some((x) => x.type === "edgeMod") && !(st.op && st.op.kind === "edge")) rimSeen = RIM_NONE; // (every round undone, and none open: the ways pulled are forgotten, so the lesson asks for them again)
@@ -192,7 +193,8 @@ export function createLearn(p: LearnParts) {
     const rg = p.ring(),
       ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3045`)
       f = factsOf(st, ringUp && !rg.open ? { open: true, level: rg.level } : rg, flying(), rimSeen);
-    return { ...f, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
+    if (progress.on && !progress.paused) pass = passSet(pass, f); // (not from the person's own model, which is on the page while the tutorial is paused or closed)
+    return { ...f, pass, bodyEyes: (Array.from(document.querySelectorAll('[data-guide-part="bodyEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
   function doSetup(q: Sequence, fresh = false, strict = false): void {
@@ -238,25 +240,45 @@ export function createLearn(p: LearnParts) {
       const k = Object.values(scene(p.state().session).parts).map((q2) => (q2.kind === "circle" && q2.origin === "drawn" ? (q2 as { sketch?: string }).sketch : undefined)).find((x) => !!x);
       if (k) act({ type: "panelRow", id: `sk:${k}`, act: "edit" });
     }
-    review = null;
-    current = null;
-    thanks = null;
-    backSince = null;
-    rimSeen = RIM_NONE;
+    resetRun();
     lastActivity = performance.now();
+  }
+  /** Everything remembered about the run of lessons is let go: after the bar is moved or the practice part is put back, a step must be asked for and done again, not held as already done. */
+  function resetRun(): void {
+    ran.clear();
+    runs.clear();
+    lastRun = "";
+    acted = new Set();
+    current = null;
+    currentSeq = null;
+    thanks = null;
+    prev = null; // (the next picture is not compared with the one before the change: an undone sketch is not a sketch left)
+    backSince = lostSince = null;
+    gapUntil = 0;
+    rimSeen = RIM_NONE;
+    pass = PASS_NONE;
+    wallFrom = null;
+    wallDragged = false;
+    orbit = pan = zoom = 0;
+    armed = false; // (the bar dragged to the end is not the course finished)
+    tookOff = null;
+    taught = false;
+    tapUntil = nudgeUntil = 0;
+    finaleSince = null;
+    draw.finale(null);
+    if (!flight.on) flight = GROUNDED; // (a flight that ended keeps what it did, `flight.ts`: the bar dragged over game mode starts it clean)
   }
   const draw = createGuide(
     p.host,
     { ring: ringOf },
     {
       skip() {
-        if (review) {
-          review = null;
-          current = null;
-          return;
-        }
         if (!current) return;
         if (!isNotice(current)) progress = skip(progress, currentSeq?.id ?? current.id); // (a notice is no lesson: the x puts it away for a while only)
+        if (!isNotice(current) && currentSeq?.id === "history" && p.inPractice() && fnow().hiddenBodies > 0) { // (the history lesson put away with the body still hidden: the lessons after it point at it, so the part is made again)
+          const next = list().find((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id));
+          if (next) doSetup(next, true);
+        }
         gapUntil = performance.now() + L.afterSkipMs;
         current = null;
       },
@@ -277,23 +299,15 @@ export function createLearn(p: LearnParts) {
         progress = { ...progress, on: false, paused: false };
         current = null;
         thanks = null;
-        review = null;
         armed = false;
         p.leave();
       },
       mark: (k) => {
-        armed = false; // (the bar dragged to the end is not the course finished)
+        resetRun();
         progress = setMark(progress, list(), k);
-        if (!flight.on) flight = GROUNDED; // (a flight that ended keeps what it did, `flight.ts`: the bar dragged over game mode starts it clean)
         const rq = list()[Math.round(k)];
-        review = rq ? { q: rq, i: 0, at: -1 } : null;
-        rimSeen = RIM_NONE; // (the bar dragged: the ways a round was pulled begin again)
-        const nd = rq ? needOf(list().map((x) => x.id), rq.id) : undefined,
-          place = (lost: boolean): void => { if (rq && nd && (lost || !exact(nd.fixture, fnow(), true) || (nd.reopen && !fnow().editing))) doSetup(rq, lost, true); }; // (the bar says where the person wants to be: the model is put where that step begins)
-        if (k < list().length) returned(place);
-        else place(false);
-        current = null;
-        thanks = null;
+        // the bar says where the person wants to be: the practice part is made again as that lesson begins, so what was drawn, hidden or changed since is gone and is asked for again (`in_3154`)
+        if (rq && k < list().length) returned(() => doSetup(rq, true));
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },
       restart: () => restartLearning(),
@@ -376,7 +390,6 @@ export function createLearn(p: LearnParts) {
     if (stage && nd && (own || !exact(nd.fixture, fnow()) || (nd.reopen && !fnow().editing))) doSetup(stage, own);
     current = null;
     thanks = null;
-    review = null;
     gapUntil = 0;
     lastActivity = 0;
     backSince = null;
@@ -417,6 +430,14 @@ export function createLearn(p: LearnParts) {
     const before = progress.learned;
     progress = didP(progress, list(), a);
     if (progress.learned !== before) for (const q of list()) if (progress.learned.includes(q.id)) { runs.delete(q.id); for (const st of q.steps) ran.delete(st.id); } // (a sequence that ended starts clean next time)
+    if (!before.includes("history") && progress.learned.includes("history") && p.inPractice() && fnow().hiddenBodies > 0) { // (the sketch left by another way than the lesson's, the body still hidden: the lessons after it point at it)
+      quiet = true;
+      try {
+        p.dispatch({ type: "runAction", id: "view:showhidden" });
+      } finally {
+        quiet = false;
+      }
+    }
   };
   const ctx = (): PickCtx => ({ ran, canShow: (l) => !!l.stay || !l.target?.length || l.target.some((t) => resolve(t).length > 0), active: currentSeq?.id ?? null });
 
@@ -461,7 +482,8 @@ export function createLearn(p: LearnParts) {
         const r = el.getBoundingClientRect();
         if (!(r.width > 0 && r.height > 0)) return null;
         const round = Math.abs(r.width - r.height) < 2 && (getComputedStyle(el).borderRadius.includes("%") || parseFloat(getComputedStyle(el).borderRadius) >= r.width / 2 - 1);
-        return round ? { kind: "halo", x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height }; // (a round button is lit by a ring round it, not by a box)
+        // the box round it has the thing's own corners; a button or bar with none of its own is taken for a pill, as the buttons are (`in_3147`)
+        return round ? { kind: "halo", x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 } : { kind: "rect", x: r.left, y: r.top, w: r.width, h: r.height, radius: parseFloat(getComputedStyle(el).borderTopLeftRadius) || (r.height > 60 ? 10 : r.height / 2) }; // (a round button is lit by a ring round it, not by a box)
       },
       dom = (sels: readonly string[]): Shape[] => {
         for (const q of sels) {
@@ -682,6 +704,7 @@ export function createLearn(p: LearnParts) {
     return { ringItems: p.ringItems, env: progress.env ?? guess(), circleMm: about && dRing ? about.radius : 2 * r, w, h, center: at(tg), avoid: at([0, 0, 0]), size: Math.min(w, h) * 0.4, snap: about ? snapLines : null, circle: l.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])) ? l : null, shapes };
   };
 
+  let finaleSince: number | null = null; // (the last lesson is learned: "Tutorial complete" is written over the middle of the view before the tutorial goes, `in_3147`)
   let lineWas = ""; // (the words of the step in a phone's bottom line: a frame is drawn when they change)
   return {
     on: (): boolean => progress.on,
@@ -702,7 +725,7 @@ export function createLearn(p: LearnParts) {
       p.notify("Tutorial paused");
     },
     notice: (): Notice | null => extras && !(offerShown && offer) ? { kind: "done", side: "menu", text: "Extra bodies may hide the practice part", action: { label: "Reset step", title: "Reset step", run: () => { const q = currentSeq ?? list().find((x) => !progress.learned.includes(x.id) && !progress.skipped.includes(x.id)); if (q) doSetup(q, true); } }, also: { label: "Keep as my project", title: "Keep as my project", run: () => { nudge = true; extras = false; progress = { ...progress, paused: true }; current = null; p.keep(); } } } : offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
-    live: (): boolean => { const f = stickerFlip || offerFlip || extrasFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = extrasFlip = false; const lineMoved = l !== lineWas; lineWas = l; return stickerShown || offerShown || f || lineMoved; },
+    live: (): boolean => { const f = stickerFlip || offerFlip || extrasFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = extrasFlip = false; const lineMoved = l !== lineWas; lineWas = l; return finaleSince !== null || stickerShown || offerShown || f || lineMoved; },
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; if (offerSince !== null) offerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
@@ -716,7 +739,6 @@ export function createLearn(p: LearnParts) {
         progress = { ...progress, on: false, paused: false };
         current = null;
         thanks = null;
-        review = null;
         armed = false;
         p.leave();
       } else {
@@ -781,11 +803,12 @@ export function createLearn(p: LearnParts) {
       else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
       prev = facts;
       { const many = progress.on && !progress.paused && p.inPractice() && facts.bodies >= 2; if (many !== extras) { extras = many; extrasFlip = true; } }
-      progress = known(progress, review ? list().filter((q) => q.id !== review!.q.id) : list(), facts); // (a sequence being looked at again is not marked learned at once because the model already shows it)
+      progress = known(progress, list(), facts);
       if (progress !== saved) {
         saved = progress;
         p.storage.set(L.storageKey, save(progress));
       }
+      if (finaleSince !== null && (!progress.on || progress.paused)) { finaleSince = null; draw.finale(null); }
       if (!progress.on) {
         draw.bar(null);
         draw.tag(null, false);
@@ -828,15 +851,24 @@ export function createLearn(p: LearnParts) {
         return;
       }
       if (current && !thanks) armed = true;
-      if (armed && !thanks && !current && !review && previewK === null && lessons.length && lessons.every((q) => progress.learned.includes(q.id) || progress.skipped.includes(q.id)) && lessons.some((q) => progress.learned.includes(q.id))) { // the last lesson is learned and its thanks have gone: the course is over; it is said, the same way as when it is put away, and the person's own project comes back (`in_3086`)
+      if (finaleSince === null && armed && !thanks && !current && previewK === null && lessons.length && lessons.every((q) => progress.learned.includes(q.id) || progress.skipped.includes(q.id)) && lessons.some((q) => progress.learned.includes(q.id))) { // (the comment on the condition: the course is over only when a step was shown and something of it was learned)
+        finaleSince = now;
+        draw.finale("Tutorial complete");
+      }
+      if (finaleSince !== null) {
+        draw.tag(null, false);
+        draw.pulse([], 0);
+        draw.world(null);
+        current = null;
+        thanks = null;
+        if (now - finaleSince < FINALE_MS) return;
+        finaleSince = null;
+        draw.finale(null);
         closed = true;
         closedText = "Tutorial complete";
         closedFrom = draw.closeAt();
         progress = { ...progress, on: false, paused: false };
         armed = false;
-        draw.tag(null, false);
-        draw.pulse([], 0);
-        draw.world(null);
         p.leave();
         return;
       }
@@ -864,21 +896,6 @@ export function createLearn(p: LearnParts) {
       const lone = !found && lostSince !== null && now - lostSince > L.noticeMs && !suspended ? noticeFor(facts, progress.env ?? "mouse", lessons.filter((q) => !progress.learned.includes(q.id) && !progress.skipped.includes(q.id)), lessons.map((q) => q.id)) : null,
         got = found ?? (lone ? { seq: NOTICE_SEQ, step: lone } : null),
         want = got?.step ?? null;
-      if (review && got?.seq.id === review.q.id) review = null; // (the page calls for a step of it: that is taught as always)
-      if (review) { // a demonstration of what the model already shows done: each step's picture, a few seconds each, then on as usual
-        if (review.at < 0) review = { ...review, at: now };
-        else if (now - review.at > 5500) review = review.i + 1 < review.q.steps.length ? { ...review, i: review.i + 1, at: now } : null;
-      }
-      const rv = review ? review.q.steps[review.i] : undefined;
-      if (review && rv) {
-        current = null;
-        thanks = null;
-        draw.tag({ id: "review:" + rv.id, title: rv.title, say: "Already done here, so this is only a demonstration. " + asSet(rv).say, demo: asSet(rv).demo, step: { n: review.i + 1, total: review.q.steps.length }, stage: true, thanks: false, at: progress.tag }, true);
-        draw.stage(now - review.at);
-        draw.pulse([], 0);
-        draw.world(null);
-        return;
-      }
       // a step that falls back to an earlier one of its sequence (its part of the page is gone for a moment: a pan, a turn of the view) keeps its place for a little, so a moving view does not throw the lesson back and forth
       const back = !!(current && currentSeq && got && got.seq.id === currentSeq.id && got.seq.steps.indexOf(got.step) < currentSeq.steps.indexOf(current));
       if (!back) backSince = null;

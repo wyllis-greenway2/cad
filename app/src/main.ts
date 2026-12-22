@@ -59,6 +59,8 @@ import { sheetKeyPlan, sheetKeysStandDown, isListKey, listKeyPlan } from "./inte
 import { otherContext } from "./interaction/context.ts";
 import type { DimDraft, MeasureTool, NoteDraft } from "./interaction/drawingtools.ts";
 import type { Picked } from "./operation/drawingdim.ts";
+import type { Op } from "./operation/sheetops.ts";
+import { snapMark, type Snapped } from "./operation/drawingsnap.ts";
 import { dimensionItems, pickAt, sheetPoint, viewPoint } from "./operation/drawingdim.ts";
 import type { Result } from "./shared/result.ts";
 import type { Values } from "./ui/dialog.ts";
@@ -92,7 +94,7 @@ import { buildStats } from "./ui/view/content.ts";
 import type { AppState } from "./interaction/controller.ts";
 import { pasteBodiesPlan, armTextTool } from "./interaction/control/modal.ts";
 import { frozenCopy, frozenRepeat, independentOfLast, whyNoIndependent } from "./interaction/frozencopy.ts";
-import { projector, position, basis, frame as frameCamera } from "./interaction/camera.ts";
+import { projector, position, basis, frame as frameCamera, standardView } from "./interaction/camera.ts";
 import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
 import { createWarmer } from "./sections-warm.ts";
@@ -287,7 +289,7 @@ const COLOURS_KEY = "cad.recentColours"; // (the colours made with the chooser, 
 try { const c = JSON.parse(webStore.get(COLOURS_KEY) ?? "[]"); if (Array.isArray(c)) settings.colours.recent = c.filter((x): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/.test(x)).slice(0, settings.colours.max); } catch { /* (nothing kept, or not readable: none) */ }
 const rememberColour = (hex: string): void => { const h = hex.toLowerCase(); settings.colours.recent = [h, ...settings.colours.recent.filter((x) => x !== h)].slice(0, settings.colours.max); webStore.set(COLOURS_KEY, JSON.stringify(settings.colours.recent)); };
 const themeKept = webStore.get(THEME_KEY);
-let themeChoice: "light" | "dark" | "system" = themeKept === "dark" || themeKept === "system" ? themeKept : "light";
+let themeChoice: "light" | "dark" | "system" = themeKept === "dark" || themeKept === "light" ? themeKept : "system"; // (the computer's own theme unless one was chosen)
 const SPACE_KEY = "cad.spaceFly"; // (game mode while Space is held, or switched by it: hold unless the person chose toggle, `dec_game_mode_hold_space`)
 if (webStore.get(SPACE_KEY) === "toggle") settings.input.spaceFly = "toggle";
 
@@ -399,7 +401,7 @@ const applyTheme = (): void => {
 };
 const setTheme = (t: typeof themeChoice): void => { themeChoice = t; webStore.set(THEME_KEY, t); applyTheme(); };
 if (typeof matchMedia === "function") matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (themeChoice === "system") applyTheme(); });
-if (themeChoice !== "light") applyTheme();
+if (themeChoice !== "light") applyTheme(); // (the page starts light: only a dark one has to be put on)
 const setStep = (key: string, mm: number | null): void => { webStore.set(key, mm === null ? "" : String(mm)); };
 const setDrawingDefaults = (d: DrawingDefaults): void => { Object.assign(drawingDefaults, NO_DRAWING_DEFAULTS, d); webStore.set(DRAWDEF_KEY, JSON.stringify(d)); };
 const setPlainSurfaces = (on: boolean): void => { settings.view.plainSurfaces = on; webStore.set(PLAIN_KEY, on ? "1" : "0"); view.rebuild(); };
@@ -590,7 +592,17 @@ const learn = createLearn({
   notify: (m) => say(m),
   dispatch: (i) => dispatch(i),
   inPractice: () => projects.id === PRACTICE_ID,
-  practice: (kind) => { if (projects.id !== PRACTICE_ID) webStore.set(LEARN_FROM_KEY, projects.id); /* (the project the person is in, kept to put back when the tutorial is closed or finished, `in_3086`) */ adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" }); say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open."); },
+  practice: (kind) => {
+    const entering = projects.id !== PRACTICE_ID;
+    if (entering) webStore.set(LEARN_FROM_KEY, projects.id); // (the project the person is in, kept to put back when the tutorial is closed or finished, `in_3086`)
+    adopt(practiceSession(createSession(engine), kind), { id: PRACTICE_ID, name: "Learning practice" });
+    // the view the lesson starts from, not the one the person was left in: the lesson that begins on a drawn circle looks straight down on it, the others look from the home view
+    const home = createState(state.session).cam,
+      far = innerHeight > innerWidth ? Math.min(2.5, innerHeight / innerWidth) : 1;
+    state = { ...state, cam: { ...(kind === "circle" ? standardView(home, "top") : home), distance: home.distance * far } };
+    if (kind === "empty") fitUntil = 0; // (nothing to frame: the first thing drawn does not pull the camera to itself)
+    if (entering) say("A practice part is in its own project, \"Learning practice\". Yours is kept: ⋯ then Open.");
+  },
   leave: () => { webStore.set(LEARN_AWAY_KEY, ""); void learnLeave(); },
   aside: async () => { if (projects.id !== PRACTICE_ID) return; webStore.set(LEARN_AWAY_KEY, "1"); await learnLeave(); },
   back: () => learnBack(),
@@ -765,6 +777,7 @@ const toolCursor = createToolCursor(document.body);
 const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
+for (const el of [backButton, groupButtons, isolateButtons, exitExploded].flatMap((x) => x.els)) toolChip.add(el); // (all in the bar's one row, `dec_bar_overflow`)
 const controls = createControls(document.body, {
   menu: (x, y) => { if (rightSlot.closeTop()) return; dispatch({ type: "menu", x, y, button: true }); }, // (a window stands in the ⋯ list's place: the icon is its cross, `in_2252`)
   look: (plane) => dispatch({ type: "look", plane, view: true }),
@@ -1017,7 +1030,7 @@ async function exportDialogFlow(first?: "backup") {
  */
 const viewKept = new Map<string, ViewPieces>();
 const viewStamp = { graph: "" };
-const dctx = { /** a sheet is selected (else they are all scrolled through) */ onSheet: true, /** the lines of every sheet's views, for the sheets that are not the current one */ all: {} as Record<string, Record<string, ViewPieces>>, editing: null as string | null, noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number]; elbow?: boolean } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
+const dctx = { guides: [] as readonly Op[], /** a sheet is selected (else they are all scrolled through) */ onSheet: true, /** the lines of every sheet's views, for the sheets that are not the current one */ all: {} as Record<string, Record<string, ViewPieces>>, editing: null as string | null, noteOnce: false, open: false, fitAfter: false, /** the blocks of the views are open in the panel */ adding: false, /** the 3D view was exploded when the drawings were opened: a view made is drawn apart */ fromApart: false, /** why the bar offers to make the views again */ apartStale: false, wait: null as (() => void) | null, id: null as string | null, selected: null as string | null, lines: {} as Record<string, ViewPieces>, asking: false, error: null as string | null, token: 0, tool: null as MeasureTool | null, draft: null as DimDraft | null, note: null as NoteDraft | null, hover: null as Picked | null, cursor: null as [number, number] | null, shift: false, dim: null as string | null, drag: null as { id: string; at: [number, number]; elbow?: boolean } | null, why: new Map<string, string>(), sceneSeen: null as unknown, panel: true, stale: false, /** the window of a drawing has two layers: the open drawing, and the list of drawings one step back (`in_2727`) */ /** the title block's grid as it is while an edge or the block is dragged (`dec_title_block_grid`) */ gridDraft: null as BlockGrid | null, gridStart: null as BlockGrid | null, /** the field whose link icon flashes after a linked field was typed */ flash: "" };
 const dscene = () => scene(state.session);
 const dnow = (): Drawing | null => drawingNamed(dscene(), dctx.id);
 const dsheetNo = (): [number, number] => { const all = drawingsOf(dscene()); return [Math.max(1, all.findIndex((x) => x.id === dctx.id) + 1), Math.max(1, all.length)]; };
@@ -1089,7 +1102,7 @@ function drawingRender(): void {
   if (dctx.selected && !d?.views.some((v) => v.id === dctx.selected)) dctx.selected = null;
   if (dctx.dim && !d?.dims?.some((x) => x.id === dctx.dim) && !d?.notes?.some((x) => x.id === dctx.dim)) dctx.dim = null;
   const shown = d && dctx.gridDraft ? { ...d, grid: dctx.gridDraft } : d; // (an edge of the title block being dragged shows as it will be)
-  const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note, editing: dctx.editing }) : "";
+  const overlay = d ? dimOverlay(d, dctx.lines, { selected: dctx.dim, draft: dctx.draft, hover: dctx.hover, cursor: dctx.cursor, shift: dctx.shift, drag: dctx.drag, tool: dctx.tool, note: dctx.note, editing: dctx.editing, guides: dctx.guides }) : "";
   const sheets = all.map((x, i) => {
     const [w, h] = sheetSize(x), no: [number, number] = [i + 1, all.length];
     if (x.id === dctx.id && dctx.onSheet) return { id: x.id, name: x.name, w, h, picture: drawingPicture(shown!, dctx.lines, { selected: dctx.selected, sheetNo: no, asking: dctx.asking, overlay, icon: iconSvg, ...(dctx.flash ? { flash: dctx.flash } : {}) }) };
@@ -1298,7 +1311,7 @@ const drawingNoteDone = (): void => { if (dctx.noteOnce) { dctx.noteOnce = false
 const fieldNote = createFieldNote(document.getElementById("bottombar")!);
 const sheetScroll = createScroll(settings.input); // (the sheet reads the wheel as the model's view does: two fingers pan, a notch or a pinch zooms)
 const drawingStage = createDrawingStage(document.body, {
-  openSheet: (id) => drawingOpenSheet(id),
+  openSheet: (id) => { if (!id) dctx.panel = false; drawingOpenSheet(id); }, // (a click out in space closes the window too)
   insertSheet: (at) => drawingNew(at),
   moveSheet: (id, to) => drawingMoveSheet(id, to),
   renameSheet: (name) => { const d = dnow(); if (d && name.trim()) drawingKeep(panelChange(dscene(), d, dctx.selected, "name", name, dctx.lines)); else drawingRender(); },
@@ -1359,7 +1372,10 @@ const drawingStage = createDrawingStage(document.body, {
     drawingKeep(ok({ drawing: { ...d, grid: moved }, select: dctx.selected }));
   },
   pickDim: (id) => { if (dctx.dim === id) return; dctx.dim = id; if (id) dctx.selected = null; drawingRender(); },
-  dragDim: (id, p, elbow) => { dctx.drag = { id, at: p, elbow }; drawingRender(); },
+  dragDim: (id, p, elbow, free) => {
+    const s = drawingSnap(id, p, elbow, free);
+    dctx.drag = { id, at: s.at, elbow }; dctx.guides = s.guides; drawingRender();
+  },
   noteAlso: (p) => {
     const d = dnow(), view = dctx.note?.view ?? d?.notes?.find((x) => x.id === dctx.editing)?.view;
     if (!d || !view) return false;
@@ -1369,11 +1385,13 @@ const drawingStage = createDrawingStage(document.body, {
     else if (dctx.editing) drawingAct({ kind: "addTip", id: dctx.editing, tip: t.tip });
     return true;
   },
-  dropDim: (id, p, elbow) => {
+  dropDim: (id, at0, elbow, free) => {
+    const snapped = drawingSnap(id, at0, elbow, free), p = snapped.at;
+    dctx.guides = [];
     if (elbow) { // (the elbow of the leader, kept from where the words stand)
       const d = dnow(), words = d ? dimensionItems(d, dctx.lines).find((i) => i.id === id)?.words : undefined;
       dctx.drag = null;
-      if (words) { dctx.dim = id; drawingAct({ kind: "moveBend", id, bend: [p[0] - words[0], p[1] - words[1]] }); } else drawingRender();
+      if (words) { dctx.dim = id; drawingAct({ kind: "moveBend", id, bend: snapped.home ? null : [p[0] - words[0], p[1] - words[1]] }); } else drawingRender();
       return;
     }
     const d = dnow(), m = d?.dims?.find((x) => x.id === id) ?? d?.notes?.find((x) => x.id === id);
@@ -1414,6 +1432,11 @@ function stepHistory(which: "undo" | "redo"): void {
   if (dctx.open && !sheetCanStep()[which]) { say(which === "undo" ? "nothing more to undo on the sheets: the steps before are the model's (go back to 3D modeling to undo those)" : "nothing more to redo on the sheets"); return; }
   dispatch({ type: which });
   if (dctx.open) drawingSceneChanged();
+}
+/** Where a mark dragged to `p` goes: onto what it lines up with, unless `free` (`operation/drawingsnap.ts`). */
+function drawingSnap(id: string, p: [number, number], elbow: boolean, free: boolean): Snapped {
+  const d = dnow();
+  return d && !free ? snapMark(dimensionItems(d, dctx.lines, { drag: { id, at: p, elbow } }), id, elbow, p, sheetReach()) : { at: p, guides: [] };
 }
 /** How near the pointer must be to a line or a corner to take it, sheet mm: the same on the screen at every zoom once zoomed in. */
 const sheetReach = (): number => Math.min(2.5, (lastDevice === "touch" ? 20 : 8) * drawingStage.mmPerPx());

@@ -13163,3 +13163,83 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3136 — 2026-12-22 — directive
 
 > @"/root/.claude/uploads/66ff96b6-519c-5525-a8b1-c0d448ba54c0/33b76c4e-page-editor-foundation.html" Can we do a few more big changes? So I was thinking that multiple pages should all be in the same view and be scroll-able up and down. Click on a sheet and dragging and dropping could reorient its position. I think if a sheet is selected then its information is the one in the menu. Then we no longer need the sheet list in the menu, it can only be for each specific sheet and its views. The sheets are shown in the world view. I think that if you click on a sheet then the scroll wheel should zoom in and out like it does now and that specific sheet should stay within the window bounds. I think if you click out to deselect the sheet then the scroll wheel scrolls the pages. I think the add sheet button should be at the bottom. I think that the space between the sheets can have a little line with a plus symbol to insert sheets between as well. I already have a file that specs a lot of these mechanics out. Please see attached. We don't have to copy all the styling, maybe we reuse what we can from the cad system in order to keep its styling in sync, but the mechanics are a good example of some of the parts I am describing. It doesn't have the ability to select a sheet which goes into zoom mode etc. Also I think when a sheet is selected, its sheet name should be on top the screen and editable. I think the page number needs to update and be listed where it lives. Can we have a persistent "Back to 3D" pulsing button on the bottom full width bar thing when in the drawing editor?
+
+## in_3137 — 2026-12-22 — directive
+
+> Can we have some snapping features for the arrow shoulders and lines? So can we have them snap to virtical, horizontal, and also the should should snap back to its original position. Also can we have lines snap to when their lines are parallel with their neighbor and also snap to align text or dimension values when they are aligned with each other in a certain way? left alighted, right aligned, at a proper row spacing above below etc? What kind of snapping do you think we should offer?
+
+## in_3138 — 2026-12-22 — directive
+
+> The back to 3D button is not inline with the normal button row. All the buttons are supposed to be inline on the row. Can we have it so that you can start dragging a sheet even if it is a selected sheet? Can we have it so that when you start dragging to reorient it zooms out a little more and shows a large centered page number position overlaid in the dashed blue drop position. Also when a sheet is not selected, you cannot scroll low enough to actually see the add page button
+
+## in_3139 — 2026-12-22 — directive
+
+> Can we have the page name live in an input box in with the pages in the world like the lines and plus icons do? It should live directly above the sheet that is selected when it is selected.
+
+## in_3140 — 2026-12-22 — directive
+
+> Can we have it so that when you click out in space it also closes the history page menu thing
+
+## in_3141 — 2026-12-22 — directive
+
+> Can we have it so that it no longer prevents you from panning a sheet off the screen if it is selected
+
+## in_3142 — 2026-12-22 — directive
+
+> We now have a problem where buttons get their pulsing blue border clipped. I think it happened after your edit to put buttons in line.
+
+## in_3143 — 2026-12-22 — directive
+
+> It is fine the way it is for now. There is a small problem where the notice tag when a sketch is closed or when tutorial is closed can have the arrow cover the border of a button if the button is all the way by the edge, can we have the arrow be behind the button?
+
+## in_3144 — 2026-12-22 — directive
+
+> Can we change the hand that presses the space bar to be more like this?
+
+(with a picture of a pointing hand in thick outline: index finger out and slanted, three curled knuckles, the thumb to the left, a cuff below; not kept in the repository)
+
+## in_3145 — 2026-12-22 — directive
+
+> The adjust sketch plane offset step is kind of confusing because it is an operation and it has its icon in the lower full width bar thing so when you start the operation it appears to have two icons showing the same thing. When you start the operation can we have it hide the regular plane offset icon, show the pulsing operation one, instead, then go back to the regular icon when the operation is complete? Also can we please have the tutorial prompt to just click out in free space to apply the sketch plane offset operation?
+
+(with a screenshot of the sketch bar while the offset is open: two offset plane icons side by side)
+
+## in_3146 — 2026-12-22 — directive
+
+> can we make all messages collapsible if not dismissible?
+
+## in_3147 — 2026-12-22 — directive
+
+> Can we have this little highlighted box thing that draws around stuff your supposed to click on have the same border radius as our buttons? Also when the tutorial is done, can we have "Tutorial Complete" write on the center of the screen for a moment before it fades away and puts the tutorial away.
+
+(with a screenshot of the highlight round the Exit sketch pill: its corners squarer than the pill inside it)
+
+## in_3148 — 2026-12-22 — directive
+
+> Can we have it so that the cad system defaults the theme light or dark to the system theme? And how would it know if the system is light or dark?
+
+## in_3149 — 2026-12-22 — directive
+
+> Okay lets change the tutorial slightly. Lets make the close tutorial button just be an X icon, and lets make the play tutorial just be a play or pause button. Then in between the two lets have a lesson drop down. The tutorial we just made will be beginner, but it will have others in the drop down as mini lessons for doing other things, specific operations, other lessons etc. I also would like it so that every operation as a teach me button with the little graduation cap icon next to it. Clicking that button starts that specific lesson for that operation. So every operation has a mini lesson. They should all operate the same where they hide the model in the real world and bring you to a special tutorial model needed to show that specific operation. I think btw we need to have a message (if we hide their model) in the full width message area that says "Your model is hidden while in tutorial. Close tutorial to ["Return to model" button]. If you click the return to model button it also closes the tutorial. Anyway now we need to make a little lesson for every operation, and we need to have a the little teach me button in the full width button area for every operation. Before you start why dont we think about all the tutorials and operations we need to cover just to ensure it is feasible and doesn't get out of control.
+
+## in_3150 — 2026-12-22 — preference
+
+> Right now deleting a body deletes the sketch that made it, does that sound right? What do other cad programs do? I would think that deleting a body would not delete its sketch
+
+## in_3151 — 2026-12-22 — directive
+
+> Okay lets keep and show the sketch. There is a small issue where in dark mode, the history button becomes light themed for a moment when the closed sketch notice tag appears next to it and pulses it blue to click it.
+
+## in_3152 — 2026-12-22 — directive
+
+> Can we change the blue check mark on the pulsing operation button that is used to apply the operation? Instead of having the check mark centered, can we have it low and also larger so it appears to checkmark below and across the icon?
+
+## in_3153 — 2026-12-22 — directive
+
+> There is a bug where if you draw a cylinder, then rotate it, then click its round wall, the arrow no longer shows up where you clicked.
+
+## in_3154 — 2026-12-22 — directive
+
+> Okay things to settle, I think after tutorial is complete we shouldn't auto close, we should just say complete! and then prompt to have the user select a new lesson by showing them the lesson drop down, or to close the tutorial by showing them the close button. That way single step tutorials don't mysteriously just end. Except yes perhaps the ones you entered into from by clicking on the teach me button, maybe those should auto end after a moment after the graduation and bring you back to your model. Yes the progress slider should be per lesson. Also before we start there are some other things I think we should do first ...  There seems to be a bug where if you drag the lesson position bar back, it doesn't actually ever erase the sketch steps and history steps and possible a few other steps and then prompt to redo them again. Also sometimes when you click exit sketch, it can set the camera at a weird position relative to the sketch that was just deselected, see here where it ended up at the top of the screen. 
+>  
+> Can we change the beginner lesson again. So I think that it should go like this after extrude. Go to history, click on bodies, hide body, click on sketches, show sketch, hide sketch, click on bodies, show body again, click on sketches, click edit sketch, rotate into 3D. click cut to plane, then set plane offset, then turn cut to plane back off then proceed with the rest of the tutorial as usual.

@@ -37,8 +37,8 @@ export interface DrawingStageHandlers {
   /** a dimension was pressed (and let go without moving): it is the one selected; null: none */
   pickDim(id: string | null): void;
   /** a dimension is being dragged to this place on the sheet, and let go there */
-  dragDim(id: string, at: [number, number], elbow: boolean): void;
-  dropDim(id: string, at: [number, number], elbow: boolean): void;
+  dragDim(id: string, at: [number, number], elbow: boolean, /** Alt held: no snapping */ free: boolean): void;
+  dropDim(id: string, at: [number, number], elbow: boolean, free: boolean): void;
   /** shift click while a note is typed: one more arrow; false when it is not taken */
   noteAlso(at: [number, number]): boolean;
   /** a dimension or a note was double clicked */
@@ -72,24 +72,27 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
   let fitKey = "";
   let toolOn = false;
-  const GAP = 30, END = 40, HEAD = 46; // (between two sheets and the slot at the end, sheet mm; the room of the name at the top, screen px)
+  const GAP = 40, END = 40, HEAD = 16, NAME = 17; // (between two sheets and the slot at the end, sheet mm; the room at the top of the window, screen px; the room a sheet's name takes above it, mm)
   let sheets: StageSheet[] = [], current: string | null = null, active = false; // (`active`: a sheet is selected)
   let spots: { id: string; x: number; y: number; w: number; h: number }[] = []; // (where each sheet lies in the world, mm, y down)
   let org: [number, number] = [0, 0]; // (the upper left corner of the current sheet in the world)
   let worldW = 297, worldH = 210;
   const nodes = new Map<string, { g: SVGGElement; picture: string }>();
-  const head = document.createElement("div"); // (the selected sheet's name, typed over, and its number)
-  head.style.cssText = `position:absolute;top:8px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;z-index:${LAYER.window}`;
-  const named = document.createElement("input");
+  const named = document.createElement("input"); // (the selected sheet's name: a box of the world, directly above its sheet, moved and sized with it)
   named.type = "text"; named.title = "Sheet name"; named.dataset.sheetName = "1"; plainField(named, "name");
-  named.style.cssText = `width:220px;max-width:44vw;height:30px;box-sizing:border-box;text-align:center;padding:0 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};font:${fontOf("page", "strong")}`;
-  const numbered = document.createElement("span");
-  numbered.style.cssText = `color:${C.textMuted};font:${fontOf("body", "strong")};white-space:nowrap`;
-  head.append(named, numbered);
-  head.addEventListener("pointerdown", (k) => k.stopPropagation());
+  named.style.cssText = `position:fixed;display:none;box-sizing:border-box;margin:0;text-align:center;padding:0 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};z-index:${LAYER.drawings}`;
+  named.addEventListener("pointerdown", (k) => k.stopPropagation());
   named.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") named.blur(); else if (k.key === "Escape") { named.value = sheets.find((x) => x.id === current)?.name ?? ""; named.blur(); } });
   named.addEventListener("change", () => h.renameSheet(named.value));
-  root.appendChild(head);
+  root.appendChild(named);
+  const placeName = (): void => {
+    const m = svg?.getScreenCTM(), q = spots.find((x) => x.id === current);
+    if (!m || !q || !active || (drag?.kind === "sheet" && drag.on)) { named.style.display = "none"; return; }
+    const at = new DOMPoint(q.x + q.w / 2, q.y - 3).matrixTransform(m);
+    const high = Math.max(22, 12 * m.a), wide = Math.min(innerWidth - 8, Math.max(160, high * 8));
+    Object.assign(named.style, { display: "block", left: `${at.x - wide / 2}px`, top: `${at.y - high}px`, width: `${wide}px`, height: `${high}px`, font: `600 ${Math.max(12, high * 0.55)}px ${SHEET.face}` });
+  };
+  const foot = (): number => document.getElementById("bottombar")?.offsetHeight ?? 0; // (the bar at the bottom lies over the window)
   const leftRoom = (): number => (root.clientWidth > 760 && panelOn ? 350 : 0); // (the panel stands there: the slot's width and its margin)
   /** Where each sheet lies, for an order; `hole`: a place left open for one being dragged. */
   const stack = (list: readonly StageSheet[], hole?: { at: number; h: number }): { spots: typeof spots; end: number; holeY: number } => {
@@ -127,10 +130,6 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
 
   const MIN_ZOOM = 0.6; // (the whole sheet may be seen at this much of its fitted size: a little room round it, `in_2716`)
   const MAX_ZOOM = 25; // (times the whole sheet: a line is read at this, there is nothing to see beyond)
-  /**
-   * The guard rails: the view cannot zoom out past the whole sheet, nor in past `MAX_ZOOM` times that, and cannot be moved off the sheet: zoomed out, the sheet stays whole in the window (it may be moved about under
-   * the panel but not out of the window); zoomed in, the window stays on the sheet and its margin, and may go as far under the panel as the panel covers. There is no empty room to move to: the sheet is all there is.
-   */
   let panelOn = false; // (the window of the drawings stands on the left: the sheets are fitted and kept in the room it leaves; closed, the whole window is theirs)
   /** The scale, in screen pixels to a millimetre, at which the widest sheet fills the window's room. */
   const acrossS = (): number => Math.min(3.2, (Math.max(1, root.clientWidth) - leftRoom()) / (worldW * 1.12));
@@ -142,22 +141,17 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       const [w, h] = [vw / s, vh / s];
       const half = worldW / 2 + worldW * 0.06, mid = box.x + box.w / 2, free = (vw - left) / s;
       const x = free >= 2 * half ? -left / s - free / 2 : Math.min(half - w, Math.max(-half - left / s, mid - w / 2));
-      const top = -HEAD / s, bottom = worldH + 20 - h;
+      const top = -HEAD / s, bottom = worldH + (foot() + 90) / s - h; // (down far enough that the slot at the end is clear of the bar and the buttons over it)
       box = { x, y: bottom <= top ? top : Math.min(bottom, Math.max(top, box.y + box.h / 2 - h / 2)), w, h };
       return;
     }
     if (!sheetW || !fitS) return;
-    // THE GUARD RAILS of a selected sheet: not out past the whole sheet, nor in past `MAX_ZOOM` times that, and not off it: zoomed out, it stays whole in the window; zoomed in, the window stays on it and its margin.
+    // A selected sheet: only the zoom is held (not out past `MIN_ZOOM` of the whole sheet, nor in past `MAX_ZOOM` times it); it may be moved anywhere, off the window too, and Zoom to fit brings it back.
     const s = Math.min(Math.max(vw / box.w, fitS * MIN_ZOOM), fitS * MAX_ZOOM);
     const [w, h] = [vw / s, vh / s];
-    const m = Math.max(sheetW, sheetH) * 0.15; // (the room to move past the sheet's edge, `in_2744`)
-    const axis = (centre: number, size: number, extent: number, extra: number): number => {
-      const x = centre - size / 2;
-      return size >= extent + 2 * m ? Math.min(-m, Math.max(extent + m - size, x)) : Math.min(extent + m - size, Math.max(-m - extra, x));
-    };
-    box = { x: org[0] + axis(box.x + box.w / 2 - org[0], w, sheetW, left / s), y: org[1] + axis(box.y + box.h / 2 - org[1], h, sheetH, HEAD / s), w, h };
+    box = { x: box.x + box.w / 2 - w / 2, y: box.y + box.h / 2 - h / 2, w, h };
   };
-  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeNote(); };
+  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeNote(); placeName(); };
   /** The selected sheet whole in the window; with none selected, the sheets across it, scrolled to the current one. */
   const fit = (): void => {
     const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
@@ -168,10 +162,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       apply();
       return;
     }
-    const pad = Math.max(sheetW, sheetH) * 0.03, room = Math.max(100, vh - HEAD);
-    const s = Math.min((vw - left) / (sheetW + 2 * pad), room / (sheetH + 2 * pad)); // (screen pixels to a millimetre of the sheet)
+    const pad = Math.max(sheetW, sheetH) * 0.03, room = Math.max(100, vh - HEAD - foot());
+    const s = Math.min((vw - left) / (sheetW + 2 * pad), room / (sheetH + NAME + 2 * pad)); // (screen pixels to a millimetre of the sheet)
     fitS = s;
-    box = { x: org[0] + sheetW / 2 - (left + (vw - left) / 2) / s, y: org[1] + sheetH / 2 - (HEAD + room / 2) / s, w: vw / s, h: vh / s };
+    box = { x: org[0] + sheetW / 2 - (left + (vw - left) / 2) / s, y: org[1] + (sheetH - NAME) / 2 - (HEAD + room / 2) / s, w: vw / s, h: vh / s };
     apply();
   };
   /** A pointer position as a place on the sheet (millimetres, y up). */
@@ -278,7 +272,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       if (e.button !== 0) drag = pan;
       else if (slot !== null) drag = { ...pan, tap: () => h.insertSheet(Number(slot)) };
       else if (!active && under) sheetPress(e, under);
-      else drag = { ...pan, ...(under || active ? { tap: () => h.openSheet(under) } : {}) };
+      else drag = { ...pan, tap: () => h.openSheet(under) };
       return;
     }
     if (e.button === 0) {
@@ -317,7 +311,8 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       if (p) drag = !whole && r.slide ? { kind: "view", id, family: r.slide.family, from: p, moved: false, slide: r.slide.axis, by: 0 } : { kind: "view", id: r.id, family: [r.id, ...r.family], from: p, moved: false, by: 0 };
     } else if (box) {
       if (e.button === 0) { grabbed = null; pickedDim = null; h.select(null); h.pickDim(null); }
-      drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
+      if (e.button === 0 && sheets.length > 1 && current && root.clientWidth / box.w <= fitS * 1.05) sheetPress(e, current); // (its blank paper, the whole of it in view: it is taken to reorder; zoomed in, the drag pans)
+      else drag = { kind: "pan", x: e.clientX, y: e.clientY, box: { ...box } };
     }
   });
   let glide: [number, number] | null = null;
@@ -333,7 +328,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (!drag) { if (toolOn && active) h.hover(at(e), e.shiftKey); return; }
     if (drag.kind === "sheet") { sheetMove(e, drag); return; }
     if (drag.kind === "grid") { const q = at(e); if (!q) return; if (drag.pending !== null) { if (Math.hypot(q[0] - drag.from[0], q[1] - drag.from[1]) < 1.5) return; drag.pending = null; } h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
-    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q, drag.elbow); } return; }
+    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q, drag.elbow, e.altKey); } return; }
     if (drag.kind === "scale") {
       drag.factor = Math.min(20, Math.max(0.05, Math.hypot(e.clientX - drag.screen[0], e.clientY - drag.screen[1]) / drag.d0));
       const [cx, cy] = drag.centre, f = drag.factor;
@@ -364,7 +359,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (was?.kind === "grid" && was.pending !== null) { const el = root.querySelector(`[data-field="${CSS.escape(was.pending)}"]`); if (el) edit(el); return; }
     if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
     if (was?.kind === "scale") { if (Math.abs(was.factor - 1) > 1e-3) h.scaling(was.id, was.factor, true); else for (const id of was.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); return; }
-    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q, was.elbow); else if (!was.moved && was.again) h.editMark(was.id); return; }
+    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q, was.elbow, e.altKey); else if (!was.moved && was.again) h.editMark(was.id); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     if (was.slide) { h.slide(was.id, was.by); return; }
     const p = at(e);
@@ -458,9 +453,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const out: string[] = [];
     spots.forEach((q, i) => {
       put(nodes.get(q.id)!.g, q.x, q.y);
-      const y = q.y - GAP / 2;
-      out.push(`<g data-insert="${i}" style="cursor:pointer"><title>${esc(t("Add a sheet here"))}</title><rect x="${q.x}" y="${q.y - GAP + 2}" width="${q.w}" height="${GAP - 10}" style="fill:transparent"/><path d="M${q.x} ${y - 3}H${-9}M9 ${y - 3}H${q.x + q.w}" ${ink} stroke-width="1" opacity=".35"/><circle cx="0" cy="${y - 3}" r="7" ${ink} stroke-width="1"/><path d="M-3.5 ${y - 3}h7M0 ${y - 6.5}v7" ${ink} stroke-width="1.2"/></g>`);
-      out.push(`<text x="${q.x}" y="${q.y - 3}" font-size="9" style="fill:${C.textMuted}" pointer-events="none">${i + 1} / ${n}</text>`);
+      const y = q.y - GAP + 13;
+      out.push(`<g data-insert="${i}" style="cursor:pointer"><title>${esc(t("Add a sheet here"))}</title><rect x="${q.x}" y="${q.y - GAP + 3}" width="${q.w}" height="${GAP - NAME - 3}" style="fill:transparent"/><path d="M${q.x} ${y}H${-9}M9 ${y}H${q.x + q.w}" ${ink} stroke-width="1" opacity=".35"/><circle cx="0" cy="${y}" r="7" ${ink} stroke-width="1"/><path d="M-3.5 ${y}h7M0 ${y - 3.5}v7" ${ink} stroke-width="1.2"/></g>`);
+      out.push(`<text x="${q.x}" y="${q.y - 5}" font-size="9" style="fill:${C.textMuted}" pointer-events="none">${i + 1} / ${n}</text>`);
+      if (!active || q.id !== current) out.push(`<text x="${q.x + q.w / 2}" y="${q.y - 5}" font-size="9" font-weight="600" text-anchor="middle" style="fill:${C.ink}" data-sheet="${q.id}">${esc(sheets[i]!.name)}</text>`);
       if (active && q.id === current) out.push(`<rect x="${q.x - 2}" y="${q.y - 2}" width="${q.w + 4}" height="${q.h + 4}" style="stroke:${C.teal};fill:none" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
     });
     const w = spots[n - 1]?.w ?? worldW;
@@ -478,19 +474,21 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     drag = s0;
   };
   const world = (x: number, y: number): [number, number] => { const m = svg!.getScreenCTM()!; const p = new DOMPoint(x, y).matrixTransform(m.inverse()); return [p.x, p.y]; };
-  const view = (): void => { if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
+  const view = (): void => { if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeName(); };
   const sheetStart = (d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>): void => {
     const spot = spots.find((x) => x.id === d.id), node = nodes.get(d.id);
     if (drag !== d || d.on || !spot || !node || !svg || !box) return;
     d.on = true;
     const p = world(d.at.x, d.at.y);
     d.grab = [p[0] - spot.x, p[1] - spot.y];
-    box = { x: p[0] - (p[0] - box.x) * 2, y: p[1] - (p[1] - box.y) * 2, w: box.w * 2, h: box.h * 2 }; // (drawn smaller, so more sheets are in reach)
+    d.box = { ...box };
+    const now = root.clientWidth / box.w, k = now / Math.min(now / 2.5, acrossS() * 0.4); // (drawn much smaller, round the pointer, so more sheets are in reach)
+    box = { x: p[0] - (p[0] - box.x) * k, y: p[1] - (p[1] - box.y) * k, w: box.w * k, h: box.h * k };
     view();
     svg.querySelector(":scope > g[data-over]")?.setAttribute("opacity", "0");
     for (const x of nodes.values()) x.g.style.transition = "transform .2s ease-out";
     node.g.style.transition = "none";
-    node.g.style.opacity = "0.85";
+    node.g.style.opacity = "0.7";
     svg.appendChild(node.g);
     d.scroll = setInterval(() => { // (near the top or the bottom edge: scroll)
       const hh = root.clientHeight, v = d.at.y < 90 ? -(90 - d.at.y) / 3.5 : d.at.y > hh - 90 ? (d.at.y - (hh - 90)) / 3.5 : 0;
@@ -509,9 +507,16 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     d.to = stack(others).spots.filter((q) => q.y + q.h / 2 < p[1]).length;
     const laid = stack(others, { at: d.to, h: me.h });
     for (const q of laid.spots) put(nodes.get(q.id)!.g, q.x, q.y);
-    let hole = svg.querySelector<SVGRectElement>(":scope > rect[data-hole]");
-    if (!hole) { hole = document.createElementNS(NS, "rect"); hole.setAttribute("data-hole", "1"); hole.setAttribute("stroke-dasharray", "5 4"); hole.style.cssText = `fill:none;stroke:${C.teal}`; svg.insertBefore(hole, svg.firstChild); }
-    for (const [k, v] of Object.entries({ x: -me.w / 2, y: laid.holeY, width: me.w, height: me.h })) hole.setAttribute(k, String(v));
+    let hole = svg.querySelector<SVGGElement>(":scope > g[data-hole]");
+    if (!hole) { // (where it would land, with the number it would have: over the sheet in the hand, so it is read through it)
+      hole = document.createElementNS(NS, "g"); hole.setAttribute("data-hole", "1"); hole.setAttribute("pointer-events", "none");
+      hole.innerHTML = `<rect stroke-width="2.5" stroke-dasharray="7 5" vector-effect="non-scaling-stroke" style="fill:${C.teal};fill-opacity:.12;stroke:${C.teal}"/><text text-anchor="middle" dominant-baseline="central" font-weight="700" style="fill:${C.teal};stroke:${C.paper};stroke-width:3px;paint-order:stroke;font-family:${SHEET.face}"></text>`;
+      svg.appendChild(hole);
+    }
+    const [frame, number] = hole.children as unknown as [SVGRectElement, SVGTextElement];
+    for (const [k, v] of Object.entries({ x: -me.w / 2, y: laid.holeY, width: me.w, height: me.h })) frame.setAttribute(k, String(v));
+    for (const [k, v] of Object.entries({ x: 0, y: laid.holeY + me.h / 2, "font-size": Math.min(me.w, me.h) * 0.5 })) number.setAttribute(k, String(v));
+    number.textContent = String(d.to + 1);
     put(node.g, p[0] - d.grab[0], p[1] - d.grab[1]);
   };
   const sheetMove = (e: PointerEvent, d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>): void => {
@@ -523,16 +528,20 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   };
   const sheetDrop = (d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>, cancel: boolean): void => {
     clearTimeout(d.hold); clearInterval(d.scroll);
-    if (!d.on) { if (!cancel) h.openSheet(d.id); return; }
+    if (!d.on) { if (!cancel && !(active && d.id === current)) h.openSheet(d.id); return; }
     for (const x of nodes.values()) { x.g.style.transition = ""; x.g.style.opacity = ""; }
-    svg?.querySelector(":scope > rect[data-hole]")?.remove();
+    svg?.querySelector(":scope > g[data-hole]")?.remove();
     svg?.querySelector(":scope > g[data-over]")?.removeAttribute("opacity");
-    if (box) box = { ...box, x: box.x + box.w / 4, y: box.y + box.h / 4, w: box.w / 2, h: box.h / 2 };
+    const moved = !cancel && d.to !== d.from, me = sheets[d.from];
+    box = { ...d.box };
+    if (moved && me && !active) { // (all the sheets: scrolled so that it lies where it was let go)
+      const others = sheets.filter((x) => x.id !== d.id), spot = stack([...others.slice(0, d.to), me, ...others.slice(d.to)]).spots[d.to]!;
+      box = { ...d.box, y: spot.y + d.grab[1] - d.at.y / (root.clientWidth / d.box.w) };
+    }
     arrange();
-    apply();
-    if (!cancel && d.to !== d.from) h.moveSheet(d.id, d.to);
+    if (moved) { if (active) fitKey = ""; h.moveSheet(d.id, d.to); } else apply();
   };
-  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && drag?.kind === "sheet" && drag.on) { e.preventDefault(); e.stopPropagation(); const was = drag; drag = null; sheetDrop(was, true); } }, true);
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && drag?.kind === "sheet" && drag.on) { e.preventDefault(); e.stopImmediatePropagation(); const was = drag; drag = null; sheetDrop(was, true); } }, true);
 
   return {
     get isOpen(): boolean { return root.style.display !== "none"; },
@@ -541,6 +550,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
      * `cursor`: the pointer's look while a tool is armed (crosshair), else "". The view is fitted when what is selected changes, and left where it was put when it does not.
      */
     show(list: StageSheet[], currentId: string | null, selected: boolean, family: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } }, cursor: string): void {
+      if (drag?.kind === "sheet" && drag.on) return; // (a sheet in the hand is not drawn over; the drop draws again)
       rootOf = family;
       sheets = list;
       current = currentId;
@@ -554,7 +564,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       if (!svg) {
         svg = document.createElementNS(NS, "svg");
         svg.style.cssText = `position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(${SHEET_SHADOW})`;
-        root.insertBefore(svg, head);
+        root.insertBefore(svg, named);
       }
       for (const [id, x] of nodes) if (!sheets.some((q) => q.id === id)) { x.g.remove(); nodes.delete(id); }
       for (const q of sheets) {
@@ -566,8 +576,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       const spot = spots[at0];
       sheetW = me?.w ?? worldW; sheetH = me?.h ?? 210;
       org = spot ? [spot.x, spot.y] : [0, 0];
-      head.style.display = active ? "flex" : "none";
-      if (active && me) { if (document.activeElement !== named) named.value = me.name; numbered.textContent = `${at0 + 1} / ${sheets.length}`; }
+      if (active && me && document.activeElement !== named) named.value = me.name;
       if (key !== fitKey || !box) { fitKey = key; fit(); } else apply();
     },
     /** The name at the top is ready to be typed over (a sheet just made). */

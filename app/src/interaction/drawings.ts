@@ -323,7 +323,7 @@ export type DrawingAction =
   | { kind: "hidden"; on: boolean }
   | { kind: "addDim"; view: string; a: DimRef; b?: DimRef; at: [number, number] }
   | { kind: "moveDim"; id: string; at: [number, number] }
-  | { kind: "moveBend"; id: string; bend: [number, number] }
+  | { kind: "moveBend"; id: string; bend: [number, number] | null }
   | { kind: "addTip"; id: string; tip: [number, number] }
   | { kind: "deleteDim"; id: string }
   | { kind: "tolerance"; id: string; tol: { plus: number; minus: number } | null }

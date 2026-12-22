@@ -298,29 +298,29 @@ function pairScene(what: "offer" | "pick" | "choose" | "line", t: number, ms: nu
   return { svg: `${GRID}${ring(120, 66, 34, hit)}${ring(120, 66, 18, false)}${hit ? `<g><rect x="150" y="14" width="64" height="24" rx="12" fill="${V.paper}" stroke="${V.lineSoft}"/><text x="182" y="30" text-anchor="middle" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Ø 68</text></g>` : ""}`, tip: [154, 66] };
 }
 /** the History list's three buttons: Sketches pressed, the sketches listed */
-function tabsScene(t: number, ms: number): { svg: string; tip: [number, number] } {
+function tabsScene(t: number, ms: number, pressed: "Sketches" | "Bodies"): { svg: string; tip: [number, number] } {
   const open = t >= 0.5,
     tabs = ["History", "Sketches", "Bodies"],
     tab = (n: string, i: number) => {
-      const lit = open ? n === "Sketches" : n === "History",
-        mine = n === "Sketches" && t < 0.5;
+      const lit = open ? n === pressed : n === "History",
+        mine = n === pressed && t < 0.5;
       return `<rect x="${24 + i * 64}" y="24" width="60" height="26" rx="8" fill="${lit ? V.tealPressed : V.demoCard}" stroke="${mine ? BLUE : lit ? BLUE : V.demoCardLine}" stroke-width="${mine ? f1(1 + 1.8 * pulse(ms)) : 1}"/><text x="${54 + i * 64}" y="41" text-anchor="middle" font-size="11" font-weight="600" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`;
     };
-  return { svg: `<rect x="14" y="12" width="212" height="112" rx="10" fill="${V.paper}"/>${tabs.map(tab).join("")}${open ? `<rect x="24" y="64" width="192" height="30" rx="8" fill="${V.demoCard}" stroke="${V.demoCardLine}"/><text x="36" y="83" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>` : [["Sketch", 72], ["Extrude", 94], ["Round", 116]].map(([n, y]) => `<text x="36" y="${y as number}" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`).join("")}`, tip: [118, 37] };
+  return { svg: `<rect x="14" y="12" width="212" height="112" rx="10" fill="${V.paper}"/>${tabs.map(tab).join("")}${open ? `<rect x="24" y="64" width="192" height="30" rx="8" fill="${V.demoCard}" stroke="${V.demoCardLine}"/><text x="36" y="83" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${pressed === "Bodies" ? "Body 1" : "Sketch 1"}</text>` : [["Sketch", 72], ["Extrude", 94], ["Round", 116]].map(([n, y]) => `<text x="36" y="${y as number}" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${n}</text>`).join("")}`, tip: [pressed === "Bodies" ? 182 : 118, 37] };
 }
 function exitScene(t: number, ms: number): string {
   const down = t > 0.5 && t < 0.62;
   return `<rect x="60" y="86" width="120" height="30" rx="15" fill="${down ? V.tealPressed : V.fillPale}" stroke="${t < 0.5 ? BLUE : V.line}" stroke-width="${t < 0.5 ? f1(1.4 + 1.8 * pulse(ms)) : 1}"/><text x="120" y="106" text-anchor="middle" font-size="13" font-weight="600" fill="${V.ink}" font-family="${FONT}">Exit sketch</text>`;
 }
 /** the Sketches list with one sketch's row: the icon the step is about (the eye, or the pencil) lights and is pressed; the pencil's press marks the row open, the eye's shows the sketch (`in_3045`: the eye's steps drew the pencil) */
-function sketchRowScene(t: number, ms: number, what: "eye" | "pencil"): string {
+function sketchRowScene(t: number, ms: number, what: "eye" | "pencil", body = false, off = false): string {
   const opened = t >= 0.5,
     at = what === "eye" ? 150 : 174,
     lit = (name: "eye" | "eyeOff" | "pencil", x: number, on: boolean) => icon(name, x, 71, on ? BLUE : INK);
-  return `<rect x="40" y="26" width="160" height="78" rx="10" fill="${V.paper}"/><text x="54" y="46" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">Sketches</text>
+  return `<rect x="40" y="26" width="160" height="78" rx="10" fill="${V.paper}"/><text x="54" y="46" font-size="12" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">${body ? "Bodies" : "Sketches"}</text>
     <rect x="48" y="56" width="144" height="30" rx="8" fill="${opened && what === "pencil" ? V.rowHover : V.demoCard}" stroke="${opened && what === "pencil" ? BLUE : V.demoCardLine}"/>
-    <text x="58" y="75" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">Sketch 1</text>${opened && what === "pencil" ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="${FONT}" font-weight="700">open</text>` : ""}
-    ${t < 0.45 ? `<circle cx="${at}" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${lit(what === "eye" && opened ? "eyeOff" : "eye", 150, what === "eye" && opened)}${lit("pencil", 174, what === "pencil" && opened)}`;
+    <text x="58" y="75" font-size="11" fill="${V.inkSoft}" font-family="${FONT}">${body ? "Body 1" : "Sketch 1"}</text>${opened && what === "pencil" ? `<text x="108" y="75" font-size="10" fill="${BLUE}" font-family="${FONT}" font-weight="700">open</text>` : ""}
+    ${t < 0.45 ? `<circle cx="${at}" cy="71" r="12" fill="none" stroke="${BLUE}" stroke-width="2.2" opacity="${f1(glow(ms) + 0.2)}"/>` : ""}${lit(what === "eye" && opened !== off ? "eyeOff" : "eye", 150, what === "eye" && opened)}${lit("pencil", 174, what === "pencil" && opened)}`;
 }
 /** a name in the history, double-clicked: it becomes a box with the new name typed in */
 function renameScene(t: number, ms: number): string {
@@ -354,22 +354,15 @@ export function keyDown(i: number, n: number, t: number, press?: KeyPress): bool
 }
 /** the first key of a held or released picture is a long bar under the others (the Space bar under W A S D) */
 export const keyBar = (press?: KeyPress): boolean => press === "held" || press === "released";
-/** A little pointing hand, black and white like the pointer: the fist with the index finger out, its tip at (0, 0), the hand below and slanted a little. Drawn at `size` times its own measure (the tip stays on the point). */
+/** A pointing hand in outline, black on white (`in_3144`): a long index finger out, three knuckles curled beside it, the thumb out to the left and a cuff below. The tip of the finger is at (0, 0). Drawn at `size` times its own measure. */
 export const pointingHand = (size: number): string => {
-  const ink = `fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="${f1(1.5 / size)}" stroke-linejoin="round"`;
-  return `<g transform="scale(${size})"><path d="M-4.5 30 V4.5 a4.5 4.5 0 0 1 9 0 V30Z" ${ink}/><rect x="4.5" y="17" width="7.5" height="14" rx="3.75" ${ink}/><rect x="10.5" y="19.5" width="7.5" height="14" rx="3.75" ${ink}/><rect x="16.5" y="22.5" width="7" height="13" rx="3.5" ${ink}/><path d="M-11 31 a8 8 0 0 1 8-8 h20 a8 8 0 0 1 8 8 v7 a10 10 0 0 1-10 10 h-16 a10 10 0 0 1-10-10Z" ${ink}/><rect x="-16" y="28" width="9" height="16" rx="4.5" transform="rotate(14 -11 36)" ${ink}/></g>`;
-};
-/** The grab hand, black and white like the grab cursor but larger: four fingers side by side, the thumb at the left, the middle of the fingertips at (0, 0), the palm below. It comes down flat on the Space bar, which a single finger would hardly press (`in_2981`). Drawn at `size` times its own measure. */
-export const grabHand = (size: number): string => {
-  const ink = `fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="${f1(1.5 / size)}" stroke-linejoin="round"`,
-    tops = [5, 0, 0, 6],
-    fingers = tops.map((top, i) => `<rect x="${-17 + i * 8.6}" y="${top}" width="8" height="${34 - top}" rx="4" ${ink}/>`).join("");
-  return `<g transform="scale(${size})">${fingers}<path d="M-17 30 H17 V44 a12 12 0 0 1-12 12 h-10 a12 12 0 0 1-12-12Z" ${ink}/><rect x="-27" y="31" width="10" height="20" rx="5" transform="rotate(32 -22 33)" ${ink}/></g>`;
+  const ink = `fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"`;
+  return `<g transform="scale(${size})"><path d="M-5 5 a5 5 0 0 1 10 0 V27 C5 20 14 20 14 27 C14 23 23 23 23 29 C23 25 31 26 31 33 V39 C31 45 27 47 26 52 H-3 C-8 46 -13 42 -18 34 C-20 29 -15 27 -11 30 L-5 35 Z" ${ink}/><path d="M5 27 V33 M14 27 V34 M23 29 V35" ${ink}/><path d="M-4 52 H27 V61 H-4 Z" ${ink}/></g>`;
 };
 /** a finger on a key (`in_2902`, `in_2906`; a hand in black and white, `in_2928`): the hand comes in slanted from below with its index finger on the key, and a ring spreads under the tip where it presses; lifted it hangs a little above with the ring gone */
 function finger(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 14;
-  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="22" ry="8" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(2 ${f1(dy)}) rotate(-8)">${grabHand(0.85)}</g></g>`;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="22" ry="8" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="1.5"/>` : ""}<g transform="translate(0 ${f1(dy - 2)}) rotate(-20)">${pointingHand(0.95)}</g></g>`;
 }
 /** whether the Space bar's finger is down at `t`: on it while it is held, and lifting off it when it is let go (`released`) */
 const fingerDown = (t: number, press?: KeyPress): boolean => (press === "released" ? t < 0.45 : keyDown(0, 1, t, "held"));
@@ -516,13 +509,13 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       break;
     }
     case "tabs": {
-      const r = tabsScene(t, ms);
+      const r = tabsScene(t, ms, s.tab ?? "Sketches");
       body = r.svg;
       tip = t >= 0.1 ? r.tip : null;
       break;
     }
     case "sketchRow":
-      body = sketchRowScene(t, ms, s.what ?? "pencil");
+      body = sketchRowScene(t, ms, s.what ?? "pencil", s.body, s.off);
       break;
     case "rename":
       body = renameScene(t, ms);

@@ -27,6 +27,7 @@ export function createExitExplodedButton(host: HTMLElement, press: () => void) {
   b.addEventListener("click", (e) => { e.stopPropagation(); press(); });
   host.appendChild(b);
   return {
+    els: [b],
     update(exploded: boolean): void {
       b.style.display = exploded ? "inline-flex" : "none";
       if (exploded) b.dataset.on = "1"; else delete b.dataset.on;
@@ -46,7 +47,7 @@ export function createBackTo3dButton(host: HTMLElement, press: () => void) {
   b.addEventListener("pointerdown", (e) => e.stopPropagation());
   b.addEventListener("click", (e) => { e.stopPropagation(); press(); });
   host.appendChild(b);
-  return { update(open: boolean): void { b.style.display = open ? "inline-flex" : "none"; if (open) b.dataset.on = "1"; else delete b.dataset.on; } };
+  return { els: [b], update(open: boolean): void { b.style.display = open ? "inline-flex" : "none"; if (open) b.dataset.on = "1"; else delete b.dataset.on; } };
 }
 
 /** The one at the bottom of the page, in the bar, under everything else there: Isolate while whole bodies are selected (`in_3095`), Exit Isolation all the while they are isolated. */
@@ -63,6 +64,7 @@ export function createIsolateButtons(host: HTMLElement, press: () => void) {
   enter.addEventListener("click", (e) => { e.stopPropagation(); press(); });
   for (const b of [enter, exit]) { b.style.order = "3"; b.style.alignSelf = "center"; b.style.display = "none"; host.appendChild(b); }
   return {
+    els: [enter, exit],
     update(isolated: boolean, can: boolean): void {
       exit.style.display = isolated ? "inline-flex" : "none";
       enter.style.display = can ? "inline-flex" : "none";
@@ -84,5 +86,5 @@ export function createGroupButtons(host: HTMLElement, press: (id: string) => voi
     host.appendChild(b);
     return { id, b };
   });
-  return { update(shown: readonly string[]): void { for (const { id, b } of made) b.style.display = shown.includes(id) ? "inline-flex" : "none"; } };
+  return { els: made.map((m) => m.b), update(shown: readonly string[]): void { for (const { id, b } of made) b.style.display = shown.includes(id) ? "inline-flex" : "none"; } };
 }

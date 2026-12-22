@@ -10115,3 +10115,64 @@ Notes and dimension leaders on drawings (`in_3135`, `dec_drawings` "Notes and le
 
 ## Handoff 2693 — 2026-12-22
 Drawings: every sheet in one scrolling view (`in_3136`, `dec_drawings` "All sheets in one view"): `ui/drawingstage.ts` draws the stack, slots, reorder and the name box; `moveDrawing` command; "Back to 3D" button. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser. `app/test/lengthformats.test.ts` was brought to `drawingPanel`'s new arguments, not run.
+
+## Handoff 2694 — 2026-12-22
+Drawings: snapping of dragged notes and dimensions (`in_3137`, `operation/drawingsnap.ts`). Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.
+
+## Handoff 2695 — 2026-12-22
+Drawings (`in_3138`): selected sheets drag by blank paper, smaller view and place number while dragging, scroll reaches the Add sheet slot; bottom bar buttons moved into the tool row (`toolChip.add`), which touches Group, Isolate and the exit buttons in 3D too. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.
+
+## Handoff 2696 — 2026-12-22
+Drawings (`in_3139`): the sheet name box is in the world, above its sheet. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.
+
+## Handoff 2697 — 2026-12-22
+Drawings (`in_3140`): a click out in space closes the drawing's window. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2698 — 2026-12-22
+Drawings (`in_3141`): a selected sheet pans freely. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2699 — 2026-12-22
+Bottom bar (`in_3142`): the tool row has room at its ends for the pulsing buttons' glow. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2700 — 2026-12-22
+Notice tag (`in_3143`): its buttons are drawn over its arrow. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2701
+
+`in_3144`: the hand on the Space bar is now a pointing hand in outline (`pointingHand` in `ui/guidedemo.ts`, used by the card and the world picture; the flat `grabHand` is gone). Drawn by the AI after the owner's picture. `typecheck` only; the shape was looked at in an image drawn outside the app, not seen on the page.
+
+## Handoff 2702
+
+`in_3145`: the sketch bar hides its Offset plane button while the offset is open (`ui/toolchip.ts`); the tutorial now asks for a click on an empty spot to apply it (`offsetSet`, `offsetApply`), in all languages (AI translations). Also removed a stale translation key left by the hand change (`check_i18n` was not run then). `typecheck`, `check_i18n`, `check_words`, `check_docs`: not seen in a page, no test run.
+
+## Handoff 2703 — 2026-12-22
+Message bar (`in_3146`): every message can be folded. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2704
+
+`in_3147`: the tutorial's highlight box takes the corners of what it is round (pill when the thing has none); at the end "Tutorial complete" is written over the middle of the view, fades, and then the tutorial is put away (`FINALE_MS`, `draw.finale`). `typecheck`, `check_docs`, `check_i18n`, `check_words` only: not seen in a page.
+
+## Handoff 2705 — 2026-12-22
+Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2706
+
+`in_3149`: mini lessons scoped, nothing built: `dec_mini_lessons` (provisional, waiting for the person). Read only; `check_docs` only.
+
+## Handoff 2707 — 2026-12-22
+`in_3150`: the owner asks whether deleting a body should keep its sketch. It goes now by `in_192` and `in_1262` (`dec_sketch_follows_body`, `dec_hub_spoke`). Asked whether to change it; nothing changed until answered.
+
+## Handoff 2708 — 2026-12-22
+`in_3151`: deleting a body keeps its sketches and shows them; three tests brought up to date (not run). The flashes of the History and ⋯ buttons, the guide's button and a changed row use the theme's colours. Typecheck and record checks only; nothing was run in a browser.
+
+## Handoff 2709
+
+`in_3152`: the check on the apply button is larger and lower (`tickMark` in `app/src/ui/toolchip.ts`). Typecheck only, not looked at in a browser.
+
+## Handoff 2710
+
+`in_3153`: the arrow on a turned round wall goes to the click: the placing used the wall's `axis` and not its `dir` (`app/src/interaction/control/handles.ts`). Found by reading; typecheck only, not tried in a browser.
+
+## Handoff 2711
+
+`in_3154`: (1) the tutorial bar dragged back makes the practice part again and clears the run's memory; (2) Exit sketch restores the whole view held before, else turns about the sketch plane; (3) the Beginner history lesson in the person's order (`guide/pass.ts`, new facts and body-eye targets, 8 strings in 21 languages). Completion behaviour and per-lesson slider recorded in `dec_mini_lessons`, not built. Shared code touched: `controller.ts` (exit sketch, extrude turn), `ui/panel.ts`. `typecheck`, `check_docs`, `check_i18n`, `check_words` and read reviews only: no tests run, nothing seen in a page; the two test files have the new facts added, not run. Left: applying a revolve from a straight view still turns about an off-plane target (`control/modal.ts`).
