@@ -3,7 +3,7 @@ id: dec_progressive_open
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1001, in_1002, in_1058
+human_input: in_1001, in_1002, in_1058, in_3096, in_3097
 date: 2026-11-18
 depends_on:
   - dec_per_body_checks: bodies are kept and described one at a time by their own solid; a model made in pieces uses that, and the history and answers it leaves are the ones that decision bounds
@@ -40,3 +40,13 @@ A project opened from a file (the Open row, Restore session) is read for its par
 ## Rationale
 
 The measured cost of a model of many parts was the square of the parts (the chain of steps made onto the one before), the time to a first picture the whole of that, and the limit of the kernel's 60 seconds; a model made piece by piece costs a line, shows what is made as it goes and ghosts for the rest, and a question that overtakes it stops it. The class is the one the tests have shown to be independent; everything else is untouched.
+
+## The view stays live while a project is loaded (`in_3096`, `in_3097`)
+
+The owner's rule: the world view does not freeze while a large model loads; the person can look about while preview boxes fill with parts. Built toward it:
+- **The sign is drawn before the work** (opening and importing): a wait asked for on a busy thread was never painted.
+- **A project is read in slices** of about 30 ms (`replaySteps`), the page drawn between. While it is read the person may look about and change nothing (`interaction/loading.ts` `WHILE_READING`): the model on the page is still the one being left.
+- **Boxes come from the file**: a project is kept and saved with the box of each body shown (`boxes`), so any project saved from now on has its preview, whatever it is made of. They stand until the kernel has answered. An older file of plain parts still has them from its commands.
+
+**Not done:** filling in part by part for hand-made models (their pushes carry no `new`, so they are made whole); STEP and other imports (no boxes, one job); the picture of a big answer is still taken in on the page's thread; a single step that is itself slow still holds the page.
+

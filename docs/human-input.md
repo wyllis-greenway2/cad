@@ -12972,6 +12972,12 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 ## in_3097 — 2026-12-22 — directive
 
+> Start the loading work
+
+(the owner, to the AI's question "Should I start on the first three?": the loading sign shown at once; a project read without locking the view; preview boxes for every saved project.)
+
+## in_3098 — 2026-12-22 — directive
+
 > Can you help me work on claude/exciting-ptolemy-rdfums branch please? I am trying to use the exploded view tool. It does something odd. See if I explode this part, it moves these two plates faster then this one plate. See in the first screen shot before exploded, the plate all the way to the right is the right most plate. Then as it explodes, that plate moves slower then the rest and is no longer the right most plate because the other plates fly past it.
 
 (two screenshots of the view along -X, assembled and exploded, and the project file `Laser-Assembly.cad.json`, not kept in the repository)

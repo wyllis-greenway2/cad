@@ -6,7 +6,7 @@ import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
 import type { Command } from "./commands.ts";
 import type { History } from "./history.ts";
-import { replay, shown, doneOrder } from "./history.ts";
+import { replaySteps, drain, shown, doneOrder } from "./history.ts";
 
 /** What made a project file (`dec_import_export_menu`, `in_528`): the app, which build of it, and when it was saved, at the top of the file so a project sent with a bug report says what it came from. Nothing reads it back but the person (and the message on opening). */
 export interface About { app: string; build: string; saved: string }
@@ -67,9 +67,13 @@ function readProject(text: string): Result<{ base: Scene; commands: Command[]; c
 
 /** Read a project from text, replaying its commands through `derive` (the compiler). A file that is not ours, or does not replay, is refused with the reason. */
 export function fromText(text: string, derive: (s: Scene) => Scene): Result<History> {
+  return drain(fromTextSteps(text, derive));
+}
+/** `fromText` with a pause between commands (`replaySteps`). */
+export function* fromTextSteps(text: string, derive: (s: Scene) => Scene): Generator<void, Result<History>> {
   const f = readProject(text);
   if (!f.ok) return f;
-  const r = replay(f.value.base, f.value.commands, f.value.cursor, derive);
+  const r = yield* replaySteps(f.value.base, f.value.commands, f.value.cursor, derive);
   return r.ok ? ok(openedInserting(f.value.order ? { ...r.value, order: f.value.order } : r.value)) : err(`this project file does not replay: ${r.error}`);
 }
 /** A project opened with its cursor before the last step is worked on there as the session that saved it did (inserting on, `dec_insert_step`): the flag is not in the file, and with it off the first new step would drop every later one. */
