@@ -13007,3 +13007,41 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > Make them fill in
 
 (the owner, to the AI's question "Should I make your own sketched and pulled models fill in gradually?")
+
+## in_3105 — 2026-12-22 — directive
+
+> Build moving and saving
+
+(to the AI's proposal for the exploded view: step 1, select and drag bodies in it; step 2, save, name and switch between views.)
+
+## in_3106 — 2026-12-22 — directive
+
+> Maybe we should have it start working on files with less parts that still take a long time? for example this file has few parts but takes a long time, why not preview and load the same? it makes it feel more like it is doing what you want when it previews stuff
+
+(with the project file `Laser-Assembly.cad.json`, eight IGES imports and one combine, not kept in the repository)
+
+## in_3107 — 2026-12-22 — directive
+
+> okay so now the exploded view should basically just allow me to operate on the part as if it was normal in the editor except a few operations that need me to close exploded view first? Because it doesn't seem like that, I can't actually move anything around, or do normal part modifications.
+
+## in_3108 — 2026-12-22 — question
+
+> Would it make more sense to think of exploded view as a real body move operation? so it is literally just a helper that remembers where things are, then helps you move them all to a new place, then to unexplode it does actual real moves back to the positions it remembers?
+
+## in_3109 — 2026-12-22 — question
+
+> why would it have any of those problems? Can't I already make parts, move them, edit them, move them back, and nothing gets tangled?
+
+## in_3110 — 2026-12-22 — question
+
+> okay how about this, how about for now, just to stay simple explode is just a view for view purposes only, it lets the parts move, and when you click individual parts it lets you move them with the regular mover orb. It doesn't need to save views, I think instead it can just remember where you last left things and have a reset button to wipe your custom moves on top of the regular explode moves. Do you think that is a good idea?
+
+## in_3111 — 2026-12-22 — directive
+
+> Build the simple version
+
+(to the AI's account of the owner's simpler exploded view: view only; a clicked part is moved with the mover's arrows and ball; places remembered with the project; Reset; saved views removed; the app run in a browser with the laser assembly to check it.)
+
+## in_3112 — 2026-12-22 — directive
+
+> can we make it so that if you shift select multiple bodies then you can operate on them all together with the mover orb or rotate orb?

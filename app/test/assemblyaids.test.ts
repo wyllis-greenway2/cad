@@ -209,7 +209,7 @@ test("the exploded view is a state of the view: the model is not changed, one sl
   assert.deepEqual(scene(st.session).steps, scene(s).steps, "the model is the same one");
   assert.deepEqual(st.session.click.selection, [], "nothing is selected while it is on");
   let f = frameOf(st, env);
-  assert.deepEqual(f.explodeBar, { amount: settings.assembly.explodeStart, max: settings.assembly.explodeMax });
+  assert.deepEqual(f.explodeBar, { amount: settings.assembly.explodeStart, max: settings.assembly.explodeMax, moved: false });
   assert.ok(f.bodyMatrix && f.bodySplit, "a body is drawn moved");
   assert.equal(1 + f.followers.length, explodeShifts(scene(s), settings.assembly.explodeStart).length, "one matrix for each body that moves");
   assert.equal(ringItem(st, EXPLODE_ID)?.label, "Assembled view");
@@ -219,8 +219,7 @@ test("the exploded view is a state of the view: the model is not changed, one sl
   assert.equal(st.exploded, 0);
   st = reduce(st, { type: "explodeAt", amount: 1 }, env);
   const clicked = reduce(st, { type: "click", x: 400, y: 300, count: 1, shift: false } as never, env);
-  assert.equal(clicked.session.message, EXPLODED_SAYS, "a click selects nothing: it says the view is for looking");
-  assert.deepEqual(clicked.session.click.selection, []);
+    assert.deepEqual(clicked.session.click.selection, []);
   assert.equal(clicked.exploded, 1);
   const undone = reduce(clicked, { type: "undo" } as never, env);
   assert.equal(undone.session.message, EXPLODED_SAYS, "Undo changes the model: not while the view is for looking only");

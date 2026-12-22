@@ -9997,3 +9997,35 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2663
 
 `in_3104`: `pieces.ts` takes a `cutOrAdd` push that meets nothing as a part of its own, so hand-pulled models of 24+ separate parts fill in. Tests written in `pieces.test.ts` (one old line changed: "cut or add" meeting nothing is no longer refused), **not run**. To check in a testing session: `pieces`, `kernelpieces`, `pieceghosts`, and that body names match the whole's.
+
+## Handoff 2664
+
+`in_3105`: bodies can be picked and dragged in the exploded view and views are saved in the project (`explode.ts` `bodyUnder`, `ExplodeBook`; `control/assembly.ts` `whileExploded`, `doExplodeView`; `ui/explodebar.ts`; `main.ts` `keptText`; 10 strings in 21 languages). `assemblyaids` test brought up to date by reading, not run. Typecheck and record checks only; not seen in a page. It touches what is saved in every project file and how input is routed: a targeted page check is worth asking for. Next: step 3 (editing while exploded), the owner's choice.
+
+## Handoff 2665
+
+`in_3106`: a few heavy bodies now show one at a time: `evaluateByBody` (`kernel-pieces.ts`) sends the model up to each import or new body, when the work has taken 200 ms, at most 64 such steps. Read and typechecked; test written in `kernelpieces.test.ts`, not run. The owner's `Laser-Assembly` has no saved boxes (saved before them): it gets preview boxes after being saved again; its slowness is the reading of 8 IGES files, not timed.
+
+## Handoff 2666
+
+`in_3107`: the owner expects normal editing in the exploded view (step 3, not built) and says nothing can be moved. The drag path read (`mouse.ts`, `dispatch`, `whileExploded`): no fault found by reading; not run. Asked: what a drag does for them, whether the bar shows New view, and leave to run the app in a page while building step 3.
+
+## Handoff 2667
+
+`in_3108`: the owner asked whether exploding should be real moves. Answered: not advised; proposed instead editing one body at a time, kept at its true place while the others are drawn relative to it (the camera shifted so nothing jumps). Not decided, no code changed.
+
+## Handoff 2668
+
+`in_3109`: the owner answered that move, edit, move back already works by hand. Agreed: the AI had overstated it. Offered: explode by real moves (removed again when nothing was edited). Not decided, no code changed.
+
+## Handoff 2669
+
+`in_3110`: the owner proposes a view-only exploded view: parts moved with the mover orb, last places remembered, a reset, no saved views. The AI agreed. Waiting for the go-ahead; no code changed.
+
+## Handoff 2670
+
+`in_3111`: the simple exploded view: click a part, move it with the Move handles; Reset; places kept in the project; saved views taken out. Run in a headless browser on the owner's assembly (mouse): all of it worked, including reopening. Not tried: touch, a very large assembly; unit tests not run. The earlier report that nothing could be dragged was not reproduced on the code before this change (a mouse drag moved a body there too).
+
+## Handoff 2671
+
+`in_3112`: `autoOp` gave the orb to one body only; now to any selection of whole bodies. Move, turn and scale of several were already there (`in_345`, `in_2582`). Test added in `bodies.test.ts`, **not run**.
