@@ -10065,3 +10065,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2680
 
 `in_3122`: drawings: a sheet with no views opens on seven view blocks in its window (no popup, no Apply); views stand at once as body-box outlines and get their lines one at a time; the sheet has its own Exploded view switch with an offer to update. `dec_drawings` updated. `viewpicker.ts`, `makeDrawing` and `fillViews` removed. Typecheck (only the old `guidegame.test.ts` error), check_i18n and check_words pass. **No tests or page checks run**; drawing tests that expect three views by default or the old popup may be out of date, and none were written for the new behaviour.
+
+## Handoff 2681
+
+`in_3123`: a drawing's exploded view is now per view (`DrawingView.apart`), switched on the view's row or in its ring; the sheet-wide switch of 2680 is gone. Typecheck, check_i18n and check_words pass. **Nothing run**, no tests written.

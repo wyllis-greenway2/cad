@@ -3617,4 +3617,5 @@ export const DA: Record<string, string> = {
   "{0} is not a scale": "{0} er ikke en målestok",
   "Update drawing: the exploded view has changed": "Opdater tegningen: eksploderet visning er ændret",
   "+ Add view": "+ Tilføj visning",
+  "select a view first": "vælg først en visning",
 };

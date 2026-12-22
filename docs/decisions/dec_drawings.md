@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122, in_3123
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -84,7 +84,7 @@ This takes the place of the default three-view drawing of `in_2713`, of the Add 
 - **Laid out by the app until placed by hand** (the AI's reading): views are lined up and fitted as they are switched on and off; once a view is moved, slid or scaled on the sheet the others stay put. Taking a view away keeps the ones projected from it.
 - **Views are there before their lines.** Each stands at once as the outlines of its bodies' boxes with a turning ring, and can be moved, scaled and renamed; the kernel is asked one view at a time and each is drawn as it comes. The wait sign says "Making the views". Dimensions and notes snap only to real lines.
 - **Scale and Projection** stand in the window under **Views**.
-- **Exploded view** is a switch of the sheet (the AI's choice: the whole sheet, not each view). A sheet made while the 3D view is exploded starts exploded; switching it does not touch the 3D view. When the exploded view is changed afterwards the bar at the bottom offers **Update drawing**; the sheet keeps the places it had until it is pressed.
+- **Exploded view is each view's own** (`in_3123`; at first the AI had made it the whole sheet's). The view's row in the window has an explode button, and the ring of a selected view has Exploded view / Assembled view (also a key action of Settings, with no key at first). A view made while the 3D view is exploded starts exploded; switching one does not touch the 3D view. When the exploded view is changed afterwards the bar at the bottom offers **Update drawing**; the views keep the places they had until it is pressed.
 
 ## Rationale
 

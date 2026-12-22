@@ -3617,4 +3617,5 @@ export const EN: readonly string[] = [
   "{0} is not a scale",
   "Update drawing: the exploded view has changed",
   "+ Add view",
+  "select a view first",
 ];

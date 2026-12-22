@@ -3617,4 +3617,5 @@ export const BN: Record<string, string> = {
   "{0} is not a scale": "{0} কোনো স্কেল নয়",
   "Update drawing: the exploded view has changed": "ড্রয়িং আপডেট করুন: বিস্ফোরিত ভিউ বদলেছে",
   "+ Add view": "+ ভিউ যোগ করুন",
+  "select a view first": "আগে একটি ভিউ বেছে নিন",
 };

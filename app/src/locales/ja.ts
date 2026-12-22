@@ -3617,4 +3617,5 @@ export const JA: Record<string, string> = {
   "{0} is not a scale": "{0} は尺度ではありません",
   "Update drawing: the exploded view has changed": "図面を更新：分解図が変更されました",
   "+ Add view": "+ ビューを追加",
+  "select a view first": "先にビューを選択してください",
 };

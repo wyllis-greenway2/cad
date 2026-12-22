@@ -3617,4 +3617,5 @@ export const ZH: Record<string, string> = {
   "{0} is not a scale": "{0} 不是比例",
   "Update drawing: the exploded view has changed": "更新工程图：爆炸视图已更改",
   "+ Add view": "+ 添加视图",
+  "select a view first": "请先选择一个视图",
 };

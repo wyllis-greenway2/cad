@@ -3617,4 +3617,5 @@ export const VI: Record<string, string> = {
   "{0} is not a scale": "{0} không phải là tỷ lệ",
   "Update drawing: the exploded view has changed": "Cập nhật bản vẽ: hình phân rã đã thay đổi",
   "+ Add view": "+ Thêm hình chiếu",
+  "select a view first": "hãy chọn một hình chiếu trước",
 };

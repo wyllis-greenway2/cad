@@ -3617,4 +3617,5 @@ export const ZHTW: Record<string, string> = {
   "{0} is not a scale": "{0} 不是比例",
   "Update drawing: the exploded view has changed": "更新工程圖：爆炸圖已變更",
   "+ Add view": "+ 新增視圖",
+  "select a view first": "請先選取一個視圖",
 };

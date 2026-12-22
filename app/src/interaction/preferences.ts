@@ -69,6 +69,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "sheetNote", label: "Note", group: "Drawing", run: "drawing:note" }, { id: "sheetViews", label: "Add views", group: "Drawing", run: "drawing:views" },
   { id: "sheetScaleFit", label: "Scale: fit all the views to the sheet", group: "Drawing", run: "drawing:scale:fit" }, { id: "sheetScaleTool", label: "Scale tool: drag a view, or type its number", group: "Drawing", run: "drawing:scale:tool" }, { id: "sheetScaleNext", label: "Scale of the view: next value", group: "Drawing", run: "drawing:scale:next" },
   { id: "sheetHidden", label: "Show or hide the hidden lines", group: "Drawing", run: "drawing:hidden" }, { id: "sheetNew", label: "New drawing", group: "Drawing", run: "drawing:new" },
+  { id: "sheetExplode", label: "Exploded view", group: "Drawing", run: "drawing:explode" },
   // the seven standard views (`in_2705`): Ctrl and Shift with 1 to 7 at first, in this order
   { id: "viewFront", label: "Front view", group: "Standard views", view: "front" }, { id: "viewBack", label: "Back view", group: "Standard views", view: "back" }, { id: "viewLeft", label: "Left view", group: "Standard views", view: "left" }, { id: "viewRight", label: "Right view", group: "Standard views", view: "right" },
   { id: "viewTop", label: "Top view", group: "Standard views", view: "top" }, { id: "viewBottom", label: "Bottom view", group: "Standard views", view: "bottom" }, { id: "viewIsometric", label: "Isometric view", group: "Standard views", view: "isometric" },

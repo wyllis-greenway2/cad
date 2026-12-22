@@ -3617,4 +3617,5 @@ export const DE: Record<string, string> = {
   "{0} is not a scale": "{0} ist kein Maßstab",
   "Update drawing: the exploded view has changed": "Zeichnung aktualisieren: die Explosionsansicht hat sich geändert",
   "+ Add view": "+ Ansicht hinzufügen",
+  "select a view first": "zuerst eine Ansicht auswählen",
 };

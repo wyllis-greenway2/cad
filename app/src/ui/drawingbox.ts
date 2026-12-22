@@ -109,7 +109,17 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
           kb.addEventListener("pointerleave", () => (kb.style.background = ""));
           kb.addEventListener("click", (e) => { e.stopPropagation(); h.button(`deleteview:${v.value}`); });
           k.addEventListener("click", () => h.pick(v.value));
-          k.append(kn, kb);
+          k.append(kn);
+          if (v.exploded !== undefined) { // (each view is drawn apart or assembled on its own)
+            const ke = document.createElement("div");
+            ke.innerHTML = iconSvg("explode");
+            ke.title = v.exploded ? "Assembled view" : "Exploded view";
+            ke.setAttribute("aria-pressed", String(v.exploded));
+            ke.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:${RADIUS.row};${v.exploded ? `background:${C.tealChoiceFill};color:${C.tealInk}` : ""}`;
+            ke.addEventListener("click", (e) => { e.stopPropagation(); h.button(`explodeview:${v.value}`); });
+            k.append(ke);
+          }
+          k.append(kb);
           box.appendChild(k);
           return [v.value, k] as const;
         });

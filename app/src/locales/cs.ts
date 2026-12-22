@@ -3617,4 +3617,5 @@ export const CS: Record<string, string> = {
   "{0} is not a scale": "{0} není měřítko",
   "Update drawing: the exploded view has changed": "Aktualizovat výkres: rozložený pohled se změnil",
   "+ Add view": "+ Přidat pohled",
+  "select a view first": "nejprve vyberte pohled",
 };

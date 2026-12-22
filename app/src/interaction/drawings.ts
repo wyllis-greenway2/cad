@@ -90,8 +90,10 @@ export function apartNow(scene: Scene, outcome: CompileOutcome, left: ExplodeKep
   }
   return out;
 }
-/** Whether a sheet drawn apart no longer says what the exploded view does. */
-export const apartChanged = (d: Drawing, now: Record<string, Vec3>): boolean => !!d.apart && Object.keys(now).length > 0 && JSON.stringify(Object.entries(d.apart).sort()) !== JSON.stringify(Object.entries(now).sort());
+/** Whether a view drawn apart no longer says what the exploded view does. */
+export const apartChanged = (d: Drawing, now: Record<string, Vec3>): boolean => Object.keys(now).length > 0 && d.views.some((v) => v.apart && JSON.stringify(Object.entries(v.apart).sort()) !== JSON.stringify(Object.entries(now).sort()));
+/** The views drawn apart, taken again from how the exploded view stands now. */
+export const retaken = (d: Drawing, now: Record<string, Vec3>): Drawing => ({ ...d, views: d.views.map((v) => (v.apart ? { ...v, apart: now } : v)) });
 
 /** A sheet still laid out by the app, laid out again (at its own scale, or the one that fits); one the person has placed is left as it is. */
 export const settled = (scene: Scene, d: Drawing, kept: ReadonlyMap<string, ViewPieces>, stamp: { graph: string }): Drawing => (d.auto && d.views.length ? arrange(d, linesNow(scene, d, kept, stamp)) : d);
@@ -101,19 +103,19 @@ const nextIds = (scene: Scene, count: number): string[] => Array.from({ length: 
 const viewId = (scene: Scene, k: number): string => formatId("v", scene.counter + 1 + k);
 
 /** A drawing with the sheet and its title block and no views (the model has no body yet): the paper, the border and the boxes can still be set up. */
-export const emptyDrawingCommand = (scene: Scene, inches: boolean, apart: Record<string, Vec3> = {}): Command => ({ type: "addDrawing", drawing: { ...newDrawing(nextIds(scene, 1)[0]!, freeName(drawingsOf(scene).map((x) => x.name), "Drawing"), inches, { ...sharedBlock(scene), date: today() }), auto: true, ...(Object.keys(apart).length ? { apart } : {}) } });
+export const emptyDrawingCommand = (scene: Scene, inches: boolean): Command => ({ type: "addDrawing", drawing: { ...newDrawing(nextIds(scene, 1)[0]!, freeName(drawingsOf(scene).map((x) => x.name), "Drawing"), inches, { ...sharedBlock(scene), date: today() }), auto: true } });
 /** The boxes of the title block that are the project's, typed once and the same on every sheet (`in_2715`); the title, the date and the sheet's own number are each sheet's. */
 const SHARED_FIELDS = ["company", "drawnBy", "material", "revision"] as const;
 type SharedField = (typeof SHARED_FIELDS)[number];
 /** What the project's sheets say in the shared boxes: the first sheet's (they are kept the same). */
 const sharedBlock = (scene: Scene): Pick<TitleBlock, SharedField> => { const b = drawingsOf(scene)[0]?.block; return { company: b?.company ?? "", drawnBy: b?.drawnBy ?? "", material: b?.material ?? "", revision: b?.revision ?? "" }; };
-/** A new sheet like this one (`in_2715`): the same paper, turn, projection angle, scale and the shared boxes of the title block, with no views, its own name and the date of today. The views are added on it as on any sheet; whether it is drawn apart is how the 3D view stands (`apart`), not the sheet before. */
-export function sheetFrom(scene: Scene, d: Drawing, apart: Record<string, Vec3> = {}): Command {
+/** A new sheet like this one (`in_2715`): the same paper, turn, projection angle, scale and the shared boxes of the title block, with no views, its own name and the date of today. The views are added on it as on any sheet. */
+export function sheetFrom(scene: Scene, d: Drawing): Command {
   const id = nextIds(scene, 1)[0]!;
   const name = freeName(drawingsOf(scene).map((x) => x.name), "Drawing");
-  const { dims: _dims, notes: _notes, apart: _apart, ...carried } = d; // (the marks belong to the views: a drawing with none carries none)
+  const { dims: _dims, notes: _notes, ...carried } = d; // (the marks belong to the views: a drawing with none carries none)
   const scale = d.scale ?? d.views[0]?.scale;
-  return { type: "addDrawing", drawing: { ...carried, auto: true, ...(scale ? { scale } : {}), ...(Object.keys(apart).length ? { apart } : {}), id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, ...(d.grid ? { grid: gridForNewSheet(d.grid) } : {}), views: [] } };
+  return { type: "addDrawing", drawing: { ...carried, auto: true, ...(scale ? { scale } : {}), id, name, block: { ...EMPTY_BLOCK, ...sharedBlock(scene), date: today() }, ...(d.grid ? { grid: gridForNewSheet(d.grid) } : {}), views: [] } };
 }
 /** The block of a new sheet (`dec_title_block_grid`): the structure of this one with the shared cells as they are, the date of today and the other typed cells empty. */
 export const gridForNewSheet = (g: BlockGrid): BlockGrid => ({ ...cloneGrid(g), rows: g.rows.map((r) => ({ ...r, cells: r.cells.map((c) => ({ ...c, value: c.kind ? "" : c.shared ? c.value : c.id === "date" ? today() : "" })) })) });
@@ -210,8 +212,10 @@ function relined(d: Drawing): Drawing {
   }
   return cur;
 }
+/** One view drawn apart, or assembled again (`null`). */
+const withApart = (d: Drawing, id: string, apart: Record<string, Vec3> | null): Drawing => ({ ...d, views: d.views.map((v) => { if (v.id !== id) return v; const { apart: _a, ...rest } = v; return apart ? { ...rest, apart } : rest; }) });
 /** A view's block pressed: the view of that direction is added, or taken away when it is there. */
-function toggleView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
+function toggleView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null, lines: Record<string, ViewPieces>, apart: Record<string, Vec3> = {}): Result<{ drawing: Drawing; select: string | null }> {
   const there = d.views.filter((v) => v.dir === dir);
   let next: Drawing, select: string | null = null;
   if (there.length) next = there.reduce((acc, v) => removeOne(acc, v.id, lines), d);
@@ -221,6 +225,7 @@ function toggleView(scene: Scene, d: Drawing, dir: ViewDir, from: string | null,
     if (!r.ok) return r;
     next = r.value.drawing;
     select = r.value.added;
+    if (Object.keys(apart).length) next = withApart(next, select, apart); // (made while the 3D view is exploded: the view starts exploded)
     if (d.scale !== undefined) next = { ...next, views: next.views.map((v) => (v.id === select && !v.from ? { ...v, scale: d.scale! } : v)) };
   }
   return ok({ drawing: next.auto ? relined(next) : next, select });
@@ -293,7 +298,8 @@ export type DrawingAction =
   | { kind: "move"; view: string; at: [number, number] }
   | { kind: "slide"; view: string; by: number }
   | { kind: "addViews"; dirs: ViewDir[]; from: string | null }
-  | { kind: "toggleView"; dir: ViewDir; from: string | null }
+  | { kind: "toggleView"; dir: ViewDir; from: string | null; /** the 3D view is exploded: a view made now is drawn apart too */ apart?: Record<string, Vec3> }
+  | { kind: "explode"; view: string; apart: Record<string, Vec3> | null }
   | { kind: "addView"; dir: ViewDir; from: string | null }
   | { kind: "deleteView"; view: string }
   | { kind: "hidden"; on: boolean }
@@ -309,7 +315,8 @@ export type DrawingAction =
 export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
   switch (a.kind) {
     case "scale": return ok({ drawing: byHand(withScale(d, a.view, a.scale)), select: a.view });
-    case "toggleView": return toggleView(scene, d, a.dir, a.from, lines);
+    case "toggleView": return toggleView(scene, d, a.dir, a.from, lines, a.apart);
+    case "explode": return a.apart && !Object.keys(a.apart).length ? err("an exploded view is of two bodies or more that are shown") : ok({ drawing: withApart(d, a.view, a.apart), select: a.view });
     case "addViews": { const r = withViews(scene, d, a.dirs, a.from); return r.ok ? ok({ drawing: r.value.drawing, select: r.value.first }) : r; }
     case "nameView": return ok({ drawing: { ...d, views: d.views.map((v) => { if (v.id !== a.view) return v; const { name: _n, ...rest } = v; return a.name.trim() ? { ...rest, name: a.name.trim() } : rest; }) }, select: a.view });
     case "slide": return ok({ drawing: byHand({ ...d, views: d.views.map((v) => (v.id === a.view && v.from ? { ...v, gap: Math.max(2, (v.gap ?? VIEW_GAP) + a.by) } : v)) }), select: a.view });

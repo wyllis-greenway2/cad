@@ -3617,4 +3617,5 @@ export const NL: Record<string, string> = {
   "{0} is not a scale": "{0} is geen schaal",
   "Update drawing: the exploded view has changed": "Tekening bijwerken: de opengewerkte weergave is gewijzigd",
   "+ Add view": "+ Aanzicht toevoegen",
+  "select a view first": "selecteer eerst een aanzicht",
 };

@@ -3617,4 +3617,5 @@ export const KO: Record<string, string> = {
   "{0} is not a scale": "{0}은(는) 축척이 아닙니다",
   "Update drawing: the exploded view has changed": "도면 업데이트: 분해도가 변경되었습니다",
   "+ Add view": "+ 뷰 추가",
+  "select a view first": "먼저 뷰를 선택하세요",
 };

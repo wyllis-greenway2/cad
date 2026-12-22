@@ -3617,4 +3617,5 @@ export const PL: Record<string, string> = {
   "{0} is not a scale": "{0} to nie jest skala",
   "Update drawing: the exploded view has changed": "Zaktualizuj rysunek: widok rozstrzelony się zmienił",
   "+ Add view": "+ Dodaj widok",
+  "select a view first": "najpierw wybierz widok",
 };

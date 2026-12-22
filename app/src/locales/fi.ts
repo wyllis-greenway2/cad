@@ -3617,4 +3617,5 @@ export const FI: Record<string, string> = {
   "{0} is not a scale": "{0} ei ole mittakaava",
   "Update drawing: the exploded view has changed": "Päivitä piirustus: räjäytyskuva on muuttunut",
   "+ Add view": "+ Lisää kuvanto",
+  "select a view first": "valitse ensin kuvanto",
 };

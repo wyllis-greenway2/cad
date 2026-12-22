@@ -2,7 +2,6 @@
 // tools for working on the sheet (add a view, measure, scale), and the measuring itself. This file says what each shows and what each choice comes to; the windows only draw it and report (`ui/drawingbox.ts`,
 // `ui/ring.ts`, `ui/drawingstage.ts`). A change of the drawing is a `setDrawing` command, made by the page from what this gives.
 import type { Scene } from "../operation/scene.ts";
-import type { Vec3 } from "../math/vec.ts";
 import { withMark } from "../shared/numbers.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
@@ -20,7 +19,7 @@ export type PanelRow =
   | { kind: "choice"; id: string; label: string; value: string; choices: { value: string; label: string }[]; note?: string }
   | { kind: "text"; id: string; label: string; value: string }
   | { kind: "check"; id: string; label: string; value: boolean }
-  | { kind: "sheets"; /** the list of drawings (with the dashed slot for another), or just the open one with its views (`in_2727`: the window has two layers) */ mode: "list" | "sheet"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it */ views?: { value: string; label: string }[] }[]; value: string; /** the view selected */ view: string; /** the blocks of the views are open under the open drawing */ adding: boolean; tiles: ViewTile[] }
+  | { kind: "sheets"; /** the list of drawings (with the dashed slot for another), or just the open one with its views (`in_2727`: the window has two layers) */ mode: "list" | "sheet"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it; `exploded`: the view can be drawn apart, and is or is not */ views?: { value: string; label: string; exploded?: boolean }[] }[]; value: string; /** the view selected */ view: string; /** the blocks of the views are open under the open drawing */ adding: boolean; tiles: ViewTile[] }
   | { kind: "list"; id: string; items: { value: string; label: string }[]; value: string; empty: string }
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
@@ -32,9 +31,9 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 /** What the scale row shows: the sheet's own, "fit" while the app chooses, else what the views have. */
 const scaleChoice = (d: Drawing): string => (d.scale ? String(d.scale) : d.auto || !d.views[0] ? "fit" : String(d.views[0].scale));
 /** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
-export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** how the exploded view stands (`apartNow`) */ apart?: boolean }): PanelDesc {
+export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean }): PanelDesc {
   const sheet = !!d; // (one layer, `in_2756`: the drawings, the open one with its views under it, and under them its settings)
-  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", adding: !!o.adding, tiles: d ? viewTiles(d, o.bodies !== false) : [], items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}` })) } : {}) })), value: d?.id ?? "" };
+  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", adding: !!o.adding, tiles: d ? viewTiles(d, o.bodies !== false) : [], items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) } : {}) })), value: d?.id ?? "" };
   if (!sheet) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
   return {
     title: "Drawings",
@@ -44,7 +43,6 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
       { title: "Views", rows: [
         { kind: "choice", id: "scale", label: "Scale", value: scaleChoice(d), choices: [{ value: "fit", label: "Fit to sheet" }, ...[...new Set([...STANDARD_SCALES, ...(d.scale ? [d.scale] : []), ...(d.views[0] ? [d.views[0].scale] : [])])].sort((a, b) => a - b).map((s) => ({ value: String(s), label: scaleText(s) }))] },
         { kind: "choice", id: "angle", label: "Projection", value: d.angle, choices: [{ value: "first", label: "First angle (ISO)" }, { value: "third", label: "Third angle (ANSI)" }] },
-        ...(d.apart || o.apart ? [{ kind: "check" as const, id: "exploded", label: "Exploded view", value: !!d.apart }] : []),
       ] },
       { title: "Sheet", rows: [
         { kind: "choice", id: "size", label: "Size", value: d.size, choices: SHEET_SIZES.map((s) => ({ value: s, label: sizeLabel(s) })) },
@@ -60,7 +58,7 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
 }
 
 /** A change of one row of the panel: the drawing after it (and the view to have selected), or why not. `lines` fit the views again when the sheet changes. */
-export function panelChange(scene: Scene, d: Drawing, selected: string | null, id: string, value: string | boolean | number, lines: Record<string, ViewPieces>, apart: Record<string, Vec3> = {}): Result<{ drawing: Drawing; select: string | null }> {
+export function panelChange(scene: Scene, d: Drawing, selected: string | null, id: string, value: string | boolean | number, lines: Record<string, ViewPieces>): Result<{ drawing: Drawing; select: string | null }> {
   const text = String(value);
   const keep = (drawing: Drawing): Result<{ drawing: Drawing; select: string | null }> => ok({ drawing, select: selected });
   switch (id) {
@@ -84,10 +82,6 @@ export function panelChange(scene: Scene, d: Drawing, selected: string | null, i
       if (text === "fit") return keep(refit(d, lines));
       const s = Number(text);
       return s > 0 && Number.isFinite(s) ? keep({ ...d, scale: s, views: d.views.map((v) => ({ ...v, scale: s })) }) : err(`${text} is not a scale`);
-    }
-    case "exploded": {
-      if (value !== true) { const { apart: _a, ...rest } = d; return keep(rest); }
-      return Object.keys(apart).length ? keep({ ...d, apart }) : err("an exploded view is of two bodies or more that are shown");
     }
     case "title": case "company": case "drawnBy": case "date": case "material": case "revision": return keep(withBlock(d, { [id]: text }));
   }
@@ -113,6 +107,7 @@ export function sheetToolWhy(id: string, d: Drawing | null, selected: string | n
   if (kind === "note" || kind === "views") return null;
   if (!d.views.length) return "there is no view on this sheet yet: Add views makes them";
   if (kind === "scale" && arg !== "fit" && arg !== "tool" && !d.views.some((v) => v.id === selected)) return "select a view first: the scale is a view's own";
+  if (kind === "explode" && !d.views.some((v) => v.id === selected)) return "select a view first";
   return null;
 }
 
@@ -132,7 +127,7 @@ const tolChoices = (system: "mm" | "in"): RingNode[] => {
     { id: `drawing:tol:0:${one[1]}`, label: `0 / −${one[0]}`, icon: "dimension", enabled: true, why: null },
   ];
 };
-export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null, dim: string | null = null): RingNode[] {
+export function drawingRing(d: Drawing | null, selected: string | null, tool: MeasureTool | null, dim: string | null = null, apart = false): RingNode[] {
   if (!d) return [{ id: "drawing:new", label: "New drawing", icon: "add", enabled: true, why: null }];
   const view = d.views.find((v) => v.id === selected) ?? null;
   const hiddenOn = d.views.length > 0 && d.views.every((v) => v.hidden);
@@ -146,6 +141,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
         { id: "drawing:scale:tool", label: tool === "scale" ? "Scale (in hand: a right click puts it away)" : "Scale: drag the view, or type the number", icon: "scale", enabled: true, why: null },
       ] },
       { id: "drawing:hidden", label: hiddenOn ? "Hide the hidden lines" : "Show the hidden lines", icon: hiddenOn ? "hiddenHide" : "hiddenShow", enabled: true, why: null },
+      ...(view.apart || apart ? [{ id: "drawing:explode", label: view.apart ? "Assembled view" : "Exploded view", icon: "explode", enabled: true, why: null }] : []),
       { id: "drawing:delete", label: "Delete this view", icon: "trash", enabled: true, why: null },
     ] : []),
     ...(dim ? [{ id: "drawing:tol", label: "Tolerance", icon: "dimension", enabled: true, why: null, children: tolChoices(styleOf(d).system) }] : []),
@@ -157,11 +153,12 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
 /** The why of every item of a ring, by id (a dimmed bubble says it when pressed). */
 export const ringWhy = (items: readonly RingNode[]): Map<string, string> => { const m = new Map<string, string>(); const go = (l: readonly RingNode[]): void => { for (const i of l) { if (i.why) m.set(i.id, i.why); if (i.children) go(i.children); } }; go(items); return m; };
 
-export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" | "pages" | "sheet" };
+export type RingChoice = { kind: "action"; action: DrawingAction } | { kind: "tool"; tool: MeasureTool | null } | { kind: "ui"; what: "zoom" | "close" | "panel" | "update" | "new" | "views" | "pages" | "sheet" | "explode" };
 /** What a bubble of the ring comes to (null for one that only opens a ring of its own). */
 export function ringChoice(id: string, d: Drawing | null, selected: string | null, dim: string | null = null): RingChoice | null {
   const [, kind, arg] = id.split(":");
   if (kind === "views") return { kind: "ui", what: "views" };
+  if (kind === "explode") return { kind: "ui", what: "explode" }; // (the page knows how the exploded view stands)
   if (kind === "scale" && arg === "tool") return { kind: "tool", tool: "scale" }; // (the Scale tool: a view is dragged bigger or smaller, and the number in its bubble is typed over, `in_2768`)
   if (kind === "scale" && arg === "fit") return { kind: "action", action: { kind: "refit" } };
   if (kind === "scale" && arg === "next") { const v = d?.views.find((x) => x.id === selected); return v ? { kind: "action", action: { kind: "scale", view: v.id, scale: nextRingScale(v.scale) } } : null; } // (a key's: no bubble of the ring, `in_2739`)

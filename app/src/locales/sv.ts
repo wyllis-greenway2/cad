@@ -3617,4 +3617,5 @@ export const SV: Record<string, string> = {
   "{0} is not a scale": "{0} är inte en skala",
   "Update drawing: the exploded view has changed": "Uppdatera ritningen: sprängvyn har ändrats",
   "+ Add view": "+ Lägg till vy",
+  "select a view first": "välj en vy först",
 };

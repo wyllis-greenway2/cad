@@ -3617,4 +3617,5 @@ export const TH: Record<string, string> = {
   "{0} is not a scale": "{0} ไม่ใช่มาตราส่วน",
   "Update drawing: the exploded view has changed": "อัปเดตแบบ: มุมมองแยกชิ้นเปลี่ยนแล้ว",
   "+ Add view": "+ เพิ่มมุมมอง",
+  "select a view first": "เลือกมุมมองก่อน",
 };

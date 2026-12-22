@@ -40,6 +40,8 @@ export interface DrawingView {
   at: [number, number];
   /** hidden lines drawn dashed */
   hidden: boolean;
+  /** this view shows the bodies drawn apart: how far each is shifted (by body id, model millimetres), as the exploded view had them when it was last taken; absent: assembled */
+  apart?: Record<string, Vec3>;
   /** the view this one is projected from (its alignment is kept; it has the parent's scale) */
   from?: string;
   /** a projected view: how far its box stands from its parent's, millimetres (the usual gap when absent); it slides along the one axis the alignment leaves free (`in_2724`) */
@@ -79,8 +81,6 @@ export interface Drawing {
   scale?: number;
   /** the views are still where the app put them, so adding or taking away a view lays them out again; absent once a view is moved or scaled by hand */
   auto?: true;
-  /** the sheet shows the bodies drawn apart: how far each is shifted (by body id, model millimetres), as the exploded view had them when it was last taken; absent: assembled */
-  apart?: Record<string, Vec3>;
 }
 
 // ---- the sheet ----
@@ -177,7 +177,7 @@ export type ViewPiece =
 export interface ViewPieces { id: string; visible: ViewPiece[]; hidden: ViewPiece[]; /** not the view's lines yet: the outlines of its bodies' boxes, while the kernel works */ pending?: true }
 export interface ViewRequest { id: string; bodies: string[]; n: Vec3; x: Vec3; apart?: Record<string, Vec3> }
 /** The questions the kernel is asked for a drawing: one for each view. */
-export const requestsOf = (d: Drawing): ViewRequest[] => d.views.map((v) => { const f = frameOf(d, v); return { id: v.id, bodies: [...v.bodies], n: f.n, x: f.x, ...(d.apart ? { apart: d.apart } : {}) }; });
+export const requestsOf = (d: Drawing): ViewRequest[] => d.views.map((v) => { const f = frameOf(d, v); return { id: v.id, bodies: [...v.bodies], n: f.n, x: f.x, ...(v.apart ? { apart: v.apart } : {}) }; });
 /** A key for the questions: the same key means the same lines (the page keeps the answers by it, so a drawing is not asked again for what has not changed). */
 export const requestKey = (r: ViewRequest): string => `${r.bodies.join(",")}|${r.n.join(",")}|${r.x.join(",")}${r.apart ? `|${JSON.stringify(r.apart)}` : ""}`;
 

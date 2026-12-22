@@ -3617,4 +3617,5 @@ export const ID: Record<string, string> = {
   "{0} is not a scale": "{0} bukan skala",
   "Update drawing: the exploded view has changed": "Perbarui gambar: tampilan urai telah berubah",
   "+ Add view": "+ Tambah tampak",
+  "select a view first": "pilih tampak terlebih dahulu",
 };

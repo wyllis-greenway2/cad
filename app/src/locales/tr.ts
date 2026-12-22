@@ -3617,4 +3617,5 @@ export const TR: Record<string, string> = {
   "{0} is not a scale": "{0} bir ölçek değil",
   "Update drawing: the exploded view has changed": "Çizimi güncelle: patlatılmış görünüm değişti",
   "+ Add view": "+ Görünüm ekle",
+  "select a view first": "önce bir görünüm seçin",
 };

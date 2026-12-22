@@ -3617,4 +3617,5 @@ export const HI: Record<string, string> = {
   "{0} is not a scale": "{0} कोई स्केल नहीं है",
   "Update drawing: the exploded view has changed": "ड्रॉइंग अपडेट करें: विस्फोटित दृश्य बदल गया है",
   "+ Add view": "+ दृश्य जोड़ें",
+  "select a view first": "पहले कोई दृश्य चुनें",
 };
