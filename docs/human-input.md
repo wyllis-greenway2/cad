@@ -13267,3 +13267,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3160 — 2026-12-22 — directive
 
 > If I draw a circle, then positive extrude, then increase cylinder diameter, then show original circle sketch then pull to negative extrude into the cylinder, then it doesn't have the sketch hidden tag message even though the sketch is hidden
+
+## in_3161 — 2026-12-22 — directive
+
+> The arrow still doesn't show up where you click on a rotated cylinder

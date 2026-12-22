@@ -10192,3 +10192,7 @@ Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kep
 
 ## Handoff 2716 — 2026-12-22
 `in_3160`: the hidden-sketch tag is no longer withheld because the sketch was revealed when the step was made; visibility is asked at draw time. The tag's Show turns the eye on; a step made from a looked-at sketch puts the look away. The cause was found by reading, not reproduced; a test in `app/test` that expects Show to reveal through the step may be out of date. Typecheck and check_docs only.
+
+## Handoff 2717
+
+`in_3161`: the earlier arrow fix never ran: a turned wall's operation says `face.kind` "turned", not "wall" (`control/handles.ts`). Reproduced and checked with a Node script (circle, extrude, rotate, click the wall: the arrow's point is the click, about X, about Z, two turns, a quarter turn). Not tried in a browser.
