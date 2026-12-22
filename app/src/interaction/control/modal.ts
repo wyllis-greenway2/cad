@@ -29,7 +29,7 @@ import { keywayOf, meshTool, meshConvert, keyTool } from "../keywaymesh.ts";
 const modelWhy = (sc: ReturnType<typeof sceneOf>, t: Tool): string | null => { const c = modelCommand(sc, t); return c.ok ? null : c.error; };
 import type { CamKind, CamLaw, CamLayout } from "../../operation/cams.ts";
 import { doMotionPlay, doCamFollow, doLink, doBodyPlay, doMakeTurn, doGlue, doUnglue, doStopTurning } from "./motion.ts";
-import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, doIsolate, doExplode, doScrewIn } from "./assembly.ts";
+import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, isolatedNow, doIsolate, doExplode, doScrewIn } from "./assembly.ts";
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
@@ -1535,7 +1535,8 @@ function doSketchPick(s: AppState, id: string): AppState {
   // (a sketch that is hidden is shown while its row is chosen; its eye is not changed: only the eye keeps it shown, `in_2007`)
   return withSession({ ...s, peekSketch: show && show !== s.showSketch ? show : null, stepSel: null, menu: null }, { ...s.session, click: { ...s.session.click, selection: parts }, message: null });
 }
-export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link", now = 0, add = false): AppState {
+export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate", now = 0, add = false): AppState {
+  if (act === "unisolate") return isolatedNow(s).length ? doIsolate(s) : s; // (the row's Exit Isolation, `in_3093`)
   if (act === "pick") return doSketchPick(s, id);
   if (act === "select" && add) { // (Shift or Ctrl on a body's row of the Bodies list: the body is added to the bodies selected, or taken out, as Shift + click does in the view, `in_2689`, `multi-bodies-list-no-multi-select`)
     const sc = sceneOf(s.session);

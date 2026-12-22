@@ -12951,3 +12951,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > lets bring the 45 tests up to date, then help me review each of the other problems so I can reproduce the problem myself.
 
 (the owner, answering the AI's classification of the 62 failing tests: bring the 45 out-of-date tests up to date, then walk through each of the other 17 (9 faults, 1 unclear, 7 kernel memory) with steps the owner can follow in the app.)
+
+## in_3093 — 2026-12-22 — directive
+
+> Exploded view gets really really slow, why is it so slow? you can barely rotate around a model when it is in exploded view. Also I think that the exploded view option should go under the view circle menu not the move menu.
+>
+> Can we change the isolate feature slightly? So basically what it does is it isolates a body that is selected and hides all other bodies. The button should be available on the full width bottom bar by selecting a body. Once you are in an isolation there should be a persistent "Exit Isolation" Pulsing button on the bottom there that always stays regardless of state or operation untill the isolation is ended. There should also be the same button on the row of that specific body in the history / bodies section. Also right now in the circle menu the isolate option is under the move menu, I think it should be under the view menu. Also there seems to be a bug, when I isolate this part, the whole project freezes. Or at least goes so slow that it doesn't really work anymore, maybe this is related to the really slow problem with the exploded view?

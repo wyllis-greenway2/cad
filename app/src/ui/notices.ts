@@ -95,13 +95,13 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
       const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const foldable = !!st && !st.action && !st.also && !st.lesson && !ERROR_WORDS.test(st.text) && !!st.text; // (the tutorial's own line is never folded: it stayed folded for every later step and the guide went quiet, `in_3033`)
+      const foldable = !!st && !st.action && !st.also && !st.more && !st.lesson && !ERROR_WORDS.test(st.text) && !!st.text; // (the tutorial's own line is never folded: it stayed folded for every later step and the guide went quiet, `in_3033`)
       if (!foldable) { folded = false; foldDot = false; }
       else if (folded && st!.text !== foldedText) { foldedText = st!.text; foldDot = true; }
       lastText = st?.text ?? "";
       const hidden = foldable && folded;
-      inlineNow = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
-      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.also?.label ?? "", ctx.touch || COARSE, foldable, language.code]);
+      inlineNow = [st?.action, st?.also, st?.more].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
+      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.also?.label ?? "", st?.more?.label ?? "", ctx.touch || COARSE, foldable, language.code]);
       if (stSig !== statusShown) {
         statusShown = stSig;
         const plain = hidden ? "" : st?.text ?? "", words = tr(plain); // (in the language chosen, `dec_languages`; the refusal is told by its English words)
@@ -109,7 +109,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         if (lead) status.append(lead); // (the loading ring stays at the front of the line when it is rewritten, `in_2814`)
         if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
         status.style.color = ERROR_WORDS.test(plain) ? C.red : ""; // (a refusal in red, a success as it is)
-        const stay = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
+        const stay = [st?.action, st?.also, st?.more].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
         if (stay.length) {
           const row = document.createElement("span");
           row.style.cssText = "margin-left:14px;display:inline-flex";

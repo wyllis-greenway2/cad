@@ -192,7 +192,15 @@ export function createView(host: HTMLElement) {
   let splitter: ((items: Part[] | null) => void) | null = null;
   let tinter: ((items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void) | null = null;
   let tintNow: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null = null; // (the bodies with a colour of their own, `dec_body_colours`: kept so a picture built again has them)
-  function setBodyColors(items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) { tintNow = items && items.length ? items : null; tinter?.(tintNow); }
+  let tintKey = "null";
+  /** Painted only when the colours or the glass change: it is asked at every frame, and painting builds the hidden bodies' and the moved bodies' meshes again, which made turning an isolated or exploded model very slow (`in_3093`). A picture built again is painted by `setScene` itself. */
+  function setBodyColors(items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) {
+    tintNow = items && items.length ? items : null;
+    const key = JSON.stringify(tintNow);
+    if (key === tintKey) return;
+    tintKey = key;
+    tinter?.(tintNow);
+  }
   let hider: ((items: { tris: [number, number][] }[] | null) => void) | null = null;
   let hiddenNow: { tris: [number, number][] }[] | null = null; // (the hidden bodies, `dec_hidden_bodies`: kept so a picture built again has them)
   /** The bodies that are hidden: drawn very faintly, out of the body. */

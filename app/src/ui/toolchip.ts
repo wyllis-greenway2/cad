@@ -317,7 +317,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       tick.append(tickMark()); // (a small check breathing in the middle of the operation's icon: this is the button that applies, `in_2967`)
       if (confirm?.cancelOnly) {
         chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
-        x.title = confirm.leaveAction ? (confirm.kind === "insertfile" ? "Do not insert: nothing is inserted" : "Exit isolate: show the other bodies again") : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";
+        x.title = confirm.leaveAction ? "Do not insert: nothing is inserted" : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";
       } else if (confirm?.done) {
         chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the pulsing button or Enter`;
         tick.title = "Done: what is selected stays";

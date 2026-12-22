@@ -112,11 +112,9 @@ test("Isolate hides every other shown body in one step and Exit isolate shows ex
   assert.equal(scene(st.session).steps.length, scene(s).steps.length, "no step is made");
   assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate");
   assert.match(st.session.message ?? "", /^isolated: 1 other body is hidden/, "said when it is done");
-  const line = lineOf({ ...st, session: select(st.session, []) }); // (with nothing selected the line has nothing else to say)
-  assert.match(line?.text ?? "", /^Isolated: 1 other body is hidden/);
-  assert.equal(line?.action, undefined, "the way back is the bar's cross now, not a button of the line (`in_2815`)");
-  const bar = frameOf({ ...st, session: select(st.session, []) }, env).confirm;
-  assert.deepEqual([bar?.kind, bar?.cancelOnly, bar?.leaveAction], ["isolate", true, ISOLATE_ID], "the bar has the cross of Isolate and no check");
+  const page = frameOf({ ...st, session: select(st.session, []) }, env);
+  assert.equal(page.isolated, true, "the bar has its Exit Isolation button (`in_3093`)");
+  assert.equal(page.confirm, null);
   st = reduce({ ...st, session: select(st.session, []) }, { type: "runAction", id: ISOLATE_ID }, env);
   assert.deepEqual(scene(st.session).hiddenBodies ?? [], [c!], "the body hidden before is still hidden");
   assert.deepEqual(isolatedNow(st), []);
@@ -135,16 +133,13 @@ test("Isolate of a face keeps the face's body; with nothing selected, or no othe
   assert.equal(scene(none.session).hiddenBodies, undefined);
 });
 
-test("while isolated, a selected face gets the isolate note (the step that made it is no longer offered, `in_2772`)", () => {
+test("while isolated, with something selected, the way back stays (`in_3093`)", () => {
   const s = three();
   const [a] = bodies(s);
   const st = reduce(stateOf(select(s, [a!.ref])), { type: "runAction", id: ISOLATE_ID }, env);
   assert.equal(isolatedNow(st).length, 2);
-  const line = lineOf({ ...st, session: select(st.session, [faceOf(st.session, a!, [0, 0, 1])]) });
-  // in_2772 (no offer of the step that made the face) + in_2815 (the way back is the bar's cross, not an action on the line): the line only says what is hidden
-  assert.match(line?.text ?? "", /^Isolated: 2 other bodies are hidden/, line?.text ?? "the line is empty");
-  assert.equal(line?.action, undefined, "the line carries no action: Exit isolate is the bar's cross and the ring's item");
-  assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate", "the way back is in the ring all the while");
+  assert.equal(frameOf({ ...st, session: select(st.session, [faceOf(st.session, a!, [0, 0, 1])]) }, env).isolated, true);
+  assert.equal(ringItem(st, ISOLATE_ID)?.label, "Exit isolate", "the way back is in the ring too");
 });
 
 // ---- a file put where a click is ----
@@ -181,7 +176,8 @@ test("an STL put where the click was stands on that point, its middle over it (`
 test("Insert file is in the ring's Move group with the other assembly aids, each of two words at most (`in_2705`)", () => {
   const top = ringItemsNow(createSession(kernel));
   const items = flat(top);
-  assert.deepEqual(top.find((c) => c.id === "place")?.children?.slice(-5).map((i) => i.id), [MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID], "the last five of the Move group");
+  assert.deepEqual(top.find((c) => c.id === "place")?.children?.slice(-3).map((i) => i.id), [MATES_ID, INSERT_ID, SCREW_ID], "the last three of the Move group");
+  assert.deepEqual(top.find((c) => c.id === "view")?.children?.map((i) => i.id).filter((id) => id === ISOLATE_ID || id === EXPLODE_ID), [ISOLATE_ID, EXPLODE_ID], "Isolate and the exploded view are ways of looking (`in_3093`)");
   for (const id of [MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID]) {
     const it = items.find((i) => i.id === id);
     assert.ok(it, `${id} is in the ring`);
