@@ -13229,3 +13229,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3151 — 2026-12-22 — directive
 
 > Okay lets keep and show the sketch. There is a small issue where in dark mode, the history button becomes light themed for a moment when the closed sketch notice tag appears next to it and pulses it blue to click it.
+
+## in_3152 — 2026-12-22 — directive
+
+> Can we change the blue check mark on the pulsing operation button that is used to apply the operation? Instead of having the check mark centered, can we have it low and also larger so it appears to checkmark below and across the icon?

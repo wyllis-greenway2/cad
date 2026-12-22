@@ -10164,3 +10164,7 @@ Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothi
 
 ## Handoff 2708 — 2026-12-22
 `in_3151`: deleting a body keeps its sketches and shows them; three tests brought up to date (not run). The flashes of the History and ⋯ buttons, the guide's button and a changed row use the theme's colours. Typecheck and record checks only; nothing was run in a browser.
+
+## Handoff 2709
+
+`in_3152`: the check on the apply button is larger and lower (`tickMark` in `app/src/ui/toolchip.ts`). Typecheck only, not looked at in a browser.
