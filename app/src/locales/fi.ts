@@ -489,6 +489,7 @@ export const FI: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Napsauta alareunan Poistu luonnoksesta.",
   "Click Exit sketch.": "Napsauta Poistu luonnoksesta.",
   "Click Normal to.": "Napsauta Normaali kohteeseen.",
+  "Click the pulsing button at the bottom.": "Napsauta alhaalla sykkivää painiketta.",
   "Click Offset plane.": "Napsauta Siirretty taso.",
   "Click Sketches.": "Napsauta Luonnokset.",
   "Click a pane by the origin.": "Napsauta origon vieressä olevaa ruutua.",

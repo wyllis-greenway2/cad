@@ -489,6 +489,7 @@ export const ZH: Record<string, string> = {
   "Click Exit sketch at the bottom.": "点击底部的“退出草图”。",
   "Click Exit sketch.": "点击“退出草图”。",
   "Click Normal to.": "点击“法向”。",
+  "Click the pulsing button at the bottom.": "点击底部闪动的按钮。",
   "Click Offset plane.": "点击“偏移平面”。",
   "Click Sketches.": "点击“草图”。",
   "Click a pane by the origin.": "点击原点旁的面板。",

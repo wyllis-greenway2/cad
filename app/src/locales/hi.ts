@@ -489,6 +489,7 @@ export const HI: Record<string, string> = {
   "Click Exit sketch at the bottom.": "नीचे स्केच से बाहर निकलें पर क्लिक करें।",
   "Click Exit sketch.": "स्केच से बाहर निकलें पर क्लिक करें।",
   "Click Normal to.": "नॉर्मल टू पर क्लिक करें।",
+  "Click the pulsing button at the bottom.": "नीचे धड़कते बटन पर क्लिक करें।",
   "Click Offset plane.": "ऑफ़सेट प्लेन पर क्लिक करें।",
   "Click Sketches.": "स्केच पर क्लिक करें।",
   "Click a pane by the origin.": "मूल बिंदु के पास पेन पर क्लिक करें।",

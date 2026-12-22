@@ -489,6 +489,7 @@ export const ID: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Klik Keluar sketsa di bagian bawah.",
   "Click Exit sketch.": "Klik Keluar sketsa.",
   "Click Normal to.": "Klik Tegak lurus terhadap.",
+  "Click the pulsing button at the bottom.": "Klik tombol yang berdenyut di bagian bawah.",
   "Click Offset plane.": "Klik Bidang offset.",
   "Click Sketches.": "Klik Sketsa.",
   "Click a pane by the origin.": "Klik sebuah panel di dekat titik asal.",

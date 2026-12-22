@@ -489,6 +489,7 @@ export const KO: Record<string, string> = {
   "Click Exit sketch at the bottom.": "아래쪽의 Exit sketch를 클릭하세요.",
   "Click Exit sketch.": "Exit sketch를 클릭하세요.",
   "Click Normal to.": "Normal to를 클릭하세요.",
+  "Click the pulsing button at the bottom.": "아래쪽의 깜박이는 버튼을 클릭하세요.",
   "Click Offset plane.": "Offset plane을 클릭하세요.",
   "Click Sketches.": "Sketches를 클릭하세요.",
   "Click a pane by the origin.": "원점 옆의 패널을 클릭하세요.",

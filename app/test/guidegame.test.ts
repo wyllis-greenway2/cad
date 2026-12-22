@@ -5,8 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { settings } from "../src/shared/settings.ts";
 import { ACTIONS, observe, type Facts } from "../src/interaction/guide/facts.ts";
-import { GROUNDED, flightDid, flightSet, type Counted } from "../src/interaction/guide/flight.ts";
-import { GAME_STEPS, gameAgain, gameKeys, gameSay, letGo, lessonAsSet, lessonsFor, sequencesFor, type GameInput } from "../src/interaction/guide/lessons.ts";
+import { GROUNDED, flightDid, flightSet, type Counted, type Flight } from "../src/interaction/guide/flight.ts";
+import { ARROWS, GAME_STEPS, gameAgain, gameKeys, gameSay, letGo, lessonAsSet, lessonsFor, sequencesFor, type GameInput } from "../src/interaction/guide/lessons.ts";
 import { did, enter, fresh, isLearned, pick, type PickCtx } from "../src/interaction/guide/progress.ts";
 import { needOf } from "../src/interaction/guide/fixtures.ts";
 
@@ -20,10 +20,16 @@ const LOOK: Counted = { look: true, fly: false },
   ALL: Counted = { look: true, fly: true };
 /** an empty model with nothing in hand; `game` as given */
 const facts = (game: Partial<Facts["game"]> = {}): Facts => ({
-  ring: { open: false, level: "root" }, straight: false, sketching: false, tool: null, circles: 0, faceCircles: 0, facePlanes: 0, region: false, arrow: false, pick: { whole: false, faces: 0, edges: 0, flat: 0, side: 0 }, circlesPicked: 0,
+  ring: { open: false, level: "root" }, straight: false, sketching: false, tool: null, circles: 0, faceCircles: 0, facePlanes: 0, region: false, arrow: false, pick: { whole: false, faces: 0, edges: 0, flat: 0, side: 0 }, circlesPicked: 0, mover: "none", rim: { fillet: false, chamfer: false },
   sizes: 0, steps: [], bodies: 0, history: false, pending: false, panel: null, editing: false, cut: false, shown: false, tabs: 0, eyes: 0, offers: 0, cursor: 0, wallPull: false, faceSketching: false, redoable: false, pulled: false, offsets: 0, coaxial: false, pickedCircle: false, joined: false, diameters: 0, locked: 0, busy: false, dragging: false, typing: false, flatPull: false,
-  game: { on: false, held: false, looked: false, flew: false, ...game },
+  game: { on: false, held: false, looked: false, arrows: [false, false, false, false], keys: [false, false, false, false], flew: false, ...game },
 });
+/** every arrow key, or every flying key, pressed long enough to count: each is counted by itself (`in_2897`, `in_2902`) */
+const ARROW_TURNS = [{ right: -1, up: 0 }, { right: 0, up: 1 }, { right: 0, up: -1 }, { right: 1, up: 0 }]; // (left, up, down, right)
+const FLY_WALKS = [{ forward: 1, right: 0 }, { forward: 0, right: -1 }, { forward: -1, right: 0 }, { forward: 0, right: 1 }]; // (forward, left, back, right)
+const arrow = (f: Flight, k: number, count = ALL): Flight => flightDid(f, { type: "turn", right: ARROW_TURNS[k]!.right * MIN.turnPx * MIN.radPerPx, up: ARROW_TURNS[k]!.up * MIN.turnPx * MIN.radPerPx, eye: true }, MIN, count);
+const walk = (f: Flight, k: number, count = ALL, dt = MIN.flySec * 1.1): Flight => flightDid(f, { type: "walk", ...FLY_WALKS[k]!, dt }, MIN, count);
+const flyAll = (f: Flight, count = ALL): Flight => [0, 1, 2, 3].reduce((g, k) => walk(g, k, count), f);
 const ctx: PickCtx = { ran: new Set(), canShow: () => true, active: null };
 
 test("[in_2707] the game mode section stands right after the lessons on moving the view, for a mouse and a trackpad", () => {
@@ -38,14 +44,13 @@ test("[in_2707] the game mode section stands right after the lessons on moving t
   }
 });
 
-test("[in_2707] a touch screen and a pen have no game mode section (it needs a keyboard and a held mouse), and the section's first step says game mode needs a keyboard", () => {
-  for (const env of ["touch", "pen"] as const) {
+test("[in_2707] [in_2962] a touch screen and a pen have no game mode section (it needs a keyboard and a held mouse); a touch screen has no Zoom step either", () => {
+  for (const [env, first] of [["touch", ["orbit", "pan", "plane"]], ["pen", ["orbit", "pan", "zoom", "plane"]]] as const) {
     const ids = sequencesFor(env).map((q) => q.id);
-    assert.deepEqual(ids.slice(0, 4), ["orbit", "pan", "zoom", "plane"], env);
+    assert.deepEqual(ids.slice(0, first.length), first, env);
     assert.ok(!ids.includes("game"), env);
     assert.equal(lessonsFor(env).filter((l) => l.seq === "game").length, 0, env);
   }
-  for (const g of [USUAL, TOGGLE]) assert.match(gameSay("gameOn", "mouse", g), /Game mode needs a keyboard: on a touch screen the view is moved with the fingers only\.$/);
 });
 
 test("[in_2707] the section stands on an empty model, as the view lessons before it do", () => {
@@ -59,23 +64,31 @@ test("[in_2707] every action of the section is found by reading the page", () =>
   for (const l of lessonsFor("mouse").filter((x) => x.seq === "game")) for (const a of l.done) assert.ok(said.has(a), `${l.id} waits for ${a}`);
 });
 
-test("[in_2707] a flight is read from the hands: turning counts after more than a twitch, by the pointer or by the arrow keys; flying after more than a tap", () => {
+test("[in_2707] [in_2897] [in_2902] a flight is read from the hands: turning counts after more than a twitch of the pointer, or once all four arrow keys have turned; flying once all four flying keys have moved the view, each for more than a tap", () => {
   let f = flightSet(GROUNDED, true);
   assert.deepEqual([f.on, f.looked, f.flew], [true, false, false]);
   f = flightDid(f, { type: "swivel", dx: MIN.turnPx / 2, dy: 0 }, MIN, LOOK);
   assert.equal(f.looked, false, "half the way is a twitch");
   f = flightDid(f, { type: "swivel", dx: 0, dy: MIN.turnPx / 2 + 1 }, MIN, LOOK);
   assert.equal(f.looked, true);
-  // the arrow keys say radians: counted on the pointer's scale
+  // the arrow keys: each counted by itself
   let k = flightSet(GROUNDED, true);
-  k = flightDid(k, { type: "turn", right: (MIN.turnPx + 1) * MIN.radPerPx, up: 0, eye: true }, MIN, LOOK);
+  for (const n of [0, 1, 2]) {
+    k = arrow(k, n, LOOK);
+    assert.equal(k.arrows[n], true);
+    assert.equal(k.looked, false, `${n + 1} of four arrow keys`);
+  }
+  k = arrow(k, 3, LOOK);
   assert.equal(k.looked, true);
-  // flying: the time the keys move the view
-  f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec / 2 }, MIN, FLY);
-  assert.equal(f.flew, false, "a tap is not flying");
+  // flying: the time each key moves the view
+  f = walk(f, 0, FLY, MIN.flySec / 2);
+  assert.equal(f.keys[0], false, "a tap is not flying");
   f = flightDid(f, { type: "walk", forward: 0, right: 0, dt: 10 }, MIN, FLY);
-  assert.equal(f.flew, false, "time with the view at rest is not flying");
-  f = flightDid(f, { type: "walk", forward: 0, right: -1, dt: MIN.flySec / 2 + 0.01 }, MIN, FLY);
+  assert.equal(f.keys[0], false, "time with the view at rest is not flying");
+  for (const n of [0, 1, 2]) f = walk(f, n, FLY);
+  assert.deepEqual([...f.keys], [true, true, true, false]);
+  assert.equal(f.flew, false, "one flying key is not yet used");
+  f = walk(f, 3, FLY);
   assert.equal(f.flew, true);
 });
 
@@ -92,20 +105,20 @@ test("[in_2707] [in_2705] turning and flying are counted only while their own st
   const game = sequencesFor("mouse").find((q) => q.id === "game")!;
   assert.equal(enter(game, facts({ on: f.on, held: f.held, looked: f.looked, flew: f.flew }), ctx)?.id, "gameLook", "so Look around is the step that comes");
   // Look around is on show: flying is not counted yet, turning is, from nothing
-  f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, LOOK);
+  f = flyAll(f, LOOK);
   assert.equal(f.flew, false);
   f = flightDid(f, { type: "swivel", dx: MIN.turnPx - 1, dy: 0 }, MIN, LOOK);
   assert.equal(f.looked, false);
   f = flightDid(f, { type: "swivel", dx: 2, dy: 0 }, MIN, LOOK);
   assert.equal(f.looked, true);
   // its "Got it", and the wait for the next tag: nothing is counted
-  f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec * 20 }, MIN, NONE);
+  f = flyAll(f, NONE);
   assert.equal(f.flew, false);
   assert.equal(enter(game, facts({ on: f.on, held: f.held, looked: f.looked, flew: f.flew }), ctx)?.id, "gameFly");
   // Fly with the keys is on show: flying is counted from nothing
-  f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec / 2 }, MIN, FLY);
+  f = walk(f, 0, FLY);
   assert.equal(f.flew, false);
-  f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec }, MIN, FLY);
+  f = flyAll(f, FLY);
   assert.equal(f.flew, true);
 });
 
@@ -123,7 +136,7 @@ test("[in_2707] [in_2705] a flight no step asked for passes nothing: someone who
   const seqs = sequencesFor("mouse");
   let f = flightSet(GROUNDED, true);
   f = flightDid(f, { type: "swivel", dx: 500, dy: 0 }, MIN, NONE);
-  f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: 5 }, MIN, NONE);
+  f = flyAll(f, NONE);
   const up = facts({ on: true, held: true, looked: f.looked, flew: f.flew }),
     ended = flightSet(f, false),
     down = facts({ on: false, looked: ended.looked, flew: ended.flew });
@@ -143,13 +156,10 @@ test("[in_2707] outside game mode nothing is counted, and the arrows going round
 });
 
 test("[in_2707] a flight that ends keeps what it did until the next begins, and the next starts clean", () => {
-  let f = flightSet(GROUNDED, true);
-  f = flightDid(f, { type: "walk", forward: 1, right: 0, dt: MIN.flySec + 1 }, MIN, FLY);
-  const ended = flightSet(f, false);
+  const ended = flightSet(flyAll(flightSet(GROUNDED, true), FLY), false);
   assert.deepEqual([ended.on, ended.flew], [false, true]);
   assert.equal(flightSet(ended, false), ended, "said again, nothing changes");
-  const next = flightSet(ended, true);
-  assert.deepEqual([next.on, next.looked, next.flew, next.turnPx, next.flySec], [true, false, false, 0, 0]);
+  assert.deepEqual(flightSet(ended, true), { ...GROUNDED, on: true });
 });
 
 test("[in_2707] what a change of the facts shows: game mode on, the view turned, flown, and a flight ended after flying", () => {
@@ -187,8 +197,8 @@ test("[in_2707] the step on show is the one the page calls for: hold Space, look
   for (const g of [{ on: false, held: true }, { on: false, held: true, looked: true }]) { assert.equal(at(g), "gameOn", JSON.stringify(g)); assert.equal(letGo(facts(g)), true, JSON.stringify(g)); }
   assert.equal(letGo(facts({ on: true, held: true })), false);
   assert.equal(letGo(facts({})), false);
-  assert.match(gameAgain(USUAL), /HOLD the Space bar down again/);
-  assert.match(gameAgain(TOGGLE), /Press Space once/);
+  assert.equal(gameAgain(USUAL), "Game mode ended. ");
+  assert.match(gameAgain(TOGGLE), /^Game mode is off\. Press Space once/);
   // the first step is a basic one: it waits while a tool is in hand or the ring is open
   assert.equal(enter(game, { ...facts(), tool: "circle" }, ctx), null);
   assert.equal(enter(game, { ...facts(), ring: { open: true, level: "root" } }, ctx), null);
@@ -202,63 +212,54 @@ test("[in_2707] with the view lessons learned, the game mode section is the next
   assert.equal(pick({ ...p, skipped: ["game"] }, seqs, facts(), ctx)?.step.id, "plane", "put away with the x: the rest goes on");
 });
 
-test("[in_2707] Space held: the words say hold, keep held, and let go; the picture is the Space bar held under the keys", () => {
-  const on = gameSay("gameOn", "mouse", USUAL);
-  assert.match(on, /^Press the Space bar and HOLD it down: keep your finger on it all the time, and do not let go \(a tap is not enough\)\. Game mode is on only while Space is down/);
-  assert.match(on, / If you let go, game mode ends and this step comes back\. /);
-  assert.match(on, /In Settings, Keyboard, Space \(game mode\) can be set to Toggle: Space then switches game mode on, and Space again switches it off\./);
-  assert.match(gameSay("gameLook", "mouse", USUAL), /^Keep the Space bar held down \(do not let go\) and move the mouse: the view turns from where the eye is, as the pointer moves across the crosshair\. The arrow keys turn it too\.$/);
-  assert.match(gameSay("gameFly", "mouse", USUAL), /^Keep holding Space down and press the flying keys: W flies forward, S back, A left and D right\./);
-  assert.equal(gameSay("gameEnd", "mouse", USUAL), "LET GO of the Space bar now: lift your finger off it. Game mode ends, and the letter keys are the tools' again.");
+test("[in_2707] [in_2895] Space held: the words say hold and let go, in a few words; the picture is the Space bar held under the keys", () => {
+  assert.equal(gameSay("gameOn", "mouse", USUAL), "Hold Space down to enter game mode.");
+  assert.equal(gameSay("gameLook", "mouse", USUAL), "Move the mouse or press the arrow keys while holding Space.");
+  assert.equal(gameSay("gameFly", "mouse", USUAL), "Press each of W, A, S and D while holding Space. (D is Dimension outside game mode.)");
+  assert.equal(gameSay("gameEnd", "mouse", USUAL), "Let go of Space.");
   assert.deepEqual(gameKeys("gameOn", USUAL), { keys: ["Space"], press: "held" });
-  assert.deepEqual(gameKeys("gameLook", USUAL), { keys: ["Space"], press: "held", look: true }, "the picture of turning the view: a crosshair and a pointer, Space held under it (`in_2766`)");
+  assert.deepEqual(gameKeys("gameLook", USUAL), { keys: ["Space", ...ARROWS], press: "held", look: true }, "the arrow keys, and the pointer's sweep for a mouse (`in_2902`)");
+  assert.deepEqual(gameKeys("gameLook", USUAL, "trackpad"), { keys: ["Space", ...ARROWS], press: "held" }, "no sweep for a trackpad");
   assert.deepEqual(gameKeys("gameFly", USUAL), { keys: ["Space", "W", "A", "S", "D"], press: "held" });
   assert.deepEqual(gameKeys("gameEnd", USUAL), { keys: ["Space"], press: "released" });
 });
 
-test("[in_2707] Space set to Toggle in Settings: the words say press once and press again, and no key is drawn held", () => {
-  const on = gameSay("gameOn", "mouse", TOGGLE);
-  assert.match(on, /^Press the Space bar once\..*It stays on until Space is pressed again\. /);
-  assert.match(on, /can be set to Hold: game mode is then on only while Space is held down\./);
-  assert.match(gameSay("gameLook", "mouse", TOGGLE), /^Move the mouse: /);
-  assert.match(gameSay("gameFly", "mouse", TOGGLE), /^Press the flying keys: W flies forward/);
-  assert.equal(gameSay("gameEnd", "mouse", TOGGLE), "Press Space again. Game mode ends, and the letter keys are the tools' again.");
+test("[in_2707] [in_2895] Space set to Toggle in Settings: the words say press and press again, and no key is drawn held", () => {
+  assert.equal(gameSay("gameOn", "mouse", TOGGLE), "Press Space to enter game mode.");
+  assert.equal(gameSay("gameLook", "mouse", TOGGLE), "Move the mouse or press the arrow keys to look around.");
+  assert.equal(gameSay("gameFly", "mouse", TOGGLE), "Press each of W, A, S and D to move. (D is Dimension outside game mode.)");
+  assert.equal(gameSay("gameEnd", "mouse", TOGGLE), "Press Space again.");
   assert.deepEqual(gameKeys("gameOn", TOGGLE), { keys: ["Space"] });
-  assert.deepEqual(gameKeys("gameLook", TOGGLE), { keys: [], look: true });
+  assert.deepEqual(gameKeys("gameLook", TOGGLE), { keys: [...ARROWS], press: "turns", look: true });
   assert.deepEqual(gameKeys("gameFly", TOGGLE), { keys: ["W", "A", "S", "D"], press: "turns" });
   assert.deepEqual(gameKeys("gameEnd", TOGGLE), { keys: ["Space"] });
 });
 
-test("[in_2707] [in_2702] the flying step says what a flying key is outside game mode: D is Fly right while it is on and Dimension while it is off", () => {
-  assert.match(gameSay("gameFly", "mouse", USUAL), / D is Fly right while game mode is on and Dimension while it is off\.$/);
+test("[in_2707] [in_2702] the flying step says what a flying key is outside game mode: D is Dimension", () => {
+  assert.match(gameSay("gameFly", "mouse", USUAL), / \(D is Dimension outside game mode\.\)$/);
   // no key is both: nothing is said of it
   const apart: GameInput = { ...USUAL, keys: { ...USUAL.keys, dimension: [] } };
-  assert.doesNotMatch(gameSay("gameFly", "mouse", apart), /while game mode is on/);
+  assert.doesNotMatch(gameSay("gameFly", "mouse", apart), /outside game mode/);
 });
 
-test("[in_2707] [in_2705] what must be told stands on the steps that wait for the person, not on the last one, which goes the moment Space is let go", () => {
-  for (const g of [USUAL, TOGGLE]) {
-    const told = gameSay("gameOn", "mouse", g) + " " + gameSay("gameFly", "mouse", g),
-      end = gameSay("gameEnd", "mouse", g);
-    for (const must of [/Space \(game mode\) can be set to/, /needs a keyboard/, /Dimension while it is off/, g.spaceFly === "hold" ? /If you let go, game mode ends/ : /until Space is pressed again/]) {
-      assert.match(told, must);
-      assert.doesNotMatch(end, must);
-    }
-    assert.ok(end.length < gameSay("gameOn", "mouse", g).length);
-  }
+test("[in_2897] [in_2902] as keys are used, the step asks only for the ones left", () => {
+  assert.equal(gameSay("gameFly", "mouse", { ...USUAL, flown: [true, false, false, false] }), "Press A, S and D too while holding Space. (D is Dimension outside game mode.)");
+  assert.equal(gameSay("gameFly", "mouse", { ...USUAL, flown: [true, true, true, false] }), "Press D too while holding Space. (D is Dimension outside game mode.)");
+  assert.equal(gameSay("gameLook", "mouse", { ...USUAL, arrowed: [true, false, false, false] }), "Press ↑, ↓ and → too while holding Space.");
+  assert.equal(gameSay("gameLook", "mouse", { ...TOGGLE, arrowed: [true, true, true, false] }), "Press → too.");
 });
 
 test("[in_2707] the flying keys are said and drawn as the person has set them, and a flying with no key is said so", () => {
   const set: GameInput = { spaceFly: "hold", keys: { flyForward: ["i"], flyBack: ["k"], flyLeft: ["j"], flyRight: [] } };
-  assert.equal(gameSay("gameFly", "mouse", set), "Keep holding Space down and press the flying keys: I flies forward, K back, J left and no key right.");
+  assert.equal(gameSay("gameFly", "mouse", set), "Press each of I, J, K and no key while holding Space.");
   assert.deepEqual(gameKeys("gameFly", set), { keys: ["Space", "I", "J", "K"], press: "held" });
 });
 
-test("[in_2707] [in_2696] a trackpad is taught the arrow keys for looking around", () => {
-  assert.match(gameSay("gameLook", "trackpad", USUAL), /^Keep the Space bar held down \(do not let go\) and slide a finger on the trackpad: the view turns from where the eye is, as the pointer moves across the crosshair\./);
-  assert.match(gameSay("gameLook", "trackpad", TOGGLE), /^Slide a finger on the trackpad: /);
+test("[in_2707] [in_2696] a trackpad is taught the arrow keys for looking around, not the pointer", () => {
+  assert.equal(gameSay("gameLook", "trackpad", USUAL), "Press each arrow key while holding Space.");
+  assert.equal(gameSay("gameLook", "trackpad", TOGGLE), "Press each arrow key to look around.");
   const look = lessonsFor("trackpad").find((l) => l.id === "gameLook")!;
-  assert.match(look.say, /The arrow keys turn it too/);
+  assert.equal(look.say, gameSay("gameLook", "trackpad", settings.input));
 });
 
 test("[in_2707] a step of the section is given as the settings have game mode, for a mouse and a trackpad; the other lessons are left as they are", () => {

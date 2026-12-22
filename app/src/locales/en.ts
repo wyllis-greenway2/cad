@@ -489,6 +489,7 @@ export const EN: readonly string[] = [
   "Click Exit sketch at the bottom.",
   "Click Exit sketch.",
   "Click Normal to.",
+  "Click the pulsing button at the bottom.",
   "Click Offset plane.",
   "Click Sketches.",
   "Click a pane by the origin.",

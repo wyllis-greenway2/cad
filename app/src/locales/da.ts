@@ -489,6 +489,7 @@ export const DA: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Klik på Afslut skitse nederst.",
   "Click Exit sketch.": "Klik på Afslut skitse.",
   "Click Normal to.": "Klik på Vinkelret på.",
+  "Click the pulsing button at the bottom.": "Klik på den pulserende knap nederst.",
   "Click Offset plane.": "Klik på Forskudt plan.",
   "Click Sketches.": "Klik på Skitser.",
   "Click a pane by the origin.": "Klik på et felt ved origo.",

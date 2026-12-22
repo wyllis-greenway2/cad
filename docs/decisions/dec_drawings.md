@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3118
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -77,7 +77,7 @@ A **view** is made of one or more bodies seen from a direction at a scale. Kinds
 
 **Not built, and not checked:** the drawing's panel, ring and sheet were **never opened in a browser** (the working agreement allows no page check unless the owner authorizes one), so their look, the drag, the zoom, the ring and the measuring are unverified; no tests were written or run. The sheet sizes, margins, the title block's boxes and the line widths are from the AI's general knowledge of ISO 5457, 7200, 128 and 5455 and ASME Y14.1, **not from reading those standards** (no row in `docs/sources/README.md`). A model with no body says so; a very heavy model blocks the kernel's thread while the views are made (no limit or cancel yet). Stages 2 to 4 are not started.
 
-## Choosing the views, loading, exploded (`in_3118`; typecheck only, nothing run)
+## Choosing the views, loading, exploded (`in_3122`; typecheck only, nothing run)
 This takes the place of the default three-view drawing of `in_2713`, of the Add views window of `in_2733` (its preset buttons, its pictures of the model and its Add button) and, for a sheet with no views, of the window put away on entering (`in_2759`).
 
 - **A sheet with no views opens on the choice of them.** The first drawing is an empty sheet from the defaults; a new page takes the paper, turn, projection, scale, ink and title block of the one open. The window is open with seven blocks (a box drawing and the name). A press adds the view or takes it away: there is no Apply. **+ Add view** under the open drawing's views opens and closes them; the ring's Add views does the same.

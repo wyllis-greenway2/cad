@@ -489,6 +489,7 @@ export const TR: Record<string, string> = {
   "Click Exit sketch at the bottom.": "Alttaki Çizimden çık'a tıkla.",
   "Click Exit sketch.": "Çizimden çık'a tıkla.",
   "Click Normal to.": "Normale'e tıkla.",
+  "Click the pulsing button at the bottom.": "Alttaki yanıp sönen düğmeye tıklayın.",
   "Click Offset plane.": "Ofset düzlemi'ne tıkla.",
   "Click Sketches.": "Çizimler'e tıkla.",
   "Click a pane by the origin.": "Başlangıç noktasının yanındaki bir bölmeye tıkla.",
