@@ -10186,3 +10186,6 @@ Hollow (`in_3155`): ghost only while dragging. The ghost's scoring against the k
 
 ## Handoff 2714 — 2026-12-22
 Sketch eyes (`in_3158`): a cut hides a hand-shown sketch (`sketchEyes` value `untilCut`, read against `cutOf`); deletion forgets the eye; the hidden notice only when hidden. Typecheck and record checks only; nothing was run.
+
+## Handoff 2715 — 2026-12-22
+Hollow (`in_3159`): `view.setScene` returned early for the same scene and so kept the solid body on a first drag; it now builds again when the mesh is taken away or given back. Found by reading; typecheck and check_docs only.

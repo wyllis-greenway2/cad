@@ -126,7 +126,7 @@ export function createView(host: HTMLElement) {
   }
   /** Rebuild what is drawn from the scene (called when the scene changes). */
   function setScene(s: Scene, mesh: BodyMesh | null) {
-    if (s === lastScene) return;
+    if (s === lastScene && !mesh === !lastMesh) return; // (the same scene with the body taken away, as under a hollow's ghost on the first drag, or given back, is built again)
     if (mesh !== lastMesh) for (const [ref, f] of hidFade) if (f.dir === "in") hidFade.delete(ref); // (the triangles of a body coming back were the old mesh's)
     const { pairs, sketches } = lastScene ? putAway(lastScene, s) : { pairs: [], sketches: [] };
     if (!pairs.length && fadeSketches.length && fadeSketches.some((k) => inView(s).has(k))) { clearGroup(fadeGroup); fadeSketches = []; } // (back in view: the pull was given up, or the step undone)

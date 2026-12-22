@@ -13259,3 +13259,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3158 — 2026-12-22 — directive
 
 > Okay can we change this slightly? Can we have it so that it hides after first extrude, then if you click to show it stays shown except in the case of negative extrude. I think negative extrudes should always hide after extrusion in order for the cavity to be selectable. Also we need to sync the sketch hidden tag message that floats next to the history because it always says hidden even if the sketch isn't actually hidden. Can we sync it so it only reports when the sketch is actually hidden?
+
+## in_3159 — 2026-12-22 — directive
+
+> Okay the hollow tool still has a render problem. On the first hollow drag, if I drag inward I cannot see my preview because it still renders the solid body, if I let go and then drag again it works properly where it just shows the wireframe parts and I can see hollow in or out.
