@@ -9957,3 +9957,19 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 `in_3091`: Open's questions now stand on the right, where the ⋯ list is, not in the History list's place on the left. `main.ts`: the right-hand dialog is `fileBox` (was `exportBox`) and `importDialogFlow` asks in it (Import and Open project), so also for Ctrl+O, a dropped file and Insert file. `asking()` covers both dialogs where only the left one was looked at. `ui/dialog.ts` has `cancel()`: the import gives up a left question still open, so two do not both take Enter. Not moved: Delete project? (from Recents) and the laser, help and material questions. Typecheck only; not seen in a page.
 >>>>>>> 8efe04574797ee6ca7ea970accccc5a9c014be0d
+
+## Handoff 2654
+
+`in_3093`: exploded view and Isolate very slow to turn: `view.setBodyColors` painted at every frame and each painting built the hidden and split meshes again; it now paints only on a change. Found by reading, not timed and not seen in a page. Isolate and Exploded view moved to the ring's View group; Isolate button in the bottom bar (`Notice.more`); Exit Isolation button (`ui/isolatebutton.ts`) at the bottom of the page and on body rows, in place of the "Isolated:" line and the bar's cross. It stays hidden in a drawing. `assemblyaids` and `tools` tests brought up to date by reading, not run. The change is to what every picture shares (`ui/view.ts`, `frame.ts`): a testing session or a targeted page check is worth asking for. A project reloaded while isolated keeps the bodies hidden but not the button (as before: which bodies Isolate hid is not saved).
+
+## Handoff 2655
+
+`in_3094`: the owner saw no Isolate button: it was offered only for a whole body (a double click or the list), a single click selects a face. `frame.ts` now offers it for faces and edges of a body too. Read and typechecked, not run or seen in a page. Loading of large models, looked into by reading, nothing changed: the pieces and boxes of `dec_progressive_open` are still wired, but a push made in the app stores no `mode`, the compiler sends every one after the first as `cutOrAdd`, and `pieces.ts` and `projectghosts.ts` take only `new`: so they very likely never apply to hand-modelled projects (the prototype and tests wrote `mode: "new"` by hand). The level-of-detail ladder (`dec_render_ladder`) is built only in `next/src/render/`. Which to fix or bring over is the owner's choice.
+
+## Handoff 2656
+
+`in_3095`: Isolate is for whole bodies only (2655 undone). Why the owner saw no button on a whole body is not established: it was an icon with no word in the bottom line, which a backup note or a lesson replaces. It is now a labelled button of its own in the bar (`createIsolateButtons`); `Notice.more` removed. Read and typechecked, not seen in a page. Seen by reading, not changed: `openProjectText` paints no frame before the replay unless there are boxes, and the wait sign has a 250 ms delay on the blocked thread, so a small project likely opens with no sign at all.
+
+## Handoff 2657
+
+`in_3097` (loading, first three): wait sign painted before opening or importing; projects read in slices (`replaySteps`, `openSessionSteps`), look-only meanwhile; body boxes saved with the project (`boxes`) and drawn until the kernel answers, camera goes to them. Read and typechecked; **not run, not seen in a page**. It touches how every project is replayed and saved: a testing session is worth asking for (history, file, pieceghosts, projectghosts tests; open a saved project in a page). Next: part-by-part filling for hand-made models, then STEP.

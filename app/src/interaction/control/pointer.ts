@@ -206,7 +206,7 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "sketch", label: "Sketch", icon: "sketch", items: ["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:trim", "tool:construction", "op:offset", "tool:project", TEXT_ID, "op:offsetplane"] },
   { id: "shape", label: "Shape", icon: "body", items: ["op:pushpull", "op:edge", "op:hollow", "op:revolve", "op:loft", "op:sweep", "op:scale", { id: "boolean", label: "Boolean", icon: "union", items: ["combine:add", "combine:subtract", "combine:intersect", "combine:parts"] }, { id: "fabricate", label: "Fabricate", icon: "hammer", items: ["fab:material", "tool:fasteners"] }] },
   { id: "mechanisms", label: "Models", icon: "statue", items: [GEARS, BEARINGS_MENU, DRIVES, WHEELS] }, // (grouped by what they are for, `in_2120`: gears, bearings, drives (an engine is one kind), wheels with their hubs, spokes, bores and shafts; a keyed bore or shaft is meshed from the icon on the part, not from here) // (the gears, and the devices made of them, `in_1145`; the gears were in Sketch and the devices in Shape, Fabricate, Models)
-  { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID] },
+  { id: "place", label: "Move", icon: "move", items: ["op:move", "op:rotate", "motion:align", "motion:play", "motion:link", "motion:pivot", "motion:unpivot", "motion:glue", "motion:unglue", MATES_ID, INSERT_ID, SCREW_ID] },
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
   { id: "select", label: "Select", icon: "pointer", items: ["select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
@@ -346,6 +346,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
         ]),
       ]), // (a body's own colour or glass, `dec_body_colours`, `in_3036`, `in_3040`)
       { id: "view:hide", label: "Hide body", icon: "eyeOff", enabled: true, why: null },
+      build(ISOLATE_ID), build(EXPLODE_ID), // (both are ways of looking, `in_3093`: they were in Move)
       ...(sceneOf(session).hiddenBodies?.length ? [{ id: "view:showhidden", label: "Show hidden", icon: "eye", enabled: true, why: null }] : []), // (a hidden body leaves no trace: the way back is here, `bodies-15`)
       { id: "view:constraints", label: view.constraints ? "Hide constraints" : "All constraints", icon: "constraint", enabled: true, why: null },
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },

@@ -1,5 +1,5 @@
 // The assembly aids of the alignment menu (`dec_feature_assembly_aids`, `in_2704`: "lets build any assembly stuff we need but not overlapp, it should probably just extend alignment/assembly tool menu we already
-// have"): the list of mates, Isolate, the exploded view and a screw put into its hole. Each is chosen in the ring's Move group beside Align; none does anything until it is chosen.
+// have"): the list of mates, Isolate, the exploded view and a screw put into its hole. Isolate and the exploded view are chosen in the ring's View group (`in_3093`), the rest in Move beside Align; none does anything until it is chosen.
 import { hiddenRefsOf } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
 import type { Intent } from "../../shared/input.ts";
@@ -27,7 +27,7 @@ export const whyNoIsolate = (sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]
  */
 export function doIsolate(s: AppState): AppState {
   const back = isolatedNow(s);
-  if (back.length) return { ...doHideBodies(s, back, false), isolated: [] };
+  if (back.length) return { ...doHideBodies(s.op?.made ? { ...s, op: null, drag: null } : s, back, false), isolated: [] }; // (a step an open operation has already made is kept and the operation put away: it would take back the showing, not its step, at its next change)
   const sc = sceneOf(s.session);
   const why = whyNoIsolate(sc, selectionOf(s.session));
   if (why) return { ...s, menu: null, session: { ...s.session, message: why } };
@@ -58,6 +58,7 @@ const LOOK_ACTIONS = /^(view:wireframe|view:detailed|view:constraints|view:cuts|
  */
 export function whileExploded(s: AppState, i: Intent): { state: AppState } | { intent: Intent } | null {
   if (s.exploded === null) return null;
+  if (i.type === "runAction" && i.id === ISOLATE_ID && isolatedNow(s).length) return { intent: i }; // (Exit Isolation is there whatever is on, `in_3093`)
   if (i.type === "escape") return s.menu ? null : { state: doExplode(s) };
   if (i.type === "hover") return { state: s.session.hover === undefined ? s : { ...s, session: hoverOn(s.session, undefined), hoverPoint: null } };
   if (i.type === "orbit") return i.view || s.drag ? null : { intent: { ...i, view: true } }; // (every drag turns the view: nothing is taken hold of)

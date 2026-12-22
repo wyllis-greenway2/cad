@@ -1,0 +1,37 @@
+// Exit Isolation (`in_3093`): the breathing button that shows the isolated-away bodies again. One stands at the bottom of the page all the while bodies are isolated, whatever else is open, and one on each such body's row in the lists.
+import { pillCss, pulsePill } from "./look.ts";
+import { TEXT_SIZE } from "../shared/style.ts";
+
+export function exitIsolationButton(press: () => void, where: "bar" | "row"): HTMLButtonElement {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Exit Isolation";
+  b.title = "Exit isolate: show the other bodies again";
+  b.style.cssText = `${pillCss("light", "bar")};flex:none;white-space:nowrap;cursor:pointer${where === "row" ? `;height:26px;min-height:0;padding:0 10px;font-size:${TEXT_SIZE.note}` : ""}`;
+  pulsePill(b);
+  b.addEventListener("pointerdown", (e) => e.stopPropagation());
+  b.addEventListener("click", (e) => { e.stopPropagation(); press(); });
+  return b;
+}
+
+/** The one at the bottom of the page, in the bar, under everything else there: Isolate while whole bodies are selected (`in_3095`), Exit Isolation all the while they are isolated. */
+export function createIsolateButtons(host: HTMLElement, press: () => void) {
+  const exit = exitIsolationButton(press, "bar");
+  exit.dataset.exitIsolate = "1";
+  const enter = document.createElement("button");
+  enter.type = "button";
+  enter.textContent = "Isolate";
+  enter.title = "Isolate";
+  enter.dataset.isolate = "1";
+  enter.style.cssText = `${pillCss("light", "bar")};flex:none;white-space:nowrap;cursor:pointer`;
+  enter.addEventListener("pointerdown", (e) => e.stopPropagation());
+  enter.addEventListener("click", (e) => { e.stopPropagation(); press(); });
+  for (const b of [enter, exit]) { b.style.order = "3"; b.style.alignSelf = "center"; b.style.display = "none"; host.appendChild(b); }
+  return {
+    update(isolated: boolean, can: boolean): void {
+      exit.style.display = isolated ? "inline-flex" : "none";
+      enter.style.display = can ? "inline-flex" : "none";
+      if (isolated) exit.dataset.on = "1"; else delete exit.dataset.on;
+    },
+  };
+}

@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -69,3 +69,9 @@ alternative_to:
 ## Rationale
 
 The assembly tester found the foundations (mates, hiding, import) but not the lists and words an assembly user looks for. The owner's condition keeps one way to each thing: a second tool for what Align, the motion tools or the Fastener tool already do would be clutter.
+
+## Isolate and the exploded view, changed (`in_3093`)
+This replaces what is said above about where these two are and about the Isolate line. **Ring:** both are in the **View** group, after Hide body. **Isolate** is also a button of the bottom bar beside Hide, when whole bodies are selected and there are others in view. **While isolated** a breathing **Exit Isolation** button stands at the bottom of the page whatever else is open, and on the row of each body in view in the History and Bodies lists (`ui/isolatebutton.ts`). The bottom line's "Isolated: ..." words and the bar's cross are gone. An operation whose step is already made is put away first, its step kept.
+**Why both were slow:** the view was painted with the bodies' colours at every frame, with no check that anything had changed, and painting builds the hidden bodies' and the moved bodies' meshes again (`ui/view.ts` `setBodyColors`).
+
+**Isolate is for whole bodies only (`in_3095`),** one or many; a selected face or edge offers nothing. Its bar button is a button of its own with the word on it (`ui/isolatebutton.ts`), not one of the bottom line's icons, so no message there takes it away.

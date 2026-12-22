@@ -12951,3 +12951,27 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > lets bring the 45 tests up to date, then help me review each of the other problems so I can reproduce the problem myself.
 
 (the owner, answering the AI's classification of the 62 failing tests: bring the 45 out-of-date tests up to date, then walk through each of the other 17 (9 faults, 1 unclear, 7 kernel memory) with steps the owner can follow in the app.)
+
+## in_3093 — 2026-12-22 — directive
+
+> Exploded view gets really really slow, why is it so slow? you can barely rotate around a model when it is in exploded view. Also I think that the exploded view option should go under the view circle menu not the move menu.
+>
+> Can we change the isolate feature slightly? So basically what it does is it isolates a body that is selected and hides all other bodies. The button should be available on the full width bottom bar by selecting a body. Once you are in an isolation there should be a persistent "Exit Isolation" Pulsing button on the bottom there that always stays regardless of state or operation untill the isolation is ended. There should also be the same button on the row of that specific body in the history / bodies section. Also right now in the circle menu the isolate option is under the move menu, I think it should be under the view menu. Also there seems to be a bug, when I isolate this part, the whole project freezes. Or at least goes so slow that it doesn't really work anymore, maybe this is related to the really slow problem with the exploded view?
+
+## in_3094 — 2026-12-22 — directive
+
+> First I don't see your edits from the last round, I select a body and I still don't see the "Isolate part" Or "Exit Isolation" buttons in the bottom full width bar thing. Okay we were supposed to have a whole system designed to handle loading and rendering as files get larger, I remember we tested up to 1000 parts or so etc. What ever happened to that system? did we lose it in a regression? Don't spend too much time trying to figure out what happened if it is really lost, we can just rebuild I guess, but lets spend a little time trying to figure out what happened.
+
+## in_3095 — 2026-12-22 — directive
+
+> No the isolate and exit isolate is only supposed to show for when whole bodies are selected. Either one or many. The problem was that it didn't show when I selected a whole body. Okay so the problem with loading smaller files is that it still isn't obvious that anything is happening for a short period and makes the app feel froze, should we just extend our system to function the same all the way down to 1 part instead of 24? so everything gets a ghost part loading preview and a loading symbol? Also does the system from /Next look like a good system for handling very large systems or should we just extend rendering solutions we already have to handle large 1000 + assembled parts?
+
+## in_3096 — 2026-12-22 — preference
+
+> does making the parts lighter actually help with rendering speed? What is it for? The goal was to make the app perform well and have a good user experience even if it is loading in a huge set of parts. I remember one rule for this was that the world view shouldn't freeze, The user should still be able to navigate around and do normal things while the preview loading boxes populate parts in the world. Does this sound like how it works now?
+
+## in_3097 — 2026-12-22 — directive
+
+> Start the loading work
+
+(the owner, to the AI's question "Should I start on the first three?": the loading sign shown at once; a project read without locking the view; preview boxes for every saved project.)
