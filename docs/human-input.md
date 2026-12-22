@@ -13031,3 +13031,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3109 — 2026-12-22 — question
 
 > why would it have any of those problems? Can't I already make parts, move them, edit them, move them back, and nothing gets tangled?
+
+## in_3110 — 2026-12-22 — question
+
+> okay how about this, how about for now, just to stay simple explode is just a view for view purposes only, it lets the parts move, and when you click individual parts it lets you move them with the regular mover orb. It doesn't need to save views, I think instead it can just remember where you last left things and have a reset button to wipe your custom moves on top of the regular explode moves. Do you think that is a good idea?

@@ -10017,3 +10017,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2668
 
 `in_3109`: the owner answered that move, edit, move back already works by hand. Agreed: the AI had overstated it. Offered: explode by real moves (removed again when nothing was edited). Not decided, no code changed.
+
+## Handoff 2669
+
+`in_3110`: the owner proposes a view-only exploded view: parts moved with the mover orb, last places remembered, a reset, no saved views. The AI agreed. Waiting for the go-ahead; no code changed.
