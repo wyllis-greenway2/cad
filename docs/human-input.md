@@ -13175,3 +13175,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3139 — 2026-12-22 — directive
 
 > Can we have the page name live in an input box in with the pages in the world like the lines and plus icons do? It should live directly above the sheet that is selected when it is selected.
+
+## in_3140 — 2026-12-22 — directive
+
+> Can we have it so that when you click out in space it also closes the history page menu thing

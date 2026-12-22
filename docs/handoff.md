@@ -10124,3 +10124,6 @@ Drawings (`in_3138`): selected sheets drag by blank paper, smaller view and plac
 
 ## Handoff 2696 — 2026-12-22
 Drawings (`in_3139`): the sheet name box is in the world, above its sheet. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.
+
+## Handoff 2697 — 2026-12-22
+Drawings (`in_3140`): a click out in space closes the drawing's window. Typecheck, check_docs only; nothing was run or tried in a browser.

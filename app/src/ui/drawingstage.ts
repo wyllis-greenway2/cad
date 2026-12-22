@@ -281,7 +281,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       if (e.button !== 0) drag = pan;
       else if (slot !== null) drag = { ...pan, tap: () => h.insertSheet(Number(slot)) };
       else if (!active && under) sheetPress(e, under);
-      else drag = { ...pan, ...(under || active ? { tap: () => h.openSheet(under) } : {}) };
+      else drag = { ...pan, tap: () => h.openSheet(under) };
       return;
     }
     if (e.button === 0) {

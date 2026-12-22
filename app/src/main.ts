@@ -1298,7 +1298,7 @@ const drawingNoteDone = (): void => { if (dctx.noteOnce) { dctx.noteOnce = false
 const fieldNote = createFieldNote(document.getElementById("bottombar")!);
 const sheetScroll = createScroll(settings.input); // (the sheet reads the wheel as the model's view does: two fingers pan, a notch or a pinch zooms)
 const drawingStage = createDrawingStage(document.body, {
-  openSheet: (id) => drawingOpenSheet(id),
+  openSheet: (id) => { if (!id) dctx.panel = false; drawingOpenSheet(id); }, // (a click out in space closes the window too)
   insertSheet: (at) => drawingNew(at),
   moveSheet: (id, to) => drawingMoveSheet(id, to),
   renameSheet: (name) => { const d = dnow(); if (d && name.trim()) drawingKeep(panelChange(dscene(), d, dctx.selected, "name", name, dctx.lines)); else drawingRender(); },
