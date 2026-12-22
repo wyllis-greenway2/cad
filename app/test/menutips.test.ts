@@ -131,7 +131,7 @@ test("nothing is left out of the ring: every relation that fits the selection is
       const refused = acts.some((x) => e.of.includes(x.id) && !x.enabled && !!x.why);
       const onEach = !refused && eachAlone(scene(st.session), selection(st.session), e);
       assert.equal(kid.enabled, !!resolveEntry(e, acts) || fixesBody || onEach, `${name}: ${e.id} is clickable only when something it stands for can be applied, to the selection or to each part of it`);
-      if (!kid.enabled) { blocked++; assert.match(kid.why ?? "", /^select /, `${name}: ${e.id} says what to select`); }
+      if (!kid.enabled) { blocked++; assert.match(kid.why ?? "", /^(select |the lines are not parallel: make them parallel first)/, `${name}: ${e.id} says what to select (or, for two lines that are not parallel, what to do first)`); }
     }
   }
   assert.ok(blocked > 0, "the test met an entry that cannot be applied");
@@ -151,7 +151,7 @@ test("Horizontal chosen with two lines selected is made on each of them (`in_268
   assert.ok(held.length >= 1 && held.length <= 2, `it is made, not refused with "select a line first" (${held.length}; ${made.session.message})`);
   assert.ok(held.every((r) => r.parts.length === 1 && lines.includes(r.parts[0]!)), "a constraint of one line each, on the lines selected");
   assert.equal(new Set(held.map((r) => r.parts[0])).size, held.length, "none twice");
-  if (held.length < 2) assert.match(made.session.message ?? "", /Horizontal made on 1 of the 2 selected/, "a line it could not be made on (the two sides meet at a corner) is said, not passed over");
+  if (held.length < 2) assert.match(made.session.message ?? "", /Horizontal made on 1 of 2: the rest already were or could not be/, "a line it could not be made on (the two sides meet at a corner) is said, not passed over");
   assert.equal(made.menu, null);
 });
 

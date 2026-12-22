@@ -352,7 +352,7 @@ function menuFor(session: Session, x: number, y: number, repeating = false, over
       { id: "view:cuts", label: view.cuts ? "Hide cuts" : "Show cuts", icon: "cutghost", enabled: true, why: null },
       { id: "view:detailed", label: settings.display.detailed ? "Simple display" : "Detailed display", icon: "hdistance", enabled: true, why: null }, // (the one switch of `dec_detailed_display`, `in_2692`, `in_2694`: it only changes what is drawn; also in Settings, where it says what it shows)
       { id: "tape:measure", label: "Tape measure", icon: "tape", enabled: true, why: null },
-      { id: "world:toggle", label: view.worldHidden ? "Show axes and planes" : "Hide axes and planes", icon: "pivot", enabled: true, why: null }, // (the dot at the origin hides them; the way back was nowhere, `touch-origin-dot-hides-axes`)
+      { id: "world:toggle", label: view.worldHidden ? "Show XYZ-tool" : "Hide XYZ-tool", icon: "pivot", enabled: true, why: null }, // (the dot at the origin hides them; the way back was nowhere, `touch-origin-dot-hides-axes`)
       { id: "groups", label: "Groups", icon: "group", enabled: true, why: null },
     ]),
     // delete: one item with no list under it, that deletes what is selected, or the thing the right click was on when nothing is (`in_1281`); undo and redo are in the ⋯ list

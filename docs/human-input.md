@@ -13097,3 +13097,10 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3123 — 2026-12-22 — directive
 
 > I want exploded per view please,
+
+## in_3124 — 2026-12-22 — directive
+
+> 1 fix the remaining four with the defaults below, run targeted tests on each, commit and push, 2 keys yes leave them out, long tool tips yes please fix. Hide axes and planes -> Hide XYZ-tool, Help and feedback --> Support
+
+(the owner, answering the AI's offer to fix the four remaining problems: keys `drawing:tol:none` and `colour:usual` are named as left out, no shortcut; the two long tooltips are renamed; the typed colours and sizes go to named constants; the round preview at a corner gets a message.)
+
