@@ -10069,3 +10069,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2681
 
 `in_3123`: a drawing's exploded view is now per view (`DrawingView.apart`), switched on the view's row or in its ring; the sheet-wide switch of 2680 is gone. Typecheck, check_i18n and check_words pass. **Nothing run**, no tests written.
+
+## Handoff 2682
+
+`in_3124`: fixed the fill of a sketch face with the same hole given twice (a drawn circle on the rim of the body's hole): `interaction/surfaces.ts`; the owner's face filled 7205 mm2 of about 19500, now 19535 (worked out in Node, not looked at on screen; unit tests not run). Found, not changed: steps act on hidden bodies; slow load and slow cut (see the roadmap).

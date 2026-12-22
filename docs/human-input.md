@@ -13097,3 +13097,9 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3123 — 2026-12-22 — directive
 
 > I want exploded per view please,
+
+## in_3124 — 2026-12-22 — directive
+
+> Okay its pretty smooth now. Okay new problems why does this file take so long to load? and why does this face select so weird with not all of the face highlighting blue? Also you can see in the history that the little hole that was made through the plate here took forever, why did that operation take forever? Also if you try to do any other operation, like for example pull the face then it renders all of the hidden bodies (because I was in isolate mode and it shouldn't be showing the hidden bodies) and then the final result was super weird, look at the pull face version of the model.
+
+(with two screenshots and two saved copies of the Laser-Assembly project, one before and one after the pull.)
