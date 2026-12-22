@@ -9942,7 +9942,13 @@ Testing session (`in_3089`): full unit suite, each file alone, compared with the
 
 The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed by `38f3ab40`, designs changed on purpose), 9 code faults or gaps (the worst: a saved model, `two-bodies`, no longer opens since `6ae4b30b`, `in_2942`), 1 unclear (`gizmo` fillet/chamfer by double arrow), 7 the kernel's memory in a node process. The list is in the roadmap bullet. No code or test changed in this entry. Next: the owner chooses: bring the 45 tests up to date; mend the 9; look at the unclear one in a page.
 
-<<<<<<< HEAD
+
+## Handoff 2653
+
+`in_3091`: Open's questions now stand on the right, where the ⋯ list is, not in the History list's place on the left. `main.ts`: the right-hand dialog is `fileBox` (was `exportBox`) and `importDialogFlow` asks in it (Import and Open project), so also for Ctrl+O, a dropped file and Insert file. `asking()` covers both dialogs where only the left one was looked at. `ui/dialog.ts` has `cancel()`: the import gives up a left question still open, so two do not both take Enter. Not moved: Delete project? (from Recents) and the laser, help and material questions. Typecheck only; not seen in a page.
+
+## Handoff 2659
+
 ## Handoff 2653 (2026-12-22)
 
 **Asked (`in_3092`):** bring the out-of-date tests up to date, then walk the owner through the other problems.
@@ -9951,12 +9957,6 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 **Next:** the owner's walkthrough of the faults (steps to reproduce in the app).
 
-=======
-
-## Handoff 2653
-
-`in_3091`: Open's questions now stand on the right, where the ⋯ list is, not in the History list's place on the left. `main.ts`: the right-hand dialog is `fileBox` (was `exportBox`) and `importDialogFlow` asks in it (Import and Open project), so also for Ctrl+O, a dropped file and Insert file. `asking()` covers both dialogs where only the left one was looked at. `ui/dialog.ts` has `cancel()`: the import gives up a left question still open, so two do not both take Enter. Not moved: Delete project? (from Recents) and the laser, help and material questions. Typecheck only; not seen in a page.
->>>>>>> 8efe04574797ee6ca7ea970accccc5a9c014be0d
 
 ## Handoff 2654
 
@@ -9976,4 +9976,8 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 
 ## Handoff 2658
 
-`in_3099`: isolate froze with many bodies: `inHiddenBody` called `hiddenRefsOf` (every part × every hidden body) for every part, in picking at each pointer move. Now a set lookup; `hiddenItemsOf` and the view's hidden fade one pass; exploded split one pass (`splitSegments`, same rule as `ownSegments`). Read and typechecked, not run or timed. Test files for loading were made in the scratchpad and sent (`in_3098`), not committed.
+`in_3098`: in the exploded view discs flew past the bracket beside them. Cause, read from the owner's file: each body moved by its box's middle, and the L-shaped bracket's (long foot) is past the discs beside its upright. `explodePlaces` (`interaction/explode.ts`) now keeps the order of bodies that lie wholly before one another along an axis, judged from their meshes; `frame.ts` keeps the answer per kernel outcome. Typecheck only (the one error, `guidegame.test.ts`, was there before): the new places were NOT computed for the owner's file, nor seen in a page or timed (it compares every pair of bodies, so a very large assembly may be slow the first time). No test written. Noticed, not mended: merge conflict markers stand in `docs/human-input.md` (about line 9945) and in this file (after handoff 2652).
+
+## Handoff 2659
+
+`in_3100`: isolate froze with many bodies: `inHiddenBody` called `hiddenRefsOf` (every part × every hidden body) for every part, in picking at each pointer move. Now a set lookup; `hiddenItemsOf` and the view's hidden fade one pass; exploded split one pass (`splitSegments`, same rule as `ownSegments`). Read and typechecked, not run or timed. Test files for loading were made in the scratchpad and sent (`in_3098`), not committed.

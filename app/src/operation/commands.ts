@@ -288,7 +288,7 @@ function editedParts(c: Command): Ref[] {
 }
 /** The name a body's colour or glass is kept under: its own (`b/<id>/o`), the same whether it is the only body (whose part is `b/body/o`) or one of several; the ref of a part that is not a body as it is. */
 export const bodyKeyOf = (s: Scene, ref: Ref): Ref => { const p = s.parts[ref]; return p?.kind === "body" && p.id ? (`b/${p.id}/o` as Ref) : ref; };
-/** The hidden list as a set, made once for each list (a scene's list is never changed, a new one is made): asked for every face and edge at every move of the pointer (`in_3099`). */
+/** The hidden list as a set, made once for each list (a scene's list is never changed, a new one is made): asked for every face and edge at every move of the pointer (`in_3100`). */
 const hiddenSets = new WeakMap<readonly Ref[], ReadonlySet<Ref>>();
 const hiddenSet = (list: readonly Ref[]): ReadonlySet<Ref> => { let set = hiddenSets.get(list); if (!set) { set = new Set(list); hiddenSets.set(list, set); } return set; };
 /** Is this body hidden (`dec_hidden_bodies`)? Hiding is kept under the body's own name (`bodyKeyOf`), so what a lone body wears is not worn by the next one made; a file made before keeps its ref, which is read too. */

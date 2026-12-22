@@ -49,7 +49,7 @@ export function objectOf(sc: Scene, ref: Ref): Ref {
 /** Is this part the body itself, or a face, an edge or a corner of a body, that is hidden (`dec_hidden_bodies`)? It is not hovered, selected, boxed or snapped to, and hides nothing behind it. */
 export function inHiddenBody(sc: Scene, p: Part): boolean {
   if (!sc.hiddenBodies?.length) return false;
-  // (asked for one part at a time: the whole list of hidden bodies is not made here, which froze the page with many bodies, `in_3099`)
+  // (asked for one part at a time: the whole list of hidden bodies is not made here, which froze the page with many bodies, `in_3100`)
   if (p.kind === "body") return isBodyHidden(sc, p.ref);
   if (p.origin !== "body") return false;
   const owner = p.of && p.of in sc.parts ? p.of : BODY_OBJECT in sc.parts ? BODY_OBJECT : null;

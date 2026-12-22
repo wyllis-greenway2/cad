@@ -20,7 +20,7 @@ export function ownSegments(segments: ArrayLike<number>, vertices: ArrayLike<num
   return { go, stay };
 }
 
-/** `ownSegments` for every body at once, in one pass (`in_3099`: one call a body, each over all the other bodies, froze the exploded view of hundreds): `each` the segments of each body of `moving`, `stay` the others. */
+/** `ownSegments` for every body at once, in one pass (`in_3100`: one call a body, each over all the other bodies, froze the exploded view of hundreds): `each` the segments of each body of `moving`, `stay` the others. */
 export function splitSegments(segments: ArrayLike<number>, vertices: ArrayLike<number>, moving: readonly ArrayLike<number>[], rest: ArrayLike<number>): { each: number[][]; stay: number[] } {
   const SHARED = -2, REST = -1;
   const whose = new Map<string, number>(); // (the one body a corner belongs to, or `SHARED`)
