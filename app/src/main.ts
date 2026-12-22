@@ -113,7 +113,7 @@ import { createPreviewBar } from "./ui/previewbar.ts";
 import { createMotionBar } from "./ui/motionbar.ts";
 import { createExplodeBar } from "./ui/explodebar.ts";
 import { boxesOf, savedBoxes, aroundBoxes, WHILE_READING, READ_SLICE_MS } from "./interaction/loading.ts";
-import { createIsolateButtons } from "./ui/isolatebutton.ts";
+import { createExitExplodedButton, createIsolateButtons } from "./ui/isolatebutton.ts";
 import { INSERT_ID, ISOLATE_ID, EXPLODE_ID, EXPLODED_SAYS, isolatedNow } from "./interaction/control/assembly.ts";
 import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
@@ -732,6 +732,7 @@ const previewBar = createPreviewBar(document.body, (at) => dispatch({ type: "pre
 const motionBar = createMotionBar(document.body, (i) => dispatch(i));
 const isolateButtons = createIsolateButtons(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: ISOLATE_ID }));
 const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: "explodeAt", amount }), () => dispatch({ type: "runAction", id: EXPLODE_ID })); // (the exploded view: one slider and the way back, `dec_feature_assembly_aids`)
+const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
 const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
@@ -2423,6 +2424,7 @@ function frame(now: number) {
     previewBar.update(f.previewBar);
     motionBar.update(f.motionBar);
     explodeBar.update(f.explodeBar);
+    exitExploded.update(!dctx.open && !!f.explodeBar);
     isolateButtons.update(!dctx.open && f.isolated, !dctx.open && f.canIsolate); // (a sheet of drawings has no bodies to hide or show)
     resetView.update(!dctx.open && f.resetView); // (a sheet has no 3D view to bring back)
     // game mode and the straight (orthographic) view, in and out, cleanly (`in_467`, `in_469`, `in_471`): going in while a straight view is on or on its way puts it away smoothly (the animation is given up

@@ -9989,3 +9989,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2661
 
 `in_3102`: the owner asked how to make the exploded view better (moving bodies, saved views, editing while exploded). Answered in chat with a proposal in three steps; nothing decided, no code changed. Waiting for the owner's choice.
+
+## Handoff 2662
+
+`in_3103`: added the Exit Exploded View button (`ui/isolatebutton.ts`, `main.ts`, 21 locales). The bar's cross is kept. Typecheck and the record checks only; not seen in a page. Still waiting: whether to build moving bodies and saved views.

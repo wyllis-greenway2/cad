@@ -1521,6 +1521,7 @@ export const HI: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "हर स्टेप, उन स्केच और बॉडी के साथ जिनसे वह बना है",
   "Exit isolate: show the other bodies again": "आइसोलेट से निकलें: दूसरी बॉडी फिर दिखाएँ",
   "Exit Isolation": "आइसोलेशन से बाहर निकलें",
+  "Exit Exploded View": "विस्फोटित दृश्य से बाहर निकलें",
   "Exit sketch closes it.": "Exit sketch इसे बंद करता है।",
   "Exit sketch: the view is whole again": "स्केच से बाहर: व्यू फिर पूरा हो जाता है",
   "Exit {0}: the pencil renames it": "{0} से बाहर: पेंसिल उसका नाम बदलती है",

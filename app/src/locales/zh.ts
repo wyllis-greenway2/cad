@@ -1521,6 +1521,7 @@ export const ZH: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "每个步骤，连同组成它的草图和实体",
   "Exit isolate: show the other bodies again": "退出隔离：再次显示其他实体",
   "Exit Isolation": "退出隔离",
+  "Exit Exploded View": "退出爆炸视图",
   "Exit sketch closes it.": "退出草图将其关闭。",
   "Exit sketch: the view is whole again": "退出草图：视图恢复完整",
   "Exit {0}: the pencil renames it": "退出{0}：铅笔可重命名它",

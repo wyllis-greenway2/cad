@@ -1521,6 +1521,7 @@ export const JA: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "すべてのステップ、およびそれを構成するスケッチとボディ",
   "Exit isolate: show the other bodies again": "アイソレートを終了:他のボディを再び表示",
   "Exit Isolation": "分離表示を終了",
+  "Exit Exploded View": "分解表示を終了",
   "Exit sketch closes it.": "スケッチを終了すると閉じます。",
   "Exit sketch: the view is whole again": "スケッチを終了:ビューが全体に戻ります",
   "Exit {0}: the pencil renames it": "{0}を終了:鉛筆で名前を変更",

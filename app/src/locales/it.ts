@@ -1521,6 +1521,7 @@ export const IT: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Ogni passo, con gli schizzi e i corpi di cui è fatto",
   "Exit isolate: show the other bodies again": "Esci da isola: mostra di nuovo gli altri corpi",
   "Exit Isolation": "Esci dall’isolamento",
+  "Exit Exploded View": "Esci dalla vista esplosa",
   "Exit sketch closes it.": "Esci dallo schizzo lo chiude.",
   "Exit sketch: the view is whole again": "Esci dallo schizzo: la vista è di nuovo intera",
   "Exit {0}: the pencil renames it": "Esci da {0}: la matita lo rinomina",

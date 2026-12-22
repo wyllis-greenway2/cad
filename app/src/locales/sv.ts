@@ -1521,6 +1521,7 @@ export const SV: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Varje steg, med skisserna och kropparna det är gjort av",
   "Exit isolate: show the other bodies again": "Avsluta isolering: visa de andra kropparna igen",
   "Exit Isolation": "Avsluta isolering",
+  "Exit Exploded View": "Avsluta sprängvy",
   "Exit sketch closes it.": "Avsluta skiss stänger den.",
   "Exit sketch: the view is whole again": "Avsluta skiss: vyn är hel igen",
   "Exit {0}: the pencil renames it": "Avsluta {0}: pennan byter namn på den",

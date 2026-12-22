@@ -1521,6 +1521,7 @@ export const FI: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Jokainen askel luonnoksineen ja kappaleineen, joista se on tehty",
   "Exit isolate: show the other bodies again": "Poistu eristyksestä: näytä muut kappaleet taas",
   "Exit Isolation": "Poistu eristyksestä",
+  "Exit Exploded View": "Poistu räjäytyskuvasta",
   "Exit sketch closes it.": "Luonnoksesta poistuminen sulkee sen.",
   "Exit sketch: the view is whole again": "Poistu luonnoksesta: näkymä on taas kokonainen",
   "Exit {0}: the pencil renames it": "Poistu {0}: kynä nimeää sen uudelleen",

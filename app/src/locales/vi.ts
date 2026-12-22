@@ -1521,6 +1521,7 @@ export const VI: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Mọi bước, cùng các bản phác thảo và các khối tạo nên nó",
   "Exit isolate: show the other bodies again": "Thoát cô lập: hiện lại các khối khác",
   "Exit Isolation": "Thoát cô lập",
+  "Exit Exploded View": "Thoát hình khai triển",
   "Exit sketch closes it.": "Thoát phác thảo sẽ đóng nó.",
   "Exit sketch: the view is whole again": "Thoát phác thảo: khung nhìn trở lại đầy đủ",
   "Exit {0}: the pencil renames it": "Thoát {0}: cây bút chì để đổi tên",

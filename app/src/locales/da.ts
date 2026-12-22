@@ -1521,6 +1521,7 @@ export const DA: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Hvert trin, med de skitser og legemer, det er lavet af",
   "Exit isolate: show the other bodies again": "Forlad isolér: vis de andre legemer igen",
   "Exit Isolation": "Afslut isolering",
+  "Exit Exploded View": "Afslut eksploderet visning",
   "Exit sketch closes it.": "Afslut skitse lukker den.",
   "Exit sketch: the view is whole again": "Afslut skitse: visningen er hel igen",
   "Exit {0}: the pencil renames it": "Forlad {0}: blyanten omdøber den",

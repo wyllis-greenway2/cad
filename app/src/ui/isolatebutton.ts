@@ -14,6 +14,26 @@ export function exitIsolationButton(press: () => void, where: "bar" | "row"): HT
   return b;
 }
 
+/** Exit Exploded View (`dec_feature_assembly_aids`): the same breathing button, at the bottom of the page all the while the view is exploded. */
+export function createExitExplodedButton(host: HTMLElement, press: () => void) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Exit Exploded View";
+  b.title = "Back to the assembled view (Esc)";
+  b.dataset.exitExploded = "1";
+  b.style.cssText = `${pillCss("light", "bar")};flex:none;white-space:nowrap;cursor:pointer;order:3;align-self:center;display:none`;
+  pulsePill(b);
+  b.addEventListener("pointerdown", (e) => e.stopPropagation());
+  b.addEventListener("click", (e) => { e.stopPropagation(); press(); });
+  host.appendChild(b);
+  return {
+    update(exploded: boolean): void {
+      b.style.display = exploded ? "inline-flex" : "none";
+      if (exploded) b.dataset.on = "1"; else delete b.dataset.on;
+    },
+  };
+}
+
 /** The one at the bottom of the page, in the bar, under everything else there: Isolate while whole bodies are selected (`in_3095`), Exit Isolation all the while they are isolated. */
 export function createIsolateButtons(host: HTMLElement, press: () => void) {
   const exit = exitIsolationButton(press, "bar");

@@ -1521,6 +1521,7 @@ export const BN: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "প্রতিটি ধাপ, যে স্কেচ ও বডি দিয়ে তা তৈরি তা সহ",
   "Exit isolate: show the other bodies again": "আলাদা করা থেকে বের হন: অন্য বডি আবার দেখান",
   "Exit Isolation": "আইসোলেশন থেকে বের হন",
+  "Exit Exploded View": "বিস্ফোরিত ভিউ থেকে বের হন",
   "Exit sketch closes it.": "Exit sketch এটি বন্ধ করে।",
   "Exit sketch: the view is whole again": "স্কেচ থেকে বের হন: ভিউ আবার পুরো",
   "Exit {0}: the pencil renames it": "{0} থেকে বের হন: পেন্সিল নাম বদলায়",

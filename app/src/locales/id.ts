@@ -1521,6 +1521,7 @@ export const ID: Record<string, string> = {
   "Every step, with the sketches and the bodies it is made of": "Setiap langkah, beserta sketsa dan bodi penyusunnya",
   "Exit isolate: show the other bodies again": "Keluar dari isolasi: tampilkan bodi lain lagi",
   "Exit Isolation": "Keluar dari isolasi",
+  "Exit Exploded View": "Keluar dari tampilan urai",
   "Exit sketch closes it.": "Keluar sketsa menutupnya.",
   "Exit sketch: the view is whole again": "Keluar sketsa: tampilan utuh lagi",
   "Exit {0}: the pencil renames it": "Keluar {0}: pensil mengganti namanya",
