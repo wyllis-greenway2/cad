@@ -10109,3 +10109,9 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2691
 
 `in_3134`: the Scale list shows the chosen scale before "Fit to sheet"; Hidden lines is a checkbox in the drawing's menu; a double click on a line, curve or corner writes one note, then measure is back. Typecheck and check_i18n pass. **Nothing run.**
+
+## Handoff 2692 — 2026-12-22
+Notes and dimension leaders on drawings (`in_3135`, `dec_drawings` "Notes and leaders"): textarea for note words (`drawingstage.noteEdit`), several arrows (`Note.more`), draggable elbow (`bend`), dashed note leaders, new arrowhead, words kept on the sheet, pick reach follows the zoom. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser.
+
+## Handoff 2693 — 2026-12-22
+Drawings: every sheet in one scrolling view (`in_3136`, `dec_drawings` "All sheets in one view"): `ui/drawingstage.ts` draws the stack, slots, reorder and the name box; `moveDrawing` command; "Back to 3D" button. Typecheck, check_docs, check_i18n, check_words only; nothing was run or tried in a browser. `app/test/lengthformats.test.ts` was brought to `drawingPanel`'s new arguments, not run.

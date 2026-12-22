@@ -112,7 +112,7 @@ const sheet = (extra: Partial<Drawing> = {}): Drawing => ({ id: "d1", name: "Dra
 const scene = {} as never;
 
 test("[in_3023] a sheet has a Dimension format of its own, kept in the drawing; Same as Settings takes it away; the smallest fraction is a row only while the sheet's own format uses fractions", () => {
-  const rows = (d: Drawing) => drawingPanel([d], d, null, { error: null }).sections.flatMap((s) => s.rows);
+  const rows = (d: Drawing) => drawingPanel(d, null, { error: null }).sections.flatMap((s) => s.rows);
   const row = (d: Drawing, id: string) => rows(d).find((r) => "id" in r && r.id === id);
   assert.equal((row(sheet(), "style") as { value: string }).value, "same");
   assert.equal(row(sheet(), "styleDenom"), undefined);

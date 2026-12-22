@@ -1,11 +1,25 @@
 // THE SHEET OF A DRAWING (`dec_drawings`, `in_2711`): the picture of the sheet on the page, with nothing of its own round it: the set-up is the panel on the left and the tools are the ring of the right click, as everywhere
 // in the app. It shows the picture the interaction layer makes and reports what the pointer does as plain events: a press on a view (or on the paper), a drag of a view, the right click, the pointer moving over the
-// sheet (for what a tool snaps to) and a click for a tool. The wheel zooms and a drag on the paper pans.
+// sheet (for what a tool snaps to) and a click for a tool.
+//
+// EVERY SHEET IS IN ONE WORLD, one under the other, each with its number and a "+" slot in front of it, and a slot for a new one at the end. With no sheet selected the wheel scrolls them and a sheet is dragged past
+// the others to reorder them (the mechanics of the page editor the owner gave). A click selects a sheet: then the wheel zooms, the view stays on that sheet and everything above works on it; a click off it lets it go.
 import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
 import { iconSvg } from "./icons.ts";
+import { t } from "../shared/i18n.ts";
 import { plainField } from "./plainfield.ts";
 
+/** One sheet of the world: its size in millimetres and its picture (an SVG's text in its own millimetres). */
+export interface StageSheet { id: string; name: string; w: number; h: number; picture: string }
 export interface DrawingStageHandlers {
+  /** a sheet was clicked (null: a click off the selected sheet) */
+  openSheet(id: string | null): void;
+  /** a "+" slot was pressed: a new sheet at this place in the order */
+  insertSheet(at: number): void;
+  /** a sheet was dragged to this place in the order */
+  moveSheet(id: string, to: number): void;
+  /** the name at the top of the screen was typed over */
+  renameSheet(name: string): void;
   /** a wheel or trackpad scroll, classified the way the model's view does it (`interaction/input/scroll.ts`): a pan (screen pixels the content moves by) or a zoom (the factor the view shrinks by, below 1 closer) */
   scroll(e: Extract<import("../shared/input.ts").RawInput, { kind: "wheel" }>): { pan?: [number, number]; zoom?: number };
   /** a view was pressed (null: the paper) */
@@ -23,8 +37,10 @@ export interface DrawingStageHandlers {
   /** a dimension was pressed (and let go without moving): it is the one selected; null: none */
   pickDim(id: string | null): void;
   /** a dimension is being dragged to this place on the sheet, and let go there */
-  dragDim(id: string, at: [number, number]): void;
-  dropDim(id: string, at: [number, number]): void;
+  dragDim(id: string, at: [number, number], elbow: boolean): void;
+  dropDim(id: string, at: [number, number], elbow: boolean): void;
+  /** shift click while a note is typed: one more arrow; false when it is not taken */
+  noteAlso(at: [number, number]): boolean;
   /** a dimension or a note was double clicked */
   editMark(id: string): void;
   /** a tool of the title block was pressed (its trash, plus and the rest, `in_2744`): the words say which */
@@ -45,18 +61,49 @@ export interface DrawingStageHandlers {
   scaleTyped(view: string, text: string): void;
 }
 
+const esc = (x: string): string => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!);
+
 export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const root = document.createElement("div");
   root.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
   host.appendChild(root);
-  const note = document.createElement("div"); // (said in the middle of the window when there is no sheet to show)
-  note.style.cssText = `position:absolute;left:350px;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;text-align:center;padding:24px;color:${C.textMuted};pointer-events:none`;
-  root.appendChild(note);
   let svg: SVGSVGElement | null = null;
   let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
   let sheetH = 0, sheetW = 0, fitS = 0; // (the sheet's size and the scale of the whole sheet in the window, in pixels to a millimetre: the least the view may zoom out to)
   let fitKey = "";
   let toolOn = false;
+  const GAP = 30, END = 40, HEAD = 46; // (between two sheets and the slot at the end, sheet mm; the room of the name at the top, screen px)
+  let sheets: StageSheet[] = [], current: string | null = null, active = false; // (`active`: a sheet is selected)
+  let spots: { id: string; x: number; y: number; w: number; h: number }[] = []; // (where each sheet lies in the world, mm, y down)
+  let org: [number, number] = [0, 0]; // (the upper left corner of the current sheet in the world)
+  let worldW = 297, worldH = 210;
+  const nodes = new Map<string, { g: SVGGElement; picture: string }>();
+  const head = document.createElement("div"); // (the selected sheet's name, typed over, and its number)
+  head.style.cssText = `position:absolute;top:8px;left:50%;transform:translateX(-50%);display:none;align-items:center;gap:8px;z-index:${LAYER.window}`;
+  const named = document.createElement("input");
+  named.type = "text"; named.title = "Sheet name"; named.dataset.sheetName = "1"; plainField(named, "name");
+  named.style.cssText = `width:220px;max-width:44vw;height:30px;box-sizing:border-box;text-align:center;padding:0 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};font:${fontOf("page", "strong")}`;
+  const numbered = document.createElement("span");
+  numbered.style.cssText = `color:${C.textMuted};font:${fontOf("body", "strong")};white-space:nowrap`;
+  head.append(named, numbered);
+  head.addEventListener("pointerdown", (k) => k.stopPropagation());
+  named.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") named.blur(); else if (k.key === "Escape") { named.value = sheets.find((x) => x.id === current)?.name ?? ""; named.blur(); } });
+  named.addEventListener("change", () => h.renameSheet(named.value));
+  root.appendChild(head);
+  const leftRoom = (): number => (root.clientWidth > 760 && panelOn ? 350 : 0); // (the panel stands there: the slot's width and its margin)
+  /** Where each sheet lies, for an order; `hole`: a place left open for one being dragged. */
+  const stack = (list: readonly StageSheet[], hole?: { at: number; h: number }): { spots: typeof spots; end: number; holeY: number } => {
+    let y = 0, holeY = 0;
+    const out: typeof spots = [];
+    for (let i = 0; i <= list.length; i++) {
+      if (hole && hole.at === i) { holeY = y + GAP; y = holeY + hole.h; }
+      const x = list[i];
+      if (!x) break;
+      out.push({ id: x.id, x: -x.w / 2, y: y + GAP, w: x.w, h: x.h });
+      y += GAP + x.h;
+    }
+    return { spots: out, end: y + 8, holeY };
+  };
   let scaleOn = false; // (the Scale tool is in hand: a drag on a view scales it, and its number is in a bubble, `in_2768`)
   const bubble = document.createElement("input"); // (the scale of the selected view: shown while the tool is in hand, typed over and Enter sets it)
   bubble.type = "text"; plainField(bubble, "text"); // (the scale: the app's keypad on a finger, `in_2961`)
@@ -84,11 +131,23 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
    * The guard rails: the view cannot zoom out past the whole sheet, nor in past `MAX_ZOOM` times that, and cannot be moved off the sheet: zoomed out, the sheet stays whole in the window (it may be moved about under
    * the panel but not out of the window); zoomed in, the window stays on the sheet and its margin, and may go as far under the panel as the panel covers. There is no empty room to move to: the sheet is all there is.
    */
-  let panelOn = false; // (the window of the drawings stands on the left: the sheet is fitted and kept in the room it leaves; closed, the whole window is the sheet's)
+  let panelOn = false; // (the window of the drawings stands on the left: the sheets are fitted and kept in the room it leaves; closed, the whole window is theirs)
+  /** The scale, in screen pixels to a millimetre, at which the widest sheet fills the window's room. */
+  const acrossS = (): number => Math.min(3.2, (Math.max(1, root.clientWidth) - leftRoom()) / (worldW * 1.12));
   const clamp = (): void => {
-    if (!box || !sheetW || !fitS) return;
-    const vw = Math.max(1, root.clientWidth), vh = Math.max(1, root.clientHeight);
-    const left = vw > 760 && panelOn ? 350 : 0;
+    if (!box) return;
+    const vw = Math.max(1, root.clientWidth), vh = Math.max(1, root.clientHeight), left = leftRoom();
+    if (!active) { // (all the sheets: the view stays on the column of them)
+      const s0 = acrossS(), s = Math.min(Math.max(vw / box.w, s0 * 0.35), s0 * 6);
+      const [w, h] = [vw / s, vh / s];
+      const half = worldW / 2 + worldW * 0.06, mid = box.x + box.w / 2, free = (vw - left) / s;
+      const x = free >= 2 * half ? -left / s - free / 2 : Math.min(half - w, Math.max(-half - left / s, mid - w / 2));
+      const top = -HEAD / s, bottom = worldH + 20 - h;
+      box = { x, y: bottom <= top ? top : Math.min(bottom, Math.max(top, box.y + box.h / 2 - h / 2)), w, h };
+      return;
+    }
+    if (!sheetW || !fitS) return;
+    // THE GUARD RAILS of a selected sheet: not out past the whole sheet, nor in past `MAX_ZOOM` times that, and not off it: zoomed out, it stays whole in the window; zoomed in, the window stays on it and its margin.
     const s = Math.min(Math.max(vw / box.w, fitS * MIN_ZOOM), fitS * MAX_ZOOM);
     const [w, h] = [vw / s, vh / s];
     const m = Math.max(sheetW, sheetH) * 0.15; // (the room to move past the sheet's edge, `in_2744`)
@@ -96,40 +155,61 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       const x = centre - size / 2;
       return size >= extent + 2 * m ? Math.min(-m, Math.max(extent + m - size, x)) : Math.min(extent + m - size, Math.max(-m - extra, x));
     };
-    box = { x: axis(box.x + box.w / 2, w, sheetW, left / s), y: axis(box.y + box.h / 2, h, sheetH, 0), w, h };
+    box = { x: org[0] + axis(box.x + box.w / 2 - org[0], w, sheetW, left / s), y: org[1] + axis(box.y + box.h / 2 - org[1], h, sheetH, HEAD / s), w, h };
   };
-  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
-  /** The whole sheet in the window, in the part the panel on the left leaves free. */
-  const fit = (w: number, hh: number): void => {
+  const apply = (): void => { clamp(); if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); placeNote(); };
+  /** The selected sheet whole in the window; with none selected, the sheets across it, scrolled to the current one. */
+  const fit = (): void => {
     const [vw, vh] = [Math.max(1, root.clientWidth), Math.max(1, root.clientHeight)];
-    const left = vw > 760 && panelOn ? 350 : 0; // (the panel stands there: the slot's width and its margin)
-    const pad = Math.max(w, hh) * 0.03;
-    const s = Math.min((vw - left) / (w + 2 * pad), vh / (hh + 2 * pad)); // (screen pixels to a millimetre of the sheet)
-    [sheetW, fitS] = [w, s];
-    box = { x: w / 2 - (left + (vw - left) / 2) / s, y: hh / 2 - vh / (2 * s), w: vw / s, h: vh / s };
+    const left = leftRoom();
+    if (!active) {
+      const s = acrossS(), at0 = spots.find((x) => x.id === current);
+      box = { x: -(left + (vw - left) / 2) / s, y: at0 && spots[0] !== at0 ? at0.y - GAP - HEAD / s : -HEAD / s, w: vw / s, h: vh / s };
+      apply();
+      return;
+    }
+    const pad = Math.max(sheetW, sheetH) * 0.03, room = Math.max(100, vh - HEAD);
+    const s = Math.min((vw - left) / (sheetW + 2 * pad), room / (sheetH + 2 * pad)); // (screen pixels to a millimetre of the sheet)
+    fitS = s;
+    box = { x: org[0] + sheetW / 2 - (left + (vw - left) / 2) / s, y: org[1] + sheetH / 2 - (HEAD + room / 2) / s, w: vw / s, h: vh / s };
     apply();
   };
   /** A pointer position as a place on the sheet (millimetres, y up). */
-  const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, sheetH - p.y]; };
+  const at = (e: PointerEvent): [number, number] | null => { const m = svg?.getScreenCTM(); if (!svg || !m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x - org[0], sheetH - (p.y - org[1])]; };
 
-  /** Words typed before there is a box to type in (`in_2723`): a hidden box takes the keys, and says what is typed as it goes. */
-  let cap: { input: HTMLInputElement; onText: (t: string) => void; onEsc: () => void } | null = null;
-  const capture = (on: false | { initial: string; onText: (t: string) => void; onEsc: () => void }): string => {
-    const was = cap?.input.value ?? "";
-    if (cap) { const i = cap.input; cap = null; i.remove(); }
-    if (!on) return was;
-    const input = document.createElement("input");
-    input.type = "text"; input.value = on.initial; plainField(input, "name"); // (the title block's words: the app's keypad too, `in_2961`)
-    input.style.cssText = "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none";
-    input.addEventListener("input", () => cap?.onText(input.value));
-    input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") cap?.onEsc(); });
-    input.addEventListener("blur", () => setTimeout(() => { if (cap?.input === input) input.focus(); }, 0));
-    cap = { input, onText: on.onText, onEsc: on.onEsc };
-    root.appendChild(input);
-    input.focus();
-    return on.initial;
+  /** The box a note's words are typed in, where they will stand: several lines; a click elsewhere or Ctrl+Enter keeps them, Esc does not. */
+  let typing: { el: HTMLTextAreaElement; at: [number, number]; right: boolean; size: number; finish(keep: boolean): void } | null = null;
+  const placeNote = (): void => {
+    const m = svg?.getScreenCTM();
+    if (!typing || !svg || !m) return;
+    const { el, at: p, right, size } = typing, q = new DOMPoint(org[0] + p[0], org[1] + sheetH - p[1]).matrixTransform(m);
+    const a = new DOMPoint(org[0], org[1]).matrixTransform(m), b = new DOMPoint(org[0] + sheetW, org[1] + sheetH).matrixTransform(m); // (the sheet on the screen: the box stays on it)
+    const px = Math.max(12, size * m.a), rows = el.value.split("\n");
+    const w = Math.max(120, Math.max(...rows.map((t) => t.length)) * px * 0.6 + 20), h = rows.length * px * 1.25 + 8;
+    const within = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(Math.max(lo, hi), v));
+    const left = within(right ? q.x - 5 : q.x - w + 5, Math.max(4, a.x), Math.min(innerWidth - 4, b.x) - w);
+    const top = within(q.y - px - 3, Math.max(4, a.y), Math.min(innerHeight - 4, b.y) - h);
+    Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`, fontSize: `${px}px`, textAlign: right ? "left" : "right" });
   };
-  root.addEventListener("mousedown", (e) => { if (cap) e.preventDefault(); }); // (a click on the sheet keeps the keys with the hidden box)
+  const noteEnd = (keep: boolean): void => typing?.finish(keep);
+  const noteEdit = (o: { at: [number, number]; right: boolean; size: number; initial: string; selectAll?: boolean; onText(t: string): void; done(text: string | null): void }): void => {
+    noteEnd(true);
+    const el = document.createElement("textarea");
+    el.value = o.initial; el.placeholder = "Note"; el.wrap = "off"; el.spellcheck = false; plainField(el, "name", { keypad: false }); // (the phone's own keyboard: it has a return key)
+    el.style.cssText = `position:fixed;box-sizing:border-box;margin:0;padding:2px 4px;resize:none;overflow:hidden;line-height:1.25;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font-family:${SHEET.face};z-index:${LAYER.drawings};outline:none`;
+    let finished = false;
+    const finish = (keep: boolean): void => { if (finished) return; finished = true; typing = null; const v = el.value; el.remove(); o.done(keep ? v : null); };
+    el.addEventListener("input", () => { o.onText(el.value); placeNote(); });
+    el.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Escape") { k.preventDefault(); finish(false); } else if (k.key === "Enter" && (k.ctrlKey || k.metaKey)) { k.preventDefault(); finish(true); } });
+    el.addEventListener("blur", () => finish(true));
+    el.addEventListener("pointerdown", (k) => k.stopPropagation());
+    typing = { el, at: o.at, right: o.right, size: o.size, finish };
+    root.appendChild(el);
+    placeNote();
+    el.focus();
+    if (o.selectAll) el.select(); else el.setSelectionRange(el.value.length, el.value.length);
+  };
+  root.addEventListener("mousedown", (e) => { if (typing && e.target !== typing.el) e.preventDefault(); }); // (a click on the sheet leaves the keys with the box; what it does is settled on the press)
   let editor: { finish(keep: boolean): void } | null = null;
   /** A text box where it is wanted, over the sheet: Enter or leaving it keeps what is typed (`done` gets it), Esc leaves it as it was (`done` gets null). */
   const openEditor = (r: { left: number; top: number; width: number; height: number }, initial: string, hint: string, done: (text: string | null) => void, caretAtEnd = false, extras: HTMLElement[] = [], show?: string): void => {
@@ -169,7 +249,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     }
     openEditor(box, el.getAttribute("data-raw") ?? "", el.getAttribute("data-hint") ?? "", (text) => { if (text !== null) h.field(id, text); }, false, extras);
   };
-  let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "scale"; id: string; ids: string[]; centre: [number, number]; screen: [number, number]; d0: number; factor: number } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
+  let drag: { kind: "grid"; handle: string; from: [number, number]; /** pressed on a cell: a click types in it, a drag moves the block */ pending: string | null } | { kind: "dim"; id: string; elbow: boolean; moved: boolean; /** it was the one selected already: a click without a drag types into it (a note) */ again: boolean } | { kind: "scale"; id: string; ids: string[]; centre: [number, number]; screen: [number, number]; d0: number; factor: number } | { kind: "pan"; x: number; y: number; box: NonNullable<typeof box>; /** let go without moving: this is done */ tap?: () => void } | { kind: "sheet"; id: string; x: number; y: number; at: { x: number; y: number }; touch: boolean; on: boolean; from: number; to: number; grab: [number, number]; box: NonNullable<typeof box>; hold?: ReturnType<typeof setTimeout>; scroll?: ReturnType<typeof setInterval> } | { kind: "view"; id: string; family: string[]; from: [number, number]; moved: boolean; slide?: [number, number]; by: number } | null = null;
   let pickedDim: string | null = null; // (the mark that was selected by the last press: pressed again without a drag, a note is typed into, `in_2743`)
   let downEl: Element | null = null; // (what the last press was on: a press on the sheet captures the pointer, which makes the double click that follows land on the sheet's root, so its target says nothing, `in_2741`)
   let last = { at: -1e9, x: 0, y: 0 }, tookDouble = false; // (two presses on one spot are a double click, told here: the tool hears the press, not the click)
@@ -181,13 +261,33 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (e.button > 1) return;
     const p = at(e);
     const dimId = (e.target as Element).closest("[data-dim]")?.getAttribute("data-dim") ?? null;
+    if (typing && e.button === 0) { // (shift adds an arrow to the note; any other press only ends the typing)
+      if (e.shiftKey && p && h.noteAlso(p)) return;
+      pickedDim = null;
+      noteEnd(true);
+      h.pickDim(null); // (finished is deselected: the next key is not typed into it)
+      return;
+    }
+    if (dimId !== pickedDim) pickedDim = null;
+    const under = (e.target as Element).closest("[data-sheet]")?.getAttribute("data-sheet") ?? null;
+    const slot = (e.target as Element).closest("[data-insert]")?.getAttribute("data-insert") ?? null;
+    if (slot !== null || !active || under !== current) { // (a slot, the sheets with none selected, or off the selected one: nothing of a sheet's own is touched)
+      if (!box) return;
+      root.setPointerCapture(e.pointerId);
+      const pan = { kind: "pan" as const, x: e.clientX, y: e.clientY, box: { ...box } };
+      if (e.button !== 0) drag = pan;
+      else if (slot !== null) drag = { ...pan, tap: () => h.insertSheet(Number(slot)) };
+      else if (!active && under) sheetPress(e, under);
+      else drag = { ...pan, ...(under || active ? { tap: () => h.openSheet(under) } : {}) };
+      return;
+    }
     if (e.button === 0) {
       const double = e.timeStamp - last.at < 400 && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 6;
       last = { at: double ? -1e9 : e.timeStamp, x: e.clientX, y: e.clientY };
       tookDouble = false;
       if (toolOn && p) { const took = h.tool(p, e.shiftKey, dimId, double); tookDouble = took === "note"; if (took) return; }
     }
-    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, moved: false, again: pickedDim === dimId }; pickedDim = dimId; return; }
+    if (e.button === 0 && dimId) { root.setPointerCapture(e.pointerId); h.pickDim(dimId); drag = { kind: "dim", id: dimId, elbow: !!(e.target as Element).closest("[data-elbow]"), moved: false, again: pickedDim === dimId }; pickedDim = dimId; return; }
     const act = e.button === 0 ? (e.target as Element).closest("[data-act]")?.getAttribute("data-act") : null;
     if (act) { e.preventDefault(); h.act(act); return; }
     const split = e.button === 0 ? (e.target as Element).closest("[data-split], [data-move]") : null;
@@ -204,7 +304,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
         const r = els[0]!.getBoundingClientRect(), screen: [number, number] = [r.left + r.width / 2, r.top + r.height / 2];
         const c = new DOMPoint(screen[0], screen[1]).matrixTransform(m.inverse());
         const d0 = Math.hypot(e.clientX - screen[0], e.clientY - screen[1]);
-        if (d0 > 4) drag = { kind: "scale", id, ids: [id], centre: [c.x, c.y], screen, d0, factor: 1 };
+        if (d0 > 4) drag = { kind: "scale", id, ids: [id], centre: [c.x - org[0], c.y - org[1]], screen, d0, factor: 1 };
       }
       return;
     }
@@ -230,9 +330,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       apply();
       return;
     }
-    if (!drag) { if (toolOn) h.hover(at(e), e.shiftKey); return; }
+    if (!drag) { if (toolOn && active) h.hover(at(e), e.shiftKey); return; }
+    if (drag.kind === "sheet") { sheetMove(e, drag); return; }
     if (drag.kind === "grid") { const q = at(e); if (!q) return; if (drag.pending !== null) { if (Math.hypot(q[0] - drag.from[0], q[1] - drag.from[1]) < 1.5) return; drag.pending = null; } h.gridDrag(drag.handle, q[0] - drag.from[0], q[1] - drag.from[1], false); return; }
-    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q); } return; }
+    if (drag.kind === "dim") { const q = at(e); if (q) { drag.moved = true; h.dragDim(drag.id, q, drag.elbow); } return; }
     if (drag.kind === "scale") {
       drag.factor = Math.min(20, Math.max(0.05, Math.hypot(e.clientX - drag.screen[0], e.clientY - drag.screen[1]) / drag.d0));
       const [cx, cy] = drag.centre, f = drag.factor;
@@ -258,17 +359,21 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.addEventListener("pointerup", (e) => {
     const was = drag;
     drag = null;
+    if (was?.kind === "sheet") { sheetDrop(was, false); return; }
+    if (was?.kind === "pan" && was.tap && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 6) { was.tap(); return; }
     if (was?.kind === "grid" && was.pending !== null) { const el = root.querySelector(`[data-field="${CSS.escape(was.pending)}"]`); if (el) edit(el); return; }
     if (was?.kind === "grid") { const q = at(e); if (q) h.gridDrag(was.handle, q[0] - was.from[0], q[1] - was.from[1], true); else h.gridDrag(was.handle, 0, 0, true); return; }
     if (was?.kind === "scale") { if (Math.abs(was.factor - 1) > 1e-3) h.scaling(was.id, was.factor, true); else for (const id of was.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); return; }
-    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q); else if (!was.moved && was.again) h.editMark(was.id); return; }
+    if (was?.kind === "dim") { const q = at(e); if (q && was.moved) h.dropDim(was.id, q, was.elbow); else if (!was.moved && was.again) h.editMark(was.id); return; }
     if (!was || was.kind !== "view" || !was.moved) return;
     if (was.slide) { h.slide(was.id, was.by); return; }
     const p = at(e);
     if (p) h.move(was.id, p[0] - was.from[0], p[1] - was.from[1]);
   });
-  root.addEventListener("pointercancel", () => { if (drag?.kind === "scale") for (const id of drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
+  root.addEventListener("pointercancel", () => { if (drag?.kind === "sheet") { const was = drag; drag = null; sheetDrop(was, true); return; } if (drag?.kind === "scale") for (const id of drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform")); if (drag?.kind === "view") for (const id of drag.family) svg?.querySelectorAll(`[data-view="${id}"], [data-dview="${id}"]`).forEach((x) => x.removeAttribute("transform")); drag = null; });
   root.addEventListener("dblclick", (e) => {
+    if (typing || !active) return;
+    if (downEl && downEl.closest("[data-sheet]")?.getAttribute("data-sheet") !== current) return;
     if (tookDouble) { tookDouble = false; e.stopPropagation(); return; } // (it began a note: the set of views is not taken as well)
     const under = downEl ?? (e.target as Element);
     const cap = under.closest("[data-caption]"); // (the words under a view are typed over where they stand: only the name, the scale stays, `in_2735`)
@@ -281,8 +386,11 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   root.addEventListener("contextmenu", (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (drag?.kind === "sheet") return; // (a finger held on a sheet is taking it to reorder, not asking for the ring)
     const hit = (e.target as Element).closest("[data-view]");
-    h.menu(e.clientX, e.clientY, hit?.getAttribute("data-view") ?? null);
+    const under = (e.target as Element).closest("[data-sheet]")?.getAttribute("data-sheet") ?? null;
+    if (under && (!active || under !== current)) { h.openSheet(under); h.menu(e.clientX, e.clientY, null); return; } // (a right click on a sheet selects it, then its ring)
+    h.menu(e.clientX, e.clientY, active ? hit?.getAttribute("data-view") ?? null : null);
   });
   // two fingers on the sheet: they pan and zoom it (the pinch of the model's view, `in_2773`); a drag begun by the first finger is let go
   const touches = new Map<number, [number, number]>();
@@ -294,6 +402,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (touches.size < 2) return;
     e.stopPropagation();
     if (drag?.kind === "view" || drag?.kind === "scale") for (const id of drag.kind === "view" ? drag.family : drag.ids) svg?.querySelectorAll(`[data-view="${CSS.escape(id)}"], [data-dview="${CSS.escape(id)}"]`).forEach((x) => x.removeAttribute("transform"));
+    if (drag?.kind === "sheet") sheetDrop(drag, true);
     drag = null;
     if (touches.size === 2) pinch = pinchOf();
   }, true);
@@ -319,6 +428,12 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     e.stopPropagation();
     const m = svg?.getScreenCTM();
     if (!box || !svg || !m) return;
+    if (!active && !e.ctrlKey && !e.metaKey) { // (no sheet selected: the wheel scrolls them; a pinch, which comes with Ctrl, still zooms)
+      const k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? root.clientHeight : 1;
+      box = { ...box, x: box.x + (e.deltaX * k) / m.a, y: box.y + ((e.shiftKey && !e.deltaY ? 0 : e.deltaY) * k) / m.d };
+      apply();
+      return;
+    }
     const r = h.scroll({ kind: "wheel", x: e.clientX, y: e.clientY, dx: e.deltaX, dy: e.deltaY, unit: e.deltaMode === 1 ? 1 : e.deltaMode === 2 ? 2 : 0, wheelDeltaY: (e as unknown as { wheelDeltaY?: number }).wheelDeltaY ?? null, mods: { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, t: performance.now() });
     if (r.pan) { // (a trackpad's two fingers: the sheet follows them)
       box = { ...box, x: box.x - r.pan[0] / m.a, y: box.y - r.pan[1] / m.d };
@@ -330,42 +445,138 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     apply();
   }, { passive: false });
 
+  const NS = "http://www.w3.org/2000/svg";
+  const put = (g: SVGElement, x: number, y: number): void => { g.style.transform = `translate(${x}px, ${y}px)`; };
+  /** The labels, slots and the selected sheet's frame, and every sheet at its place. */
+  const arrange = (): void => {
+    if (!svg) return;
+    const laid = stack(sheets);
+    spots = laid.spots;
+    worldW = Math.max(297, ...sheets.map((x) => x.w));
+    worldH = laid.end + END;
+    const n = sheets.length, ink = `style="stroke:${C.textMuted};fill:none"`;
+    const out: string[] = [];
+    spots.forEach((q, i) => {
+      put(nodes.get(q.id)!.g, q.x, q.y);
+      const y = q.y - GAP / 2;
+      out.push(`<g data-insert="${i}" style="cursor:pointer"><title>${esc(t("Add a sheet here"))}</title><rect x="${q.x}" y="${q.y - GAP + 2}" width="${q.w}" height="${GAP - 10}" style="fill:transparent"/><path d="M${q.x} ${y - 3}H${-9}M9 ${y - 3}H${q.x + q.w}" ${ink} stroke-width="1" opacity=".35"/><circle cx="0" cy="${y - 3}" r="7" ${ink} stroke-width="1"/><path d="M-3.5 ${y - 3}h7M0 ${y - 6.5}v7" ${ink} stroke-width="1.2"/></g>`);
+      out.push(`<text x="${q.x}" y="${q.y - 3}" font-size="9" style="fill:${C.textMuted}" pointer-events="none">${i + 1} / ${n}</text>`);
+      if (active && q.id === current) out.push(`<rect x="${q.x - 2}" y="${q.y - 2}" width="${q.w + 4}" height="${q.h + 4}" style="stroke:${C.teal};fill:none" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
+    });
+    const w = spots[n - 1]?.w ?? worldW;
+    out.push(`<g data-insert="${n}" style="cursor:pointer"><rect x="${-w / 2}" y="${laid.end}" width="${w}" height="${END}" rx="5" style="stroke:${C.textMuted};fill:transparent" stroke-width="1" stroke-dasharray="5 4"/><text x="0" y="${laid.end + END / 2 + 4}" font-size="12" text-anchor="middle" style="fill:${C.ink}">${esc(`+ ${t("Add sheet")}`)}</text></g>`);
+    let over = svg.querySelector(":scope > g[data-over]");
+    if (!over) { over = document.createElementNS(NS, "g"); over.setAttribute("data-over", "1"); }
+    over.innerHTML = out.join("");
+    svg.appendChild(over);
+  };
+  /** A sheet pressed with none selected: let go it is selected; moved (a finger: held) it is dragged past the others. */
+  const sheetPress = (e: PointerEvent, id: string): void => {
+    const from = sheets.findIndex((x) => x.id === id);
+    const s0: Extract<NonNullable<typeof drag>, { kind: "sheet" }> = { kind: "sheet", id, x: e.clientX, y: e.clientY, at: { x: e.clientX, y: e.clientY }, touch: e.pointerType === "touch", on: false, from, to: from, grab: [0, 0], box: { ...box! } };
+    if (s0.touch) s0.hold = setTimeout(() => sheetStart(s0), 350);
+    drag = s0;
+  };
+  const world = (x: number, y: number): [number, number] => { const m = svg!.getScreenCTM()!; const p = new DOMPoint(x, y).matrixTransform(m.inverse()); return [p.x, p.y]; };
+  const view = (): void => { if (svg && box) svg.setAttribute("viewBox", `${box.x} ${box.y} ${box.w} ${box.h}`); };
+  const sheetStart = (d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>): void => {
+    const spot = spots.find((x) => x.id === d.id), node = nodes.get(d.id);
+    if (drag !== d || d.on || !spot || !node || !svg || !box) return;
+    d.on = true;
+    const p = world(d.at.x, d.at.y);
+    d.grab = [p[0] - spot.x, p[1] - spot.y];
+    box = { x: p[0] - (p[0] - box.x) * 2, y: p[1] - (p[1] - box.y) * 2, w: box.w * 2, h: box.h * 2 }; // (drawn smaller, so more sheets are in reach)
+    view();
+    svg.querySelector(":scope > g[data-over]")?.setAttribute("opacity", "0");
+    for (const x of nodes.values()) x.g.style.transition = "transform .2s ease-out";
+    node.g.style.transition = "none";
+    node.g.style.opacity = "0.85";
+    svg.appendChild(node.g);
+    d.scroll = setInterval(() => { // (near the top or the bottom edge: scroll)
+      const hh = root.clientHeight, v = d.at.y < 90 ? -(90 - d.at.y) / 3.5 : d.at.y > hh - 90 ? (d.at.y - (hh - 90)) / 3.5 : 0;
+      const m = svg?.getScreenCTM();
+      if (!v || !box || !m) return;
+      box = { ...box, y: Math.min(worldH, Math.max(-box.h / 2, box.y + Math.max(-28, Math.min(28, v)) / m.d)) };
+      view();
+      sheetFollow(d);
+    }, 16);
+    sheetFollow(d);
+  };
+  const sheetFollow = (d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>): void => {
+    const node = nodes.get(d.id), me = sheets[d.from];
+    if (!d.on || !node || !me || !svg) return;
+    const p = world(d.at.x, d.at.y), others = sheets.filter((x) => x.id !== d.id);
+    d.to = stack(others).spots.filter((q) => q.y + q.h / 2 < p[1]).length;
+    const laid = stack(others, { at: d.to, h: me.h });
+    for (const q of laid.spots) put(nodes.get(q.id)!.g, q.x, q.y);
+    let hole = svg.querySelector<SVGRectElement>(":scope > rect[data-hole]");
+    if (!hole) { hole = document.createElementNS(NS, "rect"); hole.setAttribute("data-hole", "1"); hole.setAttribute("stroke-dasharray", "5 4"); hole.style.cssText = `fill:none;stroke:${C.teal}`; svg.insertBefore(hole, svg.firstChild); }
+    for (const [k, v] of Object.entries({ x: -me.w / 2, y: laid.holeY, width: me.w, height: me.h })) hole.setAttribute(k, String(v));
+    put(node.g, p[0] - d.grab[0], p[1] - d.grab[1]);
+  };
+  const sheetMove = (e: PointerEvent, d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>): void => {
+    d.at = { x: e.clientX, y: e.clientY };
+    if (d.on) { sheetFollow(d); return; }
+    const moved = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    if (d.touch ? moved <= 10 : moved <= 4) return;
+    if (d.touch) { clearTimeout(d.hold); drag = { kind: "pan", x: d.x, y: d.y, box: d.box }; } else sheetStart(d); // (a finger that moves before the hold is scrolling)
+  };
+  const sheetDrop = (d: Extract<NonNullable<typeof drag>, { kind: "sheet" }>, cancel: boolean): void => {
+    clearTimeout(d.hold); clearInterval(d.scroll);
+    if (!d.on) { if (!cancel) h.openSheet(d.id); return; }
+    for (const x of nodes.values()) { x.g.style.transition = ""; x.g.style.opacity = ""; }
+    svg?.querySelector(":scope > rect[data-hole]")?.remove();
+    svg?.querySelector(":scope > g[data-over]")?.removeAttribute("opacity");
+    if (box) box = { ...box, x: box.x + box.w / 4, y: box.y + box.h / 4, w: box.w / 2, h: box.h / 2 };
+    arrange();
+    apply();
+    if (!cancel && d.to !== d.from) h.moveSheet(d.id, d.to);
+  };
+  window.addEventListener("keydown", (e) => { if (e.key === "Escape" && drag?.kind === "sheet" && drag.on) { e.preventDefault(); e.stopPropagation(); const was = drag; drag = null; sheetDrop(was, true); } }, true);
+
   return {
     get isOpen(): boolean { return root.style.display !== "none"; },
     /**
-     * Show the sheet. `picture`: the SVG's text; `size`: the sheet's width and height; `key`: what the sheet is (the picture is fitted to the window when it changes, and left where it was put when it does not);
-     * `family`: for a view, the views that stand by it and are dragged with it; `cursor`: the pointer's look while a tool is armed (crosshair), else "".
+     * Show the sheets, in their order. `current`: the one the app works on; `selected`: it is selected (else all are scrolled through); `family`: for a view of it, the views that stand by it and are dragged with it;
+     * `cursor`: the pointer's look while a tool is armed (crosshair), else "". The view is fitted when what is selected changes, and left where it was put when it does not.
      */
-    show(picture: string | null, size: [number, number], key: string, family: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } }, cursor: string, message: string | null = null): void {
+    show(list: StageSheet[], currentId: string | null, selected: boolean, family: (id: string) => { id: string; family: string[]; slide?: { axis: [number, number]; family: string[] } }, cursor: string): void {
       rootOf = family;
+      sheets = list;
+      current = currentId;
+      const at0 = sheets.findIndex((x) => x.id === current), me = sheets[at0];
+      active = selected && !!me;
       toolOn = true; // (Measure is always on; the sheet's other tool is told apart by the cursor, `in_2741`)
       root.style.display = "block";
       root.style.cursor = cursor;
-      note.textContent = message ?? "";
-      note.style.display = message ? "flex" : "none";
-      if (key !== fitKey) editor?.finish(false); // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
-      root.querySelectorAll(":scope > svg").forEach((n) => n.remove());
-      svg = null;
-      sheetH = size[1];
-      sheetW = size[0];
-      if (!picture) return;
-      const holder = document.createElement("div");
-      holder.innerHTML = picture;
-      svg = holder.querySelector("svg");
-      if (!svg) return;
-      svg.removeAttribute("width"); svg.removeAttribute("height");
-      svg.style.cssText = `position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(${SHEET_SHADOW})`;
-      root.appendChild(svg);
-      if (key !== fitKey || !box) { fitKey = key; fit(size[0], size[1]); } else apply();
+      const key = active && me ? `${me.id}|${me.w}x${me.h}` : "all";
+      if (key !== fitKey) { editor?.finish(false); noteEnd(false); } // (a box being typed in stays while the sheet is drawn again for something else; another sheet puts it away)
+      if (!svg) {
+        svg = document.createElementNS(NS, "svg");
+        svg.style.cssText = `position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(${SHEET_SHADOW})`;
+        root.insertBefore(svg, head);
+      }
+      for (const [id, x] of nodes) if (!sheets.some((q) => q.id === id)) { x.g.remove(); nodes.delete(id); }
+      for (const q of sheets) {
+        let node = nodes.get(q.id);
+        if (!node) { const g = document.createElementNS(NS, "g"); g.setAttribute("data-sheet", q.id); g.setAttribute("font-family", SHEET.face); svg.appendChild(g); nodes.set(q.id, (node = { g, picture: "" })); }
+        if (node.picture !== q.picture || q.id === current) { node.picture = q.picture; node.g.innerHTML = q.picture.slice(q.picture.indexOf(">") + 1, q.picture.lastIndexOf("</svg>")); } // (the current one is always made again: a drag may have moved marks on it)
+      }
+      arrange();
+      const spot = spots[at0];
+      sheetW = me?.w ?? worldW; sheetH = me?.h ?? 210;
+      org = spot ? [spot.x, spot.y] : [0, 0];
+      head.style.display = active ? "flex" : "none";
+      if (active && me) { if (document.activeElement !== named) named.value = me.name; numbered.textContent = `${at0 + 1} / ${sheets.length}`; }
+      if (key !== fitKey || !box) { fitKey = key; fit(); } else apply();
     },
-    /** A text box at a place of the sheet (millimetres, y up), for words that are typed (a note): `done` gets the text, or null when it was left as it was. */
-    capture,
-    promptAt(at: [number, number], initial: string, done: (text: string | null) => void, caretAtEnd = false, show?: string): void {
-      const m = svg?.getScreenCTM();
-      if (!svg || !m) return done(null);
-      const q = new DOMPoint(at[0], sheetH - at[1]).matrixTransform(m);
-      openEditor({ left: q.x - 6, top: q.y - 16, width: 220, height: 28 }, initial, "Note", done, caretAtEnd, [], show);
-    },
+    /** The name at the top is ready to be typed over (a sheet just made). */
+    focusName(): void { named.focus(); named.select(); },
+    /** The box of a note's words, and it ended (kept or given up). */
+    noteEdit,
+    noteEnd,
+    /** Sheet millimetres to a pixel of the screen, as the sheet is now shown. */
+    mmPerPx(): number { const m = svg?.getScreenCTM(); return m && m.a > 0 ? 1 / m.a : 0.3; },
     /** The Scale tool's bubble (null: the tool is not in hand, or no view is picked): the number of the view's scale, typed over to set it. Not while it is being typed in. */
     scaleBubble(v: { view: string; text: string } | null): void {
       bubbleView = v?.view ?? "";
@@ -374,10 +585,10 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     },
     /** The Scale tool is in hand (a drag on a view scales it) or not. */
     scaleTool(on: boolean): void { scaleOn = on; if (!on) { bubbleView = ""; bubble.style.display = "none"; } },
-    /** Show the whole sheet in the window. */
-    fit(size: [number, number]): void { fit(size[0], size[1]); },
+    /** Show the whole selected sheet in the window, or the sheets across it. */
+    fit(): void { fit(); },
     /** The window of the drawings is shown or put away: the room the sheet is fitted in changes (the sheet is fitted again when it is put away or brought back and the view has not been moved). */
     panel(on: boolean): void { panelOn = on; },
-    hide(): void { scaleOn = false; bubble.style.display = "none"; capture(false); editor?.finish(false); root.style.display = "none"; root.querySelectorAll(":scope > svg").forEach((n) => n.remove()); svg = null; drag = null; },
+    hide(): void { scaleOn = false; bubble.style.display = "none"; noteEnd(false); editor?.finish(false); root.style.display = "none"; svg?.remove(); svg = null; nodes.clear(); fitKey = ""; drag = null; },
   };
 }

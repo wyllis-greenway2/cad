@@ -13,8 +13,6 @@ export interface DrawingBoxHandlers {
   change(id: string, value: string | boolean): void;
   button(id: string): void;
   pick(view: string): void;
-  /** the trash of a row of the list of drawings */
-  remove(id: string): void;
   say(text: string): void;
   close(): void;
 }
@@ -23,7 +21,7 @@ const keys = new WeakMap<Uint8Array, number>();
 let made = 0;
 /** A number for a picture: whether it is the one shown, without reading it through. */
 const keyOf = (p: Uint8Array): number => keys.get(p) ?? (keys.set(p, ++made), made);
-const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.mode, r.items.map((i) => [i.value, i.label, i.views]), r.adding, r.tiles.map((t) => [t.dir, t.on, t.enabled, t.picture ? keyOf(t.picture) : 0])] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
+const shape = (d: PanelDesc): string => JSON.stringify(d.sections.map((s) => [s.title, s.rows.map((r) => (r.kind === "choice" ? [r.kind, r.id, r.label, r.choices, r.note] : r.kind === "text" || r.kind === "check" ? [r.kind, r.id, r.label] : r.kind === "sheets" ? [r.kind, r.views, r.adding, r.tiles.map((t) => [t.dir, t.on, t.enabled, t.picture ? keyOf(t.picture) : 0])] : r.kind === "list" ? [r.kind, r.id, r.items, r.empty] : [r.kind, r.buttons])) ]));
 
 export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   const el = panelShell(host, "drawing", () => h.close());
@@ -65,43 +63,12 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       setters.push((n) => { if (n.kind === "check") cb.checked = n.value; });
       return l;
     }
-    if (r.kind === "sheets") { // (the drawings, one bar each as the History list has its rows: a click opens it, a double click on the name changes it, the bin takes it away; then the dark bar that makes another, `in_2716`)
+    if (r.kind === "sheets") { // (the selected sheet's views; then the slot that opens the blocks of the views, each on while its view is on the sheet)
       const box = document.createElement("div");
       box.style.cssText = "padding:2px 0 6px";
-      const rows = r.items.map((it) => {
-        const b = document.createElement("div");
-        b.dataset.sheet = it.value;
-        b.title = `${it.detail}. Double click the name to change it.`;
-        b.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:6px 8px;margin-bottom:2px;border-radius:${RADIUS.row};cursor:pointer;font-size:${TEXT_SIZE.body}`;
-        const name = document.createElement("div");
-        name.textContent = it.label;
-        name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-        const bin = document.createElement("div");
-        bin.innerHTML = iconSvg("trash");
-        bin.title = "Delete this drawing";
-        bin.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:${RADIUS.row}`;
-        bin.addEventListener("pointerenter", () => (bin.style.background = ROW_HOVER));
-        bin.addEventListener("pointerleave", () => (bin.style.background = ""));
-        bin.addEventListener("click", (e) => { e.stopPropagation(); h.remove(it.value); });
-        b.addEventListener("click", () => h.change("drawing", it.value));
-        name.addEventListener("dblclick", (e) => {
-          e.stopPropagation();
-          const input = document.createElement("input");
-          input.type = "text"; input.value = it.label; plainField(input, "name");
-          input.style.cssText = `width:100%;box-sizing:border-box;padding:3px 6px;border:${lineOf(C.line)};border-radius:${RADIUS.small};font:${fontOf("page", "strong")}`;
-          let done = false;
-          const keep = (put: boolean): void => { if (done) return; done = true; if (put && input.value.trim() && input.value.trim() !== it.label) h.change("name", input.value); else input.replaceWith(name); };
-          input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") keep(true); else if (k.key === "Escape") keep(false); });
-          input.addEventListener("blur", () => keep(true));
-          input.addEventListener("click", (c) => c.stopPropagation());
-          name.replaceWith(input);
-          input.focus(); input.select();
-        });
-        b.append(name, bin);
-        box.appendChild(b);
-        const kids = (it.views ?? []).map((v) => { // (the views of the open drawing, as the History list has the sketches of a step: a row each, with its bin)
+      const rows = r.views.map((v) => { // (the views of the sheet, a row each, with its bin)
           const k = document.createElement("div");
-          k.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:3px 8px 3px 22px;margin-bottom:1px;border-radius:${RADIUS.row};cursor:pointer;font-size:${TEXT_SIZE.note}`;
+          k.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:3px 8px;margin-bottom:1px;border-radius:${RADIUS.row};cursor:pointer;font-size:${TEXT_SIZE.note}`;
           const kn = document.createElement("div");
           kn.textContent = v.label;
           kn.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
@@ -127,14 +94,13 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
           k.append(kb);
           box.appendChild(k);
           return [v.value, k] as const;
-        });
-        if (it.value === r.value) { // (under the open drawing: the slot that opens the blocks of the views, and the blocks, each on while its view is on the sheet)
-          const more = document.createElement("div");
-          more.textContent = "+ Add view";
-          more.style.cssText = `margin:2px 0 4px 22px;padding:6px 10px;border-radius:${RADIUS.row};border:${lineOf(C.line, "hair", "dashed")};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.note};text-align:center`;
-          more.addEventListener("click", () => h.button("addview"));
-          box.appendChild(more);
-          if (r.adding) {
+      });
+      const more = document.createElement("div");
+      more.textContent = "+ Add view";
+      more.style.cssText = `margin:2px 0 4px;padding:6px 10px;border-radius:${RADIUS.row};border:${lineOf(C.line, "hair", "dashed")};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.note};text-align:center`;
+      more.addEventListener("click", () => h.button("addview"));
+      box.appendChild(more);
+      if (r.adding) {
             const grid = document.createElement("div");
             grid.style.cssText = `display:grid;grid-template-columns:repeat(3,1fr);gap:${SPACE.tight};margin:0 0 8px`;
             for (const t of r.tiles) {
@@ -149,21 +115,8 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
               grid.appendChild(k);
             }
             box.appendChild(grid);
-          }
-        }
-        return [it.value, b, kids] as const;
-      });
-      const add = document.createElement("div");
-      add.textContent = "+ New drawing";
-      if (r.mode === "sheet") add.style.display = "none"; // (a drawing open: the slot for another is in the list, one step back)
-      add.title = "A new drawing with the paper, projection and title block of the one open, and no views";
-      add.dataset.guidePart = "new-drawing";
-      add.style.cssText = `margin-top:4px;padding:8px 10px;border-radius:${RADIUS.row};border:${lineOf(C.line, "hair", "dashed")};color:${C.textMuted};cursor:pointer;font-size:${TEXT_SIZE.body};text-align:center`;
-      add.addEventListener("pointerenter", () => (add.style.background = ROW_HOVER));
-      add.addEventListener("pointerleave", () => (add.style.background = ""));
-      add.addEventListener("click", () => h.button("new"));
-      box.appendChild(add);
-      setters.push((n) => { if (n.kind === "sheets") for (const [v, b, kids] of rows) { const on = v === n.value; b.style.background = on ? C.rowLit : ""; b.style.fontWeight = on ? WEIGHT.strong : ""; for (const [kv, k] of kids) k.style.background = kv === n.view ? C.rowLit : ""; } });
+      }
+      setters.push((n) => { if (n.kind === "sheets") for (const [v, k] of rows) k.style.background = v === n.view ? C.rowLit : ""; });
       return box;
     }
     if (r.kind === "list") {
@@ -191,8 +144,6 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
   };
 
   return {
-    /** The name of this drawing's row becomes a box with its words selected, as a double click on it does (`in_2762`). */
-    rename(id: string): void { const row = el.querySelector(`[data-sheet="${CSS.escape(id)}"]`); row?.firstElementChild?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })); },
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
     /** `desc`: what to show (null hides the panel). */
     update(desc: PanelDesc | null): void {

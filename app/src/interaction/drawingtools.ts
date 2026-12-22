@@ -12,7 +12,7 @@ import type { DrawingAction } from "./drawings.ts";
 import { applyAction, applyProperties, refit, withBlock, withHidden, withScale } from "./drawings.ts";
 import type { DimRef } from "../operation/drawing.ts";
 import type { Picked } from "../operation/drawingdim.ts";
-import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, viewPoint } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, kindOf, pickAt, pickOps, sheetPoint, viewPoint } from "../operation/drawingdim.ts";
 import { DENOMINATORS, styleNow, type NumberStyle } from "../shared/units.ts";
 
 // ---- the panel ----
@@ -20,7 +20,7 @@ export type PanelRow =
   | { kind: "choice"; id: string; label: string; value: string; choices: { value: string; label: string }[]; note?: string }
   | { kind: "text"; id: string; label: string; value: string }
   | { kind: "check"; id: string; label: string; value: boolean }
-  | { kind: "sheets"; /** the list of drawings (with the dashed slot for another), or just the open one with its views (`in_2727`: the window has two layers) */ mode: "list" | "sheet"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it; `exploded`: the view can be drawn apart, and is or is not */ views?: { value: string; label: string; exploded?: boolean }[] }[]; value: string; /** the view selected */ view: string; /** the blocks of the views are open under the open drawing */ adding: boolean; tiles: ViewTile[] }
+  | { kind: "sheets"; /** the views of the selected sheet, a row each; `exploded`: the view can be drawn apart, and is or is not */ views: { value: string; label: string; exploded?: boolean }[]; /** the view selected */ view: string; /** the blocks of the views are open */ adding: boolean; tiles: ViewTile[] }
   | { kind: "list"; id: string; items: { value: string; label: string }[]; value: string; empty: string }
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
@@ -31,16 +31,15 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 
 /** What the scale row shows: the sheet's own, "fit" while the app chooses, else what the views have. */
 const scaleChoice = (d: Drawing): string => (d.scale ? String(d.scale) : d.auto || !d.views[0] ? "fit" : String(d.views[0].scale));
-/** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
-export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean; /** the model's outline from each direction (`viewPictures`) */ pictures?: Partial<Record<ViewDir, Uint8Array>> | null }): PanelDesc {
-  const sheet = !!d; // (one layer, `in_2756`: the drawings, the open one with its views under it, and under them its settings)
-  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", adding: !!o.adding, tiles: d ? viewTiles(d, o.bodies !== false, o.pictures) : [], items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) } : {}) })), value: d?.id ?? "" };
-  if (!sheet) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
+/** What the panel shows: the selected sheet's views (each with a bin) and its settings; with no sheet selected, only how to get one. Everything else about a view is on the sheet and in the ring. */
+export function drawingPanel(d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean; /** the model's outline from each direction (`viewPictures`) */ pictures?: Partial<Record<ViewDir, Uint8Array>> | null }): PanelDesc {
+  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [{ kind: "buttons", buttons: [{ id: "new", label: "Add sheet", enabled: true }] }] }], warn: o.error ?? "click a sheet to see its settings" };
+  const sheet: PanelRow = { kind: "sheets", view: selected ?? "", adding: !!o.adding, tiles: viewTiles(d, o.bodies !== false, o.pictures), views: d.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) };
   return {
     title: "Drawings",
     warn: o.error ?? (o.adding && o.bodies === false ? "nothing to draw yet: make a body first" : null),
     sections: [
-      { title: "", rows: [sheets] },
+      { title: "", rows: [sheet] },
       { title: "Views", rows: [
         { kind: "choice", id: "scale", label: "Scale", value: scaleChoice(d), choices: [{ value: "fit", label: scaleChoice(d) === "fit" && d.views[0] ? `${scaleText(d.views[0].scale)} · ${t("Fit to sheet")}` : "Fit to sheet" }, ...[...new Set([...STANDARD_SCALES, ...(d.scale ? [d.scale] : []), ...(d.views[0] ? [d.views[0].scale] : [])])].sort((a, b) => a - b).map((s) => ({ value: String(s), label: scaleText(s) }))] },
         ...(d.views.length ? [{ kind: "check" as const, id: "hidden", label: "Hidden lines", value: d.views.every((v) => v.hidden) }] : []),
@@ -54,6 +53,7 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         // how lengths are written on this sheet (`dec_length_formats`): its own, or as Settings has it; the smallest fraction only where the sheet's own format uses fractions
         { kind: "choice", id: "style", label: "Dimension format", value: styleChoice(d), choices: [{ value: "same", label: "Same as Settings" }, { value: "mm", label: "Millimetres" }, { value: "in", label: "Inches (decimal)" }, { value: "fractional", label: "Fractional inches" }, { value: "feet", label: "Feet and inches" }] },
         ...(d.style && d.style.kind !== "decimal" ? [{ kind: "choice" as const, id: "styleDenom", label: "Smallest fraction", value: String(d.style.denom), choices: DENOMINATORS.map((n) => ({ value: String(n), label: `1/${n} inch` })) }] : []),
+        { kind: "buttons", buttons: [{ id: "deletesheet", label: "Delete sheet", enabled: true }] },
       ] },
     ],
   };
@@ -149,7 +149,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     ] : []),
     ...(dim ? [{ id: "drawing:tol", label: "Tolerance", icon: "dimension", enabled: true, why: null, children: tolChoices(styleOf(d).system) }] : []),
     ...(dim ? [{ id: "drawing:delete", label: "Delete this dimension", icon: "trash", enabled: true, why: null }] : []),
-    { id: "drawing:pages", label: "Pages: the drawings, and a new page", icon: "insertfile", enabled: true, why: null },
+    { id: "drawing:pages", label: "All sheets", icon: "insertfile", enabled: true, why: null },
     { id: "drawing:sheet", label: "Sheet: its text, lines, paper and projection", icon: "paint", enabled: true, why: null },
   ];
 }
@@ -186,10 +186,10 @@ export function viewTiles(d: Drawing, bodies: boolean, pictures?: Partial<Record
 // ---- dimensioning (`in_2717`) ----
 export type MeasureTool = "dimension" | "note" | "scale";
 /** A note being set: the place of a view it points at (the view's frame); it follows the pointer, faded, until the click that sets it down. */
-export interface NoteDraft { view: string; tip: [number, number]; /** the thing picked (shown in teal while the words are typed) */ pick?: Picked; /** the words typed so far, before the note is set down */ text?: string }
+export interface NoteDraft { view: string; tip: [number, number]; /** the thing picked (shown in teal while the words are typed) */ pick?: Picked; /** the words typed so far, before the note is set down */ text?: string; /** further places noted (shift click) */ more?: [number, number][]; /** where the words stand (the view's frame) */ at?: [number, number] }
 /** The place a click at this point of the sheet notes: the nearest point of the line, curve or corner under it, or the point itself when it is on a view. */
-export function noteTarget(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number]): NoteDraft | null {
-  const pk = pickAt(d, lines, p, true);
+export function noteTarget(d: Drawing, lines: Record<string, ViewPieces>, p: readonly [number, number], tol?: number): NoteDraft | null {
+  const pk = pickAt(d, lines, p, true, tol);
   if (pk) {
     const r = pk.ref;
     if (r.k === "point") return { view: pk.view, tip: r.p, pick: pk };
@@ -219,17 +219,17 @@ const KIND_WORDS = { length: "length", distance: "distance", angle: "angle", rad
  * a line is set down there too, unless the click is on another line (then that is the second, and the next click sets it down); with Shift held at the first pick two things are wanted (corners or lines), and the
  * click on empty paper only says so. With two picked, the click sets it down.
  */
-export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: DimDraft | null, p: readonly [number, number], shift: boolean): DimStep {
+export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: DimDraft | null, p: readonly [number, number], shift: boolean, tol?: number): DimStep {
   const here = (view: string): [number, number] | null => viewPoint(d, lines, view, p);
   if (!draft) {
-    const pk = pickAt(d, lines, p, true);
+    const pk = pickAt(d, lines, p, true, tol);
     if (!pk) return { draft: null, say: "click a line, a curve or a corner of a view" };
     return { draft: { view: pk.view, picks: [pk], shift } };
   }
   const first = draft.picks[0]!;
   const wantsSecond = draft.picks.length === 1 && first.ref.k !== "curve" && (draft.shift || first.ref.k === "point");
   if (draft.picks.length === 1 && first.ref.k !== "curve") {
-    const pk = pickAt(d, lines, p, true);
+    const pk = pickAt(d, lines, p, true, tol);
     if (pk && !same(pk.ref, first.ref)) {
       if (pk.view !== draft.view) return { draft, say: "pick both things in one view: a distance between two views has no one scale" };
       if (pk.ref.k === "curve") return { draft, say: "a curve is dimensioned on its own: press Esc, then click it" };
@@ -245,13 +245,14 @@ export function dimClick(d: Drawing, lines: Record<string, ViewPieces>, draft: D
   return { draft: null, place: { view: draft.view, a, ...(b ? { b } : {}), at }, say: `${KIND_WORDS[kind]} set down` };
 }
 /** What the sheet shows while dimensioning: the thing under the pointer lit, the things picked (a corner only then), and the dimension following the pointer, faded, ready to be set down. */
-export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number] } | null; tool: MeasureTool | null; note: NoteDraft | null }): string {
+export function dimOverlay(d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; draft: DimDraft | null; hover: Picked | null; cursor: [number, number] | null; shift: boolean; drag: { id: string; at: [number, number]; elbow?: boolean } | null; tool: MeasureTool | null; note: NoteDraft | null; editing?: string | null }): string {
   const H = sheetMm(d)[1];
   const draft = o.draft && o.cursor && o.draft.picks.length && (o.draft.picks.length === 2 || o.draft.picks[0]!.ref.k === "curve" || (!o.draft.shift && o.draft.picks[0]!.ref.k === "line")) ? { view: o.draft.view, a: o.draft.picks[0]!.ref, ...(o.draft.picks[1] ? { b: o.draft.picks[1].ref } : {}), at: o.cursor } : null;
-  const noteDraft = o.note && o.cursor ? { view: o.note.view, tip: o.note.tip, at: o.cursor, text: o.note.text ?? "" } : null;
-  const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag });
-  const lit = o.tool && o.tool !== "scale" ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], o.note ? null : o.hover) : [];
-  return dimensionOverlay(items, lit, H);
+  const at = o.note?.at ? sheetPoint(d, lines, o.note.view, o.note.at) : null;
+  const noteDraft = o.note && at ? { view: o.note.view, tip: o.note.tip, ...(o.note.more ? { more: o.note.more } : {}), at, text: o.note.text ?? "" } : null;
+  const items = dimensionItems(d, lines, { selected: o.selected, draft: o.tool === "dimension" ? draft : null, noteDraft, drag: o.drag, editing: o.editing ?? null });
+  const lit = o.tool && o.tool !== "scale" ? pickOps(d, lines, o.tool === "note" ? (o.note?.pick ? [o.note.pick] : []) : o.draft?.picks ?? [], o.hover) : [];
+  return dimensionOverlay(items, lit, H, o.selected);
 }
 
 /** A scale as it is typed (`in_2762`): "1:2" (a half), "2:1" (twice), or one number, the factor the view is drawn at (2 is 2:1, 0.5 is 1:2). Null when it is none of those or not above zero. */

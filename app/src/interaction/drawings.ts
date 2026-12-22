@@ -15,7 +15,7 @@ import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
 import { pdfOf } from "../operation/sheetpdf.ts";
 import { dxfOf } from "../operation/sheetdxf.ts";
-import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
+import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
 import type { Kernel } from "./engine.ts";
 import { graphOf } from "./engine.ts";
 import type { CompileOutcome } from "../compiler/compile.ts";
@@ -323,9 +323,11 @@ export type DrawingAction =
   | { kind: "hidden"; on: boolean }
   | { kind: "addDim"; view: string; a: DimRef; b?: DimRef; at: [number, number] }
   | { kind: "moveDim"; id: string; at: [number, number] }
+  | { kind: "moveBend"; id: string; bend: [number, number] }
+  | { kind: "addTip"; id: string; tip: [number, number] }
   | { kind: "deleteDim"; id: string }
   | { kind: "tolerance"; id: string; tol: { plus: number; minus: number } | null }
-  | { kind: "addNote"; view: string; tip: [number, number]; at: [number, number]; text: string }
+  | { kind: "addNote"; view: string; tip: [number, number]; at: [number, number]; text: string; more?: [number, number][] }
   | { kind: "setNote"; id: string; text: string }
   | { kind: "refit" }
   | { kind: "nameView"; view: string; name: string };
@@ -344,7 +346,9 @@ export function applyAction(scene: Scene, d: Drawing, a: DrawingAction, lines: R
     case "hidden": return ok({ drawing: withHidden(d, a.on), select: null });
     case "addDim": return ok({ drawing: withDimension(d, a.view, a.a, a.b, a.at), select: null });
     case "moveDim": return ok({ drawing: withDimensionAt(d, a.id, a.at), select: null });
-    case "addNote": return ok({ drawing: withNote(d, a.view, a.tip, a.at, a.text), select: null });
+    case "moveBend": return ok({ drawing: withBend(d, a.id, a.bend), select: null });
+    case "addTip": return ok({ drawing: withNoteTip(d, a.id, a.tip), select: null });
+    case "addNote": return ok({ drawing: withNote(d, a.view, a.tip, a.at, a.text, a.more), select: null });
     case "setNote": return ok({ drawing: a.text.trim() ? withNoteText(d, a.id, a.text) : withoutDimension(d, a.id), select: null });
     case "tolerance": return ok({ drawing: withTolerance(d, a.id, a.tol), select: null });
     case "deleteDim": return ok({ drawing: withoutDimension(d, a.id), select: null });
@@ -368,7 +372,7 @@ export const viewGroup = (d: Drawing, id: string): { id: string; family: string[
   return { id: r, family: familyOf(d, r).filter((x) => x !== r), ...slide };
 };
 /** The sheet as an SVG's text (the same the file has), with the view selected framed. */
-export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string; icon?: (key: string) => string; flash?: string }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, edit: true, ...(o.icon ? { icon: o.icon } : {}), ...(o.flash ? { flash: o.flash } : {}), waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
+export const drawingPicture = (d: Drawing, lines: Record<string, ViewPieces>, o: { selected: string | null; sheetNo: [number, number]; asking: boolean; overlay?: string; icon?: (key: string) => string; flash?: string; /** nothing on it to press or type in */ plain?: boolean }): string => sheetSvg(d, lines, { selected: o.selected, sheetNo: o.sheetNo, noPaper: false, ...(o.plain ? {} : { edit: true }), ...(o.icon ? { icon: o.icon } : {}), ...(o.flash ? { flash: o.flash } : {}), waiting: o.asking, ...(o.overlay ? { overlay: o.overlay } : {}) });
 /** The file name a drawing is saved under, and its text: the sheet as an SVG, sized in millimetres. */
 export const drawingFile = (d: Drawing, lines: Record<string, ViewPieces>, sheetNo: [number, number]): { name: string; text: string } => ({ name: `${d.name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing"}.svg`, text: `<?xml version="1.0" encoding="UTF-8"?>\n${sheetSvg(d, lines, { sheetNo, overlay: dimensionOverlay(dimensionItems(d, lines), [], sheetMm(d)[1]) })}` });
 
