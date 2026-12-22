@@ -1,6 +1,7 @@
 // Every change to the scene is a command: plain data that can be saved, replayed and undone (`dec_clean_engine_design` section 6).
 // `apply` is pure: it returns a new scene or says why the command cannot apply. Deleting a part removes the relations that used it in the same command,
 // so undo restores both.
+import { sketchesOfStep } from "./ownership.ts";
 import { withAnchors } from "./anchors.ts";
 import { about } from "../math/rotation.ts";
 import { add, sub, scale, dot, cross } from "../math/vec.ts";
@@ -88,7 +89,7 @@ export type Command =
   | { type: "colorBodies"; refs: Ref[]; color: string | null }
   | { type: "glassBodies"; refs: Ref[]; glass: "tint" | "clear" | null }
   /** the eyes of sketches turned on or off (`in_2079`): by sketch id; how the model is looked at, not a step */
-  | { type: "sketchEyes"; set: Record<string, boolean> }
+  | { type: "sketchEyes"; set: Record<string, boolean | null> } // (null: the person's eye is forgotten, the usual rule again)
   /** a named parameter is given a formula, or made (`dec_named_parameters`); the numbers tied to it are made again */
   | { type: "setParameter"; name: string; expr: string }
   /** a parameter is taken away (refused while a formula or a step uses it) */
@@ -275,6 +276,12 @@ function drawingProblem(d: Drawing): string | null {
 }
 /** The counter moved past the ids of a drawing and its views, so that the next new one is not made with one of them. */
 const bumpDrawingIds = (s: Scene, d: Drawing): Scene => d.views.reduce((acc, v) => bumpCounter(acc, v.id), bumpCounter(s, d.id));
+
+/** A sketch shown by hand and then extruded stays shown unless that extrude cuts, which only the kernel can say: the eye is marked for `sketchShown` to ask it. */
+const eyesAfter = (s: Scene, step: Scene["steps"][number]): Scene => {
+  const on = step.type === "extrude" ? sketchesOfStep(s, step).filter((k) => s.sketchEyes?.[k] === true) : [];
+  return on.length ? { ...s, sketchEyes: { ...s.sketchEyes, ...Object.fromEntries(on.map((k) => [k, "untilCut" as const])) } } : s;
+};
 
 /** The parts a command edits (not the steps that merely name them): when any is a copy of a repeat, the repeat is broken first and the copy is an ordinary part (`in_2655`). */
 function editedParts(c: Command): Ref[] {
@@ -484,7 +491,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       return ok({ ...s, relations: s.relations.map((r) => (c.ids.includes(r.id) ? { ...r, locked: false, lapsed: true as const } : r)) });
     case "addStep":
       if (s.steps.some((x) => x.id === c.step.id)) return err(`step ${c.step.id} already exists`);
-      return ok(bumpCounter({ ...s, steps: [...s.steps, sparing(s, c.step)] }, c.step.id));
+      return ok(bumpCounter(eyesAfter({ ...s, steps: [...s.steps, sparing(s, c.step)] }, c.step), c.step.id));
     case "setStepParams": {
       const st = s.steps.find((x) => x.id === c.id);
       if (!st) return err(`step ${c.id} does not exist`);
@@ -580,7 +587,11 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const { bodyGlass: _old, ...rest } = s;
       return ok(Object.keys(now).length ? { ...rest, bodyGlass: now } : rest);
     }
-    case "sketchEyes": return ok({ ...s, sketchEyes: { ...(s.sketchEyes ?? {}), ...c.set } });
+    case "sketchEyes": {
+      const eyes = { ...(s.sketchEyes ?? {}) };
+      for (const [k, on] of Object.entries(c.set)) if (on === null) delete eyes[k]; else eyes[k] = on;
+      return ok({ ...s, sketchEyes: eyes });
+    }
     case "held": return ok(s);
     case "refuse": return ok(s); // (the session says it and does not keep it as a step)
     case "setHard": { const hard = (s.hard ?? []).filter((b) => b !== c.body); return ok({ ...s, ...(c.on ? { hard: [...hard, c.body] } : hard.length ? { hard } : { hard: undefined }) }); }

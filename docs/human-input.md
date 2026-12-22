@@ -13255,3 +13255,7 @@ Answering the AI's question whether a line should also drop the tool when its ch
 ## in_3157 — 2026-12-22 — directive
 
 > Okay lets get rid of the checkmark on the pulsing operation button and just have it pulsing blue. Lets have it change the icon to only a checkmark on hover.
+
+## in_3158 — 2026-12-22 — directive
+
+> Okay can we change this slightly? Can we have it so that it hides after first extrude, then if you click to show it stays shown except in the case of negative extrude. I think negative extrudes should always hide after extrusion in order for the cavity to be selectable. Also we need to sync the sketch hidden tag message that floats next to the history because it always says hidden even if the sketch isn't actually hidden. Can we sync it so it only reports when the sketch is actually hidden?

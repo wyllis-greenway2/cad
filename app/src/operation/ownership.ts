@@ -173,7 +173,9 @@ export const usedBySteps = (s: Scene): ReadonlySet<Ref> => consumed(s, false);
 /** Whether a sketch is shown (`in_2079`): the person's eye if it was turned, else shown until a step takes it. */
 export function sketchShown(s: Scene, k: string): boolean {
   const eye = s.sketchEyes?.[k];
-  return eye !== undefined ? eye : !s.steps.some((st) => sketchesOfStep(s, st).includes(k));
+  if (typeof eye === "boolean") return eye;
+  const taken = [...s.steps].reverse().find((st) => sketchesOfStep(s, st).includes(k)); // (the newest step made from it)
+  return !taken || (eye === "untilCut" && !s.cutOf?.[taken.id]?.length); // (shown by hand and extruded again: it stays shown, but not after a cut, whose cavity it would lie over)
 }
 const consumedMemo = new WeakMap<Scene, Set<Ref>>();
 const consumedProfileMemo = new WeakMap<Scene, Set<Ref>>();
@@ -267,8 +269,8 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
   // the eyes the person turned (`in_2079`): a sketch that is shown is not used up, and one that is hidden is, whether or not a step took it
   const turned = eyes ? s.sketchEyes : undefined;
   if (turned) {
-    for (const r of [...out]) { const k = sketchIdOf(s, r); if (k && turned[k] === true) out.delete(r); }
-    for (const [k, on] of Object.entries(turned)) if (!on) for (const r of bySketch(s).get(k) ?? []) out.add(r);
+    for (const r of [...out]) { const k = sketchIdOf(s, r); if (k && turned[k] !== undefined && sketchShown(s, k)) out.delete(r); }
+    for (const k of Object.keys(turned)) if (!sketchShown(s, k)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   }
   if (!out.size) return out;
   // what the plane's curves were cut into goes with what it was cut from: a piece with its curve, a crossing when every curve through it is hidden

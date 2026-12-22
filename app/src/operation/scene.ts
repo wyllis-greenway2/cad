@@ -199,7 +199,7 @@ export interface Scene {
   /** a body drawn as glass (`dec_body_colours`, `in_3040`): "tint" keeps its colour and lets the light through, "clear" is clear; absent when none */
   bodyGlass?: Readonly<Record<Ref, "tint" | "clear">>;
   /** the eye of each sketch that the person has turned (`in_2079`): true shown, false hidden; a sketch with none is shown until a step takes it, then hidden */
-  sketchEyes?: Readonly<Record<string, boolean>>;
+  sketchEyes?: Readonly<Record<string, boolean | "untilCut">>;
   /** the named parameters (`dec_named_parameters`): name → formula text (a number is a formula) */
   parameters?: Readonly<Record<string, string>>;
   /** the drawings: sheets of views of the model, kept as the recipe of each view (`dec_drawings`, `in_2708`); absent when there are none */
@@ -278,7 +278,7 @@ export interface SceneJson {
   hiddenBodies?: Ref[];
   bodyColors?: Record<string, string>;
   bodyGlass?: Record<string, "tint" | "clear">;
-  sketchEyes?: Record<string, boolean>;
+  sketchEyes?: Record<string, boolean | "untilCut">;
   parameters?: Record<string, string>;
   drawings?: Drawing[];
 }

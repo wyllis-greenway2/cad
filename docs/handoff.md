@@ -10183,3 +10183,6 @@ Hollow (`in_3155`): ghost only while dragging. The ghost's scoring against the k
 ## Handoff 2713
 
 `in_3157`: the apply button has no check over its icon; hovering it with a mouse or pen swaps the icon for a check (`drawTick` in `app/src/ui/toolchip.ts`). Typecheck only, not looked at in a browser.
+
+## Handoff 2714 — 2026-12-22
+Sketch eyes (`in_3158`): a cut hides a hand-shown sketch (`sketchEyes` value `untilCut`, read against `cutOf`); deletion forgets the eye; the hidden notice only when hidden. Typecheck and record checks only; nothing was run.
