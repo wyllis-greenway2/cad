@@ -3,7 +3,7 @@ id: dec_drawings
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122, in_3123, in_3126, in_3134, in_3135
+human_input: in_2708, in_2709, in_2710, in_2711, in_2712, in_2713, in_2714, in_2715, in_2716, in_2717, in_2718, in_2719, in_2720, in_2721, in_2722, in_2723, in_2724, in_2725, in_2726, in_2727, in_2733, in_2734, in_2735, in_2739, in_2741, in_2745, in_2747, in_2748, in_3122, in_3123, in_3126, in_3134, in_3135, in_3136
 date: 2026-12-13
 depends_on:
   - dec_scope_real_cad: 2D drawings are one of the things real CAD expects; this is the first of them
@@ -96,6 +96,12 @@ This takes the place of the default three-view drawing of `in_2713`, of the Add 
 - A note's leader is dashed, with a level shoulder to an elbow. The elbow is a point that can be dragged; it shows under the pointer and on the selected mark. Radius, diameter and a length whose words are pulled past an arrow have the same elbow (the AI's reading of "dimensions": the ones that have a leader).
 - The arrowhead is smaller, narrower and notched. A note's words are kept on the sheet.
 - The pointer takes a line or corner within 8 screen pixels (20 on touch), and never more than 2.5 mm of the sheet, so zooming in gives room between things.
+
+## All sheets in one view (`in_3136`; typecheck only, nothing run)
+- The sheets stand one under another, each with its number (place / count, which the title block says too), a line with a "+" in front of it and an "Add sheet" slot at the end. This replaces the list of drawings in the panel; the mechanics follow the owner's page editor.
+- No sheet selected: the wheel scrolls, a sheet is dragged past the others to reorder (a finger: held 350 ms), a click selects. Selected: wheel and drags as before, the view held to that sheet; a click off it (or Esc) lets it go.
+- The panel is the selected sheet's: views, settings, Delete sheet. Its name is in a box at the top of the screen. A "Back to 3D" button breathes in the bottom bar all the while a drawing is open.
+- The AI's readings: with one sheet it is selected on entering, with several none is; the order is a new command (`moveDrawing`) and an insert a place on `addDrawing`, both undone on a sheet.
 
 ## Rationale
 

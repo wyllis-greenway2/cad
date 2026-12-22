@@ -35,6 +35,7 @@ export function changeWords(scene: Scene, c: Command): string {
     case "shareBlock": return "that change of a linked field of the title block";
     case "linkBlock": return "that linking or unlinking of a field of the title block";
     case "deleteDrawing": return "that delete of a drawing";
+    case "moveDrawing": return "that change of the order of the sheets";
     case "sketchEyes": return "that showing or hiding of a sketch";
     case "movePart": return "that move of a point of a drawing";
     case "setRadius": return "that change of a radius";

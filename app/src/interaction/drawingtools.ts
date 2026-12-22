@@ -20,7 +20,7 @@ export type PanelRow =
   | { kind: "choice"; id: string; label: string; value: string; choices: { value: string; label: string }[]; note?: string }
   | { kind: "text"; id: string; label: string; value: string }
   | { kind: "check"; id: string; label: string; value: boolean }
-  | { kind: "sheets"; /** the list of drawings (with the dashed slot for another), or just the open one with its views (`in_2727`: the window has two layers) */ mode: "list" | "sheet"; items: { value: string; label: string; detail: string; /** the views of the drawing open, as rows under it; `exploded`: the view can be drawn apart, and is or is not */ views?: { value: string; label: string; exploded?: boolean }[] }[]; value: string; /** the view selected */ view: string; /** the blocks of the views are open under the open drawing */ adding: boolean; tiles: ViewTile[] }
+  | { kind: "sheets"; /** the views of the selected sheet, a row each; `exploded`: the view can be drawn apart, and is or is not */ views: { value: string; label: string; exploded?: boolean }[]; /** the view selected */ view: string; /** the blocks of the views are open */ adding: boolean; tiles: ViewTile[] }
   | { kind: "list"; id: string; items: { value: string; label: string }[]; value: string; empty: string }
   | { kind: "buttons"; buttons: { id: string; label: string; enabled: boolean; why?: string; primary?: boolean }[] };
 export interface PanelDesc { title: string; sections: { title: string; rows: PanelRow[] }[]; warn: string | null }
@@ -31,16 +31,15 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 
 /** What the scale row shows: the sheet's own, "fit" while the app chooses, else what the views have. */
 const scaleChoice = (d: Drawing): string => (d.scale ? String(d.scale) : d.auto || !d.views[0] ? "fit" : String(d.views[0].scale));
-/** What the panel shows (`in_2720`): the drawings as a list, the open one with its views under it (each with a bin), a dashed slot for another, and under them the open drawing's sheet settings. Everything else about a view is on the sheet and in the ring. */
-export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean; /** the model's outline from each direction (`viewPictures`) */ pictures?: Partial<Record<ViewDir, Uint8Array>> | null }): PanelDesc {
-  const sheet = !!d; // (one layer, `in_2756`: the drawings, the open one with its views under it, and under them its settings)
-  const sheets: PanelRow = { kind: "sheets", mode: "list", view: selected ?? "", adding: !!o.adding, tiles: d ? viewTiles(d, o.bodies !== false, o.pictures) : [], items: drawings.map((x) => ({ value: x.id, label: x.name, detail: `${x.size}${x.portrait ? " portrait" : ""}, ${x.views.length} ${x.views.length === 1 ? "view" : "views"}`, ...(sheet && x.id === d?.id ? { views: x.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) } : {}) })), value: d?.id ?? "" };
-  if (!sheet) return { title: "Drawings", sections: [{ title: "", rows: [sheets] }], warn: o.error };
+/** What the panel shows: the selected sheet's views (each with a bin) and its settings; with no sheet selected, only how to get one. Everything else about a view is on the sheet and in the ring. */
+export function drawingPanel(d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean; /** the model's outline from each direction (`viewPictures`) */ pictures?: Partial<Record<ViewDir, Uint8Array>> | null }): PanelDesc {
+  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [{ kind: "buttons", buttons: [{ id: "new", label: "Add sheet", enabled: true }] }] }], warn: o.error ?? "click a sheet to see its settings" };
+  const sheet: PanelRow = { kind: "sheets", view: selected ?? "", adding: !!o.adding, tiles: viewTiles(d, o.bodies !== false, o.pictures), views: d.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) };
   return {
     title: "Drawings",
     warn: o.error ?? (o.adding && o.bodies === false ? "nothing to draw yet: make a body first" : null),
     sections: [
-      { title: "", rows: [sheets] },
+      { title: "", rows: [sheet] },
       { title: "Views", rows: [
         { kind: "choice", id: "scale", label: "Scale", value: scaleChoice(d), choices: [{ value: "fit", label: scaleChoice(d) === "fit" && d.views[0] ? `${scaleText(d.views[0].scale)} · ${t("Fit to sheet")}` : "Fit to sheet" }, ...[...new Set([...STANDARD_SCALES, ...(d.scale ? [d.scale] : []), ...(d.views[0] ? [d.views[0].scale] : [])])].sort((a, b) => a - b).map((s) => ({ value: String(s), label: scaleText(s) }))] },
         ...(d.views.length ? [{ kind: "check" as const, id: "hidden", label: "Hidden lines", value: d.views.every((v) => v.hidden) }] : []),
@@ -54,6 +53,7 @@ export function drawingPanel(drawings: readonly Drawing[], d: Drawing | null, se
         // how lengths are written on this sheet (`dec_length_formats`): its own, or as Settings has it; the smallest fraction only where the sheet's own format uses fractions
         { kind: "choice", id: "style", label: "Dimension format", value: styleChoice(d), choices: [{ value: "same", label: "Same as Settings" }, { value: "mm", label: "Millimetres" }, { value: "in", label: "Inches (decimal)" }, { value: "fractional", label: "Fractional inches" }, { value: "feet", label: "Feet and inches" }] },
         ...(d.style && d.style.kind !== "decimal" ? [{ kind: "choice" as const, id: "styleDenom", label: "Smallest fraction", value: String(d.style.denom), choices: DENOMINATORS.map((n) => ({ value: String(n), label: `1/${n} inch` })) }] : []),
+        { kind: "buttons", buttons: [{ id: "deletesheet", label: "Delete sheet", enabled: true }] },
       ] },
     ],
   };
@@ -149,7 +149,7 @@ export function drawingRing(d: Drawing | null, selected: string | null, tool: Me
     ] : []),
     ...(dim ? [{ id: "drawing:tol", label: "Tolerance", icon: "dimension", enabled: true, why: null, children: tolChoices(styleOf(d).system) }] : []),
     ...(dim ? [{ id: "drawing:delete", label: "Delete this dimension", icon: "trash", enabled: true, why: null }] : []),
-    { id: "drawing:pages", label: "Pages: the drawings, and a new page", icon: "insertfile", enabled: true, why: null },
+    { id: "drawing:pages", label: "All sheets", icon: "insertfile", enabled: true, why: null },
     { id: "drawing:sheet", label: "Sheet: its text, lines, paper and projection", icon: "paint", enabled: true, why: null },
   ];
 }

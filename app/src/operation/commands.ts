@@ -72,10 +72,12 @@ export type Command =
    *  If the plane is shared with other drawings (a world plane, a face of the body) the figure gets a new drawn plane, named `newPlane`. */
   | { type: "transformFigure"; parts: Ref[]; plane: Ref; newPlane: Ref; turns: { axis: 0 | 1 | 2; angle: number }[]; pivot: Vec3; translate: Vec3; /** made this many times bigger about `pivot`, after the turns (the same all ways; circles too) */ scale?: number; /** other planes that go with the same move or turn, whole (planes made from the plane, `in_2212`) */ planes?: Ref[]; }
   /** a drawing is made (`dec_drawings`): a sheet with its views; its id and its views' ids are new */
-  | { type: "addDrawing"; drawing: Drawing }
+  | { type: "addDrawing"; drawing: Drawing; /** its place among the sheets; absent: last */ at?: number }
   /** a drawing changed: it is replaced by this one of the same id (a view added, moved or rescaled, the sheet or the title block changed) */
   | { type: "setDrawing"; drawing: Drawing }
   | { type: "deleteDrawing"; id: string }
+  /** a sheet put at another place in the order of the sheets */
+  | { type: "moveDrawing"; id: string; to: number }
   /** the boxes of the title block that belong to the whole project (company, drawn by, material, revision) set on every sheet at once (`in_2715`) */
   /** a linked field typed (`in_2746`): its value, by the field's key (`fieldKey`), is set in every cell of that name on every sheet that has it linked */
   | { type: "shareBlock"; fields: Record<string, string> }
@@ -518,7 +520,9 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       if ((s.drawings ?? []).some((d) => d.id === c.drawing.id)) return err(`${c.drawing.id} already exists`);
       const bad = drawingProblem(c.drawing);
       if (bad) return err(bad);
-      return ok(bumpDrawingIds({ ...s, drawings: [...(s.drawings ?? []), c.drawing] }, c.drawing));
+      const list = [...(s.drawings ?? [])];
+      list.splice(c.at ?? list.length, 0, c.drawing);
+      return ok(bumpDrawingIds({ ...s, drawings: list }, c.drawing));
     }
     case "setDrawing": {
       if (!(s.drawings ?? []).some((d) => d.id === c.drawing.id)) return err(`there is no drawing ${c.drawing.id}`);
@@ -550,6 +554,12 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const left = (s.drawings ?? []).filter((d) => d.id !== c.id);
       const { drawings: _gone, ...rest } = s;
       return ok(left.length ? { ...rest, drawings: left } : rest);
+    }
+    case "moveDrawing": {
+      const list = [...(s.drawings ?? [])], i = list.findIndex((d) => d.id === c.id);
+      if (i < 0) return err(`there is no drawing ${c.id}`);
+      list.splice(Math.max(0, Math.min(list.length - 1, c.to)), 0, ...list.splice(i, 1));
+      return ok({ ...s, drawings: list });
     }
     case "hideBodies": {
       const now = new Set(s.hiddenBodies ?? []);

@@ -34,6 +34,21 @@ export function createExitExplodedButton(host: HTMLElement, press: () => void) {
   };
 }
 
+/** Back to 3D (`dec_drawings`): the same breathing button, at the bottom of the page all the while a drawing is open. */
+export function createBackTo3dButton(host: HTMLElement, press: () => void) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.textContent = "Back to 3D";
+  b.title = "Leave the drawing for the 3D model";
+  b.dataset.back3d = "1";
+  b.style.cssText = `${pillCss("light", "bar")};flex:none;white-space:nowrap;cursor:pointer;order:3;align-self:center;display:none`;
+  pulsePill(b);
+  b.addEventListener("pointerdown", (e) => e.stopPropagation());
+  b.addEventListener("click", (e) => { e.stopPropagation(); press(); });
+  host.appendChild(b);
+  return { update(open: boolean): void { b.style.display = open ? "inline-flex" : "none"; if (open) b.dataset.on = "1"; else delete b.dataset.on; } };
+}
+
 /** The one at the bottom of the page, in the bar, under everything else there: Isolate while whole bodies are selected (`in_3095`), Exit Isolation all the while they are isolated. */
 export function createIsolateButtons(host: HTMLElement, press: () => void) {
   const exit = exitIsolationButton(press, "bar");
