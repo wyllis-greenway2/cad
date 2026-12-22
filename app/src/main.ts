@@ -286,7 +286,7 @@ const COLOURS_KEY = "cad.recentColours"; // (the colours made with the chooser, 
 try { const c = JSON.parse(webStore.get(COLOURS_KEY) ?? "[]"); if (Array.isArray(c)) settings.colours.recent = c.filter((x): x is string => typeof x === "string" && /^#[0-9a-f]{6}$/.test(x)).slice(0, settings.colours.max); } catch { /* (nothing kept, or not readable: none) */ }
 const rememberColour = (hex: string): void => { const h = hex.toLowerCase(); settings.colours.recent = [h, ...settings.colours.recent.filter((x) => x !== h)].slice(0, settings.colours.max); webStore.set(COLOURS_KEY, JSON.stringify(settings.colours.recent)); };
 const themeKept = webStore.get(THEME_KEY);
-let themeChoice: "light" | "dark" | "system" = themeKept === "dark" || themeKept === "system" ? themeKept : "light";
+let themeChoice: "light" | "dark" | "system" = themeKept === "dark" || themeKept === "light" ? themeKept : "system"; // (the computer's own theme unless one was chosen)
 const SPACE_KEY = "cad.spaceFly"; // (game mode while Space is held, or switched by it: hold unless the person chose toggle, `dec_game_mode_hold_space`)
 if (webStore.get(SPACE_KEY) === "toggle") settings.input.spaceFly = "toggle";
 
@@ -398,7 +398,7 @@ const applyTheme = (): void => {
 };
 const setTheme = (t: typeof themeChoice): void => { themeChoice = t; webStore.set(THEME_KEY, t); applyTheme(); };
 if (typeof matchMedia === "function") matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (themeChoice === "system") applyTheme(); });
-if (themeChoice !== "light") applyTheme();
+if (themeChoice !== "light") applyTheme(); // (the page starts light: only a dark one has to be put on)
 const setStep = (key: string, mm: number | null): void => { webStore.set(key, mm === null ? "" : String(mm)); };
 const setDrawingDefaults = (d: DrawingDefaults): void => { Object.assign(drawingDefaults, NO_DRAWING_DEFAULTS, d); webStore.set(DRAWDEF_KEY, JSON.stringify(d)); };
 const setPlainSurfaces = (on: boolean): void => { settings.view.plainSurfaces = on; webStore.set(PLAIN_KEY, on ? "1" : "0"); view.rebuild(); };

@@ -10151,3 +10151,6 @@ Message bar (`in_3146`): every message can be folded. Typecheck, check_docs only
 ## Handoff 2704
 
 `in_3147`: the tutorial's highlight box takes the corners of what it is round (pill when the thing has none); at the end "Tutorial complete" is written over the middle of the view, fades, and then the tutorial is put away (`FINALE_MS`, `draw.finale`). `typecheck`, `check_docs`, `check_i18n`, `check_words` only: not seen in a page.
+
+## Handoff 2705 — 2026-12-22
+Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothing was run or tried in a browser.
