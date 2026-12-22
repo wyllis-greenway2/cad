@@ -10154,3 +10154,7 @@ Message bar (`in_3146`): every message can be folded. Typecheck, check_docs only
 
 ## Handoff 2705 — 2026-12-22
 Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothing was run or tried in a browser.
+
+## Handoff 2706
+
+`in_3149`: mini lessons scoped, nothing built: `dec_mini_lessons` (provisional, waiting for the person). Read only; `check_docs` only.

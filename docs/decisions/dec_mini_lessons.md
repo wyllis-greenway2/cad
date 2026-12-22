@@ -1,0 +1,34 @@
+---
+id: dec_mini_lessons
+kind: decision
+status: provisional
+origin: ai-unreviewed
+human_input: in_3149
+date: 2026-12-22
+depends_on:
+  - dec_learn_guide: the mini lessons run on the guide that entry describes and change its bar
+alternative_to:
+---
+# Mini lessons: one per family of operations
+
+The person asked (`in_3149`) for a lesson dropdown, a Teach me button for every operation, and a message with "Return to model" while their model is hidden, and asked for the scope to be thought through first. **Nothing is built. The grouping below is a proposal the person has not answered.**
+
+About 91 modeling items are on the ring, plus 8 operations on part icons. Proposed: 36 family lessons plus Beginner (the present course); a Teach me button opens its family's lesson at that operation's own chapter.
+
+- Sketch (6): shapes; lines and curves; trim, construction, offset; project; text; offset plane.
+- Constraints (4): straight and aligned; join and touch; sizes and matching; fix and collide.
+- Shape (9): push pull; fillet chamfer; hollow; revolve; loft and sweep; scale; booleans; material; fastener hole and screw in.
+- Gears (6): spur, ring, rack and meshing; planetary; bevel and crown; worm; clock; pulleys and sprockets.
+- Models (5): drives; engine parts; bearing; wheels; keys.
+- Move (4): move and rotate (bodies, faces, edges); align and mates; glue; joints.
+- Repeat (2): copy, paste, mirror; line, round and path repeat.
+
+Left out: Select, View, Delete, Undo (not modeling), Insert file (needs a file from outside), Drawings (the guide does not run there), the cam items (not reachable from the ring).
+
+Order proposed: (1) bar buttons, the hidden-model message, and the reload fault below; (2) lesson registry, dropdown, Teach me, general operation facts, and one pilot lesson (fillet chamfer) for the person to try; (3) core lessons (about 14); (4) gears and models; (5) the lessons that need dialogs or several stages. A Teach me button shows only where its lesson exists.
+
+Found by reading: after a reload in the middle of a lesson the page starts blank, and starting again overwrites `cad.learn.from` with the blank project, so closing does not bring the person's project back (it stays under Open). `app/src/main.ts` `practice`, `learnBack`, `offerKept`.
+
+## Rationale
+
+About a hundred separate lessons would be far more writing, translating (21 languages) and page trials than can be kept working; each lesson can get stuck in ways only a trial shows.
