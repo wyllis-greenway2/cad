@@ -17,17 +17,15 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
   // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
   const tick = roundButton({ icon: "check", size: BAR_BTN, tone: "light" });
-  /** the blue check over the operation's pulsing button, large and low so it ticks across and below the icon (Exit sketch has none) */
-  const tickMark = (): HTMLElement => {
-    if (!document.getElementById("tickMarkStyle")) { const st = document.createElement("style"); st.id = "tickMarkStyle"; st.textContent = "@keyframes tickMark{0%,100%{opacity:.35}50%{opacity:1}}"; document.head.appendChild(st); }
-    const m = document.createElement("span");
-    m.innerHTML = iconSvg("check");
-    m.style.cssText = `position:absolute;width:100%;height:100%;justify-content:center;align-items:center;left:50%;top:66%;transform:translate(-50%,-50%);display:flex;color:${C.teal};pointer-events:none;filter:drop-shadow(0 0 2px ${C.paper}) drop-shadow(0 0 1px ${C.paper});animation:tickMark 2.6s ease-in-out infinite`;
-    m.querySelector("svg")?.setAttribute("width", "82%"); m.querySelector("svg")?.setAttribute("height", "82%");
-    m.querySelector("svg")?.setAttribute("stroke-width", "1.9");
-    return m;
+  /** The pulsing button wears the operation's icon, and a check while a mouse or a pen is over it. */
+  let tickIcon = "", tickOver = false;
+  const drawTick = (): void => {
+    const size = tickOver ? "26" : "22";
+    tick.innerHTML = iconSvg(tickOver ? "check" : tickIcon);
+    tick.querySelector("svg")?.setAttribute("width", size); tick.querySelector("svg")?.setAttribute("height", size);
   };
-  tick.style.position = "relative";
+  tick.addEventListener("pointerenter", (e) => { if (e.pointerType !== "touch") { tickOver = true; drawTick(); } });
+  tick.addEventListener("pointerleave", () => { if (tickOver) { tickOver = false; drawTick(); } });
   /** The green check that flashes where the button was: it takes the button's place in the row, so what is beside it does not slide under it, and fades out there (`in_2967`). */
   let ghostEl: HTMLElement | null = null;
   const ghost = (): void => {
@@ -39,7 +37,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     requestAnimationFrame(() => { g.style.opacity = "0"; });
     setTimeout(() => { if (ghostEl === g) { ghostEl = null; g.remove(); fitSig = ""; fit(); } }, 1100);
   };
-  tick.addEventListener("click", (e) => { e.stopPropagation(); ghost(); apply(tick.dataset.mode ?? ""); });
+  tick.addEventListener("click", (e) => { e.stopPropagation(); tickOver = false; drawTick(); ghost(); apply(tick.dataset.mode ?? ""); });
   const hint = createLongHint(true); // (the instruction wraps, never cut off; on a finger a long one shows its first sentence and a control for the rest, `in_2809` item 3)
   const words = hint.el;
   words.style.display = "none"; words.style.font = fontOf("body", "strong");
@@ -317,8 +315,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       const key = `${confirm ? (confirm.done ? "d" : confirm.cancelOnly ? "o" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;
       shown = key;
-      for (const b of [icon, tick]) { b.innerHTML = iconSvg(on.kind); b.querySelector("svg")?.setAttribute("width", "22"); b.querySelector("svg")?.setAttribute("height", "22"); }
-      tick.append(tickMark()); // (a check breathing over the low part of the operation's icon: this is the button that applies, `in_2967`)
+      icon.innerHTML = iconSvg(on.kind); icon.querySelector("svg")?.setAttribute("width", "22"); icon.querySelector("svg")?.setAttribute("height", "22");
+      tickIcon = on.kind; drawTick(); // (the operation's icon is the button that applies, `in_2967`)
       if (confirm?.cancelOnly) {
         chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
         x.title = confirm.leaveAction ? "Do not insert: nothing is inserted" : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";
