@@ -10169,5 +10169,9 @@ Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothi
 
 `in_3152`: the check on the apply button is larger and lower (`tickMark` in `app/src/ui/toolchip.ts`). Typecheck only, not looked at in a browser.
 
-## Handoff 2710 — 2026-12-22
-Hollow (`in_3153`): ghost only while dragging. The ghost's scoring against the kernel (`ghostShare`) no longer happens for hollow, since no answer comes during the drag. Typecheck, check_docs only; nothing was run or tried in a browser.
+## Handoff 2710
+
+`in_3153`: the arrow on a turned round wall goes to the click: the placing used the wall's `axis` and not its `dir` (`app/src/interaction/control/handles.ts`). Found by reading; typecheck only, not tried in a browser.
+
+## Handoff 2711 — 2026-12-22
+Hollow (`in_3154`): ghost only while dragging. The ghost's scoring against the kernel (`ghostShare`) no longer happens for hollow, since no answer comes during the drag. Typecheck, check_docs only; nothing was run or tried in a browser.
