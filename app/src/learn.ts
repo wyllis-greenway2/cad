@@ -306,7 +306,7 @@ export function createLearn(p: LearnParts) {
         resetRun();
         progress = setMark(progress, list(), k);
         const rq = list()[Math.round(k)];
-        // the bar says where the person wants to be: the practice part is made again as that lesson begins, so what was drawn, hidden or changed since is gone and is asked for again (`in_3153`)
+        // the bar says where the person wants to be: the practice part is made again as that lesson begins, so what was drawn, hidden or changed since is gone and is asked for again (`in_3154`)
         if (rq && k < list().length) returned(() => doSetup(rq, true));
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
       },

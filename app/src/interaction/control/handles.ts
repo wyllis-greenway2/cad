@@ -125,7 +125,7 @@ export function gizmoOf(s: AppState): Gizmo | null {
       return (q) => add(q, by);
     }
     if (op.kind === "pushpull" && op.face?.kind === "wall" && op.curved && op.origin) {
-      const c = op.curved, n: Vec3 = [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0];
+      const c = op.curved, n: Vec3 = c.dir ? normalize(c.dir) : [c.axis === 0 ? 1 : 0, c.axis === 1 ? 1 : 0, c.axis === 2 ? 1 : 0]; // (a turned wall's axis is its own way, `dir`)
       const across = (q: Vec3): Vec3 => { const r = sub(q, c.center); return sub(r, scale(n, dot(n, r))); };
       const [a, b] = [across(op.origin), across(p)];
       const [la, lb] = [Math.hypot(...a), Math.hypot(...b)];

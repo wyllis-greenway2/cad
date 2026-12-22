@@ -532,7 +532,7 @@ export const MOUSE: readonly Lesson[] = [
     title: "Put the cut view away",
     say: "Click Cross section again.",
     done: ["cut.off"],
-    when: (f) => f.editing && f.sketching && f.cut && f.offsets >= 1 && !f.arrow, // (after the plane is set, `in_3153`)
+    when: (f) => f.editing && f.sketching && f.cut && f.offsets >= 1 && !f.arrow, // (after the plane is set, `in_3154`)
     target: [{ dom: ['[data-guide-part="cut"]'] }],
     world: { kind: "click" },
     demo: { track: [[0, 60, 40], [0.45, 46, 108], [1, 46, 108]], hold: [{ from: 0.5, to: 0.6, button: "left" }], scene: { kind: "bar", button: "cut", on: true } },

@@ -68,7 +68,7 @@ Since `in_2009`: a sketch is put away by itself once, by the first step made fro
 
 Not built yet (2026-12-12).
 
-**Where the view goes on Exit sketch (`in_3153`, a fault reported; the AI's mend, not seen in a page):** the view held before the sketch now comes back with its target and distance, not those of the sketch view (a pan or a zoom in the straight view could throw the part to the edge of the screen). Where the home angle is given instead, the view turns about the point of the sketch's plane under the middle of the screen. The lines above that say the target and the distance stay are replaced by this.
+**Where the view goes on Exit sketch (`in_3154`, a fault reported; the AI's mend, not seen in a page):** the view held before the sketch now comes back with its target and distance, not those of the sketch view (a pan or a zoom in the straight view could throw the part to the edge of the screen). Where the home angle is given instead, the view turns about the point of the sketch's plane under the middle of the screen. The lines above that say the target and the distance stay are replaced by this.
 
 ## Rationale
 

@@ -108,7 +108,7 @@ const RESUMING = new Set<Intent["type"]>(["hover", "hoverEnd", "click", "orbit",
 /** Apply one intent. A command that was refused for breaking constraints starts the flash. */
 /**
  * The point under the middle of the view on the sketch's plane. A straight view does not show how deep its target lies (a pan stays in the screen's plane, a zoom at the pointer keeps the depth), so turning about a
- * target off the plane threw what had been drawn towards an edge of the screen (`in_3153`). Moving the target there along the line of sight changes nothing in a straight view and makes the turn hold on the plane.
+ * target off the plane threw what had been drawn towards an edge of the screen (`in_3154`). Moving the target there along the line of sight changes nothing in a straight view and makes the turn hold on the plane.
  */
 function aimOnPlane(cam: AppState["cam"], on: NonNullable<AppState["sketchOn"]>): Vec3 {
   const f = basis(cam).forward,

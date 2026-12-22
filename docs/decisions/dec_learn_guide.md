@@ -96,7 +96,7 @@ A newcomer cannot be asked to know what to do in a new program, so the guide rea
 - More than one body in the practice project does not pause: the guide offers Reset step, or keeping what is there as the person's own project.
 - Start lesson pulses a few times when the tutorial pauses itself, not when the person pauses it.
 
-## The history lesson's order, and the dragged bar starting clean (`in_3153`; built, not seen in a page)
+## The history lesson's order, and the dragged bar starting clean (`in_3154`; built, not seen in a page)
 
 **The order after the extrude is the person's:** History, Bodies, hide the body, Sketches, show the sketch, hide it, Bodies, show the body, Sketches, edit the sketch, turn into 3D, Cross section, set the offset plane, Cross section off, then on as before. The history list is closed and, where the view is flat again, turned and put back with Normal to, as before (kept by the AI). The two visits to the lists look alike to the page, so how far the lesson has come is remembered (`guide/pass.ts`); a reload forgets it and the two visits are asked again. A body left hidden when the lesson ends is shown again.
 

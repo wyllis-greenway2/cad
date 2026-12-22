@@ -10171,4 +10171,8 @@ Theme (`in_3148`): defaults to the computer's. Typecheck, check_docs only; nothi
 
 ## Handoff 2710
 
-`in_3153`: (1) the tutorial bar dragged back makes the practice part again and clears the run's memory; (2) Exit sketch restores the whole view held before, else turns about the sketch plane; (3) the Beginner history lesson in the person's order (`guide/pass.ts`, new facts and body-eye targets, 8 strings in 21 languages). Completion behaviour and per-lesson slider recorded in `dec_mini_lessons`, not built. Shared code touched: `controller.ts` (exit sketch, extrude turn), `ui/panel.ts`. `typecheck`, `check_docs`, `check_i18n`, `check_words` and read reviews only: no tests run, nothing seen in a page; the two test files have the new facts added, not run. Left: applying a revolve from a straight view still turns about an off-plane target (`control/modal.ts`).
+`in_3153`: the arrow on a turned round wall goes to the click: the placing used the wall's `axis` and not its `dir` (`app/src/interaction/control/handles.ts`). Found by reading; typecheck only, not tried in a browser.
+
+## Handoff 2711
+
+`in_3154`: (1) the tutorial bar dragged back makes the practice part again and clears the run's memory; (2) Exit sketch restores the whole view held before, else turns about the sketch plane; (3) the Beginner history lesson in the person's order (`guide/pass.ts`, new facts and body-eye targets, 8 strings in 21 languages). Completion behaviour and per-lesson slider recorded in `dec_mini_lessons`, not built. Shared code touched: `controller.ts` (exit sketch, extrude turn), `ui/panel.ts`. `typecheck`, `check_docs`, `check_i18n`, `check_words` and read reviews only: no tests run, nothing seen in a page; the two test files have the new facts added, not run. Left: applying a revolve from a straight view still turns about an off-plane target (`control/modal.ts`).

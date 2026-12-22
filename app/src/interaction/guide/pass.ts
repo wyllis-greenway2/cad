@@ -1,4 +1,4 @@
-// The history lesson goes to the Bodies and Sketches lists twice (`in_3153`): the body is hidden, the sketch looked at, the body shown again. The page looks the same on the way out as on the way back
+// The history lesson goes to the Bodies and Sketches lists twice (`in_3154`): the body is hidden, the sketch looked at, the body shown again. The page looks the same on the way out as on the way back
 // (body shown, sketch put away), so how far it has come is remembered here, from what the page has been through. Pure.
 import type { Facts } from "./facts.ts";
 
