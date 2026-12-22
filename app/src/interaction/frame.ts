@@ -18,7 +18,7 @@ import type { Panel } from "./panels.ts";
 import { stepOfSelection } from "./facestep.ts";
 import { drawnApart, explodeMoves, splitOfBody } from "./explode.ts";
 import { screwAndHole } from "./screwin.ts";
-import { SCREW_ID, ISOLATE_ID, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
+import { SCREW_ID, ISOLATE_ID, explodeHandles, isolatedNow, whyNoIsolate } from "./control/assembly.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { lookup, usesFigures } from "../operation/scene.ts";
@@ -281,8 +281,8 @@ export interface Frame {
   toolpath: ToolpathView | null;
   previewBar: { at: number; label: string } | null;
   /** the bar of a joint that is played or scrubbed: where it stands, its range, what it does and whether it is playing (`dec_mechanism_motion`) */
-  /** the bar of the exploded view (`dec_feature_assembly_aids`, `in_2704`): how far apart the bodies are drawn and the slider's far end, the saved views' names, the one that is up and whether a body was dragged in it (`in_3105`); null when the view is not exploded */
-  explodeBar: { amount: number; max: number; views: string[]; at: number; moved: boolean } | null;
+  /** the bar of the exploded view (`dec_feature_assembly_aids`, `in_2704`): how far apart the bodies are drawn, the slider's far end and whether a body was dragged (Reset has something to do); null when the view is not exploded */
+  explodeBar: { amount: number; max: number; moved: boolean } | null;
   motionBar: { amount: number; lo: number; hi: number; kind: "turn" | "slide"; playing: boolean; reversed: boolean; /** the bodies that yield by contact whose joint can have a rest (a pivot, a coaxial mate): the body, and where it goes back to (degrees), or null: it stays where it was pushed (`in_1020`) */ springs: { ref: string; name: string; rest: number | null }[]; label: string; /** what is to be said about the motion (a jam, a heavy push): in a place of its own above the bar, so its length never changes the bar */ note: string | null; /** the speed as a multiple of what the motion began at (`in_1172`) */ speedK: number; /** the collision that stopped it, in full, for the tooltip of the note; null when it did not (`in_1191`) */ noteDetail: string | null; /** the links of the joint played: the ratio, as seen from it, and what the other end does */ links: { id: string; ratio: number; kind: "turn" | "slide" }[]; /** the offer to replace the push by joints (`in_1122`): shown when a body with no joint has been pushed; while the walk is open, the joint offered now and how far through it is */ fix: { offer: boolean; step: { text: string; n: number; of: number; how: string } | null } } | null;
   similar: { rules: { id: string; label: string; title: string; on: boolean }[]; count: number; noun: string } | null;
   modeSwitch: { at: Vec3; /** every point of the handles, so the icon can stand at the upper left of them (`in_215`) */ pts: Vec3[]; to: "move" | "rotate" | "orient" | "linear" | "circular" | "invert"; label: string; /** the mover's own switch (`in_2020`): it stands in the middle, on the orb, and shows the mode the mover is in */ on?: "move" | "rotate" | "orient" } | null;
@@ -669,7 +669,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
   const followedGizmo = raw && !live ? followed(raw, s.drag && "handle" in s.drag ? s.drag.handle : null, s.op?.value ?? null) : raw;
   // the arrows of a body's move that stood up by themselves come back at the kernel's box, which is still the old one for a moment after the drag: they stay where the body was drawn (`in_230`)
   const m = settling && !s.op && lastDrag?.matrix && activeOp(s)?.kind === "move" ? lastDrag.matrix : null;
-  const gizmo = followedGizmo && m ? { centre: add(followedGizmo.centre, [m[12]!, m[13]!, m[14]!]), handles: followedGizmo.handles.map((h) => ({ ...h, points: h.points.map((q) => add(q, [m[12]!, m[13]!, m[14]!])) })) } : followedGizmo;
+  const gizmo = apart?.picked ? explodeHandles(s) : followedGizmo && m ? { centre: add(followedGizmo.centre, [m[12]!, m[13]!, m[14]!]), handles: followedGizmo.handles.map((h) => ({ ...h, points: h.points.map((q) => add(q, [m[12]!, m[13]!, m[14]!])) })) } : followedGizmo;
   // the arrow of a push / pull, an extrude or a fillet / chamfer that showed up by itself has its bubble too, ready for a typed size
   const auto = s.op || s.tool?.kind === "gear" || s.tool?.kind === "cam" || s.tool?.kind === "model" ? null : activeOp(s); // (a gear's, a cam's or a model's number box is not pushed aside by the size bubble of the face that is selected, `in_864`, `in_1256`)
   const shownOp = s.op ?? (auto && !(s.cam.straight && auto.kind !== "edge") && (auto.kind === "pushpull" || auto.kind === "extrude" || auto.kind === "edge") ? auto : null);
@@ -853,7 +853,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     gizmo: gizmo ? { handles: gizmo.handles, pulse: s.moverSphere || (s.op?.kind === "revolve" && !s.orbPinned) ? "pivot" : undefined, /* (only the orient mode pulses, and the revolve's orb that is ready to be oriented; the mirror's and the copies' orbs do not, `in_439`) */ hover: s.gizmoHover, active: s.drag && "handle" in s.drag ? s.drag.handle.id : null, chosen: armed ? s.handleSel! : s.op?.kind === "revolve" && !s.moverSphere ? `rev:turn:${"xyz"[s.op.axis]}` : s.op?.kind === "rotate" ? `rot:${"xyz"[s.op.axis]}` : null /* (a move's arrows are lit by being chosen, `locked`, and by nothing else: the arrow of the axis the move happens to have looked chosen when it was not, `in_2020`) */, locked: s.repeat && !s.op && s.repeat.op.kind === "linear" && s.repeat.chosen ? [`lin:${s.repeat.chosen.slice(4, 5)}`, `cnt:${s.repeat.chosen.slice(4, 5)}`] : [...s.lockAxes.map((k) => `${(s.op ?? activeOp(s))?.kind === "scale" ? "scale" : "move"}:${"xyz"[k]}`)] } : null,
     similar: similarOf(s),
     toolpath: s.preview ? previewView(s.preview.toolpath, s.preview.at) : null,
-    explodeBar: s.exploded !== null ? { amount: s.exploded, max: settings.assembly.explodeMax, views: s.explodeBook?.views.map((v) => v.name) ?? ["View 1"], at: s.explodeBook?.at ?? 0, moved: Object.keys(explodeMoves(s.explodeBook)).length > 0 } : null,
+    explodeBar: s.exploded !== null ? { amount: s.exploded, max: settings.assembly.explodeMax, moved: Object.keys(explodeMoves(s.explodeKept)).length > 0 } : null,
     motionBar: s.motion ? { amount: shownAmount(s.motion), lo: s.motion.lo, hi: s.motion.hi, kind: s.motion.kind, playing: s.motion.playing, speedK: s.motion.speedK ?? 1, noteDetail: s.motion.contact?.jam ? `${s.motion.contact.jam}: click to see where` : null, reversed: s.motion.speed < 0, springs: springsOf(sc, s.motion), links: s.motion.mate ? linksOf(sc, s.motion.mate, s.motion.kind).map((l) => ({ id: l.id, ratio: l.k, kind: l.kind })) : [], label: `${s.motion.kind === "turn" ? "turned" : "slid"} ${steadyNumber(shownAmount(s.motion))}${s.motion.kind === "turn" ? "°" : " mm"}`, note: motionNote(s.motion), fix: { offer: !s.motion.fix && fixOffered(sceneOf(s.session), s.session.outcome, s.motion), step: s.motion.fix ? (() => { const f = s.motion.fix!.plan.fixes[s.motion.fix!.i]; return f ? { text: f.text, n: s.motion.fix!.i + 1, of: s.motion.fix!.plan.fixes.length, how: f.how } : null; })() : null } } : null,
     previewBar: s.preview ? { at: s.preview.at, label: `${Math.round(s.preview.at * 100)}%${s.preview.toolpath.seconds ? ` of ~${s.preview.toolpath.seconds < 90 ? Math.round(s.preview.toolpath.seconds) + " s" : Math.round(s.preview.toolpath.seconds / 6) / 10 + " min"}` : ""}` } : null,
     keys: s.keys,
@@ -1717,7 +1717,7 @@ function bodyTrisOf(sc: Scene, outcome: CompileOutcome, refs: readonly (Ref | un
  */
 function explodedOf(s: AppState, sc: Scene, outcome: CompileOutcome): { matrix: number[]; split: NonNullable<Frame["bodySplit"]>; followers: Frame["followers"]; picked: number[] | null } | null {
   if (s.exploded === null || s.op || s.tool || s.repeat || s.sketchOn || s.motion) return null;
-  const bodies = drawnApart(sc, outcome, s.exploded, explodeMoves(s.explodeBook));
+  const bodies = drawnApart(sc, outcome, s.exploded, explodeMoves(s.explodeKept));
   const matrix = (shift: Vec3) => matrixOf({ ...NONE, shift });
   const picked = bodies.find((b) => b.body === s.explodePick);
   const moved: Frame["followers"] = bodies.filter((b) => Math.hypot(...b.shift) > 1e-9 || b === picked) /* (the picked one is kept even where it stands, to be lit) */.map((b) => ({ matrix: matrix(b.shift), split: b.split }));

@@ -10021,3 +10021,7 @@ The 62 failing tests classified (`in_3090`): 45 tests out of date (words changed
 ## Handoff 2669
 
 `in_3110`: the owner proposes a view-only exploded view: parts moved with the mover orb, last places remembered, a reset, no saved views. The AI agreed. Waiting for the go-ahead; no code changed.
+
+## Handoff 2670
+
+`in_3111`: the simple exploded view: click a part, move it with the Move handles; Reset; places kept in the project; saved views taken out. Run in a headless browser on the owner's assembly (mouse): all of it worked, including reopening. Not tried: touch, a very large assembly; unit tests not run. The earlier report that nothing could be dragged was not reproduced on the code before this change (a mouse drag moved a body there too).

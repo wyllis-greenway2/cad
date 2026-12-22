@@ -187,30 +187,29 @@ export function bodyUnder(scene: Scene, outcome: CompileOutcome, amount: number,
   return best ? { body: best, at: [ray.o[0] + dx * near, ray.o[1] + dy * near, ray.o[2] + dz * near] } : null;
 }
 
-// ---- the saved views (`in_3105`) ----
+// ---- what the person has dragged ----
 
 /** How far the person has dragged each body, in mm for each unit of the slider's amount: so the slider still closes the view up. */
 export type Moves = Readonly<Record<string, Vec3>>;
-export interface ExplodeView { name: string; amount: number; moves: Moves }
-/** The exploded views of a project and which one is up. What is done in the view that is up is kept in it. */
-export interface ExplodeBook { views: readonly ExplodeView[]; at: number }
+/** What the exploded view is left as, and is written in the project file (`explodes`): how far the slider stands and what was dragged. */
+export interface ExplodeKept { amount: number; moves: Moves }
 const NO_MOVES: Moves = {};
-/** What has been dragged in the view that is up. */
-export const explodeMoves = (book: ExplodeBook | null): Moves => book?.views[book.at]?.moves ?? NO_MOVES;
+export const explodeMoves = (kept: ExplodeKept | null): Moves => kept?.moves ?? NO_MOVES;
 
-export const viewName = (views: readonly ExplodeView[]): string => { let n = 1; while (views.some((v) => v.name === `View ${n}`)) n++; return `View ${n}`; };
-export const firstBook = (amount: number): ExplodeBook => ({ views: [{ name: "View 1", amount, moves: {} }], at: 0 });
-/** The book with the view that is up changed. */
-export const withView = (book: ExplodeBook, change: Partial<ExplodeView>): ExplodeBook => ({ ...book, views: book.views.map((v, i) => (i === book.at ? { ...v, ...change } : v)) });
+/** Where the middle of a body is in the picture, drawn `shift` from its place; null for one with no size. */
+export function drawnMiddle(scene: Scene, ref: Ref, shift: Vec3): Vec3 | null {
+  const p = scene.parts[ref];
+  if (p?.kind !== "body" || !p.bbox) return null;
+  const m = middle(p.bbox);
+  return [m[0] + shift[0], m[1] + shift[1], m[2] + shift[2]];
+}
 
-/** The views written in a project's text (`explodes`), or null: what is not as it should be is left out. */
-export function savedExplodes(text: string, max: number): ExplodeBook | null {
+/** What a project's text says of its exploded view, or null: what is not as it should be is left out. */
+export function savedExplodes(text: string, max: number): ExplodeKept | null {
   try {
-    const b = (JSON.parse(text) as { explodes?: { views?: unknown; at?: unknown } }).explodes;
-    if (!b || !Array.isArray(b.views)) return null;
+    const k = (JSON.parse(text) as { explodes?: Partial<ExplodeKept> }).explodes;
+    if (!k || typeof k.amount !== "number" || !Number.isFinite(k.amount) || !k.moves || typeof k.moves !== "object") return null;
     const point = (v: unknown): v is Vec3 => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === "number" && Number.isFinite(n));
-    const views = (b.views as Partial<ExplodeView>[]).flatMap((v) => (v && typeof v.name === "string" && typeof v.amount === "number" && Number.isFinite(v.amount) && v.moves && typeof v.moves === "object"
-      ? [{ name: v.name, amount: Math.min(max, Math.max(0, v.amount)), moves: Object.fromEntries(Object.entries(v.moves).filter(([, m]) => point(m))) }] : []));
-    return views.length ? { views, at: Math.min(views.length - 1, Math.max(0, Math.trunc(Number(b.at)) || 0)) } : null;
+    return { amount: Math.min(max, Math.max(0, k.amount)), moves: Object.fromEntries(Object.entries(k.moves).filter(([, m]) => point(m))) };
   } catch { return null; }
 }

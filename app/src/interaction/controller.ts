@@ -31,7 +31,7 @@ import { turnToPlane } from "./control/section.ts";
 import { formulaTyping, formulaValue, numberTyping, doStepPencil, doStepNumber, doApply, doBegin, doTyped, doEntry, doPanel, doPanelRow, doStepMove, doRepeatApply, doRepeatCancel, doEscape, doBuildNext, doRunAction, doDelete, doUndo, doRedo, doRelation } from "./control/modal.ts";
 import { bodiesOfSelection } from "./objects.ts";
 import { dropRedo, goToCursor, hoverOn, run, scene as sceneOf, selection as selectionOf } from "./session.ts";
-import { whileExploded, doExplodeAt, doExplodeView } from "./control/assembly.ts";
+import { whileExploded, doExplodeAt, doExplodeReset } from "./control/assembly.ts";
 import { repeatWhat, featureSaid } from "./featurerepeat.ts";
 import { stepOption, activateOption, similarOf } from "./options.ts";
 import { loftChoice } from "./loft.ts";
@@ -503,7 +503,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "motionFix": return doMotionFix(s, i.act, env.now);
     case "motionClose": return { ...s, motion: null };
     case "explodeAt": return doExplodeAt(s, i.amount);
-    case "explodeView": return doExplodeView(s, i);
+    case "explodeReset": return doExplodeReset(s);
     case "panel": return doPanel(s, i.name);
     case "panelRow": return doPanelRow(s, i.id, i.act, env.now, !!i.add);
     case "panelAction": return doBodiesAction(s, i.id);

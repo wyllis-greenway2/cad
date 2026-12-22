@@ -3,7 +3,7 @@ id: dec_feature_assembly_aids
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105
+human_input: in_2689, in_2703, in_2704, in_2705, in_3093, in_3094, in_3095, in_3103, in_3098, in_3100, in_3105, in_3111
 date: 2026-12-13
 depends_on:
   - dec_body_mates: the mates list shows that entry's mates; a change to what a mate is changes it
@@ -85,15 +85,10 @@ The owner saw two discs fly past the plate that stood outside them. Each body mo
 
 While the view is exploded a breathing **Exit Exploded View** button stands at the bottom of the page, as Exit Isolation does. The bar's cross and Esc stay. Read and typechecked only.
 
-## Bodies placed by hand, and saved views (`in_3105`)
+## Parts moved by hand in the exploded view (`in_3111`)
 
-**Asked for by the owner:** bodies in the exploded view can be selected and moved, and an exploded view can be saved and returned to. The model is still not changed there; what would change it is still refused.
+This replaces the saved views and the free drag built just before it. **The owner's:** the exploded view is for viewing only; a clicked part is moved with the regular mover orb; there are no saved views; where things were last left is remembered; a Reset takes the hand moves off the automatic explode.
 
-**The AI's choices, not seen by the owner:**
-- A click picks one body where it is drawn (teal); a drag on a body moves it across the screen; any other drag turns the view. Nothing is offered for the picked body and it is not the selection.
-- What is dragged is kept for each unit of the slider, so the slider still closes the view and spreads the dragged places with the rest. Below 0.1 a body is not dragged.
-- The bar has the list of views, New view (a copy of the one up), Reset (the dragged bodies back), Delete view. There is no Save button: the view that is up keeps what is done in it. Views are named View 1, View 2; renaming is not built.
-- The views are written in the project file (`explodes`), beside the model and not as steps: Undo does not reach them.
-- Names of parts of a view are body refs: a body made by a cut starts where the automatic rule puts it.
+**The AI's choices, told to the owner before the build:** the Move tool's arrows and ball, no turn rings; a drag anywhere else turns the view; what is dragged is kept for each unit of the slider, and below 0.1 nothing is moved; the slider's place and the moves are written in the project file (`explodes`), beside the model, so Undo does not reach them.
 
-Read and typechecked only; not run, not seen in a page.
+Checked once in a headless browser on the owner's assembly (mouse, not touch): a click, the Z arrow, the ball, a drag of empty space, Reset, and reopening the kept copy.

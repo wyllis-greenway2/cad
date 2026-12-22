@@ -209,7 +209,7 @@ test("the exploded view is a state of the view: the model is not changed, one sl
   assert.deepEqual(scene(st.session).steps, scene(s).steps, "the model is the same one");
   assert.deepEqual(st.session.click.selection, [], "nothing is selected while it is on");
   let f = frameOf(st, env);
-  assert.deepEqual(f.explodeBar, { amount: settings.assembly.explodeStart, max: settings.assembly.explodeMax, views: ["View 1"], at: 0, moved: false });
+  assert.deepEqual(f.explodeBar, { amount: settings.assembly.explodeStart, max: settings.assembly.explodeMax, moved: false });
   assert.ok(f.bodyMatrix && f.bodySplit, "a body is drawn moved");
   assert.equal(1 + f.followers.length, explodeShifts(scene(s), settings.assembly.explodeStart).length, "one matrix for each body that moves");
   assert.equal(ringItem(st, EXPLODE_ID)?.label, "Assembled view");
