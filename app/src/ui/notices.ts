@@ -163,12 +163,13 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const at = icon && icon.width > 4 ? icon : null;
           if (at) done.style.top = `${Math.round(at.top + (at.height - BAR_BTN) / 2)}px`;
           done.style.right = "auto"; done.style.left = `${Math.round(at ? at.right + 12 : ICON_AT.side + ICON_AT.size + 12)}px`; Object.assign(dArrow.style, { right: "auto", left: "-7px", borderLeft: "0", borderRight: `11px solid ${C.paper}` }); }
-        const sig = JSON.stringify([d.text, act?.label, d.side ?? ""]);
+        const also: NoticeAction | undefined = d.also;
+        const sig = JSON.stringify([d.text, act?.label, also?.label, d.side ?? ""]);
         if (sig !== doneShown) {
           doneShown = sig;
           done.style.display = "flex";
           dText.textContent = forDevice(d.text); // (the words of the device in use, `in_2809` item 4)
-          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }] : [], () => fire(act!), true);
+          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])] : [], (id) => fire(id === "also" && also ? also : act!), true);
           dText.style.paddingRight = act ? "10px" : "14px";
           const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)

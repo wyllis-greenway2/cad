@@ -47,6 +47,12 @@ export interface LearnParts {
   inPractice(): boolean;
   /** the view goes back, smoothly, to one held before */
   restoreView(to: AppState["cam"]): void;
+  /** the tutorial is paused: the person's own project is put back on the page if the practice project is on it (`in_NEWNUM`) */
+  aside(): Promise<void>;
+  /** the tutorial plays again: null when nothing was put aside, else the practice project is being opened again (false: there is none, one is to be made) */
+  back(): Promise<boolean> | null;
+  /** what stands in the practice project becomes a project of the person's own */
+  keep(): void;
   /** the tutorial was closed or finished: the project the person had open when it began is put back on the page (`in_3086`) */
   leave(): void;
   /** the practice part is made in a project of its own (the one that was open is kept, as for any project opened), and it is the one on the page */
@@ -262,7 +268,7 @@ export function createLearn(p: LearnParts) {
           asking = true;
           progress = { ...progress, paused: false };
         } else if (progress.paused) play();
-        else progress = { ...progress, paused: true };
+        else void pauseNow();
       },
       close() {
         closed = true;
@@ -282,8 +288,10 @@ export function createLearn(p: LearnParts) {
         const rq = list()[Math.round(k)];
         review = rq ? { q: rq, i: 0, at: -1 } : null;
         rimSeen = RIM_NONE; // (the bar dragged: the ways a round was pulled begin again)
-        const nd = rq ? needOf(list().map((x) => x.id), rq.id) : undefined;
-        if (rq && nd && (!exact(nd.fixture, fnow(), true) || (nd.reopen && !fnow().editing))) doSetup(rq, false, true); // (the bar says where the person wants to be: the model is put where that step begins)
+        const nd = rq ? needOf(list().map((x) => x.id), rq.id) : undefined,
+          place = (lost: boolean): void => { if (rq && nd && (lost || !exact(nd.fixture, fnow(), true) || (nd.reopen && !fnow().editing))) doSetup(rq, lost, true); }; // (the bar says where the person wants to be: the model is put where that step begins)
+        if (k < list().length) returned(place);
+        else place(false);
         current = null;
         thanks = null;
         if (progress.paused && k < list().length) progress = { ...progress, paused: false }; // (a mark moved is a wish to learn from there)
@@ -325,7 +333,39 @@ export function createLearn(p: LearnParts) {
   };
   /** playing: the tag and the animations are there at once, for the stage the bar is at, with the model put where that stage begins (`in_2628`) */
   /** `open`: the tutorial is opened (the ⋯ list's Open tutorial, the notice's button, a first visit), not only started again by the bar's button: over a project of the person's own that has anything in it, it moves to the practice project, whatever the stage (`in_2691`, question 30d: over an open project the lessons ran on the person's model and jumped to a Redo step with Redo greyed, `in_2689`, `print-empty-start-nothing-to-go-on`) */
+  // Playing shows the practice part, paused shows the person's own work (`in_NEWNUM`): while one project is being swapped for the other, the guide shows and counts nothing
+  let swapping = false,
+    nudge = false, // (the tutorial paused itself: the Start lesson button pulses)
+    extras = false, // (more than one body in the practice project: the part a step points at may be hidden among them)
+    extrasFlip = false;
+  function returned(then: (lost: boolean) => void): void {
+    nudge = false;
+    const back = p.back();
+    if (!back) return then(false);
+    swapping = true;
+    void back.then((ok) => {
+      swapping = false;
+      prev = null;
+      then(!ok);
+    });
+  }
+  async function pauseNow(): Promise<void> {
+    progress = { ...progress, paused: true };
+    current = null;
+    thanks = null;
+    swapping = true;
+    try {
+      await p.aside();
+    } finally {
+      swapping = false;
+      prev = null;
+    }
+  }
   function play(open = false): void {
+    progress = { ...progress, on: true, paused: false };
+    returned((lost) => resume(open || lost));
+  }
+  function resume(open: boolean): void {
     closed = false;
     progress = { ...progress, on: true, paused: false };
     if (!flight.on) flight = GROUNDED; // (an ended flight's record does not carry into a new run of the game mode section)
@@ -650,8 +690,19 @@ export function createLearn(p: LearnParts) {
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
     suspend: (on: boolean): void => { suspended = on; },
     /** the notice by the ⋯ button (learning is paused), or null; `live()` says a frame must be drawn for it (it is up, or just went) */
-    notice: (): Notice | null => offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
-    live: (): boolean => { const f = stickerFlip || offerFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = false; const lineMoved = l !== lineWas; lineWas = l; return stickerShown || offerShown || f || lineMoved; },
+    /** the tutorial is on and paused */
+    paused: (): boolean => progress.on && progress.paused,
+    /** the page has just opened what it had: a paused tutorial leaves the practice project */
+    async settle(): Promise<void> { if (progress.on && progress.paused) await pauseNow(); },
+    /** a file is coming in or another project is opening: a running tutorial pauses first, so it never lands in the practice project (`in_NEWNUM`) */
+    async interrupt(): Promise<void> {
+      if (!progress.on || progress.paused) return;
+      nudge = true;
+      await pauseNow();
+      p.notify("Tutorial paused");
+    },
+    notice: (): Notice | null => extras && !(offerShown && offer) ? { kind: "done", side: "menu", text: "Extra bodies may hide the practice part", action: { label: "Reset step", title: "Reset step", run: () => { const q = currentSeq ?? list().find((x) => !progress.learned.includes(x.id) && !progress.skipped.includes(x.id)); if (q) doSetup(q, true); } }, also: { label: "Keep as my project", title: "Keep as my project", run: () => { nudge = true; extras = false; progress = { ...progress, paused: true }; current = null; p.keep(); } } } : offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
+    live: (): boolean => { const f = stickerFlip || offerFlip || extrasFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = extrasFlip = false; const lineMoved = l !== lineWas; lineWas = l; return stickerShown || offerShown || f || lineMoved; },
     restart: (): void => restartLearning(),
     hold: (now: number): void => { if (stickerSince !== null) stickerHeld = now; if (offerSince !== null) offerHeld = now; },
     /** the ⋯ list's Learn mode is lit while the guide runs (on and not paused) */
@@ -697,7 +748,7 @@ export function createLearn(p: LearnParts) {
     },
     /** each picture */
     frame(now: number): void {
-      if (suspended) { // (a context the guide does not know: no tag, no bar, no pointing, and what the page shows is not read as what the lessons wait for)
+      if (suspended || swapping) { // (a context the guide does not know: no tag, no bar, no pointing, and what the page shows is not read as what the lessons wait for)
         draw.bar(null);
         draw.tag(null, false);
         draw.pulse([], 0);
@@ -729,6 +780,7 @@ export function createLearn(p: LearnParts) {
       if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
       else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
       prev = facts;
+      { const many = progress.on && !progress.paused && p.inPractice() && facts.bodies >= 2; if (many !== extras) { extras = many; extrasFlip = true; } }
       progress = known(progress, review ? list().filter((q) => q.id !== review!.q.id) : list(), facts); // (a sequence being looked at again is not marked learned at once because the model already shows it)
       if (progress !== saved) {
         saved = progress;
@@ -750,7 +802,7 @@ export function createLearn(p: LearnParts) {
       closed = false;
       const lessons = list(),
         total = lessons.length;
-      draw.bar({ paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
+      draw.bar({ nudge: nudge && progress.paused, paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
       // the small notice "Switch to touch?" under the bar's button (`in_2875`): shown once the hands are still, for as long as the app's other notices stay, then gone; each kind is offered once
       if (offer && (progress.env === null || progress.env === offer || asked.has(offer) && offerSince === null)) offerOff();
       else if (offer && offerSince === null && !asking && now - lastActivity >= L.quietMs && !down) {

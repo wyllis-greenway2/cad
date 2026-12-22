@@ -50,6 +50,8 @@ export interface TagView {
 }
 export interface BarView {
   paused: boolean;
+  /** the tutorial paused itself: the Start lesson button pulses a few times (`in_NEWNUM`) */
+  nudge?: boolean;
   env: Env | null;
   done: number;
   total: number;
@@ -203,6 +205,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     fillEl = document.createElement("div"),
     handle = document.createElement("div"),
     tip = document.createElement("div");
+  let nudged = false;
   const BTN = "width:156px;flex:none;box-sizing:border-box;";
   closeBtn.dataset.guide = "close";
   closeBtn.innerHTML = `${iconSvg("cross")}<span>Close Tutorial</span>`; // i18n:ok markup; "Close Tutorial" is a text node the page translator reads
@@ -411,6 +414,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         playBtn.innerHTML = `${iconSvg(key)}<span>${v.paused ? "Start lesson" : "Pause lesson"}</span>`;
         playBtn.title = v.paused ? "Show the tags and the animations for this stage" : "Hide the tags and the animations";
       }
+      if (!!v.nudge !== nudged) { nudged = !!v.nudge; if (nudged) (playBtn as { animate?: HTMLElement["animate"] }).animate?.([{ transform: "scale(1)", boxShadow: `0 0 0 0 ${C.greenGlow90}` }, { transform: "scale(1.12)", boxShadow: `0 0 0 8px ${C.greenGlow0}` }, { transform: "scale(1)", boxShadow: `0 0 0 0 ${C.greenGlow0}` }], { duration: 800, iterations: 5 }); }
       const envHtml = `${ENV_ICON[v.env ?? "mouse"]}<span>${ENVS.find((e) => e.id === v.env)?.label ?? "Choose"}</span>`;
       if (envBtn.dataset.html !== envHtml) { envBtn.dataset.html = envHtml; envBtn.innerHTML = envHtml; } // (only when it changed: rewritten every picture, a press on it lost its target and the click never came)
       if (dragging === null) place(v.done);
