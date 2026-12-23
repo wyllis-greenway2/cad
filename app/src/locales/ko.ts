@@ -3966,4 +3966,6 @@ export const KO: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0}개 선택됨. 다음 것을 클릭하거나 Shift+클릭으로 하나를 빼세요 (Esc로 나가기)",
   "click more to group, or press Enter": "그룹에 더 넣으려면 클릭하거나 Enter를 누르세요",
   "nothing is made: the radius must be {0} or more": "만들지 않았습니다: 반지름은 {0} 이상이어야 합니다",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "구멍 하나가 더 이상 바디의 면 위에 있지 않습니다: 안에 묻혔거나 공중에 떠 있습니다. 기록 목록에서 빼고 다시 자르거나 실행 취소하세요",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "구멍 {0}개가 더 이상 바디의 면 위에 있지 않습니다: 안에 묻혔거나 공중에 떠 있습니다. 기록 목록에서 빼고 다시 자르거나 실행 취소하세요",
 };

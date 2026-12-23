@@ -3966,4 +3966,6 @@ export const EN: readonly string[] = [
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)",
   "click more to group, or press Enter",
   "nothing is made: the radius must be {0} or more",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo",
 ];

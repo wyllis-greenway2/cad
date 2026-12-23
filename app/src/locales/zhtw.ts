@@ -3966,4 +3966,6 @@ export const ZHTW: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "已選 {0} 個。點擊下一個，或按住 Shift 點擊取消某個（Esc 離開）",
   "click more to group, or press Enter": "繼續點擊要群組的物件，或按 Enter",
   "nothing is made: the radius must be {0} or more": "未產生：半徑必須不小於 {0}",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "有一個孔已不在實體的面上：它被埋在內部或懸空。請從歷史紀錄清單中移除它後重新切割，或復原",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "有 {0} 個孔已不在實體的面上：它們被埋在內部或懸空。請從歷史紀錄清單中移除它們後重新切割，或復原",
 };

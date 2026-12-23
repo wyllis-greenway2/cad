@@ -3966,4 +3966,6 @@ export const TH: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "เลือกแล้ว {0} คลิกอันถัดไป หรือ Shift-คลิกเพื่อเอาออก (Esc เพื่อออก)",
   "click more to group, or press Enter": "คลิกเพิ่มเพื่อจัดกลุ่ม หรือกด Enter",
   "nothing is made: the radius must be {0} or more": "ไม่ได้สร้าง: รัศมีต้องตั้งแต่ {0} ขึ้นไป",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "มีรูหนึ่งไม่อยู่บนหน้าของชิ้นงานแล้ว: รูจมอยู่ข้างในหรือลอยอยู่ เอารูออกจากรายการประวัติแล้วตัดใหม่ หรือเลิกทำ",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "มีรู {0} รูไม่อยู่บนหน้าของชิ้นงานแล้ว: รูจมอยู่ข้างในหรือลอยอยู่ เอารูออกจากรายการประวัติแล้วตัดใหม่ หรือเลิกทำ",
 };

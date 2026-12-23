@@ -3966,4 +3966,6 @@ export const FI: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valittu. Napsauta seuraavaa, tai Vaihto-napsauta poistaaksesi yhden (Esc poistuu)",
   "click more to group, or press Enter": "napsauta lisää ryhmään, tai paina Enter",
   "nothing is made: the radius must be {0} or more": "mitään ei luotu: säteen on oltava vähintään {0}",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "reikä ei ole enää kappaleen pinnalla: se on hautautunut tai jäänyt ilmaan. Poista se historialuettelosta ja leikkaa uudelleen, tai kumoa",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} reikää ei ole enää kappaleen pinnalla: ne ovat hautautuneet tai jääneet ilmaan. Poista ne historialuettelosta ja leikkaa uudelleen, tai kumoa",
 };

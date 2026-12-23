@@ -18,6 +18,8 @@ import type { Plane, Curved, Part } from "../operation/part.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
 import { keptThrough } from "../operation/throughcut.ts";
+import { hostFrame } from "../operation/holehost.ts";
+import type { HostRecord } from "../operation/holehost.ts";
 
 /** What a face is the result of, and what to change to move it. */
 export type FaceEdit =
@@ -431,6 +433,46 @@ export function faceEdit(scene: Scene, ref: Ref): FaceEdit | null {
   const diagonal = n.every((v) => Math.abs(v) < 0.9999);
   return (copy ? null : endOfExtrusion(scene, f) ?? endOfPrism(scene, f) ?? sideOfSketch(scene, f)) ?? (diagonal ? edgeStep(scene, f) : null);
 }
+/**
+ * The face a hole of the Fastener tool is about to be cut into, as a record the hole keeps so that it stays on it (`dec_fastener_holes_follow_face`): the end of an extrusion or of a push / pull, the face in an
+ * extrusion's sketch plane, or a side standing on a sketch line. Null when the step behind the face cannot be told, and the hole then stays where it is cut.
+ */
+export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
+  const f = faceOf(scene, ref);
+  if (!f || f.origin !== "body" || f.curved || f.rounded || !f.mesh || isCopyBody(scene, ref)) return null;
+  const edit = faceEdit(scene, ref);
+  const body = bodyOfPart(scene, ref), id = body ? (scene.parts[body] as { id?: string } | undefined)?.id : undefined;
+  const nf = normalOfPlane(f);
+  let rec: HostRecord | null = null;
+  if (edit?.kind === "depth") rec = { id: edit.step, kind: "end", fig: edit.figure ?? 0, s: edit.along };
+  else if (edit?.kind === "stepDepth") rec = { id: edit.step, kind: "prism" };
+  else if (edit?.kind === "side") rec = edit.corners.length >= 2 ? { id: "", kind: "side", c: [edit.corners[0]!, edit.corners[1]!], n: edit.normal } : null;
+  const holds = (r: HostRecord): HostRecord | null => {
+    const at = hostFrame(scene, r);
+    return at && dot(at.n, nf) > 1 - 1e-6 && near(dot(at.n, sub(f.at, at.o)), 0) ? { ...r, ...(id ? { body: id } : {}), f: at } : null;
+  };
+  if (rec && rec.kind !== "side") return holds({ ...rec, ...(id ? { body: id } : {}) });
+  // a side is the side of the extrusion whose sketch has the line; the face in a sketch plane is found by the plane and the sketch it stands over
+  const found: HostRecord[] = [];
+  for (const st of scene.steps) {
+    if (st.type !== "extrude") continue;
+    if (rec) { const refs = figureRefs(st); if (refs.some((r) => { const l = scene.parts[r]; return l?.kind === "line" && rec!.c!.includes(l.a) && rec!.c!.includes(l.b); })) found.push({ ...rec, id: st.id }); continue; }
+    figuresOf(st).forEach((fig, i) => {
+      const pl = scene.parts[scene.parts[fig.outer[0] ?? ("" as Ref)]?.plane ?? ("" as Ref)];
+      const depth = figureDepths(st)[i]!;
+      if (pl?.kind !== "plane" || !(Math.abs(depth) > 0)) return;
+      const back = bodyToSketch(scene, st), np = normalOfPlane(pl), mid = pointBack(back, centreOf(f));
+      const sign = depth > 0 ? -1 : 1;
+      if (dot(dirBack(back, nf), np) * sign < 1 - 1e-6 || !near(dot(np, sub(mid, pl.at)), 0)) return;
+      const box = footprintOf(scene, fig);
+      if (box && ![0, 1, 2].every((k) => Math.abs(np[k]!) > 0.5 || (mid[k]! >= box.min[k]! - 1e-3 && mid[k]! <= box.max[k]! + 1e-3))) return;
+      found.push({ id: st.id, kind: "start", s: sign });
+    });
+  }
+  const ok = found.flatMap((r) => holds({ ...r, ...(id ? { body: id } : {}) }) ?? []);
+  return ok.length === 1 ? ok[0]! : null;
+}
+
 /** Whether the body this part is of was brought in whole by an import step (a file, a pasted copy, the copies of a repeat made independent): no step of the history made its faces one by one. */
 function isCopyBody(scene: Scene, ref: Ref): boolean {
   const b = bodyOfPart(scene, ref);

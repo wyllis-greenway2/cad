@@ -3966,4 +3966,6 @@ export const DA: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valgt. Klik på den næste, eller Skift-klik for at fjerne en (Esc for at afslutte)",
   "click more to group, or press Enter": "klik på flere at gruppere, eller tryk på Enter",
   "nothing is made: the radius must be {0} or more": "intet oprettet: radius skal være {0} eller mere",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "et hul er ikke længere på en flade af emnet: det er begravet eller svæver frit. Fjern det fra historiklisten og skær det igen, eller fortryd",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} huller er ikke længere på en flade af emnet: de er begravet eller svæver frit. Fjern dem fra historiklisten og skær dem igen, eller fortryd",
 };

@@ -3966,4 +3966,6 @@ export const JA: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} 個選択中。次をクリックするか、Shift+クリックで外します（Esc で終了）",
   "click more to group, or press Enter": "グループに入れるものをさらにクリックするか、Enter を押してください",
   "nothing is made: the radius must be {0} or more": "作成されません：半径は {0} 以上にしてください",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "穴がボディの面の上になくなりました: 内部に埋もれているか、宙に浮いています。履歴リストから外して切り直すか、元に戻してください",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} 個の穴がボディの面の上になくなりました: 内部に埋もれているか、宙に浮いています。履歴リストから外して切り直すか、元に戻してください",
 };

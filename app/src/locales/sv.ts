@@ -3966,4 +3966,6 @@ export const SV: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valda. Klicka på nästa, eller skiftklicka för att ta bort en (Esc för att lämna)",
   "click more to group, or press Enter": "klicka på fler att gruppera, eller tryck på Enter",
   "nothing is made: the radius must be {0} or more": "inget skapades: radien måste vara {0} eller mer",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "ett hål ligger inte längre på en yta på kroppen: det är begravt eller svävar fritt. Ta bort det ur historiklistan och skär det igen, eller ångra",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} hål ligger inte längre på en yta på kroppen: de är begravda eller svävar fritt. Ta bort dem ur historiklistan och skär dem igen, eller ångra",
 };

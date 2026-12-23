@@ -3966,4 +3966,6 @@ export const ZH: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "已选 {0} 个。点击下一个，或按住 Shift 点击取消某个（Esc 退出）",
   "click more to group, or press Enter": "继续点击要编组的对象，或按 Enter",
   "nothing is made: the radius must be {0} or more": "未生成：半径必须不小于 {0}",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "有一个孔已不在实体的面上：它被埋在内部或悬空。请从历史记录列表中移除它后重新切割，或撤销",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "有 {0} 个孔已不在实体的面上：它们被埋在内部或悬空。请从历史记录列表中移除它们后重新切割，或撤销",
 };

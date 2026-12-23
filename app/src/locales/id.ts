@@ -3966,4 +3966,6 @@ export const ID: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} dipilih. Klik yang berikutnya, atau Shift-klik untuk mengeluarkan satu (Esc untuk keluar)",
   "click more to group, or press Enter": "klik lagi untuk dikelompokkan, atau tekan Enter",
   "nothing is made: the radius must be {0} or more": "tidak ada yang dibuat: radius harus {0} atau lebih",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "sebuah lubang tidak lagi berada pada muka bodi: lubang itu terkubur atau melayang. Keluarkan dari daftar Riwayat lalu potong lagi, atau urungkan",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} lubang tidak lagi berada pada muka bodi: lubang-lubang itu terkubur atau melayang. Keluarkan dari daftar Riwayat lalu potong lagi, atau urungkan",
 };

@@ -3966,4 +3966,6 @@ export const BN: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0}টি বাছা হয়েছে। পরেরটিতে ক্লিক করুন, বা কোনোটি বাদ দিতে Shift-ক্লিক করুন (বেরোতে Esc)",
   "click more to group, or press Enter": "দলে আরও যোগ করতে ক্লিক করুন, বা Enter চাপুন",
   "nothing is made: the radius must be {0} or more": "কিছু তৈরি হয়নি: ব্যাসার্ধ {0} বা বেশি হতে হবে",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "একটি ছিদ্র আর বডির কোনো ফেসের উপর নেই: এটি ভেতরে চাপা পড়েছে বা শূন্যে ভাসছে। History তালিকা থেকে এটি সরিয়ে আবার কাটুন, অথবা পূর্বাবস্থায় ফেরান",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0}টি ছিদ্র আর বডির কোনো ফেসের উপর নেই: সেগুলো ভেতরে চাপা পড়েছে বা শূন্যে ভাসছে। History তালিকা থেকে সেগুলো সরিয়ে আবার কাটুন, অথবা পূর্বাবস্থায় ফেরান",
 };

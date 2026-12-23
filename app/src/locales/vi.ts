@@ -3966,4 +3966,6 @@ export const VI: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "Đã chọn {0}. Bấm cái tiếp theo, hoặc Shift-bấm để bỏ một cái (Esc để thoát)",
   "click more to group, or press Enter": "bấm thêm để nhóm, hoặc nhấn Enter",
   "nothing is made: the radius must be {0} or more": "chưa tạo gì: bán kính phải từ {0} trở lên",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "một lỗ không còn nằm trên mặt của khối: nó bị chôn bên trong hoặc lơ lửng. Bỏ nó khỏi danh sách Lịch sử rồi cắt lại, hoặc hoàn tác",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} lỗ không còn nằm trên mặt của khối: chúng bị chôn bên trong hoặc lơ lửng. Bỏ chúng khỏi danh sách Lịch sử rồi cắt lại, hoặc hoàn tác",
 };

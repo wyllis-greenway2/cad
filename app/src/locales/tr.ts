@@ -3966,4 +3966,6 @@ export const TR: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} seçildi. Sonrakine tıklayın veya birini çıkarmak için Shift ile tıklayın (çıkmak için Esc)",
   "click more to group, or press Enter": "gruplamak için daha fazlasına tıklayın veya Enter’a basın",
   "nothing is made: the radius must be {0} or more": "hiçbir şey oluşturulmadı: yarıçap en az {0} olmalı",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "bir delik artık gövdenin bir yüzünde değil: içeride gömülü kaldı ya da boşta duruyor. Geçmiş listesinden çıkarıp yeniden kesin ya da geri alın",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} delik artık gövdenin bir yüzünde değil: içeride gömülü kaldı ya da boşta duruyor. Geçmiş listesinden çıkarıp yeniden kesin ya da geri alın",
 };

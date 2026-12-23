@@ -3966,4 +3966,6 @@ export const CS: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "Vybráno: {0}. Klikněte na další, nebo Shift-klikem některý odeberte (Esc ukončí)",
   "click more to group, or press Enter": "klikněte na další do skupiny, nebo stiskněte Enter",
   "nothing is made: the radius must be {0} or more": "nic nevzniklo: poloměr musí být alespoň {0}",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "díra už není na žádné ploše tělesa: je zakrytá uvnitř, nebo visí ve vzduchu. Odstraňte ji ze seznamu historie a vyřízněte znovu, nebo změnu vraťte zpět",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "díry ({0}) už nejsou na žádné ploše tělesa: jsou zakryté uvnitř, nebo visí ve vzduchu. Odstraňte je ze seznamu historie a vyřízněte znovu, nebo změnu vraťte zpět",
 };

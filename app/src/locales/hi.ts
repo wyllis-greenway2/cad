@@ -3966,4 +3966,6 @@ export const HI: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} चुने गए। अगला क्लिक करें, या किसी को हटाने के लिए Shift-क्लिक करें (बाहर निकलने के लिए Esc)",
   "click more to group, or press Enter": "समूह में और जोड़ने के लिए क्लिक करें, या Enter दबाएँ",
   "nothing is made: the radius must be {0} or more": "कुछ नहीं बना: त्रिज्या {0} या अधिक होनी चाहिए",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "एक छेद अब बॉडी के किसी फ़ेस पर नहीं है: वह अंदर दब गया है या हवा में है। उसे History सूची से निकालकर फिर काटें, या पूर्ववत करें",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} छेद अब बॉडी के किसी फ़ेस पर नहीं हैं: वे अंदर दब गए हैं या हवा में हैं। उन्हें History सूची से निकालकर फिर काटें, या पूर्ववत करें",
 };

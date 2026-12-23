@@ -3966,4 +3966,6 @@ export const NL: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} gekozen. Klik op het volgende, of Shift-klik om er een weg te halen (Esc om te stoppen)",
   "click more to group, or press Enter": "klik op meer om te groeperen, of druk op Enter",
   "nothing is made: the radius must be {0} or more": "niets gemaakt: de straal moet {0} of meer zijn",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "een gat ligt niet meer op een vlak van het lichaam: het is begraven of zweeft. Haal het uit de geschiedenislijst en snijd het opnieuw, of maak ongedaan",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} gaten liggen niet meer op een vlak van het lichaam: ze zijn begraven of zweven. Haal ze uit de geschiedenislijst en snijd ze opnieuw, of maak ongedaan",
 };

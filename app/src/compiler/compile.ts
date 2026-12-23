@@ -6,6 +6,7 @@ import { withBody, withDerived } from "../operation/scene.ts";
 import { withSketchNames } from "../operation/sketchnames.ts";
 import type { Kernel, KernelGraph, KernelResult } from "./kernel/adapter.ts";
 import { solveScene } from "./solve.ts";
+import { followHosts } from "../operation/holehost.ts";
 import type { SolveOutcome } from "./solve.ts";
 import { buildGraph, isAside } from "./graph.ts";
 import type { GraphResult } from "./graph.ts";
@@ -155,7 +156,9 @@ export function partedRounds(r: Pick<KernelResult, "ops">): Record<string, strin
 export function compile(scene: Scene, kernel: Kernel, second = false): CompileOutcome {
   const T0 = performance.now();
   const known = settled.get(scene);
-  const solved = known ? { ...known, scene, moves: [] } : solveScene(scene);
+  const solved0 = known ? { ...known, scene, moves: [] } : solveScene(scene);
+  const hosted = followHosts(solved0.scene); // (the holes of a Cut are put back on their face, `dec_fastener_holes_follow_face`)
+  const solved = hosted === solved0.scene ? solved0 : { ...solved0, scene: hosted };
   const T1 = performance.now();
   let built = buildGraph(withDerived(solved.scene));
   let errors = built.errors;

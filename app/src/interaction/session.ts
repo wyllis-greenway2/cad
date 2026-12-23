@@ -1,6 +1,7 @@
 // A session: the history of the scene (every scene already compiled: solved, with body parts and derived faces), the selection, and what the pointer is over.
 // This is the one object the app holds. Commands are checked against the whole scene, so a relation to a body corner or a drawing on a body face is valid
 // (the gap noted in Handoff 084).
+import { seatedHoles } from "../operation/holehost.ts";
 import { plainError } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
@@ -54,6 +55,8 @@ export interface Session {
   readonly awaitSuppress?: { id: string; name: string; on: boolean; before: Standing };
   /** what to do instead if one of those steps could not be made (an edit of the step that made a face, refused late: the prism the old way) */
   readonly fallback?: Command;
+  /** the holes that were on a face before a change whose answer is still awaited: looked at again when it comes */
+  readonly checkSeats?: string[];
   /** the last command that was refused because it could not be done without breaking constraints: who tried (`culprits`: relation ids) and what it would have broken (`victims`) */
   /** constraints that already held when the same one was asked for: they flash green (`inv_constraint_uniformity`, `in_1103`) */
   readonly already?: string[];
@@ -380,6 +383,29 @@ export function suppressTold(before: Standing, out: Session, what: { id: string;
   const base = suppressSaid(what.name, what.on, broke);
   return { ...out, awaitSuppress: undefined, conflict, message: extra ? `${base}. Also: ${extra}` : base };
 }
+/**
+ * The holes of the Fastener tool that a change may leave buried or floating (`dec_fastener_holes_follow_face`): those on a face now. None when the change only adds to the history (a later cut may take the face away
+ * on purpose; only a push / pull outward covers a hole), nor for one whose face is changed by a cut made after it.
+ */
+function seatsToWatch(s: Session, c: Command): string[] {
+  const list = (x: Command): Command[] => (x.type === "batch" ? x.commands.flatMap(list) : [x]);
+  const all = list(c);
+  const added = all.flatMap((x) => (x.type === "addStep" ? [x.step] : []));
+  if (added.length && !added.some((st) => st.type === "pushPull" && Number(st.params.depth) > 0)) return [];
+  const steps = s.history.scene.steps;
+  const cutting = (id: string): number => { const i = steps.findIndex((x) => x.id === id), st = steps[i]; return st && (st.params.mode === "cut" || (st.type === "pushPull" && Number(st.params.depth) < 0)) ? i : -1; };
+  const edited = all.flatMap((x) => (x.type === "setStepParams" ? [cutting(x.id)] : []));
+  const seated = seatedHoles(s.history.scene);
+  return edited.length && edited.every((i) => i >= 0) ? seated.filter((id) => steps.findIndex((x) => x.id === id) > Math.min(...edited)) : seated;
+}
+/** What is said of the holes that were on a face and are not now, or null. */
+function unseatedSaid(watched: readonly string[], now: Scene): string | null {
+  if (!watched.length || !Object.values(now.parts).some((p) => p.kind === "plane" && p.origin === "body")) return null;
+  const on = new Set(seatedHoles(now));
+  const n = watched.filter((id) => !on.has(id) && now.steps.some((x) => x.id === id && !x.suppressed)).length;
+  if (!n) return null;
+  return n === 1 ? "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo" : `${n} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo`;
+}
 /** What is said when a change leaves a round or a chamfer with nothing to be made on (`in_2050`): it is left out, the change stays; null when none is newly so. */
 /** The commands that change the numbers of steps that are already made: what they do to the steps after is said when the answer comes. */
 const EDITS = new Set<string>(["setStepParams", "linkParam", "setParameter", "removeParameter", "moveSteps" /* (a step moved in the list makes no step either, and the steps after it are made again, `dec_feature_history_rows`, `in_2705`) */]);
@@ -511,12 +537,16 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // a round or a chamfer this change left with nothing to be made on: left out and said; the change stays (`in_2050`)
   const leftOut = next.outcome.kernel?.stale ? null : leftOutSaid(s.outcome.skipped, next.outcome.skipped);
   if (leftOut) return { ...next, conflict: null, message: leftOut };
+  // a hole that was on a face and is not now: said, never refused (`in_3184`); while the answer is awaited the faces are the older ones, so it is looked at when it comes
+  const seats = [...new Set([...(s.checkSeats ?? []), ...seatsToWatch(s, c)])];
+  const unseated = next.outcome.kernel?.stale ? null : unseatedSaid(seats, next.history.scene);
+  if (unseated) return { ...next, conflict: null, checkSeats: undefined, message: unseated };
   const late = !!next.outcome.kernel?.stale && (steps.length > 0 || EDITS.has(c.type) || movesSteps(c)); // (a change of a step's numbers or of a parameter makes no step, but what it does to the steps after it is said when the answer comes, `history-oversize-fillet-after-edit-is-silent`)
   const said = steps.map((id) => next.outcome.notes?.[id]).find((n) => !!n) ?? (next.outcome.kernel?.stale ? undefined : Object.entries(next.outcome.notes ?? {}).find(([id, n]) => !!n && s.outcome.notes?.[id] !== n)?.[1]); // (a step made in a way that is worth saying: a fillet with the edges at its corner, `in_379`)
-  if (said && !late) return { ...next, conflict: null, message: said };
+  if (said && !late) return { ...next, conflict: null, checkSeats: undefined, message: said };
   // (a second change made while the first is still awaited: the part answer already knows what the first left out, so what the whole answer is compared with stays as it was before both, and it is still said)
   const awaited = late && s.checkSteps ? { outcome: { ...next.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes } } : {};
-  return { ...next, ...awaited, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined };
+  return { ...next, ...awaited, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined, checkSeats: next.outcome.kernel?.stale && seats.length ? seats : undefined };
 }
 /**
  * A step's numbers with what it came to (a cut, a piece joined on, a piece of its own). An extrusion that has just been found to be a cut asks whether it comes out of the far side of what it cuts
@@ -614,7 +644,8 @@ function refreshed(s: Session): Session {
   const said = off.length ? `${off.length === 1 ? "a mate is" : `${off.length} mates are`} not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)` : now.message;
   const leftOut = !now.outcome.kernel?.stale && s.checkSteps ? leftOutSaid(s.outcome.skipped, now.outcome.skipped) : null; // (the answer came after the change was shown)
   const noted = !now.outcome.kernel?.stale && s.checkSteps ? Object.entries(now.outcome.notes ?? {}).find(([id, n]) => !!n && s.outcome.notes?.[id] !== n)?.[1] : undefined; // (a step that is now made in a way worth saying: a round that became a region, `in_379`)
-  return { ...now, message: leftOut ?? noted ?? said, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
+  const unseated = fresh && s.checkSeats ? unseatedSaid(s.checkSeats, now.history.scene) : null;
+  return { ...now, message: unseated ?? leftOut ?? noted ?? said, checkSeats: fresh ? undefined : s.checkSeats, checkSteps: now.outcome.kernel?.stale ? s.checkSteps : undefined, fallback: now.outcome.kernel?.stale ? s.fallback : undefined, modeFrom: now.outcome.kernel?.stale ? s.modeFrom : undefined };
 }
 /** Ctrl+Z and Ctrl+Y (`in_2023`): at the end, the step is taken off the list and put back on it; `undoLast` and `redoLast` only move the cursor, for what looks at the model one step back. */
 // (with nothing to take back or put back the session is left as it is and that is said, `in_2689`, `print-redo-nothing-says-redid`, `change-undo-words-and-empty-undos`: the scene was derived again all the same, a new object, which the page took for a change and called "Undid: a change" / "Redid: a change")

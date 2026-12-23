@@ -3966,4 +3966,6 @@ export const IT: Record<string, string> = {
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} scelto/i. Clicca il successivo, o Maiusc-clic per toglierne uno (Esc per uscire)",
   "click more to group, or press Enter": "clicca altri da raggruppare, o premi Invio",
   "nothing is made: the radius must be {0} or more": "non è stato creato nulla: il raggio deve essere almeno {0}",
+  "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo": "un foro non è più su una faccia del corpo: è sepolto o sospeso nel vuoto. Toglilo dall'elenco della cronologia e taglialo di nuovo, oppure annulla",
+  "{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo": "{0} fori non sono più su una faccia del corpo: sono sepolti o sospesi nel vuoto. Toglili dall'elenco della cronologia e tagliali di nuovo, oppure annulla",
 };
