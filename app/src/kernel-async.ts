@@ -214,7 +214,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       if (!left(job)) last = m.result;
       onChange();
     }
-    if (job.after && m.result && !queued) queued = { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)
+    if (job.after && m.result && !queued && (busy as { key: string } | null)?.key !== job.after.key && !cache.has(job.after.key)) queued = /* (what was told of the rough answer may already have asked for the whole one: it is not made a second time) */ { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)
     if ((heapMb > KERNEL_MEMORY_STOP_MB || (heapMb > restartMb && grown()) || tooFull()) && !queued && exports.length === 0) { restart("nothing is waiting"); return; }
     pump();
   };

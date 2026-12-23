@@ -25,7 +25,8 @@ export async function evaluateInPieces(kernel: Pick<Kernel, "evaluate">, graph: 
   let sentAt = t0;
   for (const [i, piece] of plan.pieces.entries()) {
     if (hooks.stopped()) return "stopped";
-    answers.push(kernel.evaluate(piece.graph));
+    const { sheets: _sheets, ...uncut } = piece.graph; // (the pieces' cut faces are not carried into the joined answer, `merge.ts`, and the page cuts the mesh: they are not made only to be dropped, `dec_speed_audit_fixes`)
+    answers.push(kernel.evaluate(uncut));
     const now = hooks.now();
     if (i + 1 < plan.pieces.length && (i === 0 || now - sentAt >= Math.max(EVERY_MS, (now - t0) * EVERY_SHARE))) { // (the first part at once, then every so often)
       hooks.partial({ ...mergeAnswers(answers), partial: { done: i + 1, total: plan.pieces.length } });

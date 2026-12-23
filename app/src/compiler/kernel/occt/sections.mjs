@@ -49,6 +49,9 @@ export function sectionOf(shape, sheet, others) {
   const { min: lo, max: hi } = boxOf(shape);
   const n = unit(sheet.n);
   const d = dot(n, sheet.at);
+  // a sheet that passes clear of the body's box cuts no face of it: no boolean is made to find that out (`dec_speed_audit_fixes`)
+  const reach = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => dot(n, [i & 1 ? hi[0] : lo[0], i & 2 ? hi[1] : lo[1], i & 4 ? hi[2] : lo[2]]) - d);
+  if (Math.min(...reach) > 2e-3 || Math.max(...reach) < -2e-3) return [];
   let work = shape;
   for (const o of others) { work = work.intersect(keptHalf(o, lo, hi, 0)); if (!(measureVolume(work) > 1e-9)) return []; }
   // (a plane that goes through the axis of a round part, or through a seam of the body, can make the boolean give an empty solid: the plane is then taken a little farther or to the other side, up to a thousandth of a millimetre, before the kernel is said not to know)
