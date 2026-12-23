@@ -13849,3 +13849,9 @@ The answers to three questions the AI asked (as choices) before the work of `in_
 ## in_3325 — 2026-12-23 — directive
 
 > Can we have it so that the hidden tag message which normally happens after an extrude also happens after you hide a sketch manually in any way other than in the history menu?
+
+## in_3326 — 2026-12-23 — directive
+
+(to "Should I do that second cleanup pass?": shared values for spacing, corners and shadows, and the white message bar and dialog choice chips folded into the shared shapes)
+
+> Do the second pass
