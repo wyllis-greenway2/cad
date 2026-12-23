@@ -14,6 +14,19 @@ function planesOf(openFaces: string): { n: Vec3; d: number }[] {
   return openFaces.split(";").filter(Boolean).map((t) => t.split(",").map(Number)).filter((a) => a.length >= 4 && a.slice(0, 4).every(Number.isFinite)).map((a) => ({ n: [a[0]!, a[1]!, a[2]!] as Vec3, d: a[3]! }));
 }
 
+/** The points `openFaces` keeps for its curved faces (`in_3179`), all of them. */
+function curvedPointsOf(openFaces: string): Vec3[] {
+  return openFaces.split(";").flatMap((t) => t.split(",")[8]?.split("/") ?? []).map((q) => q.split(" ").map(Number) as unknown as Vec3).filter((q) => q.length === 3 && q.every(Number.isFinite));
+}
+/** Whether one of the points is the middle of one of these triangles (they were taken as such, from the same picture of the body). */
+function hasPoint(m: NonNullable<KernelResult["mesh"]>, ranges: { start: number; count: number }[], points: Vec3[]): boolean {
+  for (const r of ranges) for (let i = r.start; i + 2 < r.start + r.count; i += 3) {
+    const at = [0, 1, 2].map((k) => (m.vertices[m.triangles[i]! * 3 + k]! + m.vertices[m.triangles[i + 1]! * 3 + k]! + m.vertices[m.triangles[i + 2]! * 3 + k]!) / 3);
+    if (points.some((q) => Math.abs(q[0] - at[0]!) + Math.abs(q[1] - at[1]!) + Math.abs(q[2] - at[2]!) < 1e-2)) return true;
+  }
+  return false;
+}
+
 /**
  * The triangles of the body (by its place among the kernel's bodies, null when there is one) that are wall: with the mode `open` the faces named are left out, with `keep` only those are kept, with `closed` all are. Null when the
  * body cannot be told from others or has too many triangles.
@@ -23,14 +36,14 @@ export function wallBase(k: Pick<KernelResult, "mesh" | "faces" | "bodies">, bod
   if (!m || !k.faces) return null;
   const several = (k.bodies?.length ?? 1) > 1;
   if (several && body === null) return null;
-  const named = planesOf(openFaces);
+  const named = planesOf(openFaces), onCurved = curvedPointsOf(openFaces);
   const isNamed = (n: Vec3 | undefined, d: number | undefined) => !!n && d !== undefined && named.some((q) => Math.abs(q.n[0] - n[0]) + Math.abs(q.n[1] - n[1]) + Math.abs(q.n[2] - n[2]) < 1e-3 && Math.abs(q.d - d) < 1e-2);
   const pos: number[] = [], nor: number[] = [];
   for (const f of k.faces) {
     if (several && f.body !== body) continue;
-    const named1 = isNamed(f.n as Vec3 | undefined, f.d);
-    if ((mode === "open" && named1) || (mode === "keep" && !named1)) continue;
     const ranges = (f.ranges as { start: number; count: number }[] | undefined) ?? [{ start: f.start, count: f.count }];
+    const named1 = isNamed(f.n as Vec3 | undefined, f.d) || (!f.n && onCurved.length > 0 && hasPoint(m, ranges, onCurved));
+    if ((mode === "open" && named1) || (mode === "keep" && !named1)) continue;
     for (const r of ranges) {
       for (let i = r.start; i + 2 < r.start + r.count; i += 3) {
         for (let c = 0; c < 3; c++) { const vi = m.triangles[i + c]! * 3; pos.push(m.vertices[vi]!, m.vertices[vi + 1]!, m.vertices[vi + 2]!); nor.push(m.normals[vi]!, m.normals[vi + 1]!, m.normals[vi + 2]!); }

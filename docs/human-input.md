@@ -13364,3 +13364,72 @@ The answers to the AI's numbered questions before fixing the findings of `docs/r
 The answers to the AI's second list of numbered questions before fixing the findings of `docs/reviews/user_testing_2026-12-23.md`, then the go-ahead. The questions and the AI's recommendations: (1) a hole edited to cut nothing: say anything? (a short line); (2) how to read why a ring tool cannot be used (close the ring for "select something first", else lift the bar above the blur); (3) should the ring blur the tutorial card (keep it sharp); (4) padlocks on offset and arc height that hold nothing (arc keeps its radius, offset shows none); (5) the Measure panel after the tape goes off (the tape stays on while the panel is open; Esc or X closes both); (6) a click on the model with text typed in the Text panel (the panel stays; the same for Import, Save, Support, Laser cut); (7) body edges in the dark theme (black body, light grey edges); (8) a body renamed to a name in use (refuse); (9) one fastener Cut adds four History rows (number the hole rows, hide the tool's sketches); (10) Undo partway through the tutorial (count it, stay on the lesson); (11) which jargon messages change (only the "made as a region" note). Defaults: (12) a refused sketch dimension is thrown away after the flash; (13) a mistyped number shows a message and applies what is visible; (14) a far cross section goes where typed, says so, keeps its box on screen; (15) impossible laser settings turn red and no file is made; (16) laser settings are kept only when the file is saved; (17) a half-written Support message is kept until sent; (18) other library parts are named in History as gears will be; (19) Cancel on a push or pull throws the change away, no Redo; (20) a faint outline and "The whole body will be cut away" while typing a push through the body; (21) round repeat zooms out to show its turning point; (22) one line "Select a closed figure first (Esc to leave)"; (23) the tutorial's demonstration circle blue and faded, the phone progress slider on its own row.
 
 > 1 leave as is, 2 once the tool is in hand and you are back in the regular screen it should prompt you to select what the operation needs. 3 yes let it blur, it is okay, 4 yes, 5 yes, 6 yes, 7 yes, 8 yes, 9 yes, just put a fastener operation in history maybe? 10 yes, 11 I will take your recommendation. I will take your recommendations on all else except 20 we dont want to faint outline or warn hole body will be cut, they can just see that and undo. Okay please fix everything.
+
+## in_3177 — 2026-12-23 — approval
+
+The answer to the AI's four questions before doing the speed work unattended: (1) may it run typecheck, unit tests, targeted page checks and speed measurements in a headless browser for this job; (2) may it change without asking anything where volumes, faces, face names and section cuts come out identical, and write up the rest; (3) its defaults for the behaviour choices (show the shape before the section cut: yes; remember which hollow method worked: yes; one build order instead of two: no; a looser check on complex bodies: no; save built shapes between sessions: design it only); (4) whether another session is still working on the branch.
+
+> 1 yes but don't do full suite testing, do targeted testing only on specific things you need to check, 2 yes, 3 yes, 4 yes you can do your work on another branch to avoid conflicts.
+
+## in_3178 — 2026-12-23 — directive
+
+After the before-and-after report of the speed work.
+
+> okay can you please merge your work into claude/exciting-ptolemy-rdfums, then we will continue researching performance fixes
+
+## in_3179 — 2026-12-23 — directive
+
+The opening message of a session asking for three changes.
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch? I have a few things we need to fix. Can we have it so that when you highlight a sketch or body in the history, it also highlights the sketch or body in the world view? 
+> Can we have it so that when a sketch is active, its sketch lines slowly pulse blue?
+>
+> There is a problem with the hollow tool where you cant select curved faces to be open in a hollow operation. For example if you make a thick walled pipe, you cannot select the outer cylinder wall, and the end ring to make a pipe with a plate at the end. If you select this geometry the pull arrow for hollow is gone.
+
+## in_3180 — 2026-12-23 — directive
+
+> So we found a solution for all our problems? what about the outward hollow?
+
+(asks about the open items of `in_3173`; approves nothing.)
+
+## in_3181 — 2026-12-23 — directive
+
+> For the arc tool, if you set the two points, it then asks to set an arc value, but what is that number representing? is it the max arc distance from straight? or is it the radius or diameter of the circle the arc is from? and what should it be? do other cad programs use something standard? what would people expect? 
+>
+> The sketching constraint tools in general seem to have a problem where you cant actually select them. You are supposed to be able to select the tool, then click on the lines to apply it to. But after selection the menu never closes. Instead it seems like you need to select the lines first, then click the tool, but either way should work. Generally all tools should work where you either already selected what you need before arming the tool, or you can arm the tool first and then it prompts you to select what the tool needs.Lets audit our tools and make sure you can select them properly and if you select without the parts pres-elected that it needs then it offers a real useful prompt to help you select what you need.
+
+## in_3182 — 2026-12-23 — directive
+
+The answer to the AI's question "Should the number typed in the arc tool be the radius instead of the height?".
+
+> Make arc number radius
+
+## in_3183 — 2026-12-23 — directive
+
+The answer to the AI's question "Should leaving a drawing tool clear the selection?" (the second sentence is a question about another tool; it steers nothing).
+
+> no lets keep it the way it is for now, What the heck does the material tool do?
+
+## in_3184 — 2026-12-23 — directive
+
+> lets just get rid of the material tool for now. the pulsing sketch does not have our normal teal color, can we give it the normal teal color?
+
+## in_3185 — 2026-12-23 — directive
+
+(with a screenshot: a circle selected, the bottom bar shows "Sketch 1" and the button of a folded-away message, and no pencil or eye)
+
+> Where is the pencil icon on this selected sketch?
+
+## in_3186 — 2026-12-23 — directive
+
+(with a screenshot: the backup message and its Save button unfolded over "Sketch 1", still no pencil or eye; and the model file of build da74420a, which is older than the mend of `in_3185`)
+
+> its not because it is folded, look if you unfold it there is still no pencil or eye
+
+## in_3187 — 2026-12-23 — directive
+
+> Also after you extrude a part it was it used to have a link unlink button for linking the sketch and body together and now it no longer does? what happened to all that?
+
+## in_3188 — 2026-12-23 — directive
+
+> how many other buttons like this went missing? also the entire linkage system is gone, I remember the bodies under history menu also used to have a linkage back to their sketch?

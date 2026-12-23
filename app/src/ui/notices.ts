@@ -105,7 +105,9 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       lastWeighty = weighty;
       lastText = st?.text ?? "";
       const hidden = foldable && folded;
-      inlineNow = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
+      const rowOf = (n: typeof st): NoticeAction[] => [n?.action, n?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
+      // (a message or a lesson's line that holds the words does not take the bar's buttons with it (Link, the pencil, the eye), shown or folded away: they are of another status further on in the list, `in_3185`, `in_3187`)
+      inlineNow = rowOf(st).length ? rowOf(st) : (list.map((n) => (n.kind === "status" ? rowOf(n) : [])).find((r) => r.length) ?? []);
       const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.action?.pulse ?? "", st?.also?.label ?? "", ctx.touch || COARSE, foldable, language.code]);
       if (stSig !== statusShown) {
         statusShown = stSig;

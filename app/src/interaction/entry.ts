@@ -9,7 +9,7 @@ import type { Vec3 } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Plane } from "../operation/part.ts";
 import type { Tool, Preview } from "./tools.ts";
-import { FIELDS, previewOf, rectEnd, circleRadius, lineNext, arcOf, gearFields, gearLive, gearGuard, meshSuggestion, camSpecOf, camFieldsOf, planetaryInfo, gearChanged, gearProblem, camProblemOf } from "./tools.ts";
+import { FIELDS, previewOf, rectEnd, circleRadius, lineNext, arcOf, arcRadiusShort, gearFields, gearLive, gearGuard, meshSuggestion, camSpecOf, camFieldsOf, planetaryInfo, gearChanged, gearProblem, camProblemOf } from "./tools.ts";
 import type { Op } from "./operations.ts";
 import type { Gizmo } from "./gizmo.ts";
 import type { Camera } from "./camera.ts";
@@ -153,13 +153,13 @@ export function entryOf(scene: Scene, tool: Tool | null, op: Op | null, /** the 
   else if (tool.kind === "arc") {
     if (tool.points.length < 2) return null; // nothing to size until the arc has its two ends
     const arc = arcOf(pl, tool);
-    if (arc) live.push(Math.abs(arc.bulge) * Math.hypot(arc.b[0] - arc.a[0], arc.b[1] - arc.a[1], arc.b[2] - arc.a[2]));
+    if (arc) { const half = Math.hypot(arc.b[0] - arc.a[0], arc.b[1] - arc.a[1], arc.b[2] - arc.a[2]) / 2, h = Math.abs(arc.bulge) * 2 * half; live.push((h * h + half * half) / (2 * h)); } // (the radius of the circle through the two ends and the middle)
   } else {
     const n = lineNext(tool, pl);
     const a = tool.points[tool.points.length - 1]!;
     if (n) { live.push(Math.hypot(n[0] - a[0], n[1] - a[1], n[2] - a[2])); const d = sub(n, a); live.push((Math.atan2(dot(d, pl.v), dot(d, pl.u)) * 180) / Math.PI); }
   }
-  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°" } : {}), value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? (label === "Angle" ? degText(live[i]!) : mmText(live[i]!)) : "", active: tool.field === i, typed: tool.typed[i as 0 | 1] !== "" })), unit: "mm", constraint: true }; // (a size typed for a figure is kept as a constraint on it, `in_384`)
+  return { fields: labels.map((label, i) => ({ label, ...(label === "Angle" ? { unit: "°" } : {}), value: tool.typed[i as 0 | 1] !== "" ? tool.typed[i as 0 | 1] : live[i] != null ? (label === "Angle" ? degText(live[i]!) : mmText(live[i]!)) : "", active: tool.field === i, typed: tool.typed[i as 0 | 1] !== "", ...(tool.kind === "arc" && arcRadiusShort(tool) !== null ? { bad: true } : {}) })), unit: "mm", constraint: true }; // (a size typed for a figure is kept as a constraint on it, `in_384`)
 }
 
 /** The figure being drawn (an extrude and the other operations show their real result instead, see `frame.ts`). */

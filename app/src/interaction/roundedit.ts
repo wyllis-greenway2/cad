@@ -10,7 +10,7 @@ import type { Camera } from "./camera.ts";
 import type { Ref } from "../shared/ref.ts";
 import { loopFaceRef, diskFaceRef } from "../operation/loops.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { cross, normalize } from "../math/vec.ts";
+import { cross, normalize, sub } from "../math/vec.ts";
 import { figuresOf } from "../operation/scene.ts";
 import { apply } from "../operation/commands.ts";
 import type { Figure } from "../operation/scene.ts";
@@ -216,9 +216,13 @@ export function reopenHollow(session: Session, id: string, cam: Camera): Op | nu
   if (!r.ok) return null;
   const op: Op = { ...r.op, auto: false, stepOpen: id, value: thickness, typed: "", hollowMode: mode === "closed" ? "closed" : mode === "keep" ? "keep" : "open", openFaces: mode === "closed" ? "" : faces };
   if (mode === "closed") return op;
-  const first = faces.split(";")[0]!.split(",").map(Number); // (the arrow stands on the first face named, pointing into the body)
+  const first = faces.split(";")[0]!.split(",").slice(0, 7).map(Number); // (the arrow stands on the first face named, pointing into the body; the lasting name after the numbers is not one of them, `in_3179`)
   if (first.length !== 7 || first.some((v) => !Number.isFinite(v))) return null;
-  return { ...op, origin: [first[4]!, first[5]!, first[6]!], normal: [-first[0]!, -first[1]!, -first[2]!] };
+  const spot: Vec3 = [first[4]!, first[5]!, first[6]!];
+  // (only curved faces open: no plane says which way is in, so the arrow points at the middle of the body)
+  const box = body.kind === "body" ? body.bbox : undefined;
+  const into: Vec3 = first[0] || first[1] || first[2] ? [-first[0]!, -first[1]!, -first[2]!] : box ? normalize(sub([(box.min[0] + box.max[0]) / 2, (box.min[1] + box.max[1]) / 2, (box.min[2] + box.max[2]) / 2], spot)) : [0, 0, -1];
+  return { ...op, origin: spot, normal: into };
 }
 
 /** A loft opened again: the loft operation on its sketches as they stood before the step, joined as they were (smooth or ruled, split, the start points, the directions). The distances typed between sketches are not offered. */

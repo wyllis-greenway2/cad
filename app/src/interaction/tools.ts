@@ -211,7 +211,7 @@ export function editCamTool(rec: { id: string; plane: Ref; at: Vec3; spec: GearS
 /** The tool opened on a gear that is already made, to change its numbers (`focus`: the number the box starts at, as the helix item does, `in_693`): its plane and centre, and its numbers as they are. */
 export const editGearTool = (rec: { id: string; plane: Ref; at: Vec3; spec: GearSpec; turn?: number }, focus?: GearKey): Tool => ({ ...armTool("gear", variantOf(rec.spec)), plane: rec.plane, points: [rec.at], cursor: rec.at, gear: { internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}), typed: ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""], field: Math.max(0, gearFields({ internal: !!rec.spec.internal, ...(rec.spec.bevel ? { bevel: true as const } : {}), ...(isCrown(rec.spec) ? { crown: true as const } : {}), ...(rec.spec.bevel?.spiral !== undefined ? { spiral: true as const } : {}), ...(rec.spec.bevel?.facegear !== undefined ? { face: rec.spec.bevel.facegear } : {}), ...(rec.spec.worm ? { worm: true as const } : {}), ...(rec.spec.wheel ? { wheel: true as const } : {}), ...(rec.spec.rack ? { rack: true } : {}), ...(rec.spec.pulley ? { pulley: rec.spec.pulley } : {}), ...(rec.spec.sprocket ? { sprocket: true as const } : {}), ...(rec.spec.sprocket?.iso ? { iso: true as const } : {}), ...(rec.spec.cycloidal ? { cycloidal: true as const } : {}) }).findIndex((f) => f.key === focus)), editing: rec.id, base: rec.spec, ...(focus ? { focus: true as const } : {}), ...(rec.turn ? { turn: rec.turn } : {}) } });
 
-export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Height"], spline: [], cam: [], trim: [], construction: [], gear: ["Teeth", "Module"], model: [], text: [] };
+export const FIELDS: Record<ToolKind, string[]> = { rect: ["Width", "Height"], circle: ["Diameter"], polygon: ["Diameter", "Edges"], line: ["Length", "Angle"], arc: ["Radius"], spline: [], cam: [], trim: [], construction: [], gear: ["Teeth", "Module"], model: [], text: [] };
 
 // ---- points on a plane ----
 export function pointOnPlane(pv: PointerView, pl: Plane): Vec3 | null {
@@ -1095,7 +1095,18 @@ function outlineSegments(pl: Plane, spec: GearSpec, at: Vec3, turn: number): [Ve
   return out;
 }
 
-/** An arc by its two ends and how far its middle stands out from the chord (the pointer's distance from the chord, or the typed height on the side the pointer is). Null while there are not two ends. */
+/** The least radius an arc with these two ends can have (half the chord), when the radius typed is under it; else null. */
+export function arcRadiusShort(t: Tool): number | null {
+  const [a, b] = [t.points[0], t.points[1]];
+  const typed = typedLength(t.typed[0]);
+  if (!a || !b || typed === null) return null;
+  const half = dist(a, b) / 2;
+  return Math.abs(typed) < half - 1e-6 ? half : null;
+}
+/**
+ * An arc by its two ends and how far its middle stands out from the chord: the pointer's distance from the chord, or what the typed radius makes it (`in_3182`), on the side the pointer is; with the pointer further
+ * from the chord than half of it, the longer way round the circle. Null while there are not two ends, and for a radius too small to reach both (`arcRadiusShort`).
+ */
 export function arcOf(pl: Plane, t: Tool): { a: Vec3; b: Vec3; mid: Vec3; bulge: number } | null {
   const [a, b] = [t.points[0], t.points[1]];
   const c = t.cursor;
@@ -1107,7 +1118,12 @@ export function arcOf(pl: Plane, t: Tool): { a: Vec3; b: Vec3; mid: Vec3; bulge:
   const m = scale(add(a, b), 0.5);
   const side = dot(sub(c, m), perp);
   const typed = typedLength(t.typed[0]);
-  const h = typed !== null ? Math.abs(typed) * (side < 0 ? -1 : 1) : side;
+  if (arcRadiusShort(t) !== null) return null;
+  let h = side;
+  if (typed !== null) {
+    const r = Math.abs(typed), back = Math.sqrt(Math.max(0, r * r - (len / 2) ** 2)); // (the centre's distance from the chord)
+    h = (Math.abs(side) > len / 2 ? r + back : r - back) * (side < 0 ? -1 : 1);
+  }
   return Math.abs(h) < 1e-9 ? null : { a, b, mid: add(m, scale(perp, h)), bulge: h / len };
 }
 

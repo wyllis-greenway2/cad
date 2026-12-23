@@ -1,0 +1,23 @@
+---
+id: dec_speed_audit_fixes
+kind: decision
+status: accepted
+origin: ai-proposed-human-approved
+human_input: in_3171, in_3177
+date: 2026-12-23
+depends_on:
+  - dec_speed_rules: the speed work follows its rules (checks are not dropped); a change to them changes what may be changed without asking
+alternative_to:
+---
+# The speed work after the audit of 2026-12-23
+
+The work of `docs/reviews/speed_audit_2026-12-23.md`, done without asking step by step (`in_3177`).
+
+1. **A change that leaves every result as it was is made.** Results are volumes, faces, edges, their names, and section cuts. A change that would alter one is not made; it is written up.
+2. **Approved changes of behaviour:** the shape may be shown before its section cut is made (the exact cut follows), and which hollow wall method worked is remembered across reloads (it must still pass the same check).
+3. **Not approved:** trying one order of rounds instead of two, and a looser self-crossing check for complex bodies. Keeping built shapes between sessions is designed only, not built.
+4. **Tests are targeted**, never the full suite.
+
+## Rationale
+
+The owner wants the speed work done unattended (`in_3177`); these are the limits they approved for it.

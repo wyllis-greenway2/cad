@@ -755,7 +755,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
         // the body made hollow (`in_391`, `in_393`): `faces` named by where they were; `mode` "open" leaves those open, "keep" keeps them as walls and opens every other, "closed" leaves no face open; the wall is `thickness`, inward when positive, outward when negative
         if (!prev) { errors[st.id] = "there is no body yet"; break; }
         const p = st.params;
-        const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz, name] = f.split(","); return { n: [Number(nx), Number(ny), Number(nz)], d: Number(fd), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; });
+        const refs = String(p.faces ?? "").split(";").filter(Boolean).map((f) => { const [nx, ny, nz, fd, px, py, pz, name, points] = f.split(","); if (points) return { curved: true, points: points.split("/").map((q) => q.split(" ").map(Number)), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; return { n: [Number(nx), Number(ny), Number(nz)], d: Number(fd), point: [Number(px), Number(py), Number(pz)], ...(name ? { name } : {}) }; });
         const mode = String(p.mode ?? "open");
         if (mode === "closed") ops.push({ id: xid, type: "shell", target: prev, thickness: Number(p.thickness ?? 0), closed: true, ...(p.px !== undefined && p.py !== undefined && p.pz !== undefined ? { point: [Number(p.px), Number(p.py), Number(p.pz)] } : {}), ...ofBody(st) });
         else if (!refs.length) { errors[st.id] = "choose the faces"; break; }

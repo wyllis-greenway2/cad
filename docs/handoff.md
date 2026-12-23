@@ -10247,3 +10247,32 @@ Merged `claude/exciting-ptolemy-rdfums` (mini lessons, round as region, face-id 
 ## Handoff 2732 — 2026-12-23
 
 `in_3174`..`in_3176`: the user testing findings are mended in `app/` on `claude/jolly-fermi-8mz3je`, then what the last browser check found (among it a hang made by the mending: depth 0 on an extrude with no sketch). Shared code changed (the frame, the controller, the number bubbles, the compiler's graph), so a testing session is worth asking for. Run: typecheck, layers, check_docs, check_spec (K98 has no test), check_words, check_i18n, targeted test files one at a time, headless browser checks; no full suite. Failures that are older than the work are in the roadmap, as is what is left. Seen and left: the History depth box keeps a refused 0, as every refused number there stays in its box. **Next:** the owner tries it and says whether to push to `claude/exciting-ptolemy-rdfums`.
+
+## Handoff 2733 — 2026-12-23
+`in_3177`: the speed work from the audit (`dec_speed_audit_fixes`); what was done, not done and measured is in `docs/reviews/speed_results_2026-12-23.md`, and a design for keeping built shapes between sessions (not built) in `docs/reviews/design_saved_shapes_2026-12-23.md`. Branch `claude/confident-edison-2fyqe4`, no pull request. **Shared code touched** (`kernel-worker.ts`, `kernel-async.ts`, `interpreter.mjs`, `evaluate.mjs`, `session.ts`, `main.ts`): worth a testing session before it is merged. Only targeted tests and headless page timings were run (`in_3177`). **Open:** the owner answers the design note's questions; `claude/exciting-ptolemy-rdfums` may have moved on, so handoff numbers can collide at a merge.
+
+Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were renumbered from in_3172 and handoff 2727. **Next:** more speed research; first, why the owner's computer runs the same work several times slower (a snapshot with the kernel job log, and the browser's name). Targeted tests on the merged code: 133 pass, 3 fail, all three failing without the speed work (roadmap).
+
+## Handoff 2734 — 2026-12-23
+`in_3179`, on `claude/exciting-ptolemy-rdfums`: (1) a row of the History, Bodies or Sketches list under the pointer lights what it is about in the view, through bodies (`partsOfRow`, `panelHover`; a chosen hollow row now lights its body too); (2) the open sketch's lines pulse blue (`pulseSketch`, `settings.sketch.pulseMs`; still when the computer asks for less motion); (3) Hollow takes curved faces as open (`dec_hollow`). Also mended on the way: the pencil of a hollow whose faces had lasting names did not reopen it as the operation. **Shared code touched** (`main.ts` frame loop, `frame.ts`, `interpreter.mjs`). Checked: typecheck, layers, check_i18n, check_words, check_docs, and throwaway kernel scripts (the pipe's volume as calculated). No test suite run; **nothing seen in a page**, so the pulse and the list hover are not checked by eye. One message reworded in 22 language files (machine made).
+
+## Handoff 2735 — 2026-12-23
+`in_3180`: outward hollow with unmerged faces. Handled on flat-sided random models (with a few wrong extra ids), not on curved ones; end of `docs/reviews/stable_face_ids_gaps_2026-12-23.md`. **No app code changed, nothing approved.** No project tests run. **Next:** the owner says whether to try unmerged faces in the real app.
+
+## Handoff 2736 — 2026-12-23
+`in_3181`, on `claude/exciting-ptolemy-rdfums`: (1) audit of arm-then-click for the ring's tools and the gaps mended (`dec_menu_picking`); (2) the arc tool's number is the height of the arc's middle above the chord; radius was recommended, **not built**, the owner decides. Also asked and open: the last line drawn stays selected, so Horizontal, Vertical or Dimension chosen right after drawing acts on it at once. **Shared code touched** (`pointer.ts`, `modal.ts` waiting and menu paths). Checked: typecheck, layers, check_i18n, check_words, check_docs, throwaway reducer scripts. No test suite run; nothing seen in a page. Two new texts in 21 languages (machine made).
+
+## Handoff 2737 — 2026-12-23
+`in_3182`, on `claude/exciting-ptolemy-rdfums`: the arc tool's number is the radius (`arcOf`, `arcRadiusShort`; `dec_arc_angle`), with one new text in 21 languages (machine made). `arcsnap.test.ts` brought up to date, not run. Checked: typecheck, check_i18n, check_words, check_docs, a throwaway reducer script. Nothing seen in a page. **Still open:** whether leaving a drawing tool should clear the selection.
+
+## Handoff 2738 — 2026-12-23
+`in_3184`, on `claude/exciting-ptolemy-rdfums`: (1) the Material tool is off the ring, the keys and the lessons; `material.ts` and saved tags are kept (`dec_manufacturing_definitions` point 9); (2) the open sketch pulses teal to pale teal. Tests brought up to date by reading, not run. Checked: typecheck, layers, check_i18n, check_words, check_docs. Nothing seen in a page. `npm run unused` may report `material.ts`'s dialog; not run.
+
+## Handoff 2739 — 2026-12-23
+`in_3185`, on `claude/exciting-ptolemy-rdfums`: a message in the bottom line, folded or not, took the pencil and eye of a selected sketch with it; they now stay in the bar's row (`noticesOf`, `ui/notices.ts` `inlineNow`; the same behind a lesson's line). **Shared code touched** (every notice goes through these). Checked: typecheck, layers, check_docs, a throwaway script for the list of notices. Not seen in a page.
+
+## Handoff 2740 — 2026-12-23
+`in_3187`: Link and Unlink were lost the same way as the pencil (`in_3185`): a message or the backup notice in the bottom line took them. The fix now keeps every bar button (worded ones too). Checked: typecheck, check_docs, a script showing the app offers Link for the owner's model. Not seen in a page.
+
+## Handoff 2741 — 2026-12-23
+`in_3188`: the History list's link icon was only on rows of figures that belong to no sketch (`sketchRows`), so since sketches have rows of their own no model showed it; it was added that way (`in_2862`). Now on every extrude step's row. Buttons the bottom line could hide are mended by `in_3185`/`in_3187`. The answer after `in_3187` said History already had the control: that was wrong. Checked: typecheck, check_docs, a script that links and unlinks on the owner's model. Not seen in a page.

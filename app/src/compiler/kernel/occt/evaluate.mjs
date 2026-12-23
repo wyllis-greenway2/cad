@@ -1,7 +1,7 @@
 // The OCCT implementation of the kernel interface (see ../README.md): an operation graph in, a plain-data result out.
 // Nothing outside src/kernel/occt/ may import OCCT or replicad (inv_kernel_boundary).
 import { loadOC } from "./oc.mjs";
-import { compile, finalSolid, volume } from "./interpreter.mjs";
+import { compile, finalSolid, volume, textHash } from "./interpreter.mjs";
 import { viewOf } from "./drawingview.mjs";
 import { makeCompound, getOC } from "replicad";
 import { writeStepFile } from "./stepout.mjs";
@@ -87,7 +87,7 @@ function roughBox(shape) {
 }
 
 /** The faces made of an analytic surface (a plane, a cylinder, a sphere, a cone, a torus): their exact box is quick; that of a freeform face (a twisted wall, a loft) takes a millisecond each, so it is taken from the mesh (`dec_speed_rules`). */
-const lumpFacts = new Map(); // (solid identity -> { volume, rough box, faces, edges })
+const lumpFacts = new Map(); // (solid identity -> { volume, rough box, where the edges are, faces, edges })
 /** More freeform faces than this in a body and its screen mesh is the coarser one. */
 const HEAVY_FREEFORM = 300;
 const ANALYTIC = new Set(["PLANE", "CYLINDRE", "SPHERE", "CONE", "TORUS"]);
@@ -103,6 +103,33 @@ function meshBounds(m, g) {
  */
 function freeTriangles(shape) {
   try { getOC().BRepTools.Clean(shape.wrapped, true); } catch { /* nothing to free */ }
+}
+/**
+ * The edges of a shape as lines, a few points each, in the form of the library's `meshEdges` (segments, each two points; a group for each edge). Each is cut along its own curve. The library's own way cuts every
+ * face of the body again, as finely as the edges are asked for, to read the lines off the triangles, and throws the triangles away: that was most of the time of describing a curved body (`dec_speed_audit_fixes`).
+ */
+function edgeLines(shape, { tolerance, angular }) {
+  const oc = getOC();
+  const lines = [], edgeGroups = [];
+  for (const e of edgesOf(shape)) {
+    if (oc.BRep_Tool.Degenerated(e.wrapped)) continue; // (the tip of a cone, the pole of a ball: an edge with no length)
+    const curve = new oc.BRepAdaptor_Curve(e.wrapped);
+    let cut = null;
+    try {
+      cut = new oc.GCPnts_TangentialDeflection(curve, angular, tolerance);
+      const start = lines.length / 3;
+      let before = null;
+      for (let i = 1; i <= cut.NbPoints(); i++) {
+        const p = cut.Value(i);
+        const here = [p.X(), p.Y(), p.Z()];
+        p.delete();
+        if (before) lines.push(...before, ...here);
+        before = here;
+      }
+      edgeGroups.push({ start, count: lines.length / 3 - start, edgeId: e.hashCode });
+    } finally { cut?.delete(); curve.delete(); }
+  }
+  return { lines, edgeGroups };
 }
 const DENSE_SURFACE_TRIANGLES = 5000; // (a body with freeform faces meshed into more triangles than this has its edges cut at a coarser angle, `in_2835`)
 function describeSolid(shape, tess0, lite, vol0) {
@@ -267,7 +294,7 @@ function describeSolid(shape, tess0, lite, vol0) {
     const dense = free && m.triangles.length / 3 > DENSE_SURFACE_TRIANGLES;
     const rounded = m.triangles.length / 3 > DENSE_SURFACE_TRIANGLES && facesOf(shape).some((f) => f.geomType === "TORUS"); // (rounded edges, many triangles: their lines at 0.05 radian took sixteen times as long as at 0.2; 0.12 is some fifty pieces to a circle)
     const edgeTess = tess0.draft ? tess : { tolerance: Math.min(tess.tolerance, Math.max(0.001, diag * 0.0005)), angular: Math.min(tess.angular, heavy ? 0.12 : dense ? 0.2 : rounded ? 0.12 : 0.05) };
-    const em = shape.meshEdges({ tolerance: edgeTess.tolerance, angularTolerance: edgeTess.angular });
+    const em = edgeLines(shape, edgeTess);
     const byHash = new Map(edgesOf(shape).map((e) => [e.hashCode, e]));
     const r4 = (v) => Math.round(v * 1e4) / 1e4;
     const seen = new Map();
@@ -376,19 +403,19 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
       const key = solidKey(l);
       let facts = lumpFacts.get(key);
       if (!facts) {
-        // (where its edges begin, as one number each way: a body turned half round about its own middle, or mirrored in it, has the volume, the box and the counts it had, and was shown as it stood before the turn, `in_1964`)
+        // (where each of its edges begins and where it is halfway along, every one of them: sums over the edges were the same for two holes moved apart about the middle, and the body was drawn with the holes where
+        // they had been, `dec_speed_audit_fixes`; a body turned half round or mirrored in its own middle has its edges elsewhere too, `in_1964`)
         const es = edgesOf(l);
-        const at = [0, 0, 0, 0];
-        for (const e of es) { const q = e.startPoint; at[0] += q.x; at[1] += q.y; at[2] += q.z; at[3] += 1.3 * q.x * q.y + 1.7 * q.y * q.z + 2.3 * q.z * q.x; q.delete?.(); }
-        facts = { v: volume(l), box: [...roughBox(l), ...at.map((x) => Math.round(x * 1e3))], nf: facesOf(l).length, ne: es.length }; lumpFacts.set(key, facts); while (lumpFacts.size > 200) lumpFacts.delete(lumpFacts.keys().next().value);
+        const each = es.map((e) => { const q = e.startPoint, m = e.pointAt(0.5); const text = [q.x, q.y, q.z, m.x, m.y, m.z].map((x) => Math.round(x * 1e3)).join(","); q.delete?.(); m.delete?.(); return text; });
+        facts = { v: volume(l), box: roughBox(l), edges: textHash(each.sort().join(";")), nf: facesOf(l).length, ne: es.length }; lumpFacts.set(key, facts); while (lumpFacts.size > 200) lumpFacts.delete(lumpFacts.keys().next().value);
       }
       const v = facts.v;
-      const fp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.nf, facts.ne, tKey]);
+      const fp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.edges, facts.nf, facts.ne, tKey]);
       fpMs += performance.now() - tF;
       let d = lumpDescribed.get(fp);
       if (!d && tess.draft) { // (while a size is dragged a body already meshed finely keeps that mesh: a rough one would only be more work, and a body that did not change would flicker from fine to rough and back)
         const { draft: _d, ...fine } = tess;
-        const fineFp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.nf, facts.ne, JSON.stringify([fine, lite])]);
+        const fineFp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.edges, facts.nf, facts.ne, JSON.stringify([fine, lite])]);
         d = lumpDescribed.get(fineFp);
         if (d) { lumpDescribed.delete(fineFp); lumpDescribed.set(fineFp, d); reused++; return d; }
       }

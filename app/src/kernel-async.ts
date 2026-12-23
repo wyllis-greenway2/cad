@@ -1,7 +1,7 @@
 // The kernel as the app sees it, but worked out on its own thread (`in_132`). `evaluate` stays the same call: it answers at once with the result for this graph if it is known
 // (the cache), else with the last result there was (the picture lags a little) and asks the worker, newest request first, one at a time. When an answer comes `onChange` is called
 // so the app compiles again and picks the new result up from the cache. A heavy model therefore never freezes the page; it just takes a moment to appear.
-import type { ExportQuality, ExportResult, Kernel, KernelGraph, KernelResult, ReplayAnswer, StepResult, ExactFormat, Vec, ViewsResult } from "./compiler/kernel/adapter.ts";
+import type { ExportQuality, ExportResult, Kernel, KernelJob, KernelGraph, KernelResult, ReplayAnswer, StepResult, ExactFormat, Vec, ViewsResult } from "./compiler/kernel/adapter.ts";
 import type { ViewRequest } from "./operation/drawing.ts";
 import type { ResultStore as Store } from "./platform/result-store.ts";
 type ResultStore = Store<KernelResult>; // (the store is made for the kernel's answer without knowing it: the platform layer does not import the compiler)
@@ -10,6 +10,7 @@ type ResultStore = Store<KernelResult>; // (the store is made for the kernel's a
 const KERNEL_MEMORY_STOP_MB = 3300;
 const EMPTY: KernelResult = { ops: [], finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 };
 const KEEP = 24; // results kept, newest last
+const KEEP_JOBS = 30; // jobs noted for the shared state file, newest last
 const WARM_LIMIT_MS = 30000;
 const BACKSTOP_MS = 900000; // (a job still going after a quarter of an hour is taken for broken; the person stops one sooner with Cancel, `in_2471`: no shorter wait is a limit, since some work takes minutes)
 const CANCEL_QUIET_MS = 3000; // (a question that was cancelled is not asked again for this long: the page is taking the step back meanwhile)
@@ -79,7 +80,17 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   const replays: { text: string; resolve: (r: ReplayAnswer) => void }[] = []; // (the projects waiting to be made again against the kernel's answers, `in_2100`: each is answered, none is dropped for a newer one)
   const exports: { graph: KernelGraph; quality: ExportQuality; resolve: (r: ExportResult | StepResult) => void }[] = []; // (the exports waiting: each is answered, none is dropped for a newer one)
   let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec; /** the whole answer asked for after this rough one (`in_2200`) */ after?: { key: string; graph: KernelGraph } } | null = null;
+  const madeSteps: string[] = []; // (the step lists answered whole lately: a question that differs from one of them only in its section sheets or projections makes no step again)
+  let skipped = -1; // (the job whose section cut the thread was last told to leave)
   let counter = 0;
+  const log: KernelJob[] = [];
+  /** notes a job that has ended: what was asked, how long it waited and ran, and its slowest steps */
+  const note = (job: NonNullable<typeof busy>, r?: KernelResult, end?: KernelJob["end"], threadMs?: number) => {
+    const now = performance.now(), posted = job.posted ?? now;
+    const made = (r?.ops ?? []).filter((o) => !(o as { cached?: boolean }).cached && o.ms >= 1).sort((a, b) => b.ms - a.ms).slice(0, 3);
+    log.push({ at: Math.round(posted), kind: job.replay ? "replay" : job.asked ? "export" : job.key.startsWith("draft:") ? "draft" : job.key.startsWith("lite:") ? "lite" : "full", waitMs: Math.round(posted - (job.at ?? posted)), ms: Math.round(now - posted), ...(threadMs !== undefined ? { threadMs: Math.round(threadMs) } : {}), ...(r ? { ops: r.ops.length } : {}), ...(r?.perf ? { perf: Object.fromEntries(Object.entries(r.perf).map(([n, v]) => [n, Math.round(v as number)])) } : {}), ...(made.length ? { slowest: made.map((o) => [o.id, (o as { type?: string }).type ?? "", Math.round(o.ms)]) } : {}), ...(end ? { end } : {}) });
+    if (log.length > KEEP_JOBS) log.shift();
+  };
   /** A thread whose memory has grown big is stopped and a new one started (the memory of a kernel only grows: a heavy model leaves it big for the rest of the session, and the next edits add to it until the browser stops it). What it kept is lost: the next answer is worked out from nothing, and the answers the page has kept (the last few) are still shown. */
   const restart = (why: string) => {
     console.warn(`the kernel's thread is restarted: its memory has grown to ${heapMb} MB (${why})`);
@@ -99,7 +110,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     if (!up) return;
     const again = replays.shift();
     if (again) {
-      const job = { id: ++counter, key: "", graph: { params: {}, ops: [] } as KernelGraph, asked: { resolve: again.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void }, replay: true as const };
+      const job = { id: ++counter, key: "", graph: { params: {}, ops: [] } as KernelGraph, asked: { resolve: again.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void }, replay: true as const, posted: performance.now() };
       busy = job;
       worker.postMessage({ id: job.id, graph: job.graph, replay: again.text });
       timer = setTimeout(() => stuck(job.id), limit); // (a model of hundreds of steps takes a while, and every step is made)
@@ -108,7 +119,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     }
     const wanted = exports.shift();
     if (wanted) {
-      const job = { id: ++counter, key: "", graph: wanted.graph, asked: { resolve: wanted.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void } };
+      const job = { id: ++counter, key: "", graph: wanted.graph, asked: { resolve: wanted.resolve as (r: ExportResult | StepResult | ReplayAnswer) => void }, posted: performance.now() };
       busy = job;
       worker.postMessage({ id: job.id, graph: wanted.graph, export: wanted.quality });
       timer = setTimeout(() => stuck(job.id), limit);
@@ -136,6 +147,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     busy = null;
     up = false;
     if (timer) clearTimeout(timer);
+    note(job, undefined, byHand ? "cancelled" : "failed");
     const why = (timed: string): string => (byHand ? "cancelled" : died ? `the kernel's thread failed: ${died}` : timed);
     try { worker.terminate?.(); } catch { /* (already gone) */ }
     if (!byHand && !died) console.error(`the kernel's thread was stopped after ${Math.round(jobLimit() / 1000)} seconds on a job`);
@@ -174,6 +186,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       return;
     }
     busy = null;
+    note(job, m.result, m.cancelled ? "cancelled" : m.failed ? "failed" : undefined, m.at ? m.at.sent - m.at.started : undefined);
     if (m.cancelled) { if (timer) clearTimeout(timer); if (typeof m.heapMB === "number") heapMb = m.heapMB; pump(); return; } // (stopped for a newer question: what was made stays on the screen)
     if (timer) clearTimeout(timer);
     if (typeof m.heapMB === "number") { if (jobStartMb > 0) maxGrow = Math.max(maxGrow * 0.9, m.heapMB - jobStartMb); heapMb = m.heapMB; if (!baseMb) baseMb = heapMb; }
@@ -195,7 +208,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     }
     if (m.result) {
       retried.delete(job.key);
-      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) lastDone = { key: job.key, graph: job.graph };
+      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); }
       if (job.at !== undefined && job.posted !== undefined) { const now = performance.now(); const tripMs = now - job.posted; m.result.trip = { waitMs: job.posted - job.at, tripMs, messageMs: tripMs - (m.result.totalMs ?? 0), ...(m.at ? { toThreadMs: m.at.started - (performance.timeOrigin + job.posted), threadMs: m.at.sent - m.at.started, backMs: received - m.at.sent } : {}) }; }
       cache.set(job.key, m.result);
       if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept)
@@ -203,7 +216,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       if (!left(job)) last = m.result;
       onChange();
     }
-    if (job.after && m.result && !queued) queued = { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)
+    if (job.after && m.result && !queued && (busy as { key: string } | null)?.key !== job.after.key && !cache.has(job.after.key)) queued = /* (what was told of the rough answer may already have asked for the whole one: it is not made a second time) */ { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)
     if ((heapMb > KERNEL_MEMORY_STOP_MB || (heapMb > restartMb && grown()) || tooFull()) && !queued && exports.length === 0) { restart("nothing is waiting"); return; }
     pump();
   };
@@ -240,6 +253,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
      * its own answer came, the model as it was before the undo (`in_2028`: a body moved, the move undone, its diameter changed: it stood where it had been moved to for a moment).
      */
     showing(r: KernelResult) { if (r.stale || r === last) return; last = r; shownAt = performance.now(); },
+    jobs: () => log.slice(),
     get pending() { return busy !== null || queued !== null || exports.length > 0 || replays.length > 0; },
     replay(text: string): Promise<ReplayAnswer> {
       return new Promise((resolve) => { replays.push({ text, resolve }); pump(); });
@@ -288,15 +302,20 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
           return failed;
         }
       }
-      if (busy?.key === key) return { ...shown(), stale: true }; // already being worked out
+      if (busy?.key === key) { // already being worked out
+        if (skipped === busy.id) { skipped = -1; worker.postMessage({ skipCut: -1 }); } // (asked for again before its cut was begun: it is wanted after all)
+        return { ...shown(), stale: true };
+      }
       // a spiral typed or changed otherwise than by a drag (`in_2200`): its overlapping turns take seconds to fuse, so the rough answer (the turns not fused, as while a size is dragged) is asked for first and drawn, and the whole one after it
       const rough = "draft:" + key;
-      if (!draft && !lite && graph.ops.some((o) => o.type === "revolve" && Number((o as { advance?: unknown }).advance ?? 0) !== 0)) {
+      if (!draft && !lite && graph.ops.some((o) => o.type === "revolve" && Number((o as { advance?: unknown }).advance ?? 0) !== 0) && !madeSteps.includes(JSON.stringify(graph.ops))) { // (not for steps already made: a section sheet moved leaves the turns as they were, `dec_speed_audit_fixes`)
         if (busy?.key === rough || queued?.key === rough || queued?.after?.key === key || (busy?.after?.key === key)) return { ...shown(), stale: true };
         if (!cache.has(rough)) { queued = { key: rough, graph, draft: true, lite: false, at: performance.now(), after: { key, graph }, ...(self.eye ? { eye: self.eye } : {}) }; pump(); return { ...shown(), stale: true }; }
       }
       queued = { key, graph, draft, lite, at: performance.now(), ...(self.eye ? { eye: self.eye } : {}) }; // only the newest request is kept: what was asked before it is no longer wanted
       if (busy?.pieces && !busy.stopping) { busy.stopping = true; worker.postMessage({ cancel: busy.id }); } // (a model being made in pieces is not finished for a question that has been overtaken: the parts made are kept)
+      // (nor is the section cut of one: said at once, so that it is waiting when the thread has sent the shape and looks)
+      if (!draft && busy && !busy.asked && busy.graph.sheets?.length) { skipped = busy.id; worker.postMessage({ skipCut: busy.id }); }
       pump();
       return { ...shown(), stale: true }; // (what is shown meanwhile is marked, so nothing is built on it)
     },
