@@ -10459,3 +10459,6 @@ Colours asked to be simplified further: a proposal by job (one picked colour per
 
 ## Handoff 2907 — 2026-12-23
 `in_3312`: amber, red and green to mustard, scarlet and sage; two shades of each on the comparison page. No code changed. Waiting for the owner to pick.
+
+## Handoff 2908 — 2026-12-23
+`in_3313`: mustard and sage chosen, a dusty red proposed (`#b0524a`). No code changed. Next: the owner confirms the red; building needs a decision entry first.

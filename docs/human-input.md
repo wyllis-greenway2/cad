@@ -13710,3 +13710,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3312 — 2026-12-23 — directive
 
 > okay but can we adjust the root colors slightly, can we make the amber more mustard gold, the red more scarlet, the green more sage
+
+## in_3313 — 2026-12-23 — directive
+
+> Okay Lets take the red from today but make it more dusty, the mustard A and the sage A,
