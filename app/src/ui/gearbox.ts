@@ -28,7 +28,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
     if (!g) return;
     if (shut) folded.add(key); else folded.delete(key);
     g.rows.forEach((r) => { r.style.display = shut ? "none" : ""; });
-    g.head.textContent = `${shut ? "▸" : "▾"} ${key.split("|")[1]} (${g.rows.length})`;
+    g.head.replaceChildren(`${shut ? "▸" : "▾"} `, key.split("|")[1]!, ` (${g.rows.length})`); // (the name in a text of its own, so it is put in the language, `dec_languages`)
   };
   return {
     rect(): DOMRect | null { return el.style.display === "none" ? null : el.getBoundingClientRect(); },
