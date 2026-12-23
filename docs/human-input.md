@@ -13849,3 +13849,9 @@ The answers to three questions the AI asked (as choices) before the work of `in_
 ## in_3325 — 2026-12-23 — directive
 
 > Can we have it so that the hidden tag message which normally happens after an extrude also happens after you hide a sketch manually in any way other than in the history menu?
+
+## in_3326 — 2026-12-23 — directive
+
+(with a screenshot of the app in Brave on a computer, dark: full screen, the message button and XYZ together in the middle of a full-width strip)
+
+> Okay it doesn't look great, I was thinking that the xyz and full screen icons would stay in their corners unless width requires them to scroll, I was thinking they would be positioned relative to the page edges the same as the history and ... menu. I was thinking that they would be directly on the world background and so would all the other buttons, the messages should be in their own little boxes and stack on top if they exist.

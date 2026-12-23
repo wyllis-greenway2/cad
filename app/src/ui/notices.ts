@@ -91,7 +91,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     unfold(): void { stack.toggle(stackList); statusShown = ""; onChange(); },
     /** The same words were said again: they are open again. */
     again(text: string): void { stack.again(text); },
-    say(text: string): void { status.textContent = forDevice(text); },
+    say(text: string): void { const line = document.createElement("div"); line.textContent = forDevice(text); status.replaceChildren(line); }, // (a box, as every message is)
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
     /** Draw the notices. Returns true while one wants more frames (none does now: the wait sign is the spinner's, `in_2817`). */
