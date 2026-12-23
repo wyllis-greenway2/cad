@@ -3467,7 +3467,7 @@ export const NL: Record<string, string> = {
   "read as {0}": "gelezen als {0}",
   "right through, {0}": "helemaal door, {0}",
   "scaled by {0}": "geschaald met {0}",
-  "score {0} % at {1}": "score {0} % bij {1}",
+  "score {0} % at {1}": "kras {0} % bij {1}",
   "select {0} first": "selecteer eerst {0}",
   "step {0} uses {1}": "stap {0} gebruikt {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const NL: Record<string, string> = {
   "Scale [title block]": "Schaal",
   "Finish [title block]": "Afwerking",
   "Back [view]": "Achteraanzicht",
+  "3D modeling": "3D-modelleren",
 };

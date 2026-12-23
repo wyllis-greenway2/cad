@@ -3467,7 +3467,7 @@ export const KO: Record<string, string> = {
   "read as {0}": "{0}(으)로 읽음",
   "right through, {0}": "관통, {0}",
   "scaled by {0}": "{0}배 크기 조정",
-  "score {0} % at {1}": "점수 {0} %, 위치 {1}",
+  "score {0} % at {1}": "스코어링 {0} %, 속도 {1}",
   "select {0} first": "먼저 {0}을(를) 선택하세요",
   "step {0} uses {1}": "단계 {0}은(는) {1}을(를) 사용",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const KO: Record<string, string> = {
   "Scale [title block]": "축척",
   "Finish [title block]": "표면 마감",
   "Back [view]": "배면도",
+  "3D modeling": "3D 모델링",
 };

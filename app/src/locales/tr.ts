@@ -5706,4 +5706,5 @@ export const TR: Record<string, string> = {
   "Scale [title block]": "Ölçek",
   "Finish [title block]": "Yüzey işlemi",
   "Back [view]": "Arka",
+  "3D modeling": "3D modelleme",
 };

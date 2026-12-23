@@ -3467,7 +3467,7 @@ export const FI: Record<string, string> = {
   "read as {0}": "luettu muodossa {0}",
   "right through, {0}": "läpi asti, {0}",
   "scaled by {0}": "skaalattu {0}",
-  "score {0} % at {1}": "pisteet {0} % kohdassa {1}",
+  "score {0} % at {1}": "piirto {0} % nopeudella {1}",
   "select {0} first": "valitse ensin {0}",
   "step {0} uses {1}": "vaihe {0} käyttää kohdetta {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const FI: Record<string, string> = {
   "Scale [title block]": "Mittakaava",
   "Finish [title block]": "Pintakäsittely",
   "Back [view]": "Takaa",
+  "3D modeling": "3D-mallinnus",
 };

@@ -3467,7 +3467,7 @@ export const CS: Record<string, string> = {
   "read as {0}": "přečteno jako {0}",
   "right through, {0}": "skrz naskrz, {0}",
   "scaled by {0}": "změněno měřítko o {0}",
-  "score {0} % at {1}": "skóre {0} % při {1}",
+  "score {0} % at {1}": "rytí {0} % při {1}",
   "select {0} first": "nejdřív vyberte {0}",
   "step {0} uses {1}": "krok {0} používá {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const CS: Record<string, string> = {
   "Scale [title block]": "Měřítko",
   "Finish [title block]": "Povrch",
   "Back [view]": "Zezadu",
+  "3D modeling": "3D modelování",
 };

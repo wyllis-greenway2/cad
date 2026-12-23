@@ -3467,7 +3467,7 @@ export const ZH: Record<string, string> = {
   "read as {0}": "读取为 {0}",
   "right through, {0}": "贯穿，{0}",
   "scaled by {0}": "缩放了 {0}",
-  "score {0} % at {1}": "得分 {0} %，位于 {1}",
+  "score {0} % at {1}": "刻线 {0} %，速度 {1}",
   "select {0} first": "请先选择 {0}",
   "step {0} uses {1}": "步骤 {0} 使用 {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const ZH: Record<string, string> = {
   "Scale [title block]": "比例",
   "Finish [title block]": "表面处理",
   "Back [view]": "后视图",
+  "3D modeling": "3D 建模",
 };

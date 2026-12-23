@@ -5706,4 +5706,5 @@ export const JA: Record<string, string> = {
   "Scale [title block]": "尺度",
   "Finish [title block]": "表面仕上げ",
   "Back [view]": "背面図",
+  "3D modeling": "3D モデリング",
 };

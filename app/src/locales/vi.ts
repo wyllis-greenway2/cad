@@ -3467,7 +3467,7 @@ export const VI: Record<string, string> = {
   "read as {0}": "đọc là {0}",
   "right through, {0}": "xuyên suốt, {0}",
   "scaled by {0}": "đã co giãn {0}",
-  "score {0} % at {1}": "điểm {0} % tại {1}",
+  "score {0} % at {1}": "rạch {0} % ở {1}",
   "select {0} first": "hãy chọn {0} trước",
   "step {0} uses {1}": "bước {0} dùng {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const VI: Record<string, string> = {
   "Scale [title block]": "Tỉ lệ",
   "Finish [title block]": "Độ nhẵn bề mặt",
   "Back [view]": "Sau",
+  "3D modeling": "Dựng mô hình 3D",
 };

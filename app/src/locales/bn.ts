@@ -5706,4 +5706,5 @@ export const BN: Record<string, string> = {
   "Scale [title block]": "স্কেল",
   "Finish [title block]": "ফিনিশ",
   "Back [view]": "পিছনে",
+  "3D modeling": "3D মডেলিং",
 };

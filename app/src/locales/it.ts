@@ -3467,7 +3467,7 @@ export const IT: Record<string, string> = {
   "read as {0}": "letto come {0}",
   "right through, {0}": "passante, {0}",
   "scaled by {0}": "scalato di {0}",
-  "score {0} % at {1}": "punteggio {0} % a {1}",
+  "score {0} % at {1}": "incisione leggera {0} % a {1}",
   "select {0} first": "seleziona prima {0}",
   "step {0} uses {1}": "il passaggio {0} usa {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const IT: Record<string, string> = {
   "Scale [title block]": "Scala",
   "Finish [title block]": "Finitura",
   "Back [view]": "Retro",
+  "3D modeling": "Modellazione 3D",
 };

@@ -5706,4 +5706,5 @@ export const ZHTW: Record<string, string> = {
   "Scale [title block]": "比例",
   "Finish [title block]": "表面處理",
   "Back [view]": "後視圖",
+  "3D modeling": "3D 建模",
 };

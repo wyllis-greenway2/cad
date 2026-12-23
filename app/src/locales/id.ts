@@ -3467,7 +3467,7 @@ export const ID: Record<string, string> = {
   "read as {0}": "dibaca sebagai {0}",
   "right through, {0}": "tembus, {0}",
   "scaled by {0}": "diskalakan {0}",
-  "score {0} % at {1}": "skor {0} % pada {1}",
+  "score {0} % at {1}": "goresan {0} % pada {1}",
   "select {0} first": "pilih {0} dulu",
   "step {0} uses {1}": "langkah {0} memakai {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const ID: Record<string, string> = {
   "Scale [title block]": "Skala",
   "Finish [title block]": "Penyelesaian permukaan",
   "Back [view]": "Belakang",
+  "3D modeling": "Pemodelan 3D",
 };

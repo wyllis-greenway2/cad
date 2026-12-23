@@ -4464,6 +4464,7 @@ export const EN: readonly string[] = [
   "{0} mates are not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)",
   "that would break a constraint ({0})",
   "that would break constraints ({0})",
+  "3D modeling",
   "3D modeling: the way back to the model",
   "sketch part",
   "{0}. {1}, before it, is suppressed: this step may need what it made, and is made again when it is unsuppressed",

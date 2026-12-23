@@ -3467,7 +3467,7 @@ export const DA: Record<string, string> = {
   "read as {0}": "læst som {0}",
   "right through, {0}": "hele vejen igennem, {0}",
   "scaled by {0}": "skaleret med {0}",
-  "score {0} % at {1}": "score {0} % ved {1}",
+  "score {0} % at {1}": "ridsning {0} % ved {1}",
   "select {0} first": "vælg {0} først",
   "step {0} uses {1}": "trin {0} bruger {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const DA: Record<string, string> = {
   "Scale [title block]": "Målestok",
   "Finish [title block]": "Overflade",
   "Back [view]": "Bagfra",
+  "3D modeling": "3D-modellering",
 };

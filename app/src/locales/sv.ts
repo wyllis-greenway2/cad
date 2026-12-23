@@ -3467,7 +3467,7 @@ export const SV: Record<string, string> = {
   "read as {0}": "tolkat som {0}",
   "right through, {0}": "genomgående, {0}",
   "scaled by {0}": "skalad med {0}",
-  "score {0} % at {1}": "poäng {0} % vid {1}",
+  "score {0} % at {1}": "ritsning {0} % vid {1}",
   "select {0} first": "välj {0} först",
   "step {0} uses {1}": "steg {0} använder {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5706,4 +5706,5 @@ export const SV: Record<string, string> = {
   "Scale [title block]": "Skala",
   "Finish [title block]": "Ytfinhet",
   "Back [view]": "Bakifrån",
+  "3D modeling": "3D-modellering",
 };

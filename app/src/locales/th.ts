@@ -5706,4 +5706,5 @@ export const TH: Record<string, string> = {
   "Scale [title block]": "มาตราส่วน",
   "Finish [title block]": "ความเรียบผิว",
   "Back [view]": "ด้านหลัง",
+  "3D modeling": "สร้างโมเดล 3 มิติ",
 };

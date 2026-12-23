@@ -3467,7 +3467,7 @@ export const PL: Record<string, string> = {
   "read as {0}": "odczytano jako {0}",
   "right through, {0}": "na wylot, {0}",
   "scaled by {0}": "przeskalowano o {0}",
-  "score {0} % at {1}": "wynik {0} % przy {1}",
+  "score {0} % at {1}": "rycie {0} % przy {1}",
   "select {0} first": "najpierw wybierz {0}",
   "step {0} uses {1}": "krok {0} używa {1}",
   "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif": "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif",
@@ -5704,6 +5704,7 @@ export const PL: Record<string, string> = {
   "1 action": "1 czynność",
   "{0} actions": "czynności: {0}",
   "Scale [title block]": "Podziałka",
-  "Finish [title block]": "Wykończenie powierzchni",
+  "Finish [title block]": "Wykończenie",
   "Back [view]": "Widok z tyłu",
+  "3D modeling": "Modelowanie 3D",
 };

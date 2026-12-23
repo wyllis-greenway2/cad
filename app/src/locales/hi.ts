@@ -5706,4 +5706,5 @@ export const HI: Record<string, string> = {
   "Scale [title block]": "पैमाना",
   "Finish [title block]": "सतह फ़िनिश",
   "Back [view]": "पीछे",
+  "3D modeling": "3D मॉडलिंग",
 };
