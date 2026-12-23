@@ -10333,3 +10333,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2760 — 2026-12-23
 `in_3206`: sketch lines, construction lines with them, are teal; body edges are `#8c8e96` in the light theme and `0x55585f` in the dark one. A selected or hovered sketch line is now told apart by little more than its width: to be looked at. `style.test.ts` updated, not run. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2761 — 2026-12-23
+`in_3207`: the cross section's cut face has the sketches' hatch pattern (`hatchPitch`, `HATCH_LINE`, `ui/view/content.ts`) in the body edge colour at full strength. The CSS question was answered in chat (values are central in `shared/style.ts`, the rules are not); no restyling done, the owner has not asked for it yet. Checked: typecheck, layers, check_docs. The shaders were not run: not seen in a page.

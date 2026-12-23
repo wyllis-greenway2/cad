@@ -13513,3 +13513,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3206 — 2026-12-23 — directive
 
 > Okay that is pretty good, now can we have the sketch lines be the same cross hatch teal color. Can we also have the body lines be lighter in light mode and darker in dark mode
+
+## in_3207 — 2026-12-23 — directive
+
+> okay now are all our css thingies centralized? and how many do we have? should we standardize it a bit more so more things reuse the same stuff? also lets make the cross section body hatch lines use the same hatch pattern as the sketches, and use the same line color as body edge lines.
