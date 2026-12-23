@@ -29,6 +29,8 @@ export const KO: Record<string, string> = {
   "Grid spacing": "격자 간격",
   "Help improve the app": "앱 개선에 참여",
   "Hide": "숨기기",
+  "Close this sketch": "이 스케치 닫기",
+  "Edit this sketch": "이 스케치 편집",
   "Beginner Lesson": "초급 수업",
   "Hide the buttons": "버튼 숨기기",
   "Loading language": "언어를 불러오는 중",

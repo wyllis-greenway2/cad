@@ -29,6 +29,8 @@ export const TR: Record<string, string> = {
   "Grid spacing": "Izgara aralığı",
   "Help improve the app": "Uygulamayı geliştirmeye yardım et",
   "Hide": "Gizle",
+  "Close this sketch": "Bu eskizi kapat",
+  "Edit this sketch": "Bu eskizi düzenle",
   "Beginner Lesson": "Başlangıç dersi",
   "Hide the buttons": "Düğmeleri gizle",
   "Loading language": "Dil yükleniyor",

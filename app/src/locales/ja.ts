@@ -29,6 +29,8 @@ export const JA: Record<string, string> = {
   "Grid spacing": "グリッド間隔",
   "Help improve the app": "アプリの改善に協力",
   "Hide": "非表示",
+  "Close this sketch": "このスケッチを閉じる",
+  "Edit this sketch": "このスケッチを編集",
   "Beginner Lesson": "初級レッスン",
   "Hide the buttons": "ボタンを隠す",
   "Loading language": "言語を読み込み中",

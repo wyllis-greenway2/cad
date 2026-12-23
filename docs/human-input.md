@@ -1354,7 +1354,6 @@ Sent a model (kept as `app/test/fixtures/inner-fillet.cad.json`; the fillet that
 > do you think we should try to try moving a single body whole, which takes the old path? And try to turn or scale of a body with a sketch on its face?
 (a question whether the two cases left unlooked-at in Handoff 262 are worth checking)
 
-
 ## in_279 — 2026-11-12 — approval
 > Yes, take your recommendations on 1 and 2. Also can you please give me the terminal command to run and also put the thing back on the network so I can test on my mobile phone?
 (approves refreshing the roadmap and closing the known gaps in independent bodies, with a fuzzer pass over multi-body edits; asks for the preview command with the phone on the network)
@@ -1571,10 +1570,6 @@ The X/Y/Z buttons fading toward the axis most facing the camera while you rotate
 ## in_329 — 2026-11-14 — directive
 > Do the competing mates solver next
 (asks for the pose solver that was left unbuilt in `dec_standing_mates`: several mates on the bodies solved together, and a clear answer when they are at odds)
-
-## in_330 — 2026-11-14 — preference
-> instead of having priority between mates shouldn't we just require a resolution? we dont want a pile of conflicting mates to build up with the most recent always winning
-(a design preference on `dec_standing_mates` item 8: conflicting mates should have to be resolved, not ranked; not yet built, the shape is asked in the reply)
 
 ## in_331 — 2026-11-14 — approval
 > Yes, refuse the change
@@ -2745,6 +2740,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_601 — 2026-11-16 — directive
 > well I guess the only reason why we would build the loft version is because the real version would be too slow? how long do you estimate the real version would be?
 (asks whether speed is the only reason to prefer the loft for a throated wheel, and for an estimate of the time the exact version, cutting the worm out of a blank, would take)
+
 ## in_602 — 2026-11-16 — directive
 > can you update to the latest claude/inspiring-pascal-l342k7 so we dont get to far behind?
 (asks for this branch to be brought up to date with claude/inspiring-pascal-l342k7)
@@ -3693,6 +3689,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_836 — 2026-11-18 — approval
 > yes lets build it
 (approves dec_spiral_bevel_gears as proposed, with its limits, and asks for the spiral bevel tool to be built)
+
 ## in_837 — 2026-11-19 — directive
 > okay so the animation bar jumps a lot. Try doing a planetary gear, then animating it. Also the blue mouse cursor hover thingy, seems to fly away into the animation and is decoupled from the mouse.
 (two bugs: the motion bar jumps while a planetary set is played; the blue hover marker leaves the mouse during an animation)
@@ -3704,7 +3701,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_839 — 2026-11-19 — directive
 > merge into claude/inspiring-pascal-l342k7 please
 (asks for the branch `claude/adoring-dijkstra-motion-next` to be merged into the testing branch)
-
 
 ## in_840 — 2026-11-18 — directive
 > lets hold of on that.  I think I would like to make it so that you could cut fastener holes in a pattern. Like for example if you had a block, you could say cut fasteners on face x distance from edge and x spacing per fastener. You might also have rules like work from corners inward, or have fastener in corner even if it means adjusting the spacing slightly, or have x number of fasteners equally spaced. Another way would be to have fasteners just follow a line. So you could have a line that defines the path of the fasteners and they are spaced at x distance or evenly divided along that line. However before we build this I think this might require us to first build a deeper underlying ability that I want anyway for other reasons. That ability is a sweep pattern repeat. It would be similar to other pattern repeats we have which can be used for sketching or modeling. However this would be repeating along some other indicator very much like how the fasteners would be placed as I described. You could use it defining lines or maybe even faces and their edges, you should be able to follow patterns along that in different methods, x distance, equally divided etc. You should also be able to apply an offset (similar to how fasteners using the edge of plane would work). So I believe it is all the same machinery. Can you help me build this sweep pattern repeat tool, and then we can use it to integrate into our fastener system?
@@ -3850,6 +3846,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_875 — 2026-11-18 — directive
 > merge into claude/inspiring-pascal-l342k7 please
 (asks to merge this branch's work into claude/inspiring-pascal-l342k7: the explicit permission to write to that branch for this merge)
+
 ## in_876 — 2026-11-19 — directive
 > Okay can we make it so that bodies that are hooked up to an animation have a play pause button on them on hover?
 (asks for a play/pause button on hover over any body that is part of an animation)
@@ -3901,6 +3898,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_888 — 2026-11-19 — directive
 > [attached a state snapshot "clear_spiral_bevel_problems_state.json", a saved project "clear_spiral_bevel_problems.json" (a 16 tooth spiral bevel gear, mate 30, module 2, bore 5), and a screenshot of the spiral bevel gear box with the message "a spiral bevel pair of more than 56 teeth in all is not made yet (the kernel runs out of memory cutting it)" over Teeth 24, Mate teeth 35] hang on lets take a break from that, I found a bug in the bevel spiral gear. So first off, it seems to fail and say I exceeded tooth count when I set the mating gear to a tooth count still less than the max tooth count? Also look at this bevel gear, the teeth have huge have round lumps on them.
 (pauses the hypoid reading to report two spiral bevel bugs: the tooth limit message read as a per gear limit when it is for the two gears together, and round lumps on the teeth of a 16 / 30 gear)
+
 ## in_889 — 2026-11-19 — directive
 > Can we make it more intuitive? How feasible would it be? So for example, you could have one body that is set to rotate, and then everything else that happens is a cascade through constraints only? so collision of hard bodies or other constraints such as surface or coaxial constraints. Would this be heavy and slow to process?
 (asks whether one body set to rotate could drive everything else through constraints and collision of hard bodies, and whether that would be too heavy)
@@ -4421,9 +4419,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 > okay what should we work on next?
 (asks what to work on next; the AI recommends, the human decides)
 
-
-
-
 ## in_1017 — 2026-11-19 — approval
 > okay lets do 1, I will take your reccomendations
 (approves the AI's recommendations for the three open questions of `dec_contact_push`, which the AI then wrote into the entry as answers: spreading depth 3, ghost not built until a case needs it, the rest value a number on the joint, the mesh test for interaction with the exact boolean for the final answer, in steps behind the existing seam)
@@ -4643,7 +4638,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 > merge into claude/inspiring-pascal-l342k7 please no need for full tests
 (asks for `claude/adoring-dijkstra-jam-clash` to be merged into the testing branch, without a full test run; it carries the red jam area, play restarting after a jam, the Pivot project-file fix and the free push that turns as well as slides)
 
-
 ## in_1072 — 2026-11-19 — directive
 > it took 29 seconds and looks like this
 (attached the project file model.cad_63.json, a 40 tooth face gear at module 2 with a 14 tooth mate, saved by build 589c0e2e, and a screenshot of its teeth: a flared foot, a concave neck and a straight-sided cap; the browser took 29 seconds to make the face gear)
@@ -4659,6 +4653,7 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1076 — 2026-11-19 — directive
 > merge into claude/inspiring-pascal-l342k7 please no need for full tests
 (asks for this branch (the moved distance of a hole as a bubble, with its origin marked and snappable) to be merged into claude/inspiring-pascal-l342k7, with no full test run)
+
 ## in_1077 — 2026-11-19 — directive
 > Okay now this is better, but maybe we should have a rule that it doesn't rotate, unless it has no freedom of movement in xyz? because now it doesn't weird stuff and seems to rotate even when it doesn't need to. In fact, maybe we should make this a rule in general for collision and free hand movement of objects? They use xyz space for freedom of movement, unless there is none in which case it uses rotational movement, unless there is none and then it jambs. Also it is extremely slow now, and also the player bar is jumping all around again. How can we make it faster? is our rotational idea stupid and going to make everything really slow now?
 (files `why_jamb.json` and a screencast: the order of freedom for a pushed body (slide, then turn, then jam) as a rule for collision and for moving a body by hand; the slowness; the bar jumping)
@@ -4682,7 +4677,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1082 — 2026-11-19 — question
 > why does it still look like my mesh gear collides with the weird flared out tops of the teeth? can you try building the same gear and test for actual collision? because it is clearly colliding at least according to the render. Is the render wrong?
 (asks whether the render is wrong, and for the same gear to be built and tested for a real collision; before it: "should the teeth still be shaped like this? it takes almost 50 seconds to make the default face gear", with a screenshot of one tooth's flanks)
-
 
 ## in_1083 — 2026-11-19 — directive
 > Can we clean up the ... menu? lets just get rid of restore session, instead we will later have an auto save feature and you could open that up just like any file. Also lets not have open save, lets just have import and export which will be used for all files coming in or going out. Also what is clear cache for? Also what is reapply mates for? Also what is clearance for? Also can we have the share state informatin just be put into a save file (now under export which defaults to our json file type) so I dont need to share state and file data with you every time we need to debug? Also lets move laser cut options under a fabricate option under the ... menu. The material options should be moved under shape fabricate which should have a hammer icon. The fastener tool should be a sub menu there next to material.
@@ -5148,10 +5142,10 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 ## in_1205 — 2026-11-19 — directive
 > merge into claude/inspiring-pascal-l342k7 please no need for full tests
 (asks for the smaller-movement-gives-way fix to be merged into the testing branch, no full test run)
+
 ## in_1206 — 2026-11-19 — directive
 > okay are you read to make the engine builder?
 (asks me to go ahead with the engine builder, after the proposal of stage 1: a single cylinder engine, with the sources read first and a decision entry)
-
 
 ## in_1207 — 2026-11-19 — directive
 > okay lets get rid of the little panes in the xyz thing unless it is in the cross section plane, it will be special just for that. Also if you select two axis with shift it is supposed to let you freely move on both those axis, kind of like how plane select works now, but it doesn't seem to work like that, and it should also show you the x y z value of the axis you are moving in that mode.
@@ -6520,7 +6514,6 @@ The hallow tool doesn't work quite like I would expect. First off, I would expec
 
 ## in_1602 — 2026-11-26 — approval
 > yes start step 3
-
 
 ## in_1603 — 2026-11-26 — approval
 > yes start step 4
@@ -8201,7 +8194,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > okay lets remove fading. Also I thought our cap was 10 not 15? Do you suggest we increase to 15? Regardless of the cap what are the constraint families that make the most sense for a user? also under move there are a lot of moving constraints that feel like constraints instead of move things but they are kind of both, what do you think? Also I don't want to move scale under move, I want all body modification operations under body group. Can you show me the icons you would replace and what you would replace them with? (btw I think the gear menu needs some icon replacements too, even though we will otherwise leave it alone)
 (asks: no fading in the ring; whether the cap is 10 or 15 and whether to raise it; the constraint families that make sense for a user; what to do with the motion items under Move that are both moves and constraints; Scale not under Move but all body-modifying operations in the body group; a picture of the icons to be replaced and their replacements, the gear menu's included)
 
-
 ## in_2107 — 2026-12-07 — question
 > why do we have large and small icons? do you think we should go to large icons for all? I want them all standardized the same size. Also are any of these operations entirely redundant? like what is the difference between a fixed body and a hard body? and what are the difference between a pivot joint and a concentric constraint anyway?
 (asks: one icon size everywhere; which operations are redundant, Fixed body against Hard body, Pivot against Concentric)
@@ -8333,7 +8325,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2139 — 2026-12-07 — approval
 > yes build it for all steps, starting with rounds
 (approves building the rule that a step opened again returns to the state it was left in, for every step, rounds first; the answer to the question of how it should work, with later steps following it, was not given: the existing way is kept)
-
 
 ## in_2140 — 2026-12-08 — directive
 > yes fix the docs then do the mover change
@@ -8875,7 +8866,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 ## in_2278 — 2026-12-08 — directive
 > do the faces startOp by class now please
-
 
 ## in_2279 — 2026-12-08 — question
 > so how should we do this? should we do this new line type and will it work well in our system? render fast, be selectable? or is the preview still the short segments toegether and you are talking about a mathematically pure line only?
@@ -9442,6 +9432,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2433 — 2026-12-10 — directive
 > okay it seems to work. One small edit, when you click a surface there is a pull arrow and then an amber dashed line and circles showing measured depth of the click point. Can we have it so that that amber dashed line and circles don't show up until you focus into the depth input box?
 (approves the sketch on a round side as working; asks the dashed line and circles that a pull's number measures to show only once the focus is in the depth box)
+
 ## in_2423 — 2026-12-10 — rejection
 > it is so bad, it has so many problems. Look if I pull a hole extrude through this body, then it renders another separate body behind when the hole breaks through? If I make a cube, and cut a hole through it, then pull  a face through that hole rapidly over and over it flashes ghosts, it renders the cylinder surface super chunky and faceted with protruding faces. If I take the block and then draw a face till the whole block is entirely gone, it should just be gone but instead it starts rendering a ghost for the whole space. I am starting o think this isn't salvageable and we should just throw the whole system away and start from scratch. What do you think?
 (three videos and model_76.json sent with it: the drag preview still shows a second body when a hole breaks through, flashing ghosts and a chunky, faceted round face, and a ghost for a block pulled away to nothing; asks whether to start over)
@@ -10278,9 +10269,9 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2632 — 2026-12-11 — approval
 > go ahead with the touch group
 (go-ahead for the touch group of the review: touch-stuck-handle-drag, touch-hit-targets-too-small, touch-no-onboarding-empty-start, firstrun-01, firstrun-04)
+
 ## in_2633 — 2026-12-12 — directive
 > okay now there are problems, I either cant seem to select the sketch edges or selecting them doesn't do anything for the step to select the two edges to apply the constraint. Lets fix this because it is generically a problem and I think there was a regression. The active sketch is supposed to be visible electable through bodies, including enclosed spaces to select and be able to extrude. it used to be like this and it no longer is. I think it is a regression. Can you see if you can fix that first?
-
 
 ## in_2634 — 2026-12-12 — approval
 > okay do items 1 and 2 together
@@ -10291,6 +10282,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > yes run the targeted checks
 
 (Answer to "Do you want targeted page checks on these?" for items 1 and 2: the parameter flow, the oversize-fillet edit message, the zoom-out limit and the thin-face click.)
+
 ## in_2636 — 2026-12-12 — directive
 > okay that seems to work, now it still starts the app with the tutorial in play mode not paused. Also when I rotate the world view when it is in the step prompting to apply the concentric constraint, it stops the prompts. Can we check all our steps and make sure they are stable even if the user moves the camera or goes 3d? and can we code these to reuse the same mechanisms so they all behave the same? The others dont vanish in 3d but this one does and it smells like duplicate code
 
@@ -10347,6 +10339,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2647 — 2026-12-12 — question
 > Can we have bodies snap surfaces to each other? Basically can we have an extension of the same line snapping system to body surfaces? Do you think that is smart? and since bodies are really hard to drag in 3d space freely unlike sketches which are pretty easy to drag, maybe we should make some body alignment tools for moving bodies relative to each other? and what do you think those tools should be and how should they work? Should they be in the same snapping system? I generally like the idea that we have two stages, move to snap alignment, which then triggers a suggested constraint which could then lock it if applied.
 (answered in chat with a recommendation; nothing decided, nothing built)
+
 ## in_2648 — 2026-12-12 — directive
 > okay I will take your recommendations, please fix it, and run the checks. Also the shift button only pans left to right, I was thinking a key would pan left to right if two fingers scroll left to right, and up and down if two fingers scroll up and down. Then two fingers zooms as it already does if not holding shift. Also the tutorial doesn't say anything about this and it should in trackpad mode. Also can we have little finger animations on the trackpad animation to help make it more clear it is a trackpad? Also can we see if we can hold shift and have the trackpad pan in all xy directions smoothly? it normally gets locked into sideways or up and down. We could possibly interperet one finger position with shift to infer pan movement, or two finger. I remember two finger gets interpreted by the browser as actual horizontal and virtical scroll events so I think we might need something that gives us live xy feedback which is why I suggested maybe one finger with shift. Please look into that.
 
@@ -10491,6 +10484,7 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2676 — 2026-12-12 — directive
 > we made it so that clicking and dragging on a sketch doesn't rotate into 3d, I think we made it too generic, I think only clicking and dragging on a sketch line specifically shouldn't rotate into 3d, clicking on space between sketches like enclosed space etc should rotate into 3d as per normal
 (asks that only a drag on a sketch line keeps the view still; the space between lines and inside a figure turns the view as usual)
+
 ## in_2677 — 2026-12-12 — approval
 
 > yes run those three page checks
@@ -10500,7 +10494,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 ## in_2678 — 2026-12-12 — directive
 > On the step that prompts to switch to cut view, it animates in the little window to exit sketch. I am constantly finding these little animation boxes not animating what should be happening in the window. can you audit them?
 (asks for an audit of the tag's little demonstration pictures against what each step asks)
-
 
 ## in_2679 — 2026-12-12 — directive
 
@@ -10749,7 +10742,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > actually I don't see why it needs to be different anyway, why do we have it so when the drawings is closed it goes to a list only, the other view already had a list. Can we make it like this, when you open the view it always just says drawings next to the x as a word not button, then list all the drawings with the new drawing at the bottom of that list. Then when you click on a drawing row it just shows the drawing settings for that row. Also it should be pretty simple. I think it should just be sheet settings. The views are already on the sheet, and also I think should be editable on the sheet, things just as scale, projection etc. I think if the model is out of date with the drawing the update drawing button should be available at the bottom center full width bar. What does fit scale do? I think delete view should be right on the view rows with a trash icon like anything else. I think the circle menu should be a lot simpler, it should just have measure tool, which is default even if nothing is selected, then maybe an add icon to add a view, then if you click on a view maybe it has some scale and projection options etc.
 
 (with a picture of the panel: Drawings, one drawing row with its bin, the dashed New drawing slot, then Views, Add view, Hidden lines, Update from model, Fit scale, Delete view and Sheet)
-
 
 ## in_2721 — 2026-12-13 — directive
 
@@ -11265,7 +11257,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 
 (authorises the page cases of parts 1a to 1c of the testing brief, after the AI proposed them in preference to the whole list of step 7)
 
-
 ## in_2808 — 2026-12-14 — directive
 
 > okay so lets start fixing stuff then, lets have game mode turned off when there is no keyboard, in fact this shouldn't be a problem because you are supposed to only enter it from the keyboard, lets remove the game mode from the circle menu. Can we make the pills stand further away from the arrows so we don't have this problem? Should we give the arrow tips pull pads for mobile like we do with sketch parts? Why is it bad to let people scale to zero? Okay should we make it so that when a bubble is over xyz it only clicks the bubble on top? We have a serious problem with our instructions just being too long in general, but how can we make it tolorant for when there are long instructions? maybe things collapse in and open when clicked on? Spline and all operations are supposed to have a checkmark and x icon to apply or cancel the operation. We should probably ensure this is actually true, lets make it so that polygon can be input with a tap on the side count bubble etc. I think we already solved the panel covering stuff by making the panel collapsible. Minor... I think it is okay that tool tips show on circle menu only on long press but they seem to be blurred which is a promplem. There is copy and and paste under the circle menu, maybe. We are supposed to have the x and checkmark icon on the full width bar for every operation which should render esc and enter un needed for mobile, but maybe this isn't true for all situations that need those things? Also maybe we need to change language to be appropriate on both computer or mobile or detect mobile and switch language. I think the constraint icons are small but okay for mobile. I couldn't replicate the problem with the body selection causing long press to not open the circle menu. Lets fix the tutorial bar clipped at the right side, actually I think another claude may have already fixed it. Maybe we should breakout settings page based off input device so a lot of the settings are filtered out for mobile? Lets fix tool chips running out with no sign that they scroll
@@ -11403,7 +11394,6 @@ After the AI listed what the first piece of the hints did not cover (an end alre
 > fix the kernel order dependence
 
 (authorises the AI to change the kernel (`app/src/compiler/kernel/occt`) for the result of a cut that depends on what the kernel made before it, `cutmeshes` test 4, which the brief otherwise leaves to the owner)
-
 
 ## in_2830 — 2026-12-14 — directive
 
@@ -11936,7 +11926,6 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 
 (answers "Do you want me to build it that way?": approves building stage 2 of `dec_rounds_belong_to_edges` as described: rounds out of the sequence, re-applied after the shape steps in creation order, a step that needs the rounded shape made after the round.)
 
-
 ## in_2918 — 2026-12-16 — directive
 
 > Find the lock bug
@@ -12043,7 +12032,6 @@ The click the edge stage doesn't animate clicking the stage in the animation box
 > Build the second try for the floated round
 
 (answers "build the second try (floated round falls back to where it stood), or check the "-1" mark first?": approves building it: a round that cannot be made smooth after floating is made again where it stood, on the kernel's answer.)
-
 
 ## in_2939 — 2026-12-16 — directive
 
@@ -12771,7 +12759,6 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 > yes build it, list the places first
 
-
 ## in_3064 — 2026-12-17 — directive
 
 > Start piece 6
@@ -12788,7 +12775,6 @@ Answering the AI's question whether a line should also drop the tool when its ch
 (the owner asks for the part builders' messages to follow the decimal mark too.)
 
 > do the part-builder messages too
-
 
 ## in_3067 — 2026-12-18 — directive
 
@@ -12814,7 +12800,6 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (the owner, with a screenshot of Settings in Chinese: the "Keys now: ..." line in English, and the Keyboard section's own profile buttons beside the Profile section's.)
 
-
 ## in_3071 — 2026-12-18 — directive
 
 > yes please do all of them
@@ -12832,7 +12817,6 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > So do we need to ask or detect what kind of keyboard someone has for the cases when they dont have latin letters or maybe in other cases? If so, how should we do it? ask them to press a button and detect? or just select from a drop down? Also if someone arrives in the wrong language for any reason, it can be really hard to fix because they cant read anything. Maybe we should make things a little more obvious with icons. Can we have the settings area have a gear icon in the ... menu. Then each settings area can have a icon at its top to help identify it. Also for the language one, perhaps we should have a translation icon and speaking icon, and perhaps that particular area of the menu should not be a drop down, instead I think it should just be a grid of buttons with the language written on each. That way even if someone cant read anything else, they can still see their language on the surface level without needing to find a drop down box.
 
 (the owner: a gear icon on the Settings row of the ⋯ menu, a picture at the head of each Settings section, the Language section with a translation icon and a speaking icon and its languages as a grid of buttons each in its own name; and a question whether the keyboard must be asked or detected.)
-
 
 ## in_3074 — 2026-12-18 — approval
 
@@ -12896,7 +12880,6 @@ Answering the AI's question whether a line should also drop the tool when its ch
 
 (answers the offer to diagnose the four regressions of the floated round: first see whether they still fail on the branch as it now stands.)
 
-
 ## in_3085 — 2026-12-18 — approval
 
 > Fix smaller ones
@@ -12940,7 +12923,6 @@ Answering the AI's question whether a line should also drop the tool when its ch
 > yes go through all the failures and classify each one
 
 (the owner, answering "Do you want me to go through all the failures and classify each one?" after the testing session: each failing test is read and marked "test out of date" or "code fault".)
-
 
 ## in_3091 — 2026-12-22 — directive
 
@@ -13594,18 +13576,6 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 > okay before we do the cleanup, maybe it would make sense to consider how much we could just condense by getting rid of one of things that are close to a value we can reuse? so condense the oneoff stuff into groups of resusable things?
 
-## in_3230 — 2026-12-23 — directive
-
-(to the answer on how far the styling condenses, which ended by asking whether up to 2px of visible movement is fine)
-
-> okay this sounds good, but arent inline styles kind of a bad sign? couldn't mostly everything just reuse the same definitions? Like what is having so many special stylings?
-
-## in_3231 — 2026-12-23 — directive
-
-> Why don't we think about it more fundamentally. How many buttons do we need? Maybe we have just one or two? And we can reuse them everywhere. Maybe even just one button with a few different modes, changing its color, pulsing etc. Maybe the icon buttons are just regular buttons that have the same width and height and an icon in them. Maybe we could reuse the button definition for a lot, like for example the pull circle things used in mobile sketching etc. How many bubble types do we need? maybe just one that is similar to buttons where its width can change based off content and the smallest looks like a circle icon bubble thing? Then how many different text row thingies do we need? that would be for things like the sketch hidden message tag etc. Lets think about these lines, and just think about the visual components we need to do everything, and then see if we can just reuse them everywhere
-
-> okay so there is no problem then? Can we have a little x icon on the pulsing tutorial button so you can close  it directly from that button if you want. Clicking the x closes tutorial, clicking anywhere else on the bar opens the tutorial bar.  Also it takes really really long to load from localhost on mobile
-
 ## in_3222 — 2026-12-23 — directive
 
 > so how much is because of languages? maybe we should only load in english, then the language they select? How long would that take? maybe it should have a little loady symbol after they select a language?
@@ -13624,10 +13594,6 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 > Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
 
-## in_3232 — 2026-12-23 — directive
-
-> okay we dont have to compress literally everything, I think that having smaller sketching bubbles is nice etc, can you draw me a few examples of what things would compress into with simpler definitions and I can tell you if we are okay with the compression or if we should make an extra definition to preserve the look and feel with some more fidelity?
-
 ## in_3226 — 2026-12-23 — directive
 
 > okay the pulsing sketch is pretty good, but can we have it not go so light, and go a little more intense?
@@ -13640,8 +13606,44 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 > Can we have the chamfer options show up in the full width bottom bar thing when you select the chamfer arrow not just an edge? also what happened to our select similar suggested operation? I dont see it show up when I select an edge with similar edges around it, is this a regression?
 
-## in_3233 — 2026-12-23 — directive
+## in_3229 — 2026-12-23 — directive
+
+> Okay can we fix all of the current systems naming issues?
+
+## in_3230 — 2026-12-23 — directive
+
+> Can we have the sketch name be slightly larger, and have either a pencil icon or an x icon next to it. Pencil if not active, and x if active. Pencil starts editing the sketch, and x closes it. Also can we make it so that if a user clicks in on the sketch name they can just directly rename it there? also I think clicking the name or any portion of the sketch should always operate the same where it shows the sketch information with the pencil icon and stuff in the full width message bar area below as well. Right now if you interact with the name it doesn't.
+
+## in_3231 — 2026-12-23 — directive
+
+> okay the close sketch icon is a ruler not an X, okay can we try dots in enclosed sketch instead of hatch lines? they should be the same where they are really on the plane though
+
+## in_330 — 2026-11-14 — preference
+> instead of having priority between mates shouldn't we just require a resolution? we dont want a pile of conflicting mates to build up with the most recent always winning
+(a design preference on `dec_standing_mates` item 8: conflicting mates should have to be resolved, not ranked; not yet built, the shape is asked in the reply)
+
+## in_3301 — 2026-12-23 — directive
+
+(to the answer on how far the styling condenses, which ended by asking whether up to 2px of visible movement is fine)
+
+> okay this sounds good, but arent inline styles kind of a bad sign? couldn't mostly everything just reuse the same definitions? Like what is having so many special stylings?
+
+## in_3302 — 2026-12-23 — directive
+
+> Why don't we think about it more fundamentally. How many buttons do we need? Maybe we have just one or two? And we can reuse them everywhere. Maybe even just one button with a few different modes, changing its color, pulsing etc. Maybe the icon buttons are just regular buttons that have the same width and height and an icon in them. Maybe we could reuse the button definition for a lot, like for example the pull circle things used in mobile sketching etc. How many bubble types do we need? maybe just one that is similar to buttons where its width can change based off content and the smallest looks like a circle icon bubble thing? Then how many different text row thingies do we need? that would be for things like the sketch hidden message tag etc. Lets think about these lines, and just think about the visual components we need to do everything, and then see if we can just reuse them everywhere
+
+> okay so there is no problem then? Can we have a little x icon on the pulsing tutorial button so you can close  it directly from that button if you want. Clicking the x closes tutorial, clicking anywhere else on the bar opens the tutorial bar.  Also it takes really really long to load from localhost on mobile
+
+## in_3303 — 2026-12-23 — directive
+
+> okay we dont have to compress literally everything, I think that having smaller sketching bubbles is nice etc, can you draw me a few examples of what things would compress into with simpler definitions and I can tell you if we are okay with the compression or if we should make an extra definition to preserve the look and feel with some more fidelity?
+
+## in_3304 — 2026-12-23 — directive
 
 (to the comparison page of 15 merged controls)
 
 > okay lets compress everything except the pull circle (touch) lets compress that but have it still have a teal option, and except history row tabs and icons, toggles, drop down meny, and number pad keys, lets have a slightly different type that is a bit more square and border free to reuse for all of those situations. Where does that get us? Does that consolodate most of our stuff? and do we risk breaking anything like behavior etc? what about other things like colors of sketching, pulsing buttons, how many teal and yellow variations do we have etc?
+
+## in_3305 — 2026-12-23 — directive
+
+> okay yes to the new squarer definition, the pull circle should be 44px teal edge and icon, yes to the amber and teal color merges. Can you show me the final result of what look would change to what look?
