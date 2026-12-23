@@ -13589,3 +13589,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 (with a phone screenshot of the tutorial bar, its buttons against the top edge)
 
 > Can we make it so that the tutorial buttons have more space on top on small screens? Also can we have it so that there is a little button inline with thr history and ... buttons that has a graduation cap icon and says Tutorial. It should be pulsing.  It should be centered. If clicked it should show and hide the tutorial bar. On first load, the tutorial bar should be open then if no clicks happen on it, then it closes itself. If someone opens or closes with the tutorial button it persists within that tutorial session untill the tutorial is closes and opened again.
+
+## in_3221 — 2026-12-23 — directive
+
+> okay before we do the cleanup, maybe it would make sense to consider how much we could just condense by getting rid of one of things that are close to a value we can reuse? so condense the oneoff stuff into groups of resusable things?

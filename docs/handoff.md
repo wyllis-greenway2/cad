@@ -10377,3 +10377,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2774 — 2026-12-23
 `in_3220`: 12 px above the bar's buttons on a narrow screen; a pulsing Tutorial button between History and ⋯ (all screen sizes) shows and hides the bar; with no press on the bar it shuts after 8 s once the questions are answered (the 8 s is mine, not the owner's); the button's choice is kept (`cad.learn.bar`) until the tutorial is closed (`ui/guide.ts`, `learn.ts`). Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2775 — 2026-12-23
+`in_3221`: how far the styling condenses into shared recipes and fewer values, added to `docs/reviews/css_audit_2026-12-23.md`; no code changed, nothing run in a page. The owner is to say how much visible change is fine.
