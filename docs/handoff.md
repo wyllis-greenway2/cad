@@ -10447,3 +10447,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2793 — 2026-12-23
 `in_3239`: body edges divide a sketch where nothing crosses them: a full circle or closed outline inside a drawn figure, or the innermost one round it. Shared code: `operation/regions.ts`, `operation/loops.ts`, `interaction/picking.ts` (a ring with holes is picked before the body face), `ui/view/content.ts`. Seen in node: on the cad_90 model and a cylinder the new rings are there and extrude with no error. Pin: after extruding the inner ring of cad_90, two overlapping body-piece areas are listed on the plane (the older piece walking, `regions.ts`); not looked into. No tests run; the tests of regions, holes and rims have not been run against this.
+
+## Handoff 2904 — 2026-12-23
+Colours asked to be simplified further: a proposal by job (one picked colour per family, 8 greys) and how dark mode works are in `docs/reviews/css_audit_2026-12-23.md` and on the comparison page. No code changed. Waiting for the owner.
