@@ -96,6 +96,9 @@ export function stackOffset(y: number, index: number, count: number, height: num
 export function standClear(want: readonly [number, number], w: number, h: number, avoid: readonly (readonly [number, number, number, number])[], screen: { w: number; h: number }, margin = 4): [number, number] {
   const fit = (cx: number, cy: number): [number, number] => [Math.round(Math.max(margin, Math.min(screen.w - w - margin, cx - w / 2))), Math.round(Math.max(margin, Math.min(screen.h - h - margin, cy - h / 2)))];
   const hits = (p: readonly [number, number]): number => avoid.reduce((n, r) => n + (p[0] < r[2] + GAP && p[0] + w > r[0] - GAP && p[1] < r[3] + GAP && p[1] + h > r[1] - GAP ? 1 : 0), 0);
+  // (a spot far off the screen: the steps below start from the edge it is past, or every one of them would be clamped back to the same place, over what is to be kept clear)
+  const on = (v: number, size: number, max: number): number => (Number.isFinite(v) ? Math.max(margin + size / 2, Math.min(max - size / 2 - margin, v)) : max / 2);
+  want = [on(want[0], w, screen.w), on(want[1], h, screen.h)];
   const first = fit(want[0], want[1]);
   if (hits(first) === 0) return first;
   const sx = (w + 8) / 2, sy = h + 8; // (a step across is half a bubble and a gap, a step down a whole bubble and a gap)

@@ -54,10 +54,11 @@ import { paneAt } from "../panes.ts";
 import type { WorldName } from "../panes.ts";
 import { isHard, isFixed } from "../hard.ts";
 import { doLook, selectedSurface } from "./viewing.ts";
-import { sketchOfSelection, sourcesOf } from "../../operation/ownership.ts";
+import { sketchOfSelection, sourcesOf, sketchIdOf } from "../../operation/ownership.ts";
+import { sketchLabel } from "../panels.ts";
 import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
-import { sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
+import { foreignPart, sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
 import { selectedBodies } from "./bodies.ts";
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
 import { whyNoExplode } from "../explode.ts";
@@ -468,7 +469,7 @@ export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env:
   }
   // trim: the part of the line or circle under the pointer that a click would cut off
   // (and the line or circle itself is not lit as a whole: only the part that would go is, in the selected blue, and nothing at all where nothing crosses; `in_206`)
-  if (s.tool?.kind === "trim") next = { ...withSession(next, hoverOn(next.session, undefined)), hoverPoint: null, tool: { ...s.tool, trimming: trimUnder(sc, pv) } };
+  if (s.tool?.kind === "trim") next = { ...withSession(next, hoverOn(next.session, undefined)), hoverPoint: null, tool: { ...s.tool, trimming: trimUnder(s, sc, pv) } };
   // a circle tool still armed (no plane yet): where the centre would go, and whether it is on another circle's centre; a line or an arc: whether its first end would be on a line or a circle
   if (s.tool && !s.tool.plane && (s.tool.kind === "circle" || s.tool.kind === "polygon" || s.tool.kind === "arc" || s.tool.kind === "line" || s.tool.kind === "rect" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.tool.kind === "text")) {
     const under = candidatesAt(sc, pv, pickOpts(s)).map((k) => k.ref);
@@ -537,8 +538,8 @@ function hintFor(sc: Scene, t: Tool, pl: Plane, pv: ReturnType<ReturnType<typeof
 }
 
 /** The line or circle of the drawing under the pointer and what trimming it there would take off, if anything crosses it. */
-function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>, lineTol: number = settings.pick.linePx): { ref: Ref; span: Vec3[]; command: Command } | undefined {
-  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn");
+function trimUnder(s: AppState, sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>, lineTol: number = settings.pick.linePx): { ref: Ref; span: Vec3[]; command: Command } | undefined {
+  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn" && !foreignPart(s, sc, c.ref)); // (another sketch's lines are not cut from this one, `in_2816`)
   const part = cand ? sc.parts[cand.ref] : undefined;
   const pl = part?.plane ? sc.parts[part.plane] : undefined;
   if (!cand || !pl || pl.kind !== "plane") return undefined;
@@ -620,8 +621,12 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   }
   if (t.kind === "trim") {
     // the scissors: the part under the click, between the places where other curves cross it, is cut off; the tool stays on
-    const plan = trimUnder(sc, pv, i.finger ? settings.pick.fingerLinePx : settings.pick.linePx); // (a fingertip is wider than a pointer, `in_2812`)
-    if (!plan) return { ...base, session: { ...sess, message: "click a line or circle where another crosses it" } };
+    const plan = trimUnder(base, sc, pv, i.finger ? settings.pick.fingerLinePx : settings.pick.linePx); // (a fingertip is wider than a pointer, `in_2812`)
+    if (!plan) {
+      const other = candidatesAt(sc, pv, { pointTol: 0, lineTol: settings.pick.linePx }).find((c) => (c.kind === "line" || c.kind === "circle") && foreignPart(base, sc, c.ref));
+      const id = other ? sketchIdOf(sc, other.ref) : null;
+      return { ...base, session: { ...sess, message: id ? `that is part of ${sketchLabel(id, sc)}: edit that sketch to trim it` : "click a line or circle where another crosses it" } };
+    }
     const next = run(sess, plan.command);
     return { ...base, session: next.message ? next : { ...next, message: null, click: { ...next.click, selection: [] } }, tool: { ...t, trimming: undefined } };
   }
