@@ -10397,3 +10397,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2779 — 2026-12-23
 `in_3225`: with a finger on a screen up to 600 px wide the bottom row has seven places from one corner to the other, Shift under full screen and the trash under +, the others not moving when they come (`ui/controls.ts`). The ⋯ button lost its border because `turn` added to `cssText` over a border written with a variable; it sets the properties now. Checked: typecheck, layers, check_i18n, check_docs. Not seen in a page.
+
+## Handoff 2781 — 2026-12-23
+`in_3228`: the owner wants smaller sketching bubbles kept and to judge the merges by eye. A comparison page of 15 numbered cases (now, merged, and an extra definition) was made for them: https://claude.ai/artifact/Uh25GXVPocq4wZ1HkRTGAx. No code changed. Waiting for which numbers to compress and which to keep.
