@@ -339,7 +339,7 @@ export function createLearn(p: LearnParts) {
       },
       later() {
         asking = false;
-        if (progress.env === null) progress = { ...progress, paused: true };
+        if (progress.env === null) void pauseNow(); // (paused as the bar's pause does it: the person's own model is put back, and was left hidden with no line saying so, `in_3130`)
       },
     },
   );
