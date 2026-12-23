@@ -11,6 +11,11 @@ import { holeOfStep } from "../src/operation/fasteners.ts";
 import { cutReceiver, receiverStart } from "../src/interaction/addpart.ts";
 import type { ReceiverValues } from "../src/interaction/addpart.ts";
 import { faceEdit, editCommand } from "../src/interaction/faceedit.ts";
+import { addPart } from "../src/interaction/addpart.ts";
+import { screwInCommand, screwOfBody, holeOfFace } from "../src/interaction/screwin.ts";
+import { startOp } from "../src/interaction/operations.ts";
+import type { Op } from "../src/interaction/operations.ts";
+import { runOp } from "../src/interaction/runop.ts";
 
 await kernel.init();
 const vals = (o: Partial<ReceiverValues> = {}): ReceiverValues => ({ ...receiverStart(), kind: "clearance", size: "M4", fit: "medium", ...o });
@@ -144,26 +149,54 @@ test("in_3234: undo, redo, save and open again, and a change at an earlier step 
   e = goToCursor(e, e.history.commands.length);
   assert.deepEqual(mouths(e), [10]);
 });
-test("in_3234: a hole cut before holes kept their face is left where it was, and said", () => {
-  const b = block(20);
-  let s = cut(b.s, vals({ depth: "6" }), face(b.s, 20));
-  const file = JSON.parse(saveText(s), (k, v) => (k === "host" || k === "hfar" ? undefined : v));
+/** the file as it was saved before holes kept their face */
+const oldFile = (s: Session, change: (f: unknown) => void = () => {}): Session => {
+  const file = JSON.parse(saveText(s), (k, v) => (k === "host" || k === "hfar" || k === "into" ? undefined : v));
+  change(file);
   const opened = openSession(kernel, JSON.stringify(file));
   assert.ok(opened.ok, opened.ok ? "" : opened.error);
-  s = opened.value;
-  assert.deepEqual(mouths(s), [20]); // (not moved on opening)
-  s = deepen(s, b.ex, 30);
-  assert.deepEqual(mouths(s), [20]);
-  assert.match(s.message ?? "", SEATED);
-  assert.equal(scene(s).steps.find((x) => x.id === b.ex)!.params.depth, 30); // (the change is made all the same)
+  return opened.value;
+};
+test("in_3250: a hole cut before holes kept their face is not moved on opening, and follows the next change", () => {
+  for (const v of [vals({ depth: "6", place: "single" }), vals({ kind: "nutPocket", depth: "8", place: "single" }), vals({ place: "single" })]) {
+    const b = block(20);
+    let s = oldFile(cut(b.s, v, face(b.s, 20)));
+    assert.deepEqual(mouths(s), [20]);
+    s = deepen(s, b.ex, 30);
+    assert.deepEqual(mouths(s), [30]);
+    near(volumes(s)[0]!, fresh(30, v));
+    assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+  }
 });
-test("in_3234: a pull that covers a hole is said", () => {
+test("in_3250: the washer and both nuts of an old Cut go with their own faces", () => {
+  const v = vals({ washer: "yes", insert: "screw", far: "nut", place: "single" });
   const b = block(20);
-  let s = cut(b.s, vals({ depth: "6" }), face(b.s, 20));
-  const top = face(s, 20);
-  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "pushPull", parts: [top as never], params: { depth: 5, nx: 0, ny: 0, nz: 1, fd: 20, extend: 1 } } });
-  assert.match(s.message ?? "", SEATED);
+  let s = oldFile(cut(b.s, v, face(b.s, 20)));
+  s = deepen(s, b.ex, 30);
+  const z = (bodies(s) as { bbox?: { min: number[]; max: number[] } }[]).map((q) => [q.bbox!.min[2]!, q.bbox!.max[2]!].map((x) => Math.round(x * 10) / 10));
+  assert.deepEqual(z[1], [30, 30.8]); // (the washer on the top face)
+  assert.equal(z[2]![1], 34.8); // (the screw's head on it; its length is what it was)
+  assert.deepEqual(z[3], [0, 3.2]); // (the nut in the ground face stays)
+});
+test("in_3250: a hole an older file has buried already is left, and said when its body is changed", () => {
+  const b = block(20);
+  let s = oldFile(cut(b.s, vals({ depth: "6", place: "single" }), face(b.s, 20)), (f) => {
+    const walk = (o: unknown): void => { if (o && typeof o === "object") { const q = o as { id?: string; params?: { depth?: number } }; if (q.id === b.ex && q.params?.depth === 20) q.params.depth = 30; Object.values(o).forEach(walk); } };
+    walk(f);
+  });
   assert.deepEqual(mouths(s), [20]);
+  s = deepen(s, b.ex, 35);
+  assert.deepEqual(mouths(s), [20]);
+  assert.match(s.message ?? "", /buried under its face, and was before/);
+});
+test("in_3250: a pull that adds material over a hole says what that did: a plain hole is longer, a counterbore is sunk", () => {
+  for (const [v, said] of [[vals({ depth: "6", place: "single" }), /runs up through the new material/], [vals({ kind: "counterbore", depth: "8", place: "single" }), /counterbore is now 5 mm under/], [vals({ kind: "nutPocket", depth: "8", place: "single" }), /nut pocket is now 5 mm under/]] as const) {
+    const b = block(20);
+    let s = cut(b.s, v, face(b.s, 20));
+    s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "pushPull", parts: [face(s, 20) as never], params: { depth: 5, nx: 0, ny: 0, nz: 1, fd: 20, extend: 1 } } });
+    assert.match(s.message ?? "", said);
+    assert.deepEqual(mouths(s), [20]);
+  }
 });
 test("in_3234: a later cut that takes the face away, and a change of that cut, are not said", () => {
   const b = block(20);
@@ -237,25 +270,25 @@ test("in_3234: a hole on the back end of an extrusion that goes both ways follow
   assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
 });
 /** a turn or a scale of the one body about its middle, as the Rotate and Scale tools keep it: the point as how far it is from the middle of the body's box */
-const aboutMiddle = (s: Session, type: "rotate" | "scale", axis: number, value: number): Session =>
-  run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type, parts: [bodies(s)[0]!.ref as never], params: { axis, value, px: 50, py: 30, pz: 10, rx: 0, ry: 0, rz: 0, follow: 1 } } });
-test("in_3234: after a turn that takes the face's way with the body's middle, or a scale, a hole is left and said, never moved to a wrong place", () => {
+const aboutMiddle = (s: Session, type: "rotate" | "scale", axis: number, value: number, high = 20): Session =>
+  run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type, parts: [bodies(s)[0]!.ref as never], params: { axis, value, px: 50, py: 30, pz: high / 2, rx: 0, ry: 0, rz: 0, follow: 1 } } });
+test("in_3250: a hole cut after a turn about the body's middle, or a scale, follows like one cut without", () => {
   for (const [type, value] of [["rotate", 90], ["scale", 2]] as const) {
-    const b = block(20);
-    let s = aboutMiddle(b.s, type, 0, value);
-    const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === `x_${b.ex}:end`)!.ref;
-    s = cut(s, vals({ depth: "6", place: "single" }), top);
-    const was = scene(s).steps.flatMap((st) => holeOfStep(st)?.at ?? []);
-    s = deepen(s, b.ex, 30);
-    assert.deepEqual(scene(s).steps.flatMap((st) => holeOfStep(st)?.at ?? []), was);
+    const made = (depth: number) => {
+      const b = block(depth);
+      let s = aboutMiddle(b.s, type, 0, value, depth);
+      const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === `x_${b.ex}:end`)!.ref;
+      return { s: cut(s, vals({ depth: "6", place: "single" }), top), ex: b.ex };
+    };
+    const a = made(20), want = made(30);
+    const s = deepen(a.s, a.ex, 30);
+    assert.deepEqual(mouths(s), mouths(want.s));
+    near(volumes(s)[0]!, volumes(want.s)[0]!);
+    assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+    const opened = openSession(kernel, saveText(s));
+    assert.ok(opened.ok, opened.ok ? "" : opened.error);
+    assert.deepEqual(mouths(opened.value), mouths(s));
   }
-  // about the face's own way it follows as before
-  const b = block(20);
-  let s = aboutMiddle(b.s, "rotate", 2, 90);
-  s = cut(s, vals({ depth: "6", place: "single" }), face(s, 20));
-  s = deepen(s, b.ex, 30);
-  assert.deepEqual(mouths(s), [30]);
-  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
 });
 test("in_3234: nothing false is said of a hole cut before a turn, or of one whose body is taken out", () => {
   const b = block(20);
@@ -269,4 +302,65 @@ test("in_3234: nothing false is said of a hole cut before a turn, or of one whos
   t = run(t, { type: "addStep", step: { id: nextId(scene(t), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
   t = run(t, { type: "removeStep", id: b.ex } as never);
   assert.ok(!SEATED.test(t.message ?? ""), t.message ?? "");
+});
+
+test("in_3250: a hole in a round wall stays on the surface when the circle's size changes, blind or right through", () => {
+  for (const depth of ["5", ""]) {
+    const made = (r: number) => {
+      let s = createSession(kernel);
+      const c = drawCircle(scene(s), worldRef("XY"), [0, 0, 0], r);
+      s = run(s, c.command);
+      s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "extrude", parts: [c.circle], params: { depth: 40, ...figureParams([{ outer: [c.circle], holes: [] }]) } } });
+      const wall = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && !!p.curved)!.ref;
+      return { s: cut(s, vals({ depth, place: "single" }), wall), circle: c.circle };
+    };
+    const a = made(10), want = made(15);
+    const s = run(a.s, { type: "setRadius", ref: a.circle, radius: 15 }, { watchAll: true });
+    assert.deepEqual(mouths(s), mouths(want.s));
+    near(volumes(s)[0]!, volumes(want.s)[0]!);
+  }
+});
+test("in_3250: a hole on the flat end of a revolved ring, and one on the floor of a hollowed block, follow", () => {
+  let s = createSession(kernel);
+  const r = drawSquaredRectangle(scene(s), worldRef("XZ"), [10, 0, 0], [30, 0, 20], [1, 0, 0], [0, 0, 1]);
+  s = run(s, r.command);
+  s = run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "revolve", parts: r.lines, params: { angle: 360, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1 } } });
+  s = cut(s, { ...vals({ depth: "5", place: "single" }), at: [20, 0, 20] }, face(s, 20));
+  const top = Object.values(scene(s).parts).filter((p) => p.kind === "corner" && p.at[2] > 19 && r.lines.some((l) => { const q = scene(s).parts[l]; return q?.kind === "line" && (q.a === p.ref || q.b === p.ref); })) as unknown as { ref: string; at: number[] }[];
+  s = run(s, { type: "batch", commands: top.map((p) => ({ type: "movePart" as const, ref: p.ref as never, to: [p.at[0]!, p.at[1]!, 30] as [number, number, number] })) }, { watchAll: true });
+  assert.deepEqual(mouths(s), [30]);
+
+  const b = block(20);
+  const body = bodies(b.s)[0]!;
+  const lid = Object.values(scene(b.s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === `x_${b.ex}:end`)!.ref;
+  const op = startOp(scene(b.s), [lid] as never, "hollow");
+  assert.ok(op.ok && body);
+  let h = runOp(b.s, { ...(op as { op: Op }).op, value: 4 })!.session;
+  const wall = scene(h).steps.at(-1)!.id;
+  h = cut(h, vals({ depth: "2", place: "single" }), face(h, 4));
+  h = run(h, { type: "setStepParams", id: wall, params: { thickness: 6 } }, { watchAll: true });
+  assert.deepEqual(mouths(h), [6]);
+  assert.ok(!SEATED.test(h.message ?? ""), h.message ?? "");
+});
+test("in_3250: a screw put into a hole with Screw in goes with the hole", () => {
+  let s = createSession(kernel);
+  const r = drawSquaredRectangle(scene(s), worldRef("XY"), [20, 20, 0], [120, 80, 0], [1, 0, 0], [0, 1, 0]); // (clear of the origin, where Add part puts the screw)
+  s = run(s, r.command);
+  const b = { ex: nextId(scene(s), "s") };
+  s = run(s, { type: "addStep", step: { id: b.ex, type: "extrude", parts: r.lines, params: { depth: 8 } } });
+  s = cut(s, vals({ kind: "counterbore", place: "single" }), face(s, 8));
+  const made = addPart({ ...s, click: { ...s.click, selection: [] } }, { family: "socketHead", size: "M4", length: "12" } as never);
+  assert.ok(made.ok, made.ok ? "" : made.error);
+  s = (made as { value: Session }).value;
+  const screw = bodies(s).find((q) => screwOfBody(scene(s), q.ref as never))!.ref;
+  const wall = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && holeOfFace(scene(s), p.ref))!.ref;
+  const c = screwInCommand(scene(s), [screw as never, wall]);
+  assert.ok(!("why" in c));
+  s = run(s, (c as { command: Parameters<typeof run>[1] }).command);
+  const high = () => Math.round((scene(s).parts[screw as never] as unknown as { bbox: { max: number[] } }).bbox.max[2]! * 100) / 100;
+  const was = high();
+  s = deepen(s, b.ex, 18);
+  assert.equal(high(), was + 10);
+  s = deepen(s, b.ex, 6);
+  assert.equal(high(), was - 2);
 });

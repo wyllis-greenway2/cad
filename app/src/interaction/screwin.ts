@@ -11,7 +11,8 @@ import type { Scene, Step } from "../operation/scene.ts";
 import { lookup, isSuppressed } from "../operation/scene.ts";
 import type { Command } from "../operation/commands.ts";
 import type { Rigid } from "../operation/frames.ts";
-import { NONE, motionOf, compose, applyPoint, applyDir, leftAlone } from "../operation/frames.ts";
+import { NONE, compose, applyPoint, applyDir, leftAlone } from "../operation/frames.ts";
+import { motionUsed } from "../operation/holehost.ts";
 import type { Part } from "../operation/part.ts";
 import { roundOf } from "../operation/part.ts";
 import { bodyOfPart } from "../operation/roundbody.ts";
@@ -45,7 +46,7 @@ function since(steps: readonly Step[], index: number, body: string | null, what:
       if (String(st.params.body) !== body) continue;
     } else if (body !== null && leftAlone(steps, st, body)) continue; // (a step of the whole model leaves a body made later than itself as it is, `in_3017`, `leftAlone`)
     if (st.type === "scale") return what === "screw" ? "the screw was scaled after it was made, so it is no longer the size it was made as: add a screw of the size you want" : "this body was scaled after a fastener hole was cut in it, so the hole is no longer the size it was cut as: cut the hole again with the Fastener tool";
-    const s = motionOf(st);
+    const s = motionUsed(st);
     if (!s) return screw ? "the screw was turned after it was made, about a point that was not recorded, so where it stands now cannot be told: take that Rotate step out of the History list, or add the screw again" : "this body was turned after a fastener hole was cut in it, about a point that was not recorded, so where the hole is now cannot be told: take that Rotate step out of the History list, or cut the hole again";
     m = compose(m, s);
   }
@@ -169,10 +170,16 @@ export function screwInPose(screw: ScrewNow, hole: HoleNow): Rigid {
   return { turn: flat(m), shift: sub(target, turned(m, screw.seat)), k: 1 };
 }
 
+/** What the move of "Screw in" keeps: its name, and the hole and where its mouth and way out are now, so that the screw goes with them when the hole goes elsewhere (`followHosts`). */
+function into(scene: Scene, hole: HoleNow, label: string): Record<string, number | string> {
+  const body = bodyIdOf(scene, bodyOfPart(scene, hole.face));
+  return { label, into: hole.step, ...(body ? { ibody: body } : {}), ix: hole.at[0], iy: hole.at[1], iz: hole.at[2], idx: hole.dir[0], idy: hole.dir[1], idz: hole.dir[2] };
+}
+
 /** The command that puts the selected screw into the selected hole (turn and move steps of the screw's body in one batch, named for what they did), or why not. Nothing is kept: the screw is placed, not held. */
 export function screwInCommand(scene: Scene, selection: readonly Ref[], ignoreHard = false): { command: Command; said: string } | { why: string; into?: Ref[] } {
   const both = screwAndHole(scene, selection);
   if (!both.ok) return { why: both.why };
-  const made = poseCommand(scene, both.screw.body, screwInPose(both.screw, both.hole), both.screw.seat, { label: `Screw ${both.screw.record.size} into its hole` }, "the screw is in that hole already: nothing moves", ignoreHard);
+  const made = poseCommand(scene, both.screw.body, screwInPose(both.screw, both.hole), both.screw.seat, into(scene, both.hole, `Screw ${both.screw.record.size} into its hole`), "the screw is in that hole already: nothing moves", ignoreHard);
   return "why" in made ? made : { command: made.command, said: `the screw is in the hole: it is placed, not held (a Concentric constraint between the two holds it there)` };
 }

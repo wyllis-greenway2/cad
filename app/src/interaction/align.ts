@@ -114,7 +114,7 @@ export function poseCommand(scene: Scene, body: Ref, rigid: Rigid, pivot: Vec3, 
   }
   const id = freeStepId(scene);
   const steps: Command[] = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [canon], params: { axis: t.axis, value: t.angle, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1, body: bodyId, ...tag } } }));
-  if (length(translate) > 1e-9) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [canon], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: bodyId, ...tag } } });
+  if (length(translate) > 1e-9 || "into" in tag) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [canon], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: bodyId, ...tag } } });
   return { command: { type: "batch", commands: [...steps, ...carrySketches(scene, turns, translate, pivot, 1, bodyId)] } };
 }
 
