@@ -1,12 +1,19 @@
 // The kernel's own thread (`in_132`): the geometry kernel runs here so that a heavy model does not freeze the page while it is being worked out. It takes an operation graph,
 // answers with the result, and keeps nothing between jobs. `kernel-async.ts` is the other end.
 import { kernel } from "./compiler/kernel/index.ts";
-import { initWeb, heapBytes } from "./compiler/kernel/occt/web.mjs";
+import { initWeb, heapBytes, learnedWays, seedWays, waysChanged } from "./compiler/kernel/occt/web.mjs";
+import { loadWays, saveWays } from "./platform/way-store.ts";
 import type { ExportQuality, KernelGraph, KernelResult, Vec } from "./compiler/kernel/adapter.ts";
 import { evaluateInPieces, evaluateByBody, type PieceHooks } from "./kernel-pieces.ts";
 import { replayText } from "./kernel-replay.ts";
 
-const post = (message: unknown, transfer: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(message, transfer);
+const send = (message: unknown, transfer: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(message, transfer);
+// (which way of making a hollow wall worked is written down when an answer has found out a new one, `platform/way-store.ts`)
+let written = 0;
+const post = (message: unknown, transfer: Transferable[] = []) => {
+  send(message, transfer);
+  if (waysChanged() !== written) { written = waysChanged(); void saveWays(learnedWays()); }
+};
 
 const buffers = (r: KernelResult): Transferable[] => {
   const out: Transferable[] = [];
@@ -16,8 +23,10 @@ const buffers = (r: KernelResult): Transferable[] => {
   return out;
 };
 
-initWeb().then(
-  () => post({ ready: true }),
+// (what was learned in earlier sessions is read first; a browser that is slow to give it is not waited for more than half a second)
+const kept = Promise.race([loadWays(), new Promise<[string, string][]>((resolve) => setTimeout(() => resolve([]), 500))]);
+Promise.all([initWeb(), kept]).then(
+  ([, ways]) => { seedWays(ways); post({ ready: true }); },
   (e: unknown) => post({ failed: String(e) }),
 );
 let stopId = -1; // (the job the page has asked to stop: a newer question is waiting, `dec_progressive_open`)
@@ -59,12 +68,24 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
       };
       void evaluateInPieces(kernel, e.data.graph, e.data.eye, hooks).then((r) => r ?? evaluateByBody(kernel, e.data.graph, hooks)).then((r) => {
         if (r === "stopped") { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576) }); return; }
-        if (r === null) { try { whole(); } catch (err) { post({ id, failed: String(err) }); } return; }
+        if (r === null) { void shapeThenCut().catch((err: unknown) => post({ id, failed: String(err) })); return; }
         post({ id, result: r, heapMB: Math.round(heapBytes() / 1048576), at: { started, sent: performance.timeOrigin + performance.now() } }, buffers(r));
       }, (err: unknown) => post({ id, failed: String(err) }));
       return;
     }
     whole();
+    // A model with a section sheet cutting it: the shape is sent first and the exact cut faces, which take a boolean of the whole body, after it (`dec_speed_audit_fixes`). What is sent first is a part answer: the page
+    // draws it, holds it for stale, and builds nothing on it, so nothing is ever made from the cut before the exact one is there. A newer question asked meanwhile stops the cut from being made at all.
+    // (A model with projections is made whole: their lines are part of the drawing.)
+    async function shapeThenCut() {
+      const { sheets, ...uncut } = e.data.graph;
+      if (!sheets?.length || e.data.graph.projections?.length) { whole(); return; }
+      const first = kernel.evaluate(uncut);
+      post({ id, partial: true, result: first }, buffers(first));
+      await tick();
+      if (stopId === id) { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576) }); return; }
+      whole();
+    }
     function whole() {
     const result = kernel.evaluate(e.data.graph);
     post({ id: e.data.id, result, heapMB: Math.round(heapBytes() / 1048576), at: { started, sent: performance.timeOrigin + performance.now() } }, buffers(result)); // (`heapMB`: how big its memory has grown: the page restarts it when that is high and nothing waits)

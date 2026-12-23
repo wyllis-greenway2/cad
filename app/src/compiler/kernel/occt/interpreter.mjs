@@ -3214,7 +3214,14 @@ function orderWays(key, ways) {
   const first = ways.find((w) => JSON.stringify(w) === won);
   return first ? [first, ...ways.filter((w) => w !== first)] : ways;
 }
+/** How many times a way has been learned that was not known: what the thread compares to know whether to write them down. */
+let waysChanges = 0;
+export const waysChanged = () => waysChanges;
+export const learnedWays = () => [...wonWays];
+/** Ways kept from an earlier session (`platform/way-store.ts`). What has been learned since this thread began stands. */
+export function seedWays(entries) { for (const [key, way] of entries) if (!wonWays.has(key) && wonWays.size < 200) wonWays.set(key, way); }
 function learnWay(key, way) {
+  if (wonWays.get(key) !== JSON.stringify(way)) waysChanges++;
   wonWays.delete(key); wonWays.set(key, JSON.stringify(way));
   if (wonWays.size > 200) wonWays.delete(wonWays.keys().next().value);
 }
