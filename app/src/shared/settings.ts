@@ -128,9 +128,10 @@ export const settings = {
   theme: {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
-    sketchFillOpacity: 0.7, // a closed sketch is filled with teal hatch lines (`in_194`, `in_3204`): how strong they are,
-    sketchHatchGapPx: 9, // how far apart they stand on the screen,
-    sketchHatchPx: 1.4, // and how wide each is
+    sketchFillOpacity: 0.4, // a closed sketch is filled with teal hatch lines that lie on its plane (`in_194`, `in_3205`): how strong they are,
+    sketchHatchPerModel: 90, // how many go across the model (twice as close as the cross section's),
+    sketchHatchMinMm: 0.2, // never closer than this,
+    sketchHatchPx: 1, // and how wide each is on the screen
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off

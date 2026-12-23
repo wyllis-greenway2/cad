@@ -72,22 +72,20 @@ function runLengths(list: readonly number[]): Float32Array {
   return d;
 }
 
-/** What a closed sketch is filled with (`in_3204`): teal hatch lines at 45 degrees, set out on the screen so they are the same at any zoom; a face pointed at or selected shows a whole teal fill in their place. */
-function hatchedFill(): THREE.MeshBasicMaterial {
+/** What a closed sketch is filled with (`in_3205`): teal hatch lines at 45 degrees lying on the sketch's plane, worked out from each point's place on it as the cross section's are; a face pointed at or selected shows a
+ * whole teal fill in their place. `pitch`: how far apart, in mm. The width is in screen pixels, and where the lines would stand closer than a few pixels they blend into an even tint. */
+function hatchedFill(at: readonly number[], u: readonly number[], v: readonly number[], pitch: number): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: rgb(settings.orb.color), transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const ratio = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
   m.onBeforeCompile = (shader) => {
-    shader.uniforms.hatchGap = { value: settings.theme.sketchHatchGapPx * ratio };
-    shader.uniforms.hatchWidth = { value: settings.theme.sketchHatchPx * ratio };
-    shader.fragmentShader = "uniform float hatchGap;\nuniform float hatchWidth;\n" + shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.a *= clamp(0.5 * hatchWidth + 0.5 - abs(mod((gl_FragCoord.x - gl_FragCoord.y) * 0.70710678, hatchGap) - 0.5 * hatchGap), 0.0, 1.0);");
+    Object.assign(shader.uniforms, { hatchAt: { value: new THREE.Vector3(at[0], at[1], at[2]) }, hatchDir: { value: new THREE.Vector3(u[0]! + v[0]!, u[1]! + v[1]!, u[2]! + v[2]!) }, hatchPitch: { value: pitch }, hatchWidth: { value: settings.theme.sketchHatchPx * ratio } });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW;").replace("#include <project_vertex>", "#include <project_vertex>\nhatchW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW; uniform vec3 hatchAt; uniform vec3 hatchDir; uniform float hatchPitch; uniform float hatchWidth;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\n{ float a = dot(hatchW - hatchAt, hatchDir) / hatchPitch; float px = max(fwidth(a), 1e-6); float line = clamp(0.5 * hatchWidth + 0.5 - abs(fract(a + 0.5) - 0.5) / px, 0.0, 1.0); diffuseColor.a *= mix(line, min(hatchWidth * px, 1.0), smoothstep(0.25, 0.5, px)); }");
   };
   return m;
 }
 
-/** The material every body is drawn in: the one place its look is made (the tool of a pending pull or push is drawn in it too, `toolpass.ts`). */
-export function bodyMaterial(envMap: THREE.Texture): THREE.MeshPhysicalMaterial {
-  return new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.view.plainSurfaces ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.view.plainSurfaces ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
-}
 export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
   clearGroup(content);
@@ -185,12 +183,19 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     seenSetter = setSeen;
     content.add(seen);
   }
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  const reach = (list: ArrayLike<number>) => { for (let i = 0; i < list.length; i++) { const a = i % 3; low[a] = Math.min(low[a]!, list[i]!); high[a] = Math.max(high[a]!, list[i]!); } };
+  if (mesh) reach(mesh.vertices);
+  else for (const p of Object.values(s.parts)) if (p.kind === "face" && p.origin === "drawn") reach(surfaceTriangles(get, p) ?? []);
+  const hatchPitch = Math.max(settings.theme.sketchHatchMinMm, Math.max(0, ...high.map((h, a) => h - low[a]!)) / settings.theme.sketchHatchPerModel);
   for (const p of Object.values(s.parts)) {
     if (p.kind !== "face" || p.origin !== "drawn" || used.has(p.ref)) continue;
     const tris = surfaceTriangles(get, p);
     if (tris) {
       // a closed sketch has no thickness: it is not a grey surface like a body's face, only teal hatch lines (`in_3204`) that give way to a whole teal fill when the pointer is over it (`in_194`)
-      const m = trisMesh(tris, hatchedFill());
+      const pl = p.plane ? get(p.plane) : undefined;
+      if (!pl || pl.kind !== "plane") continue;
+      const m = trisMesh(tris, hatchedFill(pl.at, pl.u, pl.v, hatchPitch));
       m.userData.sketchFace = p.ref; // (put out while the face is teal, `ui/view.ts`)
       content.add(m);
     }

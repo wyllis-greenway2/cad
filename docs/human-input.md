@@ -13505,3 +13505,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3204 — 2026-12-23 — directive
 
 > lets try hatch lines
+
+## in_3205 — 2026-12-23 — directive
+
+> Okay but the hatch lines don't seem to actually be on plane. We have hatch lines for the cross section plane, how do they work? also can we try finer closer spaced hatch lines that are more transparent?

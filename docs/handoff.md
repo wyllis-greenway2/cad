@@ -10327,3 +10327,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2758 — 2026-12-23
 `in_3204`: teal hatch lines in place of the dots (`hatchedFill`: 45 degrees, screen-space, 9 px apart, 1.4 px wide, 0.7). Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2759 — 2026-12-23
+`in_3205`: the sketch hatching now lies on the sketch's plane (world position, as the cross section's), a ninetieth of the model apart (0.2 mm at least), 1 px wide, at 0.4. The spacing changes when the model's size does. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
