@@ -348,6 +348,7 @@ export const HI: Record<string, string> = {
   "nothing to redo": "फिर से करने को कुछ नहीं",
   "select an edge, a face, a body or a sketch line first": "पहले कोई एज, फ़ेस, बॉडी या स्केच लाइन चुनें",
   "the cache is cleared": "कैश साफ़ हो गया",
+  "Showing the model as it was kept. Changes wait until it is made again": "सहेजा गया मॉडल दिखाया जा रहा है। दोबारा बनने तक बदलाव रुके रहेंगे",
   "there is nothing to back up yet": "अभी बैकअप लेने को कुछ नहीं है",
   "there is no drawing to export": "एक्सपोर्ट करने को कोई ड्रॉइंग नहीं है",
   "cancelled": "रद्द किया",

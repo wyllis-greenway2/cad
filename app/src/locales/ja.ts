@@ -348,6 +348,7 @@ export const JA: Record<string, string> = {
   "nothing to redo": "これ以上やり直せません",
   "select an edge, a face, a body or a sketch line first": "先にエッジ、面、ボディ、またはスケッチの線分を選択してください",
   "the cache is cleared": "キャッシュを消去しました",
+  "Showing the model as it was kept. Changes wait until it is made again": "保存しておいたモデルを表示しています。作り直しが終わるまで変更できません",
   "there is nothing to back up yet": "まだバックアップするものがありません",
   "there is no drawing to export": "書き出す図面がありません",
   "cancelled": "キャンセルしました",

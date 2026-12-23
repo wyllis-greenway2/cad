@@ -348,6 +348,7 @@ export const ZH: Record<string, string> = {
   "nothing to redo": "没有更多可重做的内容",
   "select an edge, a face, a body or a sketch line first": "请先选择一条边、一个面、一个实体或一条草图线",
   "the cache is cleared": "缓存已清除",
+  "Showing the model as it was kept. Changes wait until it is made again": "正在显示保存的模型。重新生成完成后才能修改",
   "there is nothing to back up yet": "暂无可备份的内容",
   "there is no drawing to export": "没有可导出的工程图",
   "cancelled": "已取消",

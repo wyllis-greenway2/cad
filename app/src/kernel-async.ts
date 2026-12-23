@@ -32,7 +32,7 @@ const spawn = (): WorkerLike => takeEarlyKernel() ?? new Worker(new URL("./kerne
 
 /** What the kernel says when a job cannot be answered: an error on the last operation of the graph, so the step that asked for it is the one that is reported (and is taken back). */
 /** The answer to a job that could not be made: the step that asked has the error. What was drawn before stays drawn (`shown`: the last answer that was made; a model of hundreds of parts whose newest step cannot be made was a blank screen, `in_997`). */
-const failedResult = (graph: KernelGraph, error: string, ms = 0, shown: KernelResult = EMPTY): KernelResult => ({ ...shown, stale: undefined, ops: graph.ops.map((o, i) => ({ id: o.id, type: o.type, error: i === graph.ops.length - 1 ? error : null, ms: i === graph.ops.length - 1 ? ms : 0 })) });
+const failedResult = (graph: KernelGraph, error: string, ms = 0, shown: KernelResult = EMPTY): KernelResult => ({ ...shown, stale: undefined, gaveUp: true, ops: graph.ops.map((o, i) => ({ id: o.id, type: o.type, error: i === graph.ops.length - 1 ? error : null, ms: i === graph.ops.length - 1 ? ms : 0 })) });
 
 /**
  * `limitMs`: how long a job may take (`in_255`: a body scaled to half a million times its size did not come back from the kernel, and with the worker stuck on it nothing after it was ever answered). A job that
@@ -262,6 +262,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
      */
     showing(r: KernelResult) { if (r.stale || r === last) return; last = r; shownAt = performance.now(); },
     jobs: () => log.slice(),
+    noteJob(job) { log.push(job); if (log.length > KEEP_JOBS) log.shift(); },
     get pending() { return busy !== null || queued !== null || exports.length > 0 || replays.length > 0; },
     replay(text: string): Promise<ReplayAnswer> {
       return new Promise((resolve) => { replays.push({ text, resolve }); pump(); });

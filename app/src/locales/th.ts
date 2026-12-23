@@ -348,6 +348,7 @@ export const TH: Record<string, string> = {
   "nothing to redo": "ไม่มีอะไรให้ทำซ้ำ",
   "select an edge, a face, a body or a sketch line first": "เลือกขอบ หน้า ชิ้นงาน หรือเส้นสเก็ตช์ก่อน",
   "the cache is cleared": "ล้างแคชแล้ว",
+  "Showing the model as it was kept. Changes wait until it is made again": "กำลังแสดงโมเดลที่เก็บไว้ การแก้ไขต้องรอจนกว่าจะสร้างใหม่เสร็จ",
   "there is nothing to back up yet": "ยังไม่มีอะไรให้สำรอง",
   "there is no drawing to export": "ไม่มีแบบให้ส่งออก",
   "cancelled": "ยกเลิกแล้ว",

@@ -348,6 +348,7 @@ export const BN: Record<string, string> = {
   "nothing to redo": "রিডু করার মতো কিছু নেই",
   "select an edge, a face, a body or a sketch line first": "আগে একটি এজ, ফেস, বডি বা স্কেচ রেখা নির্বাচন করুন",
   "the cache is cleared": "ক্যাশ মুছে ফেলা হয়েছে",
+  "Showing the model as it was kept. Changes wait until it is made again": "সংরক্ষিত মডেলটি দেখানো হচ্ছে। আবার তৈরি না হওয়া পর্যন্ত পরিবর্তন করা যাবে না",
   "there is nothing to back up yet": "ব্যাকআপ করার মতো কিছু এখনও নেই",
   "there is no drawing to export": "এক্সপোর্ট করার মতো কোনো ড্রয়িং নেই",
   "cancelled": "বাতিল করা হয়েছে",
