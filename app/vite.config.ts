@@ -37,7 +37,7 @@ const earlyKernel = (): Plugin => {
         const file = Object.keys(ctx.bundle ?? {}).find((f) => /(^|\/)kernel-worker-[^/]*\.js$/.test(f));
         if (!file) return html;
         const url = `${base.endsWith("/") ? base : `${base}/`}${file}`;
-        return html.replace("<head>", `<head>\n<script>try{window.__earlyKernel=new Worker(${JSON.stringify(url)},{type:"module"})}catch(e){}</script>`);
+        return html.replace("<head>", `<head>\n<script>try{var w=new Worker(${JSON.stringify(url)},{type:"module"});w.addEventListener("message",function(e){w.said=e.data},{once:true});w.addEventListener("error",function(){w.said={failed:"the kernel's thread failed"}},{once:true});window.__earlyKernel=w}catch(e){}</script>`);
       },
     },
   };

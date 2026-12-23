@@ -10369,3 +10369,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2772 — 2026-12-23
 `in_3218`: a back arrow on the CAD program question (to the language) and on the input question after it (to the CAD program), `ui/guide.ts`. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2773 — 2026-12-23
+`in_3219`: a first load timed in headless Chromium, as the owner allowed. Dev server: kernel ready in 2.6 to 4.0 s. Built copy: stuck on "Loading the geometry kernel" for as long as watched (40 s), because the early thread's "ready" came before anything listened; the early script now keeps what the thread said and `kernel-async.ts` takes it (**shared code**). After the fix the built copy is ready and asks its first question in about 2.5 s. Automated browsers have the tutorial off (`?learn=reset` turns it on). The app's built script is 12.9 MB: not looked into. No unit test for the fix.
