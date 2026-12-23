@@ -311,7 +311,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const atEnd = history.cursor >= history.commands.length;
   const done = new Set(scene.steps.map((x) => x.id));
   const later = end.steps.filter((x) => !done.has(x.id));
-  const listed = new Set<string>([...toolSketchIds(scene), ...toolSketchIds(end)]); // (what a tool drew for itself has no row, `in_3250`)
+  const listed = new Set<string>([...toolSketchIds(scene), ...toolSketchIds(end)]); // (what a tool drew for itself has no row, `in_3323`)
   const usedLater = new Set(later.flatMap((st) => sketchesOfStep(end, st)));
   const here = new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : []))); // (the sketches that are drawn at this point)
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;

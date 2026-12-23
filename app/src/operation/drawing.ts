@@ -311,7 +311,7 @@ export const freeName = (names: readonly string[], base: string): string => { le
 
 /** The line a view shows under it: "Front 1:2" (the direction and the scale). */
 export const viewCaption = (v: DrawingView, say: Say = t): string => `${shownViewName(v, say)} ${scaleText(v.scale)}`;
-/** A view's name as the sheet says it: the person's own as typed, else the direction in the app's language (`in_3251`). */
+/** A view's name as the sheet says it: the person's own as typed, else the direction in the app's language (`in_3324`). */
 export const shownViewName = (v: DrawingView, say: Say = t): string => v.name?.trim() || (v.dir === "back" ? inContext("Back", "Back [view]", say) : say(dirLabel(v.dir)));
 /** What a view is called: the name it was given, or its direction. */
 const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v.dir);

@@ -289,7 +289,7 @@ export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<s
 const fileBase = (name: string): string => name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing";
 /** The operations of one sheet with everything on it: its lines, its title block and its dimensions. */
 const sheetOpsOf = (d: Drawing, lines: Record<string, ViewPieces>, no: [number, number], say: Say = t): Op[] => opsOfSheet(d, lines, no, dimensionOps(d, lines), say);
-/** A sheet for a PDF: in the app's language, or wholly in English when the PDF cannot write one of the app's words in it (`in_3251`). */
+/** A sheet for a PDF: in the app's language, or wholly in English when the PDF cannot write one of the app's words in it (`in_3324`). */
 function pdfOpsOf(d: Drawing, lines: Record<string, ViewPieces>, no: [number, number]): Op[] {
   let short = false;
   const ops = sheetOpsOf(d, lines, no, (text, ...args) => { const said = t(text, ...args); if (!pdfCanWrite(said)) short = true; return said; });

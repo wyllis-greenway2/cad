@@ -157,7 +157,7 @@ const oldFile = (s: Session, change: (f: unknown) => void = () => {}): Session =
   assert.ok(opened.ok, opened.ok ? "" : opened.error);
   return opened.value;
 };
-test("in_3250: a hole cut before holes kept their face is not moved on opening, and follows the next change", () => {
+test("in_3323: a hole cut before holes kept their face is not moved on opening, and follows the next change", () => {
   for (const v of [vals({ depth: "6", place: "single" }), vals({ kind: "nutPocket", depth: "8", place: "single" }), vals({ place: "single" })]) {
     const b = block(20);
     let s = oldFile(cut(b.s, v, face(b.s, 20)));
@@ -168,7 +168,7 @@ test("in_3250: a hole cut before holes kept their face is not moved on opening, 
     assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
   }
 });
-test("in_3250: the washer and both nuts of an old Cut go with their own faces", () => {
+test("in_3323: the washer and both nuts of an old Cut go with their own faces", () => {
   const v = vals({ washer: "yes", insert: "screw", far: "nut", place: "single" });
   const b = block(20);
   let s = oldFile(cut(b.s, v, face(b.s, 20)));
@@ -178,7 +178,7 @@ test("in_3250: the washer and both nuts of an old Cut go with their own faces", 
   assert.equal(z[2]![1], 34.8); // (the screw's head on it; its length is what it was)
   assert.deepEqual(z[3], [0, 3.2]); // (the nut in the ground face stays)
 });
-test("in_3250: a hole an older file has buried already is left, and said when its body is changed", () => {
+test("in_3323: a hole an older file has buried already is left, and said when its body is changed", () => {
   const b = block(20);
   let s = oldFile(cut(b.s, vals({ depth: "6", place: "single" }), face(b.s, 20)), (f) => {
     const walk = (o: unknown): void => { if (o && typeof o === "object") { const q = o as { id?: string; params?: { depth?: number } }; if (q.id === b.ex && q.params?.depth === 20) q.params.depth = 30; Object.values(o).forEach(walk); } };
@@ -189,7 +189,7 @@ test("in_3250: a hole an older file has buried already is left, and said when it
   assert.deepEqual(mouths(s), [20]);
   assert.match(s.message ?? "", /buried under its face, and was before/);
 });
-test("in_3250: a pull that adds material over a hole says what that did: a plain hole is longer, a counterbore is sunk", () => {
+test("in_3323: a pull that adds material over a hole says what that did: a plain hole is longer, a counterbore is sunk", () => {
   for (const [v, said] of [[vals({ depth: "6", place: "single" }), /runs up through the new material/], [vals({ kind: "counterbore", depth: "8", place: "single" }), /counterbore is now 5 mm under/], [vals({ kind: "nutPocket", depth: "8", place: "single" }), /nut pocket is now 5 mm under/]] as const) {
     const b = block(20);
     let s = cut(b.s, v, face(b.s, 20));
@@ -272,7 +272,7 @@ test("in_3234: a hole on the back end of an extrusion that goes both ways follow
 /** a turn or a scale of the one body about its middle, as the Rotate and Scale tools keep it: the point as how far it is from the middle of the body's box */
 const aboutMiddle = (s: Session, type: "rotate" | "scale", axis: number, value: number, high = 20): Session =>
   run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type, parts: [bodies(s)[0]!.ref as never], params: { axis, value, px: 50, py: 30, pz: high / 2, rx: 0, ry: 0, rz: 0, follow: 1 } } });
-test("in_3250: a hole cut after a turn about the body's middle, or a scale, follows like one cut without", () => {
+test("in_3323: a hole cut after a turn about the body's middle, or a scale, follows like one cut without", () => {
   for (const [type, value] of [["rotate", 90], ["scale", 2]] as const) {
     const made = (depth: number) => {
       const b = block(depth);
@@ -304,7 +304,7 @@ test("in_3234: nothing false is said of a hole cut before a turn, or of one whos
   assert.ok(!SEATED.test(t.message ?? ""), t.message ?? "");
 });
 
-test("in_3250: a hole in a round wall stays on the surface when the circle's size changes, blind or right through", () => {
+test("in_3323: a hole in a round wall stays on the surface when the circle's size changes, blind or right through", () => {
   for (const depth of ["5", ""]) {
     const made = (r: number) => {
       let s = createSession(kernel);
@@ -320,7 +320,7 @@ test("in_3250: a hole in a round wall stays on the surface when the circle's siz
     near(volumes(s)[0]!, volumes(want.s)[0]!);
   }
 });
-test("in_3250: a hole on the flat end of a revolved ring, and one on the floor of a hollowed block, follow", () => {
+test("in_3323: a hole on the flat end of a revolved ring, and one on the floor of a hollowed block, follow", () => {
   let s = createSession(kernel);
   const r = drawSquaredRectangle(scene(s), worldRef("XZ"), [10, 0, 0], [30, 0, 20], [1, 0, 0], [0, 0, 1]);
   s = run(s, r.command);
@@ -342,7 +342,7 @@ test("in_3250: a hole on the flat end of a revolved ring, and one on the floor o
   assert.deepEqual(mouths(h), [6]);
   assert.ok(!SEATED.test(h.message ?? ""), h.message ?? "");
 });
-test("in_3250: a screw put into a hole with Screw in goes with the hole", () => {
+test("in_3323: a screw put into a hole with Screw in goes with the hole", () => {
   let s = createSession(kernel);
   const r = drawSquaredRectangle(scene(s), worldRef("XY"), [20, 20, 0], [120, 80, 0], [1, 0, 0], [0, 1, 0]); // (clear of the origin, where Add part puts the screw)
   s = run(s, r.command);
@@ -395,7 +395,7 @@ const slide = (s: Session, id: string, value: number): Session => {
   const body = (bodies(s) as Box[]).find((q) => q.id === id)!;
   return run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "move", parts: [body.ref as never], params: { axis: 0, value, body: id, follow: 1 } } });
 };
-test("in_3250: a screw screwed into a second hole, or taken out, is not moved by the hole it left", () => {
+test("in_3323: a screw screwed into a second hole, or taken out, is not moved by the hole it left", () => {
   for (const inserted of [true, false]) {
     const t = twoPlates(inserted);
     let s = t.s;
@@ -417,7 +417,7 @@ test("in_3250: a screw screwed into a second hole, or taken out, is not moved by
     assert.deepEqual(where(s), out);
   }
 });
-test("in_3250: a screw and the plate taken somewhere together still go with the hole", () => {
+test("in_3323: a screw and the plate taken somewhere together still go with the hole", () => {
   const t = twoPlates(true);
   const screw = screwBody(t.s).id;
   const plate = `x_${t.ex[0]}`;

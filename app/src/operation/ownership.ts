@@ -141,11 +141,11 @@ export function sketchIdOf(s: Scene, r: Ref): string | undefined {
   if (r.includes("@")) { const src = sourcesOf(s, r)[0]; return src ? s.parts[src]?.sketch : undefined; }
   return undefined;
 }
-/** The start of the id of a sketch a tool draws for itself (`in_3250`): its number is counted apart, so the person's "Sketch N" do not count them. */
+/** The start of the id of a sketch a tool draws for itself (`in_3323`): its number is counted apart, so the person's "Sketch N" do not count them. */
 export const TOOL_SKETCH = "kf_";
 const toolMemo = new WeakMap<Scene, ReadonlySet<string>>();
 /**
- * The sketches the Fastener tool drew for itself (`in_3250`): the outlines of its holes, of the hardware it puts in them and of the screws, nuts and washers added from the library. They are no sketches to the
+ * The sketches the Fastener tool drew for itself (`in_3323`): the outlines of its holes, of the hardware it puts in them and of the screws, nuts and washers added from the library. They are no sketches to the
  * person: no list has them, they are not drawn or named. A sketch is one by its id (`TOOL_SKETCH`), or, in a file made before the mark, by holding nothing but the figures of the steps of a Cut.
  */
 export function toolSketchIds(s: Scene): ReadonlySet<string> {
@@ -296,7 +296,7 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     for (const r of [...out]) { const k = sketchIdOf(s, r); if (k && turned[k] !== undefined && sketchShown(s, k)) out.delete(r); }
     for (const k of Object.keys(turned)) if (!sketchShown(s, k)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   }
-  // what a tool drew for itself is never in view, also while its step is suppressed or cannot be made (`in_3250`)
+  // what a tool drew for itself is never in view, also while its step is suppressed or cannot be made (`in_3323`)
   if (eyes) for (const k of toolSketchIds(s)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   if (!out.size) return out;
   // what the plane's curves were cut into goes with what it was cut from: a piece with its curve, a crossing when every curve through it is hidden

@@ -312,7 +312,7 @@ function heldRadius(before: Scene, c: Command, after: Scene): string[] {
 /**
  * The sketch of what a command draws (`dec_normal_cad_sketches` stage 1, `in_1960`): every corner, line and circle a command adds to a plane is marked with the sketch that is open on that plane; if none is, or the
  * open one is on another plane, a new sketch begins there. The mark is put in the command itself, so the history, undo and a saved file hold it. Parts made another way (a gear's outline, a repeat's copies) have none.
- * What a tool draws for itself (`tool`) joins no open sketch and begins sketches marked as the tool's (`TOOL_SKETCH`, `in_3250`).
+ * What a tool draws for itself (`tool`) joins no open sketch and begins sketches marked as the tool's (`TOOL_SKETCH`, `in_3323`).
  */
 function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Session["sketchNow"] } {
   let now = tool ? null : s.sketchNow ?? null;
@@ -468,7 +468,7 @@ function fewest(s: Session, c: Command, all: string[], opts: Parameters<typeof r
   return all;
 }
 
-export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3250`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
+export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : [...stepsOf(c), ...resized(s, c)];

@@ -56,7 +56,7 @@ export function defaultGrid(block: object, borderW: number): BlockGrid {
   };
 }
 
-/** The names the app itself gives cells (the starting set and a new cell): these are said in the app's language (`in_3251`); any other name is the person's own and stays as typed. */
+/** The names the app itself gives cells (the starting set and a new cell): these are said in the app's language (`in_3324`); any other name is the person's own and stays as typed. */
 const APP_NAMES: ReadonlySet<string> = new Set([...defaultGrid({}, MIN_BLOCK_MM).rows.flatMap((r) => r.cells.map((c) => c.name)), "Field"]);
 const MEANT: Readonly<Record<string, string>> = { Scale: "Scale [title block]", Finish: "Finish [title block]" };
 export const cellName = (name: string, say: Say = t): string => (!APP_NAMES.has(name) ? name : MEANT[name] ? inContext(name, MEANT[name], say) : say(name));

@@ -1,4 +1,4 @@
-// The sketches the Fastener tool draws for itself are no sketches to the person (`in_3250`, `in_3176` question 9): no list has them, they are not drawn, and they do not count in "Sketch N".
+// The sketches the Fastener tool draws for itself are no sketches to the person (`in_3323`, `in_3176` question 9): no list has them, they are not drawn, and they do not count in "Sketch N".
 import test from "node:test";
 import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
@@ -47,7 +47,7 @@ for (const [name, v] of [
   ["a nut pocket with its nut", { kind: "nutPocket", depth: "6", insert: "screw" }],
   ["a clearance hole with a nut on the far side", { kind: "clearance", insert: "screw", far: "nut" }],
 ] as const) {
-  test(`in_3250: ${name} shows no sketch`, () => {
+  test(`in_3323: ${name} shows no sketch`, () => {
     const b = block();
     const s = cut(b.s, b.top, v);
     assertNone(s, ["Sketch 1"], name);
@@ -57,7 +57,7 @@ for (const [name, v] of [
   });
 }
 
-test("in_3250: a screw, a nut and a washer from the library show no sketch", () => {
+test("in_3323: a screw, a nut and a washer from the library show no sketch", () => {
   for (const family of ["socketHead", "countersunk", "nut", "washer"]) {
     const r = addPart(createSession(kernel), { ...addPartStart(), family, size: "M4" });
     assert.ok(r.ok, r.ok ? "" : r.error);
@@ -65,7 +65,7 @@ test("in_3250: a screw, a nut and a washer from the library show no sketch", () 
   }
 });
 
-test("in_3250: a suppressed hole leaves no lines behind, and an open sketch takes none of the tool's", () => {
+test("in_3323: a suppressed hole leaves no lines behind, and an open sketch takes none of the tool's", () => {
   const b = block();
   let s = cut(b.s, b.top, { kind: "countersunk", insert: "screw" });
   const hole = scene(s).steps.find((x) => x.params.fcut !== undefined)!.id;
@@ -77,7 +77,7 @@ test("in_3250: a suppressed hole leaves no lines behind, and an open sketch take
   assertNone(cut(drawing, c.top, { kind: "nutPocket", depth: "6" }), ["Sketch 1"], "with a sketch open");
 });
 
-test("in_3250: taking the hole's row out takes what the tool drew, for one step or several", () => {
+test("in_3323: taking the hole's row out takes what the tool drew, for one step or several", () => {
   for (const v of [{ kind: "clearance" }, { kind: "countersunk", insert: "screw" }]) {
     const b = block();
     const drawnBefore = Object.values(scene(b.s).parts).filter((p) => p.origin === "drawn" && p.kind !== "plane").length;
@@ -90,7 +90,7 @@ test("in_3250: taking the hole's row out takes what the tool drew, for one step 
   }
 });
 
-test("in_3250: a file saved before the mark: what a Cut drew is still no sketch of the person's", () => {
+test("in_3323: a file saved before the mark: what a Cut drew is still no sketch of the person's", () => {
   const b = block();
   const s = cut(b.s, b.top, { kind: "countersunk", insert: "screw" });
   const old = openSession(kernel, saveText(s).replaceAll("kf_", "k_9"));
