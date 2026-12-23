@@ -13413,3 +13413,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3184 — 2026-12-23 — directive
 
 > lets just get rid of the material tool for now. the pulsing sketch does not have our normal teal color, can we give it the normal teal color?
+
+## in_3185 — 2026-12-23 — directive
+
+(with a screenshot: a circle selected, the bottom bar shows "Sketch 1" and the button of a folded-away message, and no pencil or eye)
+
+> Where is the pencil icon on this selected sketch?

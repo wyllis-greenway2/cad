@@ -10267,3 +10267,6 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2738 — 2026-12-23
 `in_3184`, on `claude/exciting-ptolemy-rdfums`: (1) the Material tool is off the ring, the keys and the lessons; `material.ts` and saved tags are kept (`dec_manufacturing_definitions` point 9); (2) the open sketch pulses teal to pale teal. Tests brought up to date by reading, not run. Checked: typecheck, layers, check_i18n, check_words, check_docs. Nothing seen in a page. `npm run unused` may report `material.ts`'s dialog; not run.
+
+## Handoff 2739 — 2026-12-23
+`in_3185`, on `claude/exciting-ptolemy-rdfums`: a message in the bottom line, folded or not, took the pencil and eye of a selected sketch with it; they now stay in the bar's row (`noticesOf`, `ui/notices.ts` `inlineNow`; the same behind a lesson's line). **Shared code touched** (every notice goes through these). Checked: typecheck, layers, check_docs, a throwaway script for the list of notices. Not seen in a page.
