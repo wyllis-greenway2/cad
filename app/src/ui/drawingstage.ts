@@ -5,7 +5,7 @@
 // EVERY SHEET IS IN ONE WORLD, one under the other, each with its number and a "+" slot in front of it, and a slot for a new one at the end. With no sheet selected the wheel scrolls them and a sheet is dragged past
 // the others to reorder them (the mechanics of the page editor the owner gave). A click selects a sheet: then the wheel zooms, the view stays on that sheet and everything above works on it; a click off it lets it go.
 import { bottomBarHeight } from "./look.ts";
-import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, LEADING, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
 import { iconSvg } from "./icons.ts";
 import { t } from "../shared/i18n.ts";
 import { plainField } from "./plainfield.ts";
@@ -66,7 +66,7 @@ const esc = (x: string): string => x.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "
 
 export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const root = document.createElement("div");
-  root.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
+  root.style.cssText = `position:fixed;inset:0;display:none;background:${C.pale};z-index:${LAYER.drawings};touch-action:none;user-select:none;-webkit-user-select:none`;
   host.appendChild(root);
   let svg: SVGSVGElement | null = null;
   let box = null as { x: number; y: number; w: number; h: number } | null; // (what is shown of the sheet: its own millimetres, y down)
@@ -191,7 +191,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     noteEnd(true);
     const el = document.createElement("textarea");
     el.value = o.initial; el.placeholder = "Note"; el.wrap = "off"; el.spellcheck = false; plainField(el, "name", { keypad: false }); // (the phone's own keyboard: it has a return key)
-    el.style.cssText = `position:fixed;box-sizing:border-box;margin:0;padding:2px 4px;resize:none;overflow:hidden;line-height:1.25;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font-family:${SHEET.face};z-index:${LAYER.drawings};outline:none`;
+    el.style.cssText = `position:fixed;box-sizing:border-box;margin:0;padding:2px 4px;resize:none;overflow:hidden;line-height:${LEADING.card};border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font-family:${SHEET.face};z-index:${LAYER.drawings};outline:none`;
     let finished = false;
     const finish = (keep: boolean): void => { if (finished) return; finished = true; typing = null; const v = el.value; el.remove(); o.done(keep ? v : null); };
     el.addEventListener("input", () => { o.onText(el.value); placeNote(); });
@@ -233,7 +233,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     if (name && linked !== null) { // (a field's name has the icon that links it on every sheet, `in_2746`)
       const b = document.createElement("button");
       let on = linked === "1";
-      const look = (): void => { b.innerHTML = iconSvg(on ? "link" : "unlink"); b.title = on ? "Linked on every sheet with this field name: press to break the link" : "This sheet's own: press to link every field with this name on every sheet"; b.style.background = on ? C.tealWash : C.paper; b.style.color = on ? C.tealInk : C.ink; };
+      const look = (): void => { b.innerHTML = iconSvg(on ? "link" : "unlink"); b.title = on ? "Linked on every sheet with this field name: press to break the link" : "This sheet's own: press to link every field with this name on every sheet"; b.style.background = on ? C.tealSelected : C.paper; b.style.color = on ? C.tealStrong : C.ink; };
       b.type = "button";
       b.style.cssText = `position:fixed;left:${box.left + box.width + 6}px;top:${box.top}px;width:${box.height}px;height:${box.height}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:${lineOf(C.line)};border-radius:${RADIUS.circle};padding:0;cursor:pointer;z-index:${LAYER.drawings}`;
       look();
@@ -450,18 +450,18 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     spots = laid.spots;
     worldW = Math.max(297, ...sheets.map((x) => x.w));
     worldH = laid.end + END;
-    const n = sheets.length, ink = `style="stroke:${C.textMuted};fill:none"`;
+    const n = sheets.length, ink = `style="stroke:${C.faded};fill:none"`;
     const out: string[] = [];
     spots.forEach((q, i) => {
       put(nodes.get(q.id)!.g, q.x, q.y);
       const y = q.y - GAP + 13;
       out.push(`<g data-insert="${i}" style="cursor:pointer"><title>${esc(t("Add a sheet here"))}</title><rect x="${q.x}" y="${q.y - GAP + 3}" width="${q.w}" height="${GAP - NAME - 3}" style="fill:transparent"/><path d="M${q.x} ${y}H${-9}M9 ${y}H${q.x + q.w}" ${ink} stroke-width="1" opacity=".35"/><circle cx="0" cy="${y}" r="7" ${ink} stroke-width="1"/><path d="M-3.5 ${y}h7M0 ${y - 3.5}v7" ${ink} stroke-width="1.2"/></g>`);
-      out.push(`<text x="${q.x}" y="${q.y - 5}" font-size="9" style="fill:${C.textMuted}" pointer-events="none">${i + 1} / ${n}</text>`);
+      out.push(`<text x="${q.x}" y="${q.y - 5}" font-size="9" style="fill:${C.faded}" pointer-events="none">${i + 1} / ${n}</text>`);
       if (!active || q.id !== current) out.push(`<text x="${q.x + q.w / 2}" y="${q.y - 5}" font-size="9" font-weight="600" text-anchor="middle" style="fill:${C.ink}" data-sheet="${q.id}">${esc(sheets[i]!.name)}</text>`);
       if (active && q.id === current) out.push(`<rect x="${q.x - 2}" y="${q.y - 2}" width="${q.w + 4}" height="${q.h + 4}" style="stroke:${C.teal};fill:none" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
     });
     const w = spots[n - 1]?.w ?? worldW;
-    out.push(`<g data-insert="${n}" style="cursor:pointer"><rect x="${-w / 2}" y="${laid.end}" width="${w}" height="${END}" rx="5" style="stroke:${C.textMuted};fill:transparent" stroke-width="1" stroke-dasharray="5 4"/><text x="0" y="${laid.end + END / 2 + 4}" font-size="12" text-anchor="middle" style="fill:${C.ink}">${esc(`+ ${t("Add sheet")}`)}</text></g>`);
+    out.push(`<g data-insert="${n}" style="cursor:pointer"><rect x="${-w / 2}" y="${laid.end}" width="${w}" height="${END}" rx="5" style="stroke:${C.faded};fill:transparent" stroke-width="1" stroke-dasharray="5 4"/><text x="0" y="${laid.end + END / 2 + 4}" font-size="12" text-anchor="middle" style="fill:${C.ink}">${esc(`+ ${t("Add sheet")}`)}</text></g>`);
     let over = svg.querySelector(":scope > g[data-over]");
     if (!over) { over = document.createElementNS(NS, "g"); over.setAttribute("data-over", "1"); }
     over.innerHTML = out.join("");

@@ -5,6 +5,7 @@ import { C, SPACE, fontOf } from "../shared/style.ts";
 
 export function createFieldNote(host: HTMLElement) {
   const bar = document.createElement("div");
+  bar.dataset.msgbox = ""; // (a box of its own above the row, as a message is)
   bar.style.cssText = `display:none;align-items:center;gap:${SPACE.row};min-width:0;color:${C.ink};font:${fontOf("body", "strong")}`;
   const words = document.createElement("span");
   words.style.cssText = "flex:1;min-width:0;overflow-wrap:anywhere";

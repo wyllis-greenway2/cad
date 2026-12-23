@@ -49,7 +49,7 @@ import { createDrawingStage } from "./ui/drawingstage.ts";
 import { apartChanged, apartNow, linesNow, viewPictures, retaken, settled, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, emptyDrawingCommand, drawingFile, drawingNamed, drawingPicture, drawingsOf, bodiesOf, whyNoExplode, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
-import { CELL_KINDS, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
+import { CELL_KINDS, cellName, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
 import type { BlockGrid } from "./operation/titlegrid.ts";
 import { sheetMm, inkOf, borderBox, drawingDefaults, gridOf, NO_DRAWING_DEFAULTS, scaleText, type DrawingDefaults } from "./operation/drawing.ts";
 import { ok } from "./shared/result.ts";
@@ -129,7 +129,7 @@ import { tickMotion, motionHolds } from "./interaction/motion.ts";
 import { solveContact } from "./interaction/contact.ts";
 import { createAhead } from "./contact-ahead.ts";
 import { createChip } from "./ui/chip.ts";
-import { COARSE } from "./ui/look.ts";
+import { COARSE, ICON_AT } from "./ui/look.ts";
 import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
@@ -169,7 +169,8 @@ import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
-import { BODY_SWATCH, C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
+import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable } from "./shared/style.ts";
+import type { ColorName } from "./shared/style.ts";
 import { receiverLabel, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
 import { isLanguage, language, loadLanguage, t, translateText, type LanguageCode } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
@@ -289,7 +290,7 @@ function chooseLanguage(code: LanguageCode): Promise<void> {
   webStore.set(LANG_KEY, code);
   refreshTranslation();
   const done = spinner.begin("Loading language", { delayMs: 300 });
-  return loadLanguage(code).then(() => { if (language.code === code) { refreshTranslation(); dirty = true; } }, () => say("The language did not load. Reload to try again")).finally(() => done());
+  return loadLanguage(code).then(() => { if (language.code === code) { refreshTranslation(); dirty = true; drawingRender(); } /* (a sheet's words are made with it, not translated on the page) */ }, () => say("The language did not load. Reload to try again")).finally(() => done());
 }
 const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
 angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
@@ -405,12 +406,18 @@ const setNumberSystem = (v: typeof units.system): void => {
 /** The theme shown: light or dark, with System following the computer's own (`dec_settings_more`). The page's colours are one table (`installStyle`), the 3D view's background, axes and grid are set and the view drawn again; a drawing's paper stays white. */
 const applyTheme = (): void => {
   const dark = themeChoice === "dark" || (themeChoice === "system" && typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches);
-  installStyle(dark ? darkPalette : V);
+  const table = dark ? darkPalette : V, hex = (name: ColorName): number => hexOf(table[name]);
+  installStyle(table); showTable(table);
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
   settings.theme.bodyColor = dark ? DARK_VIEW.body : HEX.body; // (a body's default colour: black in the dark theme; a colour given to a body is its own and stays)
-  settings.theme.sketchPulse = dark ? DARK_VIEW.sketchPulse : HEX.sketchPulse; settings.theme.bodyEdge = dark ? DARK_VIEW.bodyEdge : HEX.bodyEdge; // (`in_3196`)
-  settings.theme.sketch.underDefined = dark ? HEX.teal : HEX.underDefined; // (the lines of a sketch that is not fully defined: the usual teal in the dark theme, not a blue of its own)
+  settings.theme.bodyEdge = dark ? DARK_VIEW.bodyEdge : HEX.bodyEdge; // (`in_3196`)
+  // the colours of drawn lines are those of the theme's table: a sketch rests in the solid teal and breathes to the strong one, which the dark theme changes over (`dec_control_styles`)
+  const lines = settings.theme.sketch;
+  settings.theme.sketchLine = settings.theme.markScore = lines.underDefined = lines.construction = lines.guide = lines.copies = hex("teal");
+  settings.theme.sketchPulse = hex("tealStrong");
+  lines.fullyDefined = lines.dot = settings.theme.previewWire = settings.theme.previewSheet = hex("ink");
+  lines.note = settings.theme.previewTravel = hex("faded");
   settings.theme.seeThrough = dark ? DARK_VIEW.seeThrough : HEX.seeThrough; // (the dark see-through veil of a hollow's preview, a wireframe and the like cannot be seen on a dark view)
   settings.theme.axis = [...(dark ? DARK_VIEW.axis : UNIT.axis)] as [number, number, number];
   settings.grid.color = [...(dark ? DARK_VIEW.grid : UNIT.grid)] as [number, number, number];
@@ -812,6 +819,7 @@ const sketchNames = createSketchNames(host, {
   rename: (id, name) => dispatch({ type: "rename", id, name }),
   turn: (id, open) => { dispatch(open ? { type: "exitSketch" } : { type: "panelRow", id: `sk:${id}`, act: "edit" }); },
   hide: (id) => dispatch({ type: "runAction", id: `view:hideSketch:${id}` }),
+  hover: (id) => { if (id !== state.nameHover) { state = { ...state, nameHover: id }; dirty = true; } }, // (only how the view is looked at, as the hover of a list's row: past `dispatch`)
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
@@ -827,7 +835,7 @@ const controls = createControls(document.body, {
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" || state.panel === "parameters" || state.panel === "groups" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
-toolChip.rowEnds(controls.ends, (on) => controls.dock(on), () => controls.close());
+toolChip.rowEnds(controls.ends, () => controls.close());
 slot.onChange(() => controls.listOpen(slot.top ? "history" : null));
 rightSlot.onChange(() => { controls.menuOpen(menu.open || !!rightSlot.top); dirty = true; }); // (a window stands in the ⋯ list's place, or left it: the icon is its cross, `in_2252`) // (a question or a panel took the place, or left it: the icon is its cross, `in_2074`)
 const env = () => ({ w: view.size().w, h: view.size().h, now: performance.now() });
@@ -1201,10 +1209,10 @@ function drawingWait(on: boolean): void {
 const resting = new WeakMap<Drawing, { lines: Record<string, ViewPieces>; no: string; picture: string }>();
 function restingPicture(x: Drawing, lines: Record<string, ViewPieces>, no: [number, number]): string {
   const kept = resting.get(x);
-  if (kept && kept.lines === lines && kept.no === String(no)) return kept.picture;
+  if (kept && kept.lines === lines && kept.no === `${no} ${language.code}`) return kept.picture;
   const overlay = dimOverlay(x, lines, { selected: null, draft: null, hover: null, cursor: null, shift: false, drag: null, tool: null, note: null });
   const picture = drawingPicture(x, lines, { selected: null, sheetNo: no, asking: Object.values(lines).some((v) => v.pending), overlay, icon: iconSvg, plain: true });
-  resting.set(x, { lines, no: String(no), picture });
+  resting.set(x, { lines, no: `${no} ${language.code}`, picture });
   return picture;
 }
 /** The lines of the other sheets' views, one sheet after another. */
@@ -1644,14 +1652,14 @@ function drawingFieldChange(id: string, value: string | boolean): void {
     const next = run(state.session, cmd);
     if (next.message) { say(next.message); return; }
     state = { ...state, session: next }; dirty = true; drawingRefresh();
-    const shown = text ? `"${text}"` : "empty";
+    const shown = text ? `"${text}"` : t("empty"), called = cellName(cell.name);
     if (cell.shared) { // (a linked field: every sheet with the name took it; the link icon flashes and the strip offers to break the link, `in_2746`)
       dctx.flash = fieldKey(cell.name); drawingRender(); setTimeout(() => { dctx.flash = ""; }, 1600);
-      fieldNote.show(`Field "${cell.name}" on all ${sheetsWithField(drawingsOf(dscene()), cell.name)} sheets updated to ${shown}`, { label: "Break link", run: () => drawingLink(cellId, false) });
-    } else fieldNote.show(`Field "${cell.name}" updated to ${shown} in this cell only`, { label: "Link matching field names", run: () => drawingLink(cellId, true) });
+      fieldNote.show(`Field "${called}" on all ${sheetsWithField(drawingsOf(dscene()), cell.name)} sheets updated to ${shown}`, { label: "Break link", run: () => drawingLink(cellId, false) });
+    } else fieldNote.show(`Field "${called}" updated to ${shown} in this cell only`, { label: "Link matching field names", run: () => drawingLink(cellId, true) });
     return;
   }
-  if (id.startsWith("name:") && d) { drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); const nm = String(value).trim(); if (nm && sheetsWithField(drawingsOf(dscene()), nm) > 1) fieldNote.show(`Field renamed to "${nm}": other sheets have a field of that name`, { label: "Link matching field names", run: () => drawingLink(id.slice(5), true) }); return; } // (the name of a cell clicked on the sheet)
+  if (id.startsWith("name:") && d) { const was = findCell(gridOf(d), id.slice(5))?.cell.name; if (was !== undefined && String(value).trim() === cellName(was)) return; /* (the app's own name as it is said: not a new name) */ drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); const nm = String(value).trim(); if (nm && sheetsWithField(drawingsOf(dscene()), nm) > 1) fieldNote.show(`Field renamed to "${nm}": other sheets have a field of that name`, { label: "Link matching field names", run: () => drawingLink(id.slice(5), true) }); return; } // (the name of a cell clicked on the sheet)
   if (d) drawingKeepSettled(panelChange(dscene(), d, dctx.selected, id, value, dctx.lines));
 }
 const drawingBox = createDrawingBox(document.body, {
@@ -2060,7 +2068,7 @@ let dropping = false;
 // a file held over the page: the page says it will take it (`files-13`: nothing changed on the page while a file was held over it)
 const dropHint = document.createElement("div");
 dropHint.textContent = "Drop the file here to import it";
-dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.dropEdge, "heavy", "dashed")};border-radius:${RADIUS.drop};background:${C.dropFill};color:${C.dropInk};font:${fontOf("large", "strong")};display:none;align-items:flex-end;justify-content:center;padding-bottom:28px;pointer-events:none;z-index:${LAYER.drop}`;
+dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "heavy", "dashed")};border-radius:${RADIUS.drop};background:${C.tealVeil};color:${C.tealStrong};font:${fontOf("large", "strong")};display:none;align-items:flex-end;justify-content:center;padding-bottom:28px;pointer-events:none;z-index:${LAYER.drop}`;
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };
@@ -2333,7 +2341,7 @@ async function independentFlow(): Promise<void> {
   const r = await spinner.wrap("Making the copies independent", independentOfLast(from, engine));
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   if (!r.ok) return say(r.error);
-  state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
+  state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it no longer follows the original" : `Made ${r.count} independent copies: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
@@ -2342,7 +2350,7 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
   const r = await spinner.wrap("Copying the body", frozenRepeat(from, engine, f.ids, f.places, f.label));
   if (movedOn(from, gen)) return say("the model changed meanwhile: repeat again");
   if (!r.ok) return say(r.error);
-  state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
+  state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it does not follow the original" : `Made ${r.count} independent copies: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 /**
@@ -2935,7 +2943,7 @@ function frame(now: number) {
     const valueBubbles = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).filter((e) => !e.panel && !(lastDevice === "touch" && state.tool && !state.op && !e.at && !e.model)); // (a finger with a tool armed and no point held or set has nothing to measure: the box went to the bottom middle, over the bar, after the view was turned, `in_2957`)
     // (`in_2808`: a value bubble keeps off the tip of every arrow of the operation, off the finger's drag icons and off the bubbles of the operation already put down, so a finger can take the arrow, and they never stand on each other)
     const tipPad = COARSE ? 30 : 10;
-    const topBtn = COARSE ? 44 : 40; // (the History and ⋯ buttons stay over everything: a number bubble must not be put under either, `in_2808`)
+    const topBtn = ICON_AT.size; // (the History and ⋯ buttons stay over everything: a number bubble must not be put under either, `in_2808`)
     const cornerBoxes: [number, number, number, number][] = [[12, 12, 12 + topBtn, 12 + topBtn], [window.innerWidth - 12 - topBtn, 12, window.innerWidth - 12, 12 + topBtn]];
     const tipBoxes = valueBubbles.flatMap((e) => {
       const q = onPage(e.at), o = onPage(e.from);
@@ -2987,7 +2995,7 @@ function frame(now: number) {
     const clampTo = (q: [number, number]): [number, number] => [Math.max(30, Math.min(size.w - 30, q[0])), Math.max(30, Math.min(size.h - 30, q[1]))];
     const anchors = th ? th.points.map((p) => ({ index: p.index, anchor: project(p.at) as [number, number], pad: p.pad, from: p.from ? (project(p.from) as [number, number]) : null, also: (p.also ?? []).map((o) => ({ anchor: project(o.at) as [number, number], from: project(o.from) as [number, number] })) })).filter((a) => Number.isFinite(a.anchor[0]) && Number.isFinite(a.anchor[1])) : [];
     // (`in_2809`: on a touch screen every pull arrow has a finger-sized pad at its tip from the moment it shows; two that would lie on each other are pushed apart, along the line between them, which is about the way the arrows run, so each can be pressed alone)
-    const PAD_APART = 50; // (the pad is 48 wide)
+    const PAD_APART = CONTROL.touch + 2; // (the pad is that wide: two pushed apart keep a hair between them)
     const padAt = new Map<number, [number, number]>();
     const padKs = anchors.flatMap((a, k) => (a.pad ? [k] : []));
     const handleDrag = !!state.drag && "handle" in state.drag;
@@ -3036,7 +3044,8 @@ function frame(now: number) {
     });
     if (!handleDrag || !th) lastIcon = th?.kind === "handle" && icons[0] && !icons[0].pad ? icons[0].icon : null;
     recognizer.setTouchHelper(th ? { kind: th.kind, icons: icons.map((c) => ({ anchor: c.anchor, icon: c.icon, index: c.index, ...(c.pad ? { pad: c.pad } : {}) })), closes: th.kind === "handle" && th.applies, handles: th.handles.map((p) => p.map((q) => { const r = project(q); return [r[0], r[1]] as [number, number]; })) } : null);
-    const rects = icons.map((c) => new DOMRect(c.icon[0] + page.left - 26, c.icon[1] + page.top - 26, 52, 52));
+    const room = CONTROL.touch + 4; // (the pad and a hair round it: what the bubbles keep clear of)
+    const rects = icons.map((c) => new DOMRect(c.icon[0] + page.left - room / 2, c.icon[1] + page.top - room / 2, room, room));
     const touchMoved = JSON.stringify(rects) !== JSON.stringify(touchRects); // (the bubbles and suggestions are laid out again round them next frame)
     touchRects = rects;
     touchHandle.update(icons.map((c) => ({ icon: [c.icon[0] + page.left, c.icon[1] + page.top] as [number, number], target: [c.anchor[0] + page.left, c.anchor[1] + page.top] as [number, number], vertex: th?.kind === "figure", kind: th?.kind ?? "", index: c.index, also: c.also.map((o) => [o.anchor[0] + page.left, o.anchor[1] + page.top] as [number, number]) })));

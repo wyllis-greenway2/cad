@@ -8,10 +8,15 @@ const TABLES: Record<string, Record<string, string>> = {};
 const LOADERS: Record<string, () => Promise<Record<string, string>>> = { es: () => import("../locales/es.ts").then((m) => m.ES), fr: () => import("../locales/fr.ts").then((m) => m.FR), de: () => import("../locales/de.ts").then((m) => m.DE), pt: () => import("../locales/pt.ts").then((m) => m.PT), it: () => import("../locales/it.ts").then((m) => m.IT), zh: () => import("../locales/zh.ts").then((m) => m.ZH), ja: () => import("../locales/ja.ts").then((m) => m.JA), ko: () => import("../locales/ko.ts").then((m) => m.KO), tr: () => import("../locales/tr.ts").then((m) => m.TR), zhtw: () => import("../locales/zhtw.ts").then((m) => m.ZHTW), nl: () => import("../locales/nl.ts").then((m) => m.NL), pl: () => import("../locales/pl.ts").then((m) => m.PL), hi: () => import("../locales/hi.ts").then((m) => m.HI), id: () => import("../locales/id.ts").then((m) => m.ID), vi: () => import("../locales/vi.ts").then((m) => m.VI), th: () => import("../locales/th.ts").then((m) => m.TH), bn: () => import("../locales/bn.ts").then((m) => m.BN), sv: () => import("../locales/sv.ts").then((m) => m.SV), da: () => import("../locales/da.ts").then((m) => m.DA), fi: () => import("../locales/fi.ts").then((m) => m.FI), cs: () => import("../locales/cs.ts").then((m) => m.CS) };
 export const language: { code: LanguageCode } = { code: "en" };
 export const isLanguage = (x: unknown): x is LanguageCode => LANGUAGES.some((l) => l.code === x);
+/** How a text of the app is said: in the language chosen (`t`) or in English (`english`, for a file that cannot carry the language's letters). */
+export type Say = (text: string, ...args: (string | number)[]) => string;
+/** The English text with its pieces filled. */
+export const english: Say = (text, ...args) => (args.length ? text.replace(/\{(\d+)\}/g, (m, i: string) => String(args[Number(i)] ?? m)) : text);
+/** A word whose English means two things ("Back": go back, or the view from behind) has a key of its own for the second, with what it means in brackets; where that key has no translation (and in English) the plain word is said. */
+export const inContext = (word: string, key: string, say: Say): string => { const said = say(key); return said === key ? word : said; };
 /** The text in the language chosen. */
 export function t(text: string, ...args: (string | number)[]): string {
-  const out = TABLES[language.code]?.[text] ?? text;
-  return args.length ? out.replace(/\{(\d+)\}/g, (m, i: string) => String(args[Number(i)] ?? m)) : out;
+  return english(TABLES[language.code]?.[text] ?? text, ...args);
 }
 
 // ---- text that is already on the page ----
@@ -51,7 +56,8 @@ const WRAPS = new Set<string>([
   "{0}. Press Delete again to delete the copies with it",
   "{0}: apply it (Enter) or leave it (Esc) before Redo",
   "{0}: that is already true of everything selected, so nothing was added",
-  "{0}: {1} could not be met and {2} given up",
+  "{0}: {1} could not be met and is given up",
+  "{0}: {1} could not be met and are given up",
   "{0}: {1} {2} is taken back to {3}",
   "{0}: {1} {2} is taken back to {3}{4}",
   "{0}; a binary DXF, read as it stands",
@@ -59,7 +65,6 @@ const WRAPS = new Set<string>([
   "{0}What it is made of, e.g. PLA or birch plywood 3 mm; empty clears it. Up to {1} letters.",
   "Carrier held (sun in, ring out, reversed): {0}.",
   "Loft: {0} sketches picked. Press the pulsing button or Enter for the options (click more to add)",
-  "Project: {0} {1} could not be drawn on this plane and {2} left out",
   "Ring held (sun in, carrier out): {0}.",
   "Sun held (ring in, carrier out): {0}.",
   "That was not made: {0}",
@@ -80,7 +85,8 @@ const WRAPS = new Set<string>([
   "this project file does not replay: {0}",
   "this project file is damaged: {0}",
   "waits for the step before it that could not be made ({0}): put that one right and this one is made again",
-  "{0} (the model is shown {1} {2} back from the last: open the list to go forward)",
+  "{0} (the model is shown 1 step back from the last: open the list to go forward)",
+  "{0} (the model is shown {1} steps back from the last: open the list to go forward)",
   "{0} against {1} (the chain is too long to settle)",
   "{0} cannot be repeated on its own yet: {1}",
   "{0} could not be made with this change: {1}",
@@ -182,7 +188,7 @@ const WRAPS = new Set<string>([
   "{0} deep (a {1} mm screw; through would be {2})",
 ]);
 /** names the app numbers ("Ball 3") and short counts ("3 holes"): the piece is digits only, so that "Ball joint", a name typed, is left alone */
-const DIGITS = new Set(["Ball {0}", "Axle {0}", "Cap {0}", "Rod {0}", "Circlip {0}", "Bearing shell {0}", "Cap bolt {0}", "Side gear {0}", "Spider gear {0}", "Stage {0} gear", "Stage {0} pinion", "{0} holes", "{0} bodies", "{0} sketches", "{0} changes", "{0} min", "{0} h ago", "Face {0}", "Edge {0}", "Circle edge {0}", "{0} faces", "{0} edges", "{0} steps", "{0} pieces", "{0} new replies", "{0} days ago", "{0} min ago", "Your messages ({0})", "Your messages ({0}, {1} new)"]);
+const DIGITS = new Set(["Ball {0}", "Axle {0}", "Cap {0}", "Rod {0}", "Circlip {0}", "Bearing shell {0}", "Cap bolt {0}", "Side gear {0}", "Spider gear {0}", "Stage {0} gear", "Stage {0} pinion", "{0} holes", "{0} bodies", "{0} sketches", "{0} changes", "{0} min", "{0} h ago", "Face {0}", "Edge {0}", "Circle edge {0}", "{0} faces", "{0} edges", "{0} parts", "{0} actions", "{0} steps", "{0} pieces", "{0} new replies", "{0} days ago", "{0} min ago", "Your messages ({0})", "Your messages ({0}, {1} new)"]);
 /** the version of the page on the ⋯ menu ("Build 1a2b3c4 12-23_15:00"): only that shape, so that a name that starts with "Build" is left alone */
 const BUILDS = new Set(["Build {0}"]);
 /** a fastener's hole as History names it: the piece is a thread size and nothing else */

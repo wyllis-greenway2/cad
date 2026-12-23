@@ -2,6 +2,7 @@
 // what is kept is made into the result as one `combine` step, joined into one body where it touches or kept as separate bodies. Add is "keep every part and join".
 // Subtract and Intersect ask the same way about whole bodies (`in_2704`, `in_2705`, `dec_boolean_cut`): a plus or a minus on each body the tool would use up, a minus to begin with (used up, as before), a plus
 // keeps that body as a body of its own beside the result. It is the same state, the same control and the same click as the parts' (`whole` says which); the step is the plain `combine` with the bodies kept named in `kept`.
+import { t } from "../shared/i18n.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { Scene, Step } from "../operation/scene.ts";
@@ -105,7 +106,7 @@ export function cutParts(sc: Scene, cut: CutState): CutPart[] {
     const names = bx.map((_, i) => LETTERS[i]!).filter((_, i) => (mask >> i) & 1);
     let at: Vec3 = [0, 1, 2].map((a) => (lo[a]! + hi[a]!) / 2) as unknown as Vec3;
     if (inside.length === 1) at = alone(inside[0]!, bx.filter((_, i) => !((mask >> i) & 1)));
-    out.push({ mask, at, label: inside.length === 1 ? names[0]! : names.join("∩"), tip: inside.length === 1 ? `only ${names[0]}` : `where ${names.join(" and ")} meet`, kept: cut.keep.includes(mask) });
+    out.push({ mask, at, label: inside.length === 1 ? names[0]! : names.join("∩"), tip: inside.length === 1 ? `only ${names[0]}` : `where ${t("{0} and {1}", names.slice(0, -1).join(", "), names[names.length - 1]!)} meet`, kept: cut.keep.includes(mask) });
   }
   return out;
 }

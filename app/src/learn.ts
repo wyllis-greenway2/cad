@@ -134,7 +134,7 @@ export function createLearn(p: LearnParts) {
     zoom = 0,
     suspended = false; // (the page is in a context the lessons are not about, a drawing's sheet: the bar and the tags are off and nothing there counts as learned, `in_2711`)
   // `?learn=debug`: what the guide sees and why it shows what it shows, in the corner (for finding out why a tag does not come)
-  const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.learnPanel};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
+  const debug = params.get("learn") === "debug" ? document.body.appendChild(Object.assign(document.createElement("pre"), { style: `position:fixed;right:8px;bottom:8px;z-index:${LAYER.record};max-width:46vw;max-height:60vh;overflow:auto;margin:0;padding:8px;font:${fontOf("small", undefined, "record", MONO)};background:${C.paperVeil};border:${lineOf(C.line)};border-radius:${RADIUS.box};pointer-events:none;white-space:pre-wrap` })) : null;
   if (!isCourse(progress.course)) progress = { ...progress, course: BEGINNER, taught: false }; // (a lesson kept by a page that had it, gone now)
   /** the sequences of the lesson picked (`courses.ts`) */
   const list = (): readonly Sequence[] => sequencesOfCourse(progress.course, progress.env ?? "mouse");

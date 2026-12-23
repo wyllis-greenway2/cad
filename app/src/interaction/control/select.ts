@@ -13,7 +13,8 @@ import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import { nextId } from "../../operation/scene.ts";
 import { topItems, breakable } from "../../operation/groups.ts";
 import { withSession } from "./state.ts";
-import { similarTo, DEFAULT_RULES, SIMILAR_RULES } from "../similar.ts";
+import { similarTo, similarWords, DEFAULT_RULES, SIMILAR_RULES } from "../similar.ts";
+import { t } from "../../shared/i18n.ts";
 import type { SimilarRule } from "../similar.ts";
 import type { AppState } from "./state.ts";
 import type { Session } from "../session.ts";
@@ -21,13 +22,12 @@ import { alignPartOf } from "../../operation/alignparts.ts";
 import { alignOffers, bodyAlignOffers } from "../suggest.ts";
 
 const say = (s: AppState, message: string): AppState => ({ ...s, session: { ...s.session, message } });
-const plural = (n: number, noun: string) => `${n} similar ${noun}${n === 1 ? "" : "s"}`;
 
 function apply(s: AppState, base: readonly string[], rules: SimilarRule[]): AppState {
   const r = similarTo(sceneOf(s.session), base as never, rules);
   if (!r.ok) return { ...say({ ...s, similar: null }, r.why) };
   const found = r.refs.length;
-  return { ...s, similar: { base: [...base] as never, rules, refs: r.refs, noun: r.noun }, session: { ...s.session, click: { ...s.session.click, selection: r.refs }, message: `selected ${plural(found, r.noun)}` } };
+  return { ...s, similar: { base: [...base] as never, rules, refs: r.refs, noun: r.noun }, session: { ...s.session, click: { ...s.session.click, selection: r.refs }, message: t("selected {0}", similarWords(found, r.noun)) } };
 }
 
 /**

@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { C, V, HEX, UNIT, FONT, MONO, SHADOW, TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, LAYER, fontOf, halfOf, lineOf, sizeProperties, palette, parts, alpha, mix, cssVariable, cssVariables, styleProperties } from "../src/shared/style.ts";
+import { C, V, HEX, UNIT, FONT, MONO, SHADOW, TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, LAYER, fontOf, halfOf, lineOf, sizeProperties, palette, darkPalette, parts, alpha, mix, showTable, cssVariable, cssVariables, styleProperties } from "../src/shared/style.ts";
 import type { ColorName } from "../src/shared/style.ts";
 import { settings } from "../src/shared/settings.ts";
 import { installStyle } from "../src/ui/look.ts";
@@ -48,33 +48,54 @@ test("[in_2704] index.html and the type face: the page's own styles refer to the
   assert.ok(known.has("--font") && cssVariables().includes(`;--font:${FONT};`));
 });
 
-test("[in_2704] nothing looks different: the values the files held are the values the table holds", () => {
-  // the page
-  assert.equal(V.paper, "#fff"); assert.equal(V.onDark, "#fff"); assert.equal(V.ink, "#2b2b2d"); assert.equal(V.line, "#cfd0d4"); assert.equal(V.lineSoft, "#d6d7db");
-  assert.equal(V.teal, "#1ab8b3"); assert.equal(V.danger, "#c0392b"); assert.equal(V.pill, "rgba(32,34,38,.92)"); assert.equal(V.shade08, "rgba(0,0,0,.08)"); assert.equal(FONT, "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
+test("[in_2704] the values of the table: the picked colours and what is made of them (dec_control_styles)", () => {
+  // the picked colours
+  assert.deepEqual([V.paper, V.ink, V.teal, V.tealStrong, V.amber, V.red, V.green], ["#fff", "#2b2b2d", "#1ab8b3", "#21807d", "#f2c14e", "#a85f58", "#84a97a"]);
+  assert.deepEqual([V.onBright, V.white, V.black], ["#2b2b2d", "#ffffff", "#000000"]);
+  assert.equal(FONT, "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
+  // the greys: the ink at 7, 22 and 65 percent on the paper
+  assert.deepEqual([V.pale, V.line, V.faded], ["#f0f0f0", "#d0d0d1", "#757577"]);
+  assert.equal(V.page, V.line);
+  // pointed at, selected, ring: the colour at 8, 18 and 40 percent on the paper, opaque
+  assert.deepEqual([V.tealHover, V.tealSelected, V.tealRing], ["#edf9f9", "#d6f2f1", "#a3e3e1"]);
+  assert.deepEqual([V.amberSelected, V.amberRing, V.redSelected, V.redRing, V.greenSelected, V.greenRing], ["#fdf4df", "#fae6b8", "#efe2e1", "#dcbfbc", "#e9f0e7", "#ceddca"]);
+  assert.deepEqual([V.shade, V.shadeDeep], ["rgba(0,0,0,0.14)", "rgba(0,0,0,0.3)"]);
   // the 3D view's object, which takes its colours from the table
   const t = settings.theme;
-  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x8c8e96); assert.equal(t.sketchLine, 0x1ab8b3); assert.equal(t.markScore, 0x2f6fdd); assert.equal(t.markEngrave, 0xd9822b);
-  assert.equal(t.previewCut, 0xe03131); assert.equal(t.previewTravel, 0x9aa0a6); assert.equal(t.previewWire, 0x2a2a2d); assert.equal(t.previewSheet, 0x4b5563);
+  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x8c8e96); assert.equal(t.sketchLine, 0x1ab8b3); assert.equal(t.sketchPulse, 0x21807d); assert.equal(t.markScore, 0x1ab8b3); assert.equal(t.markEngrave, 0xd9822b);
+  assert.equal(t.previewCut, 0xa85f58); assert.equal(t.previewTravel, 0x757577); assert.equal(t.previewWire, 0x2b2b2d); assert.equal(t.previewSheet, 0x2b2b2d);
   assert.deepEqual([t.sketch.tied, t.sketch.refused, t.sketch.held, t.sketch.copies, t.sketch.underDefined, t.sketch.fullyDefined, t.sketch.guideLine, t.sketch.guide, t.sketch.corrected, t.sketch.note, t.sketch.dot],
-    [0xf2c14e, 0xe46a6a, 0x3fae6a, 0x4f8cf0, 0x3a6fb0, 0x2a2a2d, 0xf2c14e, 0x1ab8b3, 0xf59e0b, 0x55575c, 0x2b2b2d]);
-  assert.deepEqual([t.sketch.bubbleBorder, t.sketch.bubbleBroken, t.sketch.bubbleOffer, t.sketch.bubbleHeld, t.sketch.bubbleArrow, t.sketch.bubbleInk, t.sketch.offerBorder, settings.learn.blue],
-    ["#d6d7db", "#d33", "#f2c14e", "#3fae6a", "#8a8d94", "#2b2b2d", "#1ab8b3", "#1ab8b3"]);
+    [0xf2c14e, 0xa85f58, 0x84a97a, 0x1ab8b3, 0x1ab8b3, 0x2b2b2d, 0xf2c14e, 0x1ab8b3, 0xf2c14e, 0x757577, 0x2b2b2d]);
+  assert.deepEqual([t.sketch.bubbleBorder, t.sketch.bubbleBroken, t.sketch.bubbleOffer, t.sketch.bubbleHeld, t.sketch.bubbleArrow, t.sketch.bubbleInk, t.sketch.offerBorder, settings.learn.teal],
+    [C.line, "#a85f58", "#f2c14e", "#84a97a", C.faded, C.ink, C.teal, C.teal]);
   // the strays: the red of a marking, the see-through look, the colours written as fractions
-  assert.equal(RED, 0xe5484d); assert.equal(HEX.seeThrough, 0x14161a); assert.equal(HEX.sectionLine, 0x7a8696); assert.equal(HEX.blue, 0x2f6fe0); assert.equal(HEX.bluePale, 0x9cc4ff); assert.equal(HEX.light, 0xffffff); assert.equal(HEX.black, 0);
+  assert.equal(RED, 0xa85f58); assert.equal(HEX.seeThrough, 0x14161a); assert.equal(HEX.white, 0xffffff); assert.equal(HEX.black, 0);
   assert.deepEqual(settings.orb.color, [0.1, 0.72, 0.7]); assert.deepEqual(t.axis, [0.17, 0.17, 0.19]); assert.deepEqual(t.sheet, [0.5, 0.51, 0.54]); assert.deepEqual(t.pane, [0.55, 0.58, 0.64]);
   assert.deepEqual(settings.grid.color, [0.62, 0.63, 0.67]); assert.deepEqual([...UNIT.ringGrey], [0.8, 0.8, 0.82]);
   // the shadows more than one thing has
-  assert.equal(SHADOW.control, `0 2px 8px ${C.shade10}`); assert.equal(SHADOW.frame, `0 6px 24px ${C.shade14}`); assert.equal(V.shade10, "rgba(0,0,0,.10)"); assert.equal(V.shade14, "rgba(0,0,0,.14)");
+  assert.equal(SHADOW.control, `0 2px 8px ${C.shade}`); assert.equal(SHADOW.frame, `0 6px 24px ${C.shade}`); assert.equal(SHADOW.knob, `0 1px 4px ${C.shadeDeep}`);
 });
 
-test("[in_2704] a colour that fades is worked out from the table as it was worked out from typed numbers", () => {
-  for (const k of [0, 0.25, 0.5, 0.73, 1]) {
-    assert.equal(mix("paper", "refusedFill", k), `rgb(255,${Math.round(255 - 110 * k)},${Math.round(255 - 110 * k)})`); // (a bubble refused)
-    assert.equal(mix("paper", "heldFill", k), `rgb(${Math.round(255 - 95 * k)},255,${Math.round(255 - 95 * k)})`); // (a bubble that already held)
-    assert.equal(mix("line", "teal", k), `rgb(${[207, 208, 212].map((c, j) => Math.round(c + ([26, 184, 179][j]! - c) * k)).join(",")})`); // (a view button's edge as the view comes round)
-    assert.equal(alpha("refusedEdge", k), `rgba(220,70,70,${k})`); assert.equal(alpha("heldEdge", k), `rgba(50,160,90,${k})`);
+test("[in_2704] the dark theme is the same table from its own paper and ink with the two teals changed over (dec_control_styles)", () => {
+  assert.deepEqual([darkPalette.paper, darkPalette.ink, darkPalette.teal, darkPalette.tealStrong], ["#212226", "#ececee", V.tealStrong, V.teal]);
+  assert.deepEqual([darkPalette.amber, darkPalette.red, darkPalette.green, darkPalette.onBright, darkPalette.tealGlow], [V.amber, V.red, V.green, V.onBright, V.tealGlow]);
+  assert.deepEqual([darkPalette.pale, darkPalette.line, darkPalette.faded], ["#2f3034", "#4e4e52", "#a5a5a8"]);
+  assert.equal(darkPalette.page, darkPalette.pale);
+});
+
+test("[in_2704] a colour that fades is worked out from the colours of the table shown", () => {
+  const rgb = (value: string): number[] => parts(value).slice(0, 3);
+  const between = (a: string, b: string, k: number): string => `rgb(${rgb(a).map((c, j) => Math.round(c + (rgb(b)[j]! - c) * k)).join(",")})`;
+  for (const table of [palette, darkPalette]) {
+    showTable(table);
+    for (const k of [0, 0.25, 0.5, 0.73, 1]) {
+      assert.equal(mix("paper", "redRing", k), between(table.paper, table.redRing, k)); // (a bubble refused)
+      assert.equal(mix("paper", "greenRing", k), between(table.paper, table.greenRing, k)); // (a bubble that already held)
+      assert.equal(mix("line", "teal", k), between(table.line, table.teal, k)); // (a view button's edge as the view comes round)
+      assert.equal(alpha("red", k), `rgba(168,95,88,${k})`); assert.equal(alpha("green", k), `rgba(132,169,122,${k})`);
+    }
   }
+  showTable(palette);
   assert.deepEqual(parts("#d33"), [221, 51, 51, 1]); assert.deepEqual(parts("rgba(26,184,179,.45)"), [26, 184, 179, 0.45]);
   assert.throws(() => parts("teal"));
 });
@@ -84,13 +105,13 @@ test("[in_2704] one table, one custom property for each colour: every C is a ref
   const props = names.map(cssVariable);
   assert.equal(new Set(props).size, names.length, "no two colours share a property");
   for (const n of names) { assert.equal(C[n], `var(${cssVariable(n)})`); assert.match(cssVariable(n), /^--c-[a-z0-9-]+$/); assert.doesNotThrow(() => parts(V[n])); assert.equal(HEX[n], (parts(V[n])[0] << 16) | (parts(V[n])[1] << 8) | parts(V[n])[2]); }
-  assert.equal(cssVariable("paper"), "--c-paper"); assert.equal(cssVariable("lineSoft"), "--c-line-soft"); assert.equal(cssVariable("shade08"), "--c-shade-08");
+  assert.equal(cssVariable("paper"), "--c-paper"); assert.equal(cssVariable("tealStrong"), "--c-teal-strong"); assert.equal(cssVariable("shadeDeep"), "--c-shade-deep");
   const set = new Map<string, string>();
   installStyle(V, { style: { setProperty: (name, value) => { set.set(name, value); } } });
   assert.equal(set.size, names.length + 1 + sizeProperties().length); // (the colours, the type face, the sizes)
   for (const n of names) assert.equal(set.get(cssVariable(n)), V[n]);
   assert.equal(set.get("--font"), FONT);
-  // a second table is all another look would take (none exists; this one only shows the place)
+  // a second table is all another look takes (the dark theme is one; this one only shows the place)
   const other = new Map<string, string>();
   installStyle({ ...V, paper: "#101214" }, { style: { setProperty: (name, value) => { other.set(name, value); } } });
   assert.equal(other.get("--c-paper"), "#101214"); assert.equal(other.get("--c-ink"), V.ink);
@@ -149,8 +170,8 @@ test("[in_2704] the words, an edge and a round corner are written out as the fil
   assert.equal(lineOf(C.line), `1px solid ${C.line}`);
   assert.equal(lineOf(C.teal, "fine"), `1.5px solid ${C.teal}`);
   assert.equal(lineOf("transparent", "fine"), "1.5px solid transparent");
-  assert.equal(lineOf(C.dropEdge, "heavy", "dashed"), `3px dashed ${C.dropEdge}`);
-  assert.equal(lineOf(C.lineDashed, "hair", "dashed"), `1px dashed ${C.lineDashed}`);
+  assert.equal(lineOf(C.teal, "heavy", "dashed"), `3px dashed ${C.teal}`);
+  assert.equal(lineOf(C.line, "hair", "dashed"), `1px dashed ${C.line}`);
   assert.equal(halfOf(34), "17px"); assert.equal(halfOf(16), "8px"); assert.equal(halfOf(44), "22px"); assert.equal(halfOf(26), "13px"); assert.equal(halfOf(6), "3px");
 });
 

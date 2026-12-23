@@ -16,7 +16,7 @@ export const ENVS: readonly { id: Env; label: string; blurb: string; built: bool
   { id: "pen", label: "Pen or stylus", blurb: "a pen on a tablet or a screen", built: true },
 ];
 
-/** which real part of the page to pulse blue; the app's own resolver (`ui/guidetargets.ts`) finds where it is on the screen, and nothing is pulsed when it is not there */
+/** which real part of the page to pulse teal; the app's own resolver (`ui/guidetargets.ts`) finds where it is on the screen, and nothing is pulsed when it is not there */
 /**
  * A target is one of two kinds, and a lesson never mixes the methods (`in_2640`):
  *  - a SCREEN target is something of the page itself (a button, a list row, a bubble): found by its selector, pointed at by its middle; it is where the page puts it, whatever the view;

@@ -31,7 +31,7 @@ let sketchInkNow: number | null = null;
 let inkApply: ((colour: number | null) => void) | null = null;
 /** Colour the lines of the open sketch (the copy of them that is seen through the bodies, which lies over the lines themselves), or with null give them their ink back. Only a colour: nothing that is picked changes. */
 export const setSketchInk = (colour: number | null): void => { if (colour === sketchInkNow) return; sketchInkNow = colour; inkApply?.(colour); };
-/** the open sketch's lines pulsing slowly in blue (`in_3179`), in what was last built: put the colour of this moment on them; false when no open sketch has lines */
+/** the open sketch's lines pulsing slowly in teal (`in_3179`), in what was last built: put the colour of this moment on them; false when no open sketch has lines */
 let pulseApply: ((now: number) => boolean) | null = null;
 export const pulseSketch = (now: number): boolean => pulseApply?.(now) ?? false;
 /** the material of the faded dashed sketches as last built */
@@ -198,7 +198,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     pulseApply = (now) => {
       if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
       const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
-      from.set(sketchInkNow ?? HEX.teal).lerp(to.set(settings.theme.sketchPulse), k);
+      from.set(sketchInkNow ?? settings.theme.sketchLine).lerp(to.set(settings.theme.sketchPulse), k);
       for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
       for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.8 * k; }
       return true;
@@ -249,7 +249,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const paintEdges = (geo: THREE.BufferGeometry): void => {
     const at = geo.getAttribute("position");
     if (!lightAt || !at) { geo.deleteAttribute("color"); return; }
-    const ink = new THREE.Color(settings.theme.bodyEdge), dark = new THREE.Color(HEX.edge), k = [dark.r / ink.r, dark.g / ink.g, dark.b / ink.b];
+    const ink = new THREE.Color(settings.theme.bodyEdge), dark = new THREE.Color(HEX.onBright), k = [dark.r / ink.r, dark.g / ink.g, dark.b / ink.b];
     const col = new Float32Array(at.count * 3).fill(1);
     for (let i = 0; i < at.count; i++) if (lightAt.has(`${at.getX(i).toFixed(3)},${at.getY(i).toFixed(3)},${at.getZ(i).toFixed(3)}`)) col.set(k, i * 3);
     geo.setAttribute("color", new THREE.BufferAttribute(col, 3));

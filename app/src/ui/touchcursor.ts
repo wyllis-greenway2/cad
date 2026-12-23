@@ -3,9 +3,13 @@
 // for a figure a vertex (a ring with a dot) stands at the point, so it is plain what is being dragged. There is no check: a tap elsewhere is what sets the point or applies (a right click does).
 // It only draws; the touches go to the page's input as usual (it lets them through).
 import { iconSvg } from "./icons.ts";
-import { C, V, LAYER, halfOf, lineOf } from "../shared/style.ts";
+import { pillShape } from "./look.ts";
+import { C, CONTROL, LAYER } from "../shared/style.ts";
 
 interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean; /** what it helps with: an arrow of an operation (`handle`) or a point of a figure (`figure`), and which of the points */ kind?: string; index?: number; /** more tips the one icon is joined to (arrows held together, `in_2999`) */ also?: [number, number][] }
+
+/** Half the width of the drag icon (a finger's size): its middle from its corner, and where its dotted line ends. */
+const HALF = CONTROL.touch / 2;
 
 export function createTouchCursor(host: HTMLElement) {
   const NS = "http://www.w3.org/2000/svg";
@@ -17,18 +21,18 @@ export function createTouchCursor(host: HTMLElement) {
   const parts: { line: SVGLineElement; ring: SVGCircleElement; dot: SVGCircleElement }[] = [];
   const make = () => {
     const line = document.createElementNS(NS, "line");
-    line.setAttribute("stroke", V.teal); line.setAttribute("stroke-width", "2.5"); line.setAttribute("stroke-dasharray", "2 5"); line.setAttribute("stroke-linecap", "round");
+    line.setAttribute("stroke", C.teal); line.setAttribute("stroke-width", "2.5"); line.setAttribute("stroke-dasharray", "2 5"); line.setAttribute("stroke-linecap", "round");
     const ring = document.createElementNS(NS, "circle");
-    ring.setAttribute("r", "11"); ring.setAttribute("fill", V.halo); ring.setAttribute("stroke", V.teal); ring.setAttribute("stroke-width", "3");
+    ring.setAttribute("r", "11"); ring.setAttribute("fill", C.paperVeil); ring.setAttribute("stroke", C.teal); ring.setAttribute("stroke-width", "3");
     const dot = document.createElementNS(NS, "circle");
-    dot.setAttribute("r", "4"); dot.setAttribute("fill", V.teal);
+    dot.setAttribute("r", "4"); dot.setAttribute("fill", C.teal);
     layer.append(line, ring, dot);
     parts.push({ line, ring, dot });
     const drag = document.createElement("div");
     drag.innerHTML = iconSvg("fingerdrag");
-    drag.style.cssText = `position:fixed;left:0;top:0;display:none;width:48px;height:48px;box-sizing:border-box;border-radius:${halfOf(48)};align-items:center;justify-content:center;box-shadow:0 2px 10px ${C.shade25};z-index:${LAYER.hint};background:${C.paper};color:${C.tealHover};border:${lineOf(C.teal, "bold")};pointer-events:none`;
-    (drag.firstElementChild as SVGElement).setAttribute("width", "26");
-    (drag.firstElementChild as SVGElement).setAttribute("height", "26");
+    drag.style.cssText = pillShape({ height: CONTROL.touch, circle: true, tone: "mark", ink: C.tealStrong, bold: true }, `position:fixed;left:0;top:0;display:none;box-shadow:0 2px 10px ${C.shadeDeep};z-index:${LAYER.hint};pointer-events:none`); // (the round pill, teal edge and icon; a deeper shadow than a button's, for it stands on the model)
+    (drag.firstElementChild as SVGElement).setAttribute("width", "24");
+    (drag.firstElementChild as SVGElement).setAttribute("height", "24");
     host.appendChild(drag);
     drags.push(drag);
   };
@@ -39,13 +43,13 @@ export function createTouchCursor(host: HTMLElement) {
       layer.style.display = marks.length ? "block" : "none";
       let used = 0;
       const extraLine = (m: Mark, to: [number, number]) => {
-        if (used >= extras.length) { const l = document.createElementNS(NS, "line"); l.setAttribute("stroke", V.teal); l.setAttribute("stroke-width", "2.5"); l.setAttribute("stroke-dasharray", "2 5"); l.setAttribute("stroke-linecap", "round"); layer.appendChild(l); extras.push(l); }
+        if (used >= extras.length) { const l = document.createElementNS(NS, "line"); l.setAttribute("stroke", C.teal); l.setAttribute("stroke-width", "2.5"); l.setAttribute("stroke-dasharray", "2 5"); l.setAttribute("stroke-linecap", "round"); layer.appendChild(l); extras.push(l); }
         const l = extras[used++]!;
         const [dx, dy] = [m.icon[0] - to[0], m.icon[1] - to[1]];
         const len = Math.hypot(dx, dy) || 1;
         l.style.display = len < 30 ? "none" : "";
         l.setAttribute("x1", String(to[0])); l.setAttribute("y1", String(to[1]));
-        l.setAttribute("x2", String(m.icon[0] - (dx / len) * 24)); l.setAttribute("y2", String(m.icon[1] - (dy / len) * 24));
+        l.setAttribute("x2", String(m.icon[0] - (dx / len) * HALF)); l.setAttribute("y2", String(m.icon[1] - (dy / len) * HALF));
       };
       drags.forEach((drag, k) => {
         const m = marks[k];
@@ -58,15 +62,15 @@ export function createTouchCursor(host: HTMLElement) {
         drag.dataset.guideLast = k === marks.length - 1 ? "1" : "0";
         drag.dataset.guideAx = String(Math.round(m.target[0]));
         drag.dataset.guideAy = String(Math.round(m.target[1]));
-        drag.style.transform = `translate(${Math.round(m.icon[0] - 24)}px, ${Math.round(m.icon[1] - 24)}px)`;
+        drag.style.transform = `translate(${Math.round(m.icon[0] - HALF)}px, ${Math.round(m.icon[1] - HALF)}px)`;
         const [dx, dy] = [m.icon[0] - m.target[0], m.icon[1] - m.target[1]];
         const len = Math.hypot(dx, dy) || 1;
         const from = m.vertex ? 11 : 0; // (the line starts at the edge of the ring)
         p.line.style.display = len < 30 ? "none" : ""; // (a pad that stands on its arrow's tip needs no line)
         p.line.setAttribute("x1", String(m.target[0] + (dx / len) * from));
         p.line.setAttribute("y1", String(m.target[1] + (dy / len) * from));
-        p.line.setAttribute("x2", String(m.icon[0] - (dx / len) * 24));
-        p.line.setAttribute("y2", String(m.icon[1] - (dy / len) * 24));
+        p.line.setAttribute("x2", String(m.icon[0] - (dx / len) * HALF));
+        p.line.setAttribute("y2", String(m.icon[1] - (dy / len) * HALF));
         for (const o of m.also ?? []) extraLine(m, o);
         for (const c of [p.ring, p.dot]) { c.setAttribute("cx", String(m.target[0])); c.setAttribute("cy", String(m.target[1])); c.style.display = m.vertex ? "" : "none"; }
       });

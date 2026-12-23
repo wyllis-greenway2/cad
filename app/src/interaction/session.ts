@@ -1,11 +1,14 @@
 // A session: the history of the scene (every scene already compiled: solved, with body parts and derived faces), the selection, and what the pointer is over.
 // This is the one object the app holds. Commands are checked against the whole scene, so a relation to a body corner or a drawing on a body face is valid
 // (the gap noted in Handoff 084).
-import { seatedHoles, bodyGoneWith } from "../operation/holehost.ts";
+import { t } from "../shared/i18n.ts";
+import { seatedHoles, bodyGoneWith, holeState } from "../operation/holehost.ts";
+import { holeOfStep } from "../operation/fasteners.ts";
+import { adoptHoles, hardwareIn } from "./holeadopt.ts";
 import { plainError } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
-import { usedBySteps } from "../operation/ownership.ts";
+import { usedBySteps, TOOL_SKETCH } from "../operation/ownership.ts";
 import { mateStatus, isPartMode } from "../operation/mates.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
 import { changeWords } from "./changewords.ts";
@@ -309,13 +312,15 @@ function heldRadius(before: Scene, c: Command, after: Scene): string[] {
 /**
  * The sketch of what a command draws (`dec_normal_cad_sketches` stage 1, `in_1960`): every corner, line and circle a command adds to a plane is marked with the sketch that is open on that plane; if none is, or the
  * open one is on another plane, a new sketch begins there. The mark is put in the command itself, so the history, undo and a saved file hold it. Parts made another way (a gear's outline, a repeat's copies) have none.
+ * What a tool draws for itself (`tool`) joins no open sketch and begins sketches marked as the tool's (`TOOL_SKETCH`, `in_3323`).
  */
-function inSketch(s: Session, c: Command): { c: Command; now: Session["sketchNow"] } {
-  let now = s.sketchNow ?? null;
+function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Session["sketchNow"] } {
+  let now = tool ? null : s.sketchNow ?? null;
+  const prefix = tool ? TOOL_SKETCH : "k_";
   let top = -1; // (the highest number a sketch has, found only if a new one is needed)
   const fresh = (): string => {
-    if (top < 0) { top = 0; for (const p of Object.values(s.history.scene.parts)) { const m = p.sketch ? /^k_(\d+)$/.exec(p.sketch) : null; if (m) top = Math.max(top, Number(m[1])); } }
-    return `k_${String(++top).padStart(3, "0")}`;
+    if (top < 0) { top = 0; for (const p of Object.values(s.history.scene.parts)) { if (p.sketch?.startsWith(prefix)) top = Math.max(top, Number(p.sketch.slice(prefix.length)) || 0); } }
+    return `${prefix}${String(++top).padStart(3, "0")}`;
   };
   const walk = (x: Command): Command => {
     if (x.type === "batch") { const list = x.commands.map(walk); return list.some((y, i) => y !== x.commands[i]) ? { ...x, commands: list } : x; }
@@ -403,13 +408,33 @@ function seatsToWatch(s: Session, c: Command): string[] {
   const seated = seatedHoles(s.history.scene);
   return edited.length && edited.every((i) => i >= 0) ? seated.filter((id) => steps.findIndex((x) => x.id === id) > Math.min(...edited)) : seated;
 }
-/** What is said of the holes that were on a face and are not now, or null. */
+/** Whether a command changes what is there already (and so may move a face): anything but drawing and adding steps, and a push / pull, which is a step that moves one. */
+const changesShapes = (c: Command): boolean => (c.type === "batch" ? c.commands.some(changesShapes) : c.type === "addStep" ? c.step.type === "pushPull" : c.type !== "addPart");
+/** What is said of the holes that were on a face and are not now, or null: the worst of what happened to them (`holeState`). */
 function unseatedSaid(watched: readonly string[], now: Scene): string | null {
   if (!watched.length || !Object.values(now.parts).some((p) => p.kind === "plane" && p.origin === "body")) return null;
   const on = new Set(seatedHoles(now));
-  const n = watched.filter((id) => !on.has(id) && now.steps.some((x) => x.id === id && !x.suppressed && !bodyGoneWith(now, x))).length;
+  const off = watched.filter((id) => !on.has(id) && now.steps.some((x) => x.id === id && !x.suppressed && !bodyGoneWith(now, x)));
+  if (!off.length) return null;
+  const how = off.map((id) => ({ id, state: holeState(now, id) }));
+  const lost = how.filter((h) => h.state?.state !== "open").length;
+  if (lost) return lost === 1 ? "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo" : t("{0} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo", lost);
+  // (material added over a hole runs the hole on up through it: what had a seat under the face now has it that much deeper)
+  for (const h of how) {
+    const st = now.steps.find((x) => x.id === h.id)!, kind = holeOfStep(st)!.kind, depth = Math.round((h.state as { depth: number }).depth * 100) / 100;
+    if (kind === "countersunk") return t("a countersink is now {0} mm under the face. Take the hole out of the History list and cut it again, or undo", depth);
+    if (kind === "counterbore") return t("a counterbore is now {0} mm under the face: a screw head in it sits that much deeper. Take the hole out of the History list and cut it again, or undo", depth);
+    if (kind === "nutPocket") return t("a nut pocket is now {0} mm under the face. Take the hole out of the History list and cut it again, or undo", depth);
+    if (hardwareIn(now, h.id)) return t("the screw or washer in a hole is now {0} mm under the face. Take the hole out of the History list and cut it again, or undo", depth);
+  }
+  return how.length === 1 ? "a hole now runs up through the new material: it is longer than it was cut" : t("{0} holes now run up through the new material: they are longer than they were cut", how.length);
+}
+/** What is said of a hole that was buried already (an older file) when the body it is in is changed, or null. */
+function stillBuriedSaid(before: Scene, now: Scene): string | null {
+  const volumeAt = (s: Scene, at: readonly number[]): number => Object.values(s.parts).reduce((a, p) => a + (p.kind === "body" && p.bbox && [0, 1, 2].every((k) => at[k]! >= p.bbox!.min[k]! - 1e-3 && at[k]! <= p.bbox!.max[k]! + 1e-3) ? (p.volume ?? 0) : 0), 0);
+  const n = now.steps.filter((st) => { const hole = st.suppressed ? null : holeOfStep(st); return !!hole && holeState(now, st.id)?.state === "buried" && holeState(before, st.id)?.state === "buried" && Math.abs(volumeAt(before, hole.at) - volumeAt(now, hole.at)) > 1e-3; }).length;
   if (!n) return null;
-  return n === 1 ? "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo" : `${n} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo`;
+  return n === 1 ? "a hole in this body is buried under its face, and was before this change. Take it out of the History list and cut it again" : t("{0} holes in this body are buried under its face, and were before this change. Take them out of the History list and cut them again", n);
 }
 /** What is said when a change leaves a round or a chamfer with nothing to be made on (`in_2050`): it is left out, the change stays; null when none is newly so. */
 /** The commands that change the numbers of steps that are already made: what they do to the steps after is said when the answer comes. */
@@ -443,7 +468,7 @@ function fewest(s: Session, c: Command, all: string[], opts: Parameters<typeof r
   return all;
 }
 
-export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
+export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3323`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : [...stepsOf(c), ...resized(s, c)];
@@ -466,9 +491,12 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     }
     if (held !== c) { c = held; steps = [...stepsOf(c), ...resized(s, c)]; }
   }
-  const drawn = inSketch(s, c); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
+  const drawn = inSketch(s, c, opts.tool); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
   c = askThrough(s.history.scene, drawn.c); // (a cut that is made, or whose depth is changed, asks whether it comes out of the far side, `dec_feature_through_cut`)
-  const r = exec(s.history, describedCommand(s.history.scene, c)); // (a relation to a part of the body is saved with its description, `in_316`)
+  // a command that may move faces: holes from before they kept their face are given it first, from the model as it stands, in the same step of the history
+  const adopt = opts.watchAll || changesShapes(c) ? adoptHoles(s.history.scene) : [];
+  const withAdopted = (x: Command): Command => (adopt.length ? { type: "batch", commands: [...adopt, ...(x.type === "batch" ? x.commands : [x])] } : x);
+  const r = exec(s.history, withAdopted(describedCommand(s.history.scene, c))); // (a relation to a part of the body is saved with its description, `in_316`)
   if (!r.ok) return { ...s, message: stepsNamed(s.history.scene, r.error) };
   const next = withHistory({ ...s, sketchNow: stepsOf(c).length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
   // a step the kernel cannot make is refused, not kept to break the steps after it
@@ -528,7 +556,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
       return { ...s, message: atOddsMessage(next.history.scene, atOdds, changeWords(s.history.scene, c), hard), conflict: { culprits: [], victims: atOdds, ...(there.length ? { retry: c } : {}) } };
     }
     if (fixes.length) {
-      const again = exec(s.history, { type: "batch", commands: [describedCommand(s.history.scene, c), ...fixes] });
+      const again = exec(s.history, withAdopted({ type: "batch", commands: [describedCommand(s.history.scene, c), ...fixes] }));
       if (again.ok) return { ...withHistory(s, again.value), conflict: null, message: "the standing mates were put back with the change" };
     }
   }
@@ -548,6 +576,8 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   const seats = [...new Set([...(s.checkSeats ?? []), ...seatsToWatch(s, c)])];
   const unseated = next.outcome.kernel?.stale ? null : unseatedSaid(seats, next.history.scene);
   if (unseated) return { ...next, conflict: null, checkSeats: undefined, message: unseated };
+  const buried = next.outcome.kernel?.stale || !(opts.watchAll || changesShapes(c)) ? null : stillBuriedSaid(s.history.scene, next.history.scene);
+  if (buried) return { ...next, conflict: null, message: buried };
   const late = !!next.outcome.kernel?.stale && (steps.length > 0 || EDITS.has(c.type) || movesSteps(c)); // (a change of a step's numbers or of a parameter makes no step, but what it does to the steps after it is said when the answer comes, `history-oversize-fillet-after-edit-is-silent`)
   const said = steps.map((id) => next.outcome.notes?.[id]).find((n) => !!n) ?? (next.outcome.kernel?.stale ? undefined : Object.entries(next.outcome.notes ?? {}).find(([id, n]) => !!n && s.outcome.notes?.[id] !== n)?.[1]); // (a step made in a way that is worth saying: a fillet with the edges at its corner, `in_379`)
   if (said && !late) return { ...next, conflict: null, checkSeats: undefined, message: said };

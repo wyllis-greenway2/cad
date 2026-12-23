@@ -3,6 +3,7 @@
 // the model changes (`compiler/kernel/occt/drawingview.mjs`) and come back as `ViewPieces`. Everything here is pure and in sheet millimetres (a view's scale turns the model's millimetres into them).
 import type { Vec3 } from "../math/vec.ts";
 import { defaultGrid, gridBox } from "./titlegrid.ts";
+import { inContext, t, type Say } from "../shared/i18n.ts";
 import type { BlockGrid } from "./titlegrid.ts";
 import { cross, dot } from "../math/vec.ts";
 import { styleNow, type NumberStyle } from "../shared/units.ts";
@@ -309,9 +310,11 @@ export function familyOf(d: Drawing, id: string): string[] {
 export const freeName = (names: readonly string[], base: string): string => { let n = 1; while (names.includes(`${base} ${n}`)) n++; return `${base} ${n}`; };
 
 /** The line a view shows under it: "Front 1:2" (the direction and the scale). */
-export const viewCaption = (v: DrawingView): string => `${viewName(v)} ${scaleText(v.scale)}`;
+export const viewCaption = (v: DrawingView, say: Say = t): string => `${shownViewName(v, say)} ${scaleText(v.scale)}`;
+/** A view's name as the sheet says it: the person's own as typed, else the direction in the app's language (`in_3324`). */
+export const shownViewName = (v: DrawingView, say: Say = t): string => v.name?.trim() || (v.dir === "back" ? inContext("Back", "Back [view]", say) : say(dirLabel(v.dir)));
 /** What a view is called: the name it was given, or its direction. */
-export const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v.dir);
+const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v.dir);
 /** The size of a view's caption in sheet millimetres, and how far under the view it stands (they grow with the text size of the drawing's ink, `in_2735`). */
 export const captionSize = (d: Pick<Drawing, "ink">): number => 3.5 * inkOf(d).text;
 export const captionDrop = (d: Pick<Drawing, "ink">): number => 2.5 + captionSize(d);

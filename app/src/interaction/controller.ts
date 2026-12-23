@@ -9,7 +9,7 @@ import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs, isLinked } from "../operation/scene.ts";
 import { LINK_WORDS } from "./linkstate.ts";
-import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
+import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep, toolSketchIds, sketchShown } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
 import { refusedNow, isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
@@ -152,6 +152,13 @@ function exitSketchView(s: AppState, out: AppState, now: number): AppState {
   const tilt = Math.sign(cam.elevation) * homeCamera().elevation - cam.elevation;
   return animateTo(out, orbit(cam, 0, tilt, on ? aimOnPlane(cam, on) : undefined), now);
 }
+/** The middle of a sketch's lines, where the notice that it was hidden comes from (null: it has none). */
+function middleOfSketch(sc: ReturnType<typeof sceneOf>, k: string): Vec3 | null {
+  const others = new Set(Object.values(sc.parts).filter((p) => sketchIdOf(sc, p.ref) !== k).map((p) => p.ref));
+  const pts = linePairs(sc, others), n = pts.length / 3;
+  return n ? ([0, 1, 2].map((a) => pts.reduce((sum, v, j) => (j % 3 === a ? sum + v : sum), 0) / n) as unknown as Vec3) : null;
+}
+
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if ((s.keys.shift || s.keys.ctrl) && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (a latched Shift or Ctrl key on a phone: a tap is a Shift click, as Ctrl click is with the mouse, `in_2815`)
   if (i.type === "click" && refusedNow(s.op)) s = { ...s, op: null, drag: null, flash: null, session: { ...s.session, message: null } }; // (a click after a refused number lets it go: it is not tried again)
@@ -265,7 +272,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const reveal = next.tool?.reveal ? next.tool.plane : shownPlane ?? kept;
   // (asked for by its body's pencil or its row: that one sketch of the plane, and what is drawn while it is shown belongs to it, `dec_normal_cad_sketches` stage 1)
   const opened = next.sketchOn?.edit ?? next.sketchBack?.edit; // (a sketch opened again with its pencil: that one, not the first of the step it is shown through, `in_1978`)
-  const shownKs = shownStep && !next.tool?.reveal ? (opened && opened.shown === next.showSketch ? [opened.id] : sketchesOfStep(next.session.history.scene, shownStep).length ? sketchesOfStep(next.session.history.scene, shownStep) : [sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref))].flatMap((k) => (k ? [k] : []))) : [];
+  const shownKs = shownStep && !next.tool?.reveal ? (opened && opened.shown === next.showSketch ? [opened.id] : sketchesOfStep(next.session.history.scene, shownStep).length ? sketchesOfStep(next.session.history.scene, shownStep) : [sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref))].flatMap((k) => (k ? [k] : []))).filter((k) => !toolSketchIds(next.session.history.scene).has(k)) : [];
   const shownSketch = shownKs[0] ?? null, shownAll = shownKs.length ? shownKs.join("|") : null; // (a step made from the sketches of several: all of them are shown, `in_2074`)
   if ((next.session.reveal ?? null) !== reveal || (next.session.revealSketch ?? null) !== shownAll) next = { ...next, session: { ...next.session, reveal, revealSketch: shownAll } };
   if (next.showSketch !== s.showSketch) next = { ...next, session: { ...next.session, sketchNow: shownSketch && shownPlane ? { id: shownSketch, plane: shownPlane } : null } }; // (a sketch opened again is the one drawn in; put away, none is)
@@ -303,12 +310,13 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
       // (a sketch looked at through an earlier step is put away by the step made from it: left revealed it lay over a cut)
       const looked = next.showSketch && !next.sketchOn ? now.steps.find((x) => x.id === next.showSketch) : undefined;
       if (looked && sketchesOfStep(now, looked).includes(k)) next = { ...next, showSketch: null, session: { ...next.session, reveal: null, revealSketch: null, sketchNow: null } };
-      const before = sceneOf(s.session);
-      const others = new Set(Object.values(before.parts).filter((p) => sketchIdOf(before, p.ref) !== k).map((p) => p.ref));
-      const pts = linePairs(before, others), n = pts.length / 3;
-      const centre = n ? ([0, 1, 2].map((a) => pts.reduce((sum, v, j) => (j % 3 === a ? sum + v : sum), 0) / n) as unknown as Vec3) : null;
-      next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, said: null, centre } };
+      next = { ...next, sketchHid: { step: st.id, sketch: k, after: st.type === "pushPull" ? "extrude" : st.type, said: null, centre: middleOfSketch(sceneOf(s.session), k) } };
     }
+  }
+  // a sketch the person hides by hand is said the same way (the bar's eye and the one by its name); not from the History list, where it is seen to go
+  if (i.type === "runAction" && i.id.startsWith("view:hideSketch:")) {
+    const k = i.id.slice("view:hideSketch:".length);
+    next = { ...next, sketchHid: { step: null, sketch: k, after: null, said: null, centre: middleOfSketch(sceneOf(s.session), k) } };
   }
   if (next.linkNote && next.linkNote === s.linkNote && selectionOf(next.session).length > 0 && selectionOf(next.session).join(" ") !== selectionOf(s.session).join(" ")) next = { ...next, linkNote: null }; // (said right after the body is made, and while it is the one thing selected: another pick takes it away)
   if (next.justHid && (selectionOf(next.session).length > 0 || next.op || next.tool || next.sketchOn !== s.sketchOn)) next = { ...next, justHid: null }; // (the Show button stays until something else is chosen, `in_2967`)
@@ -317,8 +325,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if (next.sketchHid) {
     const h = next.sketchHid;
     const stepsNow = next.session.history.scene.steps, at = stepsNow.findIndex((x) => x.id === h.step);
-    if (at === -1 || at < stepsNow.length - 1) next = { ...next, sketchHid: null }; // (the step was taken back, or another step was made after it: a chamfer made before the notice was said must not bring it up after, as if it were the chamfer's, `in_2775`)
-    else if (next.showSketch === h.step || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the sketch is shown again)
+    if (h.step !== null && (at === -1 || at < stepsNow.length - 1)) next = { ...next, sketchHid: null }; // (the step was taken back, or another step was made after it: a chamfer made before the notice was said must not bring it up after, as if it were the chamfer's, `in_2775`)
+    else if ((h.step !== null && next.showSketch === h.step) || (h.step === null && sketchShown(sceneOf(next.session), h.sketch)) || next.sketchOn?.edit?.id === h.sketch) next = { ...next, sketchHid: null }; // (the sketch is shown again)
     else if (next.panel !== s.panel && (next.panel === "history" || next.panel === "sketches")) next = { ...next, sketchHid: null }; // (the list was opened: it has been found, `in_2003`)
     else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
   }
@@ -487,7 +495,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
       if (i.kind === "evenWall") return { ...s, op: { ...s.op, evenWall: s.op.evenWall === false } }; // (a switch: the inside of a hollow body's edge is rounded with it or left, `in_2691` question 15 b)
       return { ...s, op: { ...s.op, variable: i.kind === "variable", twoDist: i.kind === "twoDistances", ...(i.kind === "twoDistances" ? { mode: "chamfer" as const } : {}), varField: 0 } };
     }
-    case "showHidden": return s.sketchHid ? { ...s, session: run(s.session, { type: "sketchEyes", set: { [s.sketchHid.sketch]: true } }), panel: "sketches", showSketch: null, rowFlash: { ids: [`sk:${s.sketchHid.sketch}`, s.sketchHid.step], at: env.now }, sketchHid: null } : s; // (the Sketches list, with its row flashing and scrolled to; Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
+    case "showHidden": return s.sketchHid ? { ...s, session: run(s.session, { type: "sketchEyes", set: { [s.sketchHid.sketch]: true } }), panel: "sketches", showSketch: null, rowFlash: { ids: [`sk:${s.sketchHid.sketch}`, ...(s.sketchHid.step ? [s.sketchHid.step] : [])], at: env.now }, sketchHid: null } : s; // (the Sketches list, with its row flashing and scrolled to; Show on the notice: the list is opened, and the sketch is shown through its step, its row's eye on, `in_1997`)
     case "holdHidden": return s.sketchHid && s.sketchHid.said !== null ? { ...s, sketchHid: { ...s.sketchHid, said: env.now } } : s;
     case "learnRestart": case "learnHold": return s; // (the guide's notice by the ⋯ button: `main.ts` answers them before this)
     case "holdFlash": return s.flash ? { ...s, flash: { ...s.flash, at: env.now - settings.flash.holdMs } } : s;

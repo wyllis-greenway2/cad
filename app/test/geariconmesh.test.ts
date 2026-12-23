@@ -82,7 +82,7 @@ test("a gear being sized next to a gear it meshes with is drawn orange as that m
   const plain = previewFor(scene(st.session), { ...st.tool!, points: [[200, 0, 0]], cursor: [222, 0, 0] });
   assert.ok(!plain?.orange, "not next to a gear: not orange");
   const e = entryOf(scene(st.session), st.tool, st.op)!;
-  assert.match(e.suggest ?? "", /orange.*tooth gear that meshes/);
+  assert.match(e.suggest ?? "", /amber.*tooth gear that meshes/);
   // the second click makes it the Mesh gear tool with the teeth set
   st = click(st, [60 + 22, 0, 0]);
   assert.ok(st.tool?.gear?.mesh && st.tool.sized);

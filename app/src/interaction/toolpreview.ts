@@ -10,7 +10,7 @@ export interface ToolShape {
   positions: Float32Array;
   /** the outline of the tool (flat xyz pairs) */
   lines: Float32Array;
-  /** the surface the handle moves (the new face, the new wall) and its outline: the only part drawn in blue when something is in front of it */
+  /** the surface the handle moves (the new face, the new wall) and its outline: the only part drawn in teal when something is in front of it */
   moving: Float32Array;
   movingLines: Float32Array;
   /** the tool is clipped there: only what lies at most `d` along `n` is drawn, and the cut is capped (the region of a pull at a value, `dec_tool_region`); the positions are the whole region */
@@ -19,7 +19,7 @@ export interface ToolShape {
 
 /** What a frame hands the view (`dec_tool_preview`): the tool, how to draw it, and the body as it was (the one the tool is added to or taken from) */
 export interface ToolFrame extends ToolShape {
-  /** `boolean`: the body is drawn as it was before the step and the tool is added to it or taken from it; `xray`: the body is the kernel's last answer and the tool is only shown, in blue, where it is behind something */
+  /** `boolean`: the body is drawn as it was before the step and the tool is added to it or taken from it; `xray`: the body is the kernel's last answer and the tool is only shown, in teal, where it is behind something */
   mode: "boolean" | "xray";
   /** the body as it was (closed meshes), null when there was none: a first extrusion */
   base: { vertices: Float32Array; triangles: Uint32Array } | null;

@@ -2,7 +2,7 @@ import { iconSvg } from "./icons.ts";
 import { bubbleCss, COARSE } from "./look.ts";
 import { standClear } from "../interaction/bubbleplace.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
-import { C, LAYER, SPACE, WEIGHT, fontOf, halfOf } from "../shared/style.ts";
+import { C, LAYER, WEIGHT, fontOf, halfOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 import { paintLock, lockTitle } from "./lockmark.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
@@ -27,7 +27,7 @@ export interface ChipHandlers {
 const TOO_MANY = 4;
 export function createChip(host: HTMLElement, h: ChipHandlers) {
   const el = document.createElement("div");
-  el.style.cssText = bubbleCss(C.lineSoft, `position:fixed;left:0;top:0;display:none;gap:${SPACE.tight};padding:0 6px;z-index:${LAYER.window}`);
+  el.style.cssText = bubbleCss(C.line, `position:fixed;left:0;top:0;display:none;z-index:${LAYER.window}`);
   host.appendChild(el);
   let sig = "";
   let inputs: HTMLInputElement[] = [];
@@ -78,8 +78,8 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           b.innerHTML = `<svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
           b.dataset.swap = "1"; // (the guide points at it)
           b.title = `This is a ${swap}: press to make it a ${to} instead`;
-          b.style.cssText = `display:inline-flex;padding:1px;color:${C.lockIdle};cursor:pointer;user-select:none;-webkit-user-select:none`; // (a drawing in the bubble like the lock, with no button behind it)
-          b.addEventListener("pointerenter", () => { b.style.color = C.tealHover; }); b.addEventListener("pointerleave", () => { b.style.color = C.lockIdle; });
+          b.style.cssText = `display:inline-flex;padding:1px;color:${C.faded};cursor:pointer;user-select:none;-webkit-user-select:none`; // (a drawing in the bubble like the lock, with no button behind it)
+          b.addEventListener("pointerenter", () => { b.style.color = C.tealStrong; }); b.addEventListener("pointerleave", () => { b.style.color = C.faded; });
           b.addEventListener("pointerdown", (ev) => ev.preventDefault());
           b.addEventListener("click", (ev) => { ev.stopPropagation(); h.swap!(to); });
           el.appendChild(b);

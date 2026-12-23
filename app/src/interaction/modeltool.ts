@@ -197,7 +197,7 @@ export function modelFix(scene: Scene, t0: Tool): { tool: Tool; field: number; m
     if ((m.typed[i] ?? "") === "") return null;
     given.push(labels[i]!);
     cur = withTyped(cur, i, "");
-    if (valid(cur)) return { tool: { ...cur, model: { ...cur.model!, field: i } }, field: i, message: `${first.problem}: ${given.join(" and ")} could not be met and ${given.length > 1 ? "are" : "is"} given up` };
+    if (valid(cur)) return { tool: { ...cur, model: { ...cur.model!, field: i } }, field: i, message: given.length > 1 ? `${first.problem}: ${given.join(" and ")} could not be met and are given up` : `${first.problem}: ${given[0]} could not be met and is given up` };
   }
   return null;
 }

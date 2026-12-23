@@ -1,6 +1,7 @@
 // THE TITLE BLOCK AS A GRID (`dec_title_block_grid`, `in_2741`, `in_2742`): rows of cells the person builds: each row has its own height and its own number of cells, each cell a name, a value and a width, and the whole block is
 // moved and stretched on the sheet. Pure (`inv_math_pure`): the data, its geometry and the edits; the page only draws it. A cell is typed, or computed from the sheet (scale, sheet n / m, units, projection angle).
 import type { Box } from "./drawing.ts";
+import { inContext, t, type Say } from "../shared/i18n.ts";
 
 export type CellKind = "text" | "scale" | "sheet" | "units" | "projection";
 /** The kinds a cell can be, and what a person is told. */
@@ -54,6 +55,11 @@ export function defaultGrid(block: object, borderW: number): BlockGrid {
     ],
   };
 }
+
+/** The names the app itself gives cells (the starting set and a new cell): these are said in the app's language (`in_3324`); any other name is the person's own and stays as typed. */
+const APP_NAMES: ReadonlySet<string> = new Set([...defaultGrid({}, MIN_BLOCK_MM).rows.flatMap((r) => r.cells.map((c) => c.name)), "Field"]);
+const MEANT: Readonly<Record<string, string>> = { Scale: "Scale [title block]", Finish: "Finish [title block]" };
+export const cellName = (name: string, say: Say = t): string => (!APP_NAMES.has(name) ? name : MEANT[name] ? inContext(name, MEANT[name], say) : say(name));
 
 export const gridHeight = (g: BlockGrid): number => g.rows.reduce((n, r) => n + r.h, 0);
 /** Where the block stands: its own place, or the border's lower right corner. */

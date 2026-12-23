@@ -1,12 +1,12 @@
 // How one field of a dialog description is drawn and how it answers (`interaction/transfer.ts`): choices as radio buttons, cards with a drawing or chips, a picture, text and numbers. Shared by the modal dialog (`dialog.ts`) and the
 // options panel that stands beside the model view (`optionspanel.ts`, `dec_parts_tool`), so the two cannot differ. Knows nothing of what the choices mean.
 import type { Field, FieldValue } from "../interaction/transfer.ts";
-import { panelRow, choiceSelect } from "./panelkit.ts";
+import { panelRow, choiceSelect, dressBox } from "./panelkit.ts";
 import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 import { t, translateText } from "../shared/i18n.ts";
 import { attachKeypad } from "./keypad.ts";
-import { pillCss } from "./look.ts";
+import { squareButton, warnMark, BAR_BTN } from "./look.ts";
 
 export type Values = Record<string, FieldValue>;
 export const line = (text: string, css: string): HTMLElement => { const d = document.createElement("div"); d.textContent = text; d.style.cssText = css; return d; };
@@ -15,19 +15,19 @@ export const line = (text: string, css: string): HTMLElement => { const d = docu
 function fieldRow(f: Field, values: Values, redraw: () => void, live = false, compact = false): HTMLElement {
   const r = document.createElement("div");
   r.style.cssText = "margin:10px 0";
-  const label = line(f.label, `font-size:${TEXT_SIZE.note};color:${C.textLabel};margin-bottom:4px`);
+  const label = line(f.label, `font-size:${TEXT_SIZE.note};color:${C.faded};margin-bottom:4px`);
   r.appendChild(label);
   if (f.type === "picture") { // (a drawing the program made of the answers so far: not editable)
     label.remove();
     const box = document.createElement("div");
-    box.style.cssText = `display:flex;justify-content:center;padding:8px;background:${C.fillFieldStage};border-radius:${RADIUS.card}`;
+    box.style.cssText = `display:flex;justify-content:center;padding:8px;background:${C.pale};border-radius:${RADIUS.card}`;
     box.innerHTML = String(f.value);
     r.appendChild(box);
   } else if (f.readonly) r.appendChild(line(String(values[f.id] ?? f.value), f.multiline ? "padding:2px 0;white-space:pre-wrap;word-break:break-word;max-height:260px;overflow-y:auto;user-select:text;-webkit-user-select:text" : "padding:2px 0;word-break:break-all"));
   else if (f.type === "choice" && f.layout) { // cards with a drawing each, or chips in a row
     const cards = f.layout === "cards";
     const grid = document.createElement("div");
-    grid.style.cssText = cards ? (compact ? `display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:${SPACE.close}` : `display:grid;grid-template-columns:repeat(${Math.min(f.choices!.length, 5)},1fr);gap:${SPACE.row}`) : `display:flex;flex-wrap:wrap;gap:${SPACE.close}`;
+    grid.style.cssText = cards ? (compact ? `display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:${SPACE.close}` : `display:grid;grid-template-columns:repeat(${Math.min(f.choices!.length, 5)},1fr);gap:${SPACE.row}`) : `display:flex;flex-wrap:wrap;gap:${SPACE.tight}`;
     for (const c of f.choices!) {
       const on = values[f.id] === c.value;
       const b = document.createElement("button");
@@ -35,8 +35,8 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
       b.disabled = !!c.disabled;
       if (c.disabled) b.title = c.disabled;
       b.setAttribute("aria-pressed", String(on));
-      const card = `font:inherit;cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1};border:${on ? lineOf(C.tealDark, "bold") : lineOf(C.line)};background:${on ? C.tealChoiceFill : C.paper};border-radius:${cards ? RADIUS.card : RADIUS.tag};padding:${cards ? "6px 6px 8px" : "4px 12px"};display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};color:${C.inkDeep}`;
-      b.style.cssText = cards ? card : pillCss(on ? "accent" : "light", undefined, !c.disabled); // (a choice with words is the one button with words; a card with a picture keeps its own look, `in_2965`)
+      if (cards) b.style.cssText = `font:inherit;cursor:${c.disabled ? "default" : "pointer"};opacity:${c.disabled ? 0.45 : 1};border:${on ? lineOf(C.tealStrong, "bold") : lineOf(C.line)};background:${on ? C.tealSelected : C.paper};border-radius:${RADIUS.card};padding:6px 6px 8px;display:flex;flex-direction:column;align-items:center;gap:${SPACE.tight};color:${C.ink}`;
+      else squareButton(b, { state: on ? "chosen" : "pale", height: BAR_BTN, size: "body", strong: true, live: !c.disabled }); // (a choice with words is the squarer either/or, `dec_control_styles`; a card with a picture keeps its own look, `in_2965`)
       if (cards && c.image) { const im = document.createElement("div"); im.innerHTML = c.image; b.appendChild(im); }
       const t = document.createElement("div");
       t.textContent = c.label;
@@ -79,7 +79,7 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
     i.addEventListener("change", () => { if (live) redraw(); }); // (the picture follows a number once it is typed)
     r.appendChild(i);
   }
-  if (f.note && f.type !== "check") r.appendChild(line(f.note, `font-size:${TEXT_SIZE.note};color:${C.textHint};margin-top:3px`));
+  if (f.note && f.type !== "check") r.appendChild(line(f.note, `font-size:${TEXT_SIZE.note};color:${C.faded};margin-top:3px`));
   return r;
 }
 
@@ -89,9 +89,11 @@ function fieldRow(f: Field, values: Values, redraw: () => void, live = false, co
  */
 export function panelFieldRow(f: Field, values: Values, redraw: () => void, live = false): HTMLElement {
   const row = panelFieldRowPlain(f, values, redraw, live);
-  if (f.error) { // (what is wrong with the answer, in red under the field, and the box edged red: `helpChecked`)
-    row.appendChild(line(f.error, `font-size:${TEXT_SIZE.note};color:${C.dangerInk};margin-top:3px;font-weight:${WEIGHT.strong}`));
-    row.querySelectorAll<HTMLElement>("input,textarea").forEach((b) => { b.style.borderColor = C.danger; b.setAttribute("aria-invalid", "true"); b.addEventListener("blur", () => { b.style.borderColor = C.danger; }); });
+  if (f.error) { // (what is wrong with the answer, under the field beside a red icon, and the box edged red: `helpChecked`)
+    const said = line(f.error, `font-size:${TEXT_SIZE.note};color:${C.ink};margin-top:3px;font-weight:${WEIGHT.strong}`);
+    said.prepend(warnMark());
+    row.appendChild(said);
+    row.querySelectorAll<HTMLElement>("input,textarea").forEach((b) => { b.style.borderColor = C.red; b.setAttribute("aria-invalid", "true"); b.addEventListener("blur", () => { b.style.borderColor = C.red; }); });
   }
   return row;
 }
@@ -132,10 +134,10 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
     t.addEventListener("blur", () => { t.style.borderColor = C.line; });
     t.addEventListener("input", () => { values[f.id] = t.value; });
     const r = document.createElement("div");
-    r.style.cssText = `padding:6px 0;border-top:${lineOf(C.rule)}`;
+    r.style.cssText = `padding:6px 0;border-top:${lineOf(C.pale)}`;
     const name = document.createElement("div"); name.textContent = f.label; name.style.cssText = `font-weight:${WEIGHT.strong};margin-bottom:4px`;
     r.append(name, t);
-    if (f.note) r.appendChild(line(f.note, `font-size:${TEXT_SIZE.note};color:${C.textHint};margin-top:3px`));
+    if (f.note) r.appendChild(line(f.note, `font-size:${TEXT_SIZE.note};color:${C.faded};margin-top:3px`));
     return r;
   }
   const i = document.createElement("input");
@@ -144,9 +146,7 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
   if (f.type === "number") i.step = "any";
   plainField(i, f.type === "number" ? "signed" : "name", f.type === "number" ? { keepType: true } : {}); // (`in_2811`)
   i.value = String(values[f.id] ?? f.value);
-  i.style.cssText = `width:${f.type === "number" ? 84 : 170}px;box-sizing:border-box;padding:6px 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:${fontOf("page", "strong")};${f.type === "number" ? "text-align:right;" : ""}outline:none;user-select:text;-webkit-user-select:text`;
-  i.addEventListener("focus", () => { i.style.borderColor = C.teal; });
-  i.addEventListener("blur", () => { i.style.borderColor = C.line; });
+  if (f.type === "number") dressBox(i); else dressBox(i, 170, "text-align:left");
   i.addEventListener("input", () => { values[f.id] = f.type === "number" ? Number(i.value) : i.value; });
   i.addEventListener("change", () => { if (live) redraw(); });
   const row = panelRow(f.label, i);

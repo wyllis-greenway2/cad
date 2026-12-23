@@ -862,7 +862,7 @@ function previewShape(scene: Scene, t: Tool, pl: Plane): Preview | null {
   }
   if (t.kind === "circle") return { segments: [], circle: { center: t.points[0]!, radius: circleRadius(pl, t), normal: n }, cursor: t.cursor };
   if (t.kind === "gear") {
-    const sug = meshSuggestion(scene, t); // (a gear that would mesh: it is drawn as that gear, in orange, with a dashed line to the one it meshes with, `in_770`)
+    const sug = meshSuggestion(scene, t); // (a gear that would mesh: it is drawn as that gear, in amber, with a dashed line to the one it meshes with, `in_770`)
     const meshed = sug ? gearTarget(scene, snapToMesh(sug, t)) : null;
     let target = meshed ?? gearTarget(scene, t);
     let red = !!t.gear?.bad;
