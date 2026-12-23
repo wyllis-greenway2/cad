@@ -92,9 +92,19 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
     bar: null, // (the page says it: `learn.ts`)
+    picked: sel.length,
+    linesChosen: !!s.awaiting?.project?.kind,
+    targetsChosen: !!s.awaiting?.targets,
+    partsKept: s.cut?.keep.length ?? 0,
+    asking: false, // (the page says it: `learn.ts`)
+    toolPoints: s.tool?.points.length ?? 0,
+    toolSized: !!s.tool?.sized,
+    modelMade: s.tool?.model?.made?.to !== undefined,
+    modelMaking: !!s.tool?.model?.made && s.tool.model.made.to === undefined,
     curvesPicked: sel.filter((p) => p!.origin === "drawn" && (p!.kind === "line" || p!.kind === "circle")).length,
     bodiesPicked: sel.filter((p) => p!.kind === "body").length,
     relations: sc.relations.map((r) => r.kind),
+    things: [...(s.clipboard?.length && bodies >= 2 ? ["pasted"] : []), ...(sc.glue ?? []).map(() => "glue"), ...(sc.hard ?? []).map(() => "hard"), ...Object.keys(sc.materials ?? {}).map(() => "material"), ...(sc.pivots ?? []).map(() => "pivot"), ...(sc.couplings ?? []).map(() => "couple"), ...(sc.patterns ?? []).map(() => "pattern"), ...sc.steps.filter((x) => x.type === "pattern").map(() => "bodyrepeat"), ...(s.panel === "constraints" ? ["mateslist"] : []), ...(s.motion ? ["motion"] : []), ...(s.clipboard?.length ? ["copied"] : [])],
     sizes: s.session.history.commands.slice(0, s.session.history.cursor).reduce((n, c) => n + (c.type === "setRadius" ? 1 : c.type === "batch" ? c.commands.filter((x) => x.type === "setRadius").length : 0), 0),
   };
 }

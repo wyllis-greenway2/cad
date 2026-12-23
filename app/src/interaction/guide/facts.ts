@@ -96,12 +96,34 @@ export interface Facts {
   wallPull: boolean;
   /** the icon of the tool or operation that stands in the bottom bar (null: none; the page says it: `learn.ts`) */
   bar: string | null;
+  /** how many parts are picked, of any kind (points too) */
+  picked: number;
+  /** the Project tool has had its kind of lines chosen */
+  linesChosen: boolean;
+  /** Subtract has had the bodies to cut confirmed: it now waits for the ones that cut */
+  targetsChosen?: boolean;
+  /** how many parts (or whole bodies) the Parts, Subtract or Intersect bubbles are keeping */
+  partsKept?: number;
+  /** the Fastener tool's panel is open (the page says it: `learn.ts`) */
+  holesOpen?: boolean;
+  /** a question (a dialog) is open (the page says it: `learn.ts`) */
+  asking: boolean;
+  /** how many points the armed tool has had set (0: none, or no tool) */
+  toolPoints: number;
+  /** a click has set the armed tool's size (a model, a gear), or the tool has it from a body: the pointer no longer changes it */
+  toolSized?: boolean;
+  /** the armed model tool has made its model, every part of it */
+  modelMade?: boolean;
+  /** and it is making it now, a part at a time */
+  modelMaking?: boolean;
   /** drawn lines and circles that are picked */
   curvesPicked: number;
   /** bodies that are picked whole */
   bodiesPicked: number;
   /** the constraints of the model, by kind */
   relations: readonly string[];
+  /** the other things there are, one entry for each (`glue`, `pivot`, `couple`, `pattern`), and `motion` while a joint is played, `copied` while something is copied, `pasted` while something is copied and there is more than one body, `bodyrepeat` for each repeat step of a body, `mateslist` while the list of mates is open: more of one is `added:<name>`, fewer is `removed:<name>` */
+  things?: readonly string[];
 }
 
 /** every thing a lesson can wait for; `observed` ones are found by `observe`, `emitted` ones are said by the one place that knows them (the note says where) */
@@ -172,9 +194,10 @@ export const ACTIONS = {
   "body.picked": { how: "observed", where: "a whole body is picked (the mover orb comes)" },
   "body.moved": { how: "observed", where: "a Move step is added" },
   "body.turned": { how: "observed", where: "a Turn step is added" },
+  "model.made": { how: "observed", where: "the last part of a model is made" }, // i18n:ok a note for the developer
 } as const;
 /** beside the named ones, for the mini lessons: `used:<icon>` (something was made while that tool or operation was in the bar), `added:<kind>` (a step of that kind), `rel:<kind>` (a constraint of that kind) */
-export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string}` | `rel:${string}`;
+export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string}` | `removed:${string}` | `rel:${string}`;
 
 const count = (f: Facts, kind: string, mode?: string): number =>
   f.steps.filter((s) => s.kind === kind && (mode === undefined || s.mode === mode)).length;
@@ -241,8 +264,14 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (!prev.pick.whole && cur.pick.whole) out.push("body.picked");
   if (up(count(prev, "move"), count(cur, "move"))) out.push("body.moved");
   if (up(count(prev, "turn"), count(cur, "turn"))) out.push("body.turned");
+  if (!prev.modelMade && cur.modelMade) out.push("model.made");
   if (prev.bar && cur.cursor > prev.cursor) out.push(`used:${prev.bar}`);
   for (const k of new Set(cur.steps.map((s) => s.kind))) if (up(count(prev, k), count(cur, k))) out.push(`added:${k}`);
   for (const k of new Set(cur.relations)) if (cur.relations.filter((x) => x === k).length > prev.relations.filter((x) => x === k).length) out.push(`rel:${k}`);
+  const had = (f: Facts, k: string) => (f.things ?? []).filter((x) => x === k).length;
+  for (const k of new Set([...(prev.things ?? []), ...(cur.things ?? [])])) {
+    if (had(cur, k) > had(prev, k)) out.push(`added:${k}`);
+    if (had(cur, k) < had(prev, k)) out.push(`removed:${k}`);
+  }
   return out;
 }

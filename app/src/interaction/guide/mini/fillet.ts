@@ -1,7 +1,8 @@
 // Fillet and chamfer: the pilot mini lesson (`dec_mini_lessons`). A block 60 x 40 x 20 mm; an edge of its top is picked and its arrow pulled, out for a round, in for a chamfer.
 import { applyStep, block, free, inBar, type Chapter, type Course } from "./kit.ts";
 
-const FRONT = [[-30, -20, 20], [30, -20, 20]] as const;
+// (the home view looks from +x +y: the front edges of the top are the ones at y = +20 and x = +30)
+const FRONT = [[-30, 20, 20], [30, 20, 20]] as const;
 const way = (id: string, name: string, title: string, say: string): Chapter => ({
   id,
   name,

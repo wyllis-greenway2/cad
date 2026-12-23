@@ -45,7 +45,19 @@ import { cutGhosts } from "./cutghost.ts";
 import { wallBase, wallGhost, bodyOfFaces, bodyOfPoint, ghostShare, recordGhost, ghostAllowed, GHOST_GOOD_SHARE } from "./arrowghost.ts";
 import { gearOfPart, gearOfSelection } from "../operation/gearscene.ts";
 import { planetaryOfGear } from "../operation/planetary.ts";
-import { canHelix, finish as finishTool, mergeGuides } from "./tools.ts";
+import { canHelix, finish as finishTool, mergeGuides, variantOf, gearFields, type GearState } from "./tools.ts";
+
+/** what the guide and Teach me call an armed gear tool: the icon of its ring item (`dec_mini_lessons`); a Mesh tool, the icon of its item on the gear */
+const GEAR_TEACH: Record<string, string> = { gear: "gear", ring: "ringgear", rack: "rack", planetary: "planetary", bevel: "bevelgear", spiral: "spiralbevel", crown: "crowngear", face: "facegear", clock: "clockgear", clockring: "clockring", clockrack: "clockrack", gt2: "txtGT2", gt3: "txtGT3", sprocket: "sprocket", isosprocket: "isosprocket" };
+function gearTeach(g: GearState): string {
+  if (g.mesh) return g.mesh.rack ? "meshrack" : g.mesh.ring ? "meshring" : "meshgear";
+  if (g.worm) return "worm";
+  if (g.wheel) return "wormwheel";
+  if (g.pulley === "HTD5M") return "txt5M";
+  if (g.pulley === "HTD8M") return "txt8M";
+  const v = variantOf(g);
+  return v === "spiral" && !g.editing && (g.typed[gearFields(g).findIndex((f) => f.key === "hypoid")] ?? "") !== "" ? "hypoidbevel" : GEAR_TEACH[v] ?? "gear";
+}
 import { hasBody } from "../operation/gear.ts";
 import { hardMotion, hardNote, limitedOp, hardCollision, hardOverlaps, hardNames } from "./hard.ts";
 import type { KernelResult } from "./engine.ts";
@@ -304,7 +316,7 @@ export interface Frame {
   /** while sketching: the view is kept square to the plane (the bar's button, `in_1385`) */
   /** the triangles of the faces made since the sketch's cut began (`in_1385`): drawn whole, not cut; null with none */
   unclipped: Float32Array | null;
-  tool: { kind: "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text"; label: string; /** figures made while it has been on (the chip flashes at each) */ made: number; /** a figure is half drawn (the chip's cross then cancels it) */ drawing: boolean; /** something is made and nothing is half drawn: the chip shows a check that puts the tool away, in place of the cross (`in_283`) */ done: boolean } | null;
+  tool: { kind: "rect" | "circle" | "polygon" | "line" | "arc" | "spline" | "cam" | "trim" | "construction" | "gear" | "model" | "text"; label: string; /** figures made while it has been on (the chip flashes at each) */ made: number; /** a figure is half drawn (the chip's cross then cancels it) */ drawing: boolean; /** something is made and nothing is half drawn: the chip shows a check that puts the tool away, in place of the cross (`in_283`) */ done: boolean; /** a model tool: its ring item's icon, which is what the guide and Teach me know it by (the chip still draws `kind`'s) */ teach?: string } | null;
   /** a repeat or an operation that is open: the tick (Enter, a right click) and the cross (Esc) are shown for it (`in_244`) */
   confirm: { kind: string; label: string; /** words shown in the bubble beside the buttons */ text?: string; /** a mode that has only its check (Tape measure, Drag select, Align: nothing to give up, what is selected stays) */ done?: true; /** a mode that has nothing to apply: only the cross, no check (Isolate, a cross section plane that is chosen, a file that waits for its click; `in_2815`) */ cancelOnly?: true; /** the action the cross runs in place of Esc (Isolate has no Esc; `in_2815`) */ leaveAction?: string } | null;
   /** a cut of bodies being set up: the parts they make, with where the control of each stands and whether it is kept; and whether what is kept is joined (`in_294`) */
@@ -840,7 +852,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
     sketchInk: detailedState && detailedState.status === "ok" ? (detailedState.dof === 0 ? settings.theme.sketch.fullyDefined : settings.theme.sketch.underDefined) : null,
     sketchCut: !!s.sketchOn && !s.sketchOn.off,
     unclipped: withUncut(unclippedOf(s), outcome, cutsNow(s)),
-    tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0 } : null,
+    tool: s.tool ? { kind: s.tool.kind, label: ({ rect: "Rectangle", circle: "Circle", polygon: "Polygon", line: "Line", arc: "Curve", spline: "Spline", cam: "Cam", trim: "Trim", construction: "Construction", gear: "Gear", model: "Model", text: "Text" } as const)[s.tool.kind], made: s.tool.made ?? 0, drawing: s.tool.points.length > 0, done: (s.tool.made ?? 0) > 0 && s.tool.points.length === 0, ...(s.tool.model ? { teach: ({ ballbearing: "bearing", keyhub: "keyhole", keyfit: "keyshaft", key: "keyshaft" } as Record<string, string>)[s.tool.model.kind] ?? s.tool.model.kind } : {}), ...(s.tool.gear ? { teach: gearTeach(s.tool.gear) } : {}) } : null,
     cutWire: !!s.op || !!s.repeat,
     wireframe: s.wireframe || (s.moverSphere && !!moverOp(s)) || s.op?.kind === "revolve" || s.op?.kind === "mirror" || s.op?.kind === "sweep" || s.op?.kind === "loft" || ((s.picking?.kind === "sweep" || s.picking?.kind === "loft") && !!pickingOp(s)) /* (what a sweep would make is drawn as wireframe, not as a made body, `in_529`, `in_530`) */, // (a hollow no longer fades every body to wireframe while its wall is pulled: the one material is shared by all bodies, so the others flashed; the body stays solid as the stable surface and the ghost is the moving one, `in_2816`)
     sections: cutsNow(s).map((c) => ({ at: c.centre, n: c.n, corners: squareOf(c.centre, c.u, c.v, c.extent), ...((skip) => (skip ? { skip } : {}))(uncutRanges(outcome, c.bodies)) })),

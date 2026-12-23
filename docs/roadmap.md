@@ -5,6 +5,7 @@ Update it at the end of each session.
 
 ## Now
 
+- **Reported by the mini lesson writers, not re-verified (2026-12-23):** Pivot on a model with only one body answers that it is not a body of the model (`canonBody`, `operation/mates.ts`); outside sketch mode, clicking empty space does not finish a Dimension with one line picked (Enter does); with a face of a planetary-set gear picked, "Edit planetary set" opens the single gear's box.
 - **Fault, not mended (speed audit, `in_3171`):** the per-body picture cache (`app/src/compiler/kernel/occt/evaluate.mjs`, `lumpDescribed`) can take two different bodies for one (holes moved symmetrically are still drawn where they were). See `docs/reviews/speed_audit_2026-12-23.md`, which also lists the speed fixes waiting for the owner's word.
 - **Face and edge names are not stable (audit, `in_3170`, 2026-12-23):** `docs/reviews/face_naming_audit_2026-12-23.md`. Nothing mended. Worst: a depth edit can drop a whole body; a project with a failed step does not reopen; a clicked face can take another body's name; a pull can swap two faces' names. Waiting for the owner to say what to mend.
 - **Open (`in_3129`), not tried:** fast loading (`dec_saved_picture`): the saved picture and the converted IGES imports are written but no file has been opened with them. Still made again on opening; keeping every step's shapes to avoid that is not built.
