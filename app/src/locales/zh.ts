@@ -29,6 +29,8 @@ export const ZH: Record<string, string> = {
   "Grid spacing": "网格间距",
   "Help improve the app": "帮助改进应用",
   "Hide": "隐藏",
+  "Link to sketch": "链接到草图",
+  "Unlink from sketch": "取消与草图的链接",
   "Hold": "按住",
   "Inches": "英寸",
   "Include": "包含",

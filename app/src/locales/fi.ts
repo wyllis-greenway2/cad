@@ -29,6 +29,8 @@ export const FI: Record<string, string> = {
   "Grid spacing": "Ruudukon väli",
   "Help improve the app": "Auta parantamaan sovellusta",
   "Hide": "Piilota",
+  "Link to sketch": "Linkitä luonnokseen",
+  "Unlink from sketch": "Irrota luonnoksesta",
   "Hold": "Pidä",
   "Inches": "Tuumat",
   "Include": "Sisällytä",

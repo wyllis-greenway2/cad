@@ -26,7 +26,7 @@ test("a selected body has a Hide button in the bottom line, beside the Link butt
   st = reduce(st, { type: "panelRow", id: body.ref, act: "select" }, env);
   const n = status(st)!;
   assert.equal(n.also?.label, "Hide");
-  assert.equal(n.action?.label, "Unlink", "(a body with no flag is linked)");
+  assert.equal(n.action?.label, "Unlink from sketch", "(a body with no flag is linked)");
   st = reduce(st, { type: "runAction", id: n.also!.intent && "id" in n.also!.intent ? (n.also!.intent as { id: string }).id : "" }, env);
   assert.ok(scene(st.session).hiddenBodies?.includes(body.ref), "the body is hidden");
 });
@@ -66,7 +66,7 @@ test("[in_2862] after an extrusion made with an operation (the selection is empt
   assert.ok(scene(st.session).steps.some((x) => x.type === "extrude"), "the body is made");
   assert.equal(st.op, null);
   const n = status(st);
-  assert.ok(n?.action?.label === "Link" || n?.action?.label === "Unlink", JSON.stringify(n));
+  assert.ok(n?.action?.label === "Link to sketch" || n?.action?.label === "Unlink from sketch", JSON.stringify(n));
 });
 
 test("[in_2862] an extrusion pulled by its arrow (the step is made, the arrow stays up, the face stays selected) says linked or not at once, and still after Esc", async () => {
@@ -82,5 +82,5 @@ test("[in_2862] an extrusion pulled by its arrow (the step is made, the arrow st
   st = { ...st, session: { ...st.session, click: { ...st.session.click, selection: [face.ref] } } };
   st = reduce(st, { type: "typed", key: "Escape", shift: false }, env);
   const n = status(st);
-  assert.ok(n?.action?.label === "Link" || n?.action?.label === "Unlink", JSON.stringify(n));
+  assert.ok(n?.action?.label === "Link to sketch" || n?.action?.label === "Unlink from sketch", JSON.stringify(n));
 });

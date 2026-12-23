@@ -100,7 +100,7 @@ test("a side of a linked body whose sketch line another linked body shares is pu
   // (with the side the one thing selected, the bar says the other body changes too and has the Unlink button of that body's step)
   const notices = JSON.stringify(frameOf(picked(s, [side.ref]), { w: 800, h: 600 }).notices);
   assert.ok(notices.includes(sharedSideNote(1)), "the bar says it");
-  assert.ok(notices.includes('"label":"Unlink"') && notices.includes('"id":"s_015"'), "and offers Unlink of that step");
+  assert.ok(notices.includes('"label":"Unlink from sketch"') && notices.includes('"id":"s_015"'), "and offers Unlink of that step");
   // the top is the step's depth, as before; an unlinked body's side is no side of the sketch
   assert.equal(linkedSideHeld(scene(s), planes(s).find((p) => p.stable === "x_s_015:end")!.ref), null);
   const free = openAt(read("linked-box-side"), 4);

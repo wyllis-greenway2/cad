@@ -29,6 +29,8 @@ export const BN: Record<string, string> = {
   "Grid spacing": "গ্রিডের ব্যবধান",
   "Help improve the app": "অ্যাপ উন্নত করতে সাহায্য করুন",
   "Hide": "লুকান",
+  "Link to sketch": "স্কেচের সাথে যুক্ত করুন",
+  "Unlink from sketch": "স্কেচ থেকে বিচ্ছিন্ন করুন",
   "Hold": "চেপে ধরুন",
   "Inches": "ইঞ্চি",
   "Include": "অন্তর্ভুক্ত করুন",
