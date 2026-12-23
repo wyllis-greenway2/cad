@@ -4,7 +4,6 @@ import { column, free, inBar, XY, type Chapter, type Course, type Step } from ".
 import { run, scene, type Session } from "../../session.ts";
 import { armModel } from "../../tools.ts";
 import { modelBuilding, nextPartCommand, partIds, keywayCommand } from "../../modeltool.ts";
-import { cutFillOf } from "../../../operation/roundbody.ts";
 import type { ModelKind } from "../../../operation/modelkinds.ts";
 
 const CREATE = ['[data-guide-part="boxCreate"]'];
@@ -66,10 +65,10 @@ function cutInto(id: string, name: string, kind: string, item: ModelKind, itemNa
 function keyed(base: Session, role: "hole" | "shaft"): Session {
   let s = role === "hole" ? column(base, 30, H) : base;
   const tool = armModel(role === "hole" ? "keyhole" : "keyshaft");
-  const body = Object.values(scene(s).parts).find((p) => p.kind === "body");
-  const cut = body ? cutFillOf(scene(s), body.ref) : null;
-  const at = cut && typeof cut !== "string" ? cut.center : ([0, 0, 0] as const);
-  const fill = cut && typeof cut !== "string" ? { fill: cut } : {};
+  // the block's numbers are said, not read from its body: on a page just loaded the kernel has not made the body yet, and the hole would be made beside the block instead of in it
+  const host = `x_${s.history.scene.steps.at(-1)?.id}`;
+  const at = [0, 0, role === "hole" ? H / 2 : 0] as const;
+  const fill = role === "hole" ? { fill: { center: at, normal: [0, 0, -1] as const, cut: { outer: 30, bore: 0, thickness: H, root: 0, host } } } : {};
   const b = modelBuilding(scene(s), { ...tool, plane: XY, points: [at], cursor: at, sized: true, ...fill });
   if (!b.ok) return s;
   const c = nextPartCommand(scene(s), b.value);

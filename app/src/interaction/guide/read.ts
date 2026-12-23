@@ -1,7 +1,9 @@
 // What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
 import type { AppState } from "../control/state.ts";
+import { optionsOf } from "../options.ts";
 import { activeOp, gizmoOf } from "../control/handles.ts";
-import { edgeIsChamfer } from "../operations.ts";
+import { edgeIsChamfer, sectionsOf, valueOf } from "../operations.ts";
+import { advanceOf, axisOf } from "../revolve.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { sketchesOfStep, sketchShown } from "../../operation/ownership.ts";
@@ -13,6 +15,27 @@ import { PASS_NONE } from "./pass.ts";
 
 /** the kinds of step the lessons name (the app's `Step.type` on the left) */
 const KIND: Record<string, string> = { extrude: "extrude", pushPull: "push", edgeMod: "round", move: "move", rotate: "turn" };
+
+/** what the drawing lessons read of the sketch (`Facts.draw`) */
+function drawFacts(sc: ReturnType<typeof scene>, s: AppState): NonNullable<Facts["draw"]> {
+  const own = Object.values(sc.parts).filter((p) => p.origin === "drawn" && !(p as { derived?: unknown }).derived),
+    lines = own.filter((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line"),
+    circles = own.filter((p): p is Extract<typeof p, { kind: "circle" }> => p.kind === "circle"),
+    n = (x: number) => Math.round(x * 100) / 100;
+  return {
+    held: sc.relations.filter((r) => (r.kind === "length" || r.kind === "radius" || r.kind === "diameter" || r.kind === "arcAngle") && r.locked !== false && r.value !== undefined).map((r) => n(Number(r.value))).sort((a, b) => a - b),
+    at: [...own.filter((p): p is Extract<typeof p, { kind: "corner" }> => p.kind === "corner").map((p) => p.at.map(n).join()), ...circles.map((c) => `r${n(c.radius)}`), ...lines.filter((l) => l.spline).map((l) => l.spline!.flat().map(n).join())].join(";"),
+    curves: lines.length + circles.length,
+    construction: [...lines, ...circles].filter((p) => p.construction).length,
+    splinePts: lines.reduce((t, l) => t + (l.spline?.length ?? 0), 0),
+    faces: own.filter((p) => p.kind === "face").length,
+    texts: sc.texts?.length ? JSON.stringify(sc.texts) : "",
+    typed: [s.tool?.typed[0] ?? "", s.tool?.typed[1] ?? ""],
+    field: s.tool?.field ?? 0,
+    facesPicked: s.session.click.selection.filter((x) => sc.parts[x]?.kind === "face" && sc.parts[x]?.origin === "drawn").length,
+    pickedHeld: sc.relations.filter((r) => r.locked !== false && r.value !== undefined && r.parts.some((x) => s.session.click.selection.includes(x))).map((r) => n(Number(r.value))),
+  };
+}
 
 /** the facts of this picture; `ring` is what the ring on the page shows (it is the page's, not the state's), and so is `game`: game mode and what was done in this flight (`flight.ts`) */
 export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], rim: Facts["rim"] = { fillet: false, chamfer: false }): Facts {
@@ -35,9 +58,10 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     else if (p.kind === "body") bodies++;
   }
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
-    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, ...(st.type === "edgeMod" ? { mode: String(st.params.mode) } : st.type === "hollow" ? { mode: Number(st.params.thickness) < 0 ? "out" : "in" } : {}) }));
+    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, ...(st.type === "edgeMod" ? { mode: String(st.params.mode), two: st.params.d2 !== undefined, vary: st.params.end !== undefined || !!st.params.sizes, uneven: Number(st.params.even ?? 1) === 0, size: Number(st.params.value) } : st.type === "hollow" ? { mode: Number(st.params.thickness) < 0 ? "out" : "in", wall: Number(st.params.thickness), keep: st.params.mode === "keep" } : {}) }));
   const g = gizmoOf(s),
     mop = s.op ?? activeOp(s); // (the mover's mode: the open or the brought-up operation of a body, `modeSwitchOf` in `frame.ts`)
+  const eop = mop?.kind === "edge" ? mop : null;
   const drawn = parts.filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived) as Extract<(typeof parts)[number], { kind: "circle" }>[];
   const at = (c: (typeof drawn)[number]) => { const q = sc.parts[c.center]; return q && q.kind === "corner" ? q.at : null; };
   const coaxial = drawn.some((a, i) => drawn.some((b, j) => j > i && (a.sketch === b.sketch || a.plane === b.plane) && Math.abs(a.radius - b.radius) > 1e-6 && (() => { const x = at(a), y = at(b); return !!x && !!y && Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) < 0.01; })()));
@@ -90,11 +114,14 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     busy: !!s.drag || s.fieldFocus,
     dragging: !!s.drag,
     typing: !!s.fieldFocus,
+    ...(s.op?.kind === "revolve" && s.op.pivot ? { rev: { at: s.op.pivot, dir: axisOf(s.op)!.d, pinned: !!s.orbPinned, angle: valueOf(s.op) ?? 0, advance: advanceOf(s.op), relative: !!s.orbRef, sel: s.handleSel, typed: s.op.typed, advTyped: s.op.advTyped ?? "", field: s.op.revField ?? 0, fromRef: s.orbRef ? Math.hypot(s.op.pivot[0] - s.orbRef[0], s.op.pivot[1] - s.orbRef[1], s.op.pivot[2] - s.orbRef[2]) : null } } : {}),
+    ...(eop ? { edge: { opened: !!s.op, again: !!eop.roundStep, size: Math.abs(valueOf(eop) ?? 0), typed: eop.typed !== "", edges: eop.parts.length, end: (eop.endTyped ?? "") !== "", stops: !!eop.stops?.some((x) => !!x), sections: sectionsOf(eop), face: (eop.dfaceIx ?? 0) % 2 } } : {}),
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
     round: s.op?.kind === "edge" ? (edgeIsChamfer(s.op) ? "chamfer" : "fillet") : null,
     bar: null, // (the page says it: `learn.ts`)
     picked: sel.length,
+    ...(s.op?.kind === "hollow" && s.op.hollowMode ? { hollowMode: s.op.hollowMode } : {}),
     linesChosen: !!s.awaiting?.project?.kind,
     targetsChosen: !!s.awaiting?.targets,
     partsKept: s.cut?.keep.length ?? 0,
@@ -106,8 +133,10 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     curvesPicked: sel.filter((p) => p!.origin === "drawn" && (p!.kind === "line" || p!.kind === "circle")).length,
     bodiesPicked: sel.filter((p) => p!.kind === "body").length,
     relations: sc.relations.map((r) => r.kind),
-    things: [...(s.clipboard?.length && bodies >= 2 ? ["pasted"] : []), ...(sc.glue ?? []).map(() => "glue"), ...(sc.hard ?? []).map(() => "hard"), ...Object.keys(sc.materials ?? {}).map(() => "material"), ...(sc.pivots ?? []).map(() => "pivot"), ...(sc.couplings ?? []).map(() => "couple"), ...(sc.patterns ?? []).map(() => "pattern"), ...sc.steps.filter((x) => x.type === "pattern").map(() => "bodyrepeat"), ...(s.panel === "constraints" ? ["mateslist"] : []), ...(s.motion ? ["motion"] : []), ...(s.clipboard?.length ? ["copied"] : [])],
+    things: [...(s.clipboard?.length && bodies >= 2 ? ["pasted"] : []), ...(sc.glue ?? []).map(() => "glue"), ...(sc.hard ?? []).map(() => "hard"), ...Object.keys(sc.materials ?? {}).map(() => "material"), ...(sc.pivots ?? []).map(() => "pivot"), ...(sc.couplings ?? []).map(() => "couple"), ...(sc.patterns ?? []).map(() => "pattern"), ...sc.steps.filter((x) => x.type === "pattern").map(() => "bodyrepeat"), ...(s.panel === "constraints" ? ["mateslist"] : []), ...(s.motion ? ["motion"] : []), ...parts.filter((p) => p.kind === "plane" && !!p.section).map(() => "section"), ...(s.clipboard?.length ? ["copied"] : [])],
+    draw: drawFacts(sc, s),
     pushed: sc.steps.reduce((n, st) => n + (st.type === "extrude" || st.type === "pushPull" ? Number(st.params.depth ?? 0) : 0), 0),
+    options: [...optionsOf(s).filter((o) => o.on).map((o) => o.id), ...(s.op?.kind === "loft" && s.op.loftGaps?.some((g) => g) ? ["gap"] : [])],
     sizes: s.session.history.commands.slice(0, s.session.history.cursor).reduce((n, c) => n + (c.type === "setRadius" ? 1 : c.type === "batch" ? c.commands.filter((x) => x.type === "setRadius").length : 0), 0),
   };
 }

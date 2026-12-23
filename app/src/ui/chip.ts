@@ -76,6 +76,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           // a little corner: rounded for a fillet, cut straight for a chamfer; the one that shows is the kind it is now, a press makes the other (`in_2133`)
           const path = swap === "chamfer" ? "M3 15 V9 L9 3 H15" : "M3 15 V9 Q3 3 9 3 H15"; // (the corner at the upper left)
           b.innerHTML = `<svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+          b.dataset.swap = "1"; // (the guide points at it)
           b.title = `This is a ${swap}: press to make it a ${to} instead`;
           b.style.cssText = `display:inline-flex;padding:1px;color:${C.faded};cursor:pointer;user-select:none;-webkit-user-select:none`; // (a drawing in the bubble like the lock, with no button behind it)
           b.addEventListener("pointerenter", () => { b.style.color = C.tealStrong; }); b.addEventListener("pointerleave", () => { b.style.color = C.faded; });
@@ -86,6 +87,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         inputs = fields.map((f, i) => {
           const input = document.createElement("input");
           input.type = "text";
+          input.dataset.chipLabel = f.label; // (the guide finds a number by its English name: the title is translated)
           plainField(input, f.whole ? "whole" : "text", fields.length > 1 ? { next: true } : {}); /* (one keypad for every number of a sketch or an operation, the dimension bubble's: its units, signs and fractions, `in_2953`) */ /* (the keypad has the ±: the bubble has none of its own, `in_2949`; Next goes to the other number, `in_2817`) */ // (a count has no point: the whole-number pad, `in_2808`; the short pad with no suggestions, `in_2811`)
           { const u = isDegrees(f.unit ?? unit) ? "°" : f.unit ?? unit; const name = `${f.label}${u ? ` (${u})` : ""}`; input.title = COARSE ? `${name}: type a number` : `${name}: type a number and press Enter`; } // (a count has no unit: no empty brackets)
           input.style.cssText = `width:${(fields.length > 1 ? 46 : 54) + (COARSE ? 10 : 0)}px;font:${fontOf(COARSE ? "large" : "body", "strong")};text-align:center;border:none;outline:none;background:transparent;padding:0${COARSE ? ";height:100%;min-height:40px" : ""}`; // (with a finger the type is 16 px: under that a phone's browser zooms the page when the field takes the focus, `in_2689`, `laptop-touch-small-targets-remain`)
@@ -101,7 +103,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
               if (at >= 0 && all.length > 1) { ev.preventDefault(); all[(at + (ev.shiftKey ? all.length - 1 : 1)) % all.length]!.focus(); }
             }
           });
-          input.dataset.chipField = "1";
+          input.dataset.chipField = "1"; input.dataset.chipIndex = String(f.index ?? i); // (the guide points at one of several numbers)
           if (f.short) { const tag = document.createElement("span"); tag.textContent = f.short; tag.title = f.label; tag.style.cssText = `font-weight:${WEIGHT.heavy};opacity:.6`; el.appendChild(tag); }
           el.appendChild(input);
           if (isDegrees(f.unit ?? unit)) { const mark = document.createElement("span"); mark.textContent = "°"; mark.style.cssText = `font:${fontOf("body", "strong")};opacity:.65;margin-left:-3px`; el.appendChild(mark); } // (a degree value always has its mark, `in_434`)

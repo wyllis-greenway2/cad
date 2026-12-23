@@ -36,6 +36,7 @@ export type ModelTarget =
   | { rim: true } // the edge round the top of the body
   | { round: true } // the face of a fillet or chamfer already on the body
   | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
+  | { handle: string } // one handle of the open operation, by its id (`gizmo.ts`: `rev:turn:x`, `piv:y`, ...): an arrow at its tip, a ring at a place on it
   | { spot: readonly (readonly [number, number, number])[] }; // a place of a mini lesson's practice model, in mm (its numbers are fixed, `mini/kit.ts`): one point is pointed at; more are a line, pointed at in its middle
 export type Target = ScreenTarget | ModelTarget;
 /** a target of the page (not of the model) */
@@ -951,7 +952,7 @@ const TRIPLE_TAP = "Tap the side three times, quickly, to pick the whole body.";
 const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers on the view." }, // (no Zoom step on a finger: a pinch is known, and a slide always zooms a little, so two steps could never both pass, `in_2962`)
-  plane: { say: "Tap the +, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }, { dom: ['[data-guide-part="barMore"]'] }], world: { kind: "click" } }, // (the buttons wait behind the small +: it is pointed at first, then Z, which turns the view square to the plane, `in_2970`)
+  plane: { say: "Tap XYZ, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }, { dom: ['[data-guide-part="barMore"]'] }], world: { kind: "click" } }, // (the buttons wait behind XYZ: it is pointed at first, then Z, which turns the view square to the plane, `in_2970`)
   ring: { say: "Press and hold an empty spot." },
   drawCircle: { say: "Tap the centre of the circle." },
   dropTool: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
@@ -1045,7 +1046,7 @@ export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { wo
 export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : env === "touch" ? TOUCH : PEN);
 
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
-export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean; /** a mini lesson: what shows the part was done the wrong way, and what is said as its model is made again */ wrong?: { action: ActionId; say: string } }
+export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; /** the page cannot be gone on from: the model is made again and this is said (`mini/kit.ts`) */ astray?: { when: (f: Facts) => boolean; say: string }; satisfied?: (f: Facts) => boolean; /** a mini lesson: what shows the part was done the wrong way, and what is said as its model is made again */ wrong?: { action: ActionId; say: string } }
 const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[]; satisfied?: (f: Facts) => boolean }> = {
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },

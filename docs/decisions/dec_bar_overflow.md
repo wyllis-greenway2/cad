@@ -3,7 +3,7 @@ id: dec_bar_overflow
 kind: decision
 status: provisional
 origin: ai-proposed-human-approved
-human_input: in_3190, in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952, in_3146
+human_input: in_3250, in_3249, in_3247, in_3243, in_3190, in_2970, in_2969, in_2968, in_2967, in_2949, in_2950, in_2952, in_3146
 date: 2026-12-16
 depends_on:
   - dec_touch_targets: the buttons keep their 44 px on a finger; what does not fit goes behind a button, it is not made smaller
@@ -66,3 +66,16 @@ Exit sketch breathes only while no apply button (the check of a tool or an opera
 ## The apply button breathes only with something to apply (`in_2987`)
 
 A tool's apply button still shows from the moment the tool is chosen (`in_2971`), but it breathes only once there is something to apply: an operation open, a figure half drawn, or a figure made. Until then Exit sketch is the one that breathes (`in_2985`: one pulsing button at a time). `ui/toolchip.ts`, `tickLive`.
+
+## One scrolling row on a small window (`in_3243`, `in_3247`, `in_3250`; replaces what is above where it differs)
+
+Which buttons show under which tool, operation or selection is as before (`in_3249`); this is where they stand.
+
+- **Small window.** The bar's one row is: full screen, what the mode offers, the cross, the message button, the apply button, Exit, XYZ. It scrolls sideways when it does not fit and starts at its right end when the tool or the selection changes. The message button and the apply button (or Exit) stick to the row's edges. With only full screen and XYZ and no words there is no white strip. The + and the swipe down are gone, and nothing opens the buttons by itself.
+- **XYZ** opens Undo, Redo, Z, Y, X, Shift and Delete (the last two as before: a finger and something selected) in a column upward, two columns on a short window. Shut to begin with; stays open until pressed again or the row is scrolled. A dot on it says Shift is latched.
+- **Exit** is short ("Exit", with the pencil); while an operation or a half drawn figure waits to be applied, the apply button stands in its place.
+- **Big window.** As before (the buttons in their row above the bar, full screen in the lower left corner), without the +.
+- **Every window.** An operation's instruction is a message of the bottom line and folds as the others do (an operation that is a window keeps it at its top).
+
+The AI's readings, not the owner's: the order of the row; the big window left as it was; no new kinds of message (the app's messages already fold, stay while true, and breathe yellow for unsaved work).
+

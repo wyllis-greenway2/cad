@@ -1,6 +1,7 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
+import { t as tr } from "../shared/i18n.ts";
 import { choiceRow, pillCss, pillShape, badgeCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
@@ -169,8 +170,17 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 }, { id: "teach", el: teachB, base: 40 },
   ];
+  // ONE SCROLLING ROW (`in_3243`, `in_3247`, `dec_bar_overflow`): a small window has everything in the row, full screen at its far left and XYZ at its right end (`ui/controls.ts` owns them); the row starts at its
+  // right end when the tool or the selection changes, and the message button and the apply button (or Exit) stick to its edges rather than leave it.
+  let ends: { full: HTMLElement; xyz: HTMLElement } | null = null, dock: (on: boolean) => void = () => {};
+  let sketchingNow = false, context = "", contextWas = "", touchedAt = -1e9, scrolled: () => void = () => {};
+  const touched = (): void => { touchedAt = performance.now(); };
+  row.addEventListener("pointerdown", touched); row.addEventListener("wheel", touched, { passive: true });
+  row.addEventListener("scroll", () => { if (performance.now() - touchedAt < 1500) scrolled(); }, { passive: true }); // (a scroll by the person, not the row being placed)
+  /** what the open operation says, for the messages (`main.ts`): it folds as they do; a window has it at its top instead */
+  let said = "";
   const extras: HTMLElement[] = []; // (the page's own buttons of the bar, after the operation's: Back to 3D, Group, Isolate, the exits)
-  words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip); host.appendChild(leave); leave.style.order = "2"; /* (always the last thing in the bar, whatever is added to it later) */ // (the words of the operation: a message of their own, above the row of controls, `in_2968`; Exit sketch full width, the last thing at the bottom of the bar, `in_2969`, `in_2973`)
+  words.style.maxWidth = "none"; // (the words of the operation are a message of the bottom line, `in_3243`; only the window of an operation with many options has them at its top)
   let fitSig = "";
   let small = false;
   const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
@@ -179,29 +189,49 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     small = smallWindow();
     const live = items.filter((it) => !it.away?.());
     const spoken = (host.querySelector("#status")?.textContent ?? "").trim() !== ""; // (a line of the guide or a message stands above the keypad too: only the tools give way, `in_3082`)
-    const sig = `${small}|${awayNow}|${spoken}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}${shownNow(leave) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}`;
+    dock(small);
+    // (a small window: Exit gives its place to the apply button while an operation or a half drawn figure waits to be applied)
+    if (sketchingNow) leave.style.display = small && shownNow(tick) && (tick.dataset.mode === "apply" || tick.dataset.mode === "drawing") ? "none" : "inline-flex";
+    const sig = `${small}|${awayNow}|${spoken}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}${shownNow(leave) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}|${context}`;
     if (sig !== fitSig) {
       fitSig = sig;
       const stay = live.filter((it) => shownNow(it.el));
-      row.replaceChildren(...stay.map((it) => it.el));
-      for (const el of [x, tick]) el.style.flex = "none";
-      // a large screen: one cluster, centred in the bar, with Exit sketch a normal-sized button after the others; a small one: the cross at the left, the check at the right, Exit sketch full width below (`in_2969`)
-      const inline = !small && shownNow(leave);
-      row.style.flex = small ? "1 1 0" : "0 1 auto"; chip.style.justifyContent = small ? "" : "center";
-      leave.style.width = small ? "100%" : "auto"; leave.style.flex = small ? "" : "none";
-      if (inline) leave.remove(); else if (leave.parentElement !== host) host.appendChild(leave);
-      chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(inline ? [leave] : []), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
-      chipEmpty = !ghostEl && !inline && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
+      for (const el of [x, tick, leave]) el.style.flex = "none";
+      const fromEnd = context === contextWas ? row.scrollWidth - row.clientWidth - row.scrollLeft : 0;
+      contextWas = context;
+      const inline = shownNow(leave);
+      leave.style.width = "auto";
+      leaveX.style.display = small ? "none" : "flex";
+      leaveLabel.textContent = small ? tr("Exit") : tr("Exit {0}").replace("{0}", () => sketchNow ?? tr("sketch"));
+      for (const el of [noteB, tick, leave]) Object.assign(el.style, { position: el === noteB ? "relative" : "", left: "", right: "", zIndex: "" });
+      if (small) {
+        // the order of the row: full screen, what the mode offers, the cross, the messages, the apply button, Exit, XYZ
+        const note = shownNow(noteB), last = shownNow(tick) || inline;
+        const kept: HTMLElement[] = [...stay.filter((it) => it.id !== "note").map((it) => it.el), ...(!inWin && shownNow(x) ? [x] : []), ...(note ? [noteB] : []), ...(!inWin && shownNow(tick) ? [tick] : []), ...(ghostEl ? [ghostEl] : []), ...(inline ? [leave] : [])];
+        row.replaceChildren(...(ends ? [ends.full] : []), ...kept, ...(ends ? [ends.xyz] : []));
+        chip.replaceChildren(row);
+        row.style.flex = "1 1 0"; chip.style.justifyContent = "";
+        row.style.justifyContent = kept.length ? "safe center" : "space-between"; // i18n:ok a CSS value
+        const gap = parseFloat(SPACE.row) || 0, wide = (el: HTMLElement): number => el.offsetWidth + gap;
+        const stuck = shownNow(tick) && !inWin ? tick : inline ? leave : null;
+        if (note) Object.assign(noteB.style, { position: "sticky", left: "0px", right: `${last && stuck ? wide(stuck) : 0}px`, zIndex: "1" });
+        if (stuck) Object.assign(stuck.style, { position: "sticky", right: "0px", left: `${note ? wide(noteB) : 0}px`, zIndex: "1" });
+        host.toggleAttribute("data-bare", kept.length === 0);
+        chipEmpty = false;
+      } else {
+        row.replaceChildren(...stay.map((it) => it.el));
+        row.style.flex = "0 1 auto"; chip.style.justifyContent = "center"; row.style.justifyContent = "safe center"; // i18n:ok a CSS value
+        chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(inline ? [leave] : []), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
+        host.removeAttribute("data-bare");
+        chipEmpty = !ghostEl && !inline && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
+      }
+      row.scrollLeft = row.scrollWidth - row.clientWidth - fromEnd;
     }
-    chip.style.display = (wantChip || ghostEl || noteWanted || inlineRuns.length || extras.some(shownNow)) && !chipEmpty ? "flex" : "none";
+    chip.style.display = small || ((wantChip || ghostEl || noteWanted || inlineRuns.length || extras.some(shownNow)) && !chipEmpty) ? "flex" : "none";
     const ticking = shownNow(tick) && tickLive;
     tick.style.animation = ticking ? tickBreath : "none";
     leave.style.animation = ticking ? "none" : leaveBreath;
-    // the white bar: only on a small screen is it there just while it holds something
-    if (small) {
-      const needed = Array.from(host.children).some((c) => getComputedStyle(c).display !== "none");
-      host.style.display = (awayNow && !spoken) || !needed ? "none" : "";
-    } else host.style.display = awayNow && !spoken ? "none" : "";
+    host.style.display = awayNow && !spoken ? "none" : "";
   }
   const tickBase = tick.style.background;
   /** green, fading out: "this is there to press" (`in_283`) */
@@ -252,6 +282,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
     },
+    /** What the open operation says, to stand among the messages ("" none). */
+    instruction: (): string => said,
+    /** Full screen and XYZ, which a small window has in the row; `scroll` is told when the person scrolls it. */
+    rowEnds(e: { full: HTMLElement; xyz: HTMLElement }, put: (inRow: boolean) => void, scroll: () => void): void { ends = e; dock = put; scrolled = scroll; fitSig = ""; fit(); },
     /** The round buttons the status line has (pencil, eye): drawn here, in the row of the bar's controls (`in_2970`). */
     inline(list: readonly { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[]): void {
       const sig = JSON.stringify(list.map((a) => [a.icon, a.label, a.title, a.pulse]));
@@ -281,7 +315,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       // the word button Exit sketch (it breathes teal) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
       leave.style.display = sketching ? "inline-flex" : "none";
       sketchNow = sketchName;
-      { const w = "Exit {0}".replace("{0}", () => sketchName ?? "sketch"); if (leaveLabel.textContent !== w) leaveLabel.textContent = w; leave.title = `Exit ${sketchName ?? "sketch"}: the pencil renames it`; }
+      { leave.title = `Exit ${sketchName ?? "sketch"}: the pencil renames it`; }
       if (sketching) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart; // (the guide points at it, `dec_learn_guide`)
       delete x.dataset.guidePart;
       x.dataset.mode = bare ? "exitSketch" : "";
@@ -294,7 +328,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       cutB.style.color = cutOn ? ON_ICON : "";
       cutB.title = cutOn ? "Cross section along the sketch plane: on (click to see the whole part)" : "Cross section along the sketch plane: off (click to cut the view along it)";
       wantChip = !!(on || sketching || named || noteWanted); chip.style.display = wantChip ? "flex" : "none";
+      sketchingNow = sketching;
+      context = `${on?.kind ?? ""}|${confirm?.kind ?? ""}|${sketching ? sketchName ?? "" : ""}|${selected?.id ?? ""}`;
       if (!on) {
+        said = "";
         madeSeen = 0; optionsShown = ""; tick.style.display = "none"; options.style.display = "none"; words.style.display = "none"; toWindow(false);
         icon.style.display = "none"; x.style.display = "none"; // (an open sketch with no tool: the Exit sketch button alone, pulsing, in place of the pencil's icon and the cross, `in_2815`, `in_2852`, `in_2963`)
         shown = bare ? "bare" : "";
@@ -314,7 +351,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       if (inWin) x.style.display = "none"; // (the corner's cross cancels)
       madeSeen = tool ? tool.made ?? 0 : 0;
       hint.set(confirm?.text ?? "", COARSE || touch);
-      words.style.display = confirm?.text ? "block" : "none";
+      words.style.display = inWin && confirm?.text ? "block" : "none";
+      said = inWin ? "" : confirm?.text ?? "";
       // the options of the operation: the choices it has, the one Tab is on outlined
       // (a drawing tool has its switches here too: Construction, `dec_feature_construction_geometry`, `in_2704`)
       const mine = confirm ? opts : tool ? opts.filter((o) => o.group === TOOL_GROUP) : []; // (a tool shows its own switches only, never those of something else that is open behind it)

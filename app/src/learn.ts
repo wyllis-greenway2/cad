@@ -202,6 +202,7 @@ export function createLearn(p: LearnParts) {
   /** the flying keys of the picture that this flight has used: ticked green in it (`in_2897`) */
   const ticks = (look: boolean): string[] => { if (look) return flight.on || flight.looked ? ARROW_LABELS.filter((_, k) => flight.arrows[k]) : []; const ls = flyLabels(settings.input); return flight.on || flight.flew ? ls.filter((_, k) => flight.keys[k]) : []; };
   let rimSeen: RimSeen = RIM_NONE; // (which ways the open fillet or chamfer was pulled, `rim.ts`)
+  let dragFrom: string | null = null; // (the drawn points as they were when the drag under way began)
   let pass: Pass = PASS_NONE; // (how far the history lesson has come through its two visits to the lists, `pass.ts`)
   const fnow = () => {
     const st = p.state();
@@ -211,7 +212,8 @@ export function createLearn(p: LearnParts) {
       ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3045`)
       f = factsOf(st, ringUp && !rg.open ? { open: true, level: rg.level } : rg, flying(), rimSeen);
     if (progress.on && !progress.paused) pass = passSet(pass, f); // (not from the person's own model, which is on the page while the tutorial is paused or closed)
-    return { ...f, pass, bar: p.bar(), asking: Array.from(document.querySelectorAll<HTMLElement>('[data-veil="1"]')).some((e) => e.style.display !== "none"), holesOpen: (document.querySelector<HTMLElement>('[data-slot-window="holes"]')?.getClientRects().length ?? 0) > 0, bodyEyes: (Array.from(document.querySelectorAll('[data-guide-part="bodyEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
+    const form = Object.fromEntries(Array.from(document.querySelectorAll<HTMLInputElement | HTMLSelectElement>('[data-veil="1"] input, [data-veil="1"] select')).map((e, i) => [e.dataset.field ?? String(i), e.value])); // (what a question's fields say, for the lessons that have the person fill them in)
+    return { ...f, form, pass, bar: p.bar(), asking: Array.from(document.querySelectorAll<HTMLElement>('[data-veil="1"]')).some((e) => e.style.display !== "none"), holesOpen: (document.querySelector<HTMLElement>('[data-slot-window="holes"]')?.getClientRects().length ?? 0) > 0, bodyEyes: (Array.from(document.querySelectorAll('[data-guide-part="bodyEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
   function doSetup(q: Sequence, fresh = false, strict = false): void {
@@ -633,6 +635,13 @@ export function createLearn(p: LearnParts) {
       if (!ctr || ctr.kind !== "corner" || !pl || pl.kind !== "plane") return [];
       return poly(circleAt(ctr.at, normalOfPlane(pl), c.radius));
     }
+    if ("handle" in t) {
+      const h = gizmoOf(s)?.handles.find((x) => x.id === t.handle);
+      if (!h) return [];
+      if (h.kind === "ring") return edge(h.points);
+      const tip = toScreen(h.points[h.points.length - 1]!);
+      return [...line(h.points), ...(tip ? ([{ kind: "dot", x: tip[0], y: tip[1], r: 9 }] as Shape[]) : [])];
+    }
     if ("arrow" in t) {
       const g = gizmoOf(s),
         a = g?.handles.find((x) => x.kind === "arrow");
@@ -785,9 +794,9 @@ export function createLearn(p: LearnParts) {
     teaches: (kind: string): boolean => { const t = teaches(kind); return !!t && !(progress.on && !progress.paused && p.inPractice() && progress.course === t.course); },
     teach: (kind: string): void => { const t = teaches(kind); if (t) choose(t.course, true, t.at); },
     /** the bottom line is saying that a part was done the wrong way: it stands over the lesson's line and the hidden-model note, or the block was made again with nothing to say why */
-    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text),
+    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text || q.astray?.say === text),
     /** while the person's own model is put away: the words of the bottom bar, with the way back (`in_3149`) */
-    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
+    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message || q.astray?.say === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
     /** a phone: the words of the step, said in the page's bottom line (null: none) */
     line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
@@ -844,7 +853,7 @@ export function createLearn(p: LearnParts) {
         viewMovedAt = performance.now();
         zoom += Math.abs(Math.log(i.factor));
         if (zoom > L.zoomLog) did("view.zoom");
-      } else if (i.type === "undo") { if (p.state().session.history.cursor > 0 || p.state().op) did("undo.used"); } // (an undo with nothing to take back, or a redo with nothing to bring back, is not learning them, `in_3033`)
+      } else if (i.type === "undo") { if (p.state().session.history.cursor > 0 || p.state().op) did("undo.used"); const h = p.state().session.history, last = h.commands[h.cursor - 1]; /* (the hollow lesson: the hollow itself, or a change of it, taken back by the person; one the kernel refused is no undo) */ if ((!p.state().op || p.state().op!.auto) && last) { if (last.type === "addStep" && last.step.type === "hollow") did("undone:hollow"); else if (last.type === "setStepParams" && h.scene.steps.some((x) => x.id === last.id && x.type === "hollow")) did("undone:hollowedit"); } } // (an undo with nothing to take back, or a redo with nothing to bring back, is not learning them, `in_3033`)
       else if (i.type === "redo") { if (fnow().redoable) did("redo.used"); }
       else if (i.type === "rename") did("history.rename");
       else if (i.type === "stepSet") did("history.number");
@@ -883,6 +892,10 @@ export function createLearn(p: LearnParts) {
       for (const a of seen) did(a);
       const wrong = mini() && progress.on && !progress.paused && p.inPractice() ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.wrong && seen.includes(q.wrong.action)) : undefined;
       if (wrong) { doSetup(wrong, true); p.notify(wrong.wrong!.say); return; } // (a mini lesson's part finished the wrong way, a chamfer where a round was asked: the model is made again and the part asked for once more)
+      const off = mini() && progress.on && !progress.paused && p.inPractice() && !facts.dragging ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.astray?.when(facts)) : undefined;
+      if (off) { doSetup(off, true); p.notify(off.astray!.say); return; }
+      if (facts.dragging) dragFrom ??= (prev ?? facts).draw?.at ?? null; // (a drawn point, circle or spline point dragged: told from where it was before the drag, once the drag ends, `mini/sketch.ts`)
+      else if (dragFrom !== null) { if (facts.draw && facts.draw.at !== dragFrom) did("draw:moved"); dragFrom = null; }
       if (facts.wallPull && wallFrom === null) { wallFrom = facts.cursor; wallDragged = false; } // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)
       if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
       else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
