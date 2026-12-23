@@ -80,6 +80,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   const replays: { text: string; resolve: (r: ReplayAnswer) => void }[] = []; // (the projects waiting to be made again against the kernel's answers, `in_2100`: each is answered, none is dropped for a newer one)
   const exports: { graph: KernelGraph; quality: ExportQuality; resolve: (r: ExportResult | StepResult) => void }[] = []; // (the exports waiting: each is answered, none is dropped for a newer one)
   let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec; /** the whole answer asked for after this rough one (`in_2200`) */ after?: { key: string; graph: KernelGraph } } | null = null;
+  const madeSteps: string[] = []; // (the step lists answered whole lately: a question that differs from one of them only in its section sheets or projections makes no step again)
   let counter = 0;
   const log: KernelJob[] = [];
   /** notes a job that has ended: what was asked, how long it waited and ran, and its slowest steps */
@@ -206,7 +207,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     }
     if (m.result) {
       retried.delete(job.key);
-      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) lastDone = { key: job.key, graph: job.graph };
+      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); }
       if (job.at !== undefined && job.posted !== undefined) { const now = performance.now(); const tripMs = now - job.posted; m.result.trip = { waitMs: job.posted - job.at, tripMs, messageMs: tripMs - (m.result.totalMs ?? 0), ...(m.at ? { toThreadMs: m.at.started - (performance.timeOrigin + job.posted), threadMs: m.at.sent - m.at.started, backMs: received - m.at.sent } : {}) }; }
       cache.set(job.key, m.result);
       if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept)
@@ -303,7 +304,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       if (busy?.key === key) return { ...shown(), stale: true }; // already being worked out
       // a spiral typed or changed otherwise than by a drag (`in_2200`): its overlapping turns take seconds to fuse, so the rough answer (the turns not fused, as while a size is dragged) is asked for first and drawn, and the whole one after it
       const rough = "draft:" + key;
-      if (!draft && !lite && graph.ops.some((o) => o.type === "revolve" && Number((o as { advance?: unknown }).advance ?? 0) !== 0)) {
+      if (!draft && !lite && graph.ops.some((o) => o.type === "revolve" && Number((o as { advance?: unknown }).advance ?? 0) !== 0) && !madeSteps.includes(JSON.stringify(graph.ops))) { // (not for steps already made: a section sheet moved leaves the turns as they were, `dec_speed_audit_fixes`)
         if (busy?.key === rough || queued?.key === rough || queued?.after?.key === key || (busy?.after?.key === key)) return { ...shown(), stale: true };
         if (!cache.has(rough)) { queued = { key: rough, graph, draft: true, lite: false, at: performance.now(), after: { key, graph }, ...(self.eye ? { eye: self.eye } : {}) }; pump(); return { ...shown(), stale: true }; }
       }
