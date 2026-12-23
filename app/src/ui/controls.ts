@@ -1,17 +1,19 @@
 import { iconSvg } from "./icons.ts";
-import { COARSE, TOUCH_MIN, BAR_BTN, smallWindow } from "./look.ts";
+import { COARSE, TOUCH_MIN, BAR_BTN, smallWindow, bottomBarHeight } from "./look.ts";
 import { C, SHADOW, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
 const B40 = COARSE ? TOUCH_MIN : 40, B34 = BAR_BTN; // (a finger needs 44 px, `touch-hit-targets-too-small`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
-export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void; /** the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches the key on or off (`in_2815`) */ key(which: "shift"): void; /** the trash beside Redo: Delete, for the phone that has no Delete key (`in_2949`) */ remove(): void }
+export interface ControlHandlers { menu(x: number, y: number): void; look(plane: "X" | "Y" | "Z" | "N"): void; /** the icon of the History list, upper left (`in_1986`) */ list(name: "history"): void; /** the round Undo and Redo buttons either side of X Y Z (`in_2122`) */ step(which: "undo" | "redo"): void; /** the phone's Shift and Ctrl keys beside Undo and Redo: a tap latches the key on or off (`in_2815`) */ key(which: "shift"): void; /** the trash beside Redo: Delete, for the phone that has no Delete key (`in_2949`) */ remove(): void; /** the button lower left: the whole screen, or back */ fullscreen(): void }
 
 export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = `position:fixed;z-index:${LAYER.control};user-select:none;-webkit-user-select:none;touch-action:manipulation;`;
+  // THE FOUR CORNERS are one button: the History list, the ⋯ list, the full screen and the + of the strip at the bottom
+  const corner = `${css}z-index:${LAYER.topButton};width:${B40}px;height:${B40}px;border-radius:${halfOf(B40)};box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control};`;
   const menu = document.createElement("div");
   menu.innerHTML = iconSvg("more"); // (drawn as the other icons are: a white round button with a thin dark drawing, `in_1999`)
   menu.title = "Settings and options";
-  menu.style.cssText = css + `z-index:${LAYER.topButton};top:12px;right:12px;width:${B40}px;height:${B40}px;border-radius:${halfOf(B40)};box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
+  menu.style.cssText = corner + "top:12px;right:12px";
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
@@ -32,7 +34,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     const b = document.createElement("div");
     b.innerHTML = iconSvg(icon);
     b.title = title;
-    b.style.cssText = css + `z-index:${LAYER.topButton};top:12px;left:12px;width:${B40}px;height:${B40}px;border-radius:${halfOf(B40)};box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
+    b.style.cssText = corner + "top:12px;left:12px";
     b.addEventListener("click", (e) => { e.stopPropagation(); h.list(name); });
     b.dataset.guidePart = name;
     host.appendChild(b);
@@ -77,26 +79,43 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
-  let shown = true, keysOn = false, away = false, hasSel = false, collapsed = true, wasSmall = false;
+  let shown = true, keysOn = false, away = false, hasSel = false, open = !smallWindow(), wasSmall = smallWindow();
   /** every control of the row, left to right: Shift, Undo, X, Y, Z, Redo, the trash */
   const rowEls = (): HTMLElement[] => [keys[0]!, steps[1]!, ...buttons, steps[0]!, keys[1]!];
-  // THE + (`in_2970`): with a finger the row is put away to begin with, and a little + stands in its middle; pressing it opens the row and it goes; a drag down on any button of the row (a swipe is no press of the button it began on) puts the
-  // row away again and the + comes back. The row is always centred.
+  // THE + lower right puts the strip at the bottom and its row of buttons away, and brings them back; a minus while they are up. A small window starts with them away. Something new to say opens them.
+  // A drag down on a button of the row puts them away too (a swipe is no press of the button it began on).
   let swipedAt = -1e9;
   let again: () => void = () => {}; // (draws the row again at once: a press changes what shows, and the page is not asked to draw until something else moves)
   const plus = document.createElement("div");
-  plus.innerHTML = iconSvg("plus");
-  plus.title = "Show the buttons";
   plus.dataset.guidePart = "barMore"; // (the guide points at it)
   plus.setAttribute("role", "button");
-  plus.style.cssText = css + `display:none;width:${B34}px;height:${B34}px;border-radius:${halfOf(B34)};box-sizing:border-box;align-items:center;justify-content:center;background:${C.paper};border:${lineOf(C.line)};color:${C.ink};cursor:pointer;box-shadow:${SHADOW.control}`;
-  plus.addEventListener("click", (e) => { e.stopPropagation(); collapsed = false; again(); });
+  plus.style.cssText = corner + `right:12px;z-index:${LAYER.control}`; // (under the windows, which may reach down here)
   host.appendChild(plus);
+  const full = document.createElement("div");
+  full.setAttribute("role", "button");
+  full.style.cssText = corner + `left:12px;z-index:${LAYER.control}`;
+  full.addEventListener("click", (e) => { e.stopPropagation(); h.fullscreen(); });
+  host.appendChild(full);
+  const fullLook = (): void => { const on = !!document.fullscreenElement; full.innerHTML = iconSvg(on ? "fullscreenExit" : "fullscreen"); full.title = on ? "Exit full screen" : "Full screen"; };
+  fullLook();
+  document.addEventListener("fullscreenchange", fullLook);
+  /** the strip is put away or brought back: off the page's foot, but still laid out, so what it says can still be read */
+  const setOpen = (on: boolean): void => {
+    open = on;
+    document.documentElement.dataset.bar = on ? "open" : "shut";
+    plus.innerHTML = iconSvg(on ? "minus" : "plus");
+    plus.title = on ? "Hide the buttons" : "Show the buttons";
+    plus.setAttribute("aria-expanded", String(on));
+    const bar = document.getElementById("bottombar");
+    if (bar) { bar.inert = !on; document.documentElement.style.setProperty("--status-h", `${bottomBarHeight()}px`); }
+    again();
+  };
+  plus.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!open); });
   const swipe = (el: HTMLElement): void => {
     let y0: number | null = null;
     el.addEventListener("click", (e) => { if (performance.now() - swipedAt < 400) { e.stopImmediatePropagation(); e.preventDefault(); } }, true);
-    el.addEventListener("pointerdown", (e) => { if (!keysOn || !smallWindow()) return; y0 = e.clientY; try { el.setPointerCapture(e.pointerId); } catch { /* (a pointer that is gone) */ } });
-    el.addEventListener("pointerup", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; if (dy >= 24) { swipedAt = performance.now(); collapsed = true; again(); } });
+    el.addEventListener("pointerdown", (e) => { if (!smallWindow()) return; y0 = e.clientY; try { el.setPointerCapture(e.pointerId); } catch { /* (a pointer that is gone) */ } });
+    el.addEventListener("pointerup", (e) => { if (y0 === null) return; const dy = e.clientY - y0; y0 = null; if (dy >= 24) { swipedAt = performance.now(); setOpen(false); } });
     el.addEventListener("pointercancel", () => { y0 = null; });
   };
   for (const b of rowEls()) { swipe(b); b.style.touchAction = "none"; } // (a drag down must reach the page as pointer events: with the browser's own pan allowed it ends the touch, and the row could not be swiped away)
@@ -109,7 +128,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     /** The keypad is up: the whole row goes, there is no room for it (`in_2949`). */
     away(on: boolean) { away = on; },
     /** The keys beside Undo and Redo are shown to a finger only (not on a sheet); the row grows by them (`in_2815`). */
-    keysShown(on: boolean) { if (on && !keysOn) collapsed = true; keysOn = on; if (!on) { collapsed = false; keys.forEach((b) => (b.style.display = "none")); plus.style.display = "none"; } },
+    keysShown(on: boolean) { keysOn = on; if (!on) keys.forEach((b) => (b.style.display = "none")); },
     /** Something is selected: only then are Shift and Delete shown, for there is nothing for them to do otherwise (`in_2968`). */
     selected(on: boolean) { hasSel = on; },
     /** Which of the keys is latched: pressed in the teal, as the selected axis button is. */
@@ -167,20 +186,23 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     },
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
-      if (away) { document.documentElement.style.removeProperty("--row-h"); row = null; plus.style.display = "none"; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
+      if (away) { document.documentElement.style.removeProperty("--row-h"); row = null; for (const b of [plus, full, ...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
       const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn && smallWindow() ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn && smallWindow() ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
       const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 : 1) * step; // (X stands after Redo, and after Shift too with the keys: the row of five or seven is centred, `in_2972`)
       button = size;
-      const topPx = pageH - margin - button - (document.getElementById("bottombar")?.offsetHeight ?? (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
+      const topPx = pageH - margin - button - bottomBarHeight() - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
       document.documentElement.style.setProperty("--row-h", `${pageH - topPx}px`); // (how high the row of these buttons reaches from the bottom, the message lines counted: a bar of its own stands above it, `view-06`)
       const sm = smallWindow();
-      if (sm && !wasSmall) collapsed = true; // (the window became small: the row folds behind the +)
+      if (sm && !wasSmall) setOpen(false); // (the window became small: the strip is put away)
       wasSmall = sm;
-      const fold = keysOn && sm && collapsed; // (only a small window folds the row; a big one shows it whole)
-      plus.style.display = fold ? "flex" : "none";
-      if (fold) { plus.style.left = `${Math.round(pageW / 2 - B34 / 2)}px`; plus.style.top = top; row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
+      // the two lower corners stand on the row's line; above it where the row is wide enough to reach them
+      const reach = (kv ? 2 : 1) * step, rowLeft = left - reach, lift = open && rowLeft < 12 + B40 + 4 ? B40 + 8 : 0;
+      const low = topPx + button - B40 - lift;
+      plus.style.display = "flex"; plus.style.top = `${low}px`;
+      full.style.display = document.fullscreenEnabled ? "flex" : "none"; full.style.top = `${low}px`;
+      if (!open) { row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       row = { left: left - (kv ? 2 : 1) * step, top: topPx, right: left + (kv ? 4 : 3) * step + button, bottom: topPx + button };
       keys.forEach((b, i) => { // (Shift on the left of Undo, Ctrl on the right of Redo)
         b.style.display = kv ? "flex" : "none";
@@ -206,7 +228,20 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const drawn = api.update;
   api.update = (...a: [number, number, number, number]): void => { last = a; drawn(...a); };
   again = () => { if (last) api.update(...last); };
+  setOpen(open);
   const bottomBar = document.getElementById("bottombar"); // (the bar grows or shrinks when its words wrap, a lesson's line most of all: the buttons above it follow at once, not at the next frame, so the + never drops under the white bar)
-  if (bottomBar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => { document.documentElement.style.setProperty("--status-h", `${bottomBar.offsetHeight}px`); again(); }).observe(bottomBar);
+  if (bottomBar && typeof ResizeObserver !== "undefined") new ResizeObserver(() => { document.documentElement.style.setProperty("--status-h", `${bottomBarHeight()}px`); again(); }).observe(bottomBar);
+  // something new to say or to press in the strip brings it up; numbers that only change their value do not
+  if (bottomBar && typeof MutationObserver !== "undefined") {
+    let was = "", due = false;
+    const read = (): void => {
+      due = false;
+      const now = `${bottomBar.innerText.replace(/[\d.,]+/g, "").trim()}|${Array.from(bottomBar.querySelectorAll<HTMLElement>("[data-on]")).map((e) => e.dataset.on).join("")}`;
+      if (now === was) return;
+      was = now;
+      if (!open && !/^\|0*$/.test(now)) setOpen(true);
+    };
+    new MutationObserver(() => { if (!due) { due = true; queueMicrotask(read); } }).observe(bottomBar, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["style", "hidden", "data-on"] });
+  }
   return api;
 }

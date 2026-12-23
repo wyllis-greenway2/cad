@@ -29,6 +29,7 @@ export const ES: Record<string, string> = {
   "Grid spacing": "Separación de la cuadrícula",
   "Help improve the app": "Ayudar a mejorar la aplicación",
   "Hide": "Ocultar",
+  "Hide the buttons": "Ocultar los botones",
   "Loading language": "Cargando idioma",
   "The language did not load. Reload to try again": "No se cargó el idioma. Recarga para volver a intentarlo",
   "Tutorial": "Tutorial",

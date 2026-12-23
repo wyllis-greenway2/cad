@@ -13595,3 +13595,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3222 — 2026-12-23 — directive
 
 > so how much is because of languages? maybe we should only load in english, then the language they select? How long would that take? maybe it should have a little loady symbol after they select a language?
+
+## in_3223 — 2026-12-23 — directive
+
+> Okay excellent, now can we have a few other changes? First off, why is the ... icon not styled the same as the history icon? The are supposed to be the same button definition. Anway lets have four matching ones, the history in the upper left, the ... in the upper right, then lets have a plus in the lower right and a full screen in the lower left. The plus I think should open and close the entire bottom full width messaging system including the xyz undo redo buttons. I think on mobile (small screens) we should get rid of our current centered plus button, and instead have it do the same thing on mobile.  Lets have it so that messages that need to pop up open the full width message area but clicking the plus closes again, lets have the plus change to minus when open, and plus when closed.

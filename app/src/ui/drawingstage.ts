@@ -4,6 +4,7 @@
 //
 // EVERY SHEET IS IN ONE WORLD, one under the other, each with its number and a "+" slot in front of it, and a slot for a new one at the end. With no sheet selected the wheel scrolls them and a sheet is dragged past
 // the others to reorder them (the mechanics of the page editor the owner gave). A click selects a sheet: then the wheel zooms, the view stays on that sheet and everything above works on it; a click off it lets it go.
+import { bottomBarHeight } from "./look.ts";
 import { C, LAYER, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
 import { iconSvg } from "./icons.ts";
 import { t } from "../shared/i18n.ts";
@@ -92,7 +93,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const high = Math.max(22, 12 * m.a), wide = Math.min(innerWidth - 8, Math.max(160, high * 8));
     Object.assign(named.style, { display: "block", left: `${at.x - wide / 2}px`, top: `${at.y - high}px`, width: `${wide}px`, height: `${high}px`, font: `600 ${Math.max(12, high * 0.55)}px ${SHEET.face}` });
   };
-  const foot = (): number => document.getElementById("bottombar")?.offsetHeight ?? 0; // (the bar at the bottom lies over the window)
+  const foot = (): number => bottomBarHeight(); // (the bar at the bottom lies over the window)
   const leftRoom = (): number => (root.clientWidth > 760 && panelOn ? 350 : 0); // (the panel stands there: the slot's width and its margin)
   /** Where each sheet lies, for an order; `hole`: a place left open for one being dragged. */
   const stack = (list: readonly StageSheet[], hole?: { at: number; h: number }): { spots: typeof spots; end: number; holeY: number } => {

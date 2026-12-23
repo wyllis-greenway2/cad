@@ -16,6 +16,8 @@ installStyle();
 /** A finger is the pointer (a phone or a tablet): what is pressed is at least 44 px across (`touch-hit-targets-too-small`). */
 /** A window too small for everything to stand out: the bar is there only while it holds something, the X Y Z row folds behind the +, a name is typed over the keypad. It follows the window, not the device: a small window on a desktop is the same as a phone (`in_2982`). */
 export const smallWindow = (): boolean => typeof innerWidth === "number" && (innerWidth <= 600 || innerHeight <= 480);
+/** How much of the page the strip at the bottom takes: none while the + has put it away (`ui/controls.ts`). */
+export const bottomBarHeight = (): number => { if (document.documentElement.dataset.bar === "shut") return 0; return document.getElementById("bottombar")?.offsetHeight ?? 0; };
 export const COARSE = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 /**
  * The icons of a row of the History list (`in_2005`, and the suppress icon of `dec_feature_history_rows`, `in_2704`): four places that never change, an eye, a pencil, the suppress icon and the bin, standing

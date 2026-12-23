@@ -10381,3 +10381,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2776 — 2026-12-23
 `in_3222`: only the chosen language's table is fetched (`loadLanguage`, `shared/i18n.ts`, **shared code**); `main.ts` waits for a kept language before writing the page; a ring on the first visit's card and a "Loading language" notice elsewhere. The built app script went from 4.0 to 1.1 MB gzipped, a language is about 0.13 MB. `settingsmore.test.ts` now loads the tables it asks for. Checked: typecheck, layers, check_i18n, check_words, check_docs, a build. Not run: the tests, and no language switch in a page.
+
+## Handoff 2777 — 2026-12-23
+`in_3223`: the four corner buttons are one definition (`ui/controls.ts`): History, ⋯, full screen lower left, + / − lower right. The + puts the whole bottom strip and its row away (replacing the centred + of small screens); it starts open on a large window and shut on a small one (my choice); a change in what the strip says, numbers aside, opens it. The strip is moved off the foot, not removed, and reports no height (`bottomBarHeight`, `look.ts`; **shared code**). Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page: worth a testing session.

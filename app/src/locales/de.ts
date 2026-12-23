@@ -29,6 +29,7 @@ export const DE: Record<string, string> = {
   "Grid spacing": "Rasterabstand",
   "Help improve the app": "Helfen, die App zu verbessern",
   "Hide": "Ausblenden",
+  "Hide the buttons": "Schaltflächen ausblenden",
   "Loading language": "Sprache wird geladen",
   "The language did not load. Reload to try again": "Die Sprache wurde nicht geladen. Neu laden, um es erneut zu versuchen",
   "Tutorial": "Tutorial",

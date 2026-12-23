@@ -808,6 +808,7 @@ const controls = createControls(document.body, {
   step: (which) => stepHistory(which), // (Undo and Redo, either side of X Y Z, `in_2122`)
   key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
   remove: () => dispatch({ type: "delete" }), // (the trash where Ctrl was, `in_2949`)
+  fullscreen: () => toggleFullscreen(),
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" || state.panel === "parameters" || state.panel === "groups" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });
