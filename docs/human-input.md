@@ -13467,3 +13467,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3196 — 2026-12-23 — directive
 
 > hmm lets put the body lines back to how they were before except make the light mode lines slightly lighter, and the dark mode lines slightly darker. Lets try the enclosed sketch being the same as the little XYZ world panes which are opaque dark or opaque light depending on the dark or light theme.
+
+## in_3197 — 2026-12-23 — directive
+
+> before we continue why dont we try to solve the still unsolved problems? how do you think we can solve them?
+
+(asks for fixes for what was left unsolved; approves no change to the app.)

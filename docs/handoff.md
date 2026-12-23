@@ -10303,3 +10303,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2750 — 2026-12-23
 `in_3196`: body edges back to the ink of before, a little softer (light `#55565c`, dark `0x8a8d94`; sketch lines unchanged); the dark ink of light-coloured bodies in the dark theme is back. A closed sketch's tint is the little world panes' colour and strength (`theme.pane`, `world.paneOpacity` 0.18), amber gone; hover and selection stay teal. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2751 — 2026-12-23
+`in_3197`: third round on the unsolved naming problems, `docs/reviews/stable_face_ids_unsolved_2026-12-23.md`. **No app code changed, nothing approved.** Best new result: a hidden copy of each original face stops the jump after a merge without unmerging the solid (faces only, not edges). No project tests run. **Next:** the owner says whether to mend the delete fault and trial permanent ids in the app.
