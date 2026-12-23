@@ -10417,3 +10417,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 `in_3304`: the owner chose the merges (round pill, a squarer borderless type, badge, number box). Consolidation, behaviour risks and a colour census are in `docs/reviews/css_audit_2026-12-23.md`; the comparison page was updated. No code changed, nothing run in the app. Waiting on the type of the other either/or choices and on the colours.
 
 `in_3301`: a sketch's name on its plane is larger, has a pencil (opens it) or a cross (closes the open one), and is typed over where it stands (upright while typed). A press on it chooses the sketch as a press on its lines does, so the bar says the same (`panelRow` pick with `still`, the view does not move); with a tool or operation on, it only renames. Shared code: `shared/input.ts`, `interaction/controller.ts`, `main.ts`. A phone's keyboard may cover a name low on the screen. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2903 — 2026-12-23
+`in_3305`: squarer type, pull circle and the teal and amber merges approved. The comparison page now shows before and after; open assumptions and build cautions are in `docs/reviews/css_audit_2026-12-23.md`. No code changed. Next: the owner checks the page, then the cleanup can be built (it needs a decision entry first).
