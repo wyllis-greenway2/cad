@@ -13726,3 +13726,9 @@ The answer to four questions before more speed work: (1) try only one order of r
 (to "Want a clickable mockup of this scrolling row to try on your phone?"; a mockup only, nothing decided for the app)
 
 > Build the row mockup
+
+## in_3249 — 2026-12-23 — approval
+
+(on the mockup `prototypes/bottom-row/`: the look and feel; with a question whether the rules for which buttons show stay as they are. Not yet a go-ahead to build in the app)
+
+> Okay this feels pretty good, now this doesn't actually change the logic for what buttons get shown when right? it is really just a new layout of the logic that already shows certain things under certain operations etc?
