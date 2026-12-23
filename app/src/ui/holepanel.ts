@@ -46,7 +46,7 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const standardRow = panelRow("Typed sizes", standardBtn); // (shown only while a box holds a typed number; its line says which, with the standard's beside each)
   const rows = {
     kind: panelRow("Type", kind), size: panelRow("Size", size), drill: panelRow("Drill to", drill, "mm"), depth: panelRow("Depth", depth, "mm"), far: panelRow("Nut", far),
-    rowsFrom: panelRow("Line", rowsFrom), rowCount: panelRow("Rows", rowCount), rowGap: panelRow("Row spacing", rowGap, "mm"), by: panelRow("Spacing", by), value: panelRow("Every", value, "mm"), offset: panelRow("Inset", offset, "mm"), shift: panelRow("Shift", shift, "mm"), corners: panelRow("Corners", corners), ends: panelRow("Ends", ends),
+    rowsFrom: panelRow("Line", rowsFrom), rowCount: panelRow("Rows", rowCount), rowGap: panelRow("Row spacing", rowGap, "mm"), by: panelRow("Spacing", by), value: panelRow("Every", value, "mm"), offset: panelRow("Inset", offset, "mm"), shift: panelRow("Shift along", shift, "mm"), corners: panelRow("Corners", corners), ends: panelRow("Ends", ends),
     insert: panelRow("Insert", insert), washer: panelRow("Washer", washer), length: panelRow("Length", length, "mm"),
   } satisfies Record<string, Row>;
     rows.drill.hint.textContent = "clearance to here, tapped past it (empty: 1.5 diameters tapped)";

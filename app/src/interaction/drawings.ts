@@ -298,7 +298,7 @@ export async function exportDrawings(kernel: Kernel, scene: Scene, open: Drawing
     pages.push({ d, lines: lines.value, no: [Math.max(1, drawingsOf(scene).findIndex((x) => x.id === d.id) + 1), Math.max(1, drawingsOf(scene).length)] });
   }
   const enc = new TextEncoder();
-  if (format === "pdf") return ok({ name: `${fileBase(list.length > 1 ? "drawings" : open.name)}.pdf`, bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: sheetOpsOf(q.d, q.lines, q.no) })), open.name), mime: "application/pdf", message: `saved the ${list.length > 1 ? `${list.length} drawings` : "drawing"} as a PDF` });
+  if (format === "pdf") return ok({ name: `${fileBase(list.length > 1 ? "drawings" : open.name)}.pdf`, bytes: pdfOf(pages.map((q) => ({ size: sheetMm(q.d), ops: sheetOpsOf(q.d, q.lines, q.no) })), open.name), mime: "application/pdf", message: list.length > 1 ? `saved the ${list.length} drawings as a PDF` : "saved the drawing as a PDF" });
   const q = pages[0]!;
   if (format === "dxf") return ok({ name: `${fileBase(open.name)}.dxf`, bytes: enc.encode(dxfOf(sheetOpsOf(q.d, q.lines, q.no))), mime: "application/dxf", message: "saved the sheet as a DXF, in millimetres" });
   return ok({ name: `${fileBase(open.name)}.svg`, bytes: enc.encode(drawingFile(q.d, q.lines, q.no).text), mime: "image/svg+xml", message: "saved the sheet as an SVG, in millimetres" });

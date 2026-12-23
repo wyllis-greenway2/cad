@@ -318,7 +318,7 @@ export function projectionsOf(present, requests) {
         const read = (e) => { try { curves.push(...reader(e, onto, flatten, counts).emit(0, 1)); } catch { /* (an edge that cannot be read is left out) */ } };
         for (const f of q.faces ?? []) { const face = faceOf(present.shape, present, f); if (face) edgesOf(face).forEach(read); else lost.push("face"); }
         for (const e of q.edges ?? []) { const edge = edgeOf(present.shape, present, e); if (edge) read(edge); else lost.push("edge"); }
-        if (lost.length && !curves.length) throw new Error(lost.length === 1 ? `the ${lost[0]} it was projected from is not there any more` : "the faces and edges it was projected from are not there any more");
+        if (lost.length && !curves.length) throw new Error(lost.length === 1 ? (lost[0] === "face" ? "the face it was projected from is not there any more" : "the edge it was projected from is not there any more") : "the faces and edges it was projected from are not there any more");
       }
       const out = tidy(curves);
       if (!out.length) throw new Error("nothing of it shows on this plane: it is seen end-on");

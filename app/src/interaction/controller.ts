@@ -323,9 +323,9 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
     else if (h.said === null && !next.op) next = { ...next, sketchHid: { ...h, said: env.now } };
   }
   // what a row of a list is about is brought into view when it is out of it (`in_2009`): a row chosen, a step's pencil. Not while the bar is dragged: the model is changing under it
-  if (((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") && !next.anim) next = bringIntoView(next, selectionOf(next.session), env);
+  if (((i.type === "panelRow" && (i.act === "select" || (i.act === "pick" && !i.still))) || i.type === "stepEdit") && !next.anim) next = bringIntoView(next, selectionOf(next.session), env);
   if (next.repeat?.op.kind === "circular" && s.repeat?.op.kind !== "circular" && !next.anim) next = zoomOutToShow(next, roundReach(sceneOf(next.session), next.repeat.op), env); // (a round repeat opens with its turning point and its copies in view, `view-04`)
-  if ((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") next = { ...next, through: selectionOf(next.session).length ? env.now : null };
+  if ((i.type === "panelRow" && (i.act === "select" || (i.act === "pick" && !i.still))) || i.type === "stepEdit") next = { ...next, through: selectionOf(next.session).length ? env.now : null };
   else if (next.through !== null && next.session.click.selection !== s.session.click.selection) next = { ...next, through: null };
   // a change to something that has a row already adds no row: the row flashes, so it is seen where the change went (`in_2014`): a sketch whose parts changed, a step whose numbers changed
   if (next.session.history.scene !== s.session.history.scene && next.panel && i.type !== "stepGo") {
@@ -346,7 +346,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   // a later step that could not be made again after a change before it is kept and marked, and that is said (`in_2006`)
   { const was = s.session.history.failed?.size ?? 0, now = next.session.history.failed?.size ?? 0;
-    if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: `${now} later step${now === 1 ? "" : "s"} could not be made (marked in History): Undo, or change ${now === 1 ? "it" : "them"} to fit` } }; }
+    if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: (now === 1 ? `1 later step could not be made (marked in History): Undo, or change it to fit` : `${now} later steps could not be made (marked in History): Undo, or change them to fit`) } }; }
   if (next.deleteAsk && next.deleteAsk === s.deleteAsk && i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "orbit") next = { ...next, deleteAsk: null }; // (the question about a step's cross is for the next press only)
   if (next.cut && next.cut === s.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (one that was opened or changed by this very input stays: a step opened again by its pencil comes with its own selection, `in_2705`) // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone; the lock click on the number is part of the pull, it must not close the bubble, `in_2856`)
@@ -476,7 +476,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "loftKind": return s.op?.kind === "loft" ? { ...s, op: loftChoice(sceneOf(s.session), s.op, i.id) } : s;
     case "sizeKind": {
       if (s.op?.kind === "pushpull" && s.op.edit?.kind === "edgeSize" && (i.kind === "fillet" || i.kind === "chamfer")) return { ...s, op: { ...s.op, roundMode: i.kind, value: s.op.value ?? 0 } }; // (a round or chamfer pulled again: its kind is swapped, `in_2138`)
-      if (!s.op) { const auto = activeOp(s); if (auto?.kind === "edge") s = { ...s, op: { ...auto, auto: false } }; } // (the fillet or chamfer a selected edge brings up by itself is set before it is pulled, `in_2135`)
+      if (!s.op) { const auto = activeOp(s); if (auto?.kind === "edge" || (auto?.kind === "pushpull" && auto.edit?.kind === "edgeSize")) s = { ...s, op: { ...auto, auto: false } }; } // (the fillet or chamfer a selected edge brings up by itself is set before it is pulled, `in_2135`)
       if (s.op?.kind !== "edge") return s;
       if (i.kind === "swap") return { ...s, op: { ...s.op, dfaceIx: (s.op.dfaceIx ?? 0) + 1 } }; // (the first distance goes to the other face, `dec_chamfer_two_distances`)
       if (i.kind === "fillet" || i.kind === "chamfer") { // (the setting of the bar, `in_2130`: a typed number is of this kind; a number already there changes kind with it)

@@ -13594,6 +13594,81 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 ## in_3222 — 2026-12-23 — directive
 
+> so how much is because of languages? maybe we should only load in english, then the language they select? How long would that take? maybe it should have a little loady symbol after they select a language?
+
+## in_3223 — 2026-12-23 — directive
+
+> Okay excellent, now can we have a few other changes? First off, why is the ... icon not styled the same as the history icon? The are supposed to be the same button definition. Anway lets have four matching ones, the history in the upper left, the ... in the upper right, then lets have a plus in the lower right and a full screen in the lower left. The plus I think should open and close the entire bottom full width messaging system including the xyz undo redo buttons. I think on mobile (small screens) we should get rid of our current centered plus button, and instead have it do the same thing on mobile.  Lets have it so that messages that need to pop up open the full width message area but clicking the plus closes again, lets have the plus change to minus when open, and plus when closed.
+
+## in_3224 — 2026-12-23 — directive
+
+> Can we have it so that when a sketch is active, the whole sketch pulses, Can we have the tutorial button have the ex on the left, and a drop down drop up arrow on the right to make it more clear that it is multi purpose button. And can we have the beginner be called "Beginner Lesson" and can we have the lesson drop down arrow not be so pushed to the right so close to the edge of the drop down button.
+
+## in_3225 — 2026-12-23 — directive
+
+(with a phone screenshot of the bottom row, Shift and the trash a little outside the full screen and − buttons; ⋯ without its border)
+
+> Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
+
+## in_3226 — 2026-12-23 — directive
+
+> okay the pulsing sketch is pretty good, but can we have it not go so light, and go a little more intense?
+
+## in_3227 — 2026-12-23 — directive
+
+> Can we have it so that when you are in an active sketch, other non active sketches have their colors all go to grey, even the hatch lines, and they get faded. Also can we try having their sketch name written next to the sketch in the real world directly on their sketch plane? The sketch name should live next to the sketch but never cover the sketch, if clicked it should focus the sketch name input in the full width bar thing so you can change the name.
+
+## in_3228 — 2026-12-23 — directive
+
+> Can we have the chamfer options show up in the full width bottom bar thing when you select the chamfer arrow not just an edge? also what happened to our select similar suggested operation? I dont see it show up when I select an edge with similar edges around it, is this a regression?
+
+## in_3229 — 2026-12-23 — directive
+
+> Okay can we fix all of the current systems naming issues?
+
+## in_3230 — 2026-12-23 — directive
+
+> Can we have the sketch name be slightly larger, and have either a pencil icon or an x icon next to it. Pencil if not active, and x if active. Pencil starts editing the sketch, and x closes it. Also can we make it so that if a user clicks in on the sketch name they can just directly rename it there? also I think clicking the name or any portion of the sketch should always operate the same where it shows the sketch information with the pencil icon and stuff in the full width message bar area below as well. Right now if you interact with the name it doesn't.
+
+## in_3231 — 2026-12-23 — directive
+
+> okay the close sketch icon is a ruler not an X, okay can we try dots in enclosed sketch instead of hatch lines? they should be the same where they are really on the plane though
+
+## in_3232 — 2026-12-23 — directive
+
+> okay lets go back to hatch lines, but I noticed that they have some of them fade as you zoom in and out and it makes it look like very other line is more transparent, can we have it just be constant spacing between lines as you zoom in and out? and can we have all the hatch lines more faded then the regular sketch lines?
+
+## in_3233 — 2026-12-23 — directive
+
+After the AI's report that the fixes were on its own branch and the owner's was untouched.
+
+> okay can you please merge your work into claude/exciting-ptolemy-rdfums
+
+## in_3234 — 2026-12-23 — directive
+
+The AI's list of what was still broken or unfinished was quoted back by the owner, two items of it.
+
+> Okay lets fix ... 
+>
+> * Deepening a body after a fastener Cut buries the countersinks inside it, with no warning. This one is worth fixing next, since your model ends up wrong without telling you.
+> * Some reworded messages and library part names aren't translated, and the new translations haven't been reviewed by a person.
+
+## in_3235 — 2026-12-23 — directive
+
+The answers to two questions the AI asked (as choices) before the work of `in_3234`. (1) "Translations: the gap is much bigger than I told you. About 450 pieces of text are still English in the other 21 languages (kernel errors, import errors, part, step and hole names, sentence fragments), and the translation check misses 46 of them because of a bug in it. How much should I translate?" Choices: "All of it (Recommended)" (fix the check, translate all of the roughly 450, then have separate agents review these and the 331 new ones per language; all machine work) and "Only what I listed". (2) "Fastener holes: I plan to make them follow their face when you deepen the body (hand-drawn holes already do), and to warn when one can't. May I check this and the translations in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)" and "No runs". The owner chose:
+
+> All of it (Recommended)
+
+> Yes, check it (Recommended)
+
+## in_3236 — 2026-12-23 — directive
+
+The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" after the fastener holes and translation work, offered as "Merge into my branch" or "Not yet".
+
+> Merge into my branch
+
+## in_3237 — 2026-12-23 — directive
+
 The answer to four questions before more speed work: (1) try only one order of rounds when only a hidden copy fails; (2) keep built shapes between sessions, in the browser; (3) a looser self-crossing check for complex shapes; (4) work on the AI's own branch, targeted tests, merge into `claude/exciting-ptolemy-rdfums` when they pass.
 
 > 1 would this result in failed stuff? would it make more sense to only try what works and succeed faster otherwise fully try? 2 sure but maybe it would also make sense to save file specific data to files or have session files designed to save on the server so memory reset or updates dont break everything? 3 I think not, it is really important that shapes are correct, I only want to go for speed when we know it wont sacrifice part integrity 4 yes.

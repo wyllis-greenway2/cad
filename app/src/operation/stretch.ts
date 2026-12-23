@@ -45,7 +45,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
     mySteps = new Set([maker.id]);
     for (const st of s.steps) {
       if (st.id === maker.id) continue;
-      if (st.params.body === scope.body) { if (st.type !== "move") return err(`a ${st.type === "edgeMod" ? "fillet or chamfer" : st.type} step of this body cannot be stretched yet`); mySteps.add(st.id); }
+      if (st.params.body === scope.body) { if (st.type !== "move") return err(st.type === "edgeMod" ? "a fillet or chamfer step of this body cannot be stretched yet" : `a ${st.type} step of this body cannot be stretched yet`); mySteps.add(st.id); }
       else if (!st.params.body && (st.type === "move" || st.type === "rotate" || st.type === "scale" || st.type === "pattern" || st.type === "combine" || st.type === "delete")) return err("a step that works on the whole model comes after this body, so it cannot be stretched alone");
     }
     mine = drawnOf(s, figureRefs(maker));
@@ -60,7 +60,7 @@ export function stretchScene(s: Scene, f: Vec3, pivot: Vec3, scope: StretchScope
   const inSteps = (st: Step) => !mySteps || mySteps.has(st.id);
   for (const st of s.steps) {
     if (!inSteps(st)) continue;
-    if (st.type !== "extrude" && st.type !== "move" && st.type !== "edgeMod") return err(`a body that has a ${st.type === "pushPull" ? "push / pull" : st.type} step cannot be stretched along one axis yet (it can be scaled all together)`);
+    if (st.type !== "extrude" && st.type !== "move" && st.type !== "edgeMod") return err(st.type === "pushPull" ? "a body that has a push / pull step cannot be stretched along one axis yet (it can be scaled all together)" : `a body that has a ${st.type} step cannot be stretched along one axis yet (it can be scaled all together)`);
   }
   if (!mySteps && s.patterns?.length && !uniform) return err("a repeat cannot be stretched along one axis yet");
   const to = (p: Vec3): Vec3 => [r6(pivot[0] + (p[0] - pivot[0]) * f[0]), r6(pivot[1] + (p[1] - pivot[1]) * f[1]), r6(pivot[2] + (p[2] - pivot[2]) * f[2])];

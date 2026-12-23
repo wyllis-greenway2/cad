@@ -8,6 +8,8 @@ import { sketchIdOf } from "../operation/ownership.ts";
 import { ringPoints } from "../math/ring.ts";
 
 export function linePairs(s: Scene, skip: ReadonlySet<Ref>): number[] { return [...linePairsBySketch(s, skip).values()].flat(); }
+/** The sketch a part was drawn in (a piece cut from a drawn line by a body's edge: that of the line it was cut from); "" for none. */
+export function sketchKeyOf(s: Scene, ref: Ref): string { const p = s.parts[ref]; return p?.origin === "drawn" ? p.sketch ?? sketchIdOf(s, ref) ?? "" : ""; }
 /** The same pairs, in a list for each sketch they were drawn in (the key is the sketch's id; "" for what belongs to none), so one sketch can be drawn on its own way (`in_2151`). */
 /**
  * `which`: every line (as before), or only the ordinary ones, or only the construction geometry, which the view draws dashed (`dec_feature_construction_geometry`, `in_2704`), or only the lines of the reference

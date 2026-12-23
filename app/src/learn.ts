@@ -73,7 +73,7 @@ export interface LearnParts {
   preset(id: PresetId): void;
   /** the first visit's first question, the language: whether it has been chosen, and the choice */
   languageAsked(): boolean;
-  chooseLanguage(code: LanguageCode): void;
+  chooseLanguage(code: LanguageCode): Promise<void>;
 }
 
 function circleAt(c: Vec3, n: Vec3, r: number): Vec3[] {

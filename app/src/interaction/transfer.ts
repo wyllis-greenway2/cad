@@ -105,12 +105,12 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
   if (!flat) {
     const total = bodyIds(s).length;
     fields.push({ id: "what", label: "What", type: "choice", value: o.what, choices: [
-      { value: "all", label: `Everything (${total} bod${total === 1 ? "y" : "ies"})` },
-      { value: "selected", label: sel ? `Only the selected bod${sel.length === 1 ? "y" : "ies"} (${sel.length})` : "Only the selected bodies", ...(sel ? {} : { disabled: total < 2 ? "there is only one body" : "select a body first" }) },
+      { value: "all", label: total === 1 ? "Everything (1 body)" : `Everything (${total} bodies)` },
+      { value: "selected", label: sel ? (sel.length === 1 ? "Only the selected body (1)" : `Only the selected bodies (${sel.length})`) : "Only the selected bodies", ...(sel ? {} : { disabled: total < 2 ? "there is only one body" : "select a body first" }) },
     ] });
   } else {
     const r = sketchPieces(sceneOf(s), s.click.selection);
-    fields.push({ id: "about", label: "What", type: "text", readonly: true, value: r.ok ? `${r.what}: ${r.pieces.length} piece${r.pieces.length === 1 ? "" : "s"}` : "", note: "the selected sketch or flat face; else the whole drawing (one plane only)" });
+    fields.push({ id: "about", label: "What", type: "text", readonly: true, value: r.ok ? `${r.what}: ${r.pieces.length === 1 ? "1 piece" : `${r.pieces.length} pieces`}` : "", note: "the selected sketch or flat face; else the whole drawing (one plane only)" });
   }
   if (o.format !== "brep") fields.push({ id: "units", label: "Units", type: "choice", value: o.units, choices: [{ value: "mm", label: "Millimetres" }, { value: "in", label: "Inches" }] }); // (a BREP has no unit)
   if (o.format === "iges") fields.push({ id: "iges", label: "IGES body as", type: "choice", value: o.iges, choices: [{ value: "surfaces", label: "Trimmed surfaces: nearly every program reads them" }, { value: "solids", label: "B-rep solids: only the better programs read them" }] });
@@ -129,8 +129,8 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
 export async function exportWith(s: Session, kernel: Kernel, o0: Partial<ExportOptions>, project = ""): Promise<FileOutcome> {
   const r = await exportMade(s, kernel, o0, project);
   const behind = stepsBehind(s);
-  // a model that is rolled back is exported as it is shown: said, so that a part that is not the whole one is not sent on unknowingly (`gaps-11`)
-  return r.ok && behind && fitExport(s, o0).format !== "project" ? { ...r, message: `${r.message}. Careful: the history is rolled back, ${behind} later step${behind === 1 ? " is" : "s are"} not in this file` } : r;
+  // a model that is rolled back is exported as it is shown: said, so that a part that is not the whole one is not sent on unknowingly (`gaps-11`) // words:ok an export message as it was, its two plural forms now written whole for translation
+  return r.ok && behind && fitExport(s, o0).format !== "project" ? { ...r, message: `${r.message}. ${behind === 1 ? "Careful: the history is rolled back, 1 later step is not in this file" : `Careful: the history is rolled back, ${behind} later steps are not in this file`}` } : r;
 }
 /** How many steps lie after the cursor of the history (undone or gone back from): what a file of the model as it is shown leaves out. */
 const stepsBehind = (s: Session): number => Math.max(0, s.history.commands.length - s.history.cursor);
@@ -201,7 +201,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
   else if (kind === "3mf") fields.push(units("As the file says"));
   else if (kind === "svg") fields.push(units("As the file says (its size, or 96 to the inch)"));
   else if (kind === "dxf") fields.push(units("As the file says (its INSUNITS, else millimetres)"));
-  else if (kind === "step" || kind === "iges") fields.push(units(`As the file says (not found in it: ${kind === "step" ? "millimetres" : "millimetres"})`)); // (a solid file carries its units: another choice scales it, `importWith`)
+  else if (kind === "step" || kind === "iges") fields.push(units("As the file says (not found in it: millimetres)")); // (a solid file carries its units: another choice scales it, `importWith`)
   fields.push({ id: "scale", label: "Scale by", type: "number", value: o.scale, note: "1 keeps the size; 2 makes it twice as big" });
   if (kind === "svg" || kind === "dxf") {
     fields.push({ id: "place", label: "Where", type: "choice", value: o.place === "floor" || o.place === "click" ? "center" : o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }] });

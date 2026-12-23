@@ -67,6 +67,7 @@ export const palette = {
   tealHover: "#1a8f8b", // a lock that is on or pointed at
   tealPressed: "#d6f2f1", // a pale button while it is pressed or breathing
   tealPulse: "#bfe9e7", // the middle of a button's flash
+  sketchPulse: "#007d7a", // what the open sketch breathes towards: a deeper teal on the light view, never a paler one
   tealWash: "#e8f8f7", // a key box that waits for a key
   tealHoverFill: "#e8f7f6", // a round button under the pointer
   tealChoiceFill: "#e8f4f4", // a chosen card
@@ -194,7 +195,7 @@ export const darkPalette: Palette = { ...palette,
   demoCard: "#2a2c31", demoCardLine: "#3c3e45", demoLit: "#21403e", demoKey: "#2e3036",
 };
 /** The colour behind the model in the dark theme, and the model's own helpers (axes, the grid), as the 3D view reads them. */
-export const DARK_VIEW = { /** the see-through look in the dark theme: a light veil, for the dark one is not to be seen on a dark view */ seeThrough: 0xc9d1db, /** a body's default colour in the dark theme: black (a hair lifted, so the light still shapes it) */ body: 0x111114, /** the lines of a sketch, light grey to be seen on the dark view (`in_3176`; a body's edges are darker, `in_3196`) */ edge: 0xaeb1b8, /** a body's edges, dark on the dark view (`in_3206`) */ bodyEdge: 0x55585f, background: 0x1a1b1f, axis: [0.82, 0.83, 0.86], grid: [0.4, 0.41, 0.45] } as const satisfies { seeThrough: number; body: number; edge: number; bodyEdge: number; background: number; axis: readonly number[]; grid: readonly number[] };
+export const DARK_VIEW = { /** and on the dark view, a stronger, brighter one */ sketchPulse: 0x00f2e2, /** the see-through look in the dark theme: a light veil, for the dark one is not to be seen on a dark view */ seeThrough: 0xc9d1db, /** a body's default colour in the dark theme: black (a hair lifted, so the light still shapes it) */ body: 0x111114, /** the lines of a sketch, light grey to be seen on the dark view (`in_3176`; a body's edges are darker, `in_3196`) */ edge: 0xaeb1b8, /** a body's edges, dark on the dark view (`in_3206`) */ bodyEdge: 0x55585f, background: 0x1a1b1f, axis: [0.82, 0.83, 0.86], grid: [0.4, 0.41, 0.45] } as const satisfies { seeThrough: number; body: number; edge: number; bodyEdge: number; sketchPulse: number; background: number; axis: readonly number[]; grid: readonly number[] };
 
 /** The 3D view's colours that are written as fractions of one (red, green, blue), kept exactly as they were written. */
 export const UNIT = {

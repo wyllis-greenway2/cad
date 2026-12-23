@@ -121,7 +121,7 @@ function sharedKeySay(keys: Record<string, string[]>): string {
   for (const fly of [...FLY_ORDER].reverse()) // (Fly right first: D and Dimension are the pair the app has from the start)
     for (const spec of keys[fly] ?? []) {
       const other = Object.keys(keys).find((a) => !FLY_ACTIONS.includes(a) && (keys[a] ?? []).includes(spec));
-      if (other) return ` (${specText(spec)} is ${labelOf(other)} outside game mode.)`;
+      if (other) return ` (${specText(spec)} is ${labelOf(other)} outside game mode.)`; // (translated as one tail, `dec_languages`)
     }
   return "";
 }
@@ -137,7 +137,7 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
         part = rest.length > 0 && rest.length < ARROWS.length;
       if (env === "trackpad" || part) { // (a trackpad is often dead while a key is down, `in_2696`: only the arrow keys; and for a mouse too once some are pressed: what is left of them)
         const list = rest.length === 1 ? rest[0]! : `${rest.slice(0, -1).join(", ")} and ${rest[rest.length - 1]}`;
-        return part ? `Press ${list} too${hold ? " while holding Space" : ""}.` : hold ? "Press each arrow key while holding Space." : "Press each arrow key to look around.";
+        return part ? (hold ? `Press ${list} too while holding Space.` : `Press ${list} too.`) : hold ? "Press each arrow key while holding Space." : "Press each arrow key to look around.";
       }
       return hold ? "Move the mouse or press the arrow keys while holding Space." : "Move the mouse or press the arrow keys to look around.";
     }
@@ -147,7 +147,8 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
         left = rest.length ? rest : all,
         none = left.length === all.length,
         list = left.length === 1 ? left[0]! : `${left.slice(0, -1).join(", ")} and ${left[left.length - 1]}`; // (each key is asked for by itself, `in_2897`: what is left to press is said as the keys are used)
-      return `Press ${none ? "each of " : ""}${list}${none ? "" : " too"} ${hold ? "while holding Space" : "to move"}.${sharedKeySay(g.keys)}`;
+      const press = none ? (hold ? `Press each of ${list} while holding Space.` : `Press each of ${list} to move.`) : hold ? `Press ${list} too while holding Space.` : `Press ${list} too to move.`;
+      return `${press}${sharedKeySay(g.keys)}`;
     }
     case "gameEnd":
       return hold ? "Let go of Space." : "Press Space again.";

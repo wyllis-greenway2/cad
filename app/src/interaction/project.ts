@@ -158,7 +158,7 @@ export function projectCommand(session: Session, scene: Scene, sketchPlane: Ref,
   const made = projectRecords(scene, sketchPlane, src.sources, sketch);
   if (!made) return { why: "Project: the sketch's plane cannot be drawn on" };
   const seen = projectSeen(session, made);
-  const approxSaid = (n: number): string | null => (n ? `Project: ${n} ${n === 1 ? "curve is" : "curves are"} drawn through points, which is close to the true curve and not exactly it (the kernel has no exact form for ${n === 1 ? "it" : "them"} on this plane)` : null);
+  const approxSaid = (n: number): string | null => (n === 1 ? "Project: 1 curve is drawn through points, which is close to the true curve and not exactly it (the kernel has no exact form for it on this plane)" : n ? `Project: ${n} curves are drawn through points, which is close to the true curve and not exactly it (the kernel has no exact form for them on this plane)` : null);
   if (state.kind === "reference") {
     if (seen && !seen.pending && !seen.curves.length) return { why: `Project: ${seen.lost[0] ?? "nothing of it shows on this plane"}` };
     // (the record is written with the curves the kernel has already answered with, so its lines are there at once and a file that is opened has them before the kernel is asked again)

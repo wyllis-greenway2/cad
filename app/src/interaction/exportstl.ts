@@ -41,6 +41,6 @@ export async function exportStl(s: Session, kernel: Kernel, name = EXPORT_NAME, 
   const size = [0, 1, 2].map((i) => m.bbox.max[i]! - m.bbox.min[i]!) as [number, number, number];
   const open = openEdges(m.vertices, m.triangles);
   const dims = size.map((v) => withMark(String(+v.toFixed(2)))).join(" × ");
-  const message = `exported ${name}: ${triangles.toLocaleString("en-US")} triangles, ${dims} mm, ${kb(bytes.length)}${open ? `; the mesh has ${open} open edge${open === 1 ? "" : "s"}: check it in the slicer` : ""}`;
+  const message = `exported ${name}: ${triangles.toLocaleString("en-US")} triangles, ${dims} mm, ${kb(bytes.length)}${open ? (open === 1 ? "; the mesh has 1 open edge: check it in the slicer" : `; the mesh has ${open} open edges: check it in the slicer`) : ""}`;
   return { ok: true, name, bytes, triangles, size, open, message };
 }

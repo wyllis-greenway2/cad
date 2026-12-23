@@ -216,13 +216,13 @@ export function parseDxf(text: string, opts: { unitMm?: number } = {}): Parsed {
   const pieces = emit(ents, 0);
   const big = pieceCount(pieces.length);
   if (big) return { ok: false, error: big };
-  if (flattened) notes.push(`${flattened} curve${flattened === 1 ? "" : "s"} (ellipses, splines) turned into short lines: the app has no such curves yet`);
-  if (placed) notes.push(`${placed} block insert${placed === 1 ? "" : "s"} placed where the file puts ${placed === 1 ? "it" : "them"}`);
-  if (hidden) notes.push(`${hidden} piece${hidden === 1 ? "" : "s"} on switched-off or frozen layers left out`);
+  if (flattened) notes.push(flattened === 1 ? "1 curve (ellipses, splines) turned into short lines: the app has no such curves yet" : `${flattened} curves (ellipses, splines) turned into short lines: the app has no such curves yet`);
+  if (placed) notes.push(placed === 1 ? "1 block insert placed where the file puts it" : `${placed} block inserts placed where the file puts them`);
+  if (hidden) notes.push(hidden === 1 ? "1 piece on switched-off or frozen layers left out" : `${hidden} pieces on switched-off or frozen layers left out`);
   const skipped = Object.entries(left).map(([k, n]) => `${n} ${k}`).join(", ");
   if (skipped) notes.push(`left out: ${skipped}`);
   if (opts.unitMm) unit = opts.unitMm;
-  if (unit !== 1) notes.push(`${opts.unitMm ? "the units you chose" : "the file's units"} were converted to millimetres (×${unit})`);
+  if (unit !== 1) notes.push(opts.unitMm ? `the units you chose were converted to millimetres (×${unit})` : `the file's units were converted to millimetres (×${unit})`);
   return pieces.length ? { ok: true, pieces, notes } : { ok: false, error: `no lines, arcs or circles were found in this DXF${skipped ? ` (it has ${skipped})` : ""}` };
 }
 
@@ -402,7 +402,7 @@ export function parseSvg(text: string, opts: { unitMm?: number } = {}): Parsed {
   walk(text, I, 0);
   const big = pieceCount(pieces.length);
   if (big) return { ok: false, error: big };
-  if (flattened) notes.push(`${flattened} curve${flattened === 1 ? "" : "s"} (curves that are not circular arcs) turned into short lines: the app has no such curves yet`);
+  if (flattened) notes.push(flattened === 1 ? "1 curve (curves that are not circular arcs) turned into short lines: the app has no such curves yet" : `${flattened} curves (curves that are not circular arcs) turned into short lines: the app has no such curves yet`);
   const skipped = Object.entries(left).map(([k, n]) => `${n} ${k}`).join(", ");
   if (skipped) notes.push(`left out: ${skipped}`);
   return pieces.length ? { ok: true, pieces, notes: [...new Set(notes)] } : { ok: false, error: `no lines, arcs or circles were found in this SVG${skipped ? ` (it has ${skipped})` : ""}` };

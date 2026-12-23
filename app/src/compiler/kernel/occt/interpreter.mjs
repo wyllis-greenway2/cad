@@ -2025,9 +2025,9 @@ const OPS = {
         if (op.dist2) throw e.final ? e : Object.assign(new Error(`a chamfer of ${size} mm along that face and ${resolve(op.dist2, ctx.params)} mm along the other could not be made here (the kernel: ${e.message ?? "it gave no reason; a chamfer needs a corner, and an edge where two faces meet smoothly, a flat wall running into a round one without a bend, has none"}); try smaller distances, or an edge that lies on that face`), { final: true });
         // straight edges between flat faces: the corner is made as a region that is cut or added, which has no size that fails (`in_405`, `dec_edits_saturate`)
         const region = neighbours && set ? regionRound(t, set, size, op.mode, stationsFor(size)) : null;
-        if (region === "empty") throw Object.assign(new Error(`a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size would take all of the body`), { final: true });
+        if (region === "empty") throw Object.assign(new Error(op.mode === "chamfer" ? "a chamfer of that size would take all of the body" : "a fillet of that size would take all of the body"), { final: true });
         const mixed = !region && neighbours && set ? mixedRound(t, set, list, size, op.mode, stationsFor(size)) : null;
-        if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape`; return mixed; }
+        if (mixed) { note = op.mode === "chamfer" ? "the chamfer could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape" : "the fillet could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape"; return mixed; }
         if (rel && op.mode === "chamfer" && !region) {
           const approx = neighbours && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null;
           if (approx) { note = "the chamfer that changes size along its edge was built a simpler way: it is close, not exact"; return approx; }
@@ -2042,7 +2042,7 @@ const OPS = {
           if (more) { note = more.note; return more.shape; }
           const lim = { limited: false };
           const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size), lim) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
-          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true ${op.mode === "chamfer" ? "chamfer" : "round"} where the faces curve${lim.limited ? "; where a flat face is narrower than the size, it is only as wide as that face" : ""}`; return approx; }
+          if (approx) { note = `${op.mode === "chamfer" ? "the chamfer could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true chamfer where the faces curve" : "the fillet could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true round where the faces curve"}${lim.limited ? "; where a flat face is narrower than the size, it is only as wide as that face" : ""}`; return approx; }
           throw e;
         }
         const sizes = new Map();
@@ -2062,7 +2062,7 @@ const OPS = {
       const shape = make(v, refs);
       if (!note && !twinNote && !op.inner) { // (said, not silent: the face beside the edge is narrower than the round and is used up)
         const w = narrowFace(t, found, rel ? v * Math.max(...rel.map(([, r]) => r)) : v);
-        if (w !== null) note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the ${op.mode === "chamfer" ? "chamfer" : "round"} goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
+        if (w !== null) note = op.mode === "chamfer" ? `the chamfer of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the chamfer goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it` : `the fillet of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the round goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
       }
       const ranInto = !op.inner && found && Array.isArray(op.past) && op.past.length ? roundRanInto(t, shape, edgesOf(t).filter((x) => found.has(x.hashCode)), ctx.peek(op.target, "solid").faceNames, op.past) : null;
       return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(ranInto ? { ranInto } : {}) };
@@ -3361,6 +3361,43 @@ function mixedRound(t, set, list, size, mode, stations) {
 const SECTIONS_ALIKE = 1e-9;
 /** MB of the kernel's memory that making a round as a region (`approximateRound`) may use up: a tool of an edge of the gear took 65 MB and not a byte of it came back, so its 30 edges took the 4096 MB the kernel has, in four minutes, and then the thread's own restart (in the page) or an opaque kernel error (the node tests) ended it. */
 const APPROXIMATE_GROWTH_MB = 1500;
+/**
+ * Where two rounded edges meet at a corner (the corner patch of the region round, `in_3157`): each tool ends on the plane across its own edge, so the two overlap on one side of the corner and leave a gap on the other,
+ * and the boolean at the touching end faces is fragile: the tooth corners of the gear came out as spikes and shards. Both tools are instead cut by the plane that halves the angle between the two edges there (a mitre), so they
+ * meet along it exactly. Returns [start, end], each `{ V, n }` (n pointing out of the piece, the tool keeps the side behind it) or null: the end is free or the edge is closed (the flat cut across the edge stands), more
+ * than one other rounded edge meets there, or the two run on tangent to each other (the plane across the edge is the mitre already).
+ */
+function mitreEnds(t, e, set) {
+  const near = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) < 1e-6;
+  const unit = (v) => { const l = Math.hypot(v[0], v[1], v[2]); return l > 1e-12 ? [v[0] / l, v[1] / l, v[2] / l] : null; };
+  if (near(e.startPoint, e.endPoint)) return null;
+  const leaving = (edge, atStart) => { const [p, q] = atStart ? [edge.startPoint, edge.pointAt(0.02)] : [edge.endPoint, edge.pointAt(0.98)]; return unit([q.x - p.x, q.y - p.y, q.z - p.z]); };
+  const all = edgesOf(t).filter((x) => x.hashCode !== e.hashCode && set.has(x.hashCode));
+  const ends = [true, false].map((atStart) => {
+    const V = atStart ? e.startPoint : e.endPoint;
+    const others = all.filter((x) => near(x.startPoint, V) || near(x.endPoint, V));
+    if (others.length !== 1) return null;
+    const x = others[0];
+    if (near(x.startPoint, x.endPoint)) return null;
+    const into = leaving(e, atStart);
+    const tB = leaving(x, near(x.startPoint, V));
+    if (!into || !tB) return null;
+    const out = into.map((c) => -c);
+    const n = unit([out[0] + tB[0], out[1] + tB[1], out[2] + tB[2]]);
+    if (!n) return null;
+    const c = n[0] * out[0] + n[1] * out[1] + n[2] * out[2];
+    if (c > Math.cos((MITRE_TANGENT_DEGREES * Math.PI) / 180) || c < MITRE_LEAST_COSINE) return null;
+    return { V, n, out, cos: c };
+  });
+  return ends.some((x) => x) ? ends : null;
+}
+/** Under this angle (degrees) between two rounded edges that meet, they are tangent: the plane across the edge is the mitre already. */
+const MITRE_TANGENT_DEGREES = 0.5;
+/** A mitre plane this nearly along the edge (cosine of the angle to the edge's direction) is not used: the tool would have to be extended a very long way (the corner is a hairpin). */
+const MITRE_LEAST_COSINE = 0.2;
+/** How far past its end a tool is extended before the mitre cuts it, in times the tool's reach and the tangent of the mitre's slope (some room over the exact need). */
+const MITRE_ROOM = 1.5;
+
 function approximateRound(t, set, size, mode, stations, info = {}) {
   const heapAtStart = heapMegabytes();
   const byEdge = new Map();
@@ -3374,7 +3411,7 @@ function approximateRound(t, set, size, mode, stations, info = {}) {
     for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {
       let r = null;
       const here = byEdge.get(e.hashCode) ?? [];
-      try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations, scale); } catch { r = null; }
+      try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations, scale, mitreEnds(t, e, set)); } catch { r = null; }
       if (!r) return null;
       if (heapMegabytes() > heapAtStart + APPROXIMATE_GROWTH_MB) return null; // (the tools use the kernel's memory for good: past this the round is not made, before it takes all of what the model's other steps and the thread's restart need)
       any = true;
@@ -3406,7 +3443,7 @@ function approximateRound(t, set, size, mode, stations, info = {}) {
  * (a concave one). It is exact where the faces are planes along the edge and near it where they curve slowly across the size; it is the last thing tried, for an edge the kernel cannot round, a rim a region cannot make
  * and an edge between faces that are not flat and not a round wall (a cone, a sphere, a torus, a free surface). A closed edge is made in two halves. Null if it cannot be made.
  */
-function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
+function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1, ends = null) {
   if (fs.length !== 2) return null;
   const dotp = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -3465,7 +3502,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
     return best;
   };
   const dims = []; // (the reach and the radius of each section made, in the order made: whether the sections are all alike)
-  const section = (fr, sz) => {
+  const section = (fr, sz, record = true) => {
     let reach = mode === "chamfer" ? sz : sz / Math.tan(fr.alpha / 2);
     let radius = sz;
     // a flat face is only so wide where the round runs on it (`in_2513`): the round is limited to that width, so its tool does not go on past the flat into what is beside it (the rim of a round made before it) and leave a sliver of the face behind
@@ -3478,7 +3515,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
       if (reach > limit) { reach = limit; radius = mode === "chamfer" ? sz : limit * Math.tan(fr.alpha / 2); }
     }
     if (!(reach > 1e-6)) return null;
-    dims.push([reach, radius]);
+    if (record) dims.push([reach, radius]);
     const [t1, t2] = [[reach, 0], [reach * fr.cosA, reach * Math.sin(fr.alpha)]];
     const eps = 1e-4;
     const [o1, o2] = [[0, -1], [-Math.sin(fr.alpha), fr.cosA]];
@@ -3506,6 +3543,27 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
     const prism = e.geomType === "LINE" && !stations && alike && fs.every((f) => f.geomType === "PLANE");
     const piece = prism ? sections[0].loftWith(sections[sections.length - 1], { ruled: true }) : sections[0].loftWith(sections.slice(1), { ruled: false });
     ring = ring ? ring.fuse(piece) : piece;
+  }
+  if (ring && ends && !closed) {
+    // the corner patch (`mitreEnds`): at an end shared with another rounded edge the tool goes on a little past its end, straight on, and is cut by the plane that halves the corner
+    const reachMax = Math.max(...dims.map((d) => d[0]));
+    const frameEnds = [frameAt(0), frameAt(1)];
+    const grown = [];
+    ends.forEach((end, i) => {
+      if (!end || !frameEnds[i]) return;
+      const sec = section(frameEnds[i], sizeAt(i), false);
+      if (!sec) return;
+      const slope = Math.sqrt(Math.max(0, 1 - end.cos * end.cos)) / end.cos;
+      const dir = frameEnds[i].normal;
+      const sign = dotp(dir, end.out) >= 0 ? 1 : -1;
+      grown.push({ end, piece: sec.extrude(MITRE_ROOM * reachMax * (slope + 0.2), { extrusionDirection: dir.map((x) => x * sign) }) });
+    });
+    if (grown.length) {
+      for (const g of grown) ring = ring.fuse(g.piece);
+      const bb = bounds(ring);
+      const big = 2 * Math.hypot(bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]) + 10;
+      for (const g of grown) ring = ring.intersect(slabSolid([g.end.V.x, g.end.V.y, g.end.V.z], g.end.n, -big, 1e-3, big));
+    }
   }
   return ring ? { tool: ring, convex, limited: info.limited } : null;
 }
@@ -4055,7 +4113,9 @@ function withNeighbours(t, set, size, mode) {
     try {
       const pick = (ef) => ef.when(({ element }) => hashes.has(element.hashCode));
       const made = mode === "chamfer" ? t.chamfer(size, pick) : t.fillet(size, pick);
-      if (isValidSolid(made)) return { shape: made, note: `the ${mode === "chamfer" ? "chamfer" : "fillet"} was made together with ${extra.length === 1 ? "the edge" : `${extra.length} edges`} that meet${extra.length === 1 ? "s" : ""} it at a corner: the kernel cannot blend that corner with this edge alone` };
+      if (isValidSolid(made)) return { shape: made, note: mode === "chamfer"
+        ? (extra.length === 1 ? "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone" : `the chamfer was made together with ${extra.length} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone`)
+        : (extra.length === 1 ? "the fillet was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone" : `the fillet was made together with ${extra.length} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone`) };
     } catch { /* the next */ }
   }
   return null;
@@ -4177,16 +4237,18 @@ function withoutLater(target, op) {
 function describeError(e, op) {
   if (e?.detail && op?.type === "edgeMod") {
     const d = e.detail;
-    const what = op.mode === "chamfer" ? "chamfer" : "fillet";
-    const where = d.culprits && d.culprits.length && d.culprits.length < d.total ? `on ${d.culprits.length} of the ${d.total} edges (they flash red)` : d.total === 1 ? "on this edge" : "on these edges";
-    if (!d.searched) return `a ${what} of ${Math.round(d.size * 100) / 100} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it`;
-    if (!d.largest) return `a ${what} cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
-    return `a ${what} of ${Math.round(d.size * 100) / 100} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
+    const chamfer = op.mode === "chamfer", size = Math.round(d.size * 100) / 100;
+    const some = d.culprits && d.culprits.length && d.culprits.length < d.total;
+    // (whole sentences, one for each shape and place: they are translated as they stand, `dec_languages`)
+    const where = some ? `on ${d.culprits.length} of the ${d.total} edges (they flash red)` : d.total === 1 ? "on this edge" : "on these edges";
+    if (!d.searched) return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it` : `a fillet of ${size} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it`;
+    if (!d.largest) return chamfer ? `a chamfer cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)` : `a fillet cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
+    return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)` : `a fillet of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
   }
   if (e instanceof Error) return e.message;
   if (typeof e === "string") return e;
   // the kernel says nothing when it cannot build a shape: say what was being done, and the usual reason
-  if (op?.type === "edgeMod") return `the kernel could not make a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size on this edge: it is probably too big for the faces beside it (try a smaller size)`;
+  if (op?.type === "edgeMod") return op.mode === "chamfer" ? "the kernel could not make a chamfer of that size on this edge: it is probably too big for the faces beside it (try a smaller size)" : "the kernel could not make a fillet of that size on this edge: it is probably too big for the faces beside it (try a smaller size)";
   if (op?.type === "cylRadius" || op?.type === "cylMove" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
   if (op?.type === "loft") return "the kernel could not loft through those sections (it gave no reason): a side of one that is almost straight, or two sides that nearly touch, can do it; try a small change of a size";
   return "the kernel could not make this step (it gave no reason)";

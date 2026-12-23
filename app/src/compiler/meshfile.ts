@@ -147,7 +147,7 @@ export async function parse3mf(bytes: Uint8Array, opts: { unitMm?: number } = {}
   };
   if (!model.items.length) return { ok: false, error: "this 3MF file builds nothing (it has no items)" };
   for (const item of model.items) { const err = await walk(model, item.id, item.m, "", 0); if (err) return { ok: false, error: err }; }
-  if (skipped) notes.push(`${skipped} object${skipped === 1 ? " that is not a part" : "s that are not parts"} (supports, surfaces) left out`);
+  if (skipped) notes.push(skipped === 1 ? "1 object that is not a part (supports, surfaces) left out" : `${skipped} objects that are not parts (supports, surfaces) left out`);
   const total = out.reduce((a, o) => a + o.corners.length / 9, 0);
   if (total > MAX_READ_TRIANGLES) return { ok: false, error: tooMany(total) };
   return out.length ? { ok: true, value: out, notes } : { ok: false, error: "this 3MF file has no solid objects in it" };
@@ -187,7 +187,14 @@ export function shellsOf(mesh: Mesh): Parsed<{ shells: Mesh[]; turned: number; i
   for (let i = 0; i < nt; i++) for (let k = 0; k < 3; k++) { const [a, b] = [t[3 * i + k]!, t[3 * i + (k + 1) % 3]!]; const key = Math.min(a, b) * nv + Math.max(a, b); (edge.get(key) ?? edge.set(key, []).get(key)!).push(i); }
   let open = 0, many = 0;
   for (const list of edge.values()) { if (list.length === 1) open++; else if (list.length > 2) many++; }
-  if (open || many) return { ok: false, error: `this mesh is not a closed solid: ${[open ? `${open} edge${open === 1 ? " is" : "s are"} open (holes in the surface)` : "", many ? `${many} edge${many === 1 ? " is" : "s are"} shared by more than two triangles` : ""].filter(Boolean).join(" and ")}. Repair it in a mesh program first (the Make Manifold and Fill Holes tools in Blender, MeshLab or Netfabb)` };
+  if (open || many) {
+    // (one whole sentence a problem, each with what to do: translated as they stand, `dec_languages`)
+    const fix = "Repair it in a mesh program first (the Make Manifold and Fill Holes tools in Blender, MeshLab or Netfabb)";
+    const holes = open === 1 ? "this mesh is not a closed solid: 1 edge is open (holes in the surface)" : `this mesh is not a closed solid: ${open} edges are open (holes in the surface)`;
+    const shared = many === 1 ? "this mesh is not a closed solid: 1 edge is shared by more than two triangles" : `this mesh is not a closed solid: ${many} edges are shared by more than two triangles`;
+    const also = many === 1 ? "also, 1 edge is shared by more than two triangles" : `also, ${many} edges are shared by more than two triangles`;
+    return { ok: false, error: `${open ? holes : shared}. ${open && many ? `${also}. ` : ""}${fix}` };
+  }
   const flip = new Int8Array(nt).fill(-1); // -1: not reached, 0: as it is, 1: turned
   const corners = (i: number): [number, number, number] => (flip[i] === 1 ? [t[3 * i]!, t[3 * i + 2]!, t[3 * i + 1]!] : [t[3 * i]!, t[3 * i + 1]!, t[3 * i + 2]!]);
   const shells: Mesh[] = [];
@@ -250,7 +257,7 @@ export function parseObj(text: string): Parsed<Float64Array> {
     } else if (key === "l" || key === "p") left.add(key === "l" ? "lines" : "points");
     else if (key && ["curv", "curv2", "surf", "cstype", "deg"].includes(key)) left.add("curved surfaces");
   }
-  if (bad) return { ok: false, error: `this OBJ file has ${bad} face${bad === 1 ? "" : "s"} that name a point that is not there (or fewer than three corners)` };
+  if (bad) return { ok: false, error: bad === 1 ? "this OBJ file has 1 face that names a point that is not there (or fewer than three corners)" : `this OBJ file has ${bad} faces that name a point that is not there (or fewer than three corners)` };
   if (!out.length) return { ok: false, error: pts.length ? "this OBJ file has points but no faces (f lines)" : "this is not an OBJ file (no v or f lines in it)" };
   if (left.size) notes.push(`${[...left].join(" and ")} in the file left out`);
   return { ok: true, value: Float64Array.from(out), notes };

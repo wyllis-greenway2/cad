@@ -288,11 +288,11 @@ export function pickingHint(scene: Scene, selection: readonly Ref[], kind: OpKin
     const shapes = parts.filter((p) => !!drawnFace(scene, [p])).length;
     const lines = parts.filter((p) => p.kind === "line" && !drawnFace(scene, [p])).length;
     if (!shapes && !lines) return "Sweep: click the closed sketch to carry (the shape), then the lines and arcs of the path";
-    if (!shapes) return `Sweep: ${lines} path line${lines > 1 ? "s" : ""} picked. Now click the closed sketch to carry along it`;
+    if (!shapes) return (lines > 1 ? `Sweep: ${lines} path lines picked. Now click the closed sketch to carry along it` : `Sweep: 1 path line picked. Now click the closed sketch to carry along it`);
     if (shapes > 1) return "Sweep carries one closed sketch: click the extra sketch again to take it out";
     if (!lines) return "Sweep: shape picked. Now click the lines and arcs of the path, one after another";
     const r = startOp(scene, selection, "sweep");
-    return r.ok ? `Sweep: shape and ${lines} path line${lines > 1 ? "s" : ""} picked. Press the pulsing button or Enter for the options (click more path lines to lengthen it)` : `Sweep: ${r.why}`;
+    return r.ok ? (lines > 1 ? `Sweep: shape and ${lines} path lines picked. Press the pulsing button or Enter for the options (click more path lines to lengthen it)` : `Sweep: shape and 1 path line picked. Press the pulsing button or Enter for the options (click more path lines to lengthen it)`) : `Sweep: ${r.why}`;
   }
   if (kind === "loft") {
     const faces = parts.filter((p) => !!drawnFace(scene, [p])).length;
@@ -1481,7 +1481,7 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     if (!pivot) return null;
     const stretch: Command = { type: "stretch", factors: f, pivot, ...body };
     const breaks = stretchBreaks(scene, op.parts[0]!, f);
-    return breaks.length ? { type: "refuse", why: `that stretch would change ${breaks.length === 1 ? "a locked dimension" : "locked dimensions"}: only scaling all sizes together keeps them`, victims: breaks, retry: stretch } : stretch;
+    return breaks.length ? { type: "refuse", why: breaks.length === 1 ? "that stretch would change a locked dimension: only scaling all sizes together keeps them" : "that stretch would change locked dimensions: only scaling all sizes together keeps them", victims: breaks, retry: stretch } : stretch;
   }
   if (op.kind === "scale") {
     if (v <= 0) return null;

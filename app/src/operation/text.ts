@@ -143,7 +143,7 @@ export function textFollowed(s: Scene, was: TextRecord, now: TextRecord): Result
     const figs: Figure[] = [];
     for (const f of figuresOf(st)) {
       const to = follows(f.outer);
-      if (to === null) return err(`Text: the step ${st.id} in History is made from a letter the changed text would not have (it would have ${fresh.solid.length} figure${fresh.solid.length === 1 ? "" : "s"} to extrude, and this step is made from one after those). Delete that step first, or keep as many letters`);
+      if (to === null) return err((fresh.solid.length === 1 ? `Text: the step ${st.id} in History is made from a letter the changed text would not have (it would have 1 figure to extrude, and this step is made from one after those). Delete that step first, or keep as many letters` : `Text: the step ${st.id} in History is made from a letter the changed text would not have (it would have ${fresh.solid.length} figures to extrude, and this step is made from one after those). Delete that step first, or keep as many letters`));
       const foreign = (h: readonly Ref[]): boolean => !h.some((r) => isMade(was.id, r));
       if (to) { figs.push({ outer: to.outer, holes: [...to.holes, ...f.holes.filter(foreign)] }); continue; } // (the letter's own holes are the new letter's; a hole drawn inside it by hand stays)
       const holes: Ref[][] = [];
@@ -215,7 +215,7 @@ function dropped(s: Scene, ids: ReadonlySet<string>, held: ReadonlySet<Ref> = ne
 export function deleteText(s: Scene, id: string): Result<Scene> {
   if (!textsOf(s).some((t) => t.id === id)) return err(`text ${id} does not exist`);
   const used = stepsOfText(s, id);
-  if (used.length) return err(`Text: ${used.length === 1 ? `the step ${used[0]!.id} in History is` : `${used.length} steps in History are`} made from this text: delete ${used.length === 1 ? "that step" : "those steps"} first`);
+  if (used.length) return err(used.length === 1 ? `Text: the step ${used[0]!.id} in History is made from this text: delete that step first` : `Text: ${used.length} steps in History are made from this text: delete those steps first`);
   const gone = new Set(partsOfText(s, id));
   if (s.relations.some((r) => r.parts.some((q) => gone.has(q)))) return err("Text: a constraint or a dimension is to this text: delete that first");
   if (Object.values(s.parts).some((p) => !gone.has(p.ref) && ((p.kind === "line" && !p.derived && (gone.has(p.a) || gone.has(p.b) || (!!p.center && gone.has(p.center)))) || (p.kind === "circle" && !p.derived && gone.has(p.center))))) return err("Text: a line of the drawing starts from a corner of this text: delete that first");
