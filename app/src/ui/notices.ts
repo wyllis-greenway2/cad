@@ -129,7 +129,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
         });
         if (!f.shown.length) statusHint.set("", false);
       }
-      const strip = (status.parentElement ?? status).offsetHeight; // (the one strip at the very bottom holds the words and the tool bar, `in_2166`)
+      const strip = document.documentElement.dataset.bar === "shut" ? 0 : (status.parentElement ?? status).offsetHeight; // (the one strip at the very bottom holds the words and the tool bar, `in_2166`)
       document.documentElement.style.setProperty("--status-h", `${strip}px`); // (the X Y Z buttons stand above it: the bar is always there, empty or not, so nothing jumps, `in_2164`)
       // refusal
       const r = of("refusal");

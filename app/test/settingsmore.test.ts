@@ -57,7 +57,7 @@ test("[in_3036] a body's colour is kept in the model, saved with it, and taken b
 });
 
 import { tolText, withTolerance } from "../src/operation/drawingdim.ts";
-import { t, language } from "../src/shared/i18n.ts";
+import { t, language, loadLanguage } from "../src/shared/i18n.ts";
 test("[in_3038] a tolerance is written beside the measure: the same either way as ±, else both", () => {
   const mm = { system: "mm", kind: "decimal", denom: 16 } as const;
   assert.equal(tolText(undefined, mm), ""); assert.equal(tolText({ plus: 0, minus: 0 }, mm), "");
@@ -69,10 +69,10 @@ test("[in_3038] a tolerance is written beside the measure: the same either way a
   assert.deepEqual((withTol.dims ?? [])[0]?.tol, { plus: 0.1, minus: 0.1 });
   assert.equal((withTolerance(withTol, "m1", null).dims ?? [])[0]?.tol, undefined);
 });
-test("[in_3038] a text is in the language chosen, and in English when that language has none", () => {
+test("[in_3038] a text is in the language chosen, and in English when that language has none", async () => {
   try {
-    language.code = "es"; assert.equal(t("Theme"), "Tema"); assert.equal(t("a text nobody translated"), "a text nobody translated");
-    language.code = "de"; assert.equal(t("Done"), "Fertig");
+    await loadLanguage("es"); language.code = "es"; assert.equal(t("Theme"), "Tema"); assert.equal(t("a text nobody translated"), "a text nobody translated");
+    await loadLanguage("de"); language.code = "de"; assert.equal(t("Done"), "Fertig");
     language.code = "en"; assert.equal(t("Theme"), "Theme"); assert.equal(t("{0} of {1}", 2, 5), "2 of 5");
   } finally { language.code = "en"; }
 });

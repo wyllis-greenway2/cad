@@ -13590,11 +13590,33 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 ## in_3221 — 2026-12-23 — directive
 
+> okay so there is no problem then? Can we have a little x icon on the pulsing tutorial button so you can close  it directly from that button if you want. Clicking the x closes tutorial, clicking anywhere else on the bar opens the tutorial bar.  Also it takes really really long to load from localhost on mobile
+
+## in_3222 — 2026-12-23 — directive
+
+> so how much is because of languages? maybe we should only load in english, then the language they select? How long would that take? maybe it should have a little loady symbol after they select a language?
+
+## in_3223 — 2026-12-23 — directive
+
+> Okay excellent, now can we have a few other changes? First off, why is the ... icon not styled the same as the history icon? The are supposed to be the same button definition. Anway lets have four matching ones, the history in the upper left, the ... in the upper right, then lets have a plus in the lower right and a full screen in the lower left. The plus I think should open and close the entire bottom full width messaging system including the xyz undo redo buttons. I think on mobile (small screens) we should get rid of our current centered plus button, and instead have it do the same thing on mobile.  Lets have it so that messages that need to pop up open the full width message area but clicking the plus closes again, lets have the plus change to minus when open, and plus when closed.
+
+## in_3224 — 2026-12-23 — directive
+
+> Can we have it so that when a sketch is active, the whole sketch pulses, Can we have the tutorial button have the ex on the left, and a drop down drop up arrow on the right to make it more clear that it is multi purpose button. And can we have the beginner be called "Beginner Lesson" and can we have the lesson drop down arrow not be so pushed to the right so close to the edge of the drop down button.
+
+## in_3225 — 2026-12-23 — directive
+
+(with a phone screenshot of the bottom row, Shift and the trash a little outside the full screen and − buttons; ⋯ without its border)
+
+> Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
+
+## in_3226 — 2026-12-23 — directive
+
 After the AI's report that the fixes were on its own branch and the owner's was untouched.
 
 > okay can you please merge your work into claude/exciting-ptolemy-rdfums
 
-## in_3222 — 2026-12-23 — directive
+## in_3227 — 2026-12-23 — directive
 
 The AI's list of what was still broken or unfinished was quoted back by the owner, two items of it.
 
@@ -13603,9 +13625,9 @@ The AI's list of what was still broken or unfinished was quoted back by the owne
 > * Deepening a body after a fastener Cut buries the countersinks inside it, with no warning. This one is worth fixing next, since your model ends up wrong without telling you.
 > * Some reworded messages and library part names aren't translated, and the new translations haven't been reviewed by a person.
 
-## in_3223 — 2026-12-23 — directive
+## in_3228 — 2026-12-23 — directive
 
-The answers to two questions the AI asked (as choices) before the work of `in_3222`. (1) "Translations: the gap is much bigger than I told you. About 450 pieces of text are still English in the other 21 languages (kernel errors, import errors, part, step and hole names, sentence fragments), and the translation check misses 46 of them because of a bug in it. How much should I translate?" Choices: "All of it (Recommended)" (fix the check, translate all of the roughly 450, then have separate agents review these and the 331 new ones per language; all machine work) and "Only what I listed". (2) "Fastener holes: I plan to make them follow their face when you deepen the body (hand-drawn holes already do), and to warn when one can't. May I check this and the translations in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)" and "No runs". The owner chose:
+The answers to two questions the AI asked (as choices) before the work of `in_3227`. (1) "Translations: the gap is much bigger than I told you. About 450 pieces of text are still English in the other 21 languages (kernel errors, import errors, part, step and hole names, sentence fragments), and the translation check misses 46 of them because of a bug in it. How much should I translate?" Choices: "All of it (Recommended)" (fix the check, translate all of the roughly 450, then have separate agents review these and the 331 new ones per language; all machine work) and "Only what I listed". (2) "Fastener holes: I plan to make them follow their face when you deepen the body (hand-drawn holes already do), and to warn when one can't. May I check this and the translations in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)" and "No runs". The owner chose:
 
 > All of it (Recommended)
 

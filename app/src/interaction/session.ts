@@ -544,7 +544,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   // a round or a chamfer this change left with nothing to be made on: left out and said; the change stays (`in_2050`)
   const leftOut = next.outcome.kernel?.stale ? null : leftOutSaid(s.outcome.skipped, next.outcome.skipped);
   if (leftOut) return { ...next, conflict: null, message: leftOut };
-  // a hole that was on a face and is not now: said, never refused (`in_3222`); while the answer is awaited the faces are the older ones, so it is looked at when it comes
+  // a hole that was on a face and is not now: said, never refused (`in_3227`); while the answer is awaited the faces are the older ones, so it is looked at when it comes
   const seats = [...new Set([...(s.checkSeats ?? []), ...seatsToWatch(s, c)])];
   const unseated = next.outcome.kernel?.stale ? null : unseatedSaid(seats, next.history.scene);
   if (unseated) return { ...next, conflict: null, checkSeats: undefined, message: unseated };
