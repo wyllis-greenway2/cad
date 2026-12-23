@@ -4,6 +4,7 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
+- **Found, not mended (2026-12-23, `in_3173`):** deleting sketch lines also removes every step on them except extrusions (`app/src/interaction/actions.ts:414`), so revolve, loft and sweep steps go too; the comment there speaks of move, turn and scale only. Gaps of permanent face ids and their fixes: `docs/reviews/stable_face_ids_gaps_2026-12-23.md`.
 
 - **Reported by the mini lesson writers, not re-verified (2026-12-23):** Pivot on a model with only one body answers that it is not a body of the model (`canonBody`, `operation/mates.ts`); outside sketch mode, clicking empty space does not finish a Dimension with one line picked (Enter does); with a face of a planetary-set gear picked, "Edit planetary set" opens the single gear's box.
 - **Fault, not mended (speed audit, `in_3171`):** the per-body picture cache (`app/src/compiler/kernel/occt/evaluate.mjs`, `lumpDescribed`) can take two different bodies for one (holes moved symmetrically are still drawn where they were). See `docs/reviews/speed_audit_2026-12-23.md`, which also lists the speed fixes waiting for the owner's word.

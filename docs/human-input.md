@@ -13335,3 +13335,14 @@ The opening message of a session asking for a speed audit, with a model file att
 > isn't there just a more stable way to name things so that we dont have any of these problems? Rather than trying to patch everything up, cant we just have things not lose their names in the first place?
 
 (after the AI's face and edge name audit of `in_3170`; asks for a design. It approves no change to the app.)
+
+## in_3173 — 2026-12-23 — directive
+
+> how do we solve the not yet solved problems? "It can silently pick the wrong face. If a face merges with another and is then cut away, the reference jumps to the surviving face. I reproduced this: a push/pull then raised the wrong face with no error. A warning when a face has merged would catch some cases, not all.
+>
+> * Sketch attachments aren't covered. Sketches and relations attached to body edges and corners use a separate naming system based on coordinates, which the design would also have to replace." and what about the situations where it still has to ask or have things gone? how to fix that? "Where it still has to ask, or report the face gone:
+> * You picked a whole face and a later step cuts it in two.
+> * Two halves are perfectly symmetrical.
+> * You delete a sketch line and redraw it, or replace an imported file."
+
+(the quoted lines are the AI's own, from its answer to `in_3172`; asks for fixes. It approves no change to the app.)
