@@ -1,4 +1,4 @@
-// A hole of the Fastener tool stays on the face it was cut into (`dec_fastener_holes_follow_face`, `in_3184`). The steps of a Cut keep which step's face they sit on and where that face was; when the face is
+// A hole of the Fastener tool stays on the face it was cut into (`dec_fastener_holes_follow_face`, `in_3222`). The steps of a Cut keep which step's face they sit on and where that face was; when the face is
 // somewhere else (a depth, a parameter, a sketch plane, a move of the body before the hole) what they drew is taken along. Scene in, scene out: no kernel and no face names. A step without the record (a hole cut
 // before, a curved surface) is left where it is.
 import type { Vec3 } from "../math/vec.ts";

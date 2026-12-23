@@ -13404,13 +13404,13 @@ The answer to the AI's question "Should the number typed in the arc tool be the 
 
 > Make arc number radius
 
-## in_3183 — 2026-12-23 — directive
+## in_3221 — 2026-12-23 — directive
 
 After the AI's report that the fixes were on its own branch and the owner's was untouched.
 
 > okay can you please merge your work into claude/exciting-ptolemy-rdfums
 
-## in_3184 — 2026-12-23 — directive
+## in_3222 — 2026-12-23 — directive
 
 The AI's list of what was still broken or unfinished was quoted back by the owner, two items of it.
 
@@ -13419,9 +13419,9 @@ The AI's list of what was still broken or unfinished was quoted back by the owne
 > * Deepening a body after a fastener Cut buries the countersinks inside it, with no warning. This one is worth fixing next, since your model ends up wrong without telling you.
 > * Some reworded messages and library part names aren't translated, and the new translations haven't been reviewed by a person.
 
-## in_3185 — 2026-12-23 — directive
+## in_3223 — 2026-12-23 — directive
 
-The answers to two questions the AI asked (as choices) before the work of `in_3184`. (1) "Translations: the gap is much bigger than I told you. About 450 pieces of text are still English in the other 21 languages (kernel errors, import errors, part, step and hole names, sentence fragments), and the translation check misses 46 of them because of a bug in it. How much should I translate?" Choices: "All of it (Recommended)" (fix the check, translate all of the roughly 450, then have separate agents review these and the 331 new ones per language; all machine work) and "Only what I listed". (2) "Fastener holes: I plan to make them follow their face when you deepen the body (hand-drawn holes already do), and to warn when one can't. May I check this and the translations in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)" and "No runs". The owner chose:
+The answers to two questions the AI asked (as choices) before the work of `in_3222`. (1) "Translations: the gap is much bigger than I told you. About 450 pieces of text are still English in the other 21 languages (kernel errors, import errors, part, step and hole names, sentence fragments), and the translation check misses 46 of them because of a bug in it. How much should I translate?" Choices: "All of it (Recommended)" (fix the check, translate all of the roughly 450, then have separate agents review these and the 331 new ones per language; all machine work) and "Only what I listed". (2) "Fastener holes: I plan to make them follow their face when you deepen the body (hand-drawn holes already do), and to warn when one can't. May I check this and the translations in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)" and "No runs". The owner chose:
 
 > All of it (Recommended)
 
