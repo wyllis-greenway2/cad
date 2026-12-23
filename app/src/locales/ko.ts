@@ -3560,7 +3560,6 @@ export const KO: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "미정의: 자유도 {0}개",
   "Under-defined: 1 degree of freedom": "미정의: 자유도 1개",
   "Exit": "나가기",
-  "Exit {0}": "{0} 나가기",
   "Set a key": "키 지정",
   "Press a key…": "키를 누르세요…",
   "Standard": "표준",

@@ -3560,7 +3560,6 @@ export const BN: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "আন্ডার-ডিফাইনড: {0}টি ডিগ্রি অফ ফ্রিডম",
   "Under-defined: 1 degree of freedom": "আন্ডার-ডিফাইনড: 1টি ডিগ্রি অফ ফ্রিডম",
   "Exit": "বেরোন",
-  "Exit {0}": "{0} থেকে বেরোন",
   "Set a key": "কী ঠিক করুন",
   "Press a key…": "একটি কী চাপুন…",
   "Standard": "স্ট্যান্ডার্ড",

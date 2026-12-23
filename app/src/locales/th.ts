@@ -3560,7 +3560,6 @@ export const TH: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "กำหนดไม่ครบ: องศาอิสระ {0}",
   "Under-defined: 1 degree of freedom": "กำหนดไม่ครบ: องศาอิสระ 1",
   "Exit": "ออก",
-  "Exit {0}": "ออกจาก {0}",
   "Set a key": "ตั้งปุ่ม",
   "Press a key…": "กดปุ่ม…",
   "Standard": "มาตรฐาน",

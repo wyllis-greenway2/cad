@@ -3560,7 +3560,6 @@ export const ZHTW: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "未完全定義：{0} 個自由度",
   "Under-defined: 1 degree of freedom": "未完全定義：1 個自由度",
   "Exit": "結束",
-  "Exit {0}": "結束{0}",
   "Set a key": "設定按鍵",
   "Press a key…": "按一個鍵…",
   "Standard": "標準",

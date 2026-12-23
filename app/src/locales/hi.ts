@@ -3560,7 +3560,6 @@ export const HI: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "अंडर-डिफ़ाइंड: {0} डिग्री ऑफ़ फ़्रीडम",
   "Under-defined: 1 degree of freedom": "अंडर-डिफ़ाइंड: 1 डिग्री ऑफ़ फ़्रीडम",
   "Exit": "बाहर निकलें",
-  "Exit {0}": "{0} से बाहर निकलें",
   "Set a key": "कुंजी सेट करें",
   "Press a key…": "कोई कुंजी दबाएँ…",
   "Standard": "मानक",

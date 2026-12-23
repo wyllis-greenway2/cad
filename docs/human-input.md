@@ -13808,3 +13808,9 @@ After trying the mini lessons.
 (after the one scrolling row was built, `in_3250`: a report)
 
 > I dont see any xyz button?
+
+## in_3318 — 2026-12-23 — directive
+
+(to "Should big screens get the XYZ button too?")
+
+> Oh I meant that it would always work like this big or small, its just that small would probably horizontal scrolling and big wouldn't because it wouldn't overflow

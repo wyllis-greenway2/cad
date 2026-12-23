@@ -3560,7 +3560,6 @@ export const SV: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Underbestämd: {0} frihetsgrader",
   "Under-defined: 1 degree of freedom": "Underbestämd: 1 frihetsgrad",
   "Exit": "Lämna",
-  "Exit {0}": "Lämna {0}",
   "Set a key": "Ange tangent",
   "Press a key…": "Tryck på en tangent…",
   "Standard": "Standard",

@@ -3560,7 +3560,6 @@ export const NL: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Onderbepaald: {0} vrijheidsgraden",
   "Under-defined: 1 degree of freedom": "Onderbepaald: 1 vrijheidsgraad",
   "Exit": "Afsluiten",
-  "Exit {0}": "{0} afsluiten",
   "Set a key": "Toets instellen",
   "Press a key…": "Druk op een toets…",
   "Standard": "Standaard",

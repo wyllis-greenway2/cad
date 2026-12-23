@@ -3560,7 +3560,6 @@ export const FI: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Alimääritelty: {0} vapausastetta",
   "Under-defined: 1 degree of freedom": "Alimääritelty: 1 vapausaste",
   "Exit": "Poistu",
-  "Exit {0}": "Poistu: {0}",
   "Set a key": "Aseta näppäin",
   "Press a key…": "Paina näppäintä…",
   "Standard": "Vakio",

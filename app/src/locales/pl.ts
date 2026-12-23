@@ -3560,7 +3560,6 @@ export const PL: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Niedookreślony: stopnie swobody: {0}",
   "Under-defined: 1 degree of freedom": "Niedookreślony: 1 stopień swobody",
   "Exit": "Zamknij",
-  "Exit {0}": "Zamknij: {0}",
   "Set a key": "Przypisz klawisz",
   "Press a key…": "Naciśnij klawisz…",
   "Standard": "Standardowo",

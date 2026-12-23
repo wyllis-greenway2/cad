@@ -60,11 +60,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leavePen.title = "Rename this sketch";
   leavePen.setAttribute("role", "button");
   leavePen.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;border-radius:${halfOf(BAR_BTN - 8)};margin-right:-10px`;
-  const leaveX = document.createElement("span"); // (a cross at the left: this leaves)
-  leaveX.innerHTML = iconSvg("cross");
-  leaveX.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;margin-left:-10px`;
   leaveLabel.style.flex = "1"; leaveLabel.style.textAlign = "center";
-  leave.append(leaveX, leaveLabel, leavePen);
+  leave.append(leaveLabel, leavePen);
   leavePen.addEventListener("click", (e) => { e.stopPropagation(); beginRename({ id: "", name: sketchNow ?? "", sketch: true }, true); });
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
   // while sketch mode is on the button breathes teal, slowly, so it is plain that a mode is open (`in_2397`); the teal is the selected teal
@@ -159,7 +156,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   let teacher: { has(kind: string): boolean; run(kind: string): void } | null = null, onKind: string | null = null;
   teachB.addEventListener("click", (e) => { e.stopPropagation(); if (onKind) teacher?.run(onKind); });
   let noteOpen: () => void = () => {}, noteWanted = false;
-  let awayNow = false, wantChip = false, chipEmpty = false;
+  let awayNow = false, wantChip = false;
   type Item = { id: string; el: HTMLElement; base: number; /** not on the bar now (it is in the window of the operation) */ away?: () => boolean };
   // the round buttons of the bottom line's status (a selected sketch's pencil and eye) stand in this row with the rest, after the name (`in_2970`)
   const inlineBox = document.createElement("span");
@@ -170,9 +167,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 }, { id: "teach", el: teachB, base: 40 },
   ];
-  // ONE SCROLLING ROW (`in_3243`, `in_3247`, `dec_bar_overflow`): a small window has everything in the row, full screen at its far left and XYZ at its right end (`ui/controls.ts` owns them); the row starts at its
-  // right end when the tool or the selection changes, and the message button and the apply button (or Exit) stick to its edges rather than leave it.
-  let ends: { full: HTMLElement; xyz: HTMLElement } | null = null, dock: (on: boolean) => void = () => {};
+  // ONE SCROLLING ROW (`in_3243`, `in_3247`, `in_3318`, `dec_bar_overflow`), the same in every window: everything is in the row, full screen at its left and XYZ at its right end (`ui/controls.ts` owns them). It only
+  // scrolls where it does not fit; then it starts at its right end when the tool or the selection changes, and the message button and the apply button (or Exit) stick to its edges rather than leave it.
+  let ends: { full: HTMLElement; xyz: HTMLElement } | null = null;
   let sketchingNow = false, context = "", contextWas = "", touchedAt = -1e9, scrolled: () => void = () => {};
   const touched = (): void => { touchedAt = performance.now(); };
   row.addEventListener("pointerdown", touched); row.addEventListener("wheel", touched, { passive: true });
@@ -182,17 +179,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const extras: HTMLElement[] = []; // (the page's own buttons of the bar, after the operation's: Back to 3D, Group, Isolate, the exits)
   words.style.maxWidth = "none"; // (the words of the operation are a message of the bottom line, `in_3243`; only the window of an operation with many options has them at its top)
   let fitSig = "";
-  let small = false;
   const shownNow = (el: HTMLElement): boolean => el.style.display !== "none";
   function fit(): void {
     if (editing) return; // (a name is being typed: nothing is moved, a moved box loses the focus and the keypad closes under the finger, `in_2955`)
-    small = smallWindow();
     const live = items.filter((it) => !it.away?.());
     const spoken = (host.querySelector("#status")?.textContent ?? "").trim() !== ""; // (a line of the guide or a message stands above the keypad too: only the tools give way, `in_3082`)
-    dock(small);
-    // (a small window: Exit gives its place to the apply button while an operation or a half drawn figure waits to be applied)
-    if (sketchingNow) leave.style.display = small && shownNow(tick) && (tick.dataset.mode === "apply" || tick.dataset.mode === "drawing") ? "none" : "inline-flex";
-    const sig = `${small}|${awayNow}|${spoken}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}${shownNow(leave) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}|${context}`;
+    // (Exit gives its place to the apply button while an operation or a half drawn figure waits to be applied)
+    if (sketchingNow) leave.style.display = shownNow(tick) && (tick.dataset.mode === "apply" || tick.dataset.mode === "drawing") ? "none" : "inline-flex";
+    const sig = `${smallWindow()}|${awayNow}|${spoken}|${wantChip}|${!!ghostEl}|${inWin}|${shownNow(x) ? 1 : 0}${shownNow(tick) ? 1 : 0}${shownNow(leave) ? 1 : 0}|${live.map((it) => (shownNow(it.el) ? 1 : 0)).join("")}|${nameBox.textContent}|${optionsShown}|${shown}|${noteWanted}|${context}`;
     if (sig !== fitSig) {
       fitSig = sig;
       const stay = live.filter((it) => shownNow(it.el));
@@ -201,33 +195,23 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       contextWas = context;
       const inline = shownNow(leave);
       leave.style.width = "auto";
-      leaveX.style.display = small ? "none" : "flex";
-      leaveLabel.textContent = small ? tr("Exit") : tr("Exit {0}").replace("{0}", () => sketchNow ?? tr("sketch"));
+      leaveLabel.textContent = tr("Exit");
       for (const el of [noteB, tick, leave]) Object.assign(el.style, { position: el === noteB ? "relative" : "", left: "", right: "", zIndex: "" });
-      if (small) {
-        // the order of the row: full screen, what the mode offers, the cross, the messages, the apply button, Exit, XYZ
-        const note = shownNow(noteB), last = shownNow(tick) || inline;
-        const kept: HTMLElement[] = [...stay.filter((it) => it.id !== "note").map((it) => it.el), ...(!inWin && shownNow(x) ? [x] : []), ...(note ? [noteB] : []), ...(!inWin && shownNow(tick) ? [tick] : []), ...(ghostEl ? [ghostEl] : []), ...(inline ? [leave] : [])];
-        row.replaceChildren(...(ends ? [ends.full] : []), ...kept, ...(ends ? [ends.xyz] : []));
-        chip.replaceChildren(row);
-        row.style.flex = "1 1 0"; chip.style.justifyContent = "";
-        row.style.justifyContent = kept.length ? "safe center" : "space-between"; // i18n:ok a CSS value
-        const gap = parseFloat(SPACE.row) || 0, wide = (el: HTMLElement): number => el.offsetWidth + gap;
-        const stuck = shownNow(tick) && !inWin ? tick : inline ? leave : null;
-        if (note) Object.assign(noteB.style, { position: "sticky", left: "0px", right: `${last && stuck ? wide(stuck) : 0}px`, zIndex: "1" });
-        if (stuck) Object.assign(stuck.style, { position: "sticky", right: "0px", left: `${note ? wide(noteB) : 0}px`, zIndex: "1" });
-        host.toggleAttribute("data-bare", kept.length === 0);
-        chipEmpty = false;
-      } else {
-        row.replaceChildren(...stay.map((it) => it.el));
-        row.style.flex = "0 1 auto"; chip.style.justifyContent = "center"; row.style.justifyContent = "safe center"; // i18n:ok a CSS value
-        chip.replaceChildren(...(inWin ? [] : [x]), row, ...(inWin ? [] : [tick]), ...(inline ? [leave] : []), ...(ghostEl ? [ghostEl] : [])); // (the cross stays at the left and the apply button at the right; the green flash stands where the apply button was, `in_2967`, `in_2969`)
-        host.removeAttribute("data-bare");
-        chipEmpty = !ghostEl && !inline && stay.length === 0 && (inWin || (!shownNow(x) && !shownNow(tick)));
-      }
+      // the order of the row: full screen, what the mode offers, the cross, the messages, the apply button, Exit, XYZ
+      const note = shownNow(noteB), last = shownNow(tick) || inline;
+      const kept: HTMLElement[] = [...stay.filter((it) => it.id !== "note").map((it) => it.el), ...(!inWin && shownNow(x) ? [x] : []), ...(note ? [noteB] : []), ...(!inWin && shownNow(tick) ? [tick] : []), ...(ghostEl ? [ghostEl] : []), ...(inline ? [leave] : [])];
+      row.replaceChildren(...(ends ? [ends.full] : []), ...kept, ...(ends ? [ends.xyz] : []));
+      chip.replaceChildren(row);
+      row.style.flex = "1 1 0"; chip.style.justifyContent = "";
+      row.style.justifyContent = kept.length ? "safe center" : "space-between"; // i18n:ok a CSS value
+      const gap = parseFloat(SPACE.row) || 0, wide = (el: HTMLElement): number => el.offsetWidth + gap;
+      const stuck = shownNow(tick) && !inWin ? tick : inline ? leave : null;
+      if (note) Object.assign(noteB.style, { position: "sticky", left: "0px", right: `${last && stuck ? wide(stuck) : 0}px`, zIndex: "1" });
+      if (stuck) Object.assign(stuck.style, { position: "sticky", right: "0px", left: `${note ? wide(noteB) : 0}px`, zIndex: "1" });
+      host.toggleAttribute("data-bare", kept.length === 0);
       row.scrollLeft = row.scrollWidth - row.clientWidth - fromEnd;
     }
-    chip.style.display = small || ((wantChip || ghostEl || noteWanted || inlineRuns.length || extras.some(shownNow)) && !chipEmpty) ? "flex" : "none";
+    chip.style.display = "flex"; // (full screen and XYZ are always in it)
     const ticking = shownNow(tick) && tickLive;
     tick.style.animation = ticking ? tickBreath : "none";
     leave.style.animation = ticking ? "none" : leaveBreath;
@@ -285,7 +269,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** What the open operation says, to stand among the messages ("" none). */
     instruction: (): string => said,
     /** Full screen and XYZ, which a small window has in the row; `scroll` is told when the person scrolls it. */
-    rowEnds(e: { full: HTMLElement; xyz: HTMLElement }, put: (inRow: boolean) => void, scroll: () => void): void { ends = e; dock = put; scrolled = scroll; fitSig = ""; fit(); },
+    rowEnds(e: { full: HTMLElement; xyz: HTMLElement }, scroll: () => void): void { ends = e; scrolled = scroll; fitSig = ""; fit(); },
     /** The round buttons the status line has (pencil, eye): drawn here, in the row of the bar's controls (`in_2970`). */
     inline(list: readonly { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[]): void {
       const sig = JSON.stringify(list.map((a) => [a.icon, a.label, a.title, a.pulse]));

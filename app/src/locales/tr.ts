@@ -3560,7 +3560,6 @@ export const TR: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Eksik tanımlı: {0} serbestlik derecesi",
   "Under-defined: 1 degree of freedom": "Eksik tanımlı: 1 serbestlik derecesi",
   "Exit": "Çık",
-  "Exit {0}": "{0} çiziminden çık",
   "Set a key": "Tuş ata",
   "Press a key…": "Bir tuşa bas…",
   "Standard": "Standart",

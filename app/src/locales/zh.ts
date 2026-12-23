@@ -3560,7 +3560,6 @@ export const ZH: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "欠定义：{0} 个自由度",
   "Under-defined: 1 degree of freedom": "欠定义：1 个自由度",
   "Exit": "退出",
-  "Exit {0}": "退出{0}",
   "Set a key": "设置按键",
   "Press a key…": "按一个键…",
   "Standard": "标准",
