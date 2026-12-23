@@ -10536,3 +10536,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2915 — 2026-12-23
 
 `in_3319`: in Settings the search's filter cleared each row's own `display`, so the keys fell under their names; it now keeps it (`showIf`). A group's description also stays shut until its "?" is pressed (it showed always, for the same reason). Keys are the squarer type, at the right of the row. **Not tested, not seen in a page.**
+## Handoff 2916 — 2026-12-23
+
+`in_3320`: the settings search stands in one line between "Settings" and Done, in the pill the Done button is made of, with a looking glass (new `search` icon) and a teal edge while typed in (`ui/settings.ts`, `ui/icons.ts`). Checked: typecheck, check_i18n, check_docs. Not seen in a page; no tests run.
