@@ -13591,3 +13591,9 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3221 — 2026-12-23 — directive
 
 > okay so there is no problem then? Can we have a little x icon on the pulsing tutorial button so you can close  it directly from that button if you want. Clicking the x closes tutorial, clicking anywhere else on the bar opens the tutorial bar.  Also it takes really really long to load from localhost on mobile
+
+## in_3222 — 2026-12-23 — directive
+
+The answer to four questions before more speed work: (1) try only one order of rounds when only a hidden copy fails; (2) keep built shapes between sessions, in the browser; (3) a looser self-crossing check for complex shapes; (4) work on the AI's own branch, targeted tests, merge into `claude/exciting-ptolemy-rdfums` when they pass.
+
+> 1 would this result in failed stuff? would it make more sense to only try what works and succeed faster otherwise fully try? 2 sure but maybe it would also make sense to save file specific data to files or have session files designed to save on the server so memory reset or updates dont break everything? 3 I think not, it is really important that shapes are correct, I only want to go for speed when we know it wont sacrifice part integrity 4 yes.
