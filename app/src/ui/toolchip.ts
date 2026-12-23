@@ -273,9 +273,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
-    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
+    update(tool: { kind: string; label: string; made?: number; drawing?: boolean; done?: boolean; /** the tool of rest (a sheet's Measure): shown, with nothing to put away */ rest?: boolean; /** what the guide and Teach me call it, when not `kind` */ teach?: string } | null, confirm: { kind: string; label: string; text?: string; done?: true; cancelOnly?: true; leaveAction?: string } | null = null, touch = false, opts: readonly Option[] = [], can: { undo: boolean; redo: boolean } = { undo: false, redo: false }, sketching = false, cutOn = true, sketchName: string | null = null, sketchStateText: string | null = null): boolean {
       const on = confirm ?? tool;
-      onKind = on?.kind ?? null;
+      onKind = confirm?.kind ?? tool?.teach ?? tool?.kind ?? null;
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
       // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)

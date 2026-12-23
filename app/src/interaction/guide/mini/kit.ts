@@ -63,6 +63,8 @@ const PICTURE: Record<How, { demo: Demo; world?: WorldAnim }> = {
   dblclick: { demo: { track: [[0, 120, 66], [1, 120, 66]], hold: [{ from: 0.2, to: 0.3, button: "left" }, { from: 0.45, to: 0.55, button: "left" }], scene: { kind: "circle", fill: true } }, world: { kind: "dblclick" } },
   type: { demo: { track: [[0, 120, 66], [1, 120, 66]], scene: { kind: "keys", keys: ["Enter"] } }, world: { kind: "keys", keys: ["Enter"] } },
 };
+/** the pictures of an arrow dragged in, not out (a push, a wall) */
+export const INWARD: { demo: Demo; world: WorldAnim } = { demo: { track: [[0, 120, 50], [0.2, 120, 50], [0.7, 120, 100], [1, 120, 100]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "pull", what: "push" } }, world: { kind: "pull", way: "in" } };
 /** a step of a chapter as the engine takes it */
 export function lessonOf(c: Chapter, seq: string, s: Step): Lesson {
   const p = { ...PICTURE[s.how], ...(s.demo ? { demo: s.demo } : {}), ...(s.world ? { world: s.world } : {}) };

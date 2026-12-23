@@ -79,6 +79,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
           }
           toggles[i] = null;
           const input = numberInput({ onInput: (t) => h.entry(f.index ?? i, t), onEnter: () => h.enter(), onEscape: () => h.cancel() });
+          input.dataset.guideField = String(f.index ?? i); // (the guide points at a number's box, `dec_mini_lessons`)
           if (f.locked) { input.disabled = true; input.style.opacity = ".55"; input.style.background = C.fillOff; } // (a number that comes from the body, `in_1251`)
           const u = f.unit ?? entry.unit;
           const row = panelRow(f.label, input, u === "°" || u === "deg" ? "°" : "");
@@ -105,6 +106,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
         // Cancel, and one button that makes or changes the gear and puts the tool away (`in_951`): Create for a gear to be made, Update when a gear that is made has numbers not yet applied, Done when it has none
         const primary = textButton("Create", { tone: "primary", click: () => h.enter() });
         primaryButton = primary;
+        primary.dataset.guidePart = "boxCreate"; // (the guide points at it, `dec_mini_lessons`)
         bar.append(textButton("Cancel", { click: () => h.cancel() }), primary);
         el.appendChild(bar);
       }

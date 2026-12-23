@@ -63,7 +63,7 @@ export type Scene =
   | { kind: "panes" }
   | { kind: "ring"; level: string; pick?: string; open: number }
   | { kind: "circle"; fill?: true; /** a circle there already (the top of the cylinder): the new one is drawn from its middle, concentric (`in_3086`) */ around?: true }
-  | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" | "top" }
+  | { kind: "pull"; what: "extrude" | /** a face pushed in: the arrow and the face go down */ "push" | "diameter" | "through" | "side" | "top" }
   | { kind: "rim"; /** the edge is rounded or chamfered already: the picture stands still, for the apply */ done?: true; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
   | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
   | { kind: "pickBody" } // a body, its side clicked twice, the whole body picked

@@ -144,7 +144,7 @@ function cylinder(cx: number, cy: number, rx: number, h: number, wall: number, m
     <path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="${BLUE}" fill-opacity="${f1(wall * glow(ms) * 1.2)}"/>
     <ellipse cx="${f1(cx)}" cy="${f1(cy - h)}" rx="${f1(rx)}" ry="${ry}" fill="${V.demoBodyTop}" stroke="${INK}" stroke-width="1.4"/>`;
 }
-function pull(what: "extrude" | "diameter" | "through" | "side" | "top", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
+function pull(what: "extrude" | "push" | "diameter" | "through" | "side" | "top", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
   const h0 = d.hold?.[d.hold.length - 1],
     p = h0 ? ease(prog(t, h0.from, h0.to)) : 0;
   if (what === "extrude") {
@@ -156,6 +156,12 @@ function pull(what: "extrude" | "diameter" | "through" | "side" | "top", d: Demo
       svg: `${h > 1 ? cylinder(cx, cy, 34, h, 0, ms) : ""}<ellipse cx="${cx}" cy="${cy}" rx="34" ry="11" fill="${h > 1 ? "none" : BLUE}" fill-opacity="${h > 1 ? 0 : glow(ms)}" stroke="${INK}" stroke-width="1.8"/>${arrow(cx, top, 0, -1, 22, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
       tip: [cx, top - 22],
     };
+  }
+  if (what === "push") {
+    const cx = 120,
+      cy = 98,
+      top = cy - 50 + 34 * p;
+    return { svg: `${cylinder(cx, cy, 34, cy - top, 0, ms)}${arrow(cx, top, 0, 1, 22, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`, tip: [cx, top + 22] };
   }
   if (what === "diameter") {
     // the arrow is there from the start, on the side of the body, and is pulled out (the body grows) and a little back (`in_2902`: it was only drawn after the first click, so the pull was not seen)
@@ -475,7 +481,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     case "pull": {
       const r = pull(s.what, d, t, ms);
       body = r.svg;
-      tip = s.what === "extrude" || s.what === "through" || s.what === "diameter" ? r.tip : null;
+      tip = s.what === "extrude" || s.what === "push" || s.what === "through" || s.what === "diameter" ? r.tip : null;
       break;
     }
     case "pickBody":

@@ -76,6 +76,7 @@ export function choiceRow(parent: HTMLElement, choices: { id: string; text: stri
   parent.replaceChildren(...choices.map((c) => {
     const b = document.createElement("span");
     b.style.cssText = choiceCss(c.on, c.live !== false, !!c.focus, light);
+    b.dataset.guideChoice = c.id; // (the guide points at it, in any language)
     b.title = c.title;
     b.textContent = c.text;
     b.addEventListener("pointerdown", (e) => e.stopPropagation());
