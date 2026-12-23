@@ -10291,3 +10291,54 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2746 — 2026-12-23
 `in_3192`: a closed sketch's tint from 0.06 to 0.12 opacity (`shared/settings.ts`); hover stays 0.28. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2747 — 2026-12-23
+`in_3193`: a closed sketch's tint is amber at 0.15 (`theme.sketchFill`). The owner asked whether a shown sketch used by a cut gets it: by a script on their model (cut's sketch turned on) its face is no longer counted as used, so the fill is built over it; no code changed for that. **Not seen in a page**, so whether it shows over the hole is open. Checked: typecheck, check_docs.
+
+## Handoff 2748 — 2026-12-23
+`in_3194`: body edges are pure white in the light theme and pure black in the dark one (`theme.bodyEdge`); sketch lines keep their ink as `theme.sketchLine`. The dark ink that light-coloured bodies' edges got in the dark theme is removed (`ui/view/content.ts`). To be looked at: white edges against the white background and in the see-through look; black edges on the near-black default body. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2749 — 2026-12-23
+`in_3195`: the owner sees no amber fill. By a script on their last model (`buildContent` in node, no browser) both closed sketches have an amber 0.15 fill in what is drawn, Sketch 1's at z=0 under its body, Sketch 2's on the top face when shown. **Not mended: the cause is not found.** Next: look in a real page (asked), or a screenshot and saved file (which says the build).
+
+## Handoff 2750 — 2026-12-23
+`in_3196`: body edges back to the ink of before, a little softer (light `#55565c`, dark `0x8a8d94`; sketch lines unchanged); the dark ink of light-coloured bodies in the dark theme is back. A closed sketch's tint is the little world panes' colour and strength (`theme.pane`, `world.paneOpacity` 0.18), amber gone; hover and selection stay teal. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2751 — 2026-12-23
+`in_3197`: third round on the unsolved naming problems, `docs/reviews/stable_face_ids_unsolved_2026-12-23.md`. **No app code changed, nothing approved.** Best new result: a hidden copy of each original face stops the jump after a merge without unmerging the solid (faces only, not edges). No project tests run. **Next:** the owner says whether to mend the delete fault and trial permanent ids in the app.
+
+## Handoff 2752 — 2026-12-23
+`in_3198`: a closed sketch's tint is amber at 0.2 again (`theme.sketchFill`, `theme.sketchFillOpacity`). Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2753 — 2026-12-23
+`in_3199`: mended: deleting a profile or path line no longer removes the revolve, loft or sweep step; the step stays and is reported broken (`app/src/interaction/actions.ts`). Typecheck and check_docs only; no tests run, not tried in a page. Trial of permanent face ids approved (`dec_trial_permanent_ids`), to be done on `claude/sweet-gauss-oancu2`.
+
+## Handoff 2754 — 2026-12-23
+`in_3200`: a closed sketch's amber tint at 0.5. Its hover tint is 0.28 teal, now weaker than the resting fill. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2755 — 2026-12-23
+`in_3201`: a hovered, selected or list-lit closed sketch hides its amber tint (`ui/view.ts` `setHighlight`, by `userData.sketchFace`). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2756 — 2026-12-23
+`in_3202`: a closed sketch's fill is grey at 0.5: `#5f6168` in the light theme, `0xc6c8ce` in the dark one (amber gone). Dots or hatching were raised as ideas and not built. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2757 — 2026-12-23
+`in_3203`: a closed sketch is filled with teal dots at 0.7 (`dottedFill`, `ui/view/content.ts`: screen-space, 9 px apart, radius 1.6 px); hover and selection keep the whole teal fill, the dots put out under it. Grey gone. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2758 — 2026-12-23
+`in_3204`: teal hatch lines in place of the dots (`hatchedFill`: 45 degrees, screen-space, 9 px apart, 1.4 px wide, 0.7). Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2759 — 2026-12-23
+`in_3205`: the sketch hatching now lies on the sketch's plane (world position, as the cross section's), a ninetieth of the model apart (0.2 mm at least), 1 px wide, at 0.4. The spacing changes when the model's size does. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2760 — 2026-12-23
+`in_3206`: sketch lines, construction lines with them, are teal; body edges are `#8c8e96` in the light theme and `0x55585f` in the dark one. A selected or hovered sketch line is now told apart by little more than its width: to be looked at. `style.test.ts` updated, not run. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2761 — 2026-12-23
+`in_3207`: the cross section's cut face has the sketches' hatch pattern (`hatchPitch`, `HATCH_LINE`, `ui/view/content.ts`) in the body edge colour at full strength. The CSS question was answered in chat (values are central in `shared/style.ts`, the rules are not); no restyling done, the owner has not asked for it yet. Checked: typecheck, layers, check_docs. The shaders were not run: not seen in a page.
+
+## Handoff 2762 — 2026-12-23
+`in_3208`: centralizing the styling is put off by the owner; noted at the end of the roadmap. No code changed.
+
+## Handoff 2763 — 2026-12-23
+`in_3209`: a hole's mouth counted as enclosed by the very circle it was cut with (`operation/loops.ts`), so a copy of the hidden sketch, lined and filled, stayed on the face and the eye seemed to do nothing. A figure must now be strictly round a mouth. **Shared code** (faces of every scene). Checked: typecheck, layers, check_docs, a script on the owner's model. No test written; not seen in a page. Open: a mouth inside a larger figure that a step has used is still filled.

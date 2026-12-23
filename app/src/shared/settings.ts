@@ -128,12 +128,16 @@ export const settings = {
   theme: {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
-    sketchFillOpacity: 0.12, // a closed sketch's see-through tint (`in_194`; twice what it was, `in_3192`)
+    sketchFillOpacity: 0.4, // a closed sketch is filled with teal hatch lines that lie on its plane (`in_194`, `in_3205`): how strong they are,
+    sketchHatchPerModel: 90, // how many go across the model (twice as close as the cross section's),
+    sketchHatchMinMm: 0.2, // never closer than this,
+    sketchHatchPx: 1, // and how wide each is on the screen
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body as number, // (the default body colour: grey on the light theme, black on the dark one, `applyTheme`)
-    bodyEdge: HEX.edge,
+    bodyEdge: HEX.bodyEdge, // a body's edges: a little softer than a sketch's lines, so the two are told apart (`in_3196`)
+    sketchLine: HEX.teal, // a sketch's lines: the teal of its hatching (`in_3206`)
     seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
     markScore: HEX.markScore,
@@ -156,13 +160,13 @@ export const settings = {
       refused: HEX.refused, // what a refused change would have broken (mild red, fading)
       held: HEX.green, // what already held when it was asked for again (green, fading, `in_1103`)
       copies: HEX.copies, // the copies an open repeat would make (soft blue, `in_244`)
-      // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink every line has (`bodyEdge`), as other CAD
+      // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink of a sketch's lines (`sketchLine`), as other CAD
       // programs have it (blue and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
       underDefined: HEX.underDefined as number, // (the dark theme uses the teal instead, `applyTheme`)
       fullyDefined: HEX.edge,
       // construction geometry (`dec_feature_construction_geometry`, `in_2704`): dashed in the ink every drawn line has, with a dash this many times the dash of a measured arrow and of the faded sketches, which are
       // paler and shorter (the AI's choice of look, for the owner: told apart from the other dashed lines by its ink and its longer dash)
-      construction: HEX.edge, constructionDash: 2.2,
+      construction: HEX.teal, constructionDash: 2.2,
       // the lines of a reference projection (`dec_feature_project_edges`, `in_2703`): dashed like construction geometry, which they are, but in a colour of their own and with a shorter dash, so the lines that
       // follow the body and cannot be moved are told from the person's own construction lines at a glance (the AI's choice of look, for the owner)
       reference: HEX.reference, referenceDash: 1.4,

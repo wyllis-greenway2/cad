@@ -13451,3 +13451,81 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3192 — 2026-12-23 — directive
 
 > enclosed sketches have a semi transparent nature to make them stand out, can we make that slightly less transparent in order to be more obvious that it is an enclosed sketch?
+
+## in_3193 — 2026-12-23 — directive
+
+> hmm, does it not apply this opaque to a sketch that is set to visible but was used for a negative extrude? I think it should, also can we try 15% opaque and the color being our amber color?
+
+## in_3194 — 2026-12-23 — directive
+
+> Okay also I think to make the difference between sketches and body edges more obvious, I think we need to use different line colors from body edges. So can we make the dark mode body lines be pure black, so they will be blacker than the model, then lets have the light mode body lines be pure white so they will be lighter than the model, then the sketch lines can stay the same which I believe is dark grey or black in light mode, and light grey or white in dark mode.
+
+## in_3195 — 2026-12-23 — directive
+
+> The enclosed area is still not amber opaque, it should be amber opaque when not hovered, hovered or selected should still remain the same teal colors
+
+## in_3196 — 2026-12-23 — directive
+
+> hmm lets put the body lines back to how they were before except make the light mode lines slightly lighter, and the dark mode lines slightly darker. Lets try the enclosed sketch being the same as the little XYZ world panes which are opaque dark or opaque light depending on the dark or light theme.
+
+## in_3197 — 2026-12-23 — directive
+
+> before we continue why dont we try to solve the still unsolved problems? how do you think we can solve them?
+
+(asks for fixes for what was left unsolved; approves no change to the app.)
+
+## in_3198 — 2026-12-23 — directive
+
+> hmm the enclosed sketches are still hard to see, can we try them putting them back to amber at 20% opacity,
+
+## in_3199 — 2026-12-23 — approval
+
+> Fix bug, then trial
+
+(the owner's answer, by the button, to "Should I fix the delete bug and then trial permanent ids in the real app?": the bug is that deleting a profile line removes the revolve, and loft and sweep the same way; the trial is the one the AI described, on a trial branch, run on the saved parts, "going ahead with the trial doesn't commit you to the switch". No tests authorised.)
+
+## in_3200 — 2026-12-23 — directive
+
+> lets try 50% opacity
+
+## in_3201 — 2026-12-23 — directive
+
+(chosen by button, to "Should I hide the amber under a hovered or selected sketch so it stays pure teal?")
+
+> Hide amber under teal
+
+## in_3202 — 2026-12-23 — directive
+
+> Can we try a few other things to make enclosed sketches stand out different? maybe we should have then have dots? or hatch lines?, can we try them being a dark opaque grey in light mode and light opaque grey in dark mode? more in the 50% opaque range so they really show up well.
+
+## in_3203 — 2026-12-23 — directive
+
+> no the grey is not working. lets try teal. Maybe we reuse the same teal. Maybe at an opacity that will look different when hovered and selected? Lets try dots
+
+## in_3204 — 2026-12-23 — directive
+
+> lets try hatch lines
+
+## in_3205 — 2026-12-23 — directive
+
+> Okay but the hatch lines don't seem to actually be on plane. We have hatch lines for the cross section plane, how do they work? also can we try finer closer spaced hatch lines that are more transparent?
+
+## in_3206 — 2026-12-23 — directive
+
+> Okay that is pretty good, now can we have the sketch lines be the same cross hatch teal color. Can we also have the body lines be lighter in light mode and darker in dark mode
+
+## in_3207 — 2026-12-23 — directive
+
+> okay now are all our css thingies centralized? and how many do we have? should we standardize it a bit more so more things reuse the same stuff? also lets make the cross section body hatch lines use the same hatch pattern as the sketches, and use the same line color as body edge lines.
+
+## in_3208 — 2026-12-23 — directive
+
+(to "Should I start moving the styling into shared pieces, beginning with buttons?")
+
+> no that is okay we will centralize the styling later
+
+## in_3209 — 2026-12-23 — directive
+
+(with a screenshot: a hatched circle on the top face of a cylinder at the mouth of its hole; and the model file of build 873755aa)
+
+> What is wrong here? this sketch didn't hide after extrusion even though it said it did hide, also clicking on the hide show section under history/sketches does nothing
