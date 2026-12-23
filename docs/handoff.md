@@ -10462,3 +10462,6 @@ Colours asked to be simplified further: a proposal by job (one picked colour per
 
 ## Handoff 2908 — 2026-12-23
 `in_3313`: mustard and sage chosen, a dusty red proposed (`#b0524a`). No code changed. Next: the owner confirms the red; building needs a decision entry first.
+
+## Handoff 2909 — 2026-12-23
+`in_3314`: root colours chosen (today's amber, dusty red `#a85f58`, sage `#84a97a`). No code changed. Next, when the owner says to build: a decision entry for the pill, the squarer type and the colour set, then the cleanup in `app/`.
