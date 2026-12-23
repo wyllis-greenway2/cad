@@ -48,7 +48,7 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     const on = m.open || m.over || performance.now() < m.until || (noHover.matches && m.picked);
     m.acts.style.visibility = on ? "visible" : "hidden";
   };
-  // teal under the pointer and while chosen, as other things that are (`in_3242`): the name, its arrow and its icons
+  // teal under the pointer and while chosen, as other things that are (`in_3244`): the name, its arrow and its icons
   const paint = (m: Made): void => {
     const lit = !m.grey || m.over || !!m.input;
     m.el.style.color = lit ? C.tealInk : C.textMuted;

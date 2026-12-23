@@ -16,9 +16,10 @@ test("[in_2321] a wall too thick for the body is refused with a message that say
   const bodyAlone = 7699.9; // the body before the hollow
   assert.ok(whole > 1000 && whole < bodyAlone - 100, `3.8 mm: ${whole}`);
   for (const th of [4, 6.2]) {
+    // (a History edit that makes the hollow impossible is refused and keeps the old size, `solid-4`: the message is the session's, not a step error, and the body is the one before the edit)
     const s = withWall(th);
-    const why = s.outcome.errors["s_017"];
-    assert.ok(why && /could not be made at this thickness/.test(why), `${th} mm: ${JSON.stringify(s.outcome.errors)}`);
+    assert.ok(s.message && /could not be made at this thickness/.test(s.message), `${th} mm: ${s.message}`);
+    assert.equal(volume(s), volume(open()), `${th} mm: the old body is kept`);
   }
 });
 

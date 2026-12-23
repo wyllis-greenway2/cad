@@ -171,7 +171,10 @@ test("a move that brings a part to its neighbour ties them: one piece; a turn, o
   assert.equal(planPieces({ ...g, ops: [...g.ops, { id: "x_t", type: "transform", target: g.ops.at(-1)!.id, mode: "rotate", axis: 2, value: 10, body: ids[0]! }] }), null, "a turn");
   const sk = g.ops.find((o) => o.type === "sketch")!;
   const far = { ...sk, id: "s_far", points: (sk.points as number[][]).map((p) => [p[0]! + 1000, p[1]!]) };
-  assert.equal(planPieces({ ...g, ops: [...g.ops, far, { id: "x_h", type: "extrude", profile: "s_far", distance: 3, target: g.ops.at(-1)!.id, mode: "cutOrAdd" }] }), null, "a hole where there is no body: it may add one");
+  // (a shape pulled by hand that meets no body is a body of its own, a piece to itself, `in_3104`: it used to send the whole model to be made at once)
+  const alone = planPieces({ ...g, ops: [...g.ops, far, { id: "x_h", type: "extrude", profile: "s_far", distance: 3, target: g.ops.at(-1)!.id, mode: "cutOrAdd" }] });
+  assert.ok(alone, "a hole where there is no body may add one: a piece of its own");
+  assert.equal(alone.pieces.length, 27, "the 26 parts and the new one");
   const near = { ...sk, id: "s_near" };
   assert.ok(planPieces({ ...g, ops: [...g.ops, near, { id: "x_h", type: "extrude", profile: "s_near", distance: 3, target: g.ops.at(-1)!.id, mode: "cutOrAdd" }] }), "a hole in a body is a step of that body's piece");
 });
