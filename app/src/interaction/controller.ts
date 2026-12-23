@@ -476,7 +476,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "loftKind": return s.op?.kind === "loft" ? { ...s, op: loftChoice(sceneOf(s.session), s.op, i.id) } : s;
     case "sizeKind": {
       if (s.op?.kind === "pushpull" && s.op.edit?.kind === "edgeSize" && (i.kind === "fillet" || i.kind === "chamfer")) return { ...s, op: { ...s.op, roundMode: i.kind, value: s.op.value ?? 0 } }; // (a round or chamfer pulled again: its kind is swapped, `in_2138`)
-      if (!s.op) { const auto = activeOp(s); if (auto?.kind === "edge") s = { ...s, op: { ...auto, auto: false } }; } // (the fillet or chamfer a selected edge brings up by itself is set before it is pulled, `in_2135`)
+      if (!s.op) { const auto = activeOp(s); if (auto?.kind === "edge" || (auto?.kind === "pushpull" && auto.edit?.kind === "edgeSize")) s = { ...s, op: { ...auto, auto: false } }; } // (the fillet or chamfer a selected edge brings up by itself is set before it is pulled, `in_2135`)
       if (s.op?.kind !== "edge") return s;
       if (i.kind === "swap") return { ...s, op: { ...s.op, dfaceIx: (s.op.dfaceIx ?? 0) + 1 } }; // (the first distance goes to the other face, `dec_chamfer_two_distances`)
       if (i.kind === "fillet" || i.kind === "chamfer") { // (the setting of the bar, `in_2130`: a typed number is of this kind; a number already there changes kind with it)

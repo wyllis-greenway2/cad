@@ -13617,3 +13617,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3227 — 2026-12-23 — directive
 
 > Can we have it so that when you are in an active sketch, other non active sketches have their colors all go to grey, even the hatch lines, and they get faded. Also can we try having their sketch name written next to the sketch in the real world directly on their sketch plane? The sketch name should live next to the sketch but never cover the sketch, if clicked it should focus the sketch name input in the full width bar thing so you can change the name.
+
+## in_3228 — 2026-12-23 — directive
+
+> Can we have the chamfer options show up in the full width bottom bar thing when you select the chamfer arrow not just an edge? also what happened to our select similar suggested operation? I dont see it show up when I select an edge with similar edges around it, is this a regression?

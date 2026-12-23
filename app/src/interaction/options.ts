@@ -30,6 +30,14 @@ export interface Option { group: string; id: string; label: string; title: strin
 /** The choice between a fillet or chamfer that is the same size all along its edges and one with a size at each end of each edge (`in_406`, `in_410`): not for a rim, which has no ends. */
 export function sizeKinds(s: AppState): SizeKind[] | null {
   const op = s.op ?? (s.tool ? null : activeOp(s));
+  // a round or chamfer face that is pulled rather than reopened as the step it was (the step cannot be read back): which of the two it is stays a choice (`in_3228`)
+  if (op?.kind === "pushpull" && op.edit?.kind === "edgeSize") {
+    const now = op.roundMode ?? op.edit.mode;
+    return [
+      { id: "fillet", label: "Fillet", title: "Round: a typed number makes a fillet", on: now === "fillet" },
+      { id: "chamfer", label: "Chamfer", title: "Bevel: a typed number makes a chamfer", on: now === "chamfer" },
+    ];
+  }
   if (!op || op.kind !== "edge" || !op.round) return null;
   const on = !!op.variable;
   const chamfer = !!op.twoDist || edgeIsChamfer(op);
@@ -84,7 +92,7 @@ export function autoRoundOp(s: AppState): Op | null {
   if (s.op || s.tool || s.repeat || s.picking || s.cut) return null;
   if (similarOf(s)) return null; // (the rules of Select similar are on the bar while the selection is what it chose, `in_670`: the round's choices come back when it changes)
   const a = activeOp(s);
-  return a && a.kind === "edge" ? a : null;
+  return a && (a.kind === "edge" || (a.kind === "pushpull" && a.edit?.kind === "edgeSize")) ? a : null;
 }
 export function optionsOf(s: AppState): Option[] {
   const op = s.op ?? autoRoundOp(s);

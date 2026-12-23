@@ -10396,3 +10396,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2781 — 2026-12-23
 `in_3227`: with a sketch open or picked, the other sketches' lines and hatching are grey and faint. Each shown sketch has its name on its plane, under its lines (`interaction/sketchnames.ts`, `ui/sketchnames.ts`), turned to read the right way; pressed, the bar's name box takes it (with a sketch open or a tool on, a floating box, nothing else changed). Shared code touched: `main.ts`, `ui/view/content.ts`. A name can overlap another sketch or a body; a plane seen edge on has none. Checked: typecheck, layers, check_i18n, check_words, check_docs, and the placement in node on the cad_89 model. Not seen in a page.
+
+## Handoff 2782 — 2026-12-23
+`in_3228`: a round or chamfer face whose arrow is a plain pull (push / pull begun on it) now has Fillet and Chamfer in the bar. In node, a box edge and a cylinder rim chamfer already showed them on selecting the face, so the case the person saw may be another: ask for the model. Select similar is not a regression: since `in_381` it is offered only once two or more like things are selected, as a small amber icon beside the part (`suggest.ts`). Checked: typecheck, a node scratch of the pull case, check_docs. Not seen in a page.
