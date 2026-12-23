@@ -10375,3 +10375,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2774 — 2026-12-23
 `in_3220`: 12 px above the bar's buttons on a narrow screen; a pulsing Tutorial button between History and ⋯ (all screen sizes) shows and hides the bar; with no press on the bar it shuts after 8 s once the questions are answered (the 8 s is mine, not the owner's); the button's choice is kept (`cad.learn.bar`) until the tutorial is closed (`ui/guide.ts`, `learn.ts`). Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2775 — 2026-12-23
+`in_3221`: an x on the Tutorial button closes the tutorial; the rest of the button shows or hides the bar as before. The built copy's server sends the kernel gzipped (24.9 to 7.7 MB, checked with curl) and lets the browser keep it (`vite.config.ts`). Not done: the app's script is 12.9 MB (4 MB gzipped), about 9.7 MB of it the 22 language tables, all loaded at once; loading only the chosen one is offered. Checked: typecheck, layers, check_i18n. The button not seen in a page; load time on a phone not measured.

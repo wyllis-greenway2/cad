@@ -280,6 +280,16 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   toggleWord.textContent = "Tutorial";
   toggle.innerHTML = iconSvg("gradcap");
   toggle.append(toggleWord);
+  // the x on it closes the tutorial itself, without opening the bar
+  const toggleX = document.createElement("span");
+  toggleX.dataset.guide = "toggle-close";
+  toggleX.setAttribute("role", "button");
+  toggleX.setAttribute("aria-label", "Close Tutorial");
+  toggleX.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
+  toggleX.style.cssText = `display:flex;align-items:center;justify-content:center;align-self:stretch;width:${BAR_BTN - 8}px;margin-right:-10px;opacity:.7;border-left:${lineOf(C.lineSoft)}`;
+  toggleX.innerHTML = iconSvg("cross");
+  toggleX.addEventListener("click", (e) => { e.stopPropagation(); on.close(); });
+  toggle.append(toggleX);
   toggle.addEventListener("click", () => on.barToggle());
   stop(toggle);
   host.append(bar, tip, toggle);
@@ -486,7 +496,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       bar.style.columnGap = two ? SPACE.row : SPACE.setting;
       layout(!!v?.shown);
       if (!v) return;
-      if (v.shown) lastClose = closeBtn.getBoundingClientRect();
+      lastClose = (v.shown ? closeBtn : toggleX).getBoundingClientRect(); // (where the closing was pressed: the notice flies from there)
       const key = v.paused ? "play" : "pause";
       if (playBtn.dataset.k !== key) { // (one icon: pause while it plays, play while it is paused; the tags and the animations are hidden while it is)
         playBtn.dataset.k = key;
