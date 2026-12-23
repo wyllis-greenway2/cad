@@ -72,6 +72,18 @@ function runLengths(list: readonly number[]): Float32Array {
   return d;
 }
 
+/** What a closed sketch is filled with (`in_3203`): teal dots, set out on the screen so they are the same size at any zoom; a face pointed at or selected shows a whole teal fill in their place. */
+function dottedFill(): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ color: rgb(settings.orb.color), transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const ratio = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.dotGap = { value: settings.theme.sketchDotGapPx * ratio };
+    shader.uniforms.dotRadius = { value: settings.theme.sketchDotPx * ratio };
+    shader.fragmentShader = "uniform float dotGap;\nuniform float dotRadius;\n" + shader.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n  diffuseColor.a *= clamp(dotRadius + 0.5 - length(mod(gl_FragCoord.xy, dotGap) - 0.5 * dotGap), 0.0, 1.0);");
+  };
+  return m;
+}
+
 /** The material every body is drawn in: the one place its look is made (the tool of a pending pull or push is drawn in it too, `toolpass.ts`). */
 export function bodyMaterial(envMap: THREE.Texture): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.view.plainSurfaces ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.view.plainSurfaces ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
@@ -177,8 +189,8 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     if (p.kind !== "face" || p.origin !== "drawn" || used.has(p.ref)) continue;
     const tris = surfaceTriangles(get, p);
     if (tris) {
-      // a closed sketch has no thickness: it is not a grey surface like a body's face, only a see-through grey tint (`in_3202`) that gives way to teal when the pointer is over it (`in_194`)
-      const m = trisMesh(tris, new THREE.MeshBasicMaterial({ color: settings.theme.sketchFill, transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      // a closed sketch has no thickness: it is not a grey surface like a body's face, only teal dots (`in_3203`) that give way to a whole teal fill when the pointer is over it (`in_194`)
+      const m = trisMesh(tris, dottedFill());
       m.userData.sketchFace = p.ref; // (put out while the face is teal, `ui/view.ts`)
       content.add(m);
     }

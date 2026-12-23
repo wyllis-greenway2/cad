@@ -13497,3 +13497,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3202 — 2026-12-23 — directive
 
 > Can we try a few other things to make enclosed sketches stand out different? maybe we should have then have dots? or hatch lines?, can we try them being a dark opaque grey in light mode and light opaque grey in dark mode? more in the 50% opaque range so they really show up well.
+
+## in_3203 — 2026-12-23 — directive
+
+> no the grey is not working. lets try teal. Maybe we reuse the same teal. Maybe at an opacity that will look different when hovered and selected? Lets try dots

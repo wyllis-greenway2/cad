@@ -128,8 +128,9 @@ export const settings = {
   theme: {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
-    sketchFillOpacity: 0.5, // a closed sketch's see-through tint (`in_194`, `in_3198`; half since `in_3200`)
-    sketchFill: HEX.sketchFill, // and its colour: grey, dark on the light view and light on the dark one (`in_3202`)
+    sketchFillOpacity: 0.7, // a closed sketch is filled with teal dots (`in_194`, `in_3203`): how strong they are,
+    sketchDotGapPx: 9, // how far apart they stand on the screen,
+    sketchDotPx: 1.6, // and how big each is (its radius)
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off

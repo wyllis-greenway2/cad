@@ -10321,3 +10321,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2756 — 2026-12-23
 `in_3202`: a closed sketch's fill is grey at 0.5: `#5f6168` in the light theme, `0xc6c8ce` in the dark one (amber gone). Dots or hatching were raised as ideas and not built. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2757 — 2026-12-23
+`in_3203`: a closed sketch is filled with teal dots at 0.7 (`dottedFill`, `ui/view/content.ts`: screen-space, 9 px apart, radius 1.6 px); hover and selection keep the whole teal fill, the dots put out under it. Grey gone. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
