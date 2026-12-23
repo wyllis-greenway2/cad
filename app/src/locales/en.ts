@@ -29,6 +29,7 @@ export const EN: readonly string[] = [
   "Grid spacing",
   "Help improve the app",
   "Hide",
+  "Hide this sketch",
   "Close this sketch",
   "Edit this sketch",
   "Beginner Lesson",

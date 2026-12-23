@@ -29,6 +29,7 @@ export const ID: Record<string, string> = {
   "Grid spacing": "Jarak kisi",
   "Help improve the app": "Bantu tingkatkan aplikasi",
   "Hide": "Sembunyikan",
+  "Hide this sketch": "Sembunyikan sketsa ini",
   "Close this sketch": "Tutup sketsa ini",
   "Edit this sketch": "Edit sketsa ini",
   "Beginner Lesson": "Pelajaran pemula",

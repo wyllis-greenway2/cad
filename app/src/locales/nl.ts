@@ -29,6 +29,7 @@ export const NL: Record<string, string> = {
   "Grid spacing": "Rasterafstand",
   "Help improve the app": "Help de app te verbeteren",
   "Hide": "Verbergen",
+  "Hide this sketch": "Deze schets verbergen",
   "Close this sketch": "Deze schets sluiten",
   "Edit this sketch": "Deze schets bewerken",
   "Beginner Lesson": "Beginnersles",

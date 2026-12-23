@@ -1,4 +1,5 @@
-// The sketches' names lying on their planes (`interaction/sketchnames.ts` says where): a press on a name chooses its sketch and types over the name where it stands; beside it a pencil opens the sketch, a cross closes the open one.
+// The sketches' names lying on their planes (`interaction/sketchnames.ts` says where), each with a little arrow to its sketch: a press on a name chooses its sketch and types over the name where it stands. Beside the open
+// sketch's name stands a cross that closes it; beside another's, a pencil that opens it and an eye that hides it, there while the pointer is on the name and a moment after (with no pointer to hover: while it is chosen).
 import type { SketchNamePlaced } from "../interaction/sketchnames.ts";
 import { plainField } from "./plainfield.ts";
 import { iconSvg } from "./icons.ts";
@@ -10,12 +11,14 @@ export interface SketchNameActs {
   rename(id: string, name: string): void;
   /** `open`: the sketch is the open one, to be closed; else it is opened */
   turn(id: string, open: boolean): void;
+  hide(id: string): void;
 }
+const LINGER_MS = 1200; // (how long the pencil and the eye stay after the pointer has left)
 export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
   const box = document.createElement("div");
   box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none";
   host.appendChild(box);
-  type Made = { el: HTMLDivElement; words: HTMLSpanElement; icon: HTMLButtonElement; open: boolean; name: string; input: HTMLInputElement | null };
+  type Made = { el: HTMLDivElement; words: HTMLSpanElement; icon: HTMLButtonElement; eye: HTMLButtonElement; acts: HTMLSpanElement; open: boolean; picked: boolean; over: boolean; until: number; name: string; input: HTMLInputElement | null };
   const made = new Map<string, Made>();
   // a press here is the label's own: nothing of the model under it is picked or drawn on
   const own = (el: HTMLElement): void => { for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu"]) el.addEventListener(type, (e) => e.stopPropagation()); };
@@ -40,25 +43,49 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     m.words.replaceWith(input);
     input.focus(); input.select();
   };
+  const noHover = window.matchMedia("(hover: none)"); // i18n:ok a media query
+  const showActs = (m: Made): void => {
+    const on = m.open || m.over || performance.now() < m.until || (noHover.matches && m.picked);
+    m.acts.style.visibility = on ? "visible" : "hidden";
+  };
+  const round = (): HTMLButtonElement => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.style.cssText = `display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:${lineOf(C.line)};border-radius:${RADIUS.circle};background:${C.paper};color:inherit;cursor:pointer`;
+    return b;
+  };
+  const words = (b: HTMLButtonElement, icon: string, title: string): void => {
+    b.innerHTML = iconSvg(icon); // i18n:ok markup
+    b.title = title;
+    b.setAttribute("aria-label", title);
+  };
   const make = (id: string): Made => {
-    const el = document.createElement("div"), words = document.createElement("span"), icon = document.createElement("button");
+    const el = document.createElement("div"), text = document.createElement("span"), acting = document.createElement("span"), icon = round(), eye = round(), arrow = document.createElement("span");
     el.dataset.sketchName = id;
-    el.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;display:flex;align-items:center;gap:4px;pointer-events:auto;user-select:none;-webkit-user-select:none;font:${fontOf("large", "strong")}`;
-    words.style.cssText = "cursor:text;padding:2px 4px";
-    words.title = "Rename this sketch";
-    icon.type = "button";
-    icon.style.cssText = `display:flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:${lineOf(C.line)};border-radius:${RADIUS.circle};background:${C.paper};color:inherit;cursor:pointer`;
-    const m: Made = { el, words, icon, open: false, name: "", input: null };
+    el.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;display:flex;align-items:center;pointer-events:auto;user-select:none;-webkit-user-select:none;font:${fontOf("body", "strong")};font-size:14px`;
+    text.style.cssText = "cursor:text;padding:2px 4px";
+    text.title = "Rename this sketch";
+    // the arrow up to the sketch: a short stem and its head, in the name's own colour
+    arrow.style.cssText = "position:absolute;left:50%;bottom:100%;width:10px;height:14px;margin-left:-5px;pointer-events:none";
+    arrow.innerHTML = '<svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13V2M1.5 5.5 5 2l3.5 3.5"/></svg>'; // i18n:ok markup
+    // (beside the name and out of its width, so the name stays under its arrow whether they show or not; no gap to the name, for the pointer to cross)
+    acting.style.cssText = "position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;gap:4px;padding-left:4px";
+    words(eye, "eye", "Hide this sketch");
+    const m: Made = { el, words: text, icon, eye, acts: acting, open: false, picked: false, over: false, until: 0, name: "", input: null };
     own(el);
-    words.addEventListener("click", () => { acts.choose(id); type(id, m); });
+    el.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch") return; m.over = true; showActs(m); });
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; m.over = false; m.until = performance.now() + LINGER_MS; setTimeout(() => showActs(m), LINGER_MS + 20); });
+    text.addEventListener("click", () => { acts.choose(id); type(id, m); });
     icon.addEventListener("click", () => acts.turn(id, m.open));
-    el.append(words, icon);
+    eye.addEventListener("click", () => acts.hide(id));
+    acting.append(icon, eye);
+    el.append(arrow, text, acting);
     box.appendChild(el);
     made.set(id, m);
     return m;
   };
   return {
-    update(list: readonly (SketchNamePlaced & { open: boolean })[]): void {
+    update(list: readonly (SketchNamePlaced & { open: boolean; picked: boolean })[]): void {
       const seen = new Set(list.map((n) => n.id));
       for (const [id, m] of made) if (!seen.has(id)) { made.delete(id); m.el.remove(); }
       for (const n of list) {
@@ -66,10 +93,11 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
         if (m.name !== n.name) { m.name = n.name; m.words.textContent = n.name; } // (written only when it changes: the page's translator words the app's own names)
         if (m.open !== n.open || !m.icon.title) {
           m.open = n.open;
-          m.icon.innerHTML = iconSvg(n.open ? "cross" : "pencil"); // i18n:ok markup
-          m.icon.title = n.open ? "Close this sketch" : "Edit this sketch";
-          m.icon.setAttribute("aria-label", m.icon.title);
+          words(m.icon, n.open ? "cross" : "pencil", n.open ? "Close this sketch" : "Edit this sketch");
+          m.eye.style.display = n.open ? "none" : "flex";
         }
+        m.picked = n.picked;
+        showActs(m);
         m.el.style.color = n.grey ? C.textMuted : C.tealInk;
         m.el.style.opacity = n.grey && !m.input ? "0.6" : "1";
         // (while it is typed over it stands upright where it is, to be read and typed in)

@@ -29,6 +29,7 @@ export const HI: Record<string, string> = {
   "Grid spacing": "ग्रिड अंतराल",
   "Help improve the app": "ऐप को बेहतर बनाने में मदद करें",
   "Hide": "छिपाएँ",
+  "Hide this sketch": "इस स्केच को छिपाएँ",
   "Close this sketch": "इस स्केच को बंद करें",
   "Edit this sketch": "इस स्केच को संपादित करें",
   "Beginner Lesson": "शुरुआती पाठ",

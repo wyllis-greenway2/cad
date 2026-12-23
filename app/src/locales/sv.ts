@@ -29,6 +29,7 @@ export const SV: Record<string, string> = {
   "Grid spacing": "Rutnätsavstånd",
   "Help improve the app": "Hjälp till att förbättra appen",
   "Hide": "Dölj",
+  "Hide this sketch": "Dölj skissen",
   "Close this sketch": "Stäng skissen",
   "Edit this sketch": "Redigera skissen",
   "Beginner Lesson": "Nybörjarlektion",

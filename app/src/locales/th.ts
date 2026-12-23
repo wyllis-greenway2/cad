@@ -29,6 +29,7 @@ export const TH: Record<string, string> = {
   "Grid spacing": "ระยะห่างกริด",
   "Help improve the app": "ช่วยพัฒนาแอป",
   "Hide": "ซ่อน",
+  "Hide this sketch": "ซ่อนสเก็ตช์นี้",
   "Close this sketch": "ปิดสเก็ตช์นี้",
   "Edit this sketch": "แก้ไขสเก็ตช์นี้",
   "Beginner Lesson": "บทเรียนเริ่มต้น",
