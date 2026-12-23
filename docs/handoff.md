@@ -10456,3 +10456,6 @@ Colours asked to be simplified further: a proposal by job (one picked colour per
 
 ## Handoff 2906 — 2026-12-23
 `in_3311`: the owner suggested swapping the teal pair for dark mode instead of separate dark shades; written into `docs/reviews/css_audit_2026-12-23.md` and the comparison page. No code changed. Waiting for the owner.
+
+## Handoff 2907 — 2026-12-23
+`in_3312`: amber, red and green to mustard, scarlet and sage; two shades of each on the comparison page. No code changed. Waiting for the owner to pick.

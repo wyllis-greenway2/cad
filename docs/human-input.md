@@ -13706,3 +13706,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3311 — 2026-12-23 — directive
 
 > okay but it still seems like you a second set of colors, the text, pressed, pulse hover for dark mode, wouldn't it make more sense just to swap the pairs we already have for light mode? so for example solid is 21807d and text, pressed is 1ab8b3 ?
+
+## in_3312 — 2026-12-23 — directive
+
+> okay but can we adjust the root colors slightly, can we make the amber more mustard gold, the red more scarlet, the green more sage
