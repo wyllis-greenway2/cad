@@ -13633,3 +13633,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3231 — 2026-12-23 — directive
 
 > okay the close sketch icon is a ruler not an X, okay can we try dots in enclosed sketch instead of hatch lines? they should be the same where they are really on the plane though
+
+## in_3232 — 2026-12-23 — directive
+
+> okay lets go back to hatch lines, but I noticed that they have some of them fade as you zoom in and out and it makes it look like very other line is more transparent, can we have it just be constant spacing between lines as you zoom in and out? and can we have all the hatch lines more faded then the regular sketch lines?

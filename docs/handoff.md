@@ -10405,3 +10405,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2784 — 2026-12-23
 `in_3231`: the close button beside an open sketch's name is a cross (`close` is no icon key, so the ruler stood there). Closed figures are filled with teal dots on their plane, spacing steady on the screen at any zoom, stronger than the hatch was (0.7); a cross section keeps its hatch lines. Checked: typecheck, layers, check_docs. The shader has not been compiled in a page.
+
+## Handoff 2785 — 2026-12-23
+`in_3232`: hatch lines again, of a closed sketch and of a cross section: evenly spaced, none fading; the spacing on the plane follows the zoom so it is steady on the screen, about the middle of the figure (`HATCH_LINE`, `HATCH_SCALE`). Both fainter than the lines (sketch 0.3, section 0.55 of the edge colour). Shared code: `ui/view.ts`, `ui/view/content.ts`. Checked: typecheck, layers, check_docs. The shaders have not been compiled in a page.
