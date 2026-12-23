@@ -2318,7 +2318,16 @@ const OPS = {
       const b = bounds(lump ? lump.lump : (withoutLater(w, op)?.lump ?? w.shape)); // (the middle of the bodies the step works on: one made later than the step is not among them)
       return [0, 1, 2].map((i) => (b.min[i] + b.max[i]) / 2 + Number(from.offset[i] ?? 0));
     };
-    if (op.mode === "rotate") { const pivot = relative() ?? op.pivot ?? middle(); const about = op.dir ?? axis; return { kind: "solid", shape: again(t.rotate(v, pivot, about)), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was } }; } // (`op.dir`: a turn about any axis, `in_417`)
+    if (op.mode === "rotate") {
+      const pivot = relative() ?? op.pivot ?? middle();
+      const about = op.dir ?? axis; // (`op.dir`: a turn about any axis, `in_417`)
+      const before = facesOf(t).map((f) => f.hashCode);
+      const moved = t.rotate(v, pivot, about);
+      const after = facesOf(moved).map((f) => f.hashCode);
+      // (which face became which: a turn lists the faces in the order they were, for the names of the faces, `nameFaces`)
+      const faces = before.length === after.length ? before.map((h, i) => [h, after[i]]) : undefined;
+      return { kind: "solid", shape: again(moved), tf: { mode: "rotate", axis: op.axis, dir: op.dir, v, pivot, only, box: was, faces } };
+    }
     if (op.mode === "scale") {
       if (!(v > 1e-6)) throw new Error("scale must be positive");
       // (a body made a hundred metres long or more is a slip of the keys, and the kernel does not come back from meshing it: `in_255`)
