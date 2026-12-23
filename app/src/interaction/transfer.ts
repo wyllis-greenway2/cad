@@ -101,7 +101,7 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
     return { title: "Save", ok: "Save", stays: true, fields };
   }
   const behind = stepsBehind(s);
-  if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: `${behind} later step${behind === 1 ? " is" : "s are"} not in this file`, note: "history is rewound: the file has the model as shown. Go to the last step for all" });
+  if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: behind === 1 ? "1 later step is not in this file" : `${behind} later steps are not in this file`, note: "history is rewound: the file has the model as shown. Go to the last step for all" });
   if (!flat) {
     const total = bodyIds(s).length;
     fields.push({ id: "what", label: "What", type: "choice", value: o.what, choices: [

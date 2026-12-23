@@ -71,7 +71,7 @@ export function rowsOf(t: Target, now: SettingsValues, keysOnly = false): Row[] 
     if (r.spaceFly !== undefined && r.spaceFly !== now.spaceFly) add("spaceFly", "Keyboard", "Space (game mode)", now.spaceFly === "toggle" ? "Toggle" : "Hold", r.spaceFly === "toggle" ? "Toggle" : "Hold");
   }
   if (t.keys && !sameKeys(t.keys, now.keys)) for (const g of keyDifferences(now.keys, t.keys)) {
-    out.push({ id: `keys:${g.group}`, group: "Keyboard", label: `Keys: ${g.group}`, from: "", to: `${g.actions.length} ${g.actions.length === 1 ? "action" : "actions"}`,
+    out.push({ id: `keys:${g.group}`, group: "Keyboard", label: `Keys: ${g.group}`, from: "", to: g.actions.length === 1 ? "1 action" : `${g.actions.length} actions`,
       detail: g.actions.map((a) => `${KEY_ACTIONS.find((x) => x.id === a)?.label ?? a}: ${keysWords(now.keys[a] ?? [])} → ${keysWords(t.keys![a] ?? [])}`) });
   }
   return out;

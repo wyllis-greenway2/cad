@@ -116,7 +116,7 @@ function runOpCore(sess: Session, op0: Op): { session: Session; cmd: Command } |
       const held = heldBack(sceneOf(sess), sceneOf(done), cmd, op.kind === "scale" ? (valueOf(op) ?? 1) : 1);
       if (held) {
         // a constraint that ties the sketch on the body's face to something that stays holds like any other: the body does not move and the constraint is named; deleting it lets the move go on (`in_2207`, `in_2212`; it lapsed instead in stage 5, `in_1969`)
-        return { session: { ...sess, message: `the body cannot move: ${held.names} ties a sketch on its face to something fixed; delete ${held.ids.length === 1 ? "it" : "them"} to go on`, conflict: { culprits: [], victims: held.ids, retry: cmd } }, cmd };
+        return { session: { ...sess, message: held.ids.length === 1 ? `the body cannot move: ${held.names} ties a sketch on its face to something fixed; delete it to go on` : `the body cannot move: ${held.names} ties a sketch on its face to something fixed; delete them to go on`, conflict: { culprits: [], victims: held.ids, retry: cmd } }, cmd };
       }
     }
     return { session: done, cmd };

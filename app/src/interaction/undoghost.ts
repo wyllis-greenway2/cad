@@ -1,5 +1,6 @@
 // What an undo or a redo changed, so it can be seen and said (`in_2670`): undo and redo always walk the history, and some steps change nothing that is drawn (a sketch's plane, a figure hidden by its body). The
 // parts an undo took away are drawn once more, red, fading out (as the bubbles of a deleted constraint are); the message says what was undone. Pure: scenes in, words and polylines out.
+import { t } from "../shared/i18n.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import type { Part } from "../operation/part.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -45,7 +46,20 @@ export function goneBodies(before: Scene, after: Scene): string[] {
   return (Object.values(before.parts) as Part[]).filter((p) => p.kind === "body" && !ids.has(idOf(p))).map((p) => p.ref);
 }
 
-const plural = (n: number, w: string): string => `${n} ${w}${n === 1 ? "" : "s"}`;
+type Thing = "step" | "line" | "circle" | "plane" | "point" | "mate" | "dimension" | "constraint";
+/** A count of things, each thing's one and many a text of its own (a language does not form its plural by adding a letter). */
+const plural = (n: number, w: Thing): string => {
+  switch (w) {
+    case "step": return n === 1 ? t("1 step") : t("{0} steps", n);
+    case "line": return n === 1 ? t("1 line") : t("{0} lines", n);
+    case "circle": return n === 1 ? t("1 circle") : t("{0} circles", n);
+    case "plane": return n === 1 ? t("1 plane") : t("{0} planes", n);
+    case "point": return n === 1 ? t("1 point") : t("{0} points", n);
+    case "mate": return n === 1 ? t("1 mate") : t("{0} mates", n);
+    case "dimension": return n === 1 ? t("1 dimension") : t("{0} dimensions", n);
+    case "constraint": return n === 1 ? t("1 constraint") : t("{0} constraints", n);
+  }
+};
 /** What changed, in words: the steps that were taken away or put back by their names, else the drawn things. */
 export function changeWords(before: Scene, after: Scene, label: (st: Step) => string, undoing: boolean): string {
   const [gone, came] = undoing ? [before, after] : [after, before]; // (gone: the scene that has more)
@@ -56,18 +70,18 @@ export function changeWords(before: Scene, after: Scene, label: (st: Step) => st
   const gids = new Set(gone.steps.map((s) => s.id)),
     backSteps = came.steps.filter((s) => !gids.has(s.id));
   if (backSteps.length) return `deleting ${backSteps.length <= 3 ? [...new Set(backSteps.map(label))].join(", ") : plural(backSteps.length, "step")}`;
-  const kinds = new Map<string, number>();
+  const kinds = new Map<Thing, number>();
   for (const p of Object.values(gone.parts) as Part[]) {
     if (p.ref in came.parts || p.origin !== "drawn" || (p.kind === "plane" && carried(p.ref, gone, came)) || (p.kind !== "line" && p.kind !== "circle" && p.kind !== "plane" && p.kind !== "corner") || (p as { derived?: boolean }).derived) continue;
-    const w = p.kind === "plane" ? "plane" : p.kind === "corner" ? "point" : p.kind;
+    const w: Thing = p.kind === "plane" ? "plane" : p.kind === "corner" ? "point" : (p.kind as "line" | "circle");
     kinds.set(w, (kinds.get(w) ?? 0) + 1);
   }
   if (kinds.size) return [...kinds].map(([w, n]) => plural(n, w)).join(", ");
   // what changes nothing that is drawn is named too (`in_2689`, `change-undo-words-and-empty-undos`: a locked dimension, a number set, a rename, a parameter all read "a change", a third of the undos of a part)
-  const words = (ws: readonly string[]): string => { const m = new Map<string, number>(); for (const w of ws) m.set(w, (m.get(w) ?? 0) + 1); return [...m].map(([w, n]) => plural(n, w)).join(", "); };
+  const words = (ws: readonly Thing[]): string => { const m = new Map<Thing, number>(); for (const w of ws) m.set(w, (m.get(w) ?? 0) + 1); return [...m].map(([w, n]) => plural(n, w)).join(", "); };
   const back = (Object.values(came.parts) as Part[]).filter((p) => !(p.ref in gone.parts) && p.origin === "drawn" && !(p.kind === "plane" && carried(p.ref, came, gone)) && (p.kind === "line" || p.kind === "circle" || p.kind === "plane" || p.kind === "corner") && !(p as { derived?: boolean }).derived);
-  if (back.length) return `deleting ${words(back.map((p) => (p.kind === "plane" ? "plane" : p.kind === "corner" ? "point" : p.kind)))}`; // (a delete taken back, or done again)
-  const relWord = (r: Scene["relations"][number]): string => (r.kind === "mate" ? "mate" : r.value !== undefined ? "dimension" : "constraint");
+  if (back.length) return `deleting ${words(back.map((p): Thing => (p.kind === "plane" ? "plane" : p.kind === "corner" ? "point" : (p.kind as "line" | "circle"))))}`; // (a delete taken back, or done again)
+  const relWord = (r: Scene["relations"][number]): Thing => (r.kind === "mate" ? "mate" : r.value !== undefined ? "dimension" : "constraint");
   const [has, had] = [new Map(gone.relations.map((r) => [r.id, r])), new Map(came.relations.map((r) => [r.id, r]))];
   const more = gone.relations.filter((r) => !had.has(r.id)), less = came.relations.filter((r) => !has.has(r.id));
   if (more.length) return words(more.map(relWord));

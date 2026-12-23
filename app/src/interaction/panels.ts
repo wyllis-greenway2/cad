@@ -272,7 +272,7 @@ function groupsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const names = new Map(groupsOf(scene).map((g, i) => [g.id, `Group ${i + 1}`]));
   const walk = (g: Group, depth: number) => {
     const members = membersOf(scene, g.id);
-    rows.push({ id: g.id, label: `${"\u2003".repeat(depth)}${names.get(g.id)} · ${members.length} ${members.length === 1 ? "part" : "parts"}`, active: members.length === selection.length && members.every((m) => selection.includes(m)), removable: true });
+    rows.push({ id: g.id, label: `${"\u2003".repeat(depth)}${names.get(g.id)} · ${members.length === 1 ? "1 part" : `${members.length} parts`}`, active: members.length === selection.length && members.every((m) => selection.includes(m)), removable: true });
     for (const x of g.items) { const sub = groupsOf(scene).find((q) => q.id === x); if (sub) walk(sub, depth + 1); }
   };
   for (const g of groupsOf(scene)) if (!parentOf(scene, g.id)) walk(g, 0);

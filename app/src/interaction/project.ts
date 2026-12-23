@@ -169,7 +169,7 @@ export function projectCommand(session: Session, scene: Scene, sketchPlane: Ref,
   if (!seen.curves.length) return { why: `Project: ${seen.lost[0] ?? "nothing of it shows on this plane"}` };
   const drawn = drawProjection(made.scene, made.plane, seen.curves, state.kind === "construction");
   if (!drawn) return { why: "Project: none of the curves can be drawn on this plane" };
-  const skippedSaid = drawn.skipped ? `Project: ${drawn.skipped} ${drawn.skipped === 1 ? "curve" : "curves"} could not be drawn on this plane and ${drawn.skipped === 1 ? "was" : "were"} left out` : null;
+  const skippedSaid = drawn.skipped === 1 ? "Project: 1 curve could not be drawn on this plane and was left out" : drawn.skipped ? `Project: ${drawn.skipped} curves could not be drawn on this plane and were left out` : null;
   return { command: made.before.length ? { type: "batch", commands: [...made.before, drawn.command] } : drawn.command, said: skippedSaid ?? approxSaid(seen.approx) };
 }
 

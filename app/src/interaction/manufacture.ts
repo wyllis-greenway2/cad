@@ -100,7 +100,7 @@ export const marksFor = (scene: Scene, part: string): Record<string, string> => 
 export function marksSummary(scene: Scene, part: string): string {
   const counts = new Map<string, number>();
   for (const [ref, role] of Object.entries(marksFor(scene, part))) if (scene.parts[ref as Ref] && role !== "cut") counts.set(role, (counts.get(role) ?? 0) + 1);
-  return ROLES.filter((r) => counts.has(r)).map((r) => `${counts.get(r)} ${counts.get(r) === 1 ? "line" : "lines"} ${r}`).join(", ");
+  return ROLES.filter((r) => counts.has(r)).map((r) => { const n = counts.get(r)!; return r === "score" ? (n === 1 ? t("1 line score") : t("{0} lines score", n)) : n === 1 ? t("1 line engrave") : t("{0} lines engrave", n); }).join(", ");
 }
 /** The drawn lines selected, and the drawing they are of (its plane): or why there are none to mark. */
 export function layersTarget(session: Session): Result<{ part: string; refs: Ref[] }> {
@@ -119,7 +119,7 @@ export function layersDialog(session: Session, values: { role: string }): Dialog
   const t = layersTarget(session);
   const n = t.ok ? t.value.refs.length : 0;
   return {
-    title: `Laser layers: ${n} ${n === 1 ? "line" : "lines"}`,
+    title: n === 1 ? "Laser layers: 1 line" : `Laser layers: ${n} lines`,
     ok: "Set",
     fields: [{ id: "role", label: "The selected lines are", type: "choice", value: values.role, choices: [{ value: "cut", label: "Cut through" }, { value: "score", label: "Scored (a shallow line)" }, { value: "engrave", label: "Engraved" }], note: undefined },
       { id: "why", label: "Where it is kept", type: "text", readonly: true, value: "In this project, for the laser route only: the drawing itself does not change." }],
@@ -147,9 +147,10 @@ const r2 = (n: unknown): string => (typeof n === "number" ? String(Math.round(n 
 /** One row as a line to choose it by: "Birch plywood 3 mm: cut 80 % at 400 mm/min, 2 passes (this machine)". */
 export function rowLabel(d: SettingsDefinition): string {
   const v = d.values;
-  const parts = [`cut ${r2(v.cutPower)} % at ${r2(v.cutSpeed)} mm/min${Number(v.cutPasses) > 1 ? `, ${r2(v.cutPasses)} passes` : ""}`];
-  if (v.scorePower !== undefined) parts.push(`score ${r2(v.scorePower)} % at ${r2(v.scoreSpeed)}`);
-  return `${d.material}${d.thickness ? ` ${r2(d.thickness)} mm` : ""}: ${parts.join("; ")}${d.machine ? " (this machine)" : ""}`;
+  const cut = t("cut {0} % at {1} mm/min", r2(v.cutPower), r2(v.cutSpeed));
+  const parts = [Number(v.cutPasses) > 1 ? cut + t(", {0} passes", r2(v.cutPasses)) : cut];
+  if (v.scorePower !== undefined) parts.push(t("score {0} % at {1}", r2(v.scorePower), r2(v.scoreSpeed)));
+  return `${d.material}${d.thickness ? ` ${r2(d.thickness)} mm` : ""}: ${parts.join("; ")}${d.machine ? t(" (this machine)") : ""}`;
 }
 /** The row the dialog's "save these numbers" asks for: the dialog's own numbers under the material and thickness it names (for this machine only, or any); the next version of a row it replaces. Null when no material is named. */
 export function rowFrom(values: LaserValues, machine: MachineDefinition, rows: readonly SettingsDefinition[]): Result<SettingsDefinition | null> {

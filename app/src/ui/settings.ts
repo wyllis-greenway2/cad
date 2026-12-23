@@ -368,7 +368,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const list = el("div", `max-height:min(50vh,420px);overflow-y:auto;border-top:${lineOf(C.rule)}`);
     let group = "";
     const apply = textButton("", { tone: "primary", click: answer });
-    const label = (): void => { apply.textContent = `Apply ${count()} ${count() === 1 ? "change" : "changes"}`; };
+    const label = (): void => { apply.textContent = count() === 1 ? "Apply 1 change" : `Apply ${count()} changes`; };
     for (const r of rows) {
       if (r.group !== group) { group = r.group; list.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:10px 0 2px`, group)); }
       const row = document.createElement("label");

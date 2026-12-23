@@ -1,15 +1,52 @@
 // A DRAWING AS A PDF (`dec_drawings`, `in_2717`): the sheets of a drawing, one page each at the sheet's real size, written by hand from the sheet's operations (`sheetops.ts`), with no library: lines, circles, arcs and
-// words in the standard Helvetica (the words of a sheet are short and Latin). The lines are vectors, so it prints sharp at any size. Pure data in, bytes out.
+// words in the standard Helvetica, or, for letters it does not have (Czech, Polish, Turkish), as filled outlines of the shipped DejaVu Sans. The lines are vectors, so it prints sharp at any size. Pure data in, bytes out.
 import type { Op } from "./sheetops.ts";
 import { SHEET } from "../shared/style.ts";
+import { DEJAVU_SANS } from "./fonts/dejavusans.ts";
+import { contoursOf, type V2 } from "./textfont.ts";
 
 const PT = 72 / 25.4; // (points to a millimetre)
 const f = (v: number): string => (Math.round(v * 1000) / 1000).toString();
 /** Helvetica's widths for the characters 32 to 126, in thousandths of the size (its published metrics): for the words that are centred or end at a point. */
 const WIDTHS = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
 const widthOf = (t: string, size: number): number => { let w = 0; for (const ch of t) { const c = ch.codePointAt(0)!; w += c >= 32 && c <= 126 ? WIDTHS[c - 32]! : c === 0xd8 ? 778 : 556; } return (w * size) / 1000; };
+/** The characters WinAnsi keeps between 128 and 159 (elsewhere it is Latin-1), in order from 128; a space where it has none. */
+const HIGH = "€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ";
+/** A character's byte in the PDF's text encoding, or null when it has none. */
+const winAnsi = (ch: string): number | null => { const c = ch.codePointAt(0)!; if (c >= 32 && c < 256) return c; const i = ch === " " ? -1 : HIGH.indexOf(ch); return i < 0 ? null : 128 + i; };
+const glyphs: Readonly<Record<string, readonly [number, string]>> = DEJAVU_SANS.glyphs;
+const inWinAnsi = (t: string): boolean => [...t].every((ch) => winAnsi(ch) !== null);
+const inDejaVu = (t: string): boolean => [...t].every((ch) => Object.prototype.hasOwnProperty.call(glyphs, ch));
+/** Whether a PDF can write this word: with Helvetica or as outlines. Chinese, Japanese, Korean, Hindi, Bengali, Thai and Vietnamese it cannot. */
+export const pdfCanWrite = (t: string): boolean => inWinAnsi(t) || inDejaVu(t);
+/** A word as filled outlines of DejaVu Sans: `size` is the letter size in mm, the word starts `dx` mm along from `at`, turned by the angle whose cosine and sine are given. */
+function outlined(t: string, at: [number, number], size: number, anchor: "start" | "middle" | "end", c: number, s: number): string {
+  const k = size / DEJAVU_SANS.unitsPerEm;
+  const width = [...t].reduce((n, ch) => n + glyphs[ch]![0], 0) * k;
+  let pen = anchor === "middle" ? -width / 2 : anchor === "end" ? -width : 0;
+  const out: string[] = [];
+  for (const ch of t) {
+    const [advance, path] = glyphs[ch]!;
+    const x0 = pen;
+    const to = (q: V2): string => { const x = x0 + q[0] * k, y = q[1] * k; return `${f((at[0] + x * c - y * s) * PT)} ${f((at[1] + x * s + y * c) * PT)}`; };
+    for (const ct of contoursOf(path)) {
+      out.push(`${to(ct.start)} m`);
+      let from = ct.start;
+      for (const side of ct.sides) {
+        if (side.k === "line") out.push(`${to(side.to)} l`);
+        else if (side.k === "cubic") out.push(`${to(side.c1)} ${to(side.c2)} ${to(side.to)} c`);
+        else { const third = (a: V2): V2 => [a[0] + (2 / 3) * (side.c[0] - a[0]), a[1] + (2 / 3) * (side.c[1] - a[1])]; out.push(`${to(third(from))} ${to(third(side.to))} ${to(side.to)} c`); }
+        from = side.to;
+      }
+      out.push("h");
+    }
+    pen += advance * k;
+  }
+  return out.length ? `${out.join(" ")} f` : "";
+}
+
 /** A word as the bytes the PDF's own text encoding (WinAnsi, the same as Latin-1 for these) reads, escaped; what it cannot hold is a question mark. */
-const textBytes = (t: string): string => { let out = ""; for (const ch of t) { const c = ch.codePointAt(0)!; const b = c < 256 && c >= 32 ? ch : "?"; out += b === "(" || b === ")" || b === "\\" ? "\\" + b : b; } return out; };
+const textBytes = (t: string): string => { let out = ""; for (const ch of t) { const c = winAnsi(ch); const b = c === null ? "?" : String.fromCharCode(c); out += b === "(" || b === ")" || b === "\\" ? "\\" + b : b; } return out; };
 const hex = (c: string | undefined): string => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c ?? SHEET.inkFull); let h = m ? m[1]! : SHEET.inkFull.slice(1); if (h.length === 3) h = [...h].map((x) => x + x).join(""); return [0, 2, 4].map((i) => f(parseInt(h.slice(i, i + 2), 16) / 255)).join(" "); };
 const arcPoints = (c: [number, number], r: number, a0: number, a1: number): [number, number][] => {
   let span = a1 - a0; while (span < 0) span += 360; if (span === 0) span = 360;
@@ -25,6 +62,7 @@ function contentOf(ops: readonly Op[]): string {
     if (o.k === "text") {
       const w = widthOf(o.text, o.size), dx = o.anchor === "middle" ? -w / 2 : o.anchor === "end" ? -w : 0;
       const rad = ((o.rot ?? 0) * Math.PI) / 180, [c, s] = [Math.cos(rad), Math.sin(rad)];
+      if (!inWinAnsi(o.text) && inDejaVu(o.text)) { out.push(`${hex(o.color)} rg ${outlined(o.text, o.at, o.size, o.anchor, c, s)}`); continue; }
       out.push(`BT ${hex(o.color)} rg /F1 ${f(o.size * PT)} Tf ${f(c)} ${f(s)} ${f(-s)} ${f(c)} ${f((o.at[0] + dx * c) * PT)} ${f((o.at[1] + dx * s) * PT)} Tm (${textBytes(o.text)}) Tj ET`);
       continue;
     }

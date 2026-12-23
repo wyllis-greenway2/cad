@@ -1,4 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
+import { t } from "../../shared/i18n.ts";
 import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
@@ -1123,7 +1124,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!bodies.length) return { ...closed, session: { ...closed.session, message: "select a body" } };
     const on = !bodies.every((r) => isHard(sc, r));
     const session = run(closed.session, { type: "batch", commands: bodies.map((r): Command => ({ type: "setHard", body: (sc.parts[r] as { id: string }).id, on })) });
-    return { ...closed, session: { ...session, message: on ? `hard: ${bodies.length === 1 ? "this body" : "these bodies"} will not go into other hard bodies when moved by hand` : null } };
+    return { ...closed, session: { ...session, message: on ? (bodies.length === 1 ? "hard: this body will not go into other hard bodies when moved by hand" : "hard: these bodies will not go into other hard bodies when moved by hand") : null } };
   }
   if (id === "body:fixed") { // a body made fixed or free (`in_1049`): all the bodies selected, to fixed unless every one already is
     const sc = sceneOf(closed.session);
@@ -1131,7 +1132,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!bodies.length) return { ...closed, session: { ...closed.session, message: "select a body" } };
     const on = !bodies.every((r) => isFixed(sc, r));
     const session = run(closed.session, { type: "batch", commands: bodies.map((r): Command => ({ type: "setFixed", body: (sc.parts[r] as { id: string }).id, on })) });
-    return { ...closed, session: { ...session, message: on ? `fixed: ${bodies.length === 1 ? "this body" : "these bodies"} stay where they are when a moving body pushes on them` : null } };
+    return { ...closed, session: { ...session, message: on ? (bodies.length === 1 ? "fixed: this body stays where it is when a moving body pushes on it" : "fixed: these bodies stay where they are when a moving body pushes on them") : null } };
   }
   if (id === "hard:clearance") { // the clearance of the whole model, round a few values (`in_473`)
     const sc = sceneOf(closed.session);
@@ -1638,8 +1639,8 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (at >= 0 && s.deleteAsk !== id) {
     const of = mates.map((m) => usersOfStep(sc, m, sc.steps.findIndex((x) => x.id === m), mates));
     const u = { steps: Math.max(...of.map((x) => x.steps)), sketches: Math.max(...of.map((x) => x.sketches)) };
-    const what = [u.steps === 1 ? "1 later step" : u.steps ? `${u.steps} later steps` : "", u.sketches === 1 ? "1 sketch" : u.sketches ? `${u.sketches} sketches` : ""].filter((w) => w).join(" and ");
-    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "depends" : "depend"} on this step: press delete again to remove it anyway` } };
+    const parts = [u.steps === 1 ? t("1 later step") : u.steps ? t("{0} later steps", u.steps) : "", u.sketches === 1 ? t("1 sketch") : u.sketches ? t("{0} sketches", u.sketches) : ""].filter((w) => w), what = parts.length > 1 ? t("{0} and {1}", parts[0]!, parts[1]!) : parts[0] ?? "";
+    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: u.steps + u.sketches === 1 ? t("{0} depends on this step: press delete again to remove it anyway", what) : t("{0} depend on this step: press delete again to remove it anyway", what) } };
   }
   if (sc.steps[at]?.params.fcut !== undefined) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));

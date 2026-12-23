@@ -49,7 +49,7 @@ import { createDrawingStage } from "./ui/drawingstage.ts";
 import { apartChanged, apartNow, linesNow, viewPictures, retaken, settled, cellValueCommand, gridAct, linkCommand, sheetsWithField, sheetFrom, applyAction, askViews, modelStamp, emptyDrawingCommand, drawingFile, drawingNamed, drawingPicture, drawingsOf, bodiesOf, whyNoExplode, drawingExportDialog, exportDrawings, sheetSize, viewGroup } from "./interaction/drawings.ts";
 import type { Drawing, DrawingAction, ViewPieces, ViewDir } from "./interaction/drawings.ts";
 import type { GridAction } from "./interaction/drawings.ts";
-import { CELL_KINDS, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
+import { CELL_KINDS, cellName, dragGrid, fieldKey, findCell } from "./operation/titlegrid.ts";
 import type { BlockGrid } from "./operation/titlegrid.ts";
 import { sheetMm, inkOf, borderBox, drawingDefaults, gridOf, NO_DRAWING_DEFAULTS, scaleText, type DrawingDefaults } from "./operation/drawing.ts";
 import { ok } from "./shared/result.ts";
@@ -289,7 +289,7 @@ function chooseLanguage(code: LanguageCode): Promise<void> {
   webStore.set(LANG_KEY, code);
   refreshTranslation();
   const done = spinner.begin("Loading language", { delayMs: 300 });
-  return loadLanguage(code).then(() => { if (language.code === code) { refreshTranslation(); dirty = true; } }, () => say("The language did not load. Reload to try again")).finally(() => done());
+  return loadLanguage(code).then(() => { if (language.code === code) { refreshTranslation(); dirty = true; drawingRender(); } /* (a sheet's words are made with it, not translated on the page) */ }, () => say("The language did not load. Reload to try again")).finally(() => done());
 }
 const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
 angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
@@ -1200,10 +1200,10 @@ function drawingWait(on: boolean): void {
 const resting = new WeakMap<Drawing, { lines: Record<string, ViewPieces>; no: string; picture: string }>();
 function restingPicture(x: Drawing, lines: Record<string, ViewPieces>, no: [number, number]): string {
   const kept = resting.get(x);
-  if (kept && kept.lines === lines && kept.no === String(no)) return kept.picture;
+  if (kept && kept.lines === lines && kept.no === `${no} ${language.code}`) return kept.picture;
   const overlay = dimOverlay(x, lines, { selected: null, draft: null, hover: null, cursor: null, shift: false, drag: null, tool: null, note: null });
   const picture = drawingPicture(x, lines, { selected: null, sheetNo: no, asking: Object.values(lines).some((v) => v.pending), overlay, icon: iconSvg, plain: true });
-  resting.set(x, { lines, no: String(no), picture });
+  resting.set(x, { lines, no: `${no} ${language.code}`, picture });
   return picture;
 }
 /** The lines of the other sheets' views, one sheet after another. */
@@ -1643,14 +1643,14 @@ function drawingFieldChange(id: string, value: string | boolean): void {
     const next = run(state.session, cmd);
     if (next.message) { say(next.message); return; }
     state = { ...state, session: next }; dirty = true; drawingRefresh();
-    const shown = text ? `"${text}"` : "empty";
+    const shown = text ? `"${text}"` : t("empty"), called = cellName(cell.name);
     if (cell.shared) { // (a linked field: every sheet with the name took it; the link icon flashes and the strip offers to break the link, `in_2746`)
       dctx.flash = fieldKey(cell.name); drawingRender(); setTimeout(() => { dctx.flash = ""; }, 1600);
-      fieldNote.show(`Field "${cell.name}" on all ${sheetsWithField(drawingsOf(dscene()), cell.name)} sheets updated to ${shown}`, { label: "Break link", run: () => drawingLink(cellId, false) });
-    } else fieldNote.show(`Field "${cell.name}" updated to ${shown} in this cell only`, { label: "Link matching field names", run: () => drawingLink(cellId, true) });
+      fieldNote.show(`Field "${called}" on all ${sheetsWithField(drawingsOf(dscene()), cell.name)} sheets updated to ${shown}`, { label: "Break link", run: () => drawingLink(cellId, false) });
+    } else fieldNote.show(`Field "${called}" updated to ${shown} in this cell only`, { label: "Link matching field names", run: () => drawingLink(cellId, true) });
     return;
   }
-  if (id.startsWith("name:") && d) { drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); const nm = String(value).trim(); if (nm && sheetsWithField(drawingsOf(dscene()), nm) > 1) fieldNote.show(`Field renamed to "${nm}": other sheets have a field of that name`, { label: "Link matching field names", run: () => drawingLink(id.slice(5), true) }); return; } // (the name of a cell clicked on the sheet)
+  if (id.startsWith("name:") && d) { const was = findCell(gridOf(d), id.slice(5))?.cell.name; if (was !== undefined && String(value).trim() === cellName(was)) return; /* (the app's own name as it is said: not a new name) */ drawingGrid({ kind: "cell", id: id.slice(5), patch: { name: String(value).trim() || "Field" } }); const nm = String(value).trim(); if (nm && sheetsWithField(drawingsOf(dscene()), nm) > 1) fieldNote.show(`Field renamed to "${nm}": other sheets have a field of that name`, { label: "Link matching field names", run: () => drawingLink(id.slice(5), true) }); return; } // (the name of a cell clicked on the sheet)
   if (d) drawingKeepSettled(panelChange(dscene(), d, dctx.selected, id, value, dctx.lines));
 }
 const drawingBox = createDrawingBox(document.body, {
@@ -2332,7 +2332,7 @@ async function independentFlow(): Promise<void> {
   const r = await spinner.wrap("Making the copies independent", independentOfLast(from, engine));
   if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   if (!r.ok) return say(r.error);
-  state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
+  state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it no longer follows the original" : `Made ${r.count} independent copies: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
@@ -2341,7 +2341,7 @@ async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promi
   const r = await spinner.wrap("Copying the body", frozenRepeat(from, engine, f.ids, f.places, f.label));
   if (movedOn(from, gen)) return say("the model changed meanwhile: repeat again");
   if (!r.ok) return say(r.error);
-  state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
+  state = { ...state, session: { ...r.session, message: r.count === 1 ? "Made 1 independent copy: it does not follow the original" : `Made ${r.count} independent copies: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 /**
