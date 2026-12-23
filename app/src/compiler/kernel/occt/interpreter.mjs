@@ -46,6 +46,7 @@ import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
 import { fuseMany, deepCopy, watchRounds, recordLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import * as permid from "./permid.mjs"; // (trial of permanent face ids, `dec_trial_permanent_ids`: shadow only, off unless PERMID is set)
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
@@ -2234,14 +2235,14 @@ const OPS = {
       };
       const along = (axis, count, base) => {
         const parts = [];
-        for (let i = 0; i < count; i++) { const v = dirOf(axis).map((c) => c * i * d[axis]); parts.push(i === 0 ? base : base.clone().translate(v)); }
+        for (let i = 0; i < count; i++) { const v = dirOf(axis).map((c) => c * i * d[axis]); parts.push(i === 0 ? base : permid.instance(base.clone().translate(v), `${"xyz"[axis]}${i}`)); }
         return fuseTree(parts);
       };
       // copies that stand apart (every direction they are repeated in, they are further apart than the body is wide) do not touch, so there is nothing to join: they are one compound at once
       const size = (() => { const b = bounds(t); return [0, 1, 2].map((i) => b.max[i] - b.min[i]); })();
       if (!op.frame && [0, 1, 2].every((i) => n[i] === 1 || Math.abs(d[i]) > size[i] + 1e-6)) {
         const copies = [];
-        for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) for (let k = 0; k < n[2]; k++) copies.push(i + j + k === 0 ? t.clone() : t.clone().translate([i * d[0], j * d[1], k * d[2]]));
+        for (let i = 0; i < n[0]; i++) for (let j = 0; j < n[1]; j++) for (let k = 0; k < n[2]; k++) { let c = i + j + k === 0 ? t.clone() : t.clone().translate([i * d[0], j * d[1], k * d[2]]); if (i) c = permid.instance(c, `x${i}`); if (j) c = permid.instance(c, `y${j}`); if (k) c = permid.instance(c, `z${k}`); copies.push(c); }
         return { kind: "solid", shape: again(copies.length === 1 ? copies[0] : makeCompound(copies)), copies: linearCopies() };
       }
       let row = along(0, n[0], t.clone());
@@ -2252,7 +2253,7 @@ const OPS = {
       // the body and its reflection in a plane (`in_433`): joined where they touch, else two bodies
       const l = Math.hypot(...op.normal);
       if (!(l > 1e-12)) throw new Error("the mirror plane has no direction");
-      const copy = t.clone().mirror(op.normal.map((x) => x / l), op.point);
+      const copy = permid.instance(t.clone().mirror(op.normal.map((x) => x / l), op.point), "m");
       const both = out.fuse(copy);
       if (!isValidSolid(both)) throw new Error("the mirror copy could not be joined to the body");
       const nn = op.normal.map((x) => x / l);
@@ -2267,7 +2268,7 @@ const OPS = {
       if (!op.frame) axis[Math.round(resolve(op.axis, ctx.params))] = 1;
       const step = Math.abs(angle) >= 360 ? angle / count : count > 1 ? angle / (count - 1) : 0;
       const copies = [out];
-      for (let i = 1; i < count; i++) copies.push(t.clone().rotate(step * i, op.pivot, axis));
+      for (let i = 1; i < count; i++) copies.push(permid.instance(t.clone().rotate(step * i, op.pivot, axis), `c${i}`));
       const turns = [];
       for (let i = 1; i < count; i++) turns.push({ k: i, point: (p) => turnedAbout(p, op.pivot, axis, step * i), dir: (q) => turnedAbout(q, [0, 0, 0], axis, step * i) });
       return { kind: "solid", shape: again(fuseTree(copies)), copies: turns };
@@ -2276,7 +2277,7 @@ const OPS = {
       // the copies of a body repeated along a path (`dec_path_repeat`): each place is given (a turn about a point first, if there is one, then a move); the body is at the first place itself
       if (op.places.length + 1 > 200) throw new Error("that is more than 200 copies");
       const copies = [out];
-      for (const q of op.places) { let c = t.clone(); if (q.turn) c = c.rotate(q.turn.angle, q.turn.pivot, q.turn.dir); copies.push(c.translate(q.move)); }
+      for (const [k, q] of op.places.entries()) { let c = t.clone(); if (q.turn) c = c.rotate(q.turn.angle, q.turn.pivot, q.turn.dir); copies.push(permid.instance(c.translate(q.move), `p${k + 1}`)); }
       const placed = op.places.map((q, i) => ({ k: i + 1, point: (p) => { const r = q.turn ? turnedAbout(p, q.turn.pivot, q.turn.dir, q.turn.angle) : p; return [r[0] + q.move[0], r[1] + q.move[1], r[2] + q.move[2]]; }, dir: (v) => (q.turn ? turnedAbout(v, [0, 0, 0], q.turn.dir, q.turn.angle) : v) }));
       return { kind: "solid", shape: again(fuseTree(copies)), copies: placed };
     }
@@ -2690,6 +2691,7 @@ const putBack = (rest, done) => makeCompound([...rest, ...(done.solids ?? [done]
  */
 const booleans = new Map();
 function keptBoolean(kind, lumps, tool, make) {
+  if (permid.ON) return make(); // (trial: a kept answer runs no boolean, so there would be no record to carry ids by)
   const key = `${kind}|${lumps.map(solidKey).join(",")}|${solidKey(tool)}`;
   if (booleans.has(key)) { const hit = booleans.get(key); booleans.delete(key); booleans.set(key, hit); kernelStats.booleansKept++; return hit; }
   const made = make();
@@ -3196,6 +3198,7 @@ function thickSolid(t, open, th, join = "Intersection", inter = false) {
     builder.MakeThickSolidByJoin(t.wrapped, list, -th, 1e-3, oc.BRepOffset_Mode.BRepOffset_Skin, inter, false, oc.GeomAbs_JoinType[`GeomAbs_${join}`], false);
     const made = cast(builder.Shape());
     recordLineage(builder, t); // (which face of the body each face of the wall came from, for the names: `q_kernel_history_names`)
+    permid.record(builder, [t], true);
     return made;
   } finally {
     builder.delete();
@@ -4631,6 +4634,8 @@ export function compile(graph, quick = false) {
       watchRounds();
       ctx.roleFigs = graph.names && (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") ? new Map() : null;
       if (!quick && failed.has(key)) { kernelStats.failuresKept++; throw failed.get(key); } // (found out before, from the same body and the same numbers)
+      const permidInputs = permid.ON && graph.names ? [op.target, ...(op.others ?? [])].map((d) => results.get(d)).filter((r) => r && !r.error && r.value.kind === "solid").map((r) => r.value) : null;
+      if (permidInputs) permid.begin(op, permidInputs, [results.get(op.together?.base)?.value].filter((v) => v?.kind === "solid")); // (a round made together with earlier ones starts from the body before them)
       const said = namedOnBody(op, ctx, results); // (the step as it reads on the body it says it is on: `op` itself for every step but one made on two faces in the same place, `in_2803`)
       const value = run(said, ctx, results);
       const stagesOf = endStages();
@@ -4649,6 +4654,7 @@ export function compile(graph, quick = false) {
         value.markers = trackBodies(prev, value.shape, op.id, value.pins, extras.length ? null : from?.shape ?? null);
         markMs = performance.now() - tM;
         if (graph.names) { const named = nameFaces(extras.length ? [...(from?.faceNames ?? []), ...extras.flatMap((v) => v.faceNames ?? [])] : from?.faceNames, value.tf, value.shape, op.id, (op.type === "extrude" || op.type === "revolve" || op.type === "loft" || op.type === "sweep") && ctx.roleFigs ? [...ctx.roleFigs.values()].flat() : op.type === "edgeMod" ? edgeRoles(said, from?.edgeNames) : op.type === "shell" ? shellRoles(from?.faceNames, resolve(op.thickness, ctx.params)) : null, value.pulled, { markers: value.markers, before, worked: value.worked }, value.copies, op.type === "import" || op.type === "importMesh", op.type === "edgeMod" || op.type === "fillet" || op.type === "chamfer", value.carries); value.faceNames = named.faces; Object.defineProperty(value, "edgeNames", { get: () => named.edges, enumerable: true, configurable: true }); } // (the names of the flat faces, carried from the body it was made from)
+        if (permidInputs) permid.end(op, value, permidInputs);
       }
       const rigid = op.type === "transform" && (op.mode === "move" || op.mode === "rotate"); // (moving a valid body cannot make it invalid: the check is skipped, it costs as much as the move)
       const tC = performance.now();

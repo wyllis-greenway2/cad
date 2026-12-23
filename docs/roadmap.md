@@ -4,7 +4,9 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
-- **Mended (`in_3199`, not tried in a page):** deleting sketch lines no longer removes the revolve, loft or sweep on them; only move, turn and scale steps go with what they were made on. **Next:** the trial of permanent face ids (`dec_trial_permanent_ids`, branch `claude/sweet-gauss-oancu2`).
+- **Mended (`in_3199`, not tried in a page):** deleting sketch lines no longer removes the revolve, loft or sweep on them; only move, turn and scale steps go with what they were made on.
+- **Trial of permanent face ids done (`in_3199`, `docs/reviews/permanent_id_trial_2026-12-23.md`, on `claude/sweet-gauss-oancu2`, not merged):** the app cannot switch to them yet (22% of faces in finished bodies have only a stand-in). **Next:** the owner says whether to go further.
+- **Pinned (found by that trial, not mended):** on `hollow-pockets` and `hollow-thin-in_2297` today's face names depend on the kernel's memory layout: making a few unused kernel points before opening changes them, without any trial code.
 
 - **User testing (`in_3174`..`in_3176`, 2026-12-23): `docs/reviews/user_testing_2026-12-23.md`.** Mended on `claude/jolly-fermi-8mz3je` (targeted tests and headless browser checks, no full suite; translations machine made, not reviewed). Not to be mended, by the owner's answers: see `in_3175`, `in_3176`.
 - **Pinned (`in_3175` answer 5, `files-1`):** two tabs on one project overwrite each other. Do nothing now: solved with sockets when there is a server.

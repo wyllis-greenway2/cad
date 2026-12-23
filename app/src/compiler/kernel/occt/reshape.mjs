@@ -3,6 +3,7 @@
 import { getOC, cast, makeSolid, makePolygon, measureVolume } from "replicad";
 import { facesOf, edgesOf } from "./topo.mjs";
 import { isValidSolid } from "./interpreter.mjs";
+import * as permid from "./permid.mjs"; // (trial, off unless PERMID is set)
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -92,18 +93,18 @@ export function reshape(body, moves, went = null) {
   for (const l of loops) for (const q of l.pts) seen.add(key(q));
   for (const m of moves) if (!seen.has(key(m.from))) throw new Error("a corner it was told to move is not a corner of this body");
   const pieces = [];
-  for (const l of loops) {
+  for (const [from, l] of loops.entries()) {
     const moved = l.pts.map((q) => go.get(key(q)) ?? q);
     // a face the move did not touch stays as it was; one that is still flat is kept whole; the rest is split into flat pieces
     const dedup = moved.filter((q, i) => len(sub(q, moved[(i + 1) % moved.length])) > tol); // (two corners that were brought together are one)
     if (dedup.length < 3) continue; // (the face has gone)
     if (len(newell(dedup)) < 1e-9) continue;
-    if (flat(dedup, tol * 100)) { pieces.push(dedup); went?.push({ was: l.pts, now: dedup }); }
+    if (flat(dedup, tol * 100)) { pieces.push(dedup); went?.push({ from, was: l.pts, now: dedup }); }
     else {
       const t = triangles(dedup);
       if (!t) throw new Error("a face would cross itself");
       pieces.push(...t);
-      for (const q of t) went?.push({ was: l.pts, now: q }); // (what each piece of the new body was made from, for the names of its faces: `nameFaces`)
+      for (const q of t) went?.push({ from, was: l.pts, now: q }); // (what each piece of the new body was made from, for the names of its faces: `nameFaces`)
     }
   }
   const faces3 = pieces.map((p) => makePolygon(p));
@@ -119,5 +120,6 @@ export function reshape(body, moves, went = null) {
   if (!isValidSolid(result)) throw new Error("the move would make the body cross itself");
   const v = measureVolume(result);
   if (!(v > 1e-9)) throw new Error("the move would turn the body inside out or leave nothing of it");
+  if (permid.ON && went) permid.reshaped(body, went.map((w) => { const t = triangles(w.now)?.[0]; return { from: w.from, inside: t && [0, 1, 2].map((k) => (t[0][k] + t[1][k] + t[2][k]) / 3) }; }), result);
   return result;
 }

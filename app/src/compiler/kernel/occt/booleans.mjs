@@ -4,6 +4,7 @@
 import { getOC, cast, isShape3D, _3DShape } from "replicad";
 import { stage } from "./stages.mjs";
 import { facesOf } from "./topo.mjs";
+import * as permid from "./permid.mjs"; // (trial, off unless PERMID is set)
 
 /**
  * What a boolean says each face of its first shape became (`q_kernel_history_names`, `in_3076`): for each face of the result, the faces of the argument it came from (their identity numbers), as the builder's own record gives them,
@@ -51,6 +52,7 @@ function made(kind, a, b, options = {}) {
     const shape = cast(builder.Shape());
     if (!isShape3D(shape)) throw new Error(`Could not ${kind === "common" ? "intersect" : kind} as a 3d shape`);
     recordLineage(builder, a);
+    permid.record(builder, [a, b]);
     return shape;
   } finally { args.delete(); tools.delete(); builder.delete(); }
 }
@@ -76,6 +78,7 @@ export function fuseMany(shapes, options = {}) {
     if (options.simplify !== false) stage("fuse: merging faces in one surface", () => builder.SimplifyResult(true, true, 0.001));
     const shape = cast(builder.Shape());
     if (!isShape3D(shape)) throw new Error("Could not fuse as a 3d shape");
+    permid.record(builder, shapes);
     return shape;
   } finally { args.delete(); tools.delete(); builder.delete(); }
 }
@@ -99,7 +102,7 @@ export function watchRounds() {
       const builder = new Orig(shape, ...rest);
       return new Proxy(builder, {
         get(target, key) {
-          if (key === "Shape") return () => { const made = target.Shape(); recordLineage(target, { wrapped: shape }); return made; };
+          if (key === "Shape") return () => { const made = target.Shape(); recordLineage(target, { wrapped: shape }); permid.record(target, [{ wrapped: shape }]); return made; };
           const v = target[key];
           return typeof v === "function" ? v.bind(target) : v;
         },

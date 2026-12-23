@@ -10312,3 +10312,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2753 — 2026-12-23
 `in_3199`: mended: deleting a profile or path line no longer removes the revolve, loft or sweep step; the step stays and is reported broken (`app/src/interaction/actions.ts`). Typecheck and check_docs only; no tests run, not tried in a page. Trial of permanent face ids approved (`dec_trial_permanent_ids`), to be done on `claude/sweet-gauss-oancu2`.
+
+## Handoff 2754 — 2026-12-23
+`in_3199`: the trial of permanent face ids is run (`dec_trial_permanent_ids`): a silent second namer, off unless `PERMID` is set (`app/src/compiler/kernel/occt/permid.mjs`, hooks in `booleans.mjs`, `interpreter.mjs`, `reshape.mjs`), runners in `prototypes/face-ids/trial/`, results in `docs/reviews/permanent_id_trial_2026-12-23.md`. **On the trial branch only, not to be merged without the owner.** Found: today's face names depend on the kernel's memory layout on two hollow parts (pinned in the roadmap). Checked: typecheck, check_docs. No tests run, not tried in a page.
