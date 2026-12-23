@@ -10218,3 +10218,10 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 
 ## Handoff 2724 — 2026-12-22
 `in_3169`: the wait sign keeps one height (room for Cancel from the start) and no longer adds "still working". Gear stand-in labels unchanged. Typecheck and record checks only; not looked at in a browser.
+
+## Handoff 2725 — 2026-12-23
+`in_3170`: audit of face and edge names; report in `docs/reviews/face_naming_audit_2026-12-23.md`. **No code changed.** Answer: not stable yet. Worst: a depth edit can drop a whole body (finding 7), a project with a failed step does not reopen (44), a clicked face can take another body's name (47), pulling one of two level faces can swap their names (45). Findings reproduced with throwaway scripts (not kept); no project test run, nothing seen in a page. **Next:** the owner says what to mend; the AI's order is in the report.
+
+## Handoff 2726 — 2026-12-23
+`in_3171`: speed audit; report in `docs/reviews/speed_audit_2026-12-23.md`. **No code changed.** Biggest cheap causes on the owner's file: an exact box computed on every edge search, edge lines re-meshing the body, failed kernel steps not remembered (`WebAssembly.Exception`), every edit computed in two orders. Timed in Node with throwaway copies; no tests run, nothing seen in a page. A fault found on the way is pinned in the roadmap. **Next:** the owner says which of the report's fixes to build.
+
