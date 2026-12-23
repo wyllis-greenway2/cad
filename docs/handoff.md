@@ -10309,3 +10309,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2752 — 2026-12-23
 `in_3198`: a closed sketch's tint is amber at 0.2 again (`theme.sketchFill`, `theme.sketchFillOpacity`). Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2753 — 2026-12-23
+`in_3199`: mended: deleting a profile or path line no longer removes the revolve, loft or sweep step; the step stays and is reported broken (`app/src/interaction/actions.ts`). Typecheck and check_docs only; no tests run, not tried in a page. Trial of permanent face ids approved (`dec_trial_permanent_ids`), to be done on `claude/sweet-gauss-oancu2`.

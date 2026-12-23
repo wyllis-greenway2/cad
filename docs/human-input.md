@@ -13477,3 +13477,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3198 — 2026-12-23 — directive
 
 > hmm the enclosed sketches are still hard to see, can we try them putting them back to amber at 20% opacity,
+
+## in_3199 — 2026-12-23 — approval
+
+> Fix bug, then trial
+
+(the owner's answer, by the button, to "Should I fix the delete bug and then trial permanent ids in the real app?": the bug is that deleting a profile line removes the revolve, and loft and sweep the same way; the trial is the one the AI described, on a trial branch, run on the saved parts, "going ahead with the trial doesn't commit you to the switch". No tests authorised.)
