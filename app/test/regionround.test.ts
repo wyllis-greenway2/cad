@@ -186,7 +186,7 @@ test("edges that are regions (the plate's top edges, thinner than the size) and 
   const both = rounded(s, [...plateTop, ...holeRims], 1.2);
   assert.deepEqual(both.outcome.errors, {}, JSON.stringify(both.outcome.errors));
   assert.equal(scene(both).steps.length, scene(s).steps.length + 1, "one step");
-  assert.match(Object.values(both.outcome.notes ?? {}).join(" "), /straight edges and rims were made as regions and the other edges by the kernel/);
+  assert.match(Object.values(both.outcome.notes ?? {}).join(" "), /straight edges and rims were built a simpler way and the other edges one after the other/);
   // what the two would do alone, added: the volumes are taken from the same body
   const [a, b] = [rounded(s, plateTop, 1.2), rounded(s, holeRims, 1.2)];
   const want = vol(s) - (vol(s) - vol(a)) - (vol(s) - vol(b));

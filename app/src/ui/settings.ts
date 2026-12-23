@@ -177,10 +177,11 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const inch = p.units === "in";
     const tag = (text: string): string => t("{0} (default)", text); // the value the app starts with is in the list with its own number, and says so (`in_3076`)
     const STEP_DEFAULT_MM = 0.1;
+    const mmText = (m: number): string => `${fxn(m, 2)} mm`; // (with the decimal mark chosen, as every other number of the page)
     const stepChoices = (first: string | null, mms: number[], texts: string[]): { v: string; t: string }[] => [...(first === null ? [] : [{ v: "usual", t: first }]), ...mms.map((m, i) => ({ v: String(m), t: m === STEP_DEFAULT_MM ? tag(texts[i]!) : texts[i]! }))];
     const stepPick = (mm: number | null, list: { v: string }[]): string => (mm === null ? (list.some((x) => x.v === "usual") ? "usual" : String(STEP_DEFAULT_MM)) : list.reduce((a, x) => (Math.abs(Number(x.v) - mm) < Math.abs(Number(a.v) - mm) || a.v === "usual" ? x : a)).v);
-    const gridList = inch ? stepChoices(t("Automatic"), [1.5875, 3.175, 6.35, 12.7, 25.4], ['1/16"', '1/8"', '1/4"', '1/2"', '1"']) : stepChoices(t("Automatic"), [0.1, 0.5, 1, 5, 10], ["0.1 mm", "0.5 mm", "1 mm", "5 mm", "10 mm"]);
-    const stepList = inch ? stepChoices(tag(`${fxn(STEP_DEFAULT_MM, 1)} mm`), [0.0254, 0.254, 0.79375, 1.5875, 3.175], ['0.001"', '0.01"', '1/32"', '1/16"', '1/8"']) : stepChoices(null, [0.01, 0.1, 0.5, 1, 5], ["0.01 mm", "0.1 mm", "0.5 mm", "1 mm", "5 mm"]);
+    const gridList = inch ? stepChoices(t("Automatic"), [1.5875, 3.175, 6.35, 12.7, 25.4], ['1/16"', '1/8"', '1/4"', '1/2"', '1"']) : stepChoices(t("Automatic"), [0.1, 0.5, 1, 5, 10], [0.1, 0.5, 1, 5, 10].map(mmText));
+    const stepList = inch ? stepChoices(tag(`${fxn(STEP_DEFAULT_MM, 1)} mm`), [0.0254, 0.254, 0.79375, 1.5875, 3.175], ['0.001"', '0.01"', '1/32"', '1/16"', '1/8"']) : stepChoices(null, [0.01, 0.1, 0.5, 1, 5], [0.01, 0.1, 0.5, 1, 5].map(mmText));
     const dd = p.drawing, set = (d: Partial<DrawingDefaults>): void => { change({ what: "drawing", value: { ...dd, ...d } }); draw(); };
     const autoSize = inch ? "ANSI B" : "A3", autoAngle = inch ? "third" : "first";
     const autoStyle = p.units === "mm" ? "mm" : p.format.kind === "decimal" ? "in" : p.format.kind; // what the Numbers section gives a drawing that has chosen nothing

@@ -88,6 +88,8 @@ export interface Facts {
   game: { on: boolean; /** Space was held long enough to be a hold (or, switched, is on) */ held: boolean; looked: boolean; /** each of the four arrow keys (left, up, down, right) has turned the view */ arrows: readonly [boolean, boolean, boolean, boolean]; /** each of the four flying keys (forward, left, back, right) has moved the view */ keys: readonly [boolean, boolean, boolean, boolean]; flew: boolean };
   /** the open fillet or chamfer has been pulled out (a fillet) and in (a chamfer) since it was opened: each way is counted when it is pulled, whatever way comes next (`rim.ts`) */
   rim: { fillet: boolean; chamfer: boolean };
+  /** what the open fillet or chamfer is now (null or absent: none open) */
+  round?: "fillet" | "chamfer" | null;
   /** the size commands of circles in the history up to the cursor (a cylinder's wall pulled sets its circle's radius and adds no step of its own, `in_3029`) */
   sizes: number;
   /** the history's cursor: how many commands are in force */
@@ -209,6 +211,7 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (up(count(prev, "extrude"), count(cur, "extrude"))) out.push("extrude.made");
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
+  for (const m of ["fillet", "chamfer"] as const) if (up(count(prev, "round", m), count(cur, "round", m))) out.push(`added:${m}`);
   if (!prev.rim.fillet && cur.rim.fillet) out.push("rim.fillet");
   if (!prev.rim.chamfer && cur.rim.chamfer) out.push("rim.chamfer");
   if (!(prev.rim.fillet && prev.rim.chamfer) && cur.rim.fillet && cur.rim.chamfer) out.push("rim.both");

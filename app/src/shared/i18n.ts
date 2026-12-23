@@ -62,9 +62,26 @@ const lookup = (text: string): string | null => {
   if (text.length < 4 || !/[A-Za-z]{3}/.test(text)) return null;
   for (const p of patternsOf(language.code)) {
     const m = p.re.exec(text);
-    if (m) return p.to.replace(/\{(\d+)\}/g, (x, i: string) => { const at = p.order.indexOf(Number(i)); return at < 0 ? x : m[at + 1]!; });
+    if (m) return p.to.replace(/\{(\d+)\}/g, (x, i: string) => { const at = p.order.indexOf(Number(i)); return at < 0 ? x : defaultName(m[at + 1]!); });
   }
-  return null;
+  return numbered(text);
+};
+/** A word the app has with a number after it, the name it gives a sketch, a body or a History row ("Sketch 1", "Extrude 20 mm"): the word in the language, the number as it is. Null when it is not one. */
+const numbered = (text: string): string | null => {
+  const m = /^([A-Z][A-Za-z]*(?: \/ [a-z]+)?)( -?\d+(?:[.,]\d+)?(?: ?(?:mm|in|°|"))?(?: [XYZ])?)$/.exec(text);
+  if (!m || (/^ -?\d+(?:[.,]\d+)?$/.test(m[2]!) && m[1] !== "Sketch" && m[1] !== "Body")) return null; // (a bare number after any other word is a name the person typed, "Box 2", and stays as typed)
+  const table = TABLES[language.code]!;
+  const word = table[`${m[1]} {0}`]?.replace("{0}", m[2]!.slice(1)) ?? (table[m[1]!] === undefined ? undefined : table[m[1]!] + m[2]!);
+  return word ?? null;
+};
+/** A name the app gave ("Sketch 1", "Body 2") inside a longer text is shown in the language too; a name the person typed is left alone. */
+const defaultName = (piece: string): string => (/^(Sketch|Body) \d+$/.test(piece) ? numbered(piece) ?? piece : piece);
+/** A History row's two parts ("Body 1 · Extrude 20 mm"), each on its own. */
+const joined = (text: string): string | null => {
+  if (!text.includes(" · ")) return null;
+  let found = false;
+  const out = text.split(" · ").map((part) => { const to = lookup(part); if (to !== null) found = true; return to ?? part; });
+  return found ? out.join(" · ") : null;
 };
 /** A text of the page in the language chosen, or null when it has no translation (a text that starts with a capital where its key does not, or the reverse, is found too). */
 export function translateText(text: string): string | null {
@@ -72,7 +89,7 @@ export function translateText(text: string): string | null {
   const key = language.code + "|" + text;
   const kept = cache.get(key);
   if (kept !== undefined) return kept;
-  let out = lookup(text);
+  let out = lookup(text) ?? joined(text);
   if (out === null && /^[A-Z]/.test(text)) { const low = lookup(text[0]!.toLowerCase() + text.slice(1)); if (low !== null) out = low[0]!.toUpperCase() + low.slice(1); }
   else if (out === null && /^[a-z]/.test(text)) { const up = lookup(text[0]!.toUpperCase() + text.slice(1)); if (up !== null) out = up[0]!.toLowerCase() + up.slice(1); }
   if (cache.size > 4000) cache.clear();
