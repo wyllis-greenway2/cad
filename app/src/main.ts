@@ -2504,9 +2504,12 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   });
   offer = null; dirty = true;
   if (!yes) return;
-  const newer = !stopped?.step && stored && stored.meta.changedAt > kept.savedAt ? stored.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
+  // (read again now: the offer waited for a press, and the project may have been opened and worked on meanwhile; the copy must not put an old state over what the store holds now)
+  const fresh = kept.project ? (await projects.load(kept.project.id)) ?? stored : stored;
+  const movedOn = !!fresh && !!stored && fresh.meta.changedAt !== stored.meta.changedAt; // (worked on while the offer waited: whatever the copy holds, that work is not put back)
+  const newer = fresh && (movedOn || (!stopped?.step && fresh.meta.changedAt > kept.savedAt)) ? fresh.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
   const r = await openProjectText(newer ?? (stopped?.step ? stopped.text : kept.text));
-  if (r.ok) { adopt(r.value, stored ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
+  if (r.ok) { adopt(r.value, fresh ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
   if (r.ok) void learn.settle(); // (a page opened with the tutorial paused on its practice project shows the person's own, `in_3130`)
 }
 async function boot() {

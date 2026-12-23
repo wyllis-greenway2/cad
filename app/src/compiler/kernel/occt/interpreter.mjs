@@ -153,6 +153,29 @@ export function readBrep(text) {
   return solids;
 }
 
+/**
+ * The volume of a body from its own mesh (the signed tetrahedra to the origin), which is the shape the person sees. The kernel's `measureVolume` (the integral over the faces) can pass a body with a face that meshes badly
+ * (the gear's round with spikes at its corners: 1627.9 by the integral, 1622.5 by the mesh), and the validity check passes it too.
+ */
+export function meshVolume(shape) {
+  const m = shape.mesh({ tolerance: MESH_VOLUME_TOLERANCE, angularTolerance: MESH_VOLUME_ANGLE });
+  const v = m.vertices, tr = m.triangles;
+  let sum = 0;
+  for (let i = 0; i < tr.length; i += 3) {
+    const [a, b, c] = [tr[i] * 3, tr[i + 1] * 3, tr[i + 2] * 3];
+    sum += (v[a] * (v[b + 1] * v[c + 2] - v[b + 2] * v[c + 1]) - v[a + 1] * (v[b] * v[c + 2] - v[b + 2] * v[c]) + v[a + 2] * (v[b] * v[c + 1] - v[b + 1] * v[c])) / 6;
+  }
+  return sum;
+}
+const MESH_VOLUME_TOLERANCE = 0.005;
+const MESH_VOLUME_ANGLE = 0.05;
+/** A body whose mesh volume and integral volume differ by more than this share is not sound (sound bodies: 0.01 per cent; the flawed gear round: 0.33). */
+export const VOLUME_AGREE = 1e-3;
+/** Whether the two volumes of a body agree: it is made of faces that mesh as they integrate. */
+export function volumesAgree(shape) {
+  try { const a = measureVolume(shape); return Math.abs(meshVolume(shape) - a) <= VOLUME_AGREE * Math.abs(a); } catch { return false; }
+}
+
 /** OCCT's own topology/geometry check. Operations can return garbage without throwing. */
 export function isValidSolid(shape) {
   const oc = getOC();
@@ -3423,7 +3446,8 @@ function approximateRound(t, set, size, mode, stations, info = {}) {
     if (!any) return null;
     if (!broken) {
       try {
-        if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t)) { if (limited) info.limited = true; return made; }
+        if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t) && volumesAgree(made)) { // (the last: a body that passes the other two with a face that meshes badly is not shown)
+          if (limited) info.limited = true; return made; }
       } catch { /* (the next scale) */ }
     }
     if (!limited) return null; // (nothing was limited: another scale would give the same tools)

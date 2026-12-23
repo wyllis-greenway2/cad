@@ -10452,3 +10452,7 @@ in_3241: the picked (teal) sketch no longer gets the faint amber mark of its oth
 ## Handoff 2798 — 2026-12-23
 
 in_3242 (to removing the amber on a sketch that is only pointed at): the faint amber on a sketch's other parts (in_2180) is gone altogether. interaction/frame.ts, ui/view/highlight.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 may be out of date.
+
+## Handoff 2798 — 2026-12-23
+
+The owner asked for the region round to be made right and then for the open items to be fixed. Built: the corner patch of the region round (`mitreEnds`, `curvedRegion`: neighbouring tools are cut by the plane that halves the corner), so the gear's 0.3 round is sound (mesh 1631.30, no spikes in the page); the mesh-volume guard (`meshVolume`, `volumesAgree`, last check in `approximateRound`, new `test/volumeguard.test.ts`); the Restore offer reads the project again when pressed (`main.ts` `offerKept`, typecheck only). Tests brought up to date for changes made on purpose: `hollowlimits`, `variablefillet`, `pieces` test 10. Round tests run alone, all pass (list in the roadmap). Not run: the page for the Restore offer, the gear as a test (90 s). The face naming work is another session's.
