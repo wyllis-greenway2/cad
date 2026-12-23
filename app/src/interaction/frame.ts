@@ -75,7 +75,8 @@ import { sweepStart } from "./sweep.ts";
 import { moverOp } from "./control/pose.ts";
 import { SCALE_POINT_WORDS, scalesBody, sizeTypedNow } from "./scalepoint.ts";
 import { mirrorPlane } from "./mirror.ts";
-import { takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap, LINKED_SIDE } from "./operations.ts";
+import { takesOld, startOp, pickingHint, opCommand, bodyMotion, valueOf, sizeShown, chosenFace, extrudeCap, LINKED_SIDE, pushedThrough } from "./operations.ts";
+import { actionsFor } from "./actions.ts";
 import { matrixOf, applyPoint, NONE } from "../operation/frames.ts";
 import type { Rigid } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
@@ -524,7 +525,9 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   const base = op0.made || (op0.kind === "loft" && takesOld(op0)) ? undone(s.session) : s.session; // a step already made for this operation is replaced by what is being dragged
   const op = (op0.kind === "pushpull" || op0.kind === "extrude" || op0.kind === "revolve") && sceneOf(base).hard?.length ? (() => { const l = limitedOp(sceneOf(base), op0); return l && "op" in l ? l.op : op0; })() : op0; // (a hard body's face is drawn pulled only as far as it can go, `in_475`)
   if (op.kind === "revolve" && turnRefused(sceneOf(base), op)) { previewProblem = null; return null; } // (an axis across the figure is not drawn: what is there stays and the reason is said, `in_521`)
-  const cmd: Command | null = opCommand(sceneOf(base), op, { preview: true });
+  // (a push that takes the whole body away shows just that, as Enter does it: drawn as a prism the far face came out the other side, an inverted body below the ground, `solid-6`, `in_3174` question 20: no outline, no words)
+  const gone = op.kind === "pushpull" && !op.stepNumber ? pushedThrough(sceneOf(base), op) : null;
+  const cmd: Command | null = gone ? actionsFor(sceneOf(base), [gone]).find((x) => x.id === "delete" && x.enabled)?.run() ?? null : opCommand(sceneOf(base), op, { preview: true });
   if (!cmd) return null;
   const key = JSON.stringify([cmd, op0.made]);
   if (memo && memo.history === s.session.history && memo.outcome === s.session.outcome && memo.key === key) return memo.value;

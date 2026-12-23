@@ -422,10 +422,11 @@ export function commitOp(s0: AppState): AppState {
   const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
   if (!s.op) return s;
   // (pushed all the way through a block: the whole body goes, `in_2661`; only a push made by dragging: a typed 0, or a typed negative that would go right through, is refused in words below, `in_2692`, `precise-negative-or-zero-push-erases-body`)
-  const through = !s.op.stepNumber ? pushedThrough(sceneOf(s.session), s.op) : null; // (typed or dragged: the same, `in_3059`; a step's own number is refused in words below)
+  const before = s.op.made && !s.op.stepNumber ? takeBackLast(s.session) : s.session; // (a number typed after a drag is judged against the body as it was before the drag, as one typed without a drag is, `in_3057`, `solid-6`: after a drag it was refused, "there is 20 mm of the body behind this face")
+  const through = !s.op.stepNumber ? pushedThrough(sceneOf(before), s.op) : null; // (typed or dragged: the same, `in_3059`; a step's own number is refused in words below)
   if (through) {
-    const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
-    if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } }; }
+    const del = actionsFor(sceneOf(before), [through]).find((x) => x.id === "delete");
+    if (del?.enabled) { const session = run({ ...before, click: { ...before.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } }; }
   }
   const nothing = nothingLeft(s.op);
   if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
