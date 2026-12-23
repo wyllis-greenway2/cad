@@ -29,14 +29,14 @@ import { actAnnotations } from "./interaction/annotations.ts";
 import { iconKey } from "./ui/icons.ts";
 import { canExport } from "./interaction/exportstl.ts";
 import { canExportFlat } from "./interaction/exportsketch.ts";
-import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary } from "./interaction/manufacture.ts";
+import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary, laserFaults } from "./interaction/manufacture.ts";
 import { parseLibrary, libraryText, saveMachine, removeMachine, saveSettings, removeSettings } from "./interaction/library.ts";
 import { flatSnapshot } from "./interaction/partsnapshot.ts";
 import type { LaserValues } from "./interaction/manufacture.ts";
 import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart, pathRepeatValuesFor } from "./interaction/pathrepeat.ts";
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
 import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
-import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept } from "./interaction/texttool.ts";
+import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept, textFieldOf } from "./interaction/texttool.ts";
 import type { TextAnswers } from "./interaction/texttool.ts";
 import { nameFor } from "./interaction/sniff.ts";
 import { exportDialog, exportWith, fitExport, suggestedName, importDialog, importWith, importedKinds, hasModel, unitsOf, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
@@ -923,6 +923,7 @@ function logIntent(i: Intent) {
 }
 let lastGrid: Parameters<typeof view.render>[1] = null; // (the grid of the last frame: a picture of the view is drawn again with it)
 const HELP_EMAIL_KEY = "cad.helpEmail";
+const HELP_DRAFT_KEY = "cad.helpDraft";
 /**
  * Help and feedback (`dec_feedback_and_friction` point 5, `in_2780`): the picture of the model is taken first (the window would cover it), the window asks, and the bundle goes out by the way `sendHelp` has. The
  * email is kept in this browser for the next time. Said to the recorder as `help` (opened, sent, left) so the path to a request is in the stream.
@@ -936,10 +937,13 @@ async function helpFlow(): Promise<void> {
   let cases: SupportCase[] = await refreshCases();
   const keep = (): void => webStore.set(CASES_KEY, casesText(cases));
   // asked again, with what was typed kept and the reason under the field, until it is complete or given up (a refusal after the window closed lost the message)
-  let start: Values = helpStart(webStore.get(HELP_EMAIL_KEY) ?? "", "new", cases[0]?.id ?? "") as unknown as Values, a: ReturnType<typeof helpChecked>;
+  let draft: { about?: string; message?: string } = {}; // a request half written, kept until it is sent (also across a reload)
+  try { draft = JSON.parse(webStore.get(HELP_DRAFT_KEY) ?? "{}"); } catch { /* not readable: none */ }
+  const keepDraft = (v: Values): void => { if (typeof v.message === "string") webStore.set(HELP_DRAFT_KEY, JSON.stringify({ about: v.about, message: v.message })); };
+  let start: Values = { ...helpStart(webStore.get(HELP_EMAIL_KEY) ?? "", "new", cases[0]?.id ?? ""), ...draft } as unknown as Values, a: ReturnType<typeof helpChecked>;
   let errors: Record<string, string> = {}, shown: { view?: unknown; case?: unknown } = {};
   for (;;) {
-    const answers = await dialog.open((v) => { shown = v; return helpDialog(v as never, { usageOn: usage.on, hasModel, cases }, errors); }, start);
+    const answers = await dialog.open((v) => { shown = v; return helpDialog(v as never, { usageOn: usage.on, hasModel, cases }, errors); }, start, keepDraft);
     if (shown.view === "messages") { const open = String(answers?.case ?? shown.case ?? cases[0]?.id ?? ""); cases = markSeen(cases, open); keep(); } // (the one that was read, whether the window was closed or Close pressed)
     if (!answers) { usage.record({ kind: "help", step: "left", attached: "" }); return; }
     if (answers.view === "messages") { usage.record({ kind: "help", step: "left", attached: "" }); return; }
@@ -951,6 +955,7 @@ async function helpFlow(): Promise<void> {
   const at = new Date().toISOString(), caseId = newCaseId(usage.id, at);
   const bundle = helpBundle(a.value, { build: BUILD, at, env: readEnvironment(), sessionId: usage.id, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, tool: state.tool?.kind ?? "", steps: state.session.history.commands.length, errors: [...lastErrors, ...Object.values(state.session.outcome.errors).map((e) => clean(e, 160))], projectText: hasModel ? projectText() : null, picture, events: usage.recent(), counts: usage.counts() }, caseId);
   const sent = await sendHelp(bundle, JSON.stringify(bundle), helpSummary(bundle), { endpoint: settings.support.endpoint, email: settings.support.email, save: (n, t) => webFiles.save(n, t), open: (u) => { window.location.href = u; } });
+  webStore.set(HELP_DRAFT_KEY, "{}");
   cases = addCase(cases, { id: caseId, about: a.value.about, message: a.value.message, email: a.value.email, sentAt: at, how: sent.how, replies: [], seen: 0 });
   keep();
   usage.record({ kind: "help", step: "sent", attached: bundle.attached.join("+") || "nothing" });
@@ -988,6 +993,8 @@ const fileBox = createDialog(document.body, "right"); // (the files going out an
 /** A question is open, on either side. */
 const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
 const say = (message: string) => { state = { ...state, session: { ...state.session, message } }; dirty = true; };
+/** Takes a line off the bar if it is still the one showing: a refusal that has been answered. */
+const unsay = (message: string) => { if (message && state.session.message === message) say(""); };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 /** Every project kept here as one file, said when done. */
 const backupAllFlow = (): void => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); };
@@ -1117,7 +1124,7 @@ function drawingRender(): void {
   drawingStage.scaleTool(dctx.tool === "scale");
   { const sv = dctx.tool === "scale" ? d?.views.find((x) => x.id === dctx.selected) : null; drawingStage.scaleBubble(sv ? { view: sv.id, text: scaleText(sv.scale) } : null); } // (the Scale tool's number, over the view it works on, `in_2768`)
   dirty = true; // (the bottom line says whether the views are out of date)
-  drawingBox.update(dctx.panel ? drawingPanel(dctx.onSheet ? d : null, dctx.selected, { error: dctx.error, adding: dctx.adding, bodies: bodiesOf(dscene()).length > 0, apart: whyNoExplode(dscene()) === null, pictures: dctx.adding ? viewPictures(state.session.outcome) : null }) : null); // (only whether it can be: working the places out is slow on a big assembly, and is left until it is wanted)
+  drawingBox.update(dctx.panel ? drawingPanel(dctx.onSheet ? d : null, dctx.selected, { error: dctx.error, adding: dctx.adding, bodies: bodiesOf(dscene()).length > 0, apart: whyNoExplode(dscene()) === null, pictures: dctx.adding ? viewPictures(state.session.outcome) : null, none: !all.length }) : null); // (only whether it can be: working the places out is slow on a big assembly, and is left until it is wanted)
   controls.listOpen(slot.top ? "history" : null);
 }
 /** Draw what is known, then ask the kernel for the lines (once for each model and view) and draw again. */
@@ -1818,10 +1825,15 @@ let lastText: Partial<TextAnswers> | null = null;
  */
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));
-  const answers = await dialog.open((v) => textDialog(v as unknown as TextAnswers, editing, scene(state.session)), textStart(editing, lastText) as unknown as Values);
-  if (!answers) return;
-  const a = textAnswered(answers);
-  if (!a.ok) return say(a.error);
+  let start = textStart(editing, lastText) as unknown as Values, faults: Record<string, string> = {}, a: ReturnType<typeof textAnswered>, said = "";
+  for (;;) { // a refused answer keeps the panel, and the words, with the field flagged
+    const answers = await dialog.open((v) => textDialog(v as unknown as TextAnswers, editing, scene(state.session), faults), start);
+    unsay(said);
+    if (!answers) return;
+    a = textAnswered(answers);
+    if (a.ok) break;
+    start = answers; faults = { [textFieldOf(a.error)]: a.error }; say(said = a.error);
+  }
   lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
   const was = editing ? textOfSelection(scene(state.session), selection(state.session)) : null; // (the text as it is now: the question was open for a while)
   if (editing && was?.id !== editing.id) return say("Text: the text that was being changed is not selected any more");
@@ -1857,17 +1869,22 @@ async function laserDialogFlow() {
   try { last = JSON.parse(webStore.get(LASER_KEY) ?? "{}"); } catch { /* not kept, or not readable: the usual */ }
   const rows = tableRows(lib.settings, choice.machine?.id ?? "");
   const layers = marksSummary(sc, part.value.id);
-  const answers = await dialog.open((v) => laserDialog(v as LaserValues, rows, layers), startValues(sc, part.value.id, choice, last) as unknown as Values);
-  if (!answers) return;
-  webStore.set(LASER_KEY, JSON.stringify(answers));
+  let start = startValues(sc, part.value.id, choice, last) as unknown as Values, faults: Record<string, string> = {}, answers: Values | null, said = "";
+  for (;;) { // asked again, with the field red and the reason under it, until a machine could work with the answers or they are given up: no file is made of impossible ones
+    answers = await dialog.open((v) => laserDialog(v as LaserValues, rows, layers, faults), start);
+    unsay(said);
+    if (!answers) return;
+    faults = laserFaults(answers as LaserValues, rows);
+    const bad = Object.keys(faults)[0];
+    if (!bad) break;
+    start = answers;
+    say(said = `Laser cut: ${laserDialog(answers as LaserValues, rows, layers).fields.find((f) => f.id === bad)?.label ?? bad}: ${faults[bad]!.toLowerCase()}`);
+  }
+  const typed = { ...answers, forPart: part.value.id, forChoice: choice.id };
+  webStore.set(LASER_KEY, JSON.stringify({ ...typed, unsaved: true })); // (the window refills with what was typed; the machine and the project's copy wait for the file to be saved)
   const r = runLaser(state.session, answers as LaserValues, [...lib.machines, ...projectMachines(sc)], lib.settings);
   if (!r.ok) return say(r.error);
   const { run: ran, file, summary, machine } = r.value;
-  state = { ...state, session: run(state.session, { type: "batch", commands: recordCommands(r.value) }) }; // (the project keeps the machine's copy and the plan)
-  if (answers.remember !== false) { const kept = saveMachine(lib, machine); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
-  const row = rowFrom(answers as LaserValues, machine, lib.settings); // (the person's own numbers, kept under a material and a thickness, `in_573`)
-  if (!row.ok) say(row.error);
-  else if (row.value) { const kept = saveSettings(lib, row.value); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
   if (!file) return say("nothing was planned: " + (ran.findings[0]?.message ?? "no lines to cut"));
   if (ran.toolpath) { state = { ...state, preview: { toolpath: ran.toolpath, at: 1 } }; dirty = true; } // (the toolpath is shown over the drawing while the findings are read and after the file is saved, `in_570`)
   if (ran.findings.length || ran.warnings.length) {
@@ -1875,7 +1892,12 @@ async function laserDialogFlow() {
     if (!go) return say("the file was not saved");
   }
   webFiles.saveBytes(file.name, file.bytes, file.mime);
-  say(`laser file saved: ${summary}`);
+  webStore.set(LASER_KEY, JSON.stringify(typed));
+  state = { ...state, session: run(state.session, { type: "batch", commands: recordCommands(r.value) }) }; // (the project keeps the machine's copy and the plan)
+  if (answers.remember !== false) { const kept = saveMachine(lib, machine); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
+  const row = rowFrom(answers as LaserValues, machine, lib.settings); // (the person's own numbers, kept under a material and a thickness, `in_573`)
+  if (row.ok && row.value) { const kept = saveSettings(lib, row.value); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
+  say(row.ok ? `laser file saved: ${summary}` : row.error);
 }
 /** Laser layers (`in_603`): what the selected lines are for in the laser route (cut, scored, engraved). It is the route's own mark, kept in the project's manufacturing section: the drawing does not change (`prin_manufacture_agnostic`). */
 async function laserLayersFlow() {
@@ -1926,7 +1948,7 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const list = await spinner.wrap("Reading the projects", projects.list());
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
-  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
+  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} step${m.steps === 1 ? "" : "s"} · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
 }
 /** A new, empty project: the one left is written first and stays in the list (`dec_save_on_every_edit`). */
 function projectNew() {
@@ -2083,7 +2105,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   let answers: unknown = {};
   if (isProject) { // a project cannot be merged into another: with something there it is asked whether to open it (the project now open is kept in Projects), with nothing there it just opens
     if (there) {
-      const ok = await fileBox.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as its own project (the open one stays in Recents)" }, { value: "add", label: "Add its bodies to this model (its steps do not come)" }] }] }), { existing: "replace" } as unknown as Values);
+      const ok = await fileBox.open(() => ({ title: "Open project", ok: "Open", stays: true, fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as its own project (the open one stays in Recents)" }, { value: "add", label: "Add its bodies to this model (its steps do not come)" }] }] }), { existing: "replace" } as unknown as Values);
       if (!ok) return;
       if ((ok as { existing?: string }).existing === "add") { // (`in_2767`: a part from another project into this model: its final bodies are made as an exact solid file and come in through the import question, where they go and in what units)
         if (dctx.open) return say("a model goes into the 3D model: leave the drawing first (⋯ then 3D modeling)");
@@ -2095,11 +2117,17 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
       }
     }
   } else {
-    const got = await fileBox.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values);
-    if (!got) return;
+    let start = { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values, fault = "", got: Values | null, said = "";
+    for (;;) { // a scale that cannot be used keeps the question, with the reason under its field: the file need not be picked again
+      got = await fileBox.open((v) => { const d = importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx); return fault ? { ...d, fields: d.fields.map((f) => (f.id === "scale" ? { ...f, error: fault } : f)) } : d; }, start);
+      unsay(said);
+      if (!got) return;
+      const k = Number((got as unknown as ImportOptions).scale);
+      if (k > 1e-6 && k < 1e4) break;
+      start = got; fault = "The scale must be above 0 and below 10000"; say(said = `${fault}: nothing was imported`);
+    }
     answers = got;
     existing = (got as { existing?: string }).existing === "replace" ? "replace" : "add";
-    { const k = Number((got as unknown as ImportOptions).scale); if (!(k > 1e-6 && k < 1e4)) return say(`the scale must be above 0 and below 10000 (it was ${Number.isFinite(k) ? k : "not a number"}): nothing was imported`); } // (`files-05`: it was dropped without a word and the file came in at its own size)
   }
   if (isProject) {
     const text = new TextDecoder().decode(picked.bytes); // a project (what Export writes first): opened as it was, with the state it carries ignored (`in_1083`)

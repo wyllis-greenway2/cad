@@ -33,8 +33,8 @@ const sizeLabel = (s: (typeof SHEET_SIZES)[number]): string => `${s}  (${sheetMm
 /** What the scale row shows: the sheet's own, "fit" while the app chooses, else what the views have. */
 const scaleChoice = (d: Drawing): string => (d.scale ? String(d.scale) : d.auto || !d.views[0] ? "fit" : String(d.views[0].scale));
 /** What the panel shows: the selected sheet's views (each with a bin) and its settings; with no sheet selected, only how to get one. Everything else about a view is on the sheet and in the ring. */
-export function drawingPanel(d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean; /** the model's outline from each direction (`viewPictures`) */ pictures?: Partial<Record<ViewDir, Uint8Array>> | null }): PanelDesc {
-  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [{ kind: "buttons", buttons: [{ id: "new", label: "Add sheet", enabled: true }] }] }], warn: o.error ?? "click a sheet to see its settings" };
+export function drawingPanel(d: Drawing | null, selected: string | null, o: { error: string | null; adding?: boolean; /** there is a body to show */ bodies?: boolean; /** the bodies can be drawn apart */ apart?: boolean; /** the model's outline from each direction (`viewPictures`) */ pictures?: Partial<Record<ViewDir, Uint8Array>> | null; /** the model has no sheet at all */ none?: boolean }): PanelDesc {
+  if (!d) return { title: "Drawings", sections: [{ title: "", rows: [{ kind: "buttons", buttons: [{ id: "new", label: "Add sheet", enabled: true }] }] }], warn: o.error ?? (o.none ? null : "click a sheet to see its settings") };
   const sheet: PanelRow = { kind: "sheets", view: selected ?? "", adding: !!o.adding, tiles: viewTiles(d, o.bodies !== false, o.pictures), views: d.views.map((v) => ({ value: v.id, label: `${v.from ? "↳ " : ""}${viewCaption(v)}`, ...(v.apart || o.apart ? { exploded: !!v.apart } : {}) })) };
   return {
     title: "Drawings",

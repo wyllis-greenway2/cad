@@ -319,7 +319,7 @@ function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: num
   return { ...s, tool: { ...fixed, gear: { ...fixed.gear!, bad: { field, at: performance.now() } } }, session: { ...s.session, message: `Limit of ${min} before invalid geometry (${gearFields(g)[field]!.label})` } };
 }
 /** What is said of a box whose text is not a number when Enter is pressed (`in_2578`): a sum not finished, or a unit not finished or not one that is read. */
-const notYet = (text: string): string => /[A-Za-z"]/.test(text) ? `"${text}" is not a length yet: a unit after the number is mm, cm, m or in, and only a length takes one` : `"${text}" is not a number yet: finish the sum or take the last sign away`;
+const notYet = (text: string): string => !/[A-Za-z"]/.test(text) ? `"${text}" is not a number yet: finish the sum or take the last sign away` : !/\d/.test(text) ? `Type a number before the unit ${text.trim()}` : `${text} is not a length yet: a unit after the number is mm, cm, m, in or ", and only a length takes one`;
 /**
  * `clicked`: the figure was finished by a click, which settles the snaps of its own second point itself (`clickWithTool`); else by a typed number, Enter or a button, and what its snaps are paired with is settled here.
  * `guides`: the constraints of the level and upright guides the click put the figure's points on (`in_2706`, `clickedOntoGuides`), made WITH the figure, in the figure's own command, so they are no step of their

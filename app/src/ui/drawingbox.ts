@@ -156,7 +156,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
         setters.length = 0;
         warn = noteBox("warn");
         title = panelTitle(desc.title);
-        el.append(warn, title);
+        el.append(title, warn); // (under the header, so a message never covers its cross)
         for (const s of desc.sections) { if (s.title) el.appendChild(sectionTitle(s.title)); for (const r of s.rows) el.appendChild(rowEl(r)); }
         el.scrollTop = top;
       }

@@ -57,10 +57,10 @@ export function textStart(editing: TextRecord | null, last: Partial<TextAnswers>
   return { words: "", font, height: last?.height && Number.isFinite(last.height) ? last.height : settings.text.height, angle: last?.angle && Number.isFinite(last.angle) ? last.angle : 0, place: "click" };
 }
 /** The question. Its notes say what the answers so far would be refused for, so nothing is refused by surprise after it is closed. */
-export function textDialog(v: TextAnswers, editing: TextRecord | null, scene: Scene): Dialog {
+export function textDialog(v: TextAnswers, editing: TextRecord | null, scene: Scene, errors: Readonly<Record<string, string>> = {}): Dialog {
   const laid = v.words === "" ? null : textOutline({ words: v.words, font: v.font, height: Number(v.height) });
   const used = editing ? stepsOfText(scene, editing.id).length : 0;
-  return {
+  const d: Dialog = {
     title: editing ? "Edit text" : "Text",
     ok: editing ? "Change" : "Place",
     fields: [
@@ -71,7 +71,11 @@ export function textDialog(v: TextAnswers, editing: TextRecord | null, scene: Sc
       ...(editing ? [{ id: "place", label: "Place", type: "choice" as const, value: v.place, choices: [{ value: "keep", label: "Where it is" }, { value: "click", label: "Where I click next" }] }] : []),
     ],
   };
+  // (asked again after a refusal, the words were typed even if no box has been touched since: a press outside does not throw them away)
+  return { ...d, ...(Object.keys(errors).length ? { stays: true as const } : {}), fields: d.fields.map((f) => (errors[f.id] ? { ...f, error: errors[f.id]!, ...(f.id === "words" ? { note: "" } : {}) } : f.id === "words" && Object.keys(errors).length ? { ...f, note: "" } : f)) };
 }
+/** The field a refusal of `textAnswered` is about. */
+export const textFieldOf = (error: string): "angle" | "height" | "font" | "words" => (/the angle/.test(error) ? "angle" : /the height/.test(error) ? "height" : /no font called|has no outlines,/.test(error) ? "font" : "words");
 /** The answers as numbers and words that make a text, or why they do not (the words `textOutline` refuses them with). */
 export function textAnswered(v: Partial<Record<keyof TextAnswers, unknown>>): Result<TextAnswers> {
   const a: TextAnswers = { words: String(v.words ?? ""), font: String(v.font ?? ""), height: Number(v.height), angle: Number(v.angle ?? 0), place: v.place === "click" ? "click" : "keep" };

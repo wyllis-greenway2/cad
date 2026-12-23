@@ -13,6 +13,7 @@ import type { Dialog } from "./transfer.ts";
 import { BACKUP_CHOICE, BACKUP_NOTE } from "./transfer.ts";
 import type { Op } from "../operation/sheetops.ts";
 import { opsOfSheet } from "../operation/sheetops.ts";
+import { uncovered } from "../operation/hiddenlines.ts";
 import { pdfOf } from "../operation/sheetpdf.ts";
 import { dxfOf } from "../operation/sheetdxf.ts";
 import { dimensionItems, dimensionOverlay, dimensionOps, withDimension, withDimensionAt, withNote, withNoteText, withBend, withNoteTip, withoutDimension, withTolerance } from "../operation/drawingdim.ts";
@@ -74,7 +75,7 @@ export async function askViews(kernel: Kernel, scene: Scene, d: Drawing, kept: M
     const a = await p;
     if (!a.ok) return err(a.error);
     const v = a.views[0];
-    if (v && stamp.graph === gkey) { kept.set(key, v); o.partial?.(collect(scene, asks, kept)); }
+    if (v && stamp.graph === gkey) { kept.set(key, { ...v, hidden: uncovered(v.hidden, v.visible) }); o.partial?.(collect(scene, asks, kept)); }
   }
   const out: Record<string, ViewPieces> = {};
   for (const r of asks) { const k = kept.get(requestKey(r)); if (k) out[r.id] = { ...k, id: r.id }; }
@@ -280,9 +281,9 @@ export function drawingExportDialog(scene: Scene, d: Drawing | null, v: Record<s
       BACKUP_CHOICE(can.backup),
     ] },
   ];
-  if (format === "backup") return { title: "Export", ok: "Export", fields: [...fields, BACKUP_NOTE] };
+  if (format === "backup") return { title: "Save", ok: "Save", stays: true, fields: [...fields, BACKUP_NOTE] };
   if (format === "pdf" && drawingsOf(scene).length > 1) fields.push({ id: "what", label: "Sheets", type: "choice", value: String(v.what ?? "open"), choices: [{ value: "open", label: "The open drawing" }, { value: "all", label: `All ${drawingsOf(scene).length} drawings, one page each` }] });
-  return { title: "Export", ok: "Export", fields };
+  return { title: "Save", ok: "Save", stays: true, fields };
 }
 const fileBase = (name: string): string => name.replace(/[^A-Za-z0-9._ -]+/g, "_").trim() || "drawing";
 /** The operations of one sheet with everything on it: its lines, its title block and its dimensions. */

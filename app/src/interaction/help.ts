@@ -18,6 +18,7 @@ export function helpDialog(v: HelpAnswers, can: { usageOn: boolean; hasModel: bo
     const open = cases.find((c) => c.id === v.case) ?? cases[0];
     return {
       title: "Get real human support",
+      stays: true,
       ok: "Close",
       fields: [
         view,
@@ -32,6 +33,7 @@ export function helpDialog(v: HelpAnswers, can: { usageOn: boolean; hasModel: bo
   }
   return {
     title: "Get real human support",
+    stays: true,
     ok: "Send",
     fields: [
       view,
