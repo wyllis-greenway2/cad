@@ -13323,3 +13323,9 @@ About the loading sign changing size and style; answering the AI's question whet
 The opening message of a session asking for an audit of the face names.
 
 > can you please help me work on claude/exciting-ptolemy-rdfums branch? I want to audit our face naming stability system to ensure that we have a good stable system and faces don't lose their id throughout operations because that would really make things get weird and bad.
+
+## in_3171 — 2026-12-23 — directive
+
+The opening message of a session asking for a speed audit, with a model file attached.
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch please? I want to do an audit of our system to see where we can increase speed. There are lots of operations that seem to take a really really long time. This file for example just had several in its history. Can you help me see what we can do to make the whole system faster and also catch any specific extra slow parts we should work on?
