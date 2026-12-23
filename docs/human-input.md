@@ -13326,11 +13326,17 @@ The opening message of a session asking for an audit of the face names.
 
 ## in_3171 — 2026-12-23 — directive
 
+The opening message of a session asking for a speed audit, with a model file attached.
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch please? I want to do an audit of our system to see where we can increase speed. There are lots of operations that seem to take a really really long time. This file for example just had several in its history. Can you help me see what we can do to make the whole system faster and also catch any specific extra slow parts we should work on?
+
+## in_3172 — 2026-12-23 — directive
+
 The opening message of a session asking for hands-on testing of the app.
 
 > Can you help me work on claude/exciting-ptolemy-rdfums branch please? Can you please use the cad program as a regular user would to search for bugs, or UI UX problems?
 
-## in_3172 — 2026-12-23 — directive
+## in_3173 — 2026-12-23 — directive
 
 The answers to the AI's numbered questions before fixing the findings of `docs/reviews/user_testing_2026-12-23.md`. The questions: (1) may the AI check its fixes in a headless browser and run targeted tests (recommended yes); (2) work on `claude/jolly-fermi-8mz3je`, merge the owner's branch in, push to it only on their word; (3) fix all 86 confirmed findings worst first, leaving the 11 intended; (4) a minus typed on a hole's depth so the hole cuts nothing (recommended: refuse and say why); (5) two tabs on one project (recommended: keep both); (6) a negative typed sketch size (recommended: lock its positive size); (7) an impossible fillet or hollow size in a History edit (recommended: refuse as at creation); (8) body names renumbering (recommended: keep the first name); (9) gears in History only as "Extrude N mm" (recommended: "Gear, 20 teeth"); (10) blank screen after reload (recommended: add a hint); (11) project renaming or a limit on huge sizes (recommended: neither); (12) an address for Support requests.
 

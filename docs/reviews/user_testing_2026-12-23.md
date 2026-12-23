@@ -1,4 +1,4 @@
-# User-testing session, 2026-12-23 (`in_3171`)
+# User-testing session, 2026-12-23 (`in_3172`)
 
 The owner asked for the app (`app/`) to be used as a regular user would, to find bugs and UI / UX problems. Nine testers used it in headless Chromium (software GL) with real mouse, keyboard and touch input, one area each: first-time use, sketching, solid operations, history and bodies, moving and viewing, files and export, phone / small window / settings, tutorial and mini lessons, and the other tools. A second tester then tried to refute each finding from a fresh page, checked `docs/decisions` and searched the roadmap, handoff and reviews. Build `7285fd4c`.
 
