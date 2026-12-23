@@ -13429,3 +13429,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3187 — 2026-12-23 — directive
 
 > Also after you extrude a part it was it used to have a link unlink button for linking the sketch and body together and now it no longer does? what happened to all that?
+
+## in_3188 — 2026-12-23 — directive
+
+> how many other buttons like this went missing? also the entire linkage system is gone, I remember the bodies under history menu also used to have a linkage back to their sketch?

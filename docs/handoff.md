@@ -10273,3 +10273,6 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2740 — 2026-12-23
 `in_3187`: Link and Unlink were lost the same way as the pencil (`in_3185`): a message or the backup notice in the bottom line took them. The fix now keeps every bar button (worded ones too). Checked: typecheck, check_docs, a script showing the app offers Link for the owner's model. Not seen in a page.
+
+## Handoff 2741 — 2026-12-23
+`in_3188`: the History list's link icon was only on rows of figures that belong to no sketch (`sketchRows`), so since sketches have rows of their own no model showed it; it was added that way (`in_2862`). Now on every extrude step's row. Buttons the bottom line could hide are mended by `in_3185`/`in_3187`. The answer after `in_3187` said History already had the control: that was wrong. Checked: typecheck, check_docs, a script that links and unlinks on the owner's model. Not seen in a page.
