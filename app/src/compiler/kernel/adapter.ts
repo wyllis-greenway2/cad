@@ -68,7 +68,7 @@ export type StepResult =
 /** The views of a drawing (`dec_drawings`): for each question, the lines that can be seen and the hidden ones, in the view's own frame; or why there are none. */
 export type ViewsResult = { ok: true; views: ViewPieces[] } | { ok: false; error: string };
 /** What a replay of a project made against the kernel's own answers comes to (`in_2100`): the scene after each command, without its body parts, or why the file does not replay. */
-export type ReplayAnswer = { ok: true; snapshots: Scene[] } | { ok: false; error: string; /** the file itself is refused (not a project, damaged, does not replay): the same refusal as opening it here */ file?: true };
+export type ReplayAnswer = { ok: true; snapshots: Scene[]; /** the commands that did nothing, by their places in the list, each with why (`History.failed`) */ failed?: [number, string][] } | { ok: false; error: string; /** the file itself is refused (not a project, damaged, does not replay): the same refusal as opening it here */ file?: true };
 export interface Kernel {
   name: string;
   /** the answer may come later than the question (the kernel works on its own thread): `evaluate` then gives the last result until the new one is ready */

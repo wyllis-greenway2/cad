@@ -10,5 +10,6 @@ import { lean } from "./operation/history.ts";
 export function replayText(kernel: Kernel, text: string): ReplayAnswer {
   const h = fromText(text, (s) => compile(s, kernel).scene);
   if (!h.ok) return { ok: false, error: h.error, file: true };
-  return { ok: true, snapshots: h.value.snapshots.map(lean) }; // (what is sent back is plain: no body parts, which the page's own kernel makes again for the scene it shows)
+  const failed = h.value.commands.flatMap((c, i): [number, string][] => { const why = h.value.failed?.get(c); return why === undefined ? [] : [[i, why]]; }); // (by their places: the page reads its own copy of the commands)
+  return { ok: true, snapshots: h.value.snapshots.map(lean), ...(failed.length ? { failed } : {}) }; // (what is sent back is plain: no body parts, which the page's own kernel makes again for the scene it shows)
 }

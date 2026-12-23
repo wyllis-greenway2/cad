@@ -890,7 +890,7 @@ async function openProjectTextOf(text: string, show: boolean) {
     if (!snapshots.ok) console.warn(`the kernel's thread could not make the project again (${snapshots.error}): it is opened here`);
   }
   // read a slice at a time, the page drawn between (`in_3097`); a wheel whose sections are not kept stops the reading, which starts again when they are
-  const begin = function* () { return snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots) : yield* openSessionSteps(engine, text); };
+  const begin = function* () { return snapshots?.ok ? openReplayed(engine, text, snapshots.snapshots, snapshots.failed) : yield* openSessionSteps(engine, text); };
   for (;;) {
     const work = begin();
     let drawn = performance.now();

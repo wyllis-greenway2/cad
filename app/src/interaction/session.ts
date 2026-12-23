@@ -112,9 +112,9 @@ export function* openSessionSteps(kernel: Kernel, text: string): Generator<void,
  */
 export const needsKernelReplay = (kernel: Kernel, text: string): boolean => !!kernel.replay && readsBody(text);
 /** A session from a project made again by the kernel's thread (`kernel.replay`): the scenes after each command are the thread's, this kernel makes the bodies of the scene shown. */
-export function openReplayed(kernel: Kernel, text: string, snapshots: readonly Scene[]): Result<Session> {
+export function openReplayed(kernel: Kernel, text: string, snapshots: readonly Scene[], failed?: readonly (readonly [number, string])[]): Result<Session> {
   const c = makeCompiler(kernel);
-  const h = fromSettled(text, snapshots, c.derive);
+  const h = fromSettled(text, snapshots, c.derive, failed);
   return h.ok ? ok(wrap(h.value, c.outcomeOf, !!kernel.lagging)) : h;
 }
 /** The session when the kernel's thread has made its history again (`History.unsettled`): its scenes replace the ones made here, if the commands are still the ones that were sent. */

@@ -424,12 +424,21 @@ export function* replaySteps(base: Scene, commands: readonly Command[], cursor =
 export function replayEachStep(base: Scene, commands: readonly Command[], cursor = commands.length, derive?: (s: Scene) => Scene): Result<History> {
   return drain(replayEachSteps(base, commands, cursor, derive));
 }
+/**
+ * Whether a command that does not apply names something the history made and no longer has (`id does not exist`, with a number the counter has passed): a change put in at an earlier step leaves such a command in the list,
+ * marked as failed (`remake`), and the file that was saved then holds it. A name whose number was never reached is not that: the file is damaged.
+ */
+function namesGone(why: string, s: Scene): boolean {
+  const m = /_(\d+)[^\s,]*(?:, which)? does not exist/.exec(why);
+  return !!m && Number(m[1]) <= s.counter;
+}
 function* replayEachSteps(base: Scene, commands: readonly Command[], cursor: number, derive?: (s: Scene) => Scene): Generator<void, Result<History>> {
   let h = newHistory(base, derive);
   for (const [i, c] of commands.entries()) {
     const r = exec(h, c);
-    if (!r.ok) return r;
-    h = r.value;
+    if (r.ok) h = r.value;
+    else if (namesGone(r.error, h.scene)) h = { ...h, commands: [...h.commands, c], cursor: h.cursor + 1, snapshots: thin([...h.snapshots, h.scene]), failed: new Map([...(h.failed ?? []), [c, r.error]]) }; // (it does nothing, as in the session that saved it)
+    else return r;
     if (i + 1 < commands.length) yield;
   }
   let cur = h;
