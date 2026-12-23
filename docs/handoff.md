@@ -10477,3 +10477,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2802 — 2026-12-23
 
 `in_3250`: the one scrolling bottom row built in `app/` (`dec_bar_overflow`, last section): `ui/toolchip.ts` (the row), `ui/controls.ts` (XYZ and its column, the + gone), `main.ts` (the operation's instruction goes to the messages), `index.html`, the lesson line "Tap XYZ, then tap Z." and "Exit" in all locales. **Shared code changed:** the bottom bar, the messages, the floating buttons. Checked: typecheck, layers, check_i18n, check_words, check_docs. **Not seen in a page; no tests run.** To look at in a testing session: the lessons that point at XYZ, Z and Exit; sticky buttons under the row's edge fade; what stands above the bar (explode, motion, preview bars) on a small window.
+
+## Handoff 2803 — 2026-12-23
+`in_3246`: a diameter made smaller took seconds: the ring cut off a disc whose wall is in two halves, with ends flush with the disc's (`cylRadiusOn`). For that case only (a plain disc, wall in pieces) the ring now runs past the ends: 2 s to milliseconds, same results on the owner's file and 37 samples; `app/test/discdiameter.test.ts`. Not run on a phone. Other bodies are as before; an older fault seen in review is in the roadmap.
