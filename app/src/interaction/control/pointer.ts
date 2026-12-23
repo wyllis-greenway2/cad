@@ -63,7 +63,7 @@ import { selectedBodies } from "./bodies.ts";
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
-import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, leaveHint, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
+import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
@@ -243,10 +243,10 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   // on empty space, makes the one thing's own size (`in_2691`, question 6 a; `in_2689`, `precise-dimension-tool-one-click`, `change-dimension-tool-then-number-fillets-the-solid`: the first click made a length, "already true", and the tool was gone)
   if (it.enabled && a.adds && a.id === "c:dimension" && selectionOf(s.session).length === 1) {
     const why = "click a second thing to measure to, or press Enter (or click empty space) for this one's own size";
-    return { ...s, awaiting: { ...a, why }, session: { ...s.session, message: `${a.label}: ${leaveHint(why)}` } };
+    return { ...s, awaiting: { ...a, why }, session: { ...s.session, message: null } };
   }
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
-  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${a.adds && /^select/i.test(it.why ?? a.why) ? ADDS_HINT : leaveHint(it.why ?? a.why)}` } };
+  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: a.adds && /^select/i.test(it.why ?? a.why) ? `${a.label}: ${ADDS_HINT}` : null } };
 }
 function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const sc = sceneOf(session);

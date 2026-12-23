@@ -393,6 +393,7 @@ const applyTheme = (): void => {
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
   settings.theme.bodyColor = dark ? DARK_VIEW.body : HEX.body; // (a body's default colour: black in the dark theme; a colour given to a body is its own and stays)
+  settings.theme.bodyEdge = dark ? DARK_VIEW.edge : HEX.edge;
   settings.theme.sketch.underDefined = dark ? HEX.teal : HEX.underDefined; // (the lines of a sketch that is not fully defined: the usual teal in the dark theme, not a blue of its own)
   settings.theme.seeThrough = dark ? DARK_VIEW.seeThrough : HEX.seeThrough; // (the dark see-through veil of a hollow's preview, a wireframe and the like cannot be seen on a dark view)
   settings.theme.axis = [...(dark ? DARK_VIEW.axis : UNIT.axis)] as [number, number, number];
@@ -576,7 +577,7 @@ function runFromKey(id0: string): void {
   if (it && !it.enabled) return say(`${it.label}: ${it.why ?? "it cannot be used now"}`);
   ringPick(id);
 }
-const ring = createRing(document.body, ringPick, (id) => { if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
+const ring = createRing(document.body, ringPick, (id) => { ring.hide(); if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: the ring steps aside and the bar says what it needs, `in_3174`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
 const LEARN_AWAY_KEY = "cad.learn.away"; // (the practice project was put aside by a pause: Start lesson brings it back, `in_3130`)

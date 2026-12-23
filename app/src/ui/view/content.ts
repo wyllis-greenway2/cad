@@ -185,6 +185,17 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const edgeNear = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }); // (its own, so the plane being sketched on can clip it)
   const edgeFar = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: settings.theme.behindEdgeOpacity, depthWrite: false });
   const edgeOrig = Float32Array.from(corners);
+  // the dark theme's edges are light grey, to be seen on the black body; round a body given a light colour they stay the dark ink, which is what is seen there (`in_3174`): a factor on the colour of each end of such a segment
+  const moverInk = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
+  let lightAt: Set<string> | null = null; // (where the corners of the light bodies are; null: every edge the one ink)
+  const paintEdges = (geo: THREE.BufferGeometry): void => {
+    const at = geo.getAttribute("position");
+    if (!lightAt || !at) { geo.deleteAttribute("color"); return; }
+    const ink = new THREE.Color(settings.theme.bodyEdge), dark = new THREE.Color(HEX.edge), k = [dark.r / ink.r, dark.g / ink.g, dark.b / ink.b];
+    const col = new Float32Array(at.count * 3).fill(1);
+    for (let i = 0; i < at.count; i++) if (lightAt.has(`${at.getX(i).toFixed(3)},${at.getY(i).toFixed(3)},${at.getZ(i).toFixed(3)}`)) col.set(k, i * 3);
+    geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  };
   if (corners.length) {
     const eg = new THREE.BufferGeometry();
     edgePos = new THREE.Float32BufferAttribute(Float32Array.from(corners), 3);
@@ -254,7 +265,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       look();
     }
     edgePos = edgeLines ? new THREE.Float32BufferAttribute(edgeBase, 3) : null;
-    if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", edgePos);
+    if (edgeLines && edgePos) { edgeLines.geometry.setAttribute("position", edgePos); paintEdges(edgeLines.geometry); }
     splitSig = "\u0000"; // (the next `split` goes over the new base)
     split(null);
     splitSig = "";
@@ -267,7 +278,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     splitSig = sig;
     clearGroup(mover);
     kids.length = 0;
-    if (edgeLines && edgePos) edgeLines.geometry.setAttribute("position", edgePos);
+    if (edgeLines && edgePos) { edgeLines.geometry.setAttribute("position", edgePos); paintEdges(edgeLines.geometry); }
     if (!items || !items.length) { g.setIndex(new THREE.BufferAttribute(visibleIndex, 1)); setGlassIndex(null); return; }
     const owner = new Int16Array(Math.ceil(fullIndex.length / 3)).fill(-1);
     items.forEach((it, k) => { for (const [start, count] of it.tris) for (let t = Math.floor(start / 3); t < Math.ceil((start + count) / 3); t++) owner[t] = k; });
@@ -291,10 +302,11 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       if (lines) {
         const eg2 = new THREE.BufferGeometry();
         eg2.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(lines.each[k]!), 3));
-        kid.add(new THREE.LineSegments(eg2, edge));
+        paintEdges(eg2);
+        kid.add(new THREE.LineSegments(eg2, moverInk));
       }
     });
-    if (lines) edgeLines!.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(lines.stay), 3));
+    if (lines) { edgeLines!.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(lines.stay), 3)); paintEdges(edgeLines!.geometry); }
   };
   // a body with a colour of its own, or glass (`dec_body_colours`): a colour is on the vertices of the body's triangles and the material takes colours only while some body has one, so with none the picture is what it always was.
   // A glass body's triangles are left out of the solid mesh and drawn by a mesh of their own that lets the light through (a colour with some alpha, or clear), with the same gloss and reflection.
@@ -345,6 +357,9 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       gGlass.setAttribute("color", new THREE.BufferAttribute(col, 4));
     } else { glassTri = null; gGlass.deleteAttribute("color"); }
     glassMat.needsUpdate = true;
+    lightAt = null;
+    if (settings.theme.bodyEdge !== HEX.edge) each(solid.filter((it) => { c.set(it.color!); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.15; }), (v) => { (lightAt ??= new Set()).add(`${mesh.vertices[3 * v]!.toFixed(3)},${mesh.vertices[3 * v + 1]!.toFixed(3)},${mesh.vertices[3 * v + 2]!.toFixed(3)}`); });
+    for (const m of [edgeNear, edgeFar, moverInk, ghostLines?.material as THREE.LineBasicMaterial | undefined]) if (m) { m.vertexColors = lightAt !== null; m.needsUpdate = true; }
     hideSig = "\u0001"; hide(lastHide); // (the solid mesh is drawn again without the glass bodies' triangles)
   };
   buildStats.runs++; buildStats.totalMs = performance.now() - tBuild;
@@ -357,6 +372,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     let out: ArrayLike<number> = src;
     if (pred) { const keep: number[] = []; for (let i = 0; i + 5 < src.length; i += 6) if (!(pred(src[i]!, src[i + 1]!, src[i + 2]!) && pred(src[i + 3]!, src[i + 4]!, src[i + 5]!))) keep.push(src[i]!, src[i + 1]!, src[i + 2]!, src[i + 3]!, src[i + 4]!, src[i + 5]!); out = keep; }
     edgeLines.geometry.setAttribute("position", new THREE.Float32BufferAttribute(Array.from(out), 3));
+    paintEdges(edgeLines.geometry);
   };
   return { material, body, dropEdges, split, hide, tint, mover, movers: () => kids, ghost: (on: boolean) => { if (ghostLines) ghostLines.visible = on; }, sketchThrough: (on: Plane3 | null, focus?: string | null) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }, behind: (plane, cuts = []) => {
     if (!edgeLines) return;

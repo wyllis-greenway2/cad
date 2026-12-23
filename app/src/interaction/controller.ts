@@ -18,7 +18,8 @@ import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView, foreignSelection } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { bringIntoView, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
+import { roundReach } from "./pattern.ts";
+import { bringIntoView, zoomOutToShow, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup, alignAgain } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -323,6 +324,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   // what a row of a list is about is brought into view when it is out of it (`in_2009`): a row chosen, a step's pencil. Not while the bar is dragged: the model is changing under it
   if (((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") && !next.anim) next = bringIntoView(next, selectionOf(next.session), env);
+  if (next.repeat?.op.kind === "circular" && s.repeat?.op.kind !== "circular" && !next.anim) next = zoomOutToShow(next, roundReach(sceneOf(next.session), next.repeat.op), env); // (a round repeat opens with its turning point and its copies in view, `view-04`)
   if ((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") next = { ...next, through: selectionOf(next.session).length ? env.now : null };
   else if (next.through !== null && next.session.click.selection !== s.session.click.selection) next = { ...next, through: null };
   // a change to something that has a row already adds no row: the row flashes, so it is seen where the change went (`in_2014`): a sketch whose parts changed, a step whose numbers changed
@@ -352,7 +354,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
   if (next.lockAxes.length && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, lockAxes: [] };
   // the tape measure shows what it measured for the thing it was applied to, and goes when that is let go or another is chosen (`in_391`)
-  if (next.tape && s.tape && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
+  // (with the Measure panel open the tape stays on, to measure the next thing; the two are closed together, by Esc or the panel's cross, `in_3174`)
+  if (next.tape && s.tape && next.panel !== "measure" && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
   // the mover's sphere is selected only while the mover is up for the same selection (`in_416`)
   if (next.moverSphere && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("op:") && !i.id.startsWith("mover:")))) next = { ...next, moverSphere: false, moverWas: null }; // (the icon on the orb is the mover's own: the orient mode it went to stayed up for no frame at all, `in_2027`)
   // the orb's own point of reference and its pin last only as long as the orb is up (`in_2247`)
