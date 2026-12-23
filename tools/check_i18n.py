@@ -93,6 +93,7 @@ EXEMPT = ROOT / "tools" / "i18n_exempt.json"   # {text: why it is not shown to p
 NOT_TEXT = re.compile(r'[;{}]\s*[\w-]+\s*:|=>|\bpx\b|var\(--|rgba?\(|translate\(|https?:|<\w|/>|\bfunction\b|\bconst\b|\d(px|em|ms)\b|^\(prefers-|^\(pointer:|^:scope|\bvarying\b|\buniform\b|[\w-]+="|="\{')
 # (the places that name a part, a choice, a field, a hole: one word is enough there)
 NAMES = [r'\.part\(\s*', r'\b(?:label|short|sizeLabel|part|title)\s*:\s*', r'\bF\(\s*"\w+",\s*', r'\bF\(\s*"\w+",\s*(?:"[^"\n]*"|\w+),\s*']
+HINTS = [r'\bF\(\s*"\w+",\s*(?:"[^"\n]*"|\w+),\s*']
 NAME_LISTS = [r'\bchoices\s*:\s*\[([^\]\n]*)\]', r'\bRECEIVER_WORDS\b[^=\n]*=\s*\{([^}\n]*)\}']
 def app_files():
     for f in sorted([*SRC.rglob("*.ts"), *SRC.rglob("*.mjs")]):
@@ -109,6 +110,10 @@ def sweep(known, exempt):
             for m in re.finditer(pat, s):
                 t = at.get(m.end())
                 if t is not None and re.match(r"[A-Z][a-z]{2}", t): names.add(m.end())
+        for pat in HINTS:  # (a field's hint is shown however it starts and however many numbers it holds)
+            for m in re.finditer(pat, s):
+                t = at.get(m.end())
+                if t is not None and re.search(r"[A-Za-z]{3}", t): names.add(m.end())
         for pat in NAME_LISTS:
             for m in re.finditer(pat, s):
                 names |= {a for a, b, t, k in lits if m.start(1) <= a < m.end(1) and re.match(r"[A-Z][a-z]{2}", t)}

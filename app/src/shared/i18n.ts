@@ -38,7 +38,7 @@ export function t(text: string, ...args: (string | number)[]): string {
 // This is what `ui/translate.ts` uses for every text node and tooltip of the page (`dec_languages`): nothing has to be wrapped in `t` for it to be shown in the language chosen, it only has to be in the tables.
 type Pattern = { re: RegExp; order: number[]; to: string; fixed: number; pieces: "menu" | "texts" | "names" };
 /** the lesson sentences made from a menu name (`dec_mini_lessons`): the names put into them are translated too. Only these: a piece of another text may be a name the person typed. */
-const NAMED = new Set(["Choose {0}", "Open {0}", "Pick {0}", "Pick the {0}", "Pick the keyed {0}", "Click {0} in the menu.", "Click {0}, then {1}.", "Click Models, Gears, then {0}.", "Click the gear icon, then {0}.", "Click the top of the {0}."]);
+const NAMED = new Set(["Choose {0}", "Open {0}", "Pick {0}", "Pick the {0}", "Pick the keyed {0}", "Click {0} in the menu.", "Click {0}, then {1}.", "Click Models, Gears, then {0}.", "Click the gear icon, then {0}.", "Click the top of the {0}.", "Keep this {0}: click to lock it so (an offer for what is selected; nothing holds it yet)", "{0}: Enter or the pulsing button finishes the figure, Esc or the cross gives it up"]); // (the last two take a constraint or a tool by name)
 /** keys whose pieces are themselves texts of the app (a reason inside a sentence, a step's name, a list of notes): each piece is looked up too, and left as it is when it has no entry. A piece of any other key may be a name the person typed and is never looked up. */
 const WRAPS = new Set<string>([
   "{0}. Also: {1}",
@@ -214,7 +214,7 @@ const named = (table: Record<string, string>, text: string): string | null => {
     let j = parts.length;
     while (j > i + 1 && table[parts.slice(i, j).join(", ")] === undefined) j--;
     const run = parts.slice(i, j).join(", ");
-    const to = table[run];
+    const to = table[run] ?? table[run.charAt(0).toUpperCase() + run.slice(1)]; // (a constraint said in small letters inside a sentence, "Keep this horizontal")
     if (to === undefined) return null; // (not a menu's name: the sentence is not this one)
     out.push(to);
     i = j;
@@ -317,8 +317,9 @@ const lookup = (text: string): string | null => {
   for (const p of patternsOf(language.code)) {
     const m = p.re.exec(text);
     if (!m) continue;
-    const got = m.slice(1).map((piece) => (p.pieces === "menu" ? named(table, piece) : p.pieces === "texts" ? said(piece) : defaultName(piece)));
+    const got = m.slice(1).map((piece) => (p.pieces === "menu" ? named(table, piece) : p.pieces === "texts" || /^(?:[;,]| \()/.test(piece) ? said(piece) : defaultName(piece))); // (a part added to a sentence, ", 7 balls", is a text of the app too)
     if (got.includes(null)) continue;
+    if (p.pieces !== "texts" && m.slice(1).some((piece) => piece.includes(" · "))) continue; // (a row of two parts, "Body 1 · Inner race", is each part on its own, not one piece of a shorter text)
     return filled(p, got as string[]);
   }
   const from = sources.get(text);

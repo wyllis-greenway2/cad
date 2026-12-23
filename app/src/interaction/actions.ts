@@ -264,7 +264,7 @@ export function actionsFor(scene: Scene, selection0: readonly Ref[]): Action[] {
           const set = side === "Min" ? j.min : j.max;
           out.push({ id: `joint:${kind}${side}`, label: `${kind === "turn" ? (side === "Min" ? "Turn: lowest stop" : "Turn: highest stop") : side === "Min" ? "Slide: lowest stop" : "Slide: highest stop"} (${set !== undefined ? `now ${j.now}${unitText}, stop at ${set}${unitText}` : `now ${j.now}${unitText}, none`})`, group: "operation", dimensional: true, unit, parts: [...sel], enabled: true, why: null, measure: () => set ?? j.now, spot: () => faceMiddle(scene, mate.mover!.ref), run: (value?: number): Command => limitCommand(scene, mate.id, kind, side, value ?? 0) ?? { type: "batch", commands: [] } });
         }
-        if (j.min !== undefined || j.max !== undefined) out.push({ id: `joint:${kind}Free`, label: `${kind === "turn" ? "Turn" : "Slide"}: take the stops away`, group: "operation", dimensional: false, unit: null, parts: [...sel], enabled: true, why: null, measure: () => null, spot: () => null, run: (): Command => unlimitCommand(scene, mate.id, kind) ?? { type: "batch", commands: [] } });
+        if (j.min !== undefined || j.max !== undefined) out.push({ id: `joint:${kind}Free`, label: kind === "turn" ? "Turn: take the stops away" : "Slide: take the stops away", group: "operation", dimensional: false, unit: null, parts: [...sel], enabled: true, why: null, measure: () => null, spot: () => null, run: (): Command => unlimitCommand(scene, mate.id, kind) ?? { type: "batch", commands: [] } });
       }
     }
   }

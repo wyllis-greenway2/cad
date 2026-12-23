@@ -201,7 +201,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
   else if (kind === "3mf") fields.push(units("As the file says"));
   else if (kind === "svg") fields.push(units("As the file says (its size, or 96 to the inch)"));
   else if (kind === "dxf") fields.push(units("As the file says (its INSUNITS, else millimetres)"));
-  else if (kind === "step" || kind === "iges") fields.push(units(`As the file says (not found in it: ${kind === "step" ? "millimetres" : "millimetres"})`)); // (a solid file carries its units: another choice scales it, `importWith`)
+  else if (kind === "step" || kind === "iges") fields.push(units("As the file says (not found in it: millimetres)")); // (a solid file carries its units: another choice scales it, `importWith`)
   fields.push({ id: "scale", label: "Scale by", type: "number", value: o.scale, note: "1 keeps the size; 2 makes it twice as big" });
   if (kind === "svg" || kind === "dxf") {
     fields.push({ id: "place", label: "Where", type: "choice", value: o.place === "floor" || o.place === "click" ? "center" : o.place, choices: [{ value: "file", label: "As in the file" }, { value: "center", label: "Its middle at the origin" }] });

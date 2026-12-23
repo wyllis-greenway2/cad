@@ -4,7 +4,7 @@ import type { Field, FieldValue } from "../interaction/transfer.ts";
 import { panelRow, choiceSelect } from "./panelkit.ts";
 import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
-import { t } from "../shared/i18n.ts";
+import { t, translateText } from "../shared/i18n.ts";
 import { attachKeypad } from "./keypad.ts";
 import { pillCss } from "./look.ts";
 
@@ -106,7 +106,8 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
     const long = f.choices!.some((c) => t(c.label).length > 18), box = document.createElement("span"), face = document.createElement("span");
     box.style.cssText = "position:relative;flex:0 0 100%;display:flex";
     if (long) { sel.style.cssText += ";width:100%;max-width:100%;-webkit-text-fill-color:transparent"; for (const o of Array.from(sel.querySelectorAll("option"))) o.style.setProperty("-webkit-text-fill-color", C.ink); }
-    face.textContent = t(f.choices!.find((c) => c.value === sel.value)?.label ?? "").split(/\s*[:：]/)[0]!;
+    const chosenWords = f.choices!.find((c) => c.value === sel.value)?.label ?? "";
+    face.textContent = (translateText(chosenWords) ?? chosenWords).split(/\s*[:：](?![^()（）]*[)）])/)[0]!;
     face.style.cssText = `position:absolute;left:11px;right:28px;top:0;bottom:0;display:block;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:${fontOf("body", "strong")};line-height:32px;color:${C.ink};pointer-events:none`;
     if (long) box.append(sel, face);
     const row = panelRow(f.label, long ? box : sel); // (short words stand beside the name as before)

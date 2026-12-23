@@ -167,6 +167,7 @@ import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
 import { isLanguage, language, t, translateText } from "./shared/i18n.ts";
+import { receiverLabel, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
 
@@ -685,9 +686,9 @@ const FILE_EVERY = 25;
 /** What the Save row says about how the work stands (`in_2759`): saved, or that this browser cannot keep it (the icon is a yellow "!"). */
 function saveRow(): { text: string; warn: boolean } | undefined {
   const k = projects.status().kind;
-  if (k === "unsaved" && state.session.history.commands.length) { const t = fileSavedAt ? new Date(fileSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; return { text: t ? `Autosave offline · file saved ${t}` : "Autosave offline", warn: true }; }
+  if (k === "unsaved" && state.session.history.commands.length) { const t = fileSavedAt ? new Date(fileSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; return { text: ["Autosave offline", ...(t ? [`file saved ${t}`] : [])].join(" · "), warn: true }; }
   const w = saveWords(projects.status());
-  return w ? { text: k === "saved" ? "Saved" : w.split(":")[0]!, warn: false } : undefined;
+  return w ? { text: k === "saved" ? "Saved" : k === "waiting" ? "Waiting for the connection" : k === "unsaved" ? "Not kept" : w, warn: false } : undefined;
 }
 async function checkBackup(): Promise<void> {
   const offline = (typeof navigator !== "undefined" && navigator.onLine === false) || projects.status().kind === "waiting";
@@ -1757,7 +1758,8 @@ function holesCut(): void {
   state = { ...state, session: r.value };
   holesKey = "";
   dirty = true;
-  say(`cut: ${values.size} ${String(values.kind)}${places > 1 ? ` at ${places} places` : ""}`);
+  const hole = receiverLabel(values.kind as ReceiverKind, values.size as FastenerSize);
+  say(places > 1 ? [`cut at ${places} places`, hole].join(": ") : `cut: ${hole}`);
 }
 /** The bar and the preview for the selection and the numbers as they are, made again only when one of them changes. */
 function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {

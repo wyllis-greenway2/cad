@@ -138,7 +138,7 @@ export function markIsolated(p: Panel | null, scene: Scene, on: boolean): Panel 
 function bodyRow(scene: Scene, ref: Ref, selection: readonly Ref[], hidden: ReadonlySet<Ref>): PanelRow {
   const b = scene.parts[ref];
   const id = b?.kind === "body" && typeof b.id === "string" ? b.id : null;
-  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}${id && glueOf(scene, id) ? " · glued" : "" /* (a glue is shown in the list, `in_2691` question 19 a, `dec_glue`; it was listed nowhere, `multi-glue-does-not-hold-for-move`) */}`, active: selection.includes(ref), removable: true, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
+  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}${id && glueOf(scene, id) ? ` · ${"glued"}` : "" /* (a glue is shown in the list, `in_2691` question 19 a, `dec_glue`; it was listed nowhere, `multi-glue-does-not-hold-for-move`) */}`, active: selection.includes(ref), removable: true, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
 }
 const bodiesOfStep = (scene: Scene, id: string): Ref[] => Object.values(scene.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref);
 /**
