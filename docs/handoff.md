@@ -10409,3 +10409,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2784 — 2026-12-23
 `in_3232`: the owner wants smaller sketching bubbles kept and to judge the merges by eye. A comparison page of 15 numbered cases (now, merged, and an extra definition) was made for them: https://claude.ai/artifact/Uh25GXVPocq4wZ1HkRTGAx. No code changed. Waiting for which numbers to compress and which to keep.
+
+## Handoff 2785 — 2026-12-23
+`in_3233`: the owner chose the merges (round pill, a squarer borderless type, badge, number box). Consolidation, behaviour risks and a colour census are in `docs/reviews/css_audit_2026-12-23.md`; the comparison page was updated. No code changed, nothing run in the app. Waiting on the type of the other either/or choices and on the colours.
