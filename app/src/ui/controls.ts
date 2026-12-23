@@ -1,6 +1,6 @@
 import { iconSvg } from "./icons.ts";
 import { BAR_BTN, ICON_AT, badge, badgeCss, pillShape, smallWindow, bottomBarHeight } from "./look.ts";
-import { C, SHADOW, mix, LAYER, LINE_WIDTH, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, SHADOW, mix, LAYER, LINE_WIDTH, SPACE_PX, fontOf, halfOf, lineOf } from "../shared/style.ts";
 const CORNER = ICON_AT.size, B34 = BAR_BTN; // (the corner buttons, which windows and notices are placed by, and the row at the bottom: 34, a finger 44, `dec_control_styles`)
 // The small controls on the page: the ⋯ menu button (for a phone, where there is no right click) and the X Y Z buttons at the right edge, lower right (`in_068`).
 // They report what was pressed; the interaction layer decides what it means.
@@ -20,7 +20,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
   // (set one property at a time: words added to `cssText` over a `border` written with a variable lost the border, and the ⋯ button, redrawn so as the page starts, stood without one)
-  const dress = (b: HTMLElement, open: boolean): void => { b.style.background = open ? "transparent" : C.paper; b.style.border = lineOf(open ? "transparent" : C.line); b.style.boxShadow = open ? "none" : SHADOW.button; }; // (open, the icon is the corner of its window and its cross: it has no box of its own, `in_2000`)
+  const dress = (b: HTMLElement, open: boolean): void => { b.style.background = open ? "transparent" : C.paper; b.style.border = lineOf(open ? "transparent" : C.line); b.style.boxShadow = open ? "none" : SHADOW.control; }; // (open, the icon is the corner of its window and its cross: it has no box of its own, `in_2000`)
   // the icon is its window's corner while the window is open; when the window closes it goes back into the icon, and the icon's own round box comes back only once the window is gone, fading in
   // (`in_2011`: it came back at once, a full circle lying over the window as it shrank, a piece of its own)
   const waits = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
@@ -197,7 +197,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       // a small window: from the button up, over the words, which stop short of it; a big one has the room to stand it above the whole bar
       const base = sm ? at.top : pageH - keypad - bottomBarHeight();
       const up = [...items].reverse(); // (Undo is the lowest, nearest the hand)
-      const gap = 6, step = button + gap, per = Math.max(3, Math.floor((base - 60) / step)), cols = Math.ceil(up.length / per);
+      const gap = SPACE_PX.close, step = button + gap, per = Math.max(3, Math.floor((base - 60) / step)), cols = Math.ceil(up.length / per);
       const right = Math.min(pageW - 8, Math.max(at.right, cols * step + 8));
       up.forEach((b, i) => put(b, right - button - Math.floor(i / per) * step, base - 8 - button - (i % per) * step));
       if (sm) { root.dataset.xyz = "open"; root.style.setProperty("--xyz-col", `${Math.round(pageW - right + cols * step)}px`); } else delete root.dataset.xyz;

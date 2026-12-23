@@ -2,7 +2,7 @@
 import { t } from "../shared/i18n.ts";
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
-import { C, CONTROL, SHADOW, V, MASK_ON, WEIGHT, styleProperties, LAYER, RADIUS, SPACE, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
+import { C, CONTROL, SHADOW, V, MASK_ON, WEIGHT, styleProperties, LAYER, RADIUS, SPACE, SPACE_PX, PAD, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
 import type { Palette, TEXT_SIZE } from "../shared/style.ts";
 /**
  * The page is given the colours of a table (`shared/style.ts`, the one place for them, `dec_feature_dark_theme`, `in_2704`): each becomes a custom property on the page (`--c-paper`, ...), which is what every `C.name` in a style
@@ -31,12 +31,10 @@ export const SUPPRESSED_LOOK = { decoration: "line-through", opacity: ".5" } as 
  * A row of the History list while it is dragged to another place (`dec_feature_history_rows`, `in_2705`): the rows that move are dimmed where they stand; a line across the list shows where they will land,
  * `line` px thick, in the selection's colour, or in the colour of a refusal when they may not land there, with why in a small note `noteGap` px under it.
  */
-export const ROW_DRAG = { opacity: ".4", line: 3, noteGap: 5, notePad: "3px 7px" } as const;
+export const ROW_DRAG = { opacity: ".4", line: 3, noteGap: 5, notePad: PAD.label } as const;
 export const TOUCH_MIN = CONTROL.touch;
 /** The one size of a control in the full width bar: the tool's icon, its check and cross, X Y Z, Undo and Redo, and the height of every word button there; a finger gets 44 (`in_2770`). */
 export const BAR_BTN = COARSE ? TOUCH_MIN : CONTROL.normal;
-/** The white tag (`in_3002`, `in_3005`): the pill of a message or a bar that floats over the view, white with ink text and the buttons' shadow; its button stands in it as high as it. */
-export const WHITE_PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
 // ---- THE TWO SHAPES OF A CONTROL (`dec_control_styles`): the round pill and the squarer, borderless one, with one badge and one number box. Every control is one of these with its options. ----
 
 /** THE ROUND PILL's colours: `light` (the white one), `accent` (filled teal: what goes on, a choice that is on, Link), `danger` (a way out: red edge and icon), `mark` (white with a teal edge). */
@@ -48,7 +46,7 @@ const PILL_TONE: Record<PillTone, { fill: string; ink: string; edge: string }> =
   mark: { fill: C.paper, ink: C.ink, edge: C.teal },
 };
 export interface PillShape {
-  /** `small`: 26 high (a finger: 40), plain words, 8 at the sides (10); `normal` (the default): 34 (a finger: 44, `BAR_BTN`), strong words, 18 at the sides */
+  /** `small`: 26 high (a finger: 40), plain words, `SPACE.row` at the sides (a finger: `loose`); `normal` (the default): 34 (a finger: 44, `BAR_BTN`), strong words, `SPACE.wide` at the sides */
   size?: "small" | "normal";
   /** a height of its own in px, the same for a mouse and a finger (else from `size`) */
   height?: number;
@@ -74,10 +72,12 @@ export interface PillShape {
 export function pillShape(o: PillShape = {}, extra = ""): string {
   const small = o.size === "small", tone = PILL_TONE[o.tone ?? "light"];
   const h = o.height ?? (small ? (COARSE ? CONTROL.smallTouch : CONTROL.small) : BAR_BTN);
-  const pad = o.circle ? 0 : o.pad ?? (small ? (COARSE ? 10 : 8) : 18);
+  const pad = o.circle ? 0 : o.pad ?? (small ? (COARSE ? SPACE_PX.loose : SPACE_PX.row) : SPACE_PX.wide);
   const edge = o.bare ? "transparent" : o.edge ?? tone.edge, fill = o.bare ? "transparent" : o.fill ?? tone.fill;
-  return `box-sizing:border-box;display:${o.circle ? "flex;flex:none" : "inline-flex"};align-items:center;justify-content:center;gap:${SPACE.bubble};height:${h}px;${o.circle ? `width:${h}px;min-width:0` : `min-width:${o.min ?? h}px`};padding:0 ${pad}px;border-radius:${halfOf(h)};border:${lineOf(edge, o.bold ? "bold" : "hair")};background:${fill};color:${o.ink ?? tone.ink};font:${fontOf("body", small ? undefined : "strong")};white-space:nowrap${o.shadow && !o.bare ? `;box-shadow:${SHADOW.button}` : ""}${extra ? `;${extra}` : ""}`;
+  return `box-sizing:border-box;display:${o.circle ? "flex;flex:none" : "inline-flex"};align-items:center;justify-content:center;gap:${SPACE.tight};height:${h}px;${o.circle ? `width:${h}px;min-width:0` : `min-width:${o.min ?? h}px`};padding:0 ${pad}px;border-radius:${halfOf(h)};border:${lineOf(edge, o.bold ? "bold" : "hair")};background:${fill};color:${o.ink ?? tone.ink};font:${fontOf("body", small ? undefined : "strong")};white-space:nowrap${o.shadow && !o.bare ? `;box-shadow:${SHADOW.control}` : ""}${extra ? `;${extra}` : ""}`;
 }
+/** THE MESSAGE BAR (`in_3002`, `in_3005`): a message or a bar that floats over the view is the round pill at its normal height with plain words, a shadow and no edge, so a button in it is exactly as high as it. It is hidden until shown (`display:flex`); where it stands is appended. */
+export const WHITE_PILL = pillShape({ pad: SPACE_PX.loose, shadow: true, min: 0 }, `position:fixed;z-index:${LAYER.control};display:none;border:0;gap:${SPACE.row};font:${fontOf("body")};user-select:none;-webkit-user-select:none;touch-action:manipulation`);
 /** How faded what cannot be pressed is. */
 const DISABLED = "0.45";
 const pressable = (live: boolean, faded: string = DISABLED): string => `cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : faded};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
@@ -180,7 +180,7 @@ export interface SquareShape {
   height?: number;
   /** the narrowest it may be in px (default 26) */
   min?: number;
-  /** the room at each side in px (default 12; 0 for only an icon) */
+  /** the room at each side in px (default `SPACE.loose`; 0 for only an icon) */
   pad?: number;
   /** the size of the words (default `page`) */
   size?: keyof typeof TEXT_SIZE;
@@ -189,7 +189,7 @@ export interface SquareShape {
 }
 export function squareCss(o: SquareShape = {}, extra = ""): string {
   const { state = "plain", live = true } = o, look = SQUARE[state];
-  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.close};height:${o.height ?? CONTROL.square}px;min-width:${o.min ?? CONTROL.row}px;padding:0 ${o.pad ?? 12}px;border:0;border-radius:${RADIUS.box};background:${look.fill};color:${C.ink};font:${fontOf(o.size ?? "page", look.strong || o.strong ? "strong" : undefined)};white-space:nowrap;${pressable(live)}${extra ? `;${extra}` : ""}`;
+  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.close};height:${o.height ?? CONTROL.square}px;min-width:${o.min ?? CONTROL.row}px;padding:0 ${o.pad ?? SPACE_PX.loose}px;border:0;border-radius:${RADIUS.box};background:${look.fill};color:${C.ink};font:${fontOf(o.size ?? "page", look.strong || o.strong ? "strong" : undefined)};white-space:nowrap;${pressable(live)}${extra ? `;${extra}` : ""}`;
 }
 /** Puts a squarer control in another state: only what a state changes is set, so where it stands and whether it shows are left alone. */
 export function setSquare(el: HTMLElement, state: SquareState, o: { live?: boolean; strong?: boolean } = {}): void {
@@ -213,8 +213,8 @@ export function squareButton<E extends HTMLElement>(el: E, o: SquareShape = {}, 
   return el;
 }
 /** A small drop-down list and one row of it (the row's hover: `squareHover`): no edge, the windows' shadow. */
-export const MENU = `background:${C.paper};border:0;border-radius:${RADIUS.card};padding:4px;box-shadow:${SHADOW.frame};color:${C.ink}`;
-export const MENU_ROW = `display:flex;align-items:center;gap:${SPACE.row};padding:6px 8px;border-radius:${RADIUS.small};font:${fontOf("body")};white-space:nowrap`;
+export const MENU = `background:${C.paper};border:0;border-radius:${RADIUS.card};padding:${SPACE.tight};box-shadow:${SHADOW.frame};color:${C.ink}`;
+export const MENU_ROW = `display:flex;align-items:center;gap:${SPACE.row};padding:${PAD.field};border-radius:${RADIUS.small};font:${fontOf("body")};white-space:nowrap`;
 
 // ---- THE BADGE AND THE NUMBER BOX ----
 
@@ -228,7 +228,7 @@ const BADGE_TONE: Record<BadgeTone, { fill: string; ink: string }> = {
 /** The one badge: 16 high, a circle until its words are wider; never pressed. `extra` says where it stands. */
 export function badgeCss(tone: BadgeTone = "teal", extra = ""): string {
   const { fill, ink } = BADGE_TONE[tone];
-  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:${CONTROL.badge}px;min-width:${CONTROL.badge}px;padding:0 4px;border-radius:${halfOf(CONTROL.badge)};background:${fill};color:${ink};font:${fontOf("badge", "heavy", CONTROL.badge)};white-space:nowrap;pointer-events:none${extra ? `;${extra}` : ""}`;
+  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:${CONTROL.badge}px;min-width:${CONTROL.badge}px;padding:0 ${SPACE.tight};border-radius:${halfOf(CONTROL.badge)};background:${fill};color:${ink};font:${fontOf("badge", "heavy", CONTROL.badge)};white-space:nowrap;pointer-events:none${extra ? `;${extra}` : ""}`;
 }
 /** A badge with a few signs or a small icon in it, or empty (a dot). */
 export function badge(tone: BadgeTone = "teal", o: { text?: string; icon?: string; css?: string } = {}): HTMLSpanElement {
@@ -241,8 +241,18 @@ export function badge(tone: BadgeTone = "teal", o: { text?: string; icon?: strin
   } else if (o.text) b.textContent = o.text;
   return b;
 }
+/** THE BOX words or a number are typed or picked in (an input, a select, a text area): a hair edge (`bold`: 2 px) of `edge`, the words of what it stands in. `extra` is the rest (its width, its font). */
+export const fieldCss = (o: { edge?: string; bold?: boolean } = {}, extra = ""): string => `box-sizing:border-box;padding:${PAD.field};border:${lineOf(o.edge ?? C.line, o.bold ? "bold" : "hair")};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};font:inherit${extra ? `;${extra}` : ""}`;
 /** The one box a number is typed in: strong figures to the right. The focus edge and the edge of a refusal are the caller's (`edge` at rest). */
-export const numberBoxCss = (o: { width?: number; edge?: string } = {}, extra = ""): string => `width:${o.width ?? CONTROL.numberBox}px;box-sizing:border-box;padding:6px 8px;border:${lineOf(o.edge ?? C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};font:${fontOf("page", "strong")};text-align:right;outline:none;user-select:text;-webkit-user-select:text${extra ? `;${extra}` : ""}`;
+export const numberBoxCss = (o: { width?: number; edge?: string } = {}, extra = ""): string => fieldCss({ edge: o.edge }, `width:${o.width ?? CONTROL.numberBox}px;font:${fontOf("page", "strong")};text-align:right;outline:none;user-select:text;-webkit-user-select:text${extra ? `;${extra}` : ""}`);
+
+// ---- A CARD AND A ROW ----
+
+/** A card on a page or in a dialog: a box with a hair edge round a part of it (a section of Settings). Where it stands (its margin) is in `extra`. */
+export const cardCss = (extra = ""): string => `box-sizing:border-box;background:${C.paper};color:${C.ink};border:${lineOf(C.line)};border-radius:${RADIUS.card};padding:${PAD.card}${extra ? `;${extra}` : ""}`;
+/** A row of settings or of a panel: ruled off from the one above by a faint line. How its parts stand side by side is in `extra`; `dense`: a row of a long list of them. */
+export const ruledRowCss = (extra = "", dense = false): string => `padding:${dense ? PAD.dense : PAD.row};border-top:${lineOf(C.pale)}${extra ? `;${extra}` : ""}`;
+
 /** A button with words, for pages and dialogs (not over the view): plain, `primary` (filled teal: what goes on) or `on` (a choice that is chosen). */
 export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: boolean; click?: () => void } = {}): HTMLButtonElement {
   const fill = !!o.on; // (teal is for a choice that is on, not for a button that is only pressed: every plain button is white, `in_2968`)
@@ -268,8 +278,8 @@ export function guardOpenClicks(el: HTMLElement, ms = 450): () => void {
 
 // THE ONE LOOK OF A WINDOW THAT AN ICON OPENS (`in_2000`): the ⋯ list and the History list are the same box with the same rows. The box stands where its icon stood, so the icon is its corner and
 // turns into the cross that closes it; it grows out of that corner.
-export const WINDOW = `background:${C.paper};border:${lineOf(C.line)};border-radius:${RADIUS.window};box-shadow:${SHADOW.frame};padding:4px;font:${fontOf("page")};color:${C.ink}`; // (every corner as round as the icon it comes out of, `in_2002`)
-export const WINDOW_ROW = `padding:11px 14px;border-radius:${RADIUS.row};min-height:22px`; // (tap targets of about 44 px)
+export const WINDOW = `background:${C.paper};border:${lineOf(C.line)};border-radius:${RADIUS.window};box-shadow:${SHADOW.frame};padding:${SPACE.tight};font:${fontOf("page")};color:${C.ink}`; // (every corner as round as the icon it comes out of, `in_2002`)
+export const WINDOW_ROW = `padding:${SPACE.loose};border-radius:${RADIUS.small};min-height:20px`; // (tap targets of about 44 px)
 export const ROW_HOVER = C.tealHover;
 export const ROW_LIT = C.tealSelected;
 /** where the icons that open a window stand, and their size (the round pill: 34, a finger 44): the window's corner is the icon's */
@@ -300,7 +310,7 @@ export function windowScroll(el: HTMLElement): void {
   if (document.getElementById("cad-window-style")) return;
   const st = document.createElement("style");
   st.id = "cad-window-style";
-  st.textContent = `.cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:20px 0}.cad-window::-webkit-scrollbar-thumb{background:${C.line};border-radius:${RADIUS.scrollThumb};border:${lineOf(C.paper, "heavy")}}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:${C.line} transparent}}`;
+  st.textContent = `.cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:${RADIUS.window} 0}.cad-window::-webkit-scrollbar-thumb{background:${C.line};border-radius:${RADIUS.small};border:${lineOf(C.paper, "heavy")}}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:${C.line} transparent}}`;
   document.head.appendChild(st);
 }
 

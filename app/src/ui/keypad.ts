@@ -4,7 +4,7 @@
 // A mouse and a hardware keyboard are untouched: nothing here is used unless the device is a finger (`useKeypad`).
 //
 // WHAT HAS IT: every box the app makes (`plainField`, and a box of several lines through `attachKeypad`, its Enter a new line), a name and a file name and the title block of a sheet too (`in_2961`); the only boxes left to the phone are those that are not typed in (a slider, a file chooser). While it is up the white bar is under it (`html[data-keypad]`), and the box typed in is never under it: scrolled clear, or lifted just above it.
-import { C, CONTROL, LAYER, SHADOW, TEXT_SIZE, lineOf } from "../shared/style.ts";
+import { C, CONTROL, LAYER, SHADOW, SPACE_PX, TEXT_SIZE, lineOf } from "../shared/style.ts";
 import { squareCss } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { device } from "../shared/words.ts";
@@ -14,7 +14,7 @@ import type { FieldKind } from "./plainfield.ts";
 export interface KeypadOptions { sign?: "minus" | "flip" | "none"; next?: boolean }
 
 const KEY = CONTROL.touch; // (a finger needs 44 px)
-const GAP = 6;
+const GAP = SPACE_PX.close;
 const coarse = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 /** The keypad stands in for the phone's keyboard: a touch screen whose last pointer was a finger or a pen. A mouse last (a laptop with a touch screen, a tablet with a mouse): the real keyboard, as before. */
 function useKeypad(): boolean { return coarse() && device() !== "mouse"; }

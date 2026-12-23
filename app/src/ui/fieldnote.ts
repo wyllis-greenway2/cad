@@ -19,7 +19,7 @@ export function createFieldNote(host: HTMLElement) {
       clearTimeout(timer);
       words.textContent = text;
       button?.remove(); button = null;
-      if (action) { button = textButton(action.label, { click: () => { hide(); action.run(); } }); button.style.cssText += ";padding:5px 12px;min-height:30px;white-space:nowrap"; bar.appendChild(button); }
+      if (action) { button = textButton(action.label, { click: () => { hide(); action.run(); } }); button.style.cssText += `;padding:${SPACE.close} ${SPACE.loose};min-height:30px;white-space:nowrap`; bar.appendChild(button); }
       bar.style.display = "flex";
       timer = window.setTimeout(hide, secs * 1000);
     },

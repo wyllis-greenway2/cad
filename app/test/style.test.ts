@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
-import { C, V, HEX, UNIT, FONT, MONO, SHADOW, TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, LAYER, fontOf, halfOf, lineOf, sizeProperties, palette, darkPalette, parts, alpha, mix, showTable, cssVariable, cssVariables, styleProperties } from "../src/shared/style.ts";
+import { C, V, HEX, UNIT, FONT, MONO, SHADOW, TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, SPACE_PX, PAD, LAYER, fontOf, halfOf, lineOf, sizeProperties, palette, darkPalette, parts, alpha, mix, showTable, cssVariable, cssVariables, styleProperties } from "../src/shared/style.ts";
 import type { ColorName } from "../src/shared/style.ts";
 import { settings } from "../src/shared/settings.ts";
 import { installStyle } from "../src/ui/look.ts";
@@ -72,8 +72,8 @@ test("[in_2704] the values of the table: the picked colours and what is made of 
   assert.equal(RED, 0xa85f58); assert.equal(HEX.seeThrough, 0x14161a); assert.equal(HEX.white, 0xffffff); assert.equal(HEX.black, 0);
   assert.deepEqual(settings.orb.color, [0.1, 0.72, 0.7]); assert.deepEqual(t.axis, [0.17, 0.17, 0.19]); assert.deepEqual(t.sheet, [0.5, 0.51, 0.54]); assert.deepEqual(t.pane, [0.55, 0.58, 0.64]);
   assert.deepEqual(settings.grid.color, [0.62, 0.63, 0.67]); assert.deepEqual([...UNIT.ringGrey], [0.8, 0.8, 0.82]);
-  // the shadows more than one thing has
-  assert.equal(SHADOW.control, `0 2px 8px ${C.shade}`); assert.equal(SHADOW.frame, `0 6px 24px ${C.shade}`); assert.equal(SHADOW.knob, `0 1px 4px ${C.shadeDeep}`);
+  // the shadows: what floats, a window, a small knob
+  assert.deepEqual(SHADOW, { control: `0 2px 8px ${C.shade}`, frame: `0 6px 24px ${C.shade}`, knob: `0 1px 4px ${C.shadeDeep}`, bar: `0 -2px 10px ${C.shade}` });
 });
 
 test("[in_2704] the dark theme is the same table from its own paper and ink with the two teals changed over (dec_control_styles)", () => {
@@ -149,13 +149,46 @@ test("[in_2704] no size of the words, corner, width of an edge, gap or layer is 
   assert.deepEqual(found, []);
 });
 
-test("[in_2704] nothing looks different: the sizes the files held are the sizes the tables hold", () => {
+// ---- the room round things (`dec_control_styles`, the second pass): a padding or a margin is a step of SPACE ----
+
+/** a padding, a margin or a gap in a style string (`padding:...`) */
+const IN_CSS = /(?<![-\w])(?:padding|margin|gap|row-gap|column-gap)(?:-[a-z]+){0,2}:(?!\s*["'`])((?:\$\{(?:[^{}]|\{[^{}]*\})*\}|[^;"'`{}])*)/g;
+/** the same set from code (`el.style.padding = ...`: every string up to the end of the statement) or as a key of a style object (`{ paddingBlock: "..." }`) */
+const SET = /(?<![-\w])(?:(?:padding|margin)(?:(?:Top|Right|Bottom|Left|Block|Inline)(?:Start|End)?)?|gap|rowGap|columnGap)(?![-\w])\s*=(?!=)([^;\n]*)/g;
+const KEYED = /(?<![-\w])(?:(?:padding|margin)(?:(?:Top|Right|Bottom|Left|Block|Inline)(?:Start|End)?)?|gap|rowGap|columnGap)\s*:\s*(["'`])((?:(?!\1).)*)\1/g;
+/** a length of px that is not nothing and not negative (a negative margin sets a thing on its point, or over its neighbour: geometry) */
+const PX = /(?<![-\w.])(?:[1-9]\d*(?:\.\d+)?|0?\.\d*[1-9]\d*)px/;
+const EXPRESSION = /\$\{(?:[^{}]|\{[^{}]*\})*\}/g;
+/** typed in the value itself, or inside a `${...}` of it: a string that is a px value (not one holding other declarations), or a number picked by `?` or `??` */
+const typedRoom = (value: string): boolean => PX.test(value.replace(EXPRESSION, "~")) || (value.match(EXPRESSION) ?? []).some((e) => /["'`][^"'`;:]*(?<![-\w.])[1-9]\d*(?:\.\d+)?px[^"'`;:]*["'`]/.test(e.slice(2)) || /\?\??\s*[1-9]/.test(e));
+/** the only px that may be typed, each the room left for one particular neighbour: the words of the bottom line between what stands at its two sides, and the arrow of the guide's drop-down list */
+const ROOM_FOR: Record<string, RegExp> = { "index.html": /(?<![\w.])130px/g, "ui/guide.ts": /(?<![\w.])38px/g };
+
+test("[in_3326] no padding, margin or gap is typed where it is used: they are steps of SPACE or a PAD of shared/style.ts", () => {
+  const found: string[] = [];
+  const read = (rel: string, text: string): void => {
+    text.split("\n").forEach((line, i) => {
+      const values = [...[...line.matchAll(IN_CSS)].map((m) => m[1]!), ...[...line.matchAll(SET)].map((m) => m[1]!), ...[...line.matchAll(KEYED)].map((m) => m[2]!)];
+      for (const value of values) if (typedRoom(ROOM_FOR[rel] ? value.replace(ROOM_FOR[rel], "~") : value)) found.push(`${rel}:${i + 1} ${value.trim()}`);
+    });
+  };
+  for (const f of walk(SRC)) {
+    const rel = f.href.slice(SRC.href.length);
+    if (rel !== "shared/style.ts" && !rel.startsWith("locales/")) read(rel, readFileSync(f, "utf8"));
+  }
+  read("index.html", readFileSync(new URL("index.html", APP), "utf8"));
+  assert.deepEqual(found, []);
+});
+
+test("[in_2704] the sizes the tables hold", () => {
   assert.deepEqual(TEXT_SIZE, { badge: "10px", small: "11px", hint: "11.5px", note: "12px", notice: "12.5px", body: "13px", status: "13.5px", page: "14px", heading: "15px", large: "16px", sign: "18px", key: "20px", title: "20px" });
   assert.deepEqual(WEIGHT, { plain: "400", strong: "600", heavy: "700" });
   assert.deepEqual(LEADING, { single: "1", card: "1.25", record: "1.3", hint: "1.35", note: "1.4", status: "1.45" });
-  assert.deepEqual(RADIUS, { numberBox: "4px", scrollThumb: "5px", small: "6px", row: "7px", knob: "7px", box: "8px", close: "9px", card: "10px", chip: "12px", help: "13px", drop: "14px", wordButton: "14px", tag: "16px", guideCard: "18px", window: "20px", circle: "50%" });
+  assert.deepEqual(RADIUS, { small: "6px", box: "8px", card: "12px", window: "20px", circle: "50%" });
   assert.deepEqual(LINE_WIDTH, { hair: "1px", fine: "1.5px", bold: "2px", heavy: "3px" });
-  assert.deepEqual(SPACE, { bubble: "3px", tight: "4px", close: "6px", row: "8px", loose: "10px", head: "12px", setting: "14px" });
+  assert.deepEqual(SPACE, { hair: "2px", tight: "4px", close: "6px", row: "8px", loose: "12px", wide: "16px", section: "24px" });
+  assert.deepEqual(SPACE_PX, { hair: 2, tight: 4, close: 6, row: 8, loose: 12, wide: 16, section: 24 });
+  assert.deepEqual(PAD, { label: "2px 6px", field: "6px 8px", row: "8px 0", dense: "6px 0", card: "12px 16px" });
   assert.deepEqual(LAYER, { drawings: "4", stickyHead: "1", bubbleHover: "2", bubbleOpen: "3", onModel: "5", hint: "6", control: "7", bubble: "8", window: "9", menu: "10", doneNotice: "17", guideTag: "15", guideCard: "16", pointer: "30", drop: "50",
     dialog: "1000", dialogCard: "1001", topButton: "1002", guideBar: "1003", guideTip: "1004", record: "1005", ringScrim: "1009", ring: "1010", guidePulse: "1011", tip: "1012", page: "1100", pageQuestion: "1101" });
 });
@@ -180,9 +213,9 @@ test("[in_2704] the layers stand in the order they are written, and the page is 
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.equal(new Set(order).size, order.length, "no two layers share a number");
   const props = new Map(sizeProperties());
-  assert.equal(props.size, [TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, LAYER].reduce((n, t) => n + Object.keys(t).length, 0), "no two sizes share a property");
+  assert.equal(props.size, [TEXT_SIZE, WEIGHT, LEADING, RADIUS, LINE_WIDTH, SPACE, LAYER, SHADOW].reduce((n, t) => n + Object.keys(t).length, 0), "no two sizes share a property");
   assert.equal(props.get("--size-body"), "13px"); assert.equal(props.get("--size-status"), "13.5px"); assert.equal(props.get("--leading-status"), "1.45"); assert.equal(props.get("--line-hair"), "1px");
-  assert.equal(props.get("--space-tight"), "4px"); assert.equal(props.get("--layer-bubble"), "8"); assert.equal(props.get("--radius-word-button"), "14px"); assert.equal(props.get("--layer-sticky-head"), "1");
+  assert.equal(props.get("--space-tight"), "4px"); assert.equal(props.get("--layer-bubble"), "8"); assert.equal(props.get("--radius-card"), "12px"); assert.equal(props.get("--layer-sticky-head"), "1");
   const html = readFileSync(new URL("index.html", APP), "utf8");
   for (const name of ["--size-body", "--size-status", "--leading-status", "--line-hair", "--space-tight", "--layer-bubble"]) assert.ok(html.includes(`var(${name})`), name);
   for (const [name] of sizeProperties()) assert.ok(!name.startsWith("--c-") && name !== "--font", name); // (a size never takes the name of a colour)

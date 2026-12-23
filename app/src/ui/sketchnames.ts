@@ -4,7 +4,7 @@ import type { SketchNamePlaced } from "../interaction/sketchnames.ts";
 import { plainField } from "./plainfield.ts";
 import { iconSvg } from "./icons.ts";
 import { pillShape } from "./look.ts";
-import { C, CONTROL, SPACE, fontOf, lineOf, RADIUS } from "../shared/style.ts";
+import { C, CONTROL, SPACE, fontOf, lineOf, RADIUS, PAD } from "../shared/style.ts";
 
 export interface SketchNameActs {
   /** the sketch is chosen, as by a press on its lines */
@@ -29,7 +29,7 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     if (m.input) return;
     const input = plainField(document.createElement("input"), "name", { keypad: false });
     input.maxLength = 60; input.value = m.name; input.size = Math.max(6, m.name.length + 1);
-    input.style.cssText = `box-sizing:content-box;padding:2px 6px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.row};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")};user-select:text;-webkit-user-select:text`;
+    input.style.cssText = `box-sizing:content-box;padding:${PAD.label};border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.small};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")};user-select:text;-webkit-user-select:text`;
     let done = false;
     const finish = (keep: boolean): void => {
       if (done) return;
@@ -81,13 +81,13 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     const el = document.createElement("div"), text = document.createElement("span"), acting = document.createElement("span"), icon = round(), eye = round(), arrow = document.createElement("span");
     el.dataset.sketchName = id;
     el.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;display:flex;align-items:center;pointer-events:auto;user-select:none;-webkit-user-select:none;font:${fontOf("page", "strong")}`;
-    text.style.cssText = "cursor:text;padding:2px 4px";
+    text.style.cssText = `cursor:text;padding:${PAD.label}`;
     text.title = "Rename this sketch";
     // the arrow up to the sketch: a short stem and its head, in the name's own colour
     arrow.style.cssText = "position:absolute;left:50%;bottom:100%;width:10px;height:14px;margin-left:-5px;pointer-events:none";
     arrow.innerHTML = '<svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13V2M1.5 5.5 5 2l3.5 3.5"/></svg>'; // i18n:ok markup
     // (beside the name and out of its width, so the name stays under its arrow whether they show or not; no gap to the name, for the pointer to cross)
-    acting.style.cssText = `position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;gap:${SPACE.tight};padding-left:4px`;
+    acting.style.cssText = `position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;gap:${SPACE.tight};padding-left:${SPACE.tight}`;
     words(eye, "eye", "Hide this sketch");
     const m: Made = { el, words: text, icon, eye, acts: acting, open: false, picked: false, over: false, grey: true, until: 0, name: "", input: null };
     own(el);

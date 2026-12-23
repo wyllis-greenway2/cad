@@ -1,6 +1,6 @@
 // Exit Isolation (`in_3093`): the breathing button that shows the isolated-away bodies again. One stands at the bottom of the page all the while bodies are isolated, whatever else is open, and one on each such body's row in the lists.
 import { onPress, pillCss, pulsePill } from "./look.ts";
-import { CONTROL, TEXT_SIZE } from "../shared/style.ts";
+import { CONTROL, TEXT_SIZE, SPACE } from "../shared/style.ts";
 
 /** where a button of the bottom bar stands: after the operation's controls, hidden until there is something for it to do */
 const IN_BAR = ";order:3;align-self:center;display:none";
@@ -16,7 +16,7 @@ function wordButton(words: string, title: string, press: () => void, css = ""): 
 }
 
 export function exitIsolationButton(press: () => void, where: "bar" | "row"): HTMLButtonElement {
-  const b = wordButton("Exit Isolation", "Exit isolate: show the other bodies again", press, where === "row" ? `;height:${CONTROL.small}px;min-height:0;padding:0 10px;font-size:${TEXT_SIZE.note}` : "");
+  const b = wordButton("Exit Isolation", "Exit isolate: show the other bodies again", press, where === "row" ? `;height:${CONTROL.small}px;min-height:0;padding:0 ${SPACE.loose};font-size:${TEXT_SIZE.note}` : "");
   pulsePill(b);
   return b;
 }

@@ -2574,7 +2574,6 @@ export const TH: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "เปิดโปรเจกต์แล้ว",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "นอกสเก็ตช์ ขนาดของวงกลมถูกตั้งในประวัติของวัตถุ (ผนังกลมที่ลากและเก็บไว้); หน้าเรียบที่ดึงไม่ใช่กรณีนี้, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "ไม่มีพารามิเตอร์ {0}",
   "path repeat changed": "เปลี่ยนการทำซ้ำตามเส้นทางแล้ว",
   "path repeat made": "สร้างการทำซ้ำตามเส้นทางแล้ว",

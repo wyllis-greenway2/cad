@@ -2574,7 +2574,6 @@ export const ZHTW: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "已開啟專案",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "草圖之外，圓的大小在本體的歷史記錄中設定（拖曳並保留的圓壁）；拉伸的平面不是，`in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "參數 {0} 不存在",
   "path repeat changed": "路徑陣列已變更",
   "path repeat made": "路徑陣列已建立",

@@ -5,7 +5,7 @@
 // EVERY SHEET IS IN ONE WORLD, one under the other, each with its number and a "+" slot in front of it, and a slot for a new one at the end. With no sheet selected the wheel scrolls them and a sheet is dragged past
 // the others to reorder them (the mechanics of the page editor the owner gave). A click selects a sheet: then the wheel zooms, the view stays on that sheet and everything above works on it; a click off it lets it go.
 import { bottomBarHeight } from "./look.ts";
-import { C, LAYER, LEADING, RADIUS, SHEET, SHEET_SHADOW, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, LEADING, PAD, RADIUS, SHEET, SHEET_SHADOW, SPACE, SPACE_PX, fontOf, lineOf } from "../shared/style.ts";
 import { iconSvg } from "./icons.ts";
 import { t } from "../shared/i18n.ts";
 import { plainField } from "./plainfield.ts";
@@ -81,7 +81,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   const nodes = new Map<string, { g: SVGGElement; picture: string }>();
   const named = document.createElement("input"); // (the selected sheet's name: a box of the world, directly above its sheet, moved and sized with it)
   named.type = "text"; named.title = "Sheet name"; named.dataset.sheetName = "1"; plainField(named, "name");
-  named.style.cssText = `position:fixed;display:none;box-sizing:border-box;margin:0;text-align:center;padding:0 8px;border:${lineOf(C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};z-index:${LAYER.drawings}`;
+  named.style.cssText = `position:fixed;display:none;box-sizing:border-box;margin:0;text-align:center;padding:0 ${SPACE.row};border:${lineOf(C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};z-index:${LAYER.drawings}`;
   named.addEventListener("pointerdown", (k) => k.stopPropagation());
   named.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") named.blur(); else if (k.key === "Escape") { named.value = sheets.find((x) => x.id === current)?.name ?? ""; named.blur(); } });
   named.addEventListener("change", () => h.renameSheet(named.value));
@@ -111,7 +111,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
   let scaleOn = false; // (the Scale tool is in hand: a drag on a view scales it, and its number is in a bubble, `in_2768`)
   const bubble = document.createElement("input"); // (the scale of the selected view: shown while the tool is in hand, typed over and Enter sets it)
   bubble.type = "text"; plainField(bubble, "text"); // (the scale: the app's keypad on a finger, `in_2961`)
-  bubble.style.cssText = `position:fixed;display:none;width:84px;height:28px;box-sizing:border-box;text-align:center;padding:0 8px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${fontOf("body", "strong")};z-index:${LAYER.window}`;
+  bubble.style.cssText = `position:fixed;display:none;width:84px;height:28px;box-sizing:border-box;text-align:center;padding:0 ${SPACE.row};border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.small};background:${SHEET.paper};color:${SHEET.ink};font:${fontOf("body", "strong")};z-index:${LAYER.window}`;
   let bubbleView = "";
   bubble.addEventListener("pointerdown", (k) => k.stopPropagation());
   bubble.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") { bubble.blur(); h.scaleTyped(bubbleView, bubble.value); } else if (k.key === "Escape") bubble.blur(); });
@@ -180,9 +180,9 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     const { el, at: p, right, size } = typing, q = new DOMPoint(org[0] + p[0], org[1] + sheetH - p[1]).matrixTransform(m);
     const a = new DOMPoint(org[0], org[1]).matrixTransform(m), b = new DOMPoint(org[0] + sheetW, org[1] + sheetH).matrixTransform(m); // (the sheet on the screen: the box stays on it)
     const px = Math.max(12, size * m.a), rows = el.value.split("\n");
-    const w = Math.max(120, Math.max(...rows.map((t) => t.length)) * px * 0.6 + 20), h = rows.length * px * 1.25 + 8;
+    const w = Math.max(120, Math.max(...rows.map((t) => t.length)) * px * 0.6 + 24), h = rows.length * px * 1.25 + 8;
     const within = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(Math.max(lo, hi), v));
-    const left = within(right ? q.x - 5 : q.x - w + 5, Math.max(4, a.x), Math.min(innerWidth - 4, b.x) - w);
+    const left = within(right ? q.x - 7 : q.x - w + 7, Math.max(4, a.x), Math.min(innerWidth - 4, b.x) - w);
     const top = within(q.y - px - 3, Math.max(4, a.y), Math.min(innerHeight - 4, b.y) - h);
     Object.assign(el.style, { left: `${left}px`, top: `${top}px`, width: `${w}px`, height: `${h}px`, fontSize: `${px}px`, textAlign: right ? "left" : "right" });
   };
@@ -191,7 +191,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     noteEnd(true);
     const el = document.createElement("textarea");
     el.value = o.initial; el.placeholder = "Note"; el.wrap = "off"; el.spellcheck = false; plainField(el, "name", { keypad: false }); // (the phone's own keyboard: it has a return key)
-    el.style.cssText = `position:fixed;box-sizing:border-box;margin:0;padding:2px 4px;resize:none;overflow:hidden;line-height:${LEADING.card};border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font-family:${SHEET.face};z-index:${LAYER.drawings};outline:none`;
+    el.style.cssText = `position:fixed;box-sizing:border-box;margin:0;padding:${PAD.label};resize:none;overflow:hidden;line-height:${LEADING.card};border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.small};background:${SHEET.paper};color:${SHEET.ink};font-family:${SHEET.face};z-index:${LAYER.drawings};outline:none`;
     let finished = false;
     const finish = (keep: boolean): void => { if (finished) return; finished = true; typing = null; const v = el.value; el.remove(); o.done(keep ? v : null); };
     el.addEventListener("input", () => { o.onText(el.value); placeNote(); });
@@ -211,7 +211,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
     editor?.finish(false);
     const input = document.createElement("input");
     input.type = "text"; input.value = initial; input.placeholder = hint; plainField(input, "name"); // (the title block's words: the app's keypad too, `in_2961`)
-    input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(3, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.numberBox};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px ${SHEET.face};z-index:${LAYER.drawings};outline:none`;
+    input.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;box-sizing:border-box;padding:0 ${Math.max(SPACE_PX.tight, r.height * 0.1)}px;border:${lineOf(C.teal, "bold")};border-radius:${RADIUS.small};background:${SHEET.paper};color:${SHEET.ink};font:${Math.max(11, r.height * 0.42)}px ${SHEET.face};z-index:${LAYER.drawings};outline:none`;
     let finished = false;
     const finish = (keep: boolean): void => { if (finished) return; finished = true; editor = null; const v = input.value; input.remove(); extras.forEach((x) => x.remove()); done(keep && v !== initial ? v : null); };
     input.addEventListener("keydown", (k) => { k.stopPropagation(); if (k.key === "Enter") finish(true); else if (k.key === "Escape") finish(false); });
@@ -235,7 +235,7 @@ export function createDrawingStage(host: HTMLElement, h: DrawingStageHandlers) {
       let on = linked === "1";
       const look = (): void => { b.innerHTML = iconSvg(on ? "link" : "unlink"); b.title = on ? "Linked on every sheet with this field name: press to break the link" : "This sheet's own: press to link every field with this name on every sheet"; b.style.background = on ? C.tealSelected : C.paper; b.style.color = on ? C.tealStrong : C.ink; };
       b.type = "button";
-      b.style.cssText = `position:fixed;left:${box.left + box.width + 6}px;top:${box.top}px;width:${box.height}px;height:${box.height}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:${lineOf(C.line)};border-radius:${RADIUS.circle};padding:0;cursor:pointer;z-index:${LAYER.drawings}`;
+      b.style.cssText = `position:fixed;left:${box.left + box.width + SPACE_PX.close}px;top:${box.top}px;width:${box.height}px;height:${box.height}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border:${lineOf(C.line)};border-radius:${RADIUS.circle};padding:0;cursor:pointer;z-index:${LAYER.drawings}`;
       look();
       b.addEventListener("mousedown", (k) => k.preventDefault()); // (the box keeps the keys)
       b.addEventListener("pointerdown", (k) => k.stopPropagation());

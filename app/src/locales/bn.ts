@@ -2574,7 +2574,6 @@ export const BN: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "প্রজেক্ট খোলা হয়েছে",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "স্কেচের বাইরে, বৃত্তের মাপ বডির হিস্ট্রিতে ঠিক হয় (টেনে রাখা গোল দেয়াল); টানা সমতল ফেস তা নয়, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "প্যারামিটার {0} নেই",
   "path repeat changed": "পাথ রিপিট বদলানো হয়েছে",
   "path repeat made": "পাথ রিপিট বানানো হয়েছে",

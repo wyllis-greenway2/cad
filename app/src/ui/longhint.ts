@@ -54,7 +54,7 @@ export function createLongHint(grow = false): LongHint {
   rest.style.display = "none";
   const more = document.createElement("button");
   more.type = "button";
-  more.style.cssText = `display:none;align-items:center;justify-content:center;margin-left:${SPACE.close};padding:${COARSE ? "0 12px" : "0 8px"};${COARSE ? `min-height:${TOUCH_MIN}px;min-width:${TOUCH_MIN}px;` : ""}border:0;border-radius:${RADIUS.chip};background:transparent;color:inherit;text-decoration:underline;font:${fontOf("body", "strong")};cursor:pointer;vertical-align:middle;touch-action:manipulation`; // (a finger's size, `in_2809` item 3)
+  more.style.cssText = `display:none;align-items:center;justify-content:center;margin-left:${SPACE.close};padding:0 ${COARSE ? SPACE.loose : SPACE.row};${COARSE ? `min-height:${TOUCH_MIN}px;min-width:${TOUCH_MIN}px;` : ""}border:0;border-radius:${RADIUS.card};background:transparent;color:inherit;text-decoration:underline;font:${fontOf("body", "strong")};cursor:pointer;vertical-align:middle;touch-action:manipulation`; // (a finger's size, `in_2809` item 3)
   more.addEventListener("pointerdown", (e) => e.stopPropagation());
   let text = "", mode = false, open = false, canOpen = false;
   const draw = (): void => {

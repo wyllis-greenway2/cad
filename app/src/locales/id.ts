@@ -2574,7 +2574,6 @@ export const ID: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "proyek dibuka",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "di luar sketsa, ukuran lingkaran diatur dalam history bodi (dinding bulat yang ditarik dan disimpan); permukaan datar yang ditarik bukan itu, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "parameter {0} tidak ada",
   "path repeat changed": "pengulangan jalur diubah",
   "path repeat made": "pengulangan jalur dibuat",

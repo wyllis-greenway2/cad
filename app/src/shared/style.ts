@@ -13,11 +13,12 @@
 //   TEXT_SIZE, WEIGHT, LEADING, fontOf   the size, the weight and the line height of words; `fontOf("body", "strong")` is the CSS `font` of them.
 //   RADIUS, halfOf     the roundness of a corner; `halfOf(34)` is the corner of what is fully round and 34 px high.
 //   LINE_WIDTH, lineOf the width of an edge or a rule; `lineOf(C.line)` is the CSS of one (`1px solid ...`).
-//   SPACE              the room between things side by side (`gap`).    LAYER   what stands over what (`z-index`).
+//   SPACE, PAD         the room between and round things (`gap`, `padding`, `margin`): a few steps, and the few paddings that recur.    LAYER   what stands over what (`z-index`).
 //              These are the values themselves (a size does not change with a theme). `index.html` cannot read this file, so they are also custom properties (`--size-body`, `--line-hair`, ...) it names.
 //   CONTROL            the heights of the shapes that controls share.
-//   What is NOT here: where a thing stands and how big it is (its width, height, padding, margin and offsets). Those are the measure of that one thing, written where it is made, or in `settings.ts` / `ui/look.ts`
-//   where several things share one (`SLOT`, `ICON_AT`, `TOUCH_MIN`, `ROW_ICONS`).
+//   What is NOT here: where a thing stands and how big it is (its width, height and offsets). Those are the measure of that one thing, written where it is made, or in `settings.ts` / `ui/look.ts`
+//   where several things share one (`SLOT`, `ICON_AT`, `TOUCH_MIN`, `ROW_ICONS`). A padding or a margin is a step of `SPACE` (`dec_control_styles`, the second pass), unless it is geometry: a negative margin
+//   that sets a thing on its point, or the room left for one particular neighbour.
 // This file is plain data (the `shared` layer has no browser in it).
 
 // The picked colours (`dec_control_styles`): every other colour of the interface is made of these.
@@ -148,13 +149,12 @@ export function mix(from: ColorName, to: ColorName, k: number, table: Palette = 
   return `rgb(${[0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * k)).join(",")})`;
 }
 
-/** The shadows that more than one thing has, each black at one of two strengths. */
+/** The shadows, of something that stands over what is behind it: black at one of two strengths. (Custom properties too, `--shadow-bar`: `index.html` names one.) */
 export const SHADOW = {
-  control: `0 2px 8px ${C.shade}`, // a button that stands on the view
-  frame: `0 6px 24px ${C.shade}`, // a window that an icon opens, a card
-  button: `0 1px 6px ${C.shade}`, // a round pill that floats: a button, a number's bubble
+  control: `0 2px 8px ${C.shade}`, // what floats on the view: a button, a pill, a number's bubble, a bar, the guide's tag
+  frame: `0 6px 24px ${C.shade}`, // a window that an icon opens, a menu, a card
   knob: `0 1px 4px ${C.shadeDeep}`, // a small knob or chip
-  guide: `0 2px 8px ${C.shade}`, // the guide's tag and bar
+  bar: `0 -2px 10px ${C.shade}`, // the bar along the bottom of the page, cast upward
 } as const;
 
 // ---- sizes: the type, the corners, the lines, the gaps and the layers (`in_2704`: "Hardcoding values is always bad"). Each value is what the files held; a name says what it is for. ----
@@ -218,21 +218,10 @@ export function fontOf(size: keyof typeof TEXT_SIZE, weight?: keyof typeof WEIGH
 
 /** The roundness of a corner. */
 export const RADIUS = {
-  numberBox: "4px", // the number box on the motion bar
-  scrollThumb: "5px", // a window's scroll bar
-  small: "6px", // a row of a bubble's menu, a small box to type in, a small button
-  row: "7px", // a row of a window, the box of a key, an icon's button in a row
-  knob: "7px", // the small round knob at the corner of a bubble
-  box: "8px", // a box to type in, a button with words, a note in a panel
-  close: "9px", // the x of a bubble
-  card: "10px", // a bubble's menu, a small stage, a card to choose, a tip
-  chip: "12px", // a button or a card of the guide, a choice on a pill, the words over the motion bar, a section of Settings
-  help: "13px", // the short dark notice at the pointer
-  drop: "14px", // the frame while a file is dragged over the page
-  wordButton: "14px", // the button with words beside the tool's chip
-  tag: "16px", // the guide's tag, the notice of work going on, a choice drawn as a pill
-  guideCard: "18px", // the guide's card
-  window: "20px", // a window
+  small: "6px", // a row of a window or a menu, a small box, a small button, the box of a key
+  box: "8px", // a box to type in, a squarer control, a note in a panel
+  card: "12px", // a card, a section, a bubble's menu, a tip, a floating message with several lines
+  window: "20px", // a window, the guide's tag and card
   circle: "50%", // a circle, whatever its size
 } as const;
 /** The corner of what is fully round and `size` pixels high (a pill, a round button, a knob): half of it. */
@@ -269,15 +258,26 @@ export const SHEET = {
 /** The shadow a sheet of a drawing casts on the page (`filter:drop-shadow`). */
 export const SHEET_SHADOW = `0 2px 8px ${SHEET.shadow}`;
 
-/** The room between things that stand side by side or one under the other (`gap`). */
-export const SPACE = {
-  bubble: "3px", // the parts of a bubble
-  tight: "4px", // icons side by side, the rows of a slot
-  close: "6px", // an icon and its word
-  row: "8px", // the parts of a row
-  loose: "10px", // the parts of a notice
-  head: "12px", // the title of a page and its button
-  setting: "14px", // a setting and its choices
+/** The steps of room, in px: between things (`gap`), round them (`padding`) and apart from their neighbours (`margin`). */
+export const SPACE_PX = {
+  hair: 2, // a nudge: a mark off its words, a label inside its box
+  tight: 4, // icons side by side, the rows of a slot, the inside of a window or a menu
+  close: 6, // an icon and its word
+  row: 8, // the parts of a row; the sides of a small pill
+  loose: 12, // the parts of a notice, a setting and its choices, the sides of a box of words
+  wide: 16, // the sides of a card, of a word button, of a page
+  section: 24, // one part of a page or a dialog from the next
+} as const;
+type Steps = typeof SPACE_PX;
+/** The same steps as CSS lengths. */
+export const SPACE = Object.fromEntries(Object.entries(SPACE_PX).map(([n, px]) => [n, `${px}px`])) as { readonly [N in keyof Steps]: `${Steps[N]}px` };
+/** The paddings that recur, each made of the steps (`padding:${PAD.field}`); anything else is one step, or two of them. */
+export const PAD = {
+  label: `${SPACE.hair} ${SPACE.close}`, // words in a small box of their own: a name being edited, a tag, a note at the pointer
+  field: `${SPACE.close} ${SPACE.row}`, // a box to type or pick in, a row of a menu or a list, a short note
+  row: `${SPACE.row} 0`, // a row of settings or of a panel, ruled off from the next
+  dense: `${SPACE.close} 0`, // the same in a long list of them (a tool panel's numbers, the keys)
+  card: `${SPACE.loose} ${SPACE.wide}`, // a card, a section, a box with words of its own
 } as const;
 
 /** The room a flashing button's glow needs round it, in px: the largest ring of any flash (the History icon's, the ⋯ button's and the way-of-working button's fade out at 12 px). A row or a strip that clips (a scroll, a max height) gives its children this much padding and takes it back in an equal negative margin, so the glow is whole and nothing moves (`in_2811`). */
@@ -324,10 +324,10 @@ export const LAYER = {
 
 /** `tealStrong` as it is written in a custom property's name: `-teal-strong`. (A function, so that it is there for the lines above.) */
 function dashed(name: string): string { return name.replace(/[A-Z0-9]+/g, (m) => `-${m.toLowerCase()}`); }
-/** The custom properties of the sizes (`--size-body`, `--radius-box`, `--line-hair`, `--space-row`, `--layer-window`, ...): what `index.html` names, since it cannot read this file. */
+/** The custom properties of the sizes (`--size-body`, `--radius-box`, `--line-hair`, `--space-row`, `--layer-window`, ..., and the shadows): what `index.html` names, since it cannot read this file. */
 export function sizeProperties(): [string, string][] {
   const of = (prefix: string, table: Record<string, string>): [string, string][] => Object.entries(table).map(([n, v]): [string, string] => [`--${prefix}-${dashed(n)}`, v]);
-  return [...of("size", TEXT_SIZE), ...of("weight", WEIGHT), ...of("leading", LEADING), ...of("radius", RADIUS), ...of("line", LINE_WIDTH), ...of("space", SPACE), ...of("layer", LAYER)];
+  return [...of("size", TEXT_SIZE), ...of("weight", WEIGHT), ...of("leading", LEADING), ...of("radius", RADIUS), ...of("line", LINE_WIDTH), ...of("space", SPACE), ...of("layer", LAYER), ...of("shadow", SHADOW)];
 }
 
 /** The custom properties of a table, name and value (`--c-paper`, `#fff`), the type face (`--font`) and the sizes. */

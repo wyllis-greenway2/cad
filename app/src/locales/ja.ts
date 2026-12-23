@@ -2574,7 +2574,6 @@ export const JA: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "プロジェクトを開きました",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "スケッチの外では、円のサイズはボディの履歴で設定されます (ドラッグして保持した丸い壁); 引っ張った平らな面は該当しません, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "パラメータ {0} は存在しません",
   "path repeat changed": "パスリピートを変更しました",
   "path repeat made": "パスリピートを作成しました",

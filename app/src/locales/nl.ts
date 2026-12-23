@@ -2574,7 +2574,6 @@ export const NL: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "het project geopend",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "buiten een schets wordt de grootte van een cirkel ingesteld in de geschiedenis van een lichaam (een ronde wand gesleept en bewaard); een getrokken vlak zijvlak is dat niet, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "parameter {0} bestaat niet",
   "path repeat changed": "padherhaling gewijzigd",
   "path repeat made": "padherhaling gemaakt",

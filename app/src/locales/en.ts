@@ -2574,7 +2574,6 @@ export const EN: readonly string[] = [
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`",
-  "padding:4px 8px 8px",
   "parameter {0} does not exist",
   "path repeat changed",
   "path repeat made",

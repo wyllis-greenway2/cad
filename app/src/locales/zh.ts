@@ -2574,7 +2574,6 @@ export const ZH: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "已打开项目",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "在草图之外，圆的大小在实体的历史记录中设置（拖动并保留的圆壁）；拉动平面不是这种方式，`in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "参数 {0} 不存在",
   "path repeat changed": "路径重复已更改",
   "path repeat made": "路径重复已创建",

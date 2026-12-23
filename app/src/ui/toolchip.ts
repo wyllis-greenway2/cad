@@ -7,11 +7,11 @@ import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
-import { C, LAYER, PULSE_ROOM, SHADOW, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, SHADOW, SPACE, fontOf, halfOf, lineOf, SPACE_PX } from "../shared/style.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mode: string) => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
   const chip = document.createElement("div");
-  chip.style.cssText = `display:none;align-items:center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px;margin:-5px;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
+  chip.style.cssText = `display:none;align-items:center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:${SPACE.close};margin:-${SPACE.close};gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
   icon.style.cssText = pillShape({ circle: true }); // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
@@ -104,13 +104,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     nameBox.style.display = "flex";
     const w = document.createElement("span");
     w.textContent = named.name; w.title = named.sketch ? "Sketch name: press to rename" : "Press to rename"; w.setAttribute("aria-label", named.sketch ? "Sketch name" : "Name");
-    w.style.cssText = pillShape({ pad: 14, min: 0 }, `display:block;line-height:${BAR_BTN - 2}px;overflow:hidden;text-overflow:ellipsis;cursor:pointer;touch-action:manipulation`); // (a button like the others of the bar: pressing it opens the name for typing, `in_2959`)
+    w.style.cssText = pillShape({ pad: SPACE_PX.wide, min: 0 }, `display:block;line-height:${BAR_BTN - 2}px;overflow:hidden;text-overflow:ellipsis;cursor:pointer;touch-action:manipulation`); // (a button like the others of the bar: pressing it opens the name for typing, `in_2959`)
     w.addEventListener("pointerenter", () => { w.style.borderColor = C.teal; w.style.background = C.tealHover; });
     w.addEventListener("pointerleave", () => { w.style.borderColor = C.line; w.style.background = C.paper; });
     w.addEventListener("pointerdown", (e) => e.stopPropagation());
     w.addEventListener("click", (e) => { e.stopPropagation(); if (named) beginRename(named); });
     nameBox.append(w);
-    if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:6px;white-space:nowrap;font:${fontOf("body")};color:${C.faded}`; nameBox.append(st); }
+    if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:${SPACE.close};white-space:nowrap;font:${fontOf("body")};color:${C.faded}`; nameBox.append(st); }
   };
   /** The name typed over where it stands: in the bar for a name of what is selected, floating above the keypad on a finger; the open sketch's name (the pencil of Exit sketch) always floats, for the bar has no box for it (`in_2969`). */
   const beginRename = (target: Named, forceFloat = false): void => {
@@ -119,7 +119,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       input.type = "text"; input.maxLength = 60; input.value = target.name; editing = true;
       // on a finger the box floats above the keypad (the bar is out of sight while the keypad is up, and a box in it would be under the keys; moving the bar's own box lost the focus, `in_2955`)
       const floating = smallWindow() || forceFloat;
-      input.style.cssText = floating ? `box-sizing:border-box;height:${BAR_BTN}px;flex:1;min-width:0;padding:0 12px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")}` : `box-sizing:border-box;height:${BAR_BTN}px;width:150px;padding:0 10px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
+      input.style.cssText = floating ? `box-sizing:border-box;height:${BAR_BTN}px;flex:1;min-width:0;padding:0 ${SPACE.loose};border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")}` : `box-sizing:border-box;height:${BAR_BTN}px;width:150px;padding:0 ${SPACE.loose};border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
       let editor: HTMLElement | null = null;
       let done = false;
       const finish = (keep: boolean): void => { if (done) return; done = true; editor?.remove(); const v = input.value.trim(); if (keep && v && v !== target.name) { if (target.sketch) renameSketch(v); else renameSel(target.id, v); } showName(); };
@@ -128,7 +128,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       input.addEventListener("blur", () => finish(true));
       if (floating) {
         editor = document.createElement("div");
-        editor.style.cssText = `position:fixed;left:8px;right:8px;bottom:calc(var(--keypad-h, 0px) + 8px);z-index:${LAYER.topButton};display:flex;align-items:center;gap:${SPACE.row};box-sizing:border-box;padding:6px;border-radius:${halfOf(BAR_BTN + 12)};background:${C.paper};border:${lineOf(C.line)};box-shadow:${SHADOW.control}`;
+        editor.style.cssText = `position:fixed;left:8px;right:8px;bottom:calc(var(--keypad-h, 0px) + 8px);z-index:${LAYER.topButton};display:flex;align-items:center;gap:${SPACE.row};box-sizing:border-box;padding:${SPACE.close};border-radius:${halfOf(BAR_BTN + 2 * SPACE_PX.close)};background:${C.paper};border:${lineOf(C.line)};box-shadow:${SHADOW.control}`;
         editor.append(input);
         document.body.appendChild(editor);
       } else nameBox.replaceChildren(input);
@@ -237,10 +237,10 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     inWin = on;
     if (on) {
       const { head, body } = windowFrame(win);
-      head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 4px 6px ${ICON_AT.size + 2}px`;
+      head.style.cssText += `;display:flex;align-items:center;gap:${SPACE.row};min-height:${ICON_AT.size - 2}px;padding:0 ${SPACE.tight} ${SPACE.close} ${ICON_AT.size + 2}px`;
         words.style.flex = "1"; words.style.width = ""; words.style.textAlign = "";
         head.append(tick, words, fold); body.append(options);
-      options.style.flexWrap = "wrap"; options.style.padding = "4px"; options.style.marginBlock = "0"; // (in the window the row does not scroll: its glow room and the margin that took it back go together, `in_2811`)
+      options.style.flexWrap = "wrap"; options.style.padding = SPACE.tight; options.style.marginBlock = "0"; // (in the window the row does not scroll: its glow room and the margin that took it back go together, `in_2811`)
       words.style.maxWidth = "none"; win.style.display = "flex"; win.dataset.slotTitle = "Tool"; slot.take("tool", win, cancel);
     } else {
       slot.leave("tool"); win.style.display = "none"; words.style.maxWidth = "none"; words.style.width = "100%"; words.style.textAlign = "center"; host.insertBefore(words, chip);

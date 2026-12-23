@@ -2574,7 +2574,6 @@ export const PT: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "projeto aberto",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "fora de um esboço, o tamanho de um círculo é definido no histórico de um corpo (uma parede redonda arrastada e mantida); uma face plana puxada não é isso, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "o parâmetro {0} não existe",
   "path repeat changed": "repetição por caminho alterada",
   "path repeat made": "repetição por caminho criada",

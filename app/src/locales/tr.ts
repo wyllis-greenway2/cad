@@ -2574,7 +2574,6 @@ export const TR: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "proje açıldı",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "eskiz dışında bir dairenin boyutu bir gövdenin geçmişinde ayarlanır (sürüklenen ve tutulan yuvarlak duvar); çekilen düz yüz bu değildir, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "{0} parametresi yok",
   "path repeat changed": "yol tekrarı değişti",
   "path repeat made": "yol tekrarı yapıldı",

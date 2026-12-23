@@ -2574,7 +2574,6 @@ export const KO: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "프로젝트를 열었습니다",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "스케치 밖에서 원의 크기는 바디의 이력에서 설정합니다 (둥근 벽을 끌어 유지). 평평한 면을 당기는 것은 해당하지 않습니다, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "매개변수 {0}이(가) 없습니다",
   "path repeat changed": "경로 반복 변경됨",
   "path repeat made": "경로 반복 만들어짐",

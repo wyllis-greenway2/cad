@@ -1,9 +1,9 @@
 // The scrubber under a toolpath preview (`in_570`): a slider that moves the head along the toolpath, how far it is, and a cross that ends the preview. It only shows what it is given and says what the person did.
-import { WHITE_PILL, pillShape, COARSE, TOUCH_MIN, type PillShape } from "./look.ts";
+import { WHITE_PILL, pillShape, BAR_BTN, type PillShape } from "./look.ts";
 import { SPACE } from "../shared/style.ts";
 
 /** The white pill that floats over the bottom bar (the toolpath preview, a joint being played, the exploded view); it wraps where the page is too narrow. `lift`: how high the bottom bar is taken to stand until it says (px). */
-export const floatingBarCss = (lift = 60, gap: string = SPACE.loose): string => `${WHITE_PILL};bottom:calc(var(--row-h, calc(${lift}px + var(--bar-h, 0px))) + ${SPACE.loose});left:50%;transform:translateX(-50%);pointer-events:auto;gap:${gap};box-sizing:border-box;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-block:2px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw`;
+export const floatingBarCss = (lift = 60, gap: string = SPACE.loose): string => `${WHITE_PILL};bottom:calc(var(--row-h, calc(${lift}px + var(--bar-h, 0px))) + ${SPACE.loose});left:50%;transform:translateX(-50%);pointer-events:auto;gap:${gap};box-sizing:border-box;height:auto;min-height:${BAR_BTN}px;padding-block:${SPACE.hair};flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw`;
 /** A small round pill that is pressed: what every button of those bars is (`dec_control_styles`). */
 export const smallPill = (o: PillShape = {}, extra = ""): string => pillShape({ size: "small", ...o }, `cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation${extra ? `;${extra}` : ""}`);
 /** One sign alone in a bar (play, the cross): the small pill, a circle with no edge of its own. */

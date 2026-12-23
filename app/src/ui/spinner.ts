@@ -1,7 +1,7 @@
 // THE ONE WAIT SIGN (`in_2814`, `in_2817`): a small turning ring and a few words ("Opening the project…"), in the upper middle of the page (`in_3101`; it was in the bottom line, where it was easy to miss), for every wait there is: the geometry
 // kernel at start, a project opened, a file made or read, a copy made, a model worked out. The person is never left wondering what is going on, and there is one sign for it, not several.
 // A wait that can be stopped has its Cancel here too, after a few seconds; it keeps one height and the same words from start to end (the turning ring says it is not frozen), with room for the Cancel from the start. It never takes a press, but for the Cancel (pointer-events:none on the rest).
-import { C, LAYER, RADIUS, SPACE, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SPACE, fontOf, lineOf, SPACE_PX } from "../shared/style.ts";
 import { BAR_BTN, choiceRow, pillShape } from "./look.ts";
 
 const SHOW_AFTER_MS = 250; // (a quick answer never flashes it)
@@ -26,7 +26,7 @@ export function createSpinner(onChange: () => void = () => {}) { // (`onChange`:
   const el = document.createElement("span");
   el.dataset.spinner = "1";
   el.setAttribute("role", "status");
-  el.style.cssText = pillShape({ height: BAR_BTN + 10, pad: 16, shadow: true, min: 0 }, `position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:${LAYER.doneNotice};display:none;gap:${SPACE.row};height:auto;min-height:${BAR_BTN + 10}px;padding-block:4px;width:max-content;max-width:92vw;white-space:normal;pointer-events:none`); // (a message is the round pill, `dec_control_styles`; the words may wrap)
+  el.style.cssText = pillShape({ height: BAR_BTN + 10, pad: SPACE_PX.wide, shadow: true, min: 0 }, `position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:${LAYER.doneNotice};display:none;gap:${SPACE.row};height:auto;min-height:${BAR_BTN + 10}px;padding-block:${SPACE.tight};width:max-content;max-width:92vw;white-space:normal;pointer-events:none`); // (a message is the round pill, `dec_control_styles`; the words may wrap)
   const ring = document.createElement("span");
   ring.setAttribute("aria-hidden", "true");
   ring.style.cssText = `box-sizing:border-box;flex:none;width:14px;height:14px;border-radius:${RADIUS.circle};border:${lineOf(C.line, "bold")};border-top-color:${C.teal};animation:cadSpin .8s linear infinite`;

@@ -1,7 +1,7 @@
 // Cut (`in_294`): each part the selected bodies make has a round control with a plus (kept) or a minus (tossed) and its letter. Whether what is kept is joined or separate is a switch of the operation bar now (`in_595`).
 // Subtract and Intersect ask about whole bodies with the same control (`in_2705`, `dec_boolean_cut`): a plus or a minus alone, with the words the interaction layer gives it (`title`).
 // It only draws and reports clicks; which parts there are and what is kept is the interaction layer's.
-import { C, CONTROL, LAYER, LEADING, SPACE, TEXT_SIZE, fontOf } from "../shared/style.ts";
+import { C, CONTROL, LAYER, LEADING, SPACE, TEXT_SIZE, fontOf, SPACE_PX } from "../shared/style.ts";
 import { pillShape } from "./look.ts";
 export function createCutParts(host: HTMLElement, toggle: (mask: number) => void) {
   const root = document.createElement("div");
@@ -18,7 +18,7 @@ export function createCutParts(host: HTMLElement, toggle: (mask: number) => void
         if (!el) {
           el = document.createElement("div");
           // (the round pill with a 2 px edge of the paper: 34 and its edge, as high as before)
-          el.style.cssText = pillShape({ height: CONTROL.normal + 4, pad: 10, bold: true, edge: C.paper, shadow: true }, `position:fixed;left:0;top:0;gap:${SPACE.close};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation`);
+          el.style.cssText = pillShape({ height: CONTROL.normal + 4, pad: SPACE_PX.loose, bold: true, edge: C.paper, shadow: true }, `position:fixed;left:0;top:0;gap:${SPACE.close};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation`);
           el.addEventListener("pointerdown", (e) => e.stopPropagation());
           el.addEventListener("click", (e) => { e.stopPropagation(); toggle(p.mask); });
           root.appendChild(el);
