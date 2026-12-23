@@ -173,7 +173,15 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const search = document.createElement("input");
   search.type = "search"; search.placeholder = t("Search settings"); search.setAttribute("aria-label", t("Search settings")); search.setAttribute("translate", "no");
   plainField(search, "name");
-  search.style.cssText = `flex:1 1 100%;order:1;box-sizing:border-box;width:100%;padding:9px 12px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px`;
+  search.style.cssText = `flex:1;width:100%;min-width:0;border:0;padding:0;margin:0;outline:none;background:transparent;font:inherit;color:${C.ink};-webkit-appearance:none;appearance:none`;
+  // the box it stands in is the pill the Done button is (`in_3320`), with a looking glass at its left; a label, so a press anywhere on it types; its edge is teal while it is typed in
+  const searchBox = el("label", pillShape({}, `flex:1 1 0;min-width:0;justify-content:flex-start;cursor:text`));
+  searchBox.innerHTML = iconSvg("search");
+  (searchBox.firstElementChild as SVGElement).style.cssText = `flex:none;color:${C.faded}`;
+  searchBox.append(search);
+  const searchEdge = searchBox.style.borderColor;
+  search.addEventListener("focus", () => { searchBox.style.borderColor = C.teal; });
+  search.addEventListener("blur", () => { searchBox.style.borderColor = searchEdge; });
   search.addEventListener("input", () => filter());
   const none = el("div", `display:none;padding:8px 2px;color:${C.ink}`, "No settings match");
   /** Hides a row, or gives it back as it was: its own `display` (a row is a flex line, a shut description is `none`) is kept, not cleared (`in_3319`). */
@@ -207,8 +215,8 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
 
   const draw = (): void => {
     const p = read();
-    const head = el("div", `position:sticky;top:0;background:${C.page};padding:14px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
-    head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, t("Settings")), textButton("Done", { tone: "primary", click: close }), search);
+    const head = el("div", `position:sticky;top:0;background:${C.page};padding:14px 0 10px;display:flex;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
+    head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:none`, t("Settings")), searchBox, textButton("Done", { tone: "primary", click: close }));
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
     body.append(profileSection(p));

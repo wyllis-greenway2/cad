@@ -13818,7 +13818,10 @@ After trying the mini lessons.
 ## in_3319 — 2026-12-23 — directive
 
 > Okay it looks pretty good except on the settings page all the key bindings floated left under their titles. They should be floated right inline with their titles floated left, also can we use the more square button shape for those ones?
-
 ## in_3320 — 2026-12-23 — directive
+
+> can we have the search settings bar inline with the settings be inline with the words Settings and the done button, can we have it have a looking glass icon, can we have it use the same styling as the done button with its fully rounded edges.
+
+## in_3321 — 2026-12-23 — directive
 
 > can we use a darker color for the background of the settings page?
