@@ -13483,3 +13483,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 > Fix bug, then trial
 
 (the owner's answer, by the button, to "Should I fix the delete bug and then trial permanent ids in the real app?": the bug is that deleting a profile line removes the revolve, and loft and sweep the same way; the trial is the one the AI described, on a trial branch, run on the saved parts, "going ahead with the trial doesn't commit you to the switch". No tests authorised.)
+
+## in_3200 — 2026-12-23 — directive
+
+> lets try 50% opacity
