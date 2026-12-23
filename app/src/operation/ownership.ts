@@ -104,7 +104,7 @@ export function sketchesOfStep(s: Scene, st: Scene["steps"][number]): string[] {
   // (the first side that says: a figure can begin with an edge of the body, which is of no sketch, `in_2031`; then the curves the step's own copies were cut from, `params.used`)
   const usedUp = typeof st.params.used === "string" ? (splitRefs(st.params.used) as Ref[]) : [];
   // (every sketch a side of the figure comes from, not only the first: a region made of the body's edges and a new arc is of the arc's sketch too, and that sketch is shown through this step, `in_2074`)
-  const found = figuresOf(st).flatMap((f): string[] => f.outer.flatMap((r) => { const k = sketchIdOf(s, r); return k ? [k] : []; }));
+  const found = figuresOf(st).flatMap((f): string[] => [...f.outer, ...f.holes.flat()].flatMap((r) => { const k = sketchIdOf(s, r); return k ? [k] : []; })); // (the holes too: a ring from a body's edge in to a sketch is made from that sketch)
   if (!found.length) for (const r of usedUp) { const k = sketchIdOf(s, r); if (k) { found.push(k); break; } }
   return [...new Set<string>(found)];
 }
@@ -299,12 +299,27 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     const round = faces.filter((g) => g.holes?.includes(f.ref));
     if (round.length && round.every((g) => usedFaces.has(g))) { out.add(f.ref); out.add(f.disk); for (const c of f.corners) out.add(c); }
   }
+  // a piece of the body's edges that lies under a side a step has used (the edges copied into the sketch for it) is used with it: it stood lined and hatched where the figure had been
+  const onlyBody = (p: (typeof s.parts)[string]): boolean => p.origin === "drawn" && p.ref.includes("@") && !sourcesOf(s, p.ref).length;
+  const under = [...out].flatMap((r) => { const q = s.parts[r]; return q?.kind === "line" && q.origin === "drawn" && !r.includes("@") ? [q] : []; });
+  for (const p of Object.values(s.parts)) if (p.kind === "line" && onlyBody(p) && !out.has(p.ref) && under.some((q) => q.plane === p.plane && liesOn(s, p, q))) out.add(p.ref);
+  for (const f of faces) if (f.loop.length > 0 && f.loop.every((l) => out.has(l))) out.add(f.ref);
   // what is made of the body's edges alone (the ring of a face round a hole) is there to be drawn with: where nothing drawn on its plane is left in view, it goes too, or it stood lined and hatched as a sketch of nobody's
   const live = new Set(Object.values(s.parts).flatMap((p) => (p.origin === "drawn" && !out.has(p.ref) && !p.ref.includes("@") && (p.kind === "line" || p.kind === "circle") ? [p.plane] : [])));
-  const onlyBody = (p: (typeof s.parts)[string]): boolean => p.origin === "drawn" && p.ref.includes("@") && !sourcesOf(s, p.ref).length;
   for (const p of Object.values(s.parts)) if (onlyBody(p) && (p.kind === "line" || p.kind === "circle") && !live.has(p.plane)) { out.add(p.ref); for (const a of anchorsOf(p)) if (a.includes("@")) out.add(a); }
   for (const f of faces) if (!live.has(f.plane) && f.loop.length > 0 && f.loop.every((l) => l.startsWith("b/") || out.has(l))) out.add(f.ref);
   return out;
+}
+
+/** Whether a piece runs along a side: the same circle for two arcs; for two straight ones, both ends of the piece on the side. */
+function liesOn(s: Scene, p: Extract<Scene["parts"][string], { kind: "line" }>, q: Extract<Scene["parts"][string], { kind: "line" }>): boolean {
+  const at = (r: Ref | undefined): readonly number[] | null => { const c = r ? s.parts[r] : undefined; return c?.kind === "corner" ? c.at : null; };
+  const [a, b, c, d] = [at(p.a), at(p.b), at(q.a), at(q.b)];
+  if (!a || !b || !c || !d || !p.center !== !q.center) return false;
+  const near = 1e-4, gap = (x: readonly number[], y: readonly number[]): number => Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!);
+  if (p.center) { const [m, n] = [at(p.center), at(q.center)]; return !!m && !!n && gap(m, n) < near && Math.abs(gap(a, m) - gap(c, n)) < near; }
+  const long = gap(c, d);
+  return long > near && [a, b].every((x) => gap(c, x) + gap(x, d) - long < near);
 }
 
 const JOINS = new Set(["coincident", "onLine", "onCircle", "arcEnds"]);

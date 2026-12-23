@@ -13680,3 +13680,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 (to "Should untouched body edges also divide a sketch into selectable areas?")
 
 > Make body edges divide
+
+## in_3240 — 2026-12-23 — directive
+
+> okay now the sketch no longer hides after an extrusion. Also can we add a search to settings? Also can we add a new face extrusion type? so the arrow coming out of the plane should be selectable in two halves, the inward facing, and outward facing, whichever one you pull extrudes in that direction, if you shift select both, then they both extrude in their directions at the same rate.

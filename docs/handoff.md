@@ -10432,3 +10432,7 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2793 — 2026-12-23
 `in_3239`: body edges divide a sketch where nothing crosses them: a full circle or closed outline inside a drawn figure, or the innermost one round it. Shared code: `operation/regions.ts`, `operation/loops.ts`, `interaction/picking.ts` (a ring with holes is picked before the body face), `ui/view/content.ts`. Seen in node: on the cad_90 model and a cylinder the new rings are there and extrude with no error. Pin: after extruding the inner ring of cad_90, two overlapping body-piece areas are listed on the plane (the older piece walking, `regions.ts`); not looked into. No tests run; the tests of regions, holes and rims have not been run against this.
+
+## Handoff 2794 — 2026-12-23
+
+in_3240 (first part): after an extrude of a ring whose side is the body's edge, the sketch now counts as hidden (holes count in sketchesOfStep), the copied edges go to the inner sketch instead of a new one, and leftover body-edge pieces no longer draw as sketch lines (pieces under a used side are used; a component of body edges with nothing drawn on it is not cut into pieces). Shared code: operation/ownership.ts, materialize.ts, regions.ts. Checked: typecheck, layers, a node script on the cad_90 model. Not seen in a page; no tests run; region tests of body-only faces (in_2079) could be affected.
