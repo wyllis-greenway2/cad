@@ -13403,3 +13403,9 @@ The opening message of a session asking for three changes.
 The answer to the AI's question "Should the number typed in the arc tool be the radius instead of the height?".
 
 > Make arc number radius
+
+## in_3183 — 2026-12-23 — directive
+
+The answer to the AI's question "Should leaving a drawing tool clear the selection?" (the second sentence is a question about another tool; it steers nothing).
+
+> no lets keep it the way it is for now, What the heck does the material tool do?
