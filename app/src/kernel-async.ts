@@ -81,6 +81,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   const exports: { graph: KernelGraph; quality: ExportQuality; resolve: (r: ExportResult | StepResult) => void }[] = []; // (the exports waiting: each is answered, none is dropped for a newer one)
   let queued: { key: string; graph: KernelGraph; draft: boolean; lite: boolean; at: number; eye?: Vec; /** the whole answer asked for after this rough one (`in_2200`) */ after?: { key: string; graph: KernelGraph } } | null = null;
   const madeSteps: string[] = []; // (the step lists answered whole lately: a question that differs from one of them only in its section sheets or projections makes no step again)
+  let skipped = -1; // (the job whose section cut the thread was last told to leave)
   let counter = 0;
   const log: KernelJob[] = [];
   /** notes a job that has ended: what was asked, how long it waited and ran, and its slowest steps */
@@ -301,7 +302,10 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
           return failed;
         }
       }
-      if (busy?.key === key) return { ...shown(), stale: true }; // already being worked out
+      if (busy?.key === key) { // already being worked out
+        if (skipped === busy.id) { skipped = -1; worker.postMessage({ skipCut: -1 }); } // (asked for again before its cut was begun: it is wanted after all)
+        return { ...shown(), stale: true };
+      }
       // a spiral typed or changed otherwise than by a drag (`in_2200`): its overlapping turns take seconds to fuse, so the rough answer (the turns not fused, as while a size is dragged) is asked for first and drawn, and the whole one after it
       const rough = "draft:" + key;
       if (!draft && !lite && graph.ops.some((o) => o.type === "revolve" && Number((o as { advance?: unknown }).advance ?? 0) !== 0) && !madeSteps.includes(JSON.stringify(graph.ops))) { // (not for steps already made: a section sheet moved leaves the turns as they were, `dec_speed_audit_fixes`)
@@ -311,7 +315,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       queued = { key, graph, draft, lite, at: performance.now(), ...(self.eye ? { eye: self.eye } : {}) }; // only the newest request is kept: what was asked before it is no longer wanted
       if (busy?.pieces && !busy.stopping) { busy.stopping = true; worker.postMessage({ cancel: busy.id }); } // (a model being made in pieces is not finished for a question that has been overtaken: the parts made are kept)
       // (nor is the section cut of one: said at once, so that it is waiting when the thread has sent the shape and looks)
-      if (!draft && busy && !busy.asked && busy.graph.sheets?.length) worker.postMessage({ skipCut: busy.id });
+      if (!draft && busy && !busy.asked && busy.graph.sheets?.length) { skipped = busy.id; worker.postMessage({ skipCut: busy.id }); }
       pump();
       return { ...shown(), stale: true }; // (what is shown meanwhile is marked, so nothing is built on it)
     },

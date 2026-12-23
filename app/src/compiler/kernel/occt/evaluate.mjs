@@ -1,7 +1,7 @@
 // The OCCT implementation of the kernel interface (see ../README.md): an operation graph in, a plain-data result out.
 // Nothing outside src/kernel/occt/ may import OCCT or replicad (inv_kernel_boundary).
 import { loadOC } from "./oc.mjs";
-import { compile, finalSolid, volume } from "./interpreter.mjs";
+import { compile, finalSolid, volume, textHash } from "./interpreter.mjs";
 import { viewOf } from "./drawingview.mjs";
 import { makeCompound, getOC } from "replicad";
 import { writeStepFile } from "./stepout.mjs";
@@ -88,12 +88,6 @@ function roughBox(shape) {
 
 /** The faces made of an analytic surface (a plane, a cylinder, a sphere, a cone, a torus): their exact box is quick; that of a freeform face (a twisted wall, a loft) takes a millisecond each, so it is taken from the mesh (`dec_speed_rules`). */
 const lumpFacts = new Map(); // (solid identity -> { volume, rough box, where the edges are, faces, edges })
-/** A long text as a short one (two 32-bit hashes and its length). */
-function textHash(text) {
-  let a = 0xdeadbeef, b = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
-  return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}.${text.length}`;
-}
 /** More freeform faces than this in a body and its screen mesh is the coarser one. */
 const HEAVY_FREEFORM = 300;
 const ANALYTIC = new Set(["PLANE", "CYLINDRE", "SPHERE", "CONE", "TORUS"]);

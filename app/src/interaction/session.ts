@@ -508,7 +508,9 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   const late = !!next.outcome.kernel?.stale && (steps.length > 0 || EDITS.has(c.type) || movesSteps(c)); // (a change of a step's numbers or of a parameter makes no step, but what it does to the steps after it is said when the answer comes, `history-oversize-fillet-after-edit-is-silent`)
   const said = steps.map((id) => next.outcome.notes?.[id]).find((n) => !!n) ?? (next.outcome.kernel?.stale ? undefined : Object.entries(next.outcome.notes ?? {}).find(([id, n]) => !!n && s.outcome.notes?.[id] !== n)?.[1]); // (a step made in a way that is worth saying: a fillet with the edges at its corner, `in_379`)
   if (said && !late) return { ...next, conflict: null, message: said };
-  return { ...next, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined };
+  // (a second change made while the first is still awaited: the part answer already knows what the first left out, so what the whole answer is compared with stays as it was before both, and it is still said)
+  const awaited = late && s.checkSteps ? { outcome: { ...next.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes } } : {};
+  return { ...next, ...awaited, conflict: null, checkSteps: late ? steps : undefined, fallback: late ? opts.fallback : undefined };
 }
 /**
  * A step's numbers with what it came to (a cut, a piece joined on, a piece of its own). An extrusion that has just been found to be a cut asks whether it comes out of the far side of what it cuts

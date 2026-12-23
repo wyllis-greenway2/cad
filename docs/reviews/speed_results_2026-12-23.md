@@ -34,22 +34,25 @@ Kernel time for the slower steps of its history, in Node (`tools/speed_bench.ts`
 
 ## Are the results the same?
 
-142 of 145 are identical in volume, faces, edges, names, boxes, section cuts and which steps failed or were skipped. The other three:
+142 of 145 are identical in volume, faces, edges, names, boxes and which steps failed or were skipped. Section cuts were compared again more strictly (where each cut face lies, its edges and curves) on the 8 samples that have a section plane and the owner's file; 7 of the 9 have a cut, and all matched. The other three:
 
 - One lists the same edges in another order.
 - `hollow-pockets` and `hollow-thin` list the same faces, edges and names in another order. In `hollow-pockets` two straight edges also have their two ends swapped, and the volume differs in the tenth digit. **The old version already did either,** depending on whether the model was replayed step by step or built in one go (pinned in the roadmap).
 
 ## What was done (numbers as in the audit)
 
-- **A1 to A5, A7:** exact box only when read; edge lines cut from the edge curves; kernel failures remembered (not memory ones); the hollow cavity check once; a hidden fillet with nothing to do copies nothing; no size search for hidden fillets.
-- **D:** no boolean for a section sheet that misses a body; no cut faces made for pieces that drop them; no second whole job queued after a spiral's rough one, and no rough one when only a section sheet moved.
-- **B2 (approved):** the shape is sent before its section cut. A newer change skips the cut. On the owner's file the exact cut follows quickly, so this is hard to see.
-- **B5 (approved), narrower than proposed:** the hollow method is kept across reloads only for the exact same hollow (body volume, thickness, open faces) and only when the usual order found it, so a reload never builds a different wall. `hollow-pockets` opened a second time: 13.2 to 2.1 s. It does not help a wall that cannot be made (`hollow-thin`).
+- **A1 to A5, and A7 in part:** exact box only when read; edge lines cut from the edge curves; kernel failures remembered (not memory ones); the hollow cavity check once; a hidden fillet with nothing to do copies nothing; no size search for hidden fillets.
+- **D:** no boolean for a section sheet that misses a body; no cut faces made for pieces that drop them.
+- **C (spirals):** no second whole job queued after the rough one, and no rough one when only a section sheet moved.
+- **B2 (approved):** the shape is sent before its section cut. A newer change skips the cut (not a drag frame, which still waits for it). On the owner's file the exact cut follows quickly, so this is hard to see.
+- **B5 (approved), narrower than proposed:** the hollow method is kept across reloads only for the same hollow (the body's volume, edge places and face areas, the thickness, the open faces) and only when the usual order found it, so that a reload builds the wall a fresh browser would. `hollow-pockets` opened a second time: 12.2 to 2.1 s. It does not help a wall that cannot be made (`hollow-thin`).
 - **The stale-hole fault** (two holes moved apart drawn where they had been) is mended, with a test.
 - **To find the next slow one:** a saved snapshot now lists the last 30 kernel jobs with their times and slowest steps; `tools/speed_bench.ts` times any project file and compares two runs.
 
 ## Not done
 
+- **The rest of A7:** a failed fillet in a drag answer still searches for the size that would work.
+- **The rest of D:** the section cut is still made twice when both orders run, drag answers still run the cavity check, and the page's own time on long histories is unexplored.
 - **A6** (no section cuts while replaying): a later command can bind to a cut edge, and those cannot be told apart by name, so results could change.
 - **The corner fillet that cannot be made** (up to 22 full fillets tried) and **intersecting lofted bevel gears** (15 to 19 s inside the kernel): no fix that leaves results alone was found.
 - **B1** (one order of rounds instead of two) and **B4** (looser check on complex bodies): not approved. B1 is still the largest known gain for every edit on a model like the owner's.

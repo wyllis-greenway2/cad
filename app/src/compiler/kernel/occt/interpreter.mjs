@@ -3174,6 +3174,17 @@ function thickSolid(t, open, th, join = "Intersection", inter = false) {
  */
 const WALL_THIN = "the wall could not be made at this thickness: the body is thinner than twice the wall somewhere, or the kernel cannot offset its shape";
 const failedWalls = new Set();
+/** A long text as a short one (two 32-bit hashes and its length). */
+export function textHash(text) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}.${text.length}`;
+}
+/** Where a body's edges and those of its open faces are: what tells one body from another with the same volume and areas (a hole moved, a mirrored part). */
+function bodyPrint(t, open) {
+  const places = (es) => es.map((e) => { const q = e.startPoint, m = e.pointAt(0.5); const text = [q.x, q.y, q.z, m.x, m.y, m.z].map((x) => Math.round(x * 1e3)).join(","); q.delete?.(); m.delete?.(); return text; }).sort().join(";");
+  return textHash([places(edgesOf(t)), ...open.map((f) => places(edgesOf(f))).sort(), ...facesOf(t).map((f) => Math.round(faceArea(f) * 100)).sort((x, y) => x - y)].join("|"));
+}
 function thickSolidChecked(t, open, th) {
   const tb = bounds(t);
   const fits = (o) => {
@@ -3189,12 +3200,13 @@ function thickSolidChecked(t, open, th) {
   // an inward wall that failed for this body, thickness and open faces fails the same way again: said at once (the five tries cost about 17 s on the owner's `model_65` with its rounds made last, and every recompile asked again, `in_2938`)
   const failKey = `${shapeKey}|${th}|${open.map((f) => Math.round(faceArea(f) * 100)).sort().join(",")}`;
   if (th > 0 && failedWalls.has(failKey)) throw new Error(WALL_THIN);
-  // A way kept from an earlier session is for this very hollow (body, thickness, open faces) and is tried first only when this session has learned none
-  const order = orderWays(shapeKey, ways, failKey);
+  // A way kept from an earlier session is for this very hollow (the body's edges and face areas, the thickness, the open faces) and is tried first only when this session has learned none
+  const keptKey = `${failKey}|${bodyPrint(t, open)}`;
+  const order = orderWays(shapeKey, ways, keptKey);
   let plain = order === ways; // (tried in the usual order, and every way before failed for good: the one that works is what a fresh start finds, and only that is kept across reloads)
   for (const way of order) {
     const [join, inter] = way;
-    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(failKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
+    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(keptKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
   }
   let last = null;
   try { last = thickSolid(t, open, th); } catch (e) { if (th <= 0) throw e; } // (a kernel exception on an inward wall is said below, in words)
