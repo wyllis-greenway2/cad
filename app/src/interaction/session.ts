@@ -246,6 +246,12 @@ function alreadyApplied(scene: Scene, c: Command): string[] {
 /** The ids of the steps a command adds. */
 const stepsOf = (c: Command): string[] => (c.type === "addStep" ? [c.step.id] : c.type === "batch" ? c.commands.flatMap(stepsOf) : []);
 
+/**
+ * The fillets, chamfers and hollows whose size this command changes, of those that were made: one that the new size leaves unable to be made is refused as at its creation, and keeps the size it had
+ * (`solid-4`, `in_3174` question 7). It was committed, red, and the round gone. A size that still makes a shape is kept (`in_2691`).
+ */
+const resized = (s: Session, c: Command): string[] => (c.type === "batch" ? c.commands.flatMap((x) => resized(s, x)) : (c.type === "setStepParams" || c.type === "linkParam") && s.history.scene.steps.some((x) => x.id === c.id && (x.type === "edgeMod" || x.type === "hollow")) && !s.outcome.errors[c.id] && !s.outcome.skipped?.[c.id] ? [c.id] : []);
+
 /** What flashes red when a step is refused and no constraint is to blame: the parts of the step the kernel found cannot take it (the edges of a fillet or chamfer), else all of its parts (`in_266`). */
 function stepProblem(before: Session, after: Session, stepId: string): { culprits: string[]; victims: string[]; parts: string[] } | null {
   const st = after.history.scene.steps.find((x) => x.id === stepId) ?? before.history.scene.steps.find((x) => x.id === stepId);
@@ -407,7 +413,7 @@ function fewest(s: Session, c: Command, all: string[], opts: Parameters<typeof r
 export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
-  let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : stepsOf(c);
+  let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : [...stepsOf(c), ...resized(s, c)];
   // a command that is only a refusal (an action that could not make its command): said, shown, and never kept as a step (`in_1109`)
   const refuse = (function find(x: Command): Extract<Command, { type: "refuse" }> | null { return x.type === "refuse" ? x : x.type === "batch" ? x.commands.map(find).find((y) => !!y) ?? null : null; })(c);
   if (refuse) return { ...s, message: refuse.why, already: undefined, conflict: refuse.soften?.length ? { culprits: [], victims: [], soften: refuse.soften, parts: refuse.into ?? [], ...(refuse.retry ? { retry: refuse.retry } : {}) } : refuse.victims?.length ? { culprits: [], victims: refuse.victims, ...(refuse.retry ? { retry: refuse.retry } : {}) } : null };
@@ -425,13 +431,13 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
       const victims = mateHolders(s.history.scene, c);
       return { ...s, message: "the mates of this body leave it nowhere to go that way", ...(victims.length ? { conflict: { culprits: [], victims, retry: c } } : {}) };
     }
-    if (held !== c) { c = held; steps = stepsOf(c); }
+    if (held !== c) { c = held; steps = [...stepsOf(c), ...resized(s, c)]; }
   }
   const drawn = inSketch(s, c); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
   c = askThrough(s.history.scene, drawn.c); // (a cut that is made, or whose depth is changed, asks whether it comes out of the far side, `dec_feature_through_cut`)
   const r = exec(s.history, describedCommand(s.history.scene, c)); // (a relation to a part of the body is saved with its description, `in_316`)
   if (!r.ok) return { ...s, message: stepsNamed(s.history.scene, r.error) };
-  const next = withHistory({ ...s, sketchNow: steps.length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
+  const next = withHistory({ ...s, sketchNow: stepsOf(c).length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
   // a step the kernel cannot make is refused, not kept to break the steps after it
   const failed = next.outcome.kernel?.stale ? undefined : steps.find((id) => next.outcome.errors[id] || next.outcome.skipped?.[id]);
   if (!next.outcome.kernel?.stale && (c.type === "gear" || c.type === "setGear" || c.type === "batch")) { // a spiral bevel gear's own steps that the kernel could not make: the next place of its cones is tried (`spiralretry.ts`)
