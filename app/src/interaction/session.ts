@@ -228,7 +228,9 @@ function standingFixes(h: History, stale: (h: History) => boolean): { fixes: Com
 /** What the constraints named in a refusal are, in words: their kinds (a mate, Concentric, Tangent...) and how many, so the refusal says what flashes (`inv_constraint_uniformity`: it always makes itself known). */
 function wordsOf(scene: Scene, ids: readonly string[], colour = ""): string {
   const names = [...new Set(ids.map((id) => { const r = scene.relations.find((x) => x.id === id); return !r ? "a constraint" : r.kind === "mate" ? "the mate" : `the ${ROWS.find((q) => q.id === r.kind)?.label ?? r.kind} constraint`; }))];
-  return `${names.slice(0, 3).join(", ")}${ids.length > 1 ? ` (${ids.length} flash${colour ? ` ${colour}` : ""})` : ` (it flashes${colour ? ` ${colour}` : ""})`}`;
+  const many = ids.length;
+  const flash = many > 1 ? (colour === "green" ? ` (${many} flash green)` : colour === "red" ? ` (${many} flash red)` : ` (${many} flash)`) : colour === "green" ? " (it flashes green)" : colour === "red" ? " (it flashes red)" : " (it flashes)";
+  return `${names.slice(0, 3).join(", ")}${flash}`;
 }
 /**
  * The constraints a command would add that already hold exactly as asked (`inv_constraint_uniformity`, `in_1103`): the same kind between the same parts with the same number, or a mate that is made and true. Nothing is added a second time: it is said, and the constraint that is there flashes green.
@@ -342,10 +344,13 @@ const lostSaid = (lost: readonly string[]): string => `a constraint to an edge o
 function adriftSaid(adrift: readonly (readonly [string, string])[]): string {
   const name = (k: string): string => `Sketch ${Number(k.replace(/^\D+/, "")) || k}`;
   if (adrift.length > 1) { const names = adrift.map(([k]) => name(k)); return `${names.slice(0, -1).join(", ")} and ${names.at(-1)} were drawn on faces of the body that are gone or face another way now: they stay where they were drawn and no longer follow the body`; }
-  return adrift.map(([k, how]) => `${name(k)} was drawn on a face of the body that ${how === "gone" ? "is gone" : "faces another way now"}: it stays where it was drawn and no longer follows the body`).join("; ");
+  return adrift.map(([k, how]) => (how === "gone" ? `${name(k)} was drawn on a face of the body that is gone: it stays where it was drawn and no longer follows the body` : `${name(k)} was drawn on a face of the body that faces another way now: it stays where it was drawn and no longer follows the body`)).join("; ");
 }
 /** What is said of the mates that were true and are not after a change (`in_315`); the change stays. */
-const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => `${off.length === 1 ? "a mate is" : `${off.length} mates are`} no longer true (${off.map((m) => m.state === "lost" ? (isPartMode(m.mode) ? "the corner, edge or face it was made on is gone, or cannot be told from another" : "a face is gone") : "the bodies have come apart").join(", ")}): "Put the mates back" in the ⋯ menu makes them again`;
+const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => {
+  const why = off.map((m) => m.state === "lost" ? (isPartMode(m.mode) ? "the corner, edge or face it was made on is gone, or cannot be told from another" : "a face is gone") : "the bodies have come apart").join(", ");
+  return off.length === 1 ? `a mate is no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again` : `${off.length} mates are no longer true (${why}): "Put the mates back" in the ⋯ menu makes them again`;
+};
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
 const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], errors: Record<string, string>): string => `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${errors[broke[0]!]}; undo takes the change back`;
 
@@ -413,7 +418,9 @@ function leftOutSaid(before: Record<string, string> | undefined, now: Record<str
   const ids = Object.keys(now ?? {}).filter((id) => !(id in (before ?? {})));
   if (!ids.length) return null;
   const one = ids.length === 1;
-  return `${one ? "a round or chamfer" : `${ids.length} rounds or chamfers`} could not be made on the body as it is now and ${one ? "is" : "are"} left out (${now![ids[0]!]}): the History marks ${one ? "it" : "them"}; make ${one ? "it" : "them"} again on the new edge, or undo`;
+  return one
+    ? `a round or chamfer could not be made on the body as it is now and is left out (${now![ids[0]!]}): the History marks it; make it again on the new edge, or undo`
+    : `${ids.length} rounds or chamfers could not be made on the body as it is now and are left out (${now![ids[0]!]}): the History marks them; make them again on the new edge, or undo`;
 }
 
 /**
@@ -478,7 +485,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     const own = relationsOf(c);
     const culprits = s.history.scene.relations.filter((rel) => !own.includes(rel.id) && rel.locked !== false && rel.kind !== "arcEnds" && rel.parts.some((q) => changed.has(q))).map((rel) => rel.id);
     const named = ((st) => (st ? next.history.scene.names?.[st.id] ?? stepLabel(st) : null))(next.history.scene.steps.find((x) => x.id === failed)); // (the step is named, `in_2689`, `change-kernel-words-on-refused-sketch-edit`: the refusal said neither which step nor, in plain words, why)
-    return { ...s, message: opts.watchAll ? `that would break ${named ? `${named}, ` : ""}a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})` : plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
+    return { ...s, message: opts.watchAll ? (named ? `that would break ${named}, a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})` : `that would break a step made from it (${plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "it could not be made"})`) : plainError((next.outcome.errors[failed] ?? next.outcome.skipped?.[failed])) ?? "that could not be made", conflict: culprits.length ? { culprits, victims: culprits, retry: c } : stepProblem(s, next, failed) ?? s.conflict }; // (the constraints that hold what the step could not take flash and can be deleted, to go on with the change: `inv_constraint_uniformity`)
   }
   const before = conflictsOf(s.outcome);
   const after = conflictsOf(next.outcome);
@@ -494,11 +501,11 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     const fresher = after.ids.filter((id) => !culprits.includes(id) && !before.ids.includes(id));
     const all = fresher.length ? fresher : after.ids.filter((id) => !culprits.includes(id)); // (a sketch that was already in conflict moves to a new plane with the body: its conflicting constraints are named all the same, `in_1045`)
     const victims = opts.trial ? all : fewest(s, c, all, opts); // (only what must go to make it, not all that are in the conflict, `constraints-02`, `in_2590`)
-    return { ...s, message: `that cannot be done without breaking other constraints${victims.length ? `: ${wordsOf(s.history.scene, victims)} ${victims.length === 1 ? "holds" : "hold"} what it would move` : ""}`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}) } };
+    return { ...s, message: !victims.length ? "that cannot be done without breaking other constraints" : victims.length === 1 ? `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} holds what it would move` : `that cannot be done without breaking other constraints: ${wordsOf(s.history.scene, victims)} hold what it would move`, conflict: { culprits, victims, ...(victims.length ? { retry: c } : {}) } };
   }
   // a move the solver quietly undid (a corner or circle held where it was by a constraint to something that stays) is refused the same way (`in_366`)
   const held = opts.ownHold ? [] : [...heldBy(s.history.scene, c, next.history.scene), ...heldRadius(s.history.scene, c, next.history.scene)];
-  if (held.length) return { ...s, message: `that would break ${held.length === 1 ? "a constraint" : "constraints"} (${held.join(", ")}): delete ${held.length === 1 ? "it" : "them"} to go on`, conflict: { culprits: [], victims: held, retry: c } };
+  if (held.length) return { ...s, message: held.length === 1 ? `that would break a constraint (${held.join(", ")}): delete it to go on` : `that would break constraints (${held.join(", ")}): delete them to go on`, conflict: { culprits: [], victims: held, retry: c } };
   // a constraint to an edge of the body that the change took away, with no edge that looks like it: said, and the constraint flashes; the change stays (`in_309`)
   // (not one of a sketch the step used up, to a corner the step itself took away: a corner drawn on the body's corner is tied to it, `in_310`, and the cut made from it then flashed that tie red, `in_2031`; it holds nothing and says nothing)
   const spent = usedBySteps(next.history.scene);
@@ -641,7 +648,7 @@ function refreshed(s: Session): Session {
   }
   // and a mate that is not true now, with nothing said when the change was made (the answer was awaited): said once the answer is here
   const off = fresh && s.outcome.kernel?.stale && !now.message ? mateStatus(now.history.scene).filter((m) => m.state !== "ok" && m.standing) : []; // (a standing one the change broke and nothing could put back: the others were left off knowingly)
-  const said = off.length ? `${off.length === 1 ? "a mate is" : `${off.length} mates are`} not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)` : now.message;
+  const said = off.length ? (off.length === 1 ? "a mate is not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)" : `${off.length} mates are not true and could not be put back with the change (it may be at odds with another mate, or a face is gone)`) : now.message;
   const leftOut = !now.outcome.kernel?.stale && s.checkSteps ? leftOutSaid(s.outcome.skipped, now.outcome.skipped) : null; // (the answer came after the change was shown)
   const noted = !now.outcome.kernel?.stale && s.checkSteps ? Object.entries(now.outcome.notes ?? {}).find(([id, n]) => !!n && s.outcome.notes?.[id] !== n)?.[1] : undefined; // (a step that is now made in a way worth saying: a round that became a region, `in_379`)
   const unseated = fresh && s.checkSeats ? unseatedSaid(s.checkSeats, now.history.scene) : null;
@@ -691,5 +698,5 @@ export function previewRefusal(s: Session, c: Command, shown: { scene: Scene; ou
   const after = conflictsOf(shown.outcome);
   const broken = after.planes.some((p) => !before.planes.includes(p)) ? after.ids.filter((id) => !relationsOf(c).includes(id) && !before.ids.includes(id)) : [];
   const held = broken.length ? broken : heldBy(s.history.scene, c, shown.scene);
-  return held.length ? { why: `that would break ${held.length === 1 ? "a constraint" : "constraints"} (${held.join(", ")})`, ids: held } : null;
+  return held.length ? { why: held.length === 1 ? `that would break a constraint (${held.join(", ")})` : `that would break constraints (${held.join(", ")})`, ids: held } : null;
 }

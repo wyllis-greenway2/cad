@@ -185,7 +185,7 @@ function autoRowsCore(surf: RowSurface, rules: Rules, count: number, gap: number
       const r = withNote(fitSpacing("outline", inset, ["ignore"]), (n) => `a loop at each end, ${rd(inset)} in, ${n.places.length / 2} holes each`, inset);
       if (r && r.ok) return r;
     }
-    const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => `one line round the middle (no room for two): ${n.places.length} hole${n.places.length === 1 ? "" : "s"}`, 0);
+    const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => (n.places.length === 1 ? `one line round the middle (no room for two): 1 hole` : `one line round the middle (no room for two): ${n.places.length} holes`), 0);
     return m ?? err(`there is no room on this face for ${rd(headR * 2)} heads`);
   }
   if (!surf.outline.ok) return surf.outline;
@@ -194,10 +194,10 @@ function autoRowsCore(surf: RowSurface, rules: Rules, count: number, gap: number
   const cap = room - minSp * 0.75; // (across the loop at least one and a half head widths)
   if (room >= minInset + 0.5 && cap >= minInset) {
     const inset = Math.min(Math.max(pref, minInset), room * 0.85, cap);
-    const r = withNote(fitSpacing("outline", inset, ["each", "ignore"]), (n) => `edges stepped in ${rd(inset)}, ${n.places.length} hole${n.places.length === 1 ? "" : "s"}${n.spacing !== null ? `, about ${rd(n.spacing)} apart` : ""}`, inset);
+    const r = withNote(fitSpacing("outline", inset, ["each", "ignore"]), (n) => `${n.places.length === 1 ? `edges stepped in ${rd(inset)}, 1 hole` : `edges stepped in ${rd(inset)}, ${n.places.length} holes`}${n.spacing !== null ? `, about ${rd(n.spacing)} apart` : ""}`, inset);
     if (r && r.ok && r.value.places.length >= 2) return r;
   }
-  const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => `one line along the middle: the face has no room for a loop of ${rd(headR * 2)} heads (${n.places.length} hole${n.places.length === 1 ? "" : "s"})`, 0);
+  const m = withNote(fitSpacing("midline", 0, ["ignore"]), (n) => (n.places.length === 1 ? `one line along the middle: the face has no room for a loop of ${rd(headR * 2)} heads (1 hole)` : `one line along the middle: the face has no room for a loop of ${rd(headR * 2)} heads (${n.places.length} holes)`), 0);
   return m ?? err(`there is no room on this face for ${rd(headR * 2)} heads`);
 }
 

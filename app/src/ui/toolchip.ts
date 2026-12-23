@@ -332,13 +332,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       icon.innerHTML = iconSvg(on.kind); icon.querySelector("svg")?.setAttribute("width", "22"); icon.querySelector("svg")?.setAttribute("height", "22");
       tickIcon = on.kind; drawTick(); // (the operation's icon is the button that applies, `in_2967`)
       if (confirm?.cancelOnly) {
-        chip.title = `${confirm.label}: the cross ${confirm.leaveAction ? "puts it away" : COARSE ? "lets it go" : "(or Esc) lets it go"}`;
+        chip.title = `${confirm.label}: ${confirm.leaveAction ? "the cross puts it away" : COARSE ? "the cross lets it go" : "the cross (or Esc) lets it go"}`;
         x.title = confirm.leaveAction ? "Do not insert: nothing is inserted" : COARSE ? "Let this plane go: it stays in the part" : "Let this plane go (Esc): it stays in the part";
       } else if (confirm?.done) {
         chip.title = COARSE ? `${confirm.label}: stays on until the check` : `${confirm.label}: stays on until the pulsing button or Enter`;
         tick.title = "Done: what is selected stays";
       } else if (confirm) {
-        chip.title = `${confirm.label}: Enter or a right click${touch ? " (or a tap away from it)" : ""} applies, Esc cancels${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
+        chip.title = `${confirm.label}: ${touch ? "Enter or a right click (or a tap away from it) applies, Esc cancels" : "Enter or a right click applies, Esc cancels"}${opts.length ? ", Tab steps through its options, Shift+Enter flips a switch" : ""}`;
         tick.title = COARSE ? "Apply" : "Apply (Enter or right click)"; // (a finger has no Enter or right click, `touch-desktop-wording-on-phone`)
         x.title = COARSE ? "Cancel" : "Cancel (Esc)";
       } else if (drawing) {

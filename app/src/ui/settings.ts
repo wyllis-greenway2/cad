@@ -365,7 +365,9 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     card.setAttribute("role", "dialog");
     if (a.kind === "preview") { previewBody(p, a, card); veil.append(card); return veil; }
     const title = a.kind === "saveFirst" ? SAVE_FIRST_TITLE : a.kind === "save" ? "New preset" : a.kind === "rename" ? "Rename the preset" : `Delete the preset "${called(a.id)}"?`;
-    const words = a.kind === "saveFirst" ? `Your ${a.keysOnly ? "keys" : "settings"} match no saved preset. ${a.then === "usualKeys" ? "Putting every key back" : `Taking ${called(a.then)}`} replaces ${a.then === "usualKeys" || a.keysOnly ? "them" : "some of them"}. Save them as a preset to keep them; Cancel changes nothing.`
+    const words = a.kind === "saveFirst" ? (a.then === "usualKeys"
+      ? (a.keysOnly ? "Your keys match no saved preset. Putting every key back replaces them. Save them as a preset to keep them; Cancel changes nothing." : "Your settings match no saved preset. Putting every key back replaces them. Save them as a preset to keep them; Cancel changes nothing.")
+      : a.keysOnly ? `Your keys match no saved preset. Taking ${called(a.then)} replaces them. Save them as a preset to keep them; Cancel changes nothing.` : `Your settings match no saved preset. Taking ${called(a.then)} replaces some of them. Save them as a preset to keep them; Cancel changes nothing.`)
       : a.kind === "save" ? "Every setting on this page is saved under this name."
       : a.kind === "rename" ? "" : "The preset is deleted. Your settings stay as they are.";
     card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, title));

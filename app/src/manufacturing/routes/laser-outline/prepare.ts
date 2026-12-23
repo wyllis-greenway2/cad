@@ -115,7 +115,7 @@ export function prepare(part: PartSnapshot, s: Settings, machineSheet: { w: numb
     if (tabs > 0 && isOutside) {
       const runs = runsWithTabs(pts, tabs, tabWidth);
       if (runs) { for (const r of runs) paths.cut.push({ points: r.map(moved), closed: false, depth, layer: "cut" }); return; }
-      problems.push({ kind: "tab", at: pts[0]!, message: `${tabs} tab${tabs === 1 ? "" : "s"} of ${tabWidth} mm do not fit an outline ${lengthOf(pts, true).toFixed(1)} mm long: cut without tabs` });
+      problems.push({ kind: "tab", at: pts[0]!, message: (tabs === 1 ? `1 tab of ${tabWidth} mm do not fit an outline ${lengthOf(pts, true).toFixed(1)} mm long: cut without tabs` : `${tabs} tabs of ${tabWidth} mm do not fit an outline ${lengthOf(pts, true).toFixed(1)} mm long: cut without tabs`) });
     }
     const exact = pts === poly; // (no kerf worked on it: lines and arcs stay lines and arcs)
     paths.cut.push(exact ? { points: itemPoints(exactItems, true), closed: true, depth, items: exactItems, layer: "cut" } : { points: pts.map(moved), closed: true, depth, layer: "cut" });
@@ -134,7 +134,7 @@ export function prepare(part: PartSnapshot, s: Settings, machineSheet: { w: numb
 
   // the layout: parts that did not fit, copies that were not made, parts outside the sheet, parts that overlap or are closer than the gap
   const copiesAsked = Math.round(num(s, "copies", 1));
-  if (layout.unplaced) problems.push({ kind: "unplaced", message: `${layout.unplaced} part${layout.unplaced === 1 ? "" : "s"} did not fit on the ${sheet!.w} × ${sheet!.h} mm sheet` });
+  if (layout.unplaced) problems.push({ kind: "unplaced", message: (layout.unplaced === 1 ? `1 part did not fit on the ${sheet!.w} × ${sheet!.h} mm sheet` : `${layout.unplaced} parts did not fit on the ${sheet!.w} × ${sheet!.h} mm sheet`) });
   if (copiesAsked > 1 && !layout.packed) problems.push({ kind: "copies", message: s.nest === "pack" ? "Copies need a sheet size to pack onto: none was made" : "Copies are made only when nesting is on: one of each part is cut" });
   const parts = groupParts(loops, polys).filter((g) => g.some((i) => loops[i]!.layer === "cut" && loops[i]!.closed));
   const outerOf = (g: number[]): number => g.find((i) => loops[i]!.layer === "cut" && loops[i]!.closed && !g.some((j) => j !== i && loops[j]!.layer === "cut" && loops[j]!.closed && containedIn(polys[i]!, polys[j]!)))!;

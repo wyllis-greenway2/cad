@@ -64,7 +64,7 @@ export function textDialog(v: TextAnswers, editing: TextRecord | null, scene: Sc
     title: editing ? "Edit text" : "Text",
     ok: editing ? "Change" : "Place",
     fields: [
-      { id: "words", label: "Text", type: "text", value: v.words, note: laid && !laid.ok ? laid.error.replace(/^Text: /, "") : `One line, up to ${settings.text.maxLetters} characters.${used ? ` ${used === 1 ? "A step in History is" : `${used} steps in History are`} made from its letters: ${used === 1 ? "it follows" : "they follow"} the change, letter for letter.` : ""}` },
+      { id: "words", label: "Text", type: "text", value: v.words, note: laid && !laid.ok ? laid.error.replace(/^Text: /, "") : !used ? `One line, up to ${settings.text.maxLetters} characters.` : used === 1 ? `One line, up to ${settings.text.maxLetters} characters. A step in History is made from its letters: it follows the change, letter for letter.` : `One line, up to ${settings.text.maxLetters} characters. ${used} steps in History are made from its letters: they follow the change, letter for letter.` },
       { id: "font", label: "Font", type: "choice", value: v.font, choices: TEXT_FONTS.map((f) => ({ value: f.id, label: f.name })) },
       { id: "height", label: "Height (mm)", type: "number", value: v.height, note: `The height of a capital letter, from ${settings.text.minHeight} to ${settings.text.maxHeight} mm.` },
       { id: "angle", label: "Angle (degrees)", type: "number", value: v.angle, note: "How far the line of text is turned, counter-clockwise, from the plane's own direction across." },
@@ -132,8 +132,8 @@ function changedSaid(scene: Scene, was: TextRecord, now: TextRecord): string {
   const gone = followed?.ok ? followed.value.gone : 0;
   const more = textSolids(now).length - textSolids(was).length;
   const said = ["Text changed, and the steps made from its letters with it"];
-  if (more > 0) said.push(`${more === 1 ? "One new figure is" : `${more} new figures are`} not in those steps yet: select ${more === 1 ? "it" : "them"} and use Push pull`);
-  if (gone > 0) said.push(`${gone === 1 ? "One letter that is gone is" : `${gone} outlines of letters that are gone are`} no longer cut out`);
+  if (more > 0) said.push(more === 1 ? "One new figure is not in those steps yet: select it and use Push pull" : `${more} new figures are not in those steps yet: select them and use Push pull`);
+  if (gone > 0) said.push(gone === 1 ? "One letter that is gone is no longer cut out" : `${gone} outlines of letters that are gone are no longer cut out`);
   return said.join(". ");
 }
 

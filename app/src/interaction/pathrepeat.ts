@@ -119,7 +119,8 @@ export function pathRuleFields(v: PathRepeatValues, path: Result<Path> | null, w
   const closed = !!(path?.ok && path.value.closed);
   const n = pathRepeatNumbers(v);
   const placed = path?.ok && n.ok ? placeAlong(path.value, n.value.rules) : null;
-  const first = what === "hole" ? "" : ` (the first is the ${what} itself, so ${Math.max(0, (placed?.ok ? placed.value.frames.length : 1) - 1)} copies)`;
+  const copies = Math.max(0, (placed?.ok ? placed.value.frames.length : 1) - 1);
+  const first = what === "hole" ? "" : what === "body" ? ` (the first is the body itself, so ${copies} copies)` : what === "feature" ? ` (the first is the feature itself, so ${copies} copies)` : ` (the first is the ${what} itself, so ${copies} copies)`;
   const note = !path ? "" : !path.ok ? path.error : !n.ok ? n.error : placed && !placed.ok ? placed.error : placed?.ok ? `${placed.value.frames.length} places${first}${placed.value.spacing !== null ? `, ${lengthWithUnit(placed.value.spacing)} apart` : ""}; the path is ${lengthWithUnit(lengthOf(placed.value.path))} long${n.value.rules.offset ? " after the offset" : ""}` : "";
   const by = v.by === "count" ? "count" : "distance";
   return {

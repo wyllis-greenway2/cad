@@ -163,7 +163,7 @@ export function doCombine(s: AppState, mode: "add" | "intersect"): AppState {
   const next = run(s.session, { type: "addStep", step: { id: nextId(sc, "s"), type: "combine", parts: bodies, params: { mode } } });
   if (next.message) return say({ ...s, menu: null, session: next }, next.message);
   const all = selectionOf(s.session).filter((r) => sc.parts[r]?.kind === "body").length < 2; // (fewer than two selected: every body of the model, said, `bodies-12`)
-  return { ...withSession({ ...s, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? `${all ? "every body" : `the ${bodies.length} bodies`} joined into one: Ctrl+Z undoes it` }) };
+  return { ...withSession({ ...s, menu: null }, { ...next, click: { ...next.click, selection: [] }, message: next.message ?? (all ? "every body joined into one: Ctrl+Z undoes it" : `the ${bodies.length} bodies joined into one: Ctrl+Z undoes it`) }) };
 }
 /** What is said while a Boolean tool asks which bodies to keep (`in_2705`): the minus and the plus in a few plain words, and how it is made or left. */
 const BOOLEAN_ASKS = {
@@ -275,7 +275,7 @@ export function startAlign(s: AppState): AppState {
     const rows = !!bodyAlignOffers(sc, sel, true);
     // (one body: the ground is all there is for it alone, so the part that moves is asked for as well; a click on a part goes on with the two clicks)
     if (sel.length === 1) return { ...base, alignBodies: rows, awaiting: alignWait(null), session: { ...s.session, message: rows ? "Align: choose the bubble to put the body down on the ground, or click the part of a body that moves (Esc to leave)" : ALIGN_FIRST } };
-    return rows ? { ...base, awaiting: null, alignBodies: true, session: { ...s.session, message: `Align: choose from the bubbles how the bodies line up; ${sel.length > 2 ? "all but the last selected move to the last" : "the first selected moves"} (Esc to leave)` } } : say({ ...base, awaiting: null }, "these bodies line up in every way already: nothing would move");
+    return rows ? { ...base, awaiting: null, alignBodies: true, session: { ...s.session, message: (sel.length > 2 ? "Align: choose from the bubbles how the bodies line up; all but the last selected move to the last (Esc to leave)" : "Align: choose from the bubbles how the bodies line up; the first selected moves (Esc to leave)") } } : say({ ...base, awaiting: null }, "these bodies line up in every way already: nothing would move");
   }
   if (alignOffers(sc, sel, true)) return say({ ...base, awaiting: null }, "Align: choose from the bubbles by the part it goes to (the first selected moves)"); // (two parts of two bodies are selected already: their bubbles are up)
   const own = sel.filter((r, i) => { const p = sc.parts[r]; return !(p?.kind === "line" && p.twin && sel.indexOf(p.twin) >= 0 && sel.indexOf(p.twin) < i); }); // (the two halves of one rim are one part, as `alignPair` counts them)
@@ -336,7 +336,7 @@ export function applyCut(s: AppState): AppState {
   if (next.message) return say({ ...s, cut: null, session: next }, next.message);
   if (w) {
     const kept = s.cut.keep.length, n = s.cut.bodies.length; // (only Intersect is made here: Subtract is made by its own Enter, `advanceSubtract`)
-    const said = w.edit ? null : kept ? `what the ${n} bodies share is made; ${kept === 1 ? "the body marked + stays" : `the ${kept} bodies marked + stay`} as well: Ctrl+Z undoes it` : `only where the ${n} bodies overlap is kept: Ctrl+Z undoes it`;
+    const said = w.edit ? null : kept ? (kept === 1 ? `what the ${n} bodies share is made; the body marked + stays as well: Ctrl+Z undoes it` : `what the ${n} bodies share is made; the ${kept} bodies marked + stay as well: Ctrl+Z undoes it`) : `only where the ${n} bodies overlap is kept: Ctrl+Z undoes it`;
     return { ...withSession(s, { ...next, click: { ...next.click, selection: [] }, message: said }), cut: null };
   }
   return { ...withSession(s, { ...next, click: { ...next.click, selection: [] }, message: s.cut.keep.length > 1 && s.cut.join ? "the parts kept are joined where they touch" : null }), cut: null };

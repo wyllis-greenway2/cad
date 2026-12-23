@@ -33,19 +33,19 @@ const bodyIdOf = (scene: Scene, body: Ref | null): string | null => { const b = 
  * that size). As a repeat of a feature refuses the same (`operation/featurerepeat.ts` `motionBetween`): it is said, never guessed.
  */
 function since(steps: readonly Step[], index: number, body: string | null, what: "screw" | "hole"): Rigid | string {
-  const [it, was] = what === "screw" ? ["the screw", "it was made"] : ["this body", "a fastener hole was cut in it"];
+  const screw = what === "screw"; // (whole sentences for a screw and for a body with a hole, `dec_languages`)
   let m = NONE;
   for (let i = index + 1; i < steps.length; i++) {
     const st = steps[i]!;
     if (isSuppressed(st) || (st.type !== "move" && st.type !== "rotate" && st.type !== "scale")) continue;
     if (st.parts.length && !st.parts.every((r) => r.startsWith("b/"))) continue; // (a move of what is drawn, not of a body)
     if (st.params.body) {
-      if (body === null) return `a body was moved after ${was}, and which body that was cannot be told: ${what === "screw" ? "add the screw again" : "cut the hole again"}`;
+      if (body === null) return screw ? "a body was moved after it was made, and which body that was cannot be told: add the screw again" : "a body was moved after a fastener hole was cut in it, and which body that was cannot be told: cut the hole again";
       if (String(st.params.body) !== body) continue;
     } else if (body !== null && leftAlone(steps, st, body)) continue; // (a step of the whole model leaves a body made later than itself as it is, `in_3017`, `leftAlone`)
     if (st.type === "scale") return what === "screw" ? "the screw was scaled after it was made, so it is no longer the size it was made as: add a screw of the size you want" : "this body was scaled after a fastener hole was cut in it, so the hole is no longer the size it was cut as: cut the hole again with the Fastener tool";
     const s = motionOf(st);
-    if (!s) return `${it} was turned after ${was}, about a point that was not recorded, so where ${what === "screw" ? "it stands" : "the hole is"} now cannot be told: take that Rotate step out of the History list, or ${what === "screw" ? "add the screw again" : "cut the hole again"}`;
+    if (!s) return screw ? "the screw was turned after it was made, about a point that was not recorded, so where it stands now cannot be told: take that Rotate step out of the History list, or add the screw again" : "this body was turned after a fastener hole was cut in it, about a point that was not recorded, so where the hole is now cannot be told: take that Rotate step out of the History list, or cut the hole again";
     m = compose(m, s);
   }
   return m;

@@ -15,7 +15,7 @@ export const appRows = (build = "", can: { export?: boolean; /** how the work st
   { id: "drawings", label: can.drawing ? "3D modeling" : "Drawings", enabled: true, why: null, icon: can.drawing ? "body" : "insertfile" }, // (sheets of views of the model: the front, top and right of a part with its title block; worked on with the panel and the ring, `dec_drawings`)
   { id: "fabricate", label: "Fabricate", enabled: true, why: null }, // (a list of its own: the laser, `in_1083`)
   { id: "learn", label: can.learn ? "Close tutorial" : "Open tutorial", enabled: true, why: null }, // (the guide that teaches the app: tags with a little animation, a bar at the top; `dec_learn_guide`)
-  { id: "help", label: "Support", enabled: true, why: null, ...(can.helpNew ? { detail: `${can.helpNew} new repl${can.helpNew === 1 ? "y" : "ies"}` } : {}) }, // (a window to say what went wrong, with what the page knows attached, `dec_feedback_and_friction`)
+  { id: "help", label: "Support", enabled: true, why: null, ...(can.helpNew ? { detail: can.helpNew === 1 ? "1 new reply" : `${can.helpNew} new replies` } : {}) }, // (a window to say what went wrong, with what the page knows attached, `dec_feedback_and_friction`)
   { id: "settings", label: "Settings", enabled: true, why: null }, // (the options of the view, the mouse and the keyboard, and the number system are on their own page, `in_661`; the list of shortcuts is the Keyboard part of that page and has no row of its own here: "lets move shortcuts under settings", `in_2704`)
   { id: "build", label: build ? `Build ${build}` : "Build", enabled: false, why: "which version of the app this page is running" },
 ], can.drawing ? "drawing" : "model");

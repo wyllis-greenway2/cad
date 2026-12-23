@@ -259,7 +259,7 @@ export function movePlan(scene: Scene, id: string, before: string | null): MoveP
     const up = now < was, over = up ? order.slice(now + ids.length, was + ids.length) : order.slice(was, now);
     for (const other of up ? [...over].reverse() : over) for (const st of mine) {
       const why = placeHolds(scene, st, other, first);
-      if (why) return { ok: false, why: `${nameOf(scene, st)} cannot go ${up ? "before" : "after"} ${nameOf(scene, other)}: ${why}` };
+      if (why) return { ok: false, why: up ? `${nameOf(scene, st)} cannot go before ${nameOf(scene, other)}: ${why}` : `${nameOf(scene, st)} cannot go after ${nameOf(scene, other)}: ${why}` };
     }
   }
   // the first step of the list, which says nothing of its own, is no longer first: it is made to say that it stands apart, as it did
@@ -291,5 +291,6 @@ export function moveCommand(scene: Scene, id: string, before: string | null): { 
 export function moveSaid(scene: Scene, id: string, ids: readonly string[], before: string | null): string {
   const st = scene.steps.find((x) => x.id === id), other = before === null ? undefined : scene.steps.find((x) => x.id === before);
   const what = ids.length > 1 ? `${ids.length} steps that are made together` : st ? nameOf(scene, st) : "The step";
-  return `${what} moved ${other ? `before ${nameOf(scene, other)}` : "to the end of the list"}: the steps after ${ids.length > 1 ? "them" : "it"} are made again`;
+  if (other) return ids.length > 1 ? `${what} moved before ${nameOf(scene, other)}: the steps after them are made again` : `${what} moved before ${nameOf(scene, other)}: the steps after it are made again`;
+  return ids.length > 1 ? `${what} moved to the end of the list: the steps after them are made again` : `${what} moved to the end of the list: the steps after it are made again`;
 }

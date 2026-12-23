@@ -28,7 +28,7 @@ export const CAM_HINTS: Record<string, string> = {
   Angle: "Turns the whole drawing about the shaft, degrees counter-clockwise from +x: where the engaged tooth and the pawl sit.",
   Roller: "Radius of the follower's roller, mm; 0 for a point follower. The outline is taken in by this much; a roller too big for a tight turn is refused.",
 };
-export const camTitle = (kind: string, law?: string, centres?: string, layout?: string): string => (kind === "geneva" && layout && layout !== "apart" ? `Geneva drive ${layout === "model" ? "as a 3D model" : "assembled (sketch)"}${centres ? `, shafts ${centres} apart` : ""}` : kind === "linear" ? "Straight ratchet and pawl" : kind === "geneva" ? `Geneva wheel and crank${centres ? `, shafts ${centres} apart` : ""}` : kind === "ratchet" ? "Ratchet wheel and pawl" : kind === "eccentric" ? "Eccentric cam" : kind === "snail" ? "Snail cam" : `Disc cam, ${law ?? "cycloidal"}`);
+export const camTitle = (kind: string, law?: string, centres?: string, layout?: string): string => (kind === "geneva" && layout && layout !== "apart" ? `${layout === "model" ? "Geneva drive as a 3D model" : "Geneva drive assembled (sketch)"}${centres ? `, shafts ${centres} apart` : ""}` : kind === "linear" ? "Straight ratchet and pawl" : kind === "geneva" ? `Geneva wheel and crank${centres ? `, shafts ${centres} apart` : ""}` : kind === "ratchet" ? "Ratchet wheel and pawl" : kind === "eccentric" ? "Eccentric cam" : kind === "snail" ? "Snail cam" : `Disc cam, ${law ?? "cycloidal"}`);
 export const GEAR_HINTS: Record<GearKey, string> = {
   sun: "Teeth on the sun, the middle gear. Type the planet's teeth or a ratio and the rest follows.",
   planet: "Teeth on each planet. The ring gets sun + 2 planets teeth. Leave empty to let a ratio choose.",

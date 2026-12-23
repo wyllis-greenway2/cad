@@ -57,7 +57,7 @@ const day = (iso: string): string => { const d = new Date(iso); return Number.is
 /** The line of a case in the list: when, what about, the first words, and how many replies are new. */
 export function caseLabel(c: SupportCase): string {
   const first = c.message.replace(/\s+/g, " ").slice(0, 36) + (c.message.length > 36 ? "…" : ""), n = unreadOf(c);
-  return `${day(c.sentAt)}: ${first}${n ? ` (${n} new repl${n === 1 ? "y" : "ies"})` : c.replies.length ? ` (${c.replies.length} repl${c.replies.length === 1 ? "y" : "ies"})` : ""}`;
+  return `${day(c.sentAt)}: ${first}${n ? (n === 1 ? " (1 new reply)" : ` (${n} new replies)`) : c.replies.length ? (c.replies.length === 1 ? " (1 reply)" : ` (${c.replies.length} replies)`) : ""}`;
 }
 /** A case as a conversation: what the person wrote and each reply, with when. */
 export function threadText(c: SupportCase): string {

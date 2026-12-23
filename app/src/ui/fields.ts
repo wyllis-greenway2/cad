@@ -116,8 +116,8 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
     // choices that cannot be chosen for the same reason are said in one line ("SVG and DXF are not offered: ..."), and the area holds eight whole lines before it scrolls: three long lines were cut in the middle of a sentence (`in_2689`, `sw-export-panel-clipped-and-default-name`)
     const why = new Map<string, string[]>();
     for (const c of f.choices!) if (c.disabled) why.set(c.disabled, [...(why.get(c.disabled) ?? []), c.label.split(":")[0]!]);
-    const together = (n: string[]): string => (n.length === 1 ? `${n[0]} is` : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]} are`);
-    const lines = [f.note ?? "", chosen && chosen.label.length > 20 ? chosen.label : "", ...[...why].map(([reason, names]) => `${together(names)} not offered: ${reason}`)].filter(Boolean);
+    const together = (n: string[], reason: string): string => (n.length === 1 ? `${n[0]} is not offered: ${reason}` : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]} are not offered: ${reason}`);
+    const lines = [f.note ?? "", chosen && chosen.label.length > 20 ? chosen.label : "", ...[...why].map(([reason, names]) => together(names, reason))].filter(Boolean);
     row.hint.textContent = lines.join("\n");
     row.hint.style.cssText += ";white-space:pre-wrap;max-height:124px;overflow-y:auto;user-select:text;-webkit-user-select:text";
     return row.el;

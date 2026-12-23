@@ -56,7 +56,7 @@ export function readIgesSolids(text, isValid) {
       if (solids.length) break;
     }
     gc();
-    if (!solids.length) throw new Error(`this IGES file has ${faces.length} surface${faces.length === 1 ? "" : "s"} that do not close up into a solid (a gap between them, or an open shell): the app imports solids`);
+    if (!solids.length) throw new Error(faces.length === 1 ? "this IGES file has 1 surface that does not close up into a solid (a gap between them, or an open shell): the app imports solids" : `this IGES file has ${faces.length} surfaces that do not close up into a solid (a gap between them, or an open shell): the app imports solids`);
   } else gc();
   solids.forEach((sd, i) => { if (!isValid(sd)) throw new Error(`body ${i + 1} of the IGES file is not a valid solid (it has gaps or folds)`); });
   return solids;

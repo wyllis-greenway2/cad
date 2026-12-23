@@ -38,7 +38,7 @@ export function doIsolate(s: AppState): AppState {
   if (why) return { ...s, menu: null, session: { ...s.session, message: why } };
   const others = othersOf(sc, selectionOf(s.session));
   const done = doHideBodies(s, others, true);
-  return { ...done, isolated: others, session: { ...done.session, message: `isolated: ${others.length} other ${others.length === 1 ? "body is" : "bodies are"} hidden. Exit isolate, where Isolate was, shows ${others.length === 1 ? "it" : "them"} again` } };
+  return { ...done, isolated: others, session: { ...done.session, message: others.length === 1 ? "isolated: 1 other body is hidden. Exit isolate, where Isolate was, shows it again" : `isolated: ${others.length} other bodies are hidden. Exit isolate, where Isolate was, shows them again` } };
 }
 
 /** How the view was left, or how it opens when it never was. */

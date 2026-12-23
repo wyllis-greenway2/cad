@@ -74,7 +74,7 @@ export function stepLabel(st: Step): string {
     case "sweep": return cut ? "Cut sweep" : "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
     case "import": return p.format === "brep" && /copy$/i.test(String(p.name ?? "")) /* ("Copy", the name of the copies of a repeat made independent, read "Import Copy", `in_2689`, `multi-make-independent-flow`) */ ? `${String(p.name)} (independent)` : `Import ${String(p.name ?? "STEP file")}`;
-    case "loft": return `${cut ? "Cut loft" : "Loft"}${p.ruled ? " (ruled)" : ""}`;
+    case "loft": return p.ruled ? (cut ? "Cut loft (ruled)" : "Loft (ruled)") : cut ? "Cut loft" : "Loft";
     case "revolve": return `${Number(p.advance ?? 0) ? (cut ? "Cut spiral" : "Spiral") : cut ? "Cut revolve" : "Revolve"}${numberOf(p.angle, "°")}`;
     case "pushPull": return `Push / pull${numberOf(p.depth, "mm")}`;
     case "edgeMod": return `${p.mode === "chamfer" ? "Chamfer" : "Fillet"}${numberOf(p.value, "mm")}`;
@@ -85,7 +85,7 @@ export function stepLabel(st: Step): string {
     case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : "Add"} bodies`;
     case "rotate": return alignName(st) ?? `Rotate${detailed ? numberOf(p.value, "°") : ""}`;
     case "move": return alignName(st) ?? `Move${moveNumber(st)}`;
-    case "scale": return `Scale${detailed && Number.isFinite(Number(p.value)) && Number(p.value) > 0 ? ` × ${n(p.value)}` : ""}`;
+    case "scale": return detailed && Number.isFinite(Number(p.value)) && Number(p.value) > 0 ? `Scale × ${n(p.value)}` : "Scale";
     case "reshape": return "Reshape";
     default: return st.type;
   }
@@ -246,13 +246,13 @@ function constraintsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const stepOf = (id: string | undefined) => scene.steps.find((s) => s.id === id);
   const isMate = (rel: Scene["relations"][number]): boolean => rel.kind === "mate";
   // a mate's row (`dec_feature_assembly_aids`): named by its kind and its two bodies, renamed by a double click as a body is; choosing it selects the two bodies, so they are lit in the view
-  const mateRow = (rel: Scene["relations"][number]): PanelRow => ({ id: rel.id, label: mateLabel(scene, rel), rename: rel.id, active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q) || selection.includes(bodyPart(scene, q)?.ref ?? q)), removable: true, detail: `a mate between ${rel.parts.some((q) => q.startsWith("w/")) ? "a body and the world" : "two bodies"}${(rel.params?.stand ?? 0) === 1 ? " · it puts itself back after a change" : ""}` });
+  const mateRow = (rel: Scene["relations"][number]): PanelRow => ({ id: rel.id, label: mateLabel(scene, rel), rename: rel.id, active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q) || selection.includes(bodyPart(scene, q)?.ref ?? q)), removable: true, detail: `${rel.parts.some((q) => q.startsWith("w/")) ? "a mate between a body and the world" : "a mate between two bodies"}${(rel.params?.stand ?? 0) === 1 ? " · it puts itself back after a change" : ""}` });
   const mates = scene.relations.filter(isMate);
   return {
     kind: "constraints", title: "Constraints",
     // (the mates first: they are few, and under the constraints of a busy sketch they were not found)
-    rows: [...mates.map(mateRow), ...scene.relations.filter((rel) => !isMate(rel)).map((rel) => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: `${rel.locked === false ? "not locked · " : ""}${owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"}` }))],
-    note: `Choosing one selects the parts it ties together; the cross takes it away.${mates.length ? " A mate is named by its kind and its two bodies: double click the name to give it another." : ""}`,
+    rows: [...mates.map(mateRow), ...scene.relations.filter((rel) => !isMate(rel)).map((rel) => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: [...(rel.locked === false ? ["not locked"] : []), owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"].join(" · ") }))],
+    note: mates.length ? "Choosing one selects the parts it ties together; the cross takes it away. A mate is named by its kind and its two bodies: double click the name to give it another." : "Choosing one selects the parts it ties together; the cross takes it away.",
   };
 }
 /** The named parameters (`dec_named_parameters`): each with its formula and its value, and the steps' numbers that are tied to it counted. */
@@ -263,7 +263,7 @@ function parametersPanel(scene: Scene): Panel {
   const ties = (n: string): number => scene.steps.reduce((a, st) => a + Object.values(st.links ?? {}).filter((f) => uses(n, f)).length, 0) + scene.relations.filter((r) => r.link !== undefined && uses(n, r.link)).length; // (the dimensions of sketches that follow it are counted with the steps' numbers, `in_2691` question 12 a)
   return {
     kind: "parameters", title: "Parameters",
-    rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? `${ties(n)} number${ties(n) === 1 ? "" : "s"} tied to it` : "" })),
+    rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? ties(n) === 1 ? "1 number tied to it" : `${ties(n)} numbers tied to it` : "" })),
     note: "A name for a number, or a formula (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Type it in place of any number.", // (`in_2691` question 12 a) // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
   };
 }

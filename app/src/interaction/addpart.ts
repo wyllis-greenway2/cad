@@ -391,7 +391,7 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
     else if (stack <= 1.5 * preferred + 1e-6 && stack <= limit + 1e-6) { autoDepth = through; depthNote = `right through, ${roughLength(stack)}`; }
     else {
       autoDepth = Math.max(Math.min(preferred, Math.floor(limit)), recess + dia);
-      depthNote = `${roughLength(autoDepth)} deep${limit < preferred ? ": the holes would meet beyond " + roughLength(limit) : ` (a ${preferred} mm screw; through would be ${roughLength(stack)})`}`;
+      depthNote = limit < preferred ? `${roughLength(autoDepth)} deep: the holes would meet beyond ${roughLength(limit)}` : `${roughLength(autoDepth)} deep (a ${preferred} mm screw; through would be ${roughLength(stack)})`;
       if (limit < recess + dia) depthNote += ". They are too close: spread them out";
     }
   }

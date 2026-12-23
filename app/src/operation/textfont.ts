@@ -97,7 +97,10 @@ function outlineOf(spec: TextSpec): Result<TextOutline> {
   if (!font) return err(`Text: this version of the app has no font called "${spec.font}": choose one of ${TEXT_FONTS.map((f) => f.name).join(", ")}`);
   if (!(font.capHeight > 0) || !Object.values(font.glyphs).some((g) => g[1] !== "")) return err(`Text: the font ${font.name} has no outlines, so its letters cannot be made into figures`);
   const missing = [...new Set(chars.filter((c) => !glyphOf(font, c)))];
-  if (missing.length) return err(`Text: ${font.name} has no outline for ${missing.slice(0, 6).map((c) => `"${c}"`).join(", ")}${missing.length > 6 ? ` and ${missing.length - 6} more` : ""}: take ${missing.length === 1 ? "it" : "them"} out or choose another font`);
+  if (missing.length) {
+    const shown = missing.slice(0, 6).map((c) => `"${c}"`).join(", ");
+    return err(missing.length === 1 ? `Text: ${font.name} has no outline for ${shown}: take it out or choose another font` : missing.length > 6 ? `Text: ${font.name} has no outline for ${shown} and ${missing.length - 6} more: take them out or choose another font` : `Text: ${font.name} has no outline for ${shown}: take them out or choose another font`);
+  }
   const k = spec.height / font.capHeight;
   const letters: Contour[][] = [];
   let pen = 0;
