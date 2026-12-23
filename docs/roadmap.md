@@ -4,7 +4,10 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
+- **Can overwrite a project, not mended (2026-12-23, found by reading, `in_3212`):** Paste of a body, Make independent and freezing a repeat check only the history's cursor after their wait (`app/src/main.ts`, `pasteBodiesFlow`, `independentFlow`, `freezeRepeatFlow`). Switching to a project with the same cursor during the copy puts the first project's model into the second. Mend: compare the history object, or `projects.id`.
+- **Small routes into another project's saved file, not mended (same check):** the status line is saved, and can name a deleted project (`say(`deleted ...`)`) or a late export's file; the kernel job log and the timings are not cleared on a switch (no typed text or names); a help request's error list is for the whole page.
 - **Mended (`in_3199`, not tried in a page):** deleting sketch lines no longer removes the revolve, loft or sweep on them; only move, turn and scale steps go with what they were made on. **Next:** the trial of permanent face ids (`dec_trial_permanent_ids`, branch `claude/sweet-gauss-oancu2`).
+- **Found, not mended (2026-12-23, `in_3173`):** deleting sketch lines also removes every step on them except extrusions (`app/src/interaction/actions.ts:414`), so revolve, loft and sweep steps go too; the comment there speaks of move, turn and scale only. Gaps of permanent face ids and their fixes: `docs/reviews/stable_face_ids_gaps_2026-12-23.md`.
 
 - **User testing (`in_3174`..`in_3176`, 2026-12-23): `docs/reviews/user_testing_2026-12-23.md`.** Mended on `claude/jolly-fermi-8mz3je` (targeted tests and headless browser checks, no full suite; translations machine made, not reviewed). Not to be mended, by the owner's answers: see `in_3175`, `in_3176`.
 - **Pinned (`in_3175` answer 5, `files-1`):** two tabs on one project overwrite each other. Do nothing now: solved with sockets when there is a server.

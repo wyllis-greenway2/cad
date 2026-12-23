@@ -129,8 +129,7 @@ export const settings = {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
     sketchFillOpacity: 0.4, // a closed sketch is filled with teal hatch lines that lie on its plane (`in_194`, `in_3205`): how strong they are,
-    sketchHatchPerModel: 90, // how many go across the model (twice as close as the cross section's),
-    sketchHatchMinMm: 0.2, // never closer than this,
+    sketchHatchGapPx: 6, // how far apart the hatch lines stand on the screen, at any zoom (`in_3210`),
     sketchHatchPx: 1, // and how wide each is on the screen
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill

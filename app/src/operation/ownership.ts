@@ -293,6 +293,12 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     if (p) for (const a of anchorsOf(p)) if (a.includes("@")) out.delete(a);
   }
   for (const f of usedFaces) out.add(f.ref);
+  // a hole's mouth is filled and lined only for the figure drawn round it: when every such figure has been taken (or is hidden), it goes with it (`in_3210`)
+  for (const f of faces) {
+    if (!f.disk?.startsWith("d/rim@")) continue;
+    const round = faces.filter((g) => g.holes?.includes(f.ref));
+    if (round.length && round.every((g) => usedFaces.has(g))) { out.add(f.ref); out.add(f.disk); for (const c of f.corners) out.add(c); }
+  }
   return out;
 }
 
