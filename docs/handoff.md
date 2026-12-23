@@ -10307,5 +10307,5 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 ## Handoff 2751 — 2026-12-23
 `in_3197`: third round on the unsolved naming problems, `docs/reviews/stable_face_ids_unsolved_2026-12-23.md`. **No app code changed, nothing approved.** Best new result: a hidden copy of each original face stops the jump after a merge without unmerging the solid (faces only, not edges). No project tests run. **Next:** the owner says whether to mend the delete fault and trial permanent ids in the app.
 
-## Handoff 2751 — 2026-12-23
-`in_3197`: a closed sketch's tint is amber at 0.2 again (`theme.sketchFill`, `theme.sketchFillOpacity`). Checked: typecheck, check_docs. Not seen in a page.
+## Handoff 2752 — 2026-12-23
+`in_3198`: a closed sketch's tint is amber at 0.2 again (`theme.sketchFill`, `theme.sketchFillOpacity`). Checked: typecheck, check_docs. Not seen in a page.

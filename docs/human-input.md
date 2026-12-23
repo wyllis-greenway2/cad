@@ -13474,6 +13474,6 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 
 (asks for fixes for what was left unsolved; approves no change to the app.)
 
-## in_3197 — 2026-12-23 — directive
+## in_3198 — 2026-12-23 — directive
 
 > hmm the enclosed sketches are still hard to see, can we try them putting them back to amber at 20% opacity,
