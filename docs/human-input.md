@@ -13599,3 +13599,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 (to the answer on how far the styling condenses, which ended by asking whether up to 2px of visible movement is fine)
 
 > okay this sounds good, but arent inline styles kind of a bad sign? couldn't mostly everything just reuse the same definitions? Like what is having so many special stylings?
+
+## in_3223 — 2026-12-23 — directive
+
+> Why don't we think about it more fundamentally. How many buttons do we need? Maybe we have just one or two? And we can reuse them everywhere. Maybe even just one button with a few different modes, changing its color, pulsing etc. Maybe the icon buttons are just regular buttons that have the same width and height and an icon in them. Maybe we could reuse the button definition for a lot, like for example the pull circle things used in mobile sketching etc. How many bubble types do we need? maybe just one that is similar to buttons where its width can change based off content and the smallest looks like a circle icon bubble thing? Then how many different text row thingies do we need? that would be for things like the sketch hidden message tag etc. Lets think about these lines, and just think about the visual components we need to do everything, and then see if we can just reuse them everywhere

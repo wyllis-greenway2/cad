@@ -10380,3 +10380,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2775 — 2026-12-23
 `in_3221`: how far the styling condenses into shared recipes and fewer values, added to `docs/reviews/css_audit_2026-12-23.md`; no code changed, nothing run in a page. The owner is to say how much visible change is fine.
+
+## Handoff 2776 — 2026-12-23
+`in_3222`, `in_3223`: a small set of components (pill, row, box, field, text, tile) tested against what `app/` draws, added to `docs/reviews/css_audit_2026-12-23.md`; no code changed, nothing run. The owner is to say whether boxy controls may turn round and sizes settle to three.
