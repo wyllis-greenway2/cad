@@ -10354,3 +10354,18 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2767 — 2026-12-23
 `in_3213`: the cut face's shader named a value removed in the hatch change (`cutPitch`), so it did not compile and no cut surface was drawn; and the areas and arcs made of a body's edges alone on a face with only a hidden sketch were lined and hatched (`consumed`, `operation/ownership.ts`, **shared code**). Checked: typecheck, layers, check_docs, a script on two of the owner's models. The shader was not run: not seen in a page. A compile of the shaders is not part of `typecheck`: a fault like this passes it.
+
+## Handoff 2768 — 2026-12-23
+`in_3214`: what waited and then wrote into whatever project was open is mended in `app/src/main.ts` (`leaveProject`, `movedOn`): paste of a body, independent copies, a file placed by a click or added to the model, a wheel's sections, a delete of a project that became the open one; a switch also closes folded dialogs and drops drawing views being made. Reproduced and checked in a headless page. No unit test (`main.ts` is the page). **Open (roadmap):** the Restore offer of a stopped copy, and Restore or the guide bar while a file is being read.
+
+## Handoff 2769 — 2026-12-23
+`in_3215`: a first visit asks the language, then the CAD program (with the owner's sentence), then the input device; no other message; no ring while a question is up. The sentence names key bindings only, while a program's choice still sets the constraint switches, detail, middle button and wheel too: said to the owner. The mobile tutorial layout waits for the owner's picture. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2770 — 2026-12-23
+`in_3216`: the narrow tutorial bar is two rows again: cross, lesson list (now takes what is left), pause and input button, then the slider (`ui/guide.ts`). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2771 — 2026-12-23
+`in_3217`: a Full screen row in the ⋯ list (and a key action), absent where the browser cannot; `boot` in `main.ts` (**shared code**) no longer waits for the kernel's thread, so the view and the first questions come at once and what is asked of the kernel waits; a thread that fails reloads the page with `?kernel=page`. `BUILD=1` in `tools/preview.sh` serves a built copy. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not run in a page; the build was not run; load time not measured. Worth a testing session.
+
+## Handoff 2772 — 2026-12-23
+`in_3218`: a back arrow on the CAD program question (to the language) and on the input question after it (to the CAD program), `ui/guide.ts`. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.

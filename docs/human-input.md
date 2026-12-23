@@ -13551,3 +13551,27 @@ The answer to "Should I fix the log leak and merge it with the diagnostics into 
 (with a screenshot of a cylinder under a cross section: no cut surface, and teal hatching on its top face; and the model file of build 1fa24ecd)
 
 > Okay cross section plane is being weird now, it is not showing the cut surface at all, and putting a blue hatch on a surface not part of a sketch and not related to the cut.
+
+## in_3214 — 2026-12-23 — directive
+
+The answer to "Should I fix that fault?" (a switch of project during a paste or an independent copy could put the first project's model over the second).
+
+> Fix the overwrite fault
+
+## in_3215 — 2026-12-23 — directive
+
+> when the app first starts, it asks which cad program you know, then it has a large description below that, first off I think it should first ask which language, also the message on which cad program you know should just be "This will set key bindings to what you are familiar with. You can always change them in settings" Also a long press on the window or right click opens circle menu and blurs everything out, I think we need to suppress circle menu opening when in these question windows. The language, cad program, and input device you have. Also after you select a cad program it shows the input device selection and then gives s rediculously long message showing everything it changed for the cad program selection. Just ask what input device via "How will you use the app?" and show no other message. Also the tutorial layout on mobile is all messed up, let me send you a picture.
+
+## in_3216 — 2026-12-23 — directive
+
+(with a phone screenshot of the tutorial bar: its first row above the top of the page, the input button on a row of its own, the slider below the bar over the History and ⋯ buttons)
+
+> See the tutoral bar is all messed up in mobile. I think when the screen gets narrow enough then the x lesson drop down and input type buttons can all be inline and the progress bar below
+
+## in_3217 — 2026-12-23 — directive
+
+> Okay a few other things, should we have a way for the app to take over full browser screen so it has more space? kind of like how videos can go full screen? and will it still allow input device inputs in that mode? Also when the app first loads on a phone, and possibly other devices, it takes forever saying loading geometry kernel etc. Is there anyway we can speed this up? maybe show the questionnaire things first even if stuff hasn't loaded, and also load in the world view faster so they can see and interact sooner even if the full system hasn't loaded in yet?
+
+## in_3218 — 2026-12-23 — directive
+
+> can we have back arrow on the questionnaire windows so if you select the wrong language you can go back?
