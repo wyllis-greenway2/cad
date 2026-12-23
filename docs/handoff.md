@@ -10524,3 +10524,7 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 
 ## Handoff 2911 — 2026-12-23
 `in_3316`: merged the control styles into `claude/exciting-ptolemy-rdfums`. The work of the last merge was read over under the new shapes (two dots moved 1 px so the row does not clip them, stale comments). Typecheck and text checks pass; **not tested, not seen in a page**. Next: the owner tries it, above all the small-window row and the XYZ column.
+
+## Handoff 2912 — 2026-12-23
+
+`in_3317`: looked at `app/` in a browser at 390 and 1200 wide (one case). The XYZ button is there on a small window and by design not on a big one (the row lies flat there). Found and fixed: the open column was behind the white bar, hiding Z and Undo (`ui/controls.ts`, the column now stands over the bar). Checked: typecheck, one screenshot of the open column. Whether a big window should have the XYZ button too is asked, not decided.

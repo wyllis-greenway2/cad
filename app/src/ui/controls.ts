@@ -197,7 +197,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       const kv = keysOn && hasSel, keypad = parseFloat(root.style.getPropertyValue("--keypad-h")) || 0;
       /** Shift, Redo, X, Y, Z, Undo, Delete: what is shown, in the order of the row left to right */
       const items: HTMLElement[] = [...(kv ? [keys[0]!] : []), steps[1]!, ...(shown ? buttons : []), steps[0]!, ...(kv ? [keys[1]!] : [])];
-      const put = (b: HTMLElement, left: number, top: number): void => { b.style.display = "flex"; b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); b.style.left = `${Math.round(left)}px`; b.style.top = `${Math.round(top)}px`; };
+      const put = (b: HTMLElement, left: number, top: number): void => { b.style.display = "flex"; b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); b.style.zIndex = String(sm ? LAYER.topButton : LAYER.control); /* (the column stands over the white bar, which is above the other controls) */ b.style.left = `${Math.round(left)}px`; b.style.top = `${Math.round(top)}px`; };
       for (const b of all) if (!items.includes(b)) b.style.display = "none";
       if (!sm) {
         const gap = 6, step = button + gap, n = kv ? 7 : 5, left = Math.round(pageW / 2 - ((n - 1) * step + button) / 2);

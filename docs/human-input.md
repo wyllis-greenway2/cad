@@ -13802,3 +13802,9 @@ After trying the mini lessons.
 ## in_3316 — 2026-12-23 — directive
 
 > okay do you want to merge into claude/exciting-ptolemy-rdfums, you may need to update some more things there because it has moved on a bit since you copied it to make all your css changes
+
+## in_3317 — 2026-12-23 — directive
+
+(after the one scrolling row was built, `in_3250`: a report)
+
+> I dont see any xyz button?
