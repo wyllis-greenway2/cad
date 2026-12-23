@@ -83,7 +83,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const opened = new Set<string>(); // (the descriptions shown: a change draws the page again, and they stay open)
   /** A "?" after a name: pressed, `text` is shown in `box`, and again it goes. */
   const why = (text: string, css: string): { mark: HTMLElement; box: HTMLElement } => {
-    const mark = el("button", pillShape({ circle: true, height: 20, ink: C.faded }, `display:inline-flex;font-size:${TEXT_SIZE.note};cursor:pointer`), "?") /* (inline: a group's header loses its `display:flex` when the search looks over it, and the mark stays beside its words) */ as HTMLButtonElement;
+    const mark = el("button", pillShape({ circle: true, height: 20, ink: C.faded }, `display:inline-flex;font-size:${TEXT_SIZE.note};cursor:pointer`), "?") as HTMLButtonElement;
     const box = el("div", `font-size:${TEXT_SIZE.note};font-weight:normal;color:${C.faded};${css}`, text);
     const show = (): void => { const on = opened.has(text); box.style.display = on ? "block" : "none"; mark.setAttribute("aria-expanded", String(on)); };
     (mark as HTMLButtonElement).type = "button";
@@ -139,28 +139,33 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     r.append(l, g);
     return r;
   };
-  /** One of the two presses inside a key's pill: no look of its own. */
-  const keyPart = (text: string, css: string, click: () => void): HTMLElement => { const b = el("button", `align-self:stretch;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:${halfOf(BAR_BTN)};background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;${css}`, text); (b as HTMLButtonElement).type = "button"; b.addEventListener("click", click); return b; };
+  /** One of the two presses inside a key's button: no look of its own. */
+  const keyPart = (text: string, css: string, click: () => void): HTMLElement => { const b = el("button", `align-self:stretch;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:${RADIUS.box};background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;${css}`, text); (b as HTMLButtonElement).type = "button"; b.addEventListener("click", click); return b; };
 
   const keyRow = (a: { id: string; label: string }, keys: Keys): HTMLElement => {
     const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.pale)};flex-wrap:wrap`);
     r.append(el("div", "flex:1;min-width:150px", a.label));
+    // its keys stand together at the right, and stay there when the row is too narrow for one line (`in_3318`)
+    const all = el("div", `display:flex;gap:${SPACE.row};flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%`);
+    r.append(all);
     const list = keys[a.id] ?? [];
     for (const [i, spec] of list.entries()) {
       const on = capturing?.action === a.id && capturing.index === i;
-      // one round pill with the × inside: two presses side by side, neither inside the other (`dec_control_styles`)
-      const g = el("div", pillShape({ pad: 0, min: 0, edge: on ? C.teal : C.line, fill: on ? C.tealSelected : C.paper }, "gap:0"));
+      // one squarer button with the × inside: two presses side by side, neither inside the other (`dec_control_styles`, `in_3318`)
+      const g = el("div", squareCss({ state: on ? "lit" : "pale", size: "body", height: BAR_BTN, pad: 0, min: 0 }, "gap:0;cursor:default"));
       g.append(
-        keyPart(on ? "Press a key…" : specText(spec), "min-width:60px;padding:0 6px 0 16px", () => { capturing = on ? null : { action: a.id, index: i }; note = ""; draw(); }),
-        keyPart("×", `padding:0 ${COARSE ? 16 : 12}px 0 ${COARSE ? 12 : 6}px;color:${C.red}`, () => { change({ what: "keys", value: unbind(keys, a.id, i) }); capturing = null; note = ""; draw(); }),
+        keyPart(on ? "Press a key…" : specText(spec), "min-width:60px;padding:0 6px 0 12px", () => { capturing = on ? null : { action: a.id, index: i }; note = ""; draw(); }),
+        keyPart("×", `padding:0 ${COARSE ? 16 : 10}px 0 ${COARSE ? 12 : 6}px;color:${C.red}`, () => { change({ what: "keys", value: unbind(keys, a.id, i) }); capturing = null; note = ""; draw(); }),
       );
       g.children[1]!.setAttribute("title", "Take this key away");
-      r.append(g);
+      all.append(g);
     }
     const adding = capturing?.action === a.id && capturing.index >= list.length;
-    const add = el("button", pillShape({ pad: !adding && list.length ? 0 : 16, edge: adding ? C.teal : C.line, fill: adding ? C.tealSelected : C.paper }, "border-style:dashed;cursor:pointer;touch-action:manipulation"), adding ? "Press a key…" : list.length ? "+" : "Set a key");
+    const add = squareButton(el("button"), { state: adding ? "lit" : "pale", size: "body", height: BAR_BTN, min: BAR_BTN }, `color:${adding ? C.ink : C.faded}`);
+    add.textContent = adding ? "Press a key…" : list.length ? "+" : "Set a key";
+    (add as HTMLButtonElement).type = "button";
     add.addEventListener("click", () => { capturing = adding ? null : { action: a.id, index: list.length }; note = ""; draw(); });
-    r.append(add);
+    all.append(add);
     return r;
   };
 
@@ -171,6 +176,11 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   search.style.cssText = `flex:1 1 100%;order:1;box-sizing:border-box;width:100%;padding:9px 12px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px`;
   search.addEventListener("input", () => filter());
   const none = el("div", `display:none;padding:8px 2px;color:${C.faded}`, "No settings match");
+  /** Hides a row, or gives it back as it was: its own `display` (a row is a flex line, a shut description is `none`) is kept, not cleared (`in_3318`). */
+  const showIf = (e: HTMLElement, on: boolean): void => {
+    if (!on) { e.dataset.was ??= e.style.display; e.style.display = "none"; }
+    else if (e.dataset.was !== undefined) { e.style.display = e.dataset.was; delete e.dataset.was; }
+  };
   /** Only what has the words typed: a section whose name or description has them is shown whole, else its rows that have them (a row's hidden description counts). With nothing typed all is as drawn. */
   const filter = (): void => {
     const q = search.value.trim().toLocaleLowerCase();
@@ -182,10 +192,10 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       let shown = whole, head: HTMLElement | null = null, headHit = false;
       for (const r of rows) {
         if (r.dataset.about !== undefined) continue;
-        if (r.dataset.group !== undefined) { head = r; headHit = !whole && hit(r); r.style.display = whole || headHit ? "" : "none"; if (headHit) shown = true; continue; }
+        if (r.dataset.group !== undefined) { head = r; headHit = !whole && hit(r); showIf(r, whole || headHit); if (headHit) shown = true; continue; }
         const on = whole || headHit || (r.dataset.extra === undefined && hit(r));
-        r.style.display = on ? "" : "none";
-        if (on) { shown = true; if (head) head.style.display = ""; }
+        showIf(r, on);
+        if (on) { shown = true; if (head) showIf(head, true); }
       }
       s.style.display = shown && !(s.dataset.other !== undefined && !q && touch() && !showOther) ? "" : "none";
       if (shown) any = true;

@@ -10528,3 +10528,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2912 — 2026-12-23
 
 `in_3317`: looked at `app/` in a browser at 390 and 1200 wide (one case). The XYZ button is there on a small window and by design not on a big one (the row lies flat there). Found and fixed: the open column was behind the white bar, hiding Z and Undo (`ui/controls.ts`, the column now stands over the bar). Checked: typecheck, one screenshot of the open column. Whether a big window should have the XYZ button too is asked, not decided.
+
+## Handoff 2913 — 2026-12-23
+`in_3318`: in Settings the search's filter cleared each row's own `display`, so the keys fell under their names; it now keeps it (`showIf`). A group's description also stays shut until its "?" is pressed (it showed always, for the same reason). Keys are the squarer type, at the right of the row. **Not tested, not seen in a page.**

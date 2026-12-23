@@ -13808,3 +13808,7 @@ After trying the mini lessons.
 (after the one scrolling row was built, `in_3250`: a report)
 
 > I dont see any xyz button?
+
+## in_3318 — 2026-12-23 — directive
+
+> Okay it looks pretty good except on the settings page all the key bindings floated left under their titles. They should be floated right inline with their titles floated left, also can we use the more square button shape for those ones?
