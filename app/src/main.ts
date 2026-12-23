@@ -1827,24 +1827,30 @@ let lastText: Partial<TextAnswers> | null = null;
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));
   let start = textStart(editing, lastText) as unknown as Values, faults: Record<string, string> = {}, a: ReturnType<typeof textAnswered>, said = "";
-  for (;;) { // a refused answer keeps the panel, and the words, with the field flagged
+  for (;;) { // a refused answer keeps the panel, and the words, with the field flagged: one refused as it is typed, or by what is made from the text
     const answers = await dialog.open((v) => textDialog(v as unknown as TextAnswers, editing, scene(state.session), faults), start);
     unsay(said);
     if (!answers) return;
     a = textAnswered(answers);
-    if (a.ok) break;
-    start = answers; faults = { [textFieldOf(a.error)]: a.error }; say(said = a.error);
+    if (!a.ok) { start = answers; faults = { [textFieldOf(a.error)]: a.error }; say(said = a.error); continue; }
+    if (!editing || a.value.place === "click") break;
+    const was = textOfSelection(scene(state.session), selection(state.session)); // (the text as it is now: the question was open for a while)
+    const change = was?.id === editing.id ? textChanged(scene(state.session), was, a.value) : null;
+    if (!change) break;
+    const next = run(state.session, change.command, change.watch ? { watchAll: true } : {});
+    // (refused, told by the history being the one it was: what `run` says is shown, with what it offers; kept: the letters are selected, and a message `run` gave with the change is the one shown, `textKept`)
+    const refused = textRefused(state.session, next);
+    state = { ...state, session: refused ? (next.message ? next : { ...next, message: TEXT_WORDS.refused }) : textKept(next, change.select, change.said) };
+    dirty = true;
+    lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
+    if (!refused) return;
+    start = answers; faults = { words: state.session.message! }; said = state.session.message!;
   }
   lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
   const was = editing ? textOfSelection(scene(state.session), selection(state.session)) : null; // (the text as it is now: the question was open for a while)
   if (editing && was?.id !== editing.id) return say("Text: the text that was being changed is not selected any more");
   if (!was || a.value.place === "click") { state = armTextTool(state, textState(a.value, was ?? undefined), performance.now(), was?.plane ?? null); dirty = true; return; }
-  const change = textChanged(scene(state.session), was, a.value);
-  if (!change) return say("Text: nothing was changed");
-  const next = run(state.session, change.command, change.watch ? { watchAll: true } : {});
-  // (refused, told by the history being the one it was: what `run` says is shown, with what it offers; kept: the letters are selected, and a message `run` gave with the change is the one shown, `textKept`)
-  state = { ...state, session: textRefused(state.session, next) ? (next.message ? next : { ...next, message: TEXT_WORDS.refused }) : textKept(next, change.select, change.said) };
-  dirty = true;
+  say("Text: nothing was changed");
 }
 const LASER_KEY = "cad.laserOptions";
 const LIB_KEY = "cad.library";
