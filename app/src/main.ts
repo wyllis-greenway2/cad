@@ -580,6 +580,7 @@ const ring = createRing(document.body, ringPick, (id) => { if (id.startsWith("dr
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
 const LEARN_AWAY_KEY = "cad.learn.away"; // (the practice project was put aside by a pause: Start lesson brings it back, `in_3130`)
+const LEARN_CAM_KEY = "cad.learn.cam"; // (the view that project was looked at from, put back with it)
 const LEARN_FROM_KEY = "cad.learn.from"; // (the id of the project that was open when the guide moved to its practice project: what the tutorial's end puts back, `in_3086`)
 const LEARN_HID_KEY = "cad.learn.hid"; // (that project had something in it: the bottom bar says it is hidden, `in_3149`)
 const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
@@ -1954,7 +1955,7 @@ async function projectDelete(pid: string) {
   autosave.forget(pid); // (the copies kept of it for a crash, this session's and the one before's, are not offered back after it was deleted on purpose)
   say(`deleted ${kept.meta.name}`);
 }
-async function projectOpen(pid: string) {
+async function projectOpen(pid: string, quiet = false) {
   if (reading) return; // (one file at a time, `in_3097`)
   const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the read of the store and the opening are one wait, `in_2817`)
   let kept: Awaited<ReturnType<typeof projects.load>>, r: Awaited<ReturnType<typeof openProjectText>> | null = null;
@@ -1964,13 +1965,14 @@ async function projectOpen(pid: string) {
     if (!kept) return say("that project is not in this browser any more");
     r = await openProjectText(kept.text);
   } finally { end(); }
-  if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
+  if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); if (!quiet) say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
 }
 /** The project the person is in is kept, to put back when the tutorial is closed or finished (`in_3086`). The blank page a reload starts on does not take the place of one already kept: closing would then bring back nothing. */
 function learnKeepFrom(): void {
   const work = state.session.history.commands.length > 0;
   if (!work && webStore.get(LEARN_FROM_KEY)) return;
   webStore.set(LEARN_FROM_KEY, projects.id);
+  webStore.set(LEARN_CAM_KEY, JSON.stringify(state.anim?.to ?? state.cam));
   webStore.set(LEARN_HID_KEY, work ? "1" : "");
 }
 /** The tutorial plays again after a pause put the practice project aside: it is opened as it was. Null when nothing was put aside. */
@@ -1993,7 +1995,11 @@ async function learnLeave(): Promise<void> {
   webStore.set(LEARN_FROM_KEY, "");
   if (projects.id !== PRACTICE_ID) return; // (the person has opened another project since: it stays)
   await projects.flush();
-  if (await projects.load(from)) await projectOpen(from);
+  if (await projects.load(from)) {
+    await projectOpen(from, true); // (quietly: the person opened nothing)
+    const cam = webStore.get(LEARN_CAM_KEY);
+    if (cam && projects.id === from) { state = { ...state, cam: JSON.parse(cam) as AppState["cam"], anim: null, mixT0: null }; fitUntil = 0; dirty = true; } // (the view as it was left, not one fitted afresh)
+  }
   else { adopt(createSession(engine), { name: projects.freshName() }); fitUntil = 0; }
 }
 /**

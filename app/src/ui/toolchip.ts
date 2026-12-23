@@ -281,7 +281,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
       leave.style.display = sketching ? "inline-flex" : "none";
       sketchNow = sketchName;
-      { const w = `Exit ${sketchName ?? "sketch"}`; if (leaveLabel.textContent !== w) leaveLabel.textContent = w; leave.title = `Exit ${sketchName ?? "sketch"}: the pencil renames it`; }
+      { const w = "Exit {0}".replace("{0}", () => sketchName ?? "sketch"); if (leaveLabel.textContent !== w) leaveLabel.textContent = w; leave.title = `Exit ${sketchName ?? "sketch"}: the pencil renames it`; }
       if (sketching) leave.dataset.guidePart = "exitSketch"; else delete leave.dataset.guidePart; // (the guide points at it, `dec_learn_guide`)
       delete x.dataset.guidePart;
       x.dataset.mode = bare ? "exitSketch" : "";

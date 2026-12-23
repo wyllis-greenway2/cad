@@ -23,7 +23,7 @@ export function sequencesOfCourse(id: string, env: Env): Sequence[] {
   if (!c) return sequencesFor(env);
   return c.chapters.map((ch) => {
     const q = seqId(c, ch);
-    return { id: q, name: ch.name, done: ch.done, after: [], steps: ch.steps.map((s) => forEnv(lessonOf(ch, q, s), env)) };
+    return { id: q, name: ch.name, done: ch.done, after: [], ...(ch.wrong ? { wrong: ch.wrong } : {}), steps: ch.steps.map((s) => forEnv(lessonOf(ch, q, s), env)) };
   });
 }
 /** the practice model of a sequence of a mini lesson (undefined for the beginner course, which has its own, `fixtures.ts`) */

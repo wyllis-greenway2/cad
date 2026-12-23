@@ -203,7 +203,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
 
   // ---- the bar ----
   // a strip across the whole top, above the History icon and the ⋯ button (they stand below it while it is on, so the windows they open never cover it): Pause / Start learning, the dragger, and the way of working, the two buttons the same width
-  const BAR_H = 48;
+  const BAR_H = 48,
+    ROW2 = 30; // (a phone: the slider's own row under the buttons, or it was some 60 px wide between them)
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
   bar.style.cssText = `${FIXED};z-index:${LAYER.guideBar};top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:${fontOf("note")};box-shadow:${SHADOW};${ROW};gap:${SPACE.setting};display:none;${NO_SELECT}`;
@@ -251,7 +252,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
   const narrow = document.createElement("style");
   narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
-    `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}`;
+    `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}` +
+    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + 52 + 8}px + (100% - ${BAR_H + ROW2 + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + 52 + 16}px)}}`;
   document.head.appendChild(narrow);
   stop(bar);
   host.append(bar, tip);
@@ -259,12 +261,12 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // the page's own things that stand at the top (the History icon, the ⋯ button, the windows they open) move down by the bar's height while it is on
   const lower = document.createElement("style");
   document.head.appendChild(lower);
-  let lowered = false,
+  let lowered = 0,
     lastClose: DOMRect | null = null;
   const layout = (on: boolean) => {
-    if (on === lowered) return;
-    lowered = on;
-    const d = on ? BAR_H : 0;
+    const d = on ? BAR_H + (phoneWide() ? ROW2 : 0) : 0;
+    if (d === lowered) return;
+    lowered = d;
     ICON_AT.top = 12 + d;
     SLOT.top = 12 + d;
     lower.textContent = on ? `[style*=" top: 12px"]{top:${12 + d}px!important}[style*=" top: 14px"]{top:${14 + d}px!important}` : "";
@@ -442,6 +444,14 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     bar(v: BarView | null): void {
       barView = v;
       bar.style.display = v ? "flex" : "none";
+      const two = phoneWide();
+      bar.style.height = `${BAR_H + (two ? ROW2 : 0)}px`;
+      bar.style.flexWrap = two ? "wrap" : "nowrap";
+      bar.style.alignContent = two ? "center" : "";
+      bar.style.rowGap = two ? "6px" : "";
+      track.style.order = two ? "1" : "";
+      track.style.flexBasis = two ? "100%" : "";
+      envBtn.style.marginLeft = two ? "auto" : "";
       layout(!!v);
       if (!v) return;
       lastClose = closeBtn.getBoundingClientRect();

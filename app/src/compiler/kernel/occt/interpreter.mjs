@@ -1990,10 +1990,10 @@ const OPS = {
         if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were made as regions and the other edges by the kernel, one after the other`; return mixed; }
         if (rel && op.mode === "chamfer" && !region) {
           const approx = neighbours && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null;
-          if (approx) { note = "the chamfer was made as a region that follows the edge, as the kernel has no chamfer whose size changes along its edge (close, not exact)"; return approx; }
+          if (approx) { note = "the chamfer that changes size along its edge was built a simpler way: it is close, not exact"; return approx; }
           throw Object.assign(new Error("a chamfer whose size changes along the edge could not be made on these edges"), { final: true });
         }
-        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer was made as a region, as the kernel has no chamfer whose size changes along its edge" : op.mode === "chamfer" ? "the chamfer was made as a flat cut across the corner, as the kernel's own chamfer could not be made at this size (it ends on or passes the end of a face beside it, or other rounding meets it): the bevel is the size asked for, and where a face beside it ends first it is cut across that face" /* (a chamfer has its own words: it was called a "smooth round" made "as a region", which made a correct bevel look wrong, `in_2689`, `precise-chamfer-false-warning`) */ : `the fillet could not be made as a smooth round at this size (the faces next to it are not wide enough, or other rounding meets it), so it was made as a region: as large a round as the faces beside it allow, or cut across them where they end`; return region; }
+        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer that changes size along its edge was built a simpler way: check its shape" : op.mode === "chamfer" ? "the chamfer was made as a flat cut across the corner, as the kernel's own chamfer could not be made at this size (it ends on or passes the end of a face beside it, or other rounding meets it): the bevel is the size asked for, and where a face beside it ends first it is cut across that face" /* (a chamfer has its own words: it was called a "smooth round" made "as a region", which made a correct bevel look wrong, `in_2689`, `precise-chamfer-false-warning`) */ : `the fillet could not be made as a smooth round at this size, so the corner was cut away as far as the faces beside it allow: check the shape, or use a smaller size`; return region; }
         // on its own it cannot be made (next to fillets already made, a corner where three meet): the kernel can blend a corner when the edges that meet there are rounded in the same operation, so
         // this one is tried together with the ones just before it (each with its own size), from the body before them
         if (!base || op.together.mods.length < 2) {
@@ -2002,7 +2002,7 @@ const OPS = {
           if (more) { note = more.note; return more.shape; }
           const lim = { limited: false };
           const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size), lim) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
-          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made by the kernel, so it was made as a region that follows the edge (the faces beside it are taken as flat across it: approximate, and it can take noticeably less than a true ${op.mode === "chamfer" ? "chamfer" : "round"} where the faces curve strongly across its size)${lim.limited ? "; where a flat face is narrower than the size it was made as wide as the flat (in_2513)" : ""}`; return approx; }
+          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true ${op.mode === "chamfer" ? "chamfer" : "round"} where the faces curve${lim.limited ? "; where a flat face is narrower than the size, it is only as wide as that face" : ""}`; return approx; }
           throw e;
         }
         const sizes = new Map();

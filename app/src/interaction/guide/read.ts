@@ -1,6 +1,7 @@
 // What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
 import type { AppState } from "../control/state.ts";
 import { activeOp, gizmoOf } from "../control/handles.ts";
+import { edgeIsChamfer } from "../operations.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { sketchesOfStep, sketchShown } from "../../operation/ownership.ts";
@@ -34,7 +35,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     else if (p.kind === "body") bodies++;
   }
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
-    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type }));
+    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, ...(st.type === "edgeMod" ? { mode: String(st.params.mode) } : {}) }));
   const g = gizmoOf(s),
     mop = s.op ?? activeOp(s); // (the mover's mode: the open or the brought-up operation of a body, `modeSwitchOf` in `frame.ts`)
   const drawn = parts.filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived) as Extract<(typeof parts)[number], { kind: "circle" }>[];
@@ -91,6 +92,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     typing: !!s.fieldFocus,
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
+    round: s.op?.kind === "edge" ? (edgeIsChamfer(s.op) ? "chamfer" : "fillet") : null,
     bar: null, // (the page says it: `learn.ts`)
     curvesPicked: sel.filter((p) => p!.origin === "drawn" && (p!.kind === "line" || p!.kind === "circle")).length,
     bodiesPicked: sel.filter((p) => p!.kind === "body").length,

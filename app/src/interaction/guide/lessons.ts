@@ -64,7 +64,7 @@ export type Scene =
   | { kind: "ring"; level: string; pick?: string; open: number }
   | { kind: "circle"; fill?: true; /** a circle there already (the top of the cylinder): the new one is drawn from its middle, concentric (`in_3086`) */ around?: true }
   | { kind: "pull"; what: "extrude" | "diameter" | "through" | "side" | "top" }
-  | { kind: "rim"; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
+  | { kind: "rim"; /** the edge is rounded or chamfered already: the picture stands still, for the apply */ done?: true; /** which of the steps of the round the picture is of: the click on the edge, the pull in, the pull out; none: both ways one after the other (`in_2906`) */ way?: "pick" | "in" | "out" }
   | { kind: "orbIcon" } // the mover of a body, the pointer clicking the icon on its orb (it switches to turning)
   | { kind: "pickBody" } // a body, its side clicked twice, the whole body picked
   | { kind: "history" }
@@ -894,7 +894,7 @@ export const MOUSE: readonly Lesson[] = [
     say: "Press Ctrl + Y.",
     done: ["redo.used"],
     when: (f) => f.redoable, // (Redo greyed has nothing to teach: `notice.ts` says to undo first)
-    after: ["undo"],
+    after: ["undo", "sideSketch"], // (an Undo done early is learned, and the course stays on its lesson instead of jumping here)
     demo: { track: still(120, 66), scene: { kind: "keys", keys: ["Ctrl", "Y"] } },
   },
 ];
@@ -1044,7 +1044,7 @@ export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { wo
 export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : env === "touch" ? TOUCH : PEN);
 
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
-export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean }
+export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean; /** a mini lesson: what shows the part was done the wrong way, and what is said as its model is made again */ wrong?: { action: ActionId; say: string } }
 const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[]; satisfied?: (f: Facts) => boolean }> = {
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },

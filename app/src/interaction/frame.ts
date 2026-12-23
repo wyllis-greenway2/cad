@@ -1646,7 +1646,7 @@ function sketchStateWords(s: AppState, sc: Scene, outcome: CompileOutcome): stri
   return r.dof === 0 ? "Fully defined: nothing in this sketch can move" : dofWords(r.dof); // (the standard term, `in_2701`, `dec_standard_terms`; it read "Free: n ways left to move")
 }
 /** "Under-defined" with its degrees of freedom: the one wording, on the bottom line and, in the detailed display, on the bar (`dec_standard_terms`, `in_2701`). */
-const dofWords = (dof: number): string => `Under-defined: ${dof} degree${dof === 1 ? "" : "s"} of freedom`;
+const dofWords = (dof: number): string => (dof === 1 ? "Under-defined: 1 degree of freedom" : `Under-defined: ${dof} degrees of freedom`); // (two whole sentences: an English plural "s" put into a translation made "4 Freiheitsgrads")
 /** How free the open sketch is, or that its constraints cannot all hold: what the words above say, and what the detailed display colours its lines by (`dec_detailed_display`). Undefined for an empty sketch. */
 function sketchStateOf(s: AppState, sc: Scene, outcome: CompileOutcome): { status: "ok" | "conflict"; dof: number | null } | undefined {
   if (!s.sketchOn) return undefined;
