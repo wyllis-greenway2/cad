@@ -907,6 +907,7 @@ export const EN: readonly string[] = [
   "Size (coarse thread)",
   "Size that varies along the edge",
   "Size, all together",
+  "Sketch hidden",
   "Sketch hidden after {0}",
   "Sketch on this plane",
   "Sketch that follows the plane when it moves",

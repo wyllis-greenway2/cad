@@ -161,7 +161,7 @@ export interface AppState {
   linkNote: { step: string; text: string; to: "link" | "unlink" } | null;
   /** what the Hide button of the bottom line just hid (bodies, or a sketch): its place stays in the line as a Show button until something else is selected or an operation begins (`in_2967`) */
   justHid: { bodies?: readonly Ref[]; sketch?: string } | null;
-  sketchHid: { step: string; sketch: string; after: string; said: number | null; /** the middle of the sketch's lines, where the notice comes from */ centre: Vec3 | null } | null;
+  sketchHid: { /** null, with `after`: the person hid it themselves (not from the History list) */ step: string | null; sketch: string; after: string | null; said: number | null; /** the middle of the sketch's lines, where the notice comes from */ centre: Vec3 | null } | null;
   /** the step (an extrusion) whose hidden sketch is shown from the history list (`in_228`) */
   showSketch: string | null;
   /** the rows of the History list whose thing was just changed without a row being added (a sketch drawn in or resized, a step's number): they flash for a moment (`in_2014`) */

@@ -907,6 +907,7 @@ export const ZH: Record<string, string> = {
   "Size (coarse thread)": "尺寸（粗牙螺纹）",
   "Size that varies along the edge": "沿边变化的尺寸",
   "Size, all together": "尺寸，全部一起",
+  "Sketch hidden": "草图已隐藏",
   "Sketch hidden after {0}": "{0}之后草图已隐藏",
   "Sketch on this plane": "在此平面上绘制草图",
   "Sketch that follows the plane when it moves": "随平面移动的草图",

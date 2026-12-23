@@ -907,6 +907,7 @@ export const TH: Record<string, string> = {
   "Size (coarse thread)": "ขนาด (เกลียวหยาบ)",
   "Size that varies along the edge": "ขนาดที่เปลี่ยนไปตามขอบ",
   "Size, all together": "ขนาดทั้งหมดพร้อมกัน",
+  "Sketch hidden": "ซ่อนสเก็ตช์แล้ว",
   "Sketch hidden after {0}": "ซ่อนสเก็ตช์หลัง {0}",
   "Sketch on this plane": "สเก็ตช์บนระนาบนี้",
   "Sketch that follows the plane when it moves": "สเก็ตช์ที่ตามระนาบเมื่อระนาบเคลื่อนที่",

@@ -907,6 +907,7 @@ export const VI: Record<string, string> = {
   "Size (coarse thread)": "Cỡ (ren thô)",
   "Size that varies along the edge": "Kích thước thay đổi dọc theo cạnh",
   "Size, all together": "Kích thước, tất cả cùng nhau",
+  "Sketch hidden": "Đã ẩn bản phác",
   "Sketch hidden after {0}": "Bản phác đã ẩn sau {0}",
   "Sketch on this plane": "Phác trên mặt phẳng này",
   "Sketch that follows the plane when it moves": "Bản phác đi theo mặt phẳng khi nó di chuyển",

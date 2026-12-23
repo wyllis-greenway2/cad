@@ -907,6 +907,7 @@ export const TR: Record<string, string> = {
   "Size (coarse thread)": "Boyut (kaba diş)",
   "Size that varies along the edge": "Kenar boyunca değişen boyut",
   "Size, all together": "Boyut, hepsi birlikte",
+  "Sketch hidden": "Eskiz gizlendi",
   "Sketch hidden after {0}": "Eskiz {0} sonrasında gizli",
   "Sketch on this plane": "Bu düzlemde eskiz",
   "Sketch that follows the plane when it moves": "Düzlem hareket edince onu izleyen eskiz",

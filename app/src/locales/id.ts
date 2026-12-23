@@ -907,6 +907,7 @@ export const ID: Record<string, string> = {
   "Size (coarse thread)": "Ukuran (ulir kasar)",
   "Size that varies along the edge": "Ukuran yang berubah sepanjang tepi",
   "Size, all together": "Ukuran, semuanya sekaligus",
+  "Sketch hidden": "Sketsa disembunyikan",
   "Sketch hidden after {0}": "Sketsa disembunyikan setelah {0}",
   "Sketch on this plane": "Sketsa pada bidang ini",
   "Sketch that follows the plane when it moves": "Sketsa yang mengikuti bidang saat bidang bergerak",

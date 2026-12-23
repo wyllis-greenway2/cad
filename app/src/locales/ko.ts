@@ -907,6 +907,7 @@ export const KO: Record<string, string> = {
   "Size (coarse thread)": "크기(보통 나사산)",
   "Size that varies along the edge": "모서리를 따라 달라지는 크기",
   "Size, all together": "크기, 모두 함께",
+  "Sketch hidden": "스케치를 숨겼습니다",
   "Sketch hidden after {0}": "{0} 뒤에 스케치 숨김",
   "Sketch on this plane": "이 평면에 스케치",
   "Sketch that follows the plane when it moves": "평면이 움직이면 따라가는 스케치",

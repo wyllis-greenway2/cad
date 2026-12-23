@@ -907,6 +907,7 @@ export const SV: Record<string, string> = {
   "Size (coarse thread)": "Storlek (grov gänga)",
   "Size that varies along the edge": "Storlek som varierar längs kanten",
   "Size, all together": "Storlek, alla tillsammans",
+  "Sketch hidden": "Skissen är dold",
   "Sketch hidden after {0}": "Skiss dold efter {0}",
   "Sketch on this plane": "Skissa på det här planet",
   "Sketch that follows the plane when it moves": "Skiss som följer planet när det flyttas",

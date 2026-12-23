@@ -907,6 +907,7 @@ export const NL: Record<string, string> = {
   "Size (coarse thread)": "Maat (grove draad)",
   "Size that varies along the edge": "Maat die langs de rand varieert",
   "Size, all together": "Maat, alles samen",
+  "Sketch hidden": "Schets verborgen",
   "Sketch hidden after {0}": "Schets verborgen na {0}",
   "Sketch on this plane": "Schets op dit vlak",
   "Sketch that follows the plane when it moves": "Schets die het vlak volgt als het verschuift",

@@ -907,6 +907,7 @@ export const ZHTW: Record<string, string> = {
   "Size (coarse thread)": "尺寸（粗牙螺紋）",
   "Size that varies along the edge": "沿邊變化的大小",
   "Size, all together": "大小，全部一起",
+  "Sketch hidden": "草圖已隱藏",
   "Sketch hidden after {0}": "{0} 後草圖已隱藏",
   "Sketch on this plane": "在此平面上建立草圖",
   "Sketch that follows the plane when it moves": "隨平面移動的草圖",

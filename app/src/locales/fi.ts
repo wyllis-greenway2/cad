@@ -907,6 +907,7 @@ export const FI: Record<string, string> = {
   "Size (coarse thread)": "Koko (karkea kierre)",
   "Size that varies along the edge": "Reunaa pitkin vaihteleva koko",
   "Size, all together": "Koko, kaikki yhdessä",
+  "Sketch hidden": "Luonnos piilotettu",
   "Sketch hidden after {0}": "Sketsi piilotettu {0} jälkeen",
   "Sketch on this plane": "Sketsaa tälle tasolle",
   "Sketch that follows the plane when it moves": "Sketsi, joka seuraa tasoa sen liikkuessa",

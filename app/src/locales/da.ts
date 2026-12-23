@@ -907,6 +907,7 @@ export const DA: Record<string, string> = {
   "Size (coarse thread)": "Størrelse (grov gevind)",
   "Size that varies along the edge": "Størrelse, der varierer langs kanten",
   "Size, all together": "Størrelse, alle samlet",
+  "Sketch hidden": "Skitsen er skjult",
   "Sketch hidden after {0}": "Skitse skjult efter {0}",
   "Sketch on this plane": "Skitse på dette plan",
   "Sketch that follows the plane when it moves": "Skitse, der følger planet, når det flyttes",

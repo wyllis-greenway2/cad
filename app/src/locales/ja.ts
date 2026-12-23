@@ -907,6 +907,7 @@ export const JA: Record<string, string> = {
   "Size (coarse thread)": "サイズ(並目ねじ)",
   "Size that varies along the edge": "エッジに沿って変化するサイズ",
   "Size, all together": "サイズ、すべて一括",
+  "Sketch hidden": "スケッチを非表示にしました",
   "Sketch hidden after {0}": "{0} の後でスケッチを非表示",
   "Sketch on this plane": "この平面にスケッチ",
   "Sketch that follows the plane when it moves": "平面の移動に追従するスケッチ",

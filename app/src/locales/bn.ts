@@ -907,6 +907,7 @@ export const BN: Record<string, string> = {
   "Size (coarse thread)": "মাপ (মোটা থ্রেড)",
   "Size that varies along the edge": "এজ বরাবর পরিবর্তনশীল মাপ",
   "Size, all together": "মাপ, সব একসাথে",
+  "Sketch hidden": "স্কেচ লুকানো হয়েছে",
   "Sketch hidden after {0}": "{0} পরে স্কেচ লুকানো",
   "Sketch on this plane": "এই তলে স্কেচ করুন",
   "Sketch that follows the plane when it moves": "তল সরলে যে স্কেচ তার সাথে চলে",

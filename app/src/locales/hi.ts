@@ -907,6 +907,7 @@ export const HI: Record<string, string> = {
   "Size (coarse thread)": "साइज़ (मोटा थ्रेड)",
   "Size that varies along the edge": "किनारे के साथ बदलने वाला साइज़",
   "Size, all together": "साइज़, सब एक साथ",
+  "Sketch hidden": "स्केच छिपाया गया",
   "Sketch hidden after {0}": "{0} के बाद स्केच छिपा",
   "Sketch on this plane": "इस प्लेन पर स्केच",
   "Sketch that follows the plane when it moves": "प्लेन के हिलने पर उसके साथ चलने वाला स्केच",

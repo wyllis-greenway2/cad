@@ -907,6 +907,7 @@ export const PT: Record<string, string> = {
   "Size (coarse thread)": "Tamanho (rosca grossa)",
   "Size that varies along the edge": "Tamanho que varia ao longo da aresta",
   "Size, all together": "Tamanho, tudo junto",
+  "Sketch hidden": "Esboço oculto",
   "Sketch hidden after {0}": "Esboço oculto após {0}",
   "Sketch on this plane": "Esboçar neste plano",
   "Sketch that follows the plane when it moves": "Esboço que acompanha o plano quando ele se move",

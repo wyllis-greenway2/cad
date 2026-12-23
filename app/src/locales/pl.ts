@@ -907,6 +907,7 @@ export const PL: Record<string, string> = {
   "Size (coarse thread)": "Rozmiar (gwint zwykły)",
   "Size that varies along the edge": "Rozmiar zmienny wzdłuż krawędzi",
   "Size, all together": "Rozmiar, wszystkie razem",
+  "Sketch hidden": "Szkic ukryty",
   "Sketch hidden after {0}": "Szkic ukryty po {0}",
   "Sketch on this plane": "Szkic na tej płaszczyźnie",
   "Sketch that follows the plane when it moves": "Szkic podążający za płaszczyzną, gdy się porusza",

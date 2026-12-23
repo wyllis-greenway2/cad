@@ -13845,3 +13845,7 @@ The answers to three questions the AI asked (as choices) before the work of `in_
 > Your language (Recommended)
 
 > Yes, merge when done (Recommended)
+
+## in_3325 — 2026-12-23 — directive
+
+> Can we have it so that the hidden tag message which normally happens after an extrude also happens after you hide a sketch manually in any way other than in the history menu?

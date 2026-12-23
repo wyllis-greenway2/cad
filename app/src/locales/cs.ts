@@ -907,6 +907,7 @@ export const CS: Record<string, string> = {
   "Size (coarse thread)": "Velikost (hrubý závit)",
   "Size that varies along the edge": "Velikost proměnná podél hrany",
   "Size, all together": "Velikost, všechny společně",
+  "Sketch hidden": "Náčrt skryt",
   "Sketch hidden after {0}": "Skica skryta po kroku {0}",
   "Sketch on this plane": "Skica na této rovině",
   "Sketch that follows the plane when it moves": "Skica, která následuje rovinu při jejím pohybu",
