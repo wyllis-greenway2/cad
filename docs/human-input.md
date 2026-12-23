@@ -13698,3 +13698,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3306 — 2026-12-23 — directive
 
 > Okay there are still a lot of different teal and amber things, maybe we should simplify further? Mostly they are all trying to have a few colors for hovered, selected, faded etc, with possible a color to smooth pulse to. Also did we look at all our millions of greys? and do we have this same problem with dark mode or does that only swap a few colors and is otherwise the same definitions?
+
+## in_3310 — 2026-12-23 — directive
+
+> would this color family be pretty close to how things already look for the main colors? Specifically for the face selected teal color? also in dark mode there is barely any difference between solid and text, pressed, pulse for the teal aber and green? Also lets get rid of the blue family entirely, anywhere that is currently used we can use the teal instead. Also why do we need a separate family for darkmode at all? why not just use the same colors and have everything else solved with transparency?Also I think we have too many greys still, why not just have 3 or 4 main ones and dark swaps them?

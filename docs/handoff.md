@@ -10450,3 +10450,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2904 — 2026-12-23
 Colours asked to be simplified further: a proposal by job (one picked colour per family, 8 greys) and how dark mode works are in `docs/reviews/css_audit_2026-12-23.md` and on the comparison page. No code changed. Waiting for the owner.
+
+## Handoff 2905 — 2026-12-23
+`in_3310`: one colour set for both themes, no blue, two picked greys; in `docs/reviews/css_audit_2026-12-23.md` and on the comparison page. No code changed. Waiting for the owner.
