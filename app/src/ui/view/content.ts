@@ -113,7 +113,8 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   pulseApply = null;
   // the hatching of each closed figure, with its sketch: it breathes with the lines of the sketch that is open or picked
   const fills: { key: string; m: THREE.MeshBasicMaterial }[] = [];
-  const stillFills = (): void => { for (const f of fills) { f.m.color.copy(rgb(settings.orb.color)); f.m.opacity = settings.theme.sketchFillOpacity; } };
+  // (while a sketch is open or picked the others' figures are grey and faint, as their lines are)
+  const stillFills = (focus?: string | null): void => { for (const f of fills) { const other = focus !== undefined && f.key !== "" && f.key !== focus; if (other) f.m.color.set(settings.theme.sketch.note); else f.m.color.copy(rgb(settings.orb.color)); f.m.opacity = settings.theme.sketchFillOpacity * (other ? 0.5 : 1); } };
   sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
@@ -130,7 +131,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     // each sketch's lines are drawn in a group of their own, twice: as they are, and faded and dashed; while a sketch is open the sketches that are not it are shown the second way (`in_2151`)
     let extent = 1; for (let i = 0; i < pairs.length; i++) extent = Math.max(extent, Math.abs(pairs[i]!));
     // the dash of a measured arrow (`pen.dashed`: the note ink, dashes of `cam.distance * 0.012` with gaps of 0.7 of that), so there is one faded dashed line in the whole picture (`in_2179`); the size is set each picture (`setFadedDash`)
-    const faded = new THREE.LineDashedMaterial({ color: settings.theme.sketch.note, dashSize: Math.max(0.6, extent / 16), gapSize: Math.max(0.6, extent / 16) * 0.7, depthWrite: false });
+    const faded = new THREE.LineDashedMaterial({ color: settings.theme.sketch.note, transparent: true, opacity: 0.6, dashSize: Math.max(0.6, extent / 16), gapSize: Math.max(0.6, extent / 16) * 0.7, depthWrite: false });
     fadedNow = faded;
     const longDash = faded.dashSize * settings.theme.sketch.constructionDash;
     const dashedInk = (seenThrough: boolean): THREE.LineDashedMaterial => { const m = onTop(new THREE.LineDashedMaterial({ color: settings.theme.sketch.construction, dashSize: longDash, gapSize: longDash * 0.7, depthWrite: false, ...(seenThrough ? { depthTest: false } : {}) })); constructionNow.push(m); return m; };
@@ -164,7 +165,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     }
     const openInk = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine })); // (the open sketch's own, so its colour moves and no other line's)
     focusSetter = (focus) => { for (const q of groups) { q.solid.material = focus && q.key === focus ? openInk : edge; const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } if (!focus) { consInk?.color.setHex(settings.theme.sketch.construction); (seen?.material as THREE.LineBasicMaterial | undefined)?.color.setHex(sketchInkNow ?? settings.theme.bodyEdge); } };
-    { const show = focusSetter; focusSetter = (focus) => { stillFills(); show(focus); }; }
+    { const show = focusSetter; focusSetter = (focus) => { stillFills(focus); show(focus); }; }
     focusSetter(sketchFocusNow);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
@@ -191,13 +192,13 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.sketchLine); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
     inkApply(sketchInkNow);
     // the open sketch breathes: from the app's teal (in the detailed display, from the colour of its state) to pale teal and back (`in_3184`). A person who asked their computer for less motion gets the teal, still.
-    const from = new THREE.Color(), to = new THREE.Color(HEX.tealPulse);
+    const from = new THREE.Color(), to = new THREE.Color();
     pulseApply = (now) => {
       if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
       const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
-      from.setHex(sketchInkNow ?? HEX.teal).lerp(to, k);
+      from.set(sketchInkNow ?? HEX.teal).lerp(to.set(settings.theme.sketchPulse), k);
       for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
-      for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.6 * k; }
+      for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.8 * k; }
       return true;
     };
     seenSetter = setSeen;
@@ -217,6 +218,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       content.add(m);
     }
   }
+  stillFills(sketchFocusNow);
   if (!mesh) return null;
   const body = new THREE.Group(); // (the body on its own, so a matrix can move it on the graphics card, `in_216`)
   body.matrixAutoUpdate = false;

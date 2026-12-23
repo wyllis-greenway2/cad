@@ -122,6 +122,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   for (const b of rowEls()) { swipe(b); b.style.touchAction = "none"; } // (a drag down must reach the page as pointer events: with the browser's own pan allowed it ends the touch, and the row could not be swiped away)
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   const api = {
+    /** The strip is brought up, if the + had put it away. */
+    open() { if (!open) setOpen(true); },
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
     looks(on: boolean) { shown = on; if (!on) buttons.forEach((b) => (b.style.display = "none")); },
     /** The box of the row Undo X Y Z Redo as it was last placed: the bubbles on the model keep clear of it (`in_2689`, `print-chips-overlap-view-bar`). */
