@@ -13385,3 +13385,9 @@ The opening message of a session asking for three changes.
 > Can we have it so that when a sketch is active, its sketch lines slowly pulse blue?
 >
 > There is a problem with the hollow tool where you cant select curved faces to be open in a hollow operation. For example if you make a thick walled pipe, you cannot select the outer cylinder wall, and the end ring to make a pipe with a plate at the end. If you select this geometry the pull arrow for hollow is gone.
+
+## in_3180 — 2026-12-23 — directive
+
+> So we found a solution for all our problems? what about the outward hollow?
+
+(asks about the open items of `in_3173`; approves nothing.)

@@ -482,3 +482,150 @@ No repository files changed; no project tests, typecheck or browser run.
 Swapped or identically placed features cannot be detected from geometry. The only safeguard is to show every referenced face that has a same-size twin, even when it matched "exactly", and let the user confirm. The better route is IDs or names from the source file, if it carries usable ones (not checked).
 
 Scripts are in /tmp/claude-0/s/645534369543/scratchpad/ids2/gone-attack (`names.mjs`, `shift.mjs`, `more.mjs`, `match2.mjs`). No repository files were changed, and no project tests or browser were run.
+
+## Outward hollow (`in_3180`)
+
+**Result: handled for flat-sided bodies on random test models, not for curved ones.** Offset the unmerged body with no face open, then booleans (route B): valid on 288 of 288 flat cases, 264 with a plausible volume and no wrong id. On curved bodies it built 48 of 175, and some valid solids were wrong (4856 mm³ against 948). Merge-and-attribute (route M): 228 of 288 flat, 103 of 175 curved. For curved bodies the proposal is to keep today's merged shape and ask where the original cannot be told (**reasoned, not built**). Scripts `hollow-offset/closed.mjs`, `hollow-attribute.mjs` are the two methods as tried; the test harness was not kept.
+
+### The two proposals
+
+##### kernel (/tmp/claude-0/s/645534369543/scratchpad/ids3/kernel)
+**Result: no temporary merge is needed for most shapes tested, inward or outward. One shape still fails: a box with an equal-height cylinder merged into its side.** Everything is throwaway scripts on toy models. The repository is unchanged; no project tests were run.
+
+**Why it failed (RAN)**
+- The app's default mode (Intersection join, `interpreter.mjs:3149`) either reports "not done" on unmerged faces in one plane, or returns the body unchanged.
+- With the Intersection flag on (two blocks side by side), the volume is right but the solid is invalid. The vertices where the dividing line meets the inner rim are duplicated at (20,1,10) and (20,19,10).
+- Arc join works on many of these but rounds corners, so the volume differs. SelfInter and RemoveIntEdges changed nothing.
+- Stacked cylinders, flush boss and rounded blocks already work on at least one Intersection mode.
+
+**Two routes that work**
+
+*A. Repair the kernel's thick solid (RAN, two blocks).* Fuse the invalid result's faces with each other, one argument per face, then sew. It became valid for both directions at walls 0.5, 1 and 3, with a one-to-one face map. It does not fix L or stepped shapes with openings.
+
+*B. Closed offset only, then booleans (RAN, better).*
+- Offset with no face open. This returns a shell; make a solid from it. Try Intersection, then the flag on, then the repair from A.
+- Outward: `offset - body`, then cut everything beyond each opening's plane. This is already what the app does (`interpreter.mjs:2535-2544`).
+- Inward: first push each opened face outward with a prism (fused, not merged), offset that, then `body - offset`.
+- Ids are carried by `Generated` and `Modified` through the offset and each boolean.
+
+**What route B gave (RAN)**
+Models: blocks side by side, flush boss, stacked cylinders, L, coplanar step, rounded blocks. Closed, all top pieces open, and bottom open; in and out; walls 0.5 and 2.
+- All 72 runs were valid. Each volume matched the merged-body reference to 0.05.
+- Every face got an id, except one rim face per outward opened case. That face is made by the opening cut, so it should be named after the hollow step.
+- On flat faces, 1122 id checks (source plane at distance 0 or the wall, with boxes overlapping) found no wrong ids. Curved faces were not checked this way.
+- Two cases (flush boss, bottom open, inward) gave one face two ids, plate top and boss top. A reference to it should ask if one of them goes.
+- Also matched the reference: three in a row, 2x2 blocks, T, offset pair, 1 mm strip, at walls 0.5, 2 and 3.
+
+**Removal after the hollow (RAN, limited)**
+I cut block B's side out of the finished hollow; this was not an upstream edit with a rebuild.
+- Two blocks side by side: no B-only id survived and no A-only id was lost.
+- Coplanar step: some B-only ids survived and some A ids were lost. REASONED, not verified: these are wall slivers left of the cut plane, and A faces lying on it.
+- REASONED: after a real upstream removal, B's faces are not in the input, so their ids cannot be born.
+
+**What still fails or is unproven**
+- **Box plus side cylinder, tops level (RAN):** every offset mode fails unmerged, while the merged body works. The same cylinder 2 mm lower works for closed hollows.
+- **Opening only one of two coplanar pieces:** the kernel's thick solid mostly fails or gives a different shape. REASONED: the pick rule "a region means all its pieces" avoids this.
+- **Thick walls (RAN):** slotted blocks, inward, wall 3 over a 4 mm floor: route B gives 6884, the kernel's thick solid on the merged body 6408. Route B gives 6884 on the merged body too, so this comes from the construction, not the split faces. Which is right is not established.
+- **Outward with openings:** in some cylinder and slot cases the merged reference was invalid or implausible (107 against 1011), so those are unconfirmed.
+- **Inward prism step:** only tested on flat openings with square walls. REASONED: with slanted or curved walls next to the opening, a straight prism differs from extending the faces, so this needs more work.
+- Not tested: freeform faces, hollow after push/pull, a second hollow, speed, or integration with the app's naming.
+
+**Recommendation (REASONED):** use route B for hollow on unmerged bodies. Keep merge-and-split only as a fallback that asks, never as the normal path. It is not a complete solution until the side-cylinder case and slanted openings are handled.
+
+Scripts in `/tmp/claude-0/s/645534369543/scratchpad/ids3/kernel/`:
+- `p1.mjs` (all modes)
+- `fix.mjs` (repair)
+- `closed.mjs` (route B)
+- `check.mjs` (ids and removal)
+- `more.mjs` (extra shapes)
+
+##### attribute (/tmp/claude-0/s/645534369543/scratchpad/ids3/attribute)
+**Result:** attribution works inward and outward for the block, L, step, stacked, cone and sphere shapes I tried, including opened faces that are themselves split. It does not rescue shapes where the hollow itself fails, and curved faces at corners are not solved.
+
+Folder: `/tmp/claude-0/s/645534369543/scratchpad/ids3/attribute/` (`lib.mjs` is the method; `t.mjs`, `o.mjs`, `p.mjs`, `q.mjs`, `r.mjs` are the runs). Repository unchanged.
+
+**Method**
+1. Hollow the merged temporary copy.
+2. The kernel record (`Modified`/`Generated`) gives each output face its merged face.
+3. Cut it with the original dividing edges carried along the surface normal (lines and circles only).
+4. Where a dividing line ends at a straight stretch of outline, extend it straight. Where it ends at a corner, cut from there to the output face's matching corner (the mitre), found through shared topology. This step was needed: without it, outward L shapes, steps and opened rims came out "mixed".
+5. A piece gets the ids of the originals whose offset footprint (`PerformBySimple`) overlaps it. Outward opened rims have no overlap, so shared boundary edges decide.
+
+This uses no nearest-point or sampling guesses. It does use exact geometric intersection, so it is not kernel record alone.
+
+**RAN, every piece got exactly one owner**
+- Thickness 0.5, 1 and 3, inward and outward, closed: side-by-side blocks, flush boss, stacked same-radius cylinders, two L shapes, coplanar step, 2 mm strip, cones, spheres split at a parallel, merged blocks with one r=2 round.
+- Also a three-block "tower", a slanted L and, except the failures below, a cylinder on a box edge and a bore through two blocks.
+- Opened faces at t=1 and 3, including split open faces, for blocks, L shapes, step, boss, cylinders, rounded, tower and cylinder on box.
+- **Area check:** the outward top face of the step and of one L matches the hand-computed mitred areas exactly, for both originals, at all three thicknesses.
+- **Removal:** for the step and side-by-side blocks, inward and outward at t=1, removing B leaves no B ids and loses no A id. This compares sets of ids only, not which area each A id covers.
+
+"One owner" is not proof of the right owner. Only the two top-face area checks test margins independently.
+
+**RAN, failures**
+- **Overlapping side-by-side cylinders** (equal height, unequal height, unequal radius): inward gives a null shape or an exception. Outward also fails, except unequal height, which returns an invalid solid. These fail at the hollow step on the merged copy, before attribution. I did not diagnose why.
+- **Deep walls:** cylinder on box inward t=3, bore inward t=3 and slanted neck inward t=3 fail or are invalid.
+- **2 mm slot, outward:** at t=1, where the walls just meet, the solid is invalid and two pieces are "mixed" or "none". At t=3 it fails, or is invalid with a "mixed" rim.
+- **Rounded blocks, inward t=3, closed:** attribution succeeded but the solid is invalid.
+
+So the code must check validity and refuse, and must treat "mixed" or "none" as an error, never pick one.
+
+**Not solved or not tested**
+- **Curved faces at corners (REASONED):** the mitre cut is made only on planar faces. A curved face whose dividing line ends at a corner gets a plain extension and could come out mixed or wrongly owned. No case I ran exercised this successfully.
+- **Dividing curves other than lines and circles** (ellipses, splines): my code throws. Tori are untested.
+- **The app's fallbacks (READ, `interpreter.mjs:3147-3170`):** besides sharp corners it retries with rounded corners and self-intersection checking. I ran sharp corners only. Rounded corners add faces generated from edges and vertices, which this code does not attribute.
+- **Opening only one original of a merged face:** the merged face opens or stays closed as a whole. Keeping them unmerged may make the hollow fail (REASONED).
+- Not run: integration with the history engine or its `in(...)` and `rim(...)` naming, STEP parts, speed.
+
+**Bottom line for the user's question:** the outward-hollow gap has a working prototype for flat-faced parts and simple coaxial curved ones. It is not solved for every shape.
+
+### The skeptic
+
+**Verdict:** for flat-faced bodies use route B (offset the unmerged body, then booleans). For bodies with curved faces neither route is good enough. Not all problems are solved.
+
+Harness: `/tmp/claude-0/s/645534369543/scratchpad/ids3/attack/` (`w.mjs`, `run.sh`, `agg.py`, `v.py`, `u.py`). The repository is unchanged.
+
+**Rerun of their claims (RAN)**
+- B: `check.mjs` gave 1122 flat id checks with none wrong. `closed.mjs` gave 72 runs with no failure, invalid solid or volume difference. `more.mjs` reproduced the side-cylinder failures.
+- M (merge and attribute): `t.mjs`, `o.mjs` and `q.mjs` reproduced, including the mitred-area checks.
+
+**Random test (RAN)**
+- 40 models of 2 to 4 boxes and vertical cylinders on a 5 mm grid, walls 0.5, 1 and 2, in and out, closed and top open. That is 288 flat cases and 192 curved.
+- "Today" is my replica of the app's merged hollow, not the app itself.
+- Id check, independent of both methods: sample each output face and find which original lies there, or one wall thickness behind. Mitre corners and some slivers could not be checked.
+
+| | Flat (288) | Curved (175 where today works) |
+|---|---|---|
+| Today makes a solid | 288 | 175 of 192 |
+| B makes a valid solid | 288 | 48 |
+| M makes a valid solid | 228 | 103 |
+| B with plausible volume and no bad id | 264 | 30 |
+| M with plausible volume and no bad id | 228 | 93 |
+| Either one | 276 | 102 |
+
+"Plausible" means equal to today's volume where today keeps sharp corners. Where today falls back to rounded corners, it means within 10%, which is a loose check.
+
+**What broke**
+1. **Valid but wrong solids, curved only.** B did this in 18 of its 48 curved successes, M in 10 of 103. One inward wall from B came out at 4856 mm³ against today's 948. The kernel's validity check does not catch it, and neither prototype guards against it.
+2. **A silent wrong id from M.** A face spanning two originals got only one of them (seed 34, outward closed, all three walls; 3 faces). It happened on one of the wrong solids above.
+3. **Extra ids from B, flat.** 24 faces of 10641, in 3 of 24 flat models, carry an original that is not there. In the one I inspected, a 9 by 0.5 sliver got both coplanar originals. A reference to the extra one could move to the sliver.
+4. **No id from B on rim faces.** This happens in every outward hollow with an opening. These faces need a name from the hollow step.
+5. **M on flat bodies** fails 60 cases that today handles. I saw no wrong or extra ids from it there.
+6. **B on curved bodies** mostly fails: 144 of 192.
+
+**Gap both share (READ `kernel/closed.mjs`)**
+B gives the outer skin and the inner wall the same original id, with no tag for which side. A reference "from face X" then matches two faces. M records kept or offset. B needs that tag too, which looks simple (REASONED).
+
+**Several ids on one face**
+About 21% of B's output faces carry two or more ids, mostly because these random boxes overlap in shared planes. If one original is removed, a lookup of "any of these ids" moves silently to the other. The rule has to be that a partly lost set asks (REASONED).
+
+**What to do (REASONED)**
+- Flat-faced bodies: use B, add the kept/offset tag and the rim name, and check the volume against today's merged hollow.
+- Curved bodies: keep today's merged geometry as the truth. Try M, and accept its ids only if the volume agrees and every piece has one owner. Otherwise give the faces a hollow-step id and ask. On this sample that fallback would apply to roughly 4 in 10 curved cases (73 of 175). The volume guard would not catch a wrong id on a correct solid.
+- Never replace today's shape with B's or M's without that comparison.
+
+**Not tested**
+- Sketch extrusions, slanted or freeform faces, spheres or cones in the random set.
+- Opening anything other than the top.
+- Hollow after push/pull, a second hollow, speed, or the app's own naming.
+- Removal by rebuilding a whole hollowed history. The random id check covers each model as built. `o.mjs` shows no removed ids surviving on two models.
