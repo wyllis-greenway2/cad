@@ -8,7 +8,7 @@ import { adoptHoles, hardwareIn } from "./holeadopt.ts";
 import { plainError } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
-import { usedBySteps } from "../operation/ownership.ts";
+import { usedBySteps, TOOL_SKETCH } from "../operation/ownership.ts";
 import { mateStatus, isPartMode } from "../operation/mates.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
 import { changeWords } from "./changewords.ts";
@@ -312,13 +312,15 @@ function heldRadius(before: Scene, c: Command, after: Scene): string[] {
 /**
  * The sketch of what a command draws (`dec_normal_cad_sketches` stage 1, `in_1960`): every corner, line and circle a command adds to a plane is marked with the sketch that is open on that plane; if none is, or the
  * open one is on another plane, a new sketch begins there. The mark is put in the command itself, so the history, undo and a saved file hold it. Parts made another way (a gear's outline, a repeat's copies) have none.
+ * What a tool draws for itself (`tool`) joins no open sketch and begins sketches marked as the tool's (`TOOL_SKETCH`, `in_3250`).
  */
-function inSketch(s: Session, c: Command): { c: Command; now: Session["sketchNow"] } {
-  let now = s.sketchNow ?? null;
+function inSketch(s: Session, c: Command, tool = false): { c: Command; now: Session["sketchNow"] } {
+  let now = tool ? null : s.sketchNow ?? null;
+  const prefix = tool ? TOOL_SKETCH : "k_";
   let top = -1; // (the highest number a sketch has, found only if a new one is needed)
   const fresh = (): string => {
-    if (top < 0) { top = 0; for (const p of Object.values(s.history.scene.parts)) { const m = p.sketch ? /^k_(\d+)$/.exec(p.sketch) : null; if (m) top = Math.max(top, Number(m[1])); } }
-    return `k_${String(++top).padStart(3, "0")}`;
+    if (top < 0) { top = 0; for (const p of Object.values(s.history.scene.parts)) { if (p.sketch?.startsWith(prefix)) top = Math.max(top, Number(p.sketch.slice(prefix.length)) || 0); } }
+    return `${prefix}${String(++top).padStart(3, "0")}`;
   };
   const walk = (x: Command): Command => {
     if (x.type === "batch") { const list = x.commands.map(walk); return list.some((y, i) => y !== x.commands[i]) ? { ...x, commands: list } : x; }
@@ -466,7 +468,7 @@ function fewest(s: Session, c: Command, all: string[], opts: Parameters<typeof r
   return all;
 }
 
-export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
+export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback?: Command; /** the caller checks for moves that were held back itself (a body moved whole) */ ownHold?: boolean; /** what the command draws is a tool's own, not the person's (`in_3250`) */ tool?: boolean; /** the command is being tried with some constraints taken away, to find the fewest that must go: no more trying inside (`constraints-02`) */ trial?: boolean } = {}): Session {
   c = freezeNew(s.history.scene, c); // (a new extrusion starts unlinked: the figures it is made of are kept in the same step of the history, `dec_sketch_body_link`)
   // `watchAll`: the command changes a step already in the history, so any step after it may stop working: those that worked before are watched too
   let steps = opts.watchAll ? s.history.scene.steps.map((x) => x.id).filter((id) => !s.outcome.errors[id]) : [...stepsOf(c), ...resized(s, c)];
@@ -489,7 +491,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
     }
     if (held !== c) { c = held; steps = [...stepsOf(c), ...resized(s, c)]; }
   }
-  const drawn = inSketch(s, c); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
+  const drawn = inSketch(s, c, opts.tool); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
   c = askThrough(s.history.scene, drawn.c); // (a cut that is made, or whose depth is changed, asks whether it comes out of the far side, `dec_feature_through_cut`)
   // a command that may move faces: holes from before they kept their face are given it first, from the model as it stands, in the same step of the history
   const adopt = opts.watchAll || changesShapes(c) ? adoptHoles(s.history.scene) : [];

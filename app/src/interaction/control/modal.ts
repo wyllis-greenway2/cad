@@ -1,5 +1,5 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
-import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown } from "../../operation/ownership.ts";
+import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
@@ -1641,7 +1641,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
     const what = [u.steps === 1 ? "1 later step" : u.steps ? `${u.steps} later steps` : "", u.sketches === 1 ? "1 sketch" : u.sketches ? `${u.sketches} sketches` : ""].filter((w) => w).join(" and ");
     if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "depends" : "depend"} on this step: press delete again to remove it anyway` } };
   }
-  if (mates.length > 1) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
+  if (sc.steps[at]?.params.fcut !== undefined) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
 }
 /** A Cut of the Fastener tool taken out whole: its steps, and what the tool drew for them, which is nothing of the person's to be left behind as sketches. */
@@ -1727,7 +1727,7 @@ function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number, own
   const later = sc.steps.slice(at + 1).filter((st) => !own.includes(st.id)).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(st.params)) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
   const self = sc.steps[at];
   const taken = new Set([...later, ...(self ? [self] : [])].flatMap((st) => sketchesOfStep(sc, st)));
-  const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));
+  const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && !toolSketchIds(sc).has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));
   return { steps: later.length, sketches: sketches.size };
 }
 

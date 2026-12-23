@@ -109,7 +109,7 @@ export function addPart(session: Session, v: AddPartValues): Result<Session> {
   if (!steps.ok) return steps;
   const c = oneCommand(scene(session), steps.value);
   if (!c.ok) return c;
-  const s = run(session, c.value);
+  const s = run(session, c.value, { tool: true });
   return s.message ? err(s.message) : ok(s);
 }
 
@@ -901,6 +901,6 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
   }
   const c = oneCommand(scene(session), oneCut(nextId(scene(session), "s"), steps));
   if (!c.ok) return c;
-  const s = run(session, c.value);
+  const s = run(session, c.value, { tool: true });
   return s.message ? err(s.message) : ok(s);
 }

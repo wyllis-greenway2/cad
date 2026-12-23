@@ -95,7 +95,8 @@ function liveMade(s: Scene): Scene {
 function revealedOn(s: Scene): (r: Ref) => boolean {
   const plane = s.reveal, only = s.revealSketch;
   // (one sketch asked for by its body or its row: only that one of the plane, `in_1960`; a part with no sketch of its own, drawn before sketches were things, goes with the plane as before)
-  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && (!only || only.split("|").includes(sketchIdOf(s, r) ?? only.split("|")[0]!));
+  const tools = toolSketchIds(s);
+  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && !tools.has(sketchIdOf(s, r) ?? "") && (!only || only.split("|").includes(sketchIdOf(s, r) ?? only.split("|")[0]!));
 }
 
 /** The sketches a step is made from (`dec_normal_cad_sketches` stage 7): those of its figures, in their order, each once. None for a step that takes no figures, or whose figures belong to no sketch. */
@@ -140,6 +141,28 @@ export function sketchIdOf(s: Scene, r: Ref): string | undefined {
   if (r.includes("@")) { const src = sourcesOf(s, r)[0]; return src ? s.parts[src]?.sketch : undefined; }
   return undefined;
 }
+/** The start of the id of a sketch a tool draws for itself (`in_3250`): its number is counted apart, so the person's "Sketch N" do not count them. */
+export const TOOL_SKETCH = "kf_";
+const toolMemo = new WeakMap<Scene, ReadonlySet<string>>();
+/**
+ * The sketches the Fastener tool drew for itself (`in_3250`): the outlines of its holes, of the hardware it puts in them and of the screws, nuts and washers added from the library. They are no sketches to the
+ * person: no list has them, they are not drawn or named. A sketch is one by its id (`TOOL_SKETCH`), or, in a file made before the mark, by holding nothing but the figures of the steps of a Cut.
+ */
+export function toolSketchIds(s: Scene): ReadonlySet<string> {
+  const known = toolMemo.get(s);
+  if (known) return known;
+  const own = new Set<string>(s.steps.filter((x) => x.params.fcut !== undefined).flatMap((x) => figureRefs(x)));
+  for (const r of [...own]) { const p = s.parts[r as Ref]; if (p?.kind === "line") { own.add(p.a); own.add(p.b); if (p.center) own.add(p.center); } else if (p?.kind === "circle") own.add(p.center); }
+  const all = new Set<string>(), drawn = new Set<string>(), others = new Set<string>();
+  for (const p of Object.values(s.parts)) {
+    if (p.origin !== "drawn" || !p.sketch) continue;
+    if (p.sketch.startsWith(TOOL_SKETCH)) all.add(p.sketch);
+    else if (p.kind !== "plane" && p.kind !== "face") (own.has(p.ref) ? drawn : others).add(p.sketch);
+  }
+  for (const k of drawn) if (!others.has(k)) all.add(k);
+  toolMemo.set(s, all);
+  return all;
+}
 const bySketchMemo = new WeakMap<Scene, Map<string, Ref[]>>();
 /** Every drawn part of each sketch, worked out once for a scene. */
 function bySketch(s: Scene): Map<string, Ref[]> {
@@ -172,6 +195,7 @@ export function consumed(s: Scene, eyes = true): ReadonlySet<Ref> {
 export const usedBySteps = (s: Scene): ReadonlySet<Ref> => consumed(s, false);
 /** Whether a sketch is shown (`in_2079`): the person's eye if it was turned, else shown until a step takes it. */
 export function sketchShown(s: Scene, k: string): boolean {
+  if (toolSketchIds(s).has(k)) return false;
   const eye = s.sketchEyes?.[k];
   if (typeof eye === "boolean") return eye;
   const taken = [...s.steps].reverse().find((st) => sketchesOfStep(s, st).includes(k)); // (the newest step made from it)
@@ -272,6 +296,8 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     for (const r of [...out]) { const k = sketchIdOf(s, r); if (k && turned[k] !== undefined && sketchShown(s, k)) out.delete(r); }
     for (const k of Object.keys(turned)) if (!sketchShown(s, k)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   }
+  // what a tool drew for itself is never in view, also while its step is suppressed or cannot be made (`in_3250`)
+  if (eyes) for (const k of toolSketchIds(s)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   if (!out.size) return out;
   // what the plane's curves were cut into goes with what it was cut from: a piece with its curve, a crossing when every curve through it is hidden
   for (const p of Object.values(s.parts)) {

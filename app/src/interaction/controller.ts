@@ -9,7 +9,7 @@ import { droppedBy } from "./dropped.ts";
 import type { Intent } from "../shared/input.ts";
 import { figureRefs, isLinked } from "../operation/scene.ts";
 import { LINK_WORDS } from "./linkstate.ts";
-import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
+import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep, toolSketchIds } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
 import { refusedNow, isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
@@ -265,7 +265,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   const reveal = next.tool?.reveal ? next.tool.plane : shownPlane ?? kept;
   // (asked for by its body's pencil or its row: that one sketch of the plane, and what is drawn while it is shown belongs to it, `dec_normal_cad_sketches` stage 1)
   const opened = next.sketchOn?.edit ?? next.sketchBack?.edit; // (a sketch opened again with its pencil: that one, not the first of the step it is shown through, `in_1978`)
-  const shownKs = shownStep && !next.tool?.reveal ? (opened && opened.shown === next.showSketch ? [opened.id] : sketchesOfStep(next.session.history.scene, shownStep).length ? sketchesOfStep(next.session.history.scene, shownStep) : [sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref))].flatMap((k) => (k ? [k] : []))) : [];
+  const shownKs = shownStep && !next.tool?.reveal ? (opened && opened.shown === next.showSketch ? [opened.id] : sketchesOfStep(next.session.history.scene, shownStep).length ? sketchesOfStep(next.session.history.scene, shownStep) : [sketchIdOf(next.session.history.scene, figureRefs(shownStep)[0] ?? ("" as Ref))].flatMap((k) => (k ? [k] : []))).filter((k) => !toolSketchIds(next.session.history.scene).has(k)) : [];
   const shownSketch = shownKs[0] ?? null, shownAll = shownKs.length ? shownKs.join("|") : null; // (a step made from the sketches of several: all of them are shown, `in_2074`)
   if ((next.session.reveal ?? null) !== reveal || (next.session.revealSketch ?? null) !== shownAll) next = { ...next, session: { ...next.session, reveal, revealSketch: shownAll } };
   if (next.showSketch !== s.showSketch) next = { ...next, session: { ...next.session, sketchNow: shownSketch && shownPlane ? { id: shownSketch, plane: shownPlane } : null } }; // (a sketch opened again is the one drawn in; put away, none is)

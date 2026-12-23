@@ -80,7 +80,7 @@ import { sweepOf, revolveOf } from "./lean.ts";
 import { regionFor } from "./regions.ts";
 import type { Step } from "../operation/scene.ts";
 import { neighbourSurfaces, surfacePoint, type Surface, type FaceRecord } from "./neighbours.ts";
-import { sketchShown, sketchOfSelection, planeOfSketch, sketchIdOf, consumed } from "../operation/ownership.ts";
+import { sketchShown, sketchOfSelection, planeOfSketch, sketchIdOf, consumed, toolSketchIds } from "../operation/ownership.ts";
 import type { Notice, NoticeAction } from "./notice.ts";
 import type { Option } from "./options.ts";
 import { sweepStart } from "./sweep.ts";
@@ -596,7 +596,7 @@ function continueNote(s: AppState, touch = false): Notice | null {
   // a new sketch is about to be begun on a plane that already holds one (`in_2151`): say so, and offer to draw in the sketch there instead (a tool armed with nothing drawn yet)
   if (s.sketchOn && !s.sketchOn.edit && s.tool && !s.op && !s.session.sketchNow?.id && !s.tool.points.length) {
     const sc0 = sceneOf(s.session);
-    const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
+    const here = [...new Set(Object.values(sc0.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && p.plane === s.sketchOn!.ref && !toolSketchIds(sc0).has(p.sketch) ? [p.sketch] : [])))].sort((a, b) => Number(a.replace(/^\D+/, "")) - Number(b.replace(/^\D+/, "")));
     const last = here.at(-1);
     if (last) return { kind: "status", text: `A new sketch begins here. ${sketchLabel(last, sc0)} is already on this plane`, action: { bar: true, label: `Edit "${clipName(sketchLabel(last, sc0))}"`, title: `Draw in this plane's existing sketch (${sketchLabel(last, sc0)})`, intent: { type: "panelRow", id: `sk:${last}`, act: "edit" } } };
   }
