@@ -13603,3 +13603,9 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3224 — 2026-12-23 — directive
 
 > Can we have it so that when a sketch is active, the whole sketch pulses, Can we have the tutorial button have the ex on the left, and a drop down drop up arrow on the right to make it more clear that it is multi purpose button. And can we have the beginner be called "Beginner Lesson" and can we have the lesson drop down arrow not be so pushed to the right so close to the edge of the drop down button.
+
+## in_3225 — 2026-12-23 — directive
+
+(with a phone screenshot of the bottom row, Shift and the trash a little outside the full screen and − buttons; ⋯ without its border)
+
+> Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons

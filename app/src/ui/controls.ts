@@ -17,7 +17,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   menu.addEventListener("click", (e) => { e.stopPropagation(); const r = menu.getBoundingClientRect(); h.menu(r.left, r.bottom + 6); });
   host.appendChild(menu);
   // the History list has its own icon, upper left (`in_1986`): it opens the list of steps, and closes it
-  const closed = `background:${C.paper};border-color:${C.line};box-shadow:${SHADOW.control}`, opened = "background:transparent;border-color:transparent;box-shadow:none"; // (open, the icon is the corner of its window and its cross: it has no box of its own, `in_2000`)
+  // (set one property at a time: words added to `cssText` over a `border` written with a variable lost the border, and the ⋯ button, redrawn so as the page starts, stood without one)
+  const dress = (b: HTMLElement, open: boolean): void => { b.style.background = open ? "transparent" : C.paper; b.style.border = lineOf(open ? "transparent" : C.line); b.style.boxShadow = open ? "none" : SHADOW.control; }; // (open, the icon is the corner of its window and its cross: it has no box of its own, `in_2000`)
   // the icon is its window's corner while the window is open; when the window closes it goes back into the icon, and the icon's own round box comes back only once the window is gone, fading in
   // (`in_2011`: it came back at once, a full circle lying over the window as it shrank, a piece of its own)
   const waits = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
@@ -26,8 +27,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const turn = (b: HTMLElement, on: boolean, icon: string, title: string, openIcon = "cross"): void => {
     const w = waits.get(b); if (w !== undefined) { clearTimeout(w); waits.delete(b); }
     b.title = on ? (openIcon === "cross" ? "Close" : "Back") : title;
-    if (on) { b.style.transition = ""; draw(b, openIcon); b.style.cssText += ";" + opened; return; }
-    waits.set(b, setTimeout(() => { waits.delete(b); draw(b, icon); b.style.transition = "background .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out"; b.style.cssText += ";" + closed; }, 150));
+    if (on) { b.style.transition = ""; draw(b, openIcon); dress(b, true); return; }
+    waits.set(b, setTimeout(() => { waits.delete(b); draw(b, icon); b.style.transition = "background .18s ease-out, border-color .18s ease-out, box-shadow .18s ease-out"; dress(b, false); }, 150));
   };
   const lists = ([["history", "history", "History: the steps, the bodies and the sketches"]] as const).map(([name, icon0, title0]) => {
     let icon: string = icon0, title: string = title0;
@@ -192,34 +193,37 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn && smallWindow() ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn && smallWindow() ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
       const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 : 1) * step; // (X stands after Redo, and after Shift too with the keys: the row of five or seven is centred, `in_2972`)
       button = size;
+      // on a narrow phone the row has seven places, the first under the full screen button and the last under the +, whether or not Shift and the trash show
+      const spread = keysOn && pageW <= 600, pitch = spread ? (pageW - 24 - B40) / 6 : step;
+      const slot = (i: number): number => (spread ? Math.round(12 + B40 / 2 + i * pitch - size / 2) : left + (i - 2) * step); // (0 Shift, 1 Redo, 2 to 4 X Y Z, 5 Undo, 6 the trash)
       const topPx = pageH - margin - button - bottomBarHeight() - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
       document.documentElement.style.setProperty("--row-h", `${pageH - topPx}px`); // (how high the row of these buttons reaches from the bottom, the message lines counted: a bar of its own stands above it, `view-06`)
       const sm = smallWindow();
       if (sm && !wasSmall) setOpen(false); // (the window became small: the strip is put away)
       wasSmall = sm;
       // the two lower corners stand on the row's line; above it where the row is wide enough to reach them
-      const reach = (kv ? 2 : 1) * step, rowLeft = left - reach, lift = open && rowLeft < 12 + B40 + 4 ? B40 + 8 : 0;
+      const lift = open && (spread || left - (kv ? 2 : 1) * step < 12 + B40 + 4) ? B40 + 8 : 0;
       const low = topPx + button - B40 - lift;
       plus.style.display = "flex"; plus.style.top = `${low}px`;
       full.style.display = document.fullscreenEnabled ? "flex" : "none"; full.style.top = `${low}px`;
       if (!open) { row = null; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
-      row = { left: left - (kv ? 2 : 1) * step, top: topPx, right: left + (kv ? 4 : 3) * step + button, bottom: topPx + button };
+      row = { left: slot(kv ? 0 : 1), top: topPx, right: slot(kv ? 6 : 5) + button, bottom: topPx + button };
       keys.forEach((b, i) => { // (Shift on the left of Undo, Ctrl on the right of Redo)
         b.style.display = kv ? "flex" : "none";
         b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button);
-        b.style.left = `${i === 0 ? left - 2 * step : left + 4 * step}px`;
+        b.style.left = `${slot(i === 0 ? 0 : 6)}px`;
         b.style.top = top;
       });
       buttons.forEach((b, i) => {
         b.style.display = shown ? "flex" : "none";
         if (keysOn && sm) { b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); } // (the keys' row can make them 40 px, `in_2815`)
-        b.style.left = `${left + i * step}px`;
+        b.style.left = `${slot(i + 2)}px`;
         b.style.top = top;
       });
       steps.forEach((b, i) => { // (Redo on the left of X, Undo on the right of Z, `in_2963`)
         b.style.display = "flex";
         b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button);
-        b.style.left = `${i === 0 ? left + 3 * step : left - step}px`;
+        b.style.left = `${slot(i === 0 ? 5 : 1)}px`;
         b.style.top = top;
       });
     },
