@@ -76,7 +76,7 @@ function runLengths(list: readonly number[]): Float32Array {
  * screen pixel is at one point of the figure (`HATCH_SCALE`, in the vertex shader: `hatchMm`), so zooming stretches it about that point and no line is faded out for another. `HATCH_LINE` sets `line` (0 to 1, how much of
  * this pixel a line covers) from `a`, the pixel's place across the lines (mm along the plane's two ways added), `gap`, the lines' distance apart in screen pixels, and `width`, each line's width in pixels. */
 export const viewHeight = { value: 1 }; // (the canvas's height in pixels, set before each drawing)
-export const HATCH_SCALE = (at: string): string => `{ vec4 c = projectionMatrix * viewMatrix * vec4(${at}, 1.0); hatchMm = 2.0 * max(abs(c.w), 1e-3) / (projectionMatrix[1][1] * hatchViewH); }`;
+export const HATCH_SCALE = (at: string): string => `{ vec4 c = projectionMatrix * viewMatrix * vec4(${at}, 1.0); hatchMm = 2.0 * max(abs(c.w), 1e-3) / (projectionMatrix[1][1] * hatchViewH); }`; // i18n:ok shader code, never shown
 export const HATCH_LINE = "float px = max(fwidth(a), 1e-6); float p = 1.41421 * gap * hatchMm; float line = clamp(0.5 * width + 0.5 - abs(fract(a / p + 0.5) - 0.5) * p / px, 0.0, 1.0);";
 /** What a closed sketch is filled with (`in_3205`): teal hatch lines at 45 degrees lying on the sketch's plane, worked out from each point's place on it as the cross section's are; a face pointed at or selected shows a
  * whole teal fill in their place. `at` is a point in the middle of the figure: the spacing is steady there. */
