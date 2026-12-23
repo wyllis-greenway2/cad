@@ -41,3 +41,12 @@ test("pulling a face of one of two bodies changes that body alone (the boolean i
   assert.equal(apart.bodies.length, 2);
   assert.ok(Math.abs(apart.volume - (1000 + 6 * 10 * 14)) < 1e-3, `volume ${apart.volume}`);
 });
+
+test("two holes moved apart about the middle of a disc: the picture has them where they are now, not where they were (the sums of the edges' places were the same)", () => {
+  const frame = { origin: [0, 0, 0], xDir: [1, 0, 0], normal: [0, 0, 1] };
+  const circle = (id: string, x: number, r: number) => ({ id, type: "sketch", shape: "circle", sides: [`${id}.k`], radius: r, at: [x, 0], plane: "XY", origin: 0, frame });
+  const disc = (d: number) => ({ params: {}, ops: [circle("s_a", 0, 20), { id: "x_a", type: "extrude", profile: "s_a", distance: 5 }, circle("s_b", -d, 2), { id: "x_b", type: "extrude", profile: "s_b", target: "x_a", distance: 5, mode: "cut" }, circle("s_c", d, 2), { id: "x_c", type: "extrude", profile: "s_c", target: "x_b", distance: 5, mode: "cut" }] });
+  const holes = (d: number) => (kernel.evaluate(disc(d) as never) as unknown as { faces: { type: string; convex?: boolean; center?: number[] }[] }).faces.filter((f) => f.type === "cyl" && !f.convex).map((f) => Math.round(f.center![0]!)).sort((a, b) => a - b);
+  assert.deepEqual(holes(5), [-5, 5]);
+  assert.deepEqual(holes(9), [-9, 9]);
+});

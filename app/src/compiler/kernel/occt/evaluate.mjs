@@ -87,7 +87,13 @@ function roughBox(shape) {
 }
 
 /** The faces made of an analytic surface (a plane, a cylinder, a sphere, a cone, a torus): their exact box is quick; that of a freeform face (a twisted wall, a loft) takes a millisecond each, so it is taken from the mesh (`dec_speed_rules`). */
-const lumpFacts = new Map(); // (solid identity -> { volume, rough box, faces, edges })
+const lumpFacts = new Map(); // (solid identity -> { volume, rough box, where the edges are, faces, edges })
+/** A long text as a short one (two 32-bit hashes and its length). */
+function textHash(text) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) { const c = text.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); }
+  return `${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}.${text.length}`;
+}
 /** More freeform faces than this in a body and its screen mesh is the coarser one. */
 const HEAVY_FREEFORM = 300;
 const ANALYTIC = new Set(["PLANE", "CYLINDRE", "SPHERE", "CONE", "TORUS"]);
@@ -376,19 +382,19 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
       const key = solidKey(l);
       let facts = lumpFacts.get(key);
       if (!facts) {
-        // (where its edges begin, as one number each way: a body turned half round about its own middle, or mirrored in it, has the volume, the box and the counts it had, and was shown as it stood before the turn, `in_1964`)
+        // (where each of its edges begins and where it is halfway along, every one of them: sums over the edges were the same for two holes moved apart about the middle, and the body was drawn with the holes where
+        // they had been, `dec_speed_audit_fixes`; a body turned half round or mirrored in its own middle has its edges elsewhere too, `in_1964`)
         const es = edgesOf(l);
-        const at = [0, 0, 0, 0];
-        for (const e of es) { const q = e.startPoint; at[0] += q.x; at[1] += q.y; at[2] += q.z; at[3] += 1.3 * q.x * q.y + 1.7 * q.y * q.z + 2.3 * q.z * q.x; q.delete?.(); }
-        facts = { v: volume(l), box: [...roughBox(l), ...at.map((x) => Math.round(x * 1e3))], nf: facesOf(l).length, ne: es.length }; lumpFacts.set(key, facts); while (lumpFacts.size > 200) lumpFacts.delete(lumpFacts.keys().next().value);
+        const each = es.map((e) => { const q = e.startPoint, m = e.pointAt(0.5); const text = [q.x, q.y, q.z, m.x, m.y, m.z].map((x) => Math.round(x * 1e3)).join(","); q.delete?.(); m.delete?.(); return text; });
+        facts = { v: volume(l), box: roughBox(l), edges: textHash(each.sort().join(";")), nf: facesOf(l).length, ne: es.length }; lumpFacts.set(key, facts); while (lumpFacts.size > 200) lumpFacts.delete(lumpFacts.keys().next().value);
       }
       const v = facts.v;
-      const fp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.nf, facts.ne, tKey]);
+      const fp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.edges, facts.nf, facts.ne, tKey]);
       fpMs += performance.now() - tF;
       let d = lumpDescribed.get(fp);
       if (!d && tess.draft) { // (while a size is dragged a body already meshed finely keeps that mesh: a rough one would only be more work, and a body that did not change would flicker from fine to rough and back)
         const { draft: _d, ...fine } = tess;
-        const fineFp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.nf, facts.ne, JSON.stringify([fine, lite])]);
+        const fineFp = JSON.stringify([Math.round(v * 1e6), facts.box, facts.edges, facts.nf, facts.ne, JSON.stringify([fine, lite])]);
         d = lumpDescribed.get(fineFp);
         if (d) { lumpDescribed.delete(fineFp); lumpDescribed.set(fineFp, d); reused++; return d; }
       }
