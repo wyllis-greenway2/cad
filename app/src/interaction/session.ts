@@ -8,7 +8,7 @@ import { usedBySteps } from "../operation/ownership.ts";
 import { mateStatus, isPartMode } from "../operation/mates.ts";
 import { putMatesBack, solveStanding, projectOnMates, mateHolders } from "./mate.ts";
 import { changeWords } from "./changewords.ts";
-import { bodyLabel, stepLabel } from "./panels.ts";
+import { bodyLabel, stepLabel, stepRowName, stepsNamed } from "./panels.ts";
 import { describedCommand } from "../operation/anchors.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Kernel } from "./engine.ts";
@@ -338,7 +338,7 @@ function adriftSaid(adrift: readonly (readonly [string, string])[]): string {
 /** What is said of the mates that were true and are not after a change (`in_315`); the change stays. */
 const matesOffSaid = (off: ReturnType<typeof mateStatus>): string => `${off.length === 1 ? "a mate is" : `${off.length} mates are`} no longer true (${off.map((m) => m.state === "lost" ? (isPartMode(m.mode) ? "the corner, edge or face it was made on is gone, or cannot be told from another" : "a face is gone") : "the bodies have come apart").join(", ")}): "Put the mates back" in the ⋯ menu makes them again`;
 /** What is said of the steps made before that a change leaves unable to be made (`in_1365`). */
-const cannotBeMadeSaid = (broke: readonly string[], errors: Record<string, string>): string => `${broke.length === 1 ? `step ${broke[0]} cannot be made any more` : `steps ${broke.join(", ")} cannot be made any more`}: ${errors[broke[0]!]}; undo takes the change back`;
+const cannotBeMadeSaid = (scene: Scene, broke: readonly string[], errors: Record<string, string>): string => `${broke.map((id) => stepRowName(scene, id)).join(", ")} cannot be made any more: ${errors[broke[0]!]}; undo takes the change back`;
 
 /** What stood before a step was suppressed or unsuppressed, to tell what the change newly left unable to be made or hanging (`suppressTold`). */
 export interface Standing { errors: string[]; skipped: Record<string, string>; lost: string[]; adrift: string[]; matesOff: string[] }
@@ -356,7 +356,7 @@ export function suppressTold(before: Standing, out: Session, what: { id: string;
   const failed = [...Object.keys(out.outcome.errors), ...Object.keys(out.outcome.skipped ?? {})];
   const broke = what.on ? new Set(failed.filter((k) => !before.errors.includes(k) && !(k in before.skipped))).size : 0;
   // what the change itself said, other than the count of steps said here in the suppress's own words
-  const own = [late?.prior ?? null, cannotBeMadeSaid(Object.keys(out.outcome.errors).filter((k) => !before.errors.includes(k)), out.outcome.errors), leftOutSaid(before.skipped, out.outcome.skipped)];
+  const own = [late?.prior ?? null, cannotBeMadeSaid(out.history.scene, Object.keys(out.outcome.errors).filter((k) => !before.errors.includes(k)), out.outcome.errors), leftOutSaid(before.skipped, out.outcome.skipped)];
   let extra = out.message && !own.includes(out.message) ? out.message : null;
   let conflict = out.conflict;
   if (out.outcome.kernel?.stale) return { ...out, ...(late ? {} : { message: extra ? `${suppressSaid(what.name, what.on, 0)}. Also: ${extra}` : suppressSaid(what.name, what.on, 0) }), awaitSuppress: { id: what.id, name: what.name, on: what.on, before } }; // (the answer is still to come: the rest is said when it is here)
@@ -430,7 +430,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   const drawn = inSketch(s, c); // (what is drawn belongs to the sketch that is open, or begins one, `in_1960`)
   c = askThrough(s.history.scene, drawn.c); // (a cut that is made, or whose depth is changed, asks whether it comes out of the far side, `dec_feature_through_cut`)
   const r = exec(s.history, describedCommand(s.history.scene, c)); // (a relation to a part of the body is saved with its description, `in_316`)
-  if (!r.ok) return { ...s, message: r.error };
+  if (!r.ok) return { ...s, message: stepsNamed(s.history.scene, r.error) };
   const next = withHistory({ ...s, sketchNow: steps.length && !opts.watchAll ? null : drawn.now }, r.value); // (a step that was made ends the sketch: what is drawn next is a new one)
   // a step the kernel cannot make is refused, not kept to break the steps after it
   const failed = next.outcome.kernel?.stale ? undefined : steps.find((id) => next.outcome.errors[id] || next.outcome.skipped?.[id]);
@@ -501,7 +501,7 @@ export function run(s: Session, c: Command, opts: { watchAll?: boolean; fallback
   if (nowOff.length) return { ...next, conflict: { culprits: [], victims: nowOff.map((m) => m.id) }, message: matesOffSaid(nowOff) };
   // a step made before that this change leaves unable to be made (its figure is gone, a size it needs): said, never silent (`in_1365`); the change stays, and one undo takes it back
   const broke = next.outcome.kernel?.stale ? [] : Object.keys(next.outcome.errors).filter((id) => !(id in s.outcome.errors) && !steps.includes(id));
-  if (broke.length) return { ...next, conflict: null, message: cannotBeMadeSaid(broke, next.outcome.errors) };
+  if (broke.length) return { ...next, conflict: null, message: cannotBeMadeSaid(next.history.scene, broke, next.outcome.errors) };
   // a round or a chamfer this change left with nothing to be made on: left out and said; the change stays (`in_2050`)
   const leftOut = next.outcome.kernel?.stale ? null : leftOutSaid(s.outcome.skipped, next.outcome.skipped);
   if (leftOut) return { ...next, conflict: null, message: leftOut };

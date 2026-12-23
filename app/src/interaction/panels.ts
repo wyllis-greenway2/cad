@@ -92,6 +92,15 @@ export function stepLabel(st: Step): string {
 }
 
 /** The bodies of the scene, each with its name (there is one body for now, named Body 1). */
+/** A step as its row in the History names it, for words about it: a step's id is never shown (`history-6`, `advanced-9`). */
+export const stepRowName = (scene: Scene, id: string): string => {
+  const st = scene.steps.find((x) => x.id === id);
+  if (!st) return `step ${id}`;
+  const made = bodiesOfStep(scene, id), name = scene.names?.[id] ?? stepLabel(st);
+  return made.length === 1 ? `${bodyLabel(scene, made[0]!)} · ${name}` : name;
+};
+/** A message of the operation layer, which knows a step only by its id, with each id said as the row names the step. */
+export const stepsNamed = (scene: Scene, message: string): string => message.replace(/\bstep (s_\d+)\b/g, (all, id: string) => (scene.steps.some((x) => x.id === id) ? `step ${stepRowName(scene, id)}` : all));
 /** A body as the Bodies list names it (`in_335`: the messages say the same). */
 export const bodyLabel = (scene: Scene, ref: Ref): string => { const b = scene.parts[ref]; const named = b?.kind === "body" && typeof b.id === "string" ? scene.names?.[b.id] : undefined; return named ?? bodyNumber(scene, ref); };
 const bodyNumber = (scene: Scene, ref: Ref): string => `Body ${Object.values(scene.parts).filter((p) => p.kind === "body").findIndex((b) => b.ref === ref) + 1}`;
@@ -302,7 +311,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
       const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, eyeOn(k), true); });
-      const [stepRow, ...made] = withBodies(scene, { id: st.id, label: scene.names?.[st.id] ?? stepLabel(st), rename: st.id, active: false, removable: atEnd || !!history.inserting, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" && !off ? { edit: true } : {}), ...(!off && (atEnd || history.inserting) && st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") ? { reopen: BOOLEAN_PENCIL } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(why ? { error: why } : {}), ...(off ? { suppressed: true } : {}), ...(atEnd ? { move: true } : {}), ...((atEnd || !!history.inserting) && !suppressRefusal(scene, st.id) ? { suppress: true } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, selection, hiddenBodies);
+      const [stepRow, ...made] = withBodies(scene, { id: st.id, label: scene.names?.[st.id] ?? stepLabel(st), rename: st.id, active: false, removable: atEnd || !!history.inserting, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" && !off ? { edit: true } : {}), ...(!off && (atEnd || history.inserting) && st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") ? { reopen: BOOLEAN_PENCIL } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length && st.parts.some((r) => scene.parts[r]) /* (a figure of no sketch: one whose sketch was deleted has nothing to show, and this eye took the body eye's place, `history-2`) */ ? { sketch: shown === st.id } : {}), ...(why ? { error: why } : {}), ...(off ? { suppressed: true } : {}), ...(atEnd ? { move: true } : {}), ...((atEnd || !!history.inserting) && !suppressRefusal(scene, st.id) ? { suppress: true } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, selection, hiddenBodies);
       return [...before, stepRow!, ...kids, ...made];
     }),
     // (the sketches no step is made from yet: after the steps, in the order they were begun; they are in view, so they have no eye)

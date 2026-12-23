@@ -85,6 +85,7 @@ export function reopenExtrude(session: Session, id: string, cam: Camera): Op | n
   if (!st || st.type !== "extrude" || st.params.also !== undefined || st.params.alsoDepth !== undefined || !st.parts.length) return null;
   const depth = Number(st.params.depth);
   if (!Number.isFinite(depth) || depth === 0) return null;
+  if (st.parts.some((r) => !sceneOf(session).parts[r])) return null; // (its sketch was deleted: the figure is in the history only, and an operation on it was dropped at once, leaving the body selected for a number to move, `history-3`; its number is opened in the list)
   const at = cursorBefore(session, id);
   if (at < 0) return null;
   let before = sceneOf(goToCursor(session, at));
@@ -103,7 +104,7 @@ export function reopenExtrude(session: Session, id: string, cam: Camera): Op | n
   const face = first.kind === "circle" ? diskFaceRef(first.ref) : loopFaceRef(st.parts as Ref[]);
   if (!before.parts[face]) return null;
   const r = startOp(before, [face], "extrude", viewAxes(cam));
-  if (!r.ok || r.op.parts.length !== st.parts.length || r.op.parts.some((q, i) => q !== st.parts[i])) return null; // (the figure is the one the step was made of)
+  if (!r.ok || r.op.parts.length !== st.parts.length || r.op.parts.some((q) => !st.parts.includes(q))) return null; // (the figure is the one the step was made of, its sides in any order: the demo's box lists them in the order drawn, so it was opened as a push / pull, where `h*2` was applied as 2, `history-1`)
   return asStepNumber({ ...r.op, auto: false, stepOpen: id, value: depth, typed: "" }, id); // (the number shown and typed is the step's own, the way the step goes: a pocket typed deeper stays a pocket, `in_3017`)
 }
 

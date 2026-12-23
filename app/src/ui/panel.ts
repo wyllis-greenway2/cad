@@ -359,7 +359,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             input.style.cssText = `width:100%;box-sizing:border-box;padding:2px 6px;border:${lineOf(C.teal)};border-radius:${RADIUS.small};font:${fontOf("body")}`;
             let done = false;
             const began = input.value;
-            const keep = () => { if (done) return; done = true; if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`) */ label.textContent = input.value.trim() || r.label; };
+            const keep = () => { if (done) return; done = true; label.textContent = r.label; if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`. The row says its old name until the list is built again with the new one: a name that is refused is not shown, `history-8`) */ };
             input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") keep(); else if (ev.key === "Escape") { done = true; label.textContent = r.label; } });
             input.addEventListener("blur", keep);
             input.addEventListener("click", (ev) => ev.stopPropagation());
