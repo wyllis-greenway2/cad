@@ -13718,3 +13718,9 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3314 — 2026-12-23 — directive
 
 > okay lets take the more dusty red, lets take the mustard of today actually, and the new sage green.
+
+## in_3315 — 2026-12-23 — directive
+
+(after the colours were chosen and "Should I start building it in the app?")
+
+> Start building
