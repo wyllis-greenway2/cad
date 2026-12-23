@@ -118,6 +118,8 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
   return { ok: false, error: "the app imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF files" };
 }
 
+/** The least a mesh is across to be read as a model, mm (`weld` joins points 0.0001 mm apart). */
+const MIN_MESH_ACROSS = 0.01;
 /** The cleaned shells of some triangle corners (nine numbers a triangle): joined, closed, turned the right way; or why not. */
 function shellsFrom(corners: ArrayLike<number>, label: string, repair = false): { ok: true; shells: Mesh[]; notes: string[] } | { ok: false; error: string } {
   const w = weld(corners);
@@ -157,6 +159,12 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     objects = p.value;
   }
   if (o.scale !== 1) for (const ob of objects) ob.corners = ob.corners.map((x) => x * o.scale);
+  { // (a model smaller than the points are joined by comes out as no body at all, which was said as a mesh with holes)
+    const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
+    for (const ob of objects) for (let i = 0; i < ob.corners.length; i++) { const c = i % 3; lo[c] = Math.min(lo[c]!, ob.corners[i]!); hi[c] = Math.max(hi[c]!, ob.corners[i]!); }
+    const across = Math.max(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!);
+    if (across < MIN_MESH_ACROSS) return { ok: false, error: `this model is too small to make a body (${Number(across.toPrecision(2))} mm across): choose a larger unit or set Scale by higher` };
+  }
   if (o.place !== "file") {
     const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
     for (const ob of objects) for (let i = 0; i < ob.corners.length; i++) { const c = i % 3; lo[c] = Math.min(lo[c]!, ob.corners[i]!); hi[c] = Math.max(hi[c]!, ob.corners[i]!); }

@@ -79,6 +79,7 @@ export function machineDialog(choices: readonly MachineChoice[], values: { machi
   const chosen = choices.find((c) => c.id === values.machine);
   return {
     title: "Which machine",
+    stays: true,
     ok: values.remove ? "Take it out" : "Next",
     fields: [
       { id: "machine", label: "Machine", type: "choice", choices: choices.map((c) => ({ value: c.id, label: c.label })), value: values.machine },
@@ -199,18 +200,22 @@ export function startValues(scene: Scene, part: string, choice: MachineChoice | 
   const route = registry.get(LASER_ROUTE)!;
   const machine = choice?.machine ?? null;
   const plan = machine ? planFor(scene, part, LASER_ROUTE, machine.id) : undefined;
-  const saved = plan?.settings ?? last;
+  // answers typed for this drawing and this machine whose file was never saved are asked again as they were typed: nothing else holds them
+  const again = last.unsaved === true && last.forPart === part && last.forChoice === (choice?.id ?? NEW_MACHINE);
+  const saved = again ? last : plan?.settings ?? last;
   const settings = Object.fromEntries(route.params.map((p) => [p.id, typeof saved[p.id] === typeof p.default ? saved[p.id]! : p.default]));
-  return { ...(machine ? fieldsOf(machine) : MACHINE_DEFAULTS), ...settings, tableRow: NO_ROW, saveMaterial: "", saveThickness: 3, saveNote: "", saveForMachine: true, remember: true };
+  const start: LaserValues = { ...(machine ? fieldsOf(machine) : MACHINE_DEFAULTS), ...settings, tableRow: NO_ROW, saveMaterial: "", saveThickness: 3, saveNote: "", saveForMachine: true, remember: true };
+  return again ? Object.fromEntries(Object.entries(start).map(([k, v]) => [k, last[k] ?? v])) : start;
 }
 export const laserDefaults = (): LaserValues => ({ ...MACHINE_DEFAULTS, ...defaultSettings(registry.get(LASER_ROUTE)!), tableRow: NO_ROW, saveMaterial: "", saveThickness: 3, saveNote: "", saveForMachine: true, remember: true });
 
 /** The laser dialog: the machine's name, work area, power scale and rapid speed, then every setting the route declares, then whether to keep the machine. */
-export function laserDialog(values: LaserValues, rows: readonly SettingsDefinition[] = [], layers = ""): Dialog {
+export function laserDialog(values: LaserValues, rows: readonly SettingsDefinition[] = [], layers = "", errors: Readonly<Record<string, string>> = {}): Dialog {
   const route = registry.get(LASER_ROUTE)!;
-  return {
+  const d: Dialog = {
     title: "Laser cut",
     ok: "Make the file",
+    stays: true,
     fields: [
       ...(layers ? [{ id: "layers", label: "Layers", type: "text" as const, readonly: true, value: layers, note: undefined }] : []),
       { id: "machineName", label: "Machine name", type: "text", value: values.machineName ?? MACHINE_DEFAULTS.machineName, note: `Up to ${NAME_MAX} letters. A kept machine is offered next time; changes make a new version.` },
@@ -227,6 +232,23 @@ export function laserDialog(values: LaserValues, rows: readonly SettingsDefiniti
       { id: "remember", label: "Keep this machine", type: "check", value: values.remember !== false, note: "Keep this machine" },
     ],
   };
+  return { ...d, fields: d.fields.map((f) => (errors[f.id] ? { ...f, error: errors[f.id]! } : f)) };
+}
+
+/** The answers no machine could work with, by field: a size or a speed of nothing, a number below nothing, no number at all. A large one that could work stays allowed (the findings say it). A row of the table takes the place of the numbers it holds. */
+export function laserFaults(values0: LaserValues, rows: readonly SettingsDefinition[] = []): Record<string, string> {
+  const values: LaserValues = { ...values0, ...rows.find((d) => d.id === values0.tableRow)?.values };
+  const out: Record<string, string> = {};
+  const check = (id: string, zero: boolean): void => {
+    const v = values[id];
+    if (typeof v !== "number" || !Number.isFinite(v)) out[id] = "Type a number";
+    else if (v < 0) out[id] = zero ? "Cannot be below 0" : "Must be above 0";
+    else if (v === 0 && !zero) out[id] = "Must be above 0";
+  };
+  if (!String(values.machineName ?? "").trim()) out.machineName = "Give the machine a name";
+  for (const id of ["bedWidth", "bedHeight", "powerMax", "rapid"]) check(id, false);
+  for (const p of registry.get(LASER_ROUTE)!.params) if (p.kind === "number" && values[p.id] !== undefined) check(p.id, !(p.min !== undefined && p.min > 0));
+  return out;
 }
 
 export interface LaserRun { /** the laser route's marks the run used (`in_603`) */ marks: Record<string, string>; run: RouteRun; file: OutputFile | null; machine: MachineDefinition; part: PartSnapshot; summary: string; /** the answers as the run used them: a row of the table in place of the numbers it holds */ values: LaserValues }
@@ -271,6 +293,7 @@ export function findingsDialog(findings: readonly Finding[], summary: string): D
   const sorted = [...findings].sort((a, b) => rank[a.severity] - rank[b.severity]);
   return {
     title: "Before you cut",
+    stays: true,
     ok: "Save the file",
     fields: [
       { id: "summary", label: "The file", type: "text", readonly: true, value: summary },

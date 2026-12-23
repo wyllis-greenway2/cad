@@ -4,7 +4,7 @@ import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import type { Scene, SceneJson } from "./scene.ts";
 import { toJSON, fromJSON } from "./scene.ts";
-import type { Command } from "./commands.ts";
+import { UNKNOWN_COMMAND, type Command } from "./commands.ts";
 import type { History } from "./history.ts";
 import { replaySteps, drain, shown, doneOrder } from "./history.ts";
 
@@ -73,8 +73,9 @@ export function fromText(text: string, derive: (s: Scene) => Scene): Result<Hist
 export function* fromTextSteps(text: string, derive: (s: Scene) => Scene): Generator<void, Result<History>> {
   const f = readProject(text);
   if (!f.ok) return f;
-  const r = yield* replaySteps(f.value.base, f.value.commands, f.value.cursor, derive);
-  return r.ok ? ok(openedInserting(f.value.order ? { ...r.value, order: f.value.order } : r.value)) : err(`this project file does not replay: ${r.error}`);
+  let r: Result<History>;
+  try { r = yield* replaySteps(f.value.base, f.value.commands, f.value.cursor, derive); } catch (e) { return err(`this project file is damaged: ${String((e as Error).message)}`); }
+  return r.ok ? ok(openedInserting(f.value.order ? { ...r.value, order: f.value.order } : r.value)) : err(r.error === UNKNOWN_COMMAND ? "this project file is damaged" : `this project file does not replay: ${r.error}`);
 }
 /** A project opened with its cursor before the last step is worked on there as the session that saved it did (inserting on, `dec_insert_step`): the flag is not in the file, and with it off the first new step would drop every later one. */
 const openedInserting = (h: History): History => { if (h.cursor >= h.commands.length) return h; const n = { ...h, inserting: true }; return { ...n, scene: shown(n, h.scene) }; }; // (with the counter of the whole history, as `goTo` gives it)

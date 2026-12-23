@@ -90,7 +90,7 @@ export function panelFieldRow(f: Field, values: Values, redraw: () => void, live
   const row = panelFieldRowPlain(f, values, redraw, live);
   if (f.error) { // (what is wrong with the answer, in red under the field, and the box edged red: `helpChecked`)
     row.appendChild(line(f.error, `font-size:${TEXT_SIZE.note};color:${C.dangerInk};margin-top:3px;font-weight:${WEIGHT.strong}`));
-    row.querySelectorAll<HTMLElement>("input,textarea").forEach((b) => { b.style.borderColor = C.danger; b.setAttribute("aria-invalid", "true"); });
+    row.querySelectorAll<HTMLElement>("input,textarea").forEach((b) => { b.style.borderColor = C.danger; b.setAttribute("aria-invalid", "true"); b.addEventListener("blur", () => { b.style.borderColor = C.danger; }); });
   }
   return row;
 }
