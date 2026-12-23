@@ -135,7 +135,7 @@ export function createView(host: HTMLElement) {
       clearGroup(fadeGroup);
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
-      const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, depthTest: false }));
+      const lines = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: settings.theme.sketchLine, transparent: true, depthTest: false }));
       lines.raycast = () => {};
       fadeGroup.add(lines);
       fadeAt = null;

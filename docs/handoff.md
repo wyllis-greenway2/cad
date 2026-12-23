@@ -10294,3 +10294,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2747 — 2026-12-23
 `in_3193`: a closed sketch's tint is amber at 0.15 (`theme.sketchFill`). The owner asked whether a shown sketch used by a cut gets it: by a script on their model (cut's sketch turned on) its face is no longer counted as used, so the fill is built over it; no code changed for that. **Not seen in a page**, so whether it shows over the hole is open. Checked: typecheck, check_docs.
+
+## Handoff 2748 — 2026-12-23
+`in_3194`: body edges are pure white in the light theme and pure black in the dark one (`theme.bodyEdge`); sketch lines keep their ink as `theme.sketchLine`. The dark ink that light-coloured bodies' edges got in the dark theme is removed (`ui/view/content.ts`). To be looked at: white edges against the white background and in the see-through look; black edges on the near-black default body. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.

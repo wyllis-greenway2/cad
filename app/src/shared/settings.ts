@@ -134,7 +134,8 @@ export const settings = {
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body as number, // (the default body colour: grey on the light theme, black on the dark one, `applyTheme`)
-    bodyEdge: HEX.edge,
+    bodyEdge: HEX.white, // a body's edges: lighter than the body in the light theme, black in the dark one (`in_3194`), so they are not taken for a sketch's lines
+    sketchLine: HEX.edge, // a sketch's lines: the dark ink, light grey in the dark theme
     seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
     markScore: HEX.markScore,
@@ -157,7 +158,7 @@ export const settings = {
       refused: HEX.refused, // what a refused change would have broken (mild red, fading)
       held: HEX.green, // what already held when it was asked for again (green, fading, `in_1103`)
       copies: HEX.copies, // the copies an open repeat would make (soft blue, `in_244`)
-      // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink every line has (`bodyEdge`), as other CAD
+      // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink of a sketch's lines (`sketchLine`), as other CAD
       // programs have it (blue and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
       underDefined: HEX.underDefined as number, // (the dark theme uses the teal instead, `applyTheme`)
       fullyDefined: HEX.edge,
