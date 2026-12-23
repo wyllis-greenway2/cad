@@ -82,7 +82,6 @@ const WRAPS = new Set<string>([
   "Ring held (sun in, carrier out): {0}.",
   "Sun held (ring in, carrier out): {0}.",
   "That was not made: {0}",
-  "The lesson points at a part you cannot see now. {0}",
   "The model already holds {0}: this is {1}.{2} Check that the units agree, or import it into a new project instead (Replace).",
   "The solid starts from a circle: {0}, pick the pencil, then Circle, and click for the centre and for the size. Or drag the mark of the bar back to the circle lesson.",
   "This is a {0}: press to make it a {1} instead",

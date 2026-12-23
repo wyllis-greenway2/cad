@@ -51,6 +51,9 @@ for p in SRC.rglob("*.ts"):
     if "locales" in p.parts or p.name == "i18n.ts": continue
     for m in re.finditer(r'(?<![\w.])t\("((?:[^"\\\n]|\\.)+)"', p.read_text()):
         if m.group(1) not in en: errors.append(f"{p.relative_to(SRC).as_posix()}: t(\"{m.group(1)[:60]}\") is not in locales/en.ts")
+# (a CSS declaration names a CSS property after the start, `;` or `{`: "mm; 0: ..." and "{0} pieces: too many" are sentences, not style sheets)
+CSS = (r'(?:^|[;{"\'])\s*(?:--[\w-]+|-webkit-[\w-]+|(?:align|animation|background|border|box|flex|font|grid|justify|margin|max|min|outline|overflow|padding|stroke|text|transition|word|scroll)(?:-[\w-]+)?'
+       r'|appearance|bottom|color|content|cursor|display|fill|filter|gap|height|inset|left|letter-spacing|line-height|object-fit|opacity|pointer-events|position|resize|right|rotate|scale|top|touch-action|transform|translate|user-select|vertical-align|visibility|white-space|width|will-change|z-index)\s*:')
 # ---- display text that is not registered ----
 BASE = ROOT / "tools" / "i18n_baseline.json"
 SKIP = ("/compiler/", "/math/", "kernel", "/locales/")
@@ -82,7 +85,7 @@ def display_texts():
             t = next(g for g in (m.group(4), m.group(5), m.group(6)) if g is not None)
             t = norm(t)
             if not re.search(r"[A-Za-z]{3}", re.sub(r"\{\d+\}", "", t)): continue
-            if re.search(r"[;{}]\s*[\w-]+\s*:|@keyframes|=>|\bpx\b|var\(--|rgba?\(|translate\(|\w\(.*\)\s*;", re.sub(r"\{\d+\}", "", t)) or t.startswith(("@", "[", "<")): continue
+            if re.search(CSS + r"|@keyframes|=>|\bpx\b|var\(--|rgba?\(|translate\(|\w\(.*\)\s*;", re.sub(r"\{\d+\}", "", t)) or t.startswith(("@", "[", "<")): continue
             if " " not in t and not t[0].isupper(): continue
             if t.startswith(("#", ".", "/")) or re.fullmatch(r"[a-z]+(-[a-z]+)*", t): continue
             line = c.count("\n", 0, m.start()) + 1
@@ -90,11 +93,28 @@ def display_texts():
     return out
 # ---- every other text of the app: the kernel's own reasons (.mjs, compiler/), prose anywhere, and the names it gives things ----
 EXEMPT = ROOT / "tools" / "i18n_exempt.json"   # {text: why it is not shown to people, or is not to be translated}
-NOT_TEXT = re.compile(r'[;{}]\s*[\w-]+\s*:|=>|\bpx\b|var\(--|rgba?\(|translate\(|https?:|<\w|/>|\bfunction\b|\bconst\b|\d(px|em|ms)\b|^\(prefers-|^\(pointer:|^:scope|\bvarying\b|\buniform\b|[\w-]+="|="\{')
+NOT_TEXT = re.compile(CSS + r'|=>|\bpx\b|var\(--|rgba?\(|translate\(|https?:|<\w|/>|\bfunction\s*[\w$]*\(|\bconst\s+[\w$\[{]+\s*=|\d(px|em|ms)\b|^\(prefers-|^\(pointer:|^:scope|\bvarying\b|\buniform\b|[\w-]+="|="\{')
 # (the places that name a part, a choice, a field, a hole: one word is enough there)
-NAMES = [r'\.part\(\s*', r'\b(?:label|short|sizeLabel|part|title)\s*:\s*', r'\bF\(\s*"\w+",\s*', r'\bF\(\s*"\w+",\s*(?:"[^"\n]*"|\w+),\s*']
+NAMES = [r'\.part\(\s*', r'\bf\(\s*"\w+",\s*', r'\b(?:cardBtn|spinner\.wrap|\.begin)\(\s*', r'\n\s*\[(?="[^"\n]*", \[")', r'\b(?:label|short|sizeLabel|part|title)\s*:\s*', r'\bF\(\s*"\w+",\s*', r'\bF\(\s*"\w+",\s*(?:"[^"\n]*"|\w+),\s*']
 HINTS = [r'\bF\(\s*"\w+",\s*(?:"[^"\n]*"|\w+),\s*']
-NAME_LISTS = [r'\bchoices\s*:\s*\[([^\]\n]*)\]', r'\bRECEIVER_WORDS\b[^=\n]*=\s*\{([^}\n]*)\}']
+NAME_LISTS = [r'\bchoices\s*:\s*\[([^\]\n]*)\]', r'\b(?:CAM_)?FIELDS\b[^=\n]*=\s*\{([^\n]*)\}', r'\bcamFieldsOf\b[^\n]*?\[\.\.\.CAM_FIELDS\.geneva,([^\]\n]*)\]', r'\bRECEIVER_WORDS\b[^=\n]*=\s*\{([^}\n]*)\}']
+def field_texts(s, lits):
+    """the starts of the literals in the label and hint arguments of every `F(key, label, hint)`, a choice between two hints included (not a literal that is only compared)"""
+    ends, at, out = {a: b for a, b, t, k in lits}, {a: t for a, b, t, k in lits}, set()
+    for m in re.finditer(r'\bF\(', s):
+        i, depth, arg = m.end(), 0, 0
+        while i < len(s):
+            if i in ends:
+                if arg in (1, 2) and re.search(r"[A-Za-z]{3}", at[i]) and not re.search(r"[=!]==\s*$", s[:i]) and not re.match(r"\s*[=!]==", s[ends[i]:]): out.add(i)
+                i = ends[i]; continue
+            c = s[i]
+            if c in "([{": depth += 1
+            elif c in ")]}":
+                if depth == 0: break
+                depth -= 1
+            elif c == "," and depth == 0: arg += 1
+            i += 1
+    return out
 def app_files():
     for f in sorted([*SRC.rglob("*.ts"), *SRC.rglob("*.mjs")]):
         if "locales" in f.parts or f.name.endswith((".d.ts", ".d.mts")): continue
@@ -114,6 +134,7 @@ def sweep(known, exempt):
             for m in re.finditer(pat, s):
                 t = at.get(m.end())
                 if t is not None and re.search(r"[A-Za-z]{3}", t): names.add(m.end())
+        names |= field_texts(s, lits)
         for pat in NAME_LISTS:
             for m in re.finditer(pat, s):
                 names |= {a for a, b, t, k in lits if m.start(1) <= a < m.end(1) and re.match(r"[A-Z][a-z]{2}", t)}
