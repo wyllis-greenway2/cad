@@ -13509,3 +13509,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3205 — 2026-12-23 — directive
 
 > Okay but the hatch lines don't seem to actually be on plane. We have hatch lines for the cross section plane, how do they work? also can we try finer closer spaced hatch lines that are more transparent?
+
+## in_3206 — 2026-12-23 — directive
+
+> Okay that is pretty good, now can we have the sketch lines be the same cross hatch teal color. Can we also have the body lines be lighter in light mode and darker in dark mode

@@ -137,7 +137,7 @@ export const settings = {
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body as number, // (the default body colour: grey on the light theme, black on the dark one, `applyTheme`)
     bodyEdge: HEX.bodyEdge, // a body's edges: a little softer than a sketch's lines, so the two are told apart (`in_3196`)
-    sketchLine: HEX.edge, // a sketch's lines: the dark ink, light grey in the dark theme
+    sketchLine: HEX.teal, // a sketch's lines: the teal of its hatching (`in_3206`)
     seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
     markScore: HEX.markScore,
@@ -166,7 +166,7 @@ export const settings = {
       fullyDefined: HEX.edge,
       // construction geometry (`dec_feature_construction_geometry`, `in_2704`): dashed in the ink every drawn line has, with a dash this many times the dash of a measured arrow and of the faded sketches, which are
       // paler and shorter (the AI's choice of look, for the owner: told apart from the other dashed lines by its ink and its longer dash)
-      construction: HEX.edge, constructionDash: 2.2,
+      construction: HEX.teal, constructionDash: 2.2,
       // the lines of a reference projection (`dec_feature_project_edges`, `in_2703`): dashed like construction geometry, which they are, but in a colour of their own and with a shorter dash, so the lines that
       // follow the body and cannot be moved are told from the person's own construction lines at a glance (the AI's choice of look, for the owner)
       reference: HEX.reference, referenceDash: 1.4,

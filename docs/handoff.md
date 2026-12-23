@@ -10330,3 +10330,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2759 — 2026-12-23
 `in_3205`: the sketch hatching now lies on the sketch's plane (world position, as the cross section's), a ninetieth of the model apart (0.2 mm at least), 1 px wide, at 0.4. The spacing changes when the model's size does. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2760 — 2026-12-23
+`in_3206`: sketch lines, construction lines with them, are teal; body edges are `#8c8e96` in the light theme and `0x55585f` in the dark one. A selected or hovered sketch line is now told apart by little more than its width: to be looked at. `style.test.ts` updated, not run. Checked: typecheck, check_docs. Not seen in a page.
