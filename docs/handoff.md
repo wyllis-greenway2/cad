@@ -10542,3 +10542,7 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2917 — 2026-12-23
 
 `in_3321`: the Settings page's background is a new role `page` (the line grey in light; dark as before, already darker than its cards). Typecheck and text checks; **not tested, not seen in a page**.
+
+## Handoff 2918 — 2026-12-23
+
+`in_3322`: the pointer on a sketch's name in the view, or on its icons, lights all the sketch's lines and circles, as hovering its History row does (`nameHover` in `control/state.ts`, `frame.ts`, `ui/sketchnames.ts`, `main.ts`). No hover on touch. Checked: typecheck, check_i18n, check_docs. Not seen in a page; no tests run.

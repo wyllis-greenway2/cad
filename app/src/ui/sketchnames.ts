@@ -13,6 +13,8 @@ export interface SketchNameActs {
   /** `open`: the sketch is the open one, to be closed; else it is opened */
   turn(id: string, open: boolean): void;
   hide(id: string): void;
+  /** the sketch whose name or icons the pointer is on (null: none), to be lit whole in the view */
+  hover(id: string | null): void;
 }
 const LINGER_MS = 1200; // (how long the pencil and the eye stay after the pointer has left)
 export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
@@ -89,8 +91,8 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     words(eye, "eye", "Hide this sketch");
     const m: Made = { el, words: text, icon, eye, acts: acting, open: false, picked: false, over: false, grey: true, until: 0, name: "", input: null };
     own(el);
-    el.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch") return; m.over = true; showActs(m); paint(m); });
-    el.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; m.over = false; paint(m); m.until = performance.now() + LINGER_MS; setTimeout(() => showActs(m), LINGER_MS + 20); });
+    el.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch") return; m.over = true; showActs(m); paint(m); acts.hover(id); });
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; m.over = false; paint(m); acts.hover(null); m.until = performance.now() + LINGER_MS; setTimeout(() => showActs(m), LINGER_MS + 20); });
     text.addEventListener("click", () => { acts.choose(id); type(id, m); });
     icon.addEventListener("click", () => acts.turn(id, m.open));
     eye.addEventListener("click", () => acts.hide(id));
@@ -103,7 +105,7 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
   return {
     update(list: readonly (SketchNamePlaced & { open: boolean; picked: boolean })[]): void {
       const seen = new Set(list.map((n) => n.id));
-      for (const [id, m] of made) if (!seen.has(id)) { made.delete(id); m.el.remove(); }
+      for (const [id, m] of made) if (!seen.has(id)) { made.delete(id); m.el.remove(); if (m.over) acts.hover(null); } // (a name that goes from under the pointer, hidden by its eye, hears no leave)
       for (const n of list) {
         const m = made.get(n.id) ?? make(n.id);
         if (m.name !== n.name) { m.name = n.name; m.words.textContent = n.name; } // (written only when it changes: the page's translator words the app's own names)

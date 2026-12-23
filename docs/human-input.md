@@ -13825,3 +13825,7 @@ After trying the mini lessons.
 ## in_3321 — 2026-12-23 — directive
 
 > can we use a darker color for the background of the settings page?
+
+## in_3322 — 2026-12-23 — directive
+
+> can we have it so when you hover over sketch name in the world or its icons then it highlights all the sketch parts it owns?
