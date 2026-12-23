@@ -3560,7 +3560,6 @@ export const ID: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Kurang terdefinisi: {0} derajat kebebasan",
   "Under-defined: 1 degree of freedom": "Kurang terdefinisi: 1 derajat kebebasan",
   "Exit": "Keluar",
-  "Exit {0}": "Keluar dari {0}",
   "Set a key": "Tetapkan tombol",
   "Press a key…": "Tekan sebuah tombol…",
   "Standard": "Standar",

@@ -3560,7 +3560,6 @@ export const EN: readonly string[] = [
   "Under-defined: {0} degrees of freedom",
   "Under-defined: 1 degree of freedom",
   "Exit",
-  "Exit {0}",
   "Set a key",
   "Press a key…",
   "Standard",

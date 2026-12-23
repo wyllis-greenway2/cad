@@ -10,7 +10,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   const css = `position:fixed;z-index:${LAYER.control};user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer;`;
   /** Every control here is the round pill as a circle that floats (`dec_control_styles`); `extra` is the rest. */
   const round = (size: number, extra: string): string => pillShape({ height: size, circle: true, shadow: true }, `${css}${extra}`);
-  // THE CORNERS are one button: the History list, the ⋯ list and (on a big window) the full screen
+  // THE CORNERS are one button: the History list and the ⋯ list (full screen has the same look, in the bar's row)
   const corner = round(CORNER, `z-index:${LAYER.topButton};`);
   const menu = document.createElement("div");
   menu.innerHTML = iconSvg("more"); // (drawn as the other icons are: a white round button with a thin dark drawing, `in_1999`)
@@ -82,9 +82,9 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     return b;
   });
 
-  let shown = true, keysOn = false, away = false, hasSel = false, open = false, inRow = false, shiftOn = false;
-  // ONE SCROLLING ROW ON A SMALL WINDOW (`in_3243`, `in_3247`, `dec_bar_overflow`): full screen and the XYZ button stand in the bar's row (`ui/toolchip.ts` puts them there), and XYZ opens Undo, Redo, Z, Y, X, Shift and Delete
-  // in a column above itself, shut to begin with and open until it is pressed again (or the row is scrolled). A big window shows them in their row above the bar, as before, with full screen in the lower left corner.
+  let shown = true, keysOn = false, away = false, hasSel = false, open = false, shiftOn = false;
+  // ONE SCROLLING ROW (`in_3243`, `in_3247`, `in_3318`, `dec_bar_overflow`): full screen and the XYZ button stand in the bar's row (`ui/toolchip.ts` puts them there), and XYZ opens Undo, Redo, Z, Y, X, Shift and Delete
+  // in a column above itself, shut to begin with and open until it is pressed again (or the row is scrolled). The same in every window.
   let again: () => void = () => {}; // (draws the row again at once: a press changes what shows, and the page is not asked to draw until something else moves)
   const xyz = document.createElement("div");
   xyz.dataset.guidePart = "barMore"; // (the guide points at it)
@@ -104,24 +104,16 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   xyz.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!open); });
   const full = document.createElement("div");
   full.setAttribute("role", "button");
-  full.style.cssText = corner + `left:12px;z-index:${LAYER.control}`;
+  full.style.cssText = corner + `position:relative;flex:none;width:${B34}px;height:${B34}px;touch-action:pan-x`;
   full.addEventListener("click", (e) => { e.stopPropagation(); h.fullscreen(); });
-  host.appendChild(full);
   const fullLook = (): void => { const on = !!document.fullscreenElement; full.innerHTML = iconSvg(on ? "fullscreenExit" : "fullscreen"); full.title = on ? "Exit full screen" : "Full screen"; };
   fullLook();
   document.addEventListener("fullscreenchange", fullLook);
   lookXyz();
   let row: { left: number; top: number; right: number; bottom: number } | null = null;
   const api = {
-    /** The two buttons that stand in the bar's row on a small window: full screen at its far left, XYZ at its right end. */
+    /** The two buttons that stand in the bar's row: full screen at its left, XYZ at its right end. */
     ends: { full: full as HTMLElement, xyz: xyz as HTMLElement },
-    /** They are taken into the row (a small window), or full screen goes back to its corner (a big one). */
-    dock(on: boolean) {
-      if (on === inRow) return;
-      inRow = on;
-      Object.assign(full.style, on ? { position: "relative", left: "", top: "", zIndex: "", flex: "none", width: `${B34}px`, height: `${B34}px`, touchAction: "pan-x" } : { position: "fixed", left: "12px", zIndex: String(LAYER.control), width: `${CORNER}px`, height: `${CORNER}px` });
-      if (!on) { xyz.remove(); host.appendChild(full); open = false; lookXyz(); }
-    },
     /** The column is shut (the row it stands on is being scrolled). */
     close() { if (open) setOpen(false); },
     /** The X Y Z buttons look along the model's axes: there are none on a sheet (`in_2715`); Undo and Redo stay. */
@@ -186,8 +178,8 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
         b.style.borderStyle = !sel && k > 0.02 ? "dashed" : "solid"; // (the border that fades in with the view is dashed: it says what is viewed, not what is selected, `in_2180`)
       });
     },
-    /** Place the buttons: a big window has them in a row at the bottom of the page, in the middle (X in the middle, `in_2972`); a small one in a column above the XYZ button, while it is open (`in_3243`). */
-    update(pageW: number, pageH: number, margin: number, button: number) {
+    /** Place the buttons in a column above the XYZ button, while it is open (`in_3243`, `in_3318`). */
+    update(pageW: number, pageH: number, _margin: number, button: number) {
       const sm = smallWindow(), all = [...buttons, ...steps, ...keys], root = document.documentElement;
       const hideAll = (): void => { row = null; for (const b of all) b.style.display = "none"; delete root.dataset.xyz; };
       if (away) { root.style.removeProperty("--row-h"); full.style.display = "none"; xyz.style.display = "none"; hideAll(); return; }
@@ -195,29 +187,21 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       full.style.display = document.fullscreenEnabled ? "flex" : "none";
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34, `in_2689`, `dec_touch_targets`)
       const kv = keysOn && hasSel, keypad = parseFloat(root.style.getPropertyValue("--keypad-h")) || 0;
-      /** Shift, Redo, X, Y, Z, Undo, Delete: what is shown, in the order of the row left to right */
+      /** Shift, Redo, X, Y, Z, Undo, Delete: what is shown, from the top of the column down when read backwards */
       const items: HTMLElement[] = [...(kv ? [keys[0]!] : []), steps[1]!, ...(shown ? buttons : []), steps[0]!, ...(kv ? [keys[1]!] : [])];
-      const put = (b: HTMLElement, left: number, top: number): void => { b.style.display = "flex"; b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); b.style.zIndex = String(sm ? LAYER.topButton : LAYER.control); /* (the column stands over the white bar, which is above the other controls) */ b.style.left = `${Math.round(left)}px`; b.style.top = `${Math.round(top)}px`; };
+      const put = (b: HTMLElement, left: number, top: number): void => { b.style.display = "flex"; b.style.width = b.style.height = `${button}px`; b.style.borderRadius = halfOf(button); b.style.zIndex = String(LAYER.topButton); /* (the column stands over the white bar, which is above the other controls) */ b.style.left = `${Math.round(left)}px`; b.style.top = `${Math.round(top)}px`; };
       for (const b of all) if (!items.includes(b)) b.style.display = "none";
-      if (!sm) {
-        const gap = 6, step = button + gap, n = kv ? 7 : 5, left = Math.round(pageW / 2 - ((n - 1) * step + button) / 2);
-        const topPx = pageH - margin - button - bottomBarHeight() - keypad;
-        root.style.setProperty("--row-h", `${pageH - topPx}px`); // (how high the row of these buttons reaches from the bottom, the message lines counted: a bar of its own stands above it, `view-06`)
-        delete root.dataset.xyz;
-        items.forEach((b, i) => put(b, left + i * step, topPx));
-        full.style.top = `${topPx + button - CORNER - (left < 12 + CORNER + 4 ? CORNER + 8 : 0)}px`;
-        row = { left, top: topPx, right: left + (n - 1) * step + button, bottom: topPx + button };
-        return;
-      }
-      root.style.setProperty("--row-h", `${bottomBarHeight() + keypad}px`);
+      root.style.setProperty("--row-h", `${bottomBarHeight() + keypad}px`); // (how high the bar reaches from the bottom: a bar of its own stands above it, `view-06`)
       const at = xyz.getBoundingClientRect();
       if (!open || !at.width) { hideAll(); return; }
-      const up = [...items].reverse(); // (Undo is the lowest, nearest the thumb)
-      const gap = 6, step = button + gap, per = Math.max(3, Math.floor((at.top - 60) / step)), cols = Math.ceil(up.length / per);
+      // a small window: from the button up, over the words, which stop short of it; a big one has the room to stand it above the whole bar
+      const base = sm ? at.top : pageH - keypad - bottomBarHeight();
+      const up = [...items].reverse(); // (Undo is the lowest, nearest the hand)
+      const gap = 6, step = button + gap, per = Math.max(3, Math.floor((base - 60) / step)), cols = Math.ceil(up.length / per);
       const right = Math.min(pageW - 8, Math.max(at.right, cols * step + 8));
-      up.forEach((b, i) => put(b, right - button - Math.floor(i / per) * step, at.top - 8 - button - (i % per) * step));
-      root.dataset.xyz = "open"; root.style.setProperty("--xyz-col", `${Math.round(pageW - right + cols * step)}px`); // (the words stop short of the column)
-      row = { left: right - cols * step + gap, top: at.top - 8 - Math.min(per, up.length) * step + gap, right, bottom: at.top - 8 };
+      up.forEach((b, i) => put(b, right - button - Math.floor(i / per) * step, base - 8 - button - (i % per) * step));
+      if (sm) { root.dataset.xyz = "open"; root.style.setProperty("--xyz-col", `${Math.round(pageW - right + cols * step)}px`); } else delete root.dataset.xyz;
+      row = { left: right - cols * step + gap, top: base - 8 - Math.min(per, up.length) * step + gap, right, bottom: base - 8 };
     },
   };
   let last: [number, number, number, number] | null = null;

@@ -145,13 +145,13 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const keyRow = (a: { id: string; label: string }, keys: Keys): HTMLElement => {
     const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.pale)};flex-wrap:wrap`);
     r.append(el("div", "flex:1;min-width:150px", a.label));
-    // its keys stand together at the right, and stay there when the row is too narrow for one line (`in_3318`)
+    // its keys stand together at the right, and stay there when the row is too narrow for one line (`in_3319`)
     const all = el("div", `display:flex;gap:${SPACE.row};flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%`);
     r.append(all);
     const list = keys[a.id] ?? [];
     for (const [i, spec] of list.entries()) {
       const on = capturing?.action === a.id && capturing.index === i;
-      // one squarer button with the × inside: two presses side by side, neither inside the other (`dec_control_styles`, `in_3318`)
+      // one squarer button with the × inside: two presses side by side, neither inside the other (`dec_control_styles`, `in_3319`)
       const g = el("div", squareCss({ state: on ? "lit" : "pale", size: "body", height: BAR_BTN, pad: 0, min: 0 }, "gap:0;cursor:default"));
       g.append(
         keyPart(on ? "Press a key…" : specText(spec), "min-width:60px;padding:0 6px 0 12px", () => { capturing = on ? null : { action: a.id, index: i }; note = ""; draw(); }),
@@ -176,7 +176,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   search.style.cssText = `flex:1 1 100%;order:1;box-sizing:border-box;width:100%;padding:9px 12px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px`;
   search.addEventListener("input", () => filter());
   const none = el("div", `display:none;padding:8px 2px;color:${C.faded}`, "No settings match");
-  /** Hides a row, or gives it back as it was: its own `display` (a row is a flex line, a shut description is `none`) is kept, not cleared (`in_3318`). */
+  /** Hides a row, or gives it back as it was: its own `display` (a row is a flex line, a shut description is `none`) is kept, not cleared (`in_3319`). */
   const showIf = (e: HTMLElement, on: boolean): void => {
     if (!on) { e.dataset.was ??= e.style.display; e.style.display = "none"; }
     else if (e.dataset.was !== undefined) { e.style.display = e.dataset.was; delete e.dataset.was; }

@@ -3560,7 +3560,6 @@ export const DA: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Underbestemt: {0} frihedsgrader",
   "Under-defined: 1 degree of freedom": "Underbestemt: 1 frihedsgrad",
   "Exit": "Forlad",
-  "Exit {0}": "Forlad {0}",
   "Set a key": "Angiv tast",
   "Press a key…": "Tryk på en tast…",
   "Standard": "Standard",

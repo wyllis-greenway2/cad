@@ -10530,4 +10530,9 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 `in_3317`: looked at `app/` in a browser at 390 and 1200 wide (one case). The XYZ button is there on a small window and by design not on a big one (the row lies flat there). Found and fixed: the open column was behind the white bar, hiding Z and Undo (`ui/controls.ts`, the column now stands over the bar). Checked: typecheck, one screenshot of the open column. Whether a big window should have the XYZ button too is asked, not decided.
 
 ## Handoff 2913 — 2026-12-23
-`in_3318`: in Settings the search's filter cleared each row's own `display`, so the keys fell under their names; it now keeps it (`showIf`). A group's description also stays shut until its "?" is pressed (it showed always, for the same reason). Keys are the squarer type, at the right of the row. **Not tested, not seen in a page.**
+
+`in_3318`: the one scrolling row and the XYZ column now work in every window, not only small ones (`ui/toolchip.ts`, `ui/controls.ts`, `main.ts`, `dec_bar_overflow`). On a big window the column stands above the bar. **Shared code changed:** the bottom bar and floating buttons. Checked: typecheck, check_i18n, check_words, check_docs, and screenshots of the box view at 390 and 1200 wide. No tests run.
+
+## Handoff 2915 — 2026-12-23
+
+`in_3319`: in Settings the search's filter cleared each row's own `display`, so the keys fell under their names; it now keeps it (`showIf`). A group's description also stays shut until its "?" is pressed (it showed always, for the same reason). Keys are the squarer type, at the right of the row. **Not tested, not seen in a page.**

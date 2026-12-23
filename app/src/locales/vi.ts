@@ -3560,7 +3560,6 @@ export const VI: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Chưa xác định đủ: {0} bậc tự do",
   "Under-defined: 1 degree of freedom": "Chưa xác định đủ: 1 bậc tự do",
   "Exit": "Thoát",
-  "Exit {0}": "Thoát {0}",
   "Set a key": "Đặt phím",
   "Press a key…": "Nhấn một phím…",
   "Standard": "Tiêu chuẩn",

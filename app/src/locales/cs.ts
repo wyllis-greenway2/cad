@@ -3560,7 +3560,6 @@ export const CS: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "Nedourčeno: stupně volnosti: {0}",
   "Under-defined: 1 degree of freedom": "Nedourčeno: 1 stupeň volnosti",
   "Exit": "Ukončit",
-  "Exit {0}": "Ukončit: {0}",
   "Set a key": "Nastavit klávesu",
   "Press a key…": "Stiskněte klávesu…",
   "Standard": "Standardní",

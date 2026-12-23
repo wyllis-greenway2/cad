@@ -3560,7 +3560,6 @@ export const JA: Record<string, string> = {
   "Under-defined: {0} degrees of freedom": "不完全拘束: 自由度 {0}",
   "Under-defined: 1 degree of freedom": "不完全拘束: 自由度 1",
   "Exit": "終了",
-  "Exit {0}": "{0}を終了",
   "Set a key": "キーを設定",
   "Press a key…": "キーを押してください…",
   "Standard": "標準",
