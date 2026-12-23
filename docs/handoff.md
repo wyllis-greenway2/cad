@@ -10279,3 +10279,6 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2742 — 2026-12-23
 `in_3189`: the words about linking were gone because the backup reminder took the line (`in_3185` and `in_3187` only kept the buttons). The link words now come before the reminder, which returns when they go (`main.ts` `linkSaid`, **shared code**). Buttons: "Link to sketch" and, read as meant by "Unlink to sketch", "Unlink from sketch" (21 languages, machine made). Two tests' expected labels changed, not run. Checked: typecheck, check_i18n, check_words, check_docs. Not seen in a page. The audit of past button requests is running and not yet reported.
+
+## Handoff 2743 — 2026-12-23
+`in_3190`: bottom line messages fold by themselves (`interaction/noticestack.ts`, `ui/notices.ts`, `dec_bar_overflow`); the backup reminder is one of them now (the `linkSaid` order of `in_3189` is gone). **Shared code** (every notice). A test was written (`app/test/noticestack.test.ts`), not run. Checked: typecheck, layers, check_docs, check_i18n, check_words. Not seen in a page. The 6 s is the AI's choice.

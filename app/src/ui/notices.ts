@@ -5,6 +5,7 @@ import { iconSvg } from "./icons.ts";
 import { t as tr, language } from "../shared/i18n.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
+import { createStack } from "../interaction/noticestack.ts";
 import type { Intent } from "../shared/input.ts";
 import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, fontOf } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
@@ -62,17 +63,18 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(help);
   // (the old "Working…" bubble is gone, `in_2817`: every wait is the ring and its words in the bottom line, `ui/spinner.ts`; `main.ts` decides when one is on)
   const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2809` item 3)
-  // A message that only informs can be folded into a round button in the bar's row (`in_2952`, `dec_bar_overflow`): the ✕ at its end does it, the button brings it back. A refusal, a message with a button, a
-  // message that says something did not happen, the wait sign and what the app did by itself (`done`) are never folded: a person may need to see them. Folded, it stays folded while other such messages come (a dot
-  // on the button says so) and unfolds when there is none left.
-  let folded = false, lastWeighty = false, foldedWeighty = false, foldedText = "", foldDot = false, onChange: () => void = () => {};
+  // The messages fold away by themselves (`in_3190`, `interaction/noticestack.ts`): the newest stands open, then the message button of the bar holds it with every other that holds now; the ✕ folds at once.
+  const stack = createStack();
+  let stackButton = false, stackDot = false, stackWarn = false, stackList: readonly Notice[] = [], onChange: () => void = () => {};
+  let wake: ReturnType<typeof setTimeout> | null = null, wakeAt = 0;
   const fold = document.createElement("span");
   fold.title = "Fold this message away"; fold.setAttribute("role", "button"); fold.setAttribute("aria-label", "Fold this message away");
   fold.innerHTML = iconSvg("cross");
   fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px 4px;cursor:pointer;color:${C.textMuted};opacity:.8`;
   fold.addEventListener("pointerdown", (e) => e.preventDefault());
-  let lastText = "";
-  fold.addEventListener("click", (e) => { e.stopPropagation(); folded = true; foldedText = lastText; foldedWeighty = lastWeighty; foldDot = false; statusShown = ""; onChange(); });
+  fold.addEventListener("click", (e) => { e.stopPropagation(); stack.shut(stackList); statusShown = ""; onChange(); });
+  status.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") stack.hold(true); });
+  status.addEventListener("pointerleave", () => { stack.hold(false); onChange(); });
   let refusalShown = "";
   let statusShown = "";
   let helpShown = "";
@@ -81,12 +83,14 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     /** The words of the bottom line when nothing else is to say (the page's own: while it loads). */
     /** the page draws again when a message is folded */
     onChange(cb: () => void): void { onChange = cb; },
-    /** A message is folded away: its button is in the bar's row (`dot`: other words came since). */
-    folded(): { on: boolean; dot: boolean } { return { on: folded, dot: foldDot }; },
+    /** The message button of the bar's row: whether it is there, a dot for words not yet seen, and whether it asks to be pressed. */
+    folded(): { on: boolean; dot: boolean; warn: boolean } { return { on: stackButton, dot: stackDot, warn: stackWarn }; },
     /** The round icon buttons of the bottom line's status (the pencil and the eye of a selected sketch): they stand in the row of the bar's controls with the others, not in the words' line (`in_2970`). */
     inline(): { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[] { return inlineNow.map((a) => ({ ...(a.icon ? { icon: a.icon } : { label: a.label }), title: a.title, ...(a.pulse ? { pulse: a.pulse } : {}), run: () => fire(a) })); },
-    /** The folded message is shown again. */
-    unfold(): void { folded = false; foldDot = false; statusShown = ""; onChange(); },
+    /** The message button was pressed: every message is opened, or shut again. */
+    unfold(): void { stack.toggle(stackList); statusShown = ""; onChange(); },
+    /** The same words were said again: they are open again. */
+    again(text: string): void { stack.again(text); },
     say(text: string): void { status.textContent = forDevice(text); },
     /** The box the help fills while shown (what the constraint bubbles give way to, `in_261`). */
     helpRect(): DOMRect | null { return help.style.display === "none" ? null : help.getBoundingClientRect(); },
@@ -94,36 +98,37 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
     update(list: readonly Notice[], ctx: NoticeContext): boolean {
       const of = (k: Notice["kind"]) => list.find((n) => n.kind === k);
       // status: the bottom line, above the operation bar of a finger and clear of the X Y Z buttons
-      const st = of("status"); // (a status with a button, `in_2143`: the words, and the button after them)
-      const foldable = !!st && !!st.text && !st.keep; // (every message of the bar folds away, `dec_bar_overflow`)
-      const weighty = !!st && !!(st.action || st.also || st.lesson || ERROR_WORDS.test(st.text)); // (an error, a lesson or a question with a button: other words than the one folded open it again, so the guide is not silenced by a fold, `in_3033`)
-      if (!foldable) { folded = false; foldDot = false; }
-      else if (folded && st!.text !== foldedText) {
-        if (weighty || foldedWeighty) { folded = false; foldDot = false; }
-        else { foldedText = st!.text; foldDot = true; }
-      }
-      lastWeighty = weighty;
-      lastText = st?.text ?? "";
-      const hidden = foldable && folded;
-      const rowOf = (n: typeof st): NoticeAction[] => [n?.action, n?.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
-      // (a message or a lesson's line that holds the words does not take the bar's buttons with it (Link, the pencil, the eye), shown or folded away: they are of another status further on in the list, `in_3185`, `in_3187`)
-      inlineNow = rowOf(st).length ? rowOf(st) : (list.map((n) => (n.kind === "status" ? rowOf(n) : [])).find((r) => r.length) ?? []);
-      const stSig = JSON.stringify([hidden ? "" : st?.text ?? "", !!st?.whole, st?.action?.label ?? "", st?.action?.icon ?? "", !!st?.action?.bar, st?.action?.pulse ?? "", st?.also?.label ?? "", ctx.touch || COARSE, foldable, language.code]);
+      stackList = list;
+      const f = stack.fold(list, ctx.now);
+      stackButton = f.button; stackDot = f.dot; stackWarn = f.warn;
+      if (wake !== null && (f.next === null || f.next !== wakeAt)) { clearTimeout(wake); wake = null; }
+      if (f.next !== null && wake === null) { wakeAt = f.next; wake = setTimeout(() => { wake = null; onChange(); }, Math.max(0, f.next - ctx.now) + 20); }
+      const rowOf = (n: Notice): NoticeAction[] => [n.action, n.also].filter((a): a is NoticeAction => !!a && !!(a.icon || a.bar)); // (icon buttons, and the words ones marked `bar`)
+      // (the bar's buttons (Link, the pencil, the eye) stay in its row whether their words are open or folded, `in_3185`, `in_3187`)
+      inlineNow = list.flatMap((n) => (n.kind === "status" ? rowOf(n) : [])).filter((a, i, l) => l.findIndex((b) => b.label === a.label && b.icon === a.icon) === i);
+      const stSig = JSON.stringify([f.shown.map((n) => [n.text, !!n.whole, [n.action, n.also].map((a) => (a && !a.icon && !a.bar ? [a.label, a.pulse ?? ""] : null))]), ctx.touch || COARSE, language.code]);
       if (stSig !== statusShown) {
         statusShown = stSig;
-        const plain = hidden ? "" : st?.text ?? "", words = tr(plain); // (in the language chosen, `dec_languages`; the refusal is told by its English words)
         status.textContent = "";
-        if (words) { statusHint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !st?.whole); status.append(statusHint.el); if (foldable) status.append(fold); } else statusHint.set("", false); // (a capital first letter: `in_2671`)
-        status.style.color = ERROR_WORDS.test(plain) ? C.red : ""; // (a refusal in red, a success as it is)
-        const stay = [st?.action, st?.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
-        if (stay.length && !hidden) { // (folded: its words and the buttons after them; a button of the bar's row stays there)
-          const row = document.createElement("span");
-          row.style.cssText = "margin-left:14px;display:inline-flex";
-          choiceRow(row, stay.map((a, k) => ({ id: String(k), text: tr(a.label), title: a.title, on: false })), (id) => fire(stay[Number(id)]!));
-          stay.forEach((a, k) => { if (a.pulse === "warn") pulseWarn(row.children[k] as HTMLElement); });
-          status.append(row);
-        }
-      } else if (!st && status.childNodes.length) status.textContent = ""; // (the words of an old message go)
+        status.style.color = "";
+        f.shown.forEach((n, i) => {
+          const line = document.createElement("div");
+          const words = tr(n.text); // (in the language chosen, `dec_languages`; a refusal is told by its English words)
+          if (words) { const hint = i === 0 ? statusHint : createLongHint(); hint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !n.whole); line.append(hint.el); } // (a capital first letter: `in_2671`)
+          line.style.color = ERROR_WORDS.test(n.text) ? C.red : ""; // (a refusal in red, a success as it is)
+          if (i === 0 && !n.lesson && !n.keep) line.append(fold);
+          const stay = [n.action, n.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
+          if (stay.length) {
+            const row = document.createElement("span");
+            row.style.cssText = "margin-left:14px;display:inline-flex";
+            choiceRow(row, stay.map((a, k) => ({ id: String(k), text: tr(a.label), title: a.title, on: false })), (id) => fire(stay[Number(id)]!));
+            stay.forEach((a, k) => { if (a.pulse === "warn") pulseWarn(row.children[k] as HTMLElement); });
+            line.append(row);
+          }
+          status.append(line);
+        });
+        if (!f.shown.length) statusHint.set("", false);
+      }
       const strip = (status.parentElement ?? status).offsetHeight; // (the one strip at the very bottom holds the words and the tool bar, `in_2166`)
       document.documentElement.style.setProperty("--status-h", `${strip}px`); // (the X Y Z buttons stand above it: the bar is always there, empty or not, so nothing jumps, `in_2164`)
       // refusal

@@ -13437,3 +13437,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3189 — 2026-12-23 — directive
 
 > yes go through my past button requests and check they're reachable, also why is the button message gone too? it was supposed to say something about linking then offer the button. Also the button text should probabbly be "Link to sketch" "Unlink to sketch"
+
+## in_3190 — 2026-12-23 — directive
+
+> Can we have it so that messages naturally just collapse on their own after a period of time, the most recent always shows open, then collapses into the message icon, which if clicked shows all open statements for whatever state you are in.

@@ -269,7 +269,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     /** The keypad is up: the bar and the + are gone. */
     away(on: boolean): void { awayNow = on; },
     /** A message folded away stands in the row as a round button (`dot`: other words came meanwhile); pressing it calls `open`. */
-    note(on: boolean, dot: boolean, open: () => void): void { noteWanted = on; noteOpen = open; noteB.style.display = on ? "flex" : "none"; noteDot.style.display = on && dot ? "block" : "none"; },
+    note(on: boolean, dot: boolean, open: () => void, warn = false): void { noteWanted = on; noteOpen = open; noteB.style.display = on ? "flex" : "none"; noteDot.style.display = on && dot ? "block" : "none"; if (warn) pulseWarn(noteB); else noteB.style.animation = ""; },
     /** Tell the page how tall the strip stands, so the status line and the X Y Z row keep above it. */
     publish(): void { document.documentElement.style.setProperty("--bar-h", `${(chip.parentElement ?? chip).offsetHeight}px`); },
     /** The tool that is on (its icon key and the words for the tooltip; `made` figures so far, `drawing` one half drawn), or an operation open that is applied with the check; or null. */
