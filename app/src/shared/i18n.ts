@@ -1,30 +1,11 @@
 // Languages (`q_languages`, `in_3036`): the English text is its own key; `t` gives the text in the language chosen, or the English when that language has no entry for it (never a guess).
+// Only the chosen language's table is fetched (`loadLanguage`): all of them were most of the app's download.
 // The tables are in `locales/` and `tools/check_i18n.py` keeps them from drifting from the English in the code. `{0}`, `{1}` in a text are filled from the arguments.
-import { ES } from "../locales/es.ts";
-import { FR } from "../locales/fr.ts";
-import { DE } from "../locales/de.ts";
-import { PT } from "../locales/pt.ts";
-import { IT } from "../locales/it.ts";
-import { ZH } from "../locales/zh.ts";
-import { JA } from "../locales/ja.ts";
-import { KO } from "../locales/ko.ts";
-import { TR } from "../locales/tr.ts";
-import { ZHTW } from "../locales/zhtw.ts";
-import { NL } from "../locales/nl.ts";
-import { PL } from "../locales/pl.ts";
-import { HI } from "../locales/hi.ts";
-import { ID } from "../locales/id.ts";
-import { VI } from "../locales/vi.ts";
-import { TH } from "../locales/th.ts";
-import { BN } from "../locales/bn.ts";
-import { SV } from "../locales/sv.ts";
-import { DA } from "../locales/da.ts";
-import { FI } from "../locales/fi.ts";
-import { CS } from "../locales/cs.ts";
 
 export const LANGUAGES = [{ code: "en", name: "English" }, { code: "es", name: "Español" }, { code: "fr", name: "Français" }, { code: "de", name: "Deutsch" }, { code: "pt", name: "Português (Brasil)" }, { code: "it", name: "Italiano" }, { code: "zh", name: "简体中文" }, { code: "ja", name: "日本語" }, { code: "ko", name: "한국어" }, { code: "tr", name: "Türkçe" }, { code: "zhtw", name: "繁體中文" }, { code: "nl", name: "Nederlands" }, { code: "pl", name: "Polski" }, { code: "hi", name: "हिन्दी" }, { code: "id", name: "Bahasa Indonesia" }, { code: "vi", name: "Tiếng Việt" }, { code: "th", name: "ไทย" }, { code: "bn", name: "বাংলা" }, { code: "sv", name: "Svenska" }, { code: "da", name: "Dansk" }, { code: "fi", name: "Suomi" }, { code: "cs", name: "Čeština" }] as const;
 export type LanguageCode = (typeof LANGUAGES)[number]["code"];
-const TABLES: Record<string, Record<string, string>> = { es: ES, fr: FR, de: DE, pt: PT, it: IT, zh: ZH, ja: JA, ko: KO, tr: TR, zhtw: ZHTW, nl: NL, pl: PL, hi: HI, id: ID, vi: VI, th: TH, bn: BN, sv: SV, da: DA, fi: FI, cs: CS };
+const TABLES: Record<string, Record<string, string>> = {};
+const LOADERS: Record<string, () => Promise<Record<string, string>>> = { es: () => import("../locales/es.ts").then((m) => m.ES), fr: () => import("../locales/fr.ts").then((m) => m.FR), de: () => import("../locales/de.ts").then((m) => m.DE), pt: () => import("../locales/pt.ts").then((m) => m.PT), it: () => import("../locales/it.ts").then((m) => m.IT), zh: () => import("../locales/zh.ts").then((m) => m.ZH), ja: () => import("../locales/ja.ts").then((m) => m.JA), ko: () => import("../locales/ko.ts").then((m) => m.KO), tr: () => import("../locales/tr.ts").then((m) => m.TR), zhtw: () => import("../locales/zhtw.ts").then((m) => m.ZHTW), nl: () => import("../locales/nl.ts").then((m) => m.NL), pl: () => import("../locales/pl.ts").then((m) => m.PL), hi: () => import("../locales/hi.ts").then((m) => m.HI), id: () => import("../locales/id.ts").then((m) => m.ID), vi: () => import("../locales/vi.ts").then((m) => m.VI), th: () => import("../locales/th.ts").then((m) => m.TH), bn: () => import("../locales/bn.ts").then((m) => m.BN), sv: () => import("../locales/sv.ts").then((m) => m.SV), da: () => import("../locales/da.ts").then((m) => m.DA), fi: () => import("../locales/fi.ts").then((m) => m.FI), cs: () => import("../locales/cs.ts").then((m) => m.CS) };
 export const language: { code: LanguageCode } = { code: "en" };
 export const isLanguage = (x: unknown): x is LanguageCode => LANGUAGES.some((l) => l.code === x);
 /** The text in the language chosen. */
@@ -106,6 +87,14 @@ const joined = (text: string): string | null => {
   const out = text.split(" · ").map((part) => { const to = lookup(part); if (to !== null) found = true; return to ?? part; });
   return found ? out.join(" · ") : null;
 };
+/** Fetches a language's table, once. Until it is here its texts show in English. */
+export async function loadLanguage(code: LanguageCode): Promise<void> {
+  const load = LOADERS[code];
+  if (!load || TABLES[code]) return;
+  TABLES[code] = await load();
+  compiled.delete(code);
+  cache.clear(); // (what was looked up before the table came has no translation kept)
+}
 /** A text of the page in the language chosen, or null when it has no translation (a text that starts with a capital where its key does not, or the reverse, is found too). */
 export function translateText(text: string): string | null {
   if (language.code === "en") return null;

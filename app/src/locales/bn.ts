@@ -29,6 +29,8 @@ export const BN: Record<string, string> = {
   "Grid spacing": "গ্রিডের ব্যবধান",
   "Help improve the app": "অ্যাপ উন্নত করতে সাহায্য করুন",
   "Hide": "লুকান",
+  "Loading language": "ভাষা লোড হচ্ছে",
+  "The language did not load. Reload to try again": "ভাষা লোড হয়নি। আবার চেষ্টা করতে পুনরায় লোড করুন",
   "Tutorial": "টিউটোরিয়াল",
   "Show or hide the tutorial bar": "টিউটোরিয়াল বার দেখান বা লুকান",
   "Full screen": "পূর্ণ পর্দা",

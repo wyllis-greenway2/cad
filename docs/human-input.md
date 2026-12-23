@@ -13591,3 +13591,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3221 — 2026-12-23 — directive
 
 > okay so there is no problem then? Can we have a little x icon on the pulsing tutorial button so you can close  it directly from that button if you want. Clicking the x closes tutorial, clicking anywhere else on the bar opens the tutorial bar.  Also it takes really really long to load from localhost on mobile
+
+## in_3222 — 2026-12-23 — directive
+
+> so how much is because of languages? maybe we should only load in english, then the language they select? How long would that take? maybe it should have a little loady symbol after they select a language?

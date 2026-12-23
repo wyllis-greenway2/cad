@@ -29,6 +29,8 @@ export const SV: Record<string, string> = {
   "Grid spacing": "Rutnätsavstånd",
   "Help improve the app": "Hjälp till att förbättra appen",
   "Hide": "Dölj",
+  "Loading language": "Läser in språk",
+  "The language did not load. Reload to try again": "Språket lästes inte in. Ladda om för att försöka igen",
   "Tutorial": "Guide",
   "Show or hide the tutorial bar": "Visa eller dölj guidefältet",
   "Full screen": "Helskärm",

@@ -29,6 +29,8 @@ export const ZH: Record<string, string> = {
   "Grid spacing": "网格间距",
   "Help improve the app": "帮助改进应用",
   "Hide": "隐藏",
+  "Loading language": "正在加载语言",
+  "The language did not load. Reload to try again": "语言未能加载。重新加载以重试",
   "Tutorial": "教程",
   "Show or hide the tutorial bar": "显示或隐藏教程栏",
   "Full screen": "全屏",
