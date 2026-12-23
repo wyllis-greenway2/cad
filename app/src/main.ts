@@ -167,6 +167,7 @@ import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
+import { receiverLabel, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
 import { isLanguage, language, loadLanguage, t, translateText, type LanguageCode } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
@@ -659,7 +660,7 @@ const projects = createProjects({ local: openBrowserStore(), notice: (m) => say(
 const backup = createBackup(webStore);
 let backupLast: { at: number; n: number } | null = null; // (the last backup the page made by itself: whether the browser let it through is not known, so a button of the person's own stays beside it)
 /** The short words of the unsaved-files message (`in_3019`). */
-const unsavedWords = (n: number): string => `Backup lost connection to server. There ${n === 1 ? "is 1 unsaved file" : `are ${n} unsaved files`}.`;
+const unsavedWords = (n: number): string => (n === 1 ? "Backup lost connection to server. There is 1 unsaved file." : `Backup lost connection to server. There are ${n} unsaved files.`);
 /** The same message when projects are only in this browser while the connection is up (`projectsHint`): kept until they are saved. */
 let hintNote: Notice | null = null;
 let backupNote: Notice | null = null, backupTimer: ReturnType<typeof setTimeout> | null = null, backupAt = 0, backupFirst = true;
@@ -703,9 +704,9 @@ const FILE_EVERY = 25;
 /** What the Save row says about how the work stands (`in_2759`): saved, or that this browser cannot keep it (the icon is a yellow "!"). */
 function saveRow(): { text: string; warn: boolean } | undefined {
   const k = projects.status().kind;
-  if (k === "unsaved" && state.session.history.commands.length) { const t = fileSavedAt ? new Date(fileSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; return { text: t ? `Autosave offline · file saved ${t}` : "Autosave offline", warn: true }; }
+  if (k === "unsaved" && state.session.history.commands.length) { const t = fileSavedAt ? new Date(fileSavedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : ""; return { text: ["Autosave offline", ...(t ? [`file saved ${t}`] : [])].join(" · "), warn: true }; }
   const w = saveWords(projects.status());
-  return w ? { text: k === "saved" ? "Saved" : w.split(":")[0]!, warn: false } : undefined;
+  return w ? { text: k === "saved" ? "Saved" : k === "waiting" ? "Waiting for the connection" : k === "unsaved" ? "Not kept" : w, warn: false } : undefined;
 }
 async function checkBackup(): Promise<void> {
   const offline = (typeof navigator !== "undefined" && navigator.onLine === false) || projects.status().kind === "waiting";
@@ -722,17 +723,17 @@ async function checkBackup(): Promise<void> {
     return;
   }
   const clock = (t: number): string => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download every project as a file", run: () => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); } };
+  const yours: NonNullable<Notice["action"]> = { label: "Save a copy", title: "Download every project as a file", run: () => { void runBackup(true).then((k) => { if (k) say((k === 1 ? `1 project saved to a file` : `${k} projects saved to a file`)); }); } };
   if (!offline) backupLast = null;
-  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: `Backed up ${backupLast.n} project${backupLast.n === 1 ? "" : "s"} to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`, action: yours } : hintNote;
+  if (!due.length) backupNote = offline && backup.auto === "allowed" && backupLast ? { kind: "status", text: (backupLast.n === 1 ? `Backed up 1 project to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it` : `Backed up ${backupLast.n} projects to Downloads at ${clock(backupLast.at)}. Check Downloads: the browser may have blocked it`), action: yours } : hintNote;
   else {
     const n = due.length;
     const save = (label: string, title: string, k0: () => void): NonNullable<Notice["action"]> => ({ label, title, pulse: "warn", run: k0 });
-    const download = (): void => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; hintNote = null; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); };
+    const download = (): void => { void runBackup().then((k) => { if (k) { backupLast = { at: Date.now(), n: k }; hintNote = null; say((k === 1 ? `1 project saved to a file` : `${k} projects saved to a file`)); } void checkBackup(); }); };
     const text = unsavedWords(n); // (the one short message, `in_3019`)
     if (backup.auto === "allowed") { // (allowed: a backup a little after the last change, and not more often than once in a minute)
       backupNote = { kind: "status", text, action: save("Save", "Download the unsaved projects", download) };
-      if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) backupLast = { at: Date.now(), n: k }; if (k) say(`${k} project${k === 1 ? "" : "s"} backed up to Downloads${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
+      if (backupTimer === null) backupTimer = setTimeout(() => { backupTimer = null; if (Date.now() - backupAt < 60000) { void checkBackup(); return; } void runBackup().then((k) => { if (k) backupLast = { at: Date.now(), n: k }; if (k) say(`${k === 1 ? "1 project backed up to Downloads" : `${k} projects backed up to Downloads`}${backupFirst ? ". If your browser asks to allow several downloads, choose Allow" : ""}`); backupFirst = false; void checkBackup(); }); }, 15000);
     } else backupNote = { kind: "status", text, action: save("Save", "Download the unsaved projects", download) };
   }
   if (JSON.stringify(was) !== JSON.stringify(backupNote)) dirty = true;
@@ -751,7 +752,7 @@ addEventListener("offline", () => void checkBackup());
 setInterval(() => void checkBackup(), 30000);
 // closing the tab with changes that neither this browser nor a file holds: the browser asks first (`in_2759`)
 addEventListener("beforeunload", (e) => { if (!state) return; const n = state.session.history.commands.length; if (projects.status().kind === "unsaved" && n > 0 && (fileSavedSteps === null || n > fileSavedSteps)) { e.preventDefault(); e.returnValue = ""; } });
-const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? `Waiting for the connection: ${s.pending} project${s.pending === 1 ? "" : "s"} kept here` : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
+const saveWords = (s: SaveStatus): string => s.kind === "saved" ? "Saved" : s.kind === "saving" ? "Saving…" : s.kind === "waiting" ? (s.pending === 1 ? `Waiting for the connection: 1 project kept here` : `Waiting for the connection: ${s.pending} projects kept here`) : s.kind === "unsaved" ? "Not kept: this browser has no storage, export the file" : "";
 projects.onChange(() => { const t = projects.unnamed ? "CAD" : `${projects.name} · CAD`; if (document.title !== t) document.title = t; }); // (the tab says which project it holds once it has a name of its own, `in_2689`, `print-projects-cannot-be-named`)
 /** The project's name as a file's (`f360-export-names`): none while it is only "Project" and a time, or the word a restore or an open gave it. */
 const projectFileName = (): string => (projects.unnamed || projects.name === "Restored session" || projects.name === "Opened project" ? "" : projects.name);
@@ -807,6 +808,7 @@ const sketchNames = createSketchNames(host, {
   choose: (id) => { controls.open(); if (!state.tool && !state.op && barSketchId !== id) dispatch({ type: "panelRow", id: `sk:${id}`, act: "pick", still: true }); },
   rename: (id, name) => dispatch({ type: "rename", id, name }),
   turn: (id, open) => { controls.open(); dispatch(open ? { type: "exitSketch" } : { type: "panelRow", id: `sk:${id}`, act: "edit" }); },
+  hide: (id) => dispatch({ type: "runAction", id: `view:hideSketch:${id}` }),
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
@@ -1039,7 +1041,7 @@ const say = (message: string) => { state = { ...state, session: { ...state.sessi
 const unsay = (message: string) => { if (message && state.session.message === message) say(""); };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 /** Every project kept here as one file, said when done. */
-const backupAllFlow = (): void => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); };
+const backupAllFlow = (): void => { void runBackup(true).then((k) => { if (k) say((k === 1 ? `1 project saved to a file` : `${k} projects saved to a file`)); }); };
 async function exportDialogFlow(first?: "backup") {
   const canBackup = (await projects.list()).length > 0; // (the format "All projects" is offered when one is kept)
   if (dctx.open) { // (in a drawing Export offers what a drawing is made into, and not the model's formats: `dec_contexts`, `in_2717`)
@@ -1796,7 +1798,8 @@ function holesCut(): void {
   state = { ...state, session: r.value };
   holesKey = "";
   dirty = true;
-  say(`cut: ${values.size} ${String(values.kind)}${places > 1 ? ` at ${places} places` : ""}`);
+  const hole = receiverLabel(values.kind as ReceiverKind, values.size as FastenerSize);
+  say(places > 1 ? [`cut at ${places} places`, hole].join(": ") : `cut: ${hole}`);
 }
 /** The bar and the preview for the selection and the numbers as they are, made again only when one of them changes. */
 function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
@@ -1819,7 +1822,7 @@ function holesOptions(): { bar: HolePanelView; view: ToolpathView | null } {
   if (hardware && plan?.ok && plan.value.one && plan.value.one.from.length && !hardware.values.from) hardware = { values: { ...hardware.values, from: plan.value.one.from } }; // (the lines its distances are measured from are chosen when it is placed, and kept while it is moved)
   const problem = mode !== "none" && plan && !plan.ok ? plan.error : null; // (nothing selected is not an error: it is said in the plain line below)
   const none = hardware?.values.one === "yes" ? "Click a face of a body where the fastener goes." : receiverContext(session)?.curved ? "Select a line drawn across the round face, or corners and circles on it, for the next holes." : "Select a flat face of a body (or a line drawn on one) for the next holes.";
-  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length} hole${plan.value.places.length === 1 ? "" : "s"}${plan.value.spacing !== null ? `, ${lengthWithUnit(plan.value.spacing)} apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${lengthSetWithUnit(plan.value.insetUsed)}: the face is too small for ${values.offset} ${unitName("mm")}` : ""}${plan.value.one?.outside ? ". It stands off the face: nothing may be cut there" : ""}${plan.value.one?.held ? `. Held ${plan.value.one.held}` : ""}${plan.value.one && holesSnapWhat ? `. Snapped ${holesSnapWhat}` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `. Screw ${values.size} x ${lengthWithUnit(plan.value.insert.screw.length)}: ${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? "the shortest standard length that reaches through" : "the longest standard length that fits"} the ${roughLength(plan.value.insert.screw.room)} the hole has` : ""}` : "";
+  const note = mode === "none" ? none : plan?.ok ? `${plan.value.places.length === 1 ? "1 hole" : `${plan.value.places.length} holes`}${plan.value.spacing !== null ? `, ${lengthWithUnit(plan.value.spacing)} apart` : ""}${plan.value.auto ? `. Automatic: ${plan.value.auto}` : plan.value.insetUsed !== undefined ? `. The inset is cut down to ${lengthSetWithUnit(plan.value.insetUsed)}: the face is too small for ${values.offset} ${unitName("mm")}` : ""}${plan.value.one?.outside ? ". It stands off the face: nothing may be cut there" : ""}${plan.value.one?.held ? `. Held ${plan.value.one.held}` : ""}${plan.value.one && holesSnapWhat ? `. Snapped ${holesSnapWhat}` : ""}${plan.value.depthNote ? `. Depth: ${plan.value.depthNote}` : ""}${plan.value.insert?.screw ? `${plan.value.insert.screw.length > plan.value.insert.screw.room + 1e-9 ? `. Screw ${values.size} x ${lengthWithUnit(plan.value.insert.screw.length)}: the shortest standard length that reaches through the ${roughLength(plan.value.insert.screw.room)} the hole has` : `. Screw ${values.size} x ${lengthWithUnit(plan.value.insert.screw.length)}: the longest standard length that fits the ${roughLength(plan.value.insert.screw.room)} the hole has`}` : ""}` : "";
   const v = hardware!.values;
   let pickedInfo: HolePanelView["picked"];
   if (plan?.ok && holesPicked !== null) { // the hole picked up: how far it is moved from where the rules put it
@@ -1987,9 +1990,9 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const list = await spinner.wrap("Reading the projects", projects.list());
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const projectLine = (m: (typeof list)[number], when: string): { label: string } => { // (each a whole text, one step and many, so each can be translated, `dec_languages`)
-    const here = m.id === projects.id ? "● " : "", waiting = m.pending ? " · not on the server" : "";
-    if (m.steps === 1) return { label: `${here}${m.name} · 1 step · ${when}${waiting}` };
-    return { label: `${here}${m.name} · ${m.steps} steps · ${when}${waiting}` };
+    const here = m.id === projects.id ? "● " : "", waiting = m.pending ? ["", "not on the server"].join(" · ") : "";
+    const steps = m.steps === 1 ? "1 step" : `${m.steps} steps`;
+    return { label: `${here}${m.name} · ${steps} · ${when}${waiting}` };
   };
   const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
   menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, ...projectLine(m, ago(m.changedAt)), enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
@@ -2015,7 +2018,7 @@ async function projectDelete(pid: string) {
   const kept = await spinner.wrap("Reading the project", projects.load(pid));
   if (!kept) return say("that project is not in this browser any more");
   if (pid === projects.id) return say("this is the project open now: open another one first");
-  const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps} step${kept.meta.steps === 1 ? "" : "s"}`, note: "It is removed from this browser for good. Files exported from it are unaffected." }] }), {});
+  const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps === 1 ? "1 step" : `${kept.meta.steps} steps`}`, note: "It is removed from this browser for good. Files exported from it are unaffected." }] }), {});
   if (!ok) return;
   if (pid === projects.id) return say("this is the project open now: open another one first");
   await spinner.wrap("Deleting the project", projects.remove(pid));
@@ -2084,7 +2087,7 @@ function dropInsert(why = "", after = false): void {
   if (!pendingInsert) return;
   const was = pendingInsert.name, before = after ? state.session.message : null;
   pendingInsert = null; insertTap = null;
-  say(`${before ? `${before} (` : ""}${was} was not inserted${why ? `: ${why}` : ""}${before ? ")" : ""}`);
+  say(`${before ? `${before}. ` : ""}${why ? `${was} was not inserted: ${why}` : `${was} was not inserted`}`);
 }
 /** While a file waits for its click the bottom line says so (and the bar has its cross to let it go, `in_2815`): the sign that the next click in the view is the file's (as the Fastener tool's panel is the sign of that tool). */
 function withWaitingFile<N extends { kind: string }>(list: readonly N[], touch: boolean): N[] {
@@ -2479,7 +2482,7 @@ const resultStoreOn = (): boolean => { const q = new URLSearchParams(location.se
 let inPage = false; // (the kernel runs on the page's own thread: nothing can stop a long operation there, not even Cancel, as the page itself is what is busy)
 /** The copy of the last session (`in_997`): asked about at the start, and when the page stopped on a step it is the project without that step (`dec_frozen_page_recovery`). Not now: the copy stays for the next start. */
 /** With projects kept and nothing begun, one line says where they are. */
-const projectsHint = (): void => { void backupDue().then((due) => { void projects.list().then((l) => { if (!l.length || state.session.message || state.session.history.commands.length) return; const old = due.filter((m) => Date.now() - m.changedAt > 3 * 86400000).length; if (old) { hintNote = { kind: "status", text: unsavedWords(old), action: { label: "Save", title: "Download the unsaved projects", pulse: "warn", run: () => { void runBackup().then((k) => { if (k) { hintNote = null; say(`${k} project${k === 1 ? "" : "s"} saved to a file`); } void checkBackup(); }); } } }; void checkBackup(); } }, () => {}); }, () => {}); };
+const projectsHint = (): void => { void backupDue().then((due) => { void projects.list().then((l) => { if (!l.length || state.session.message || state.session.history.commands.length) return; const old = due.filter((m) => Date.now() - m.changedAt > 3 * 86400000).length; if (old) { hintNote = { kind: "status", text: unsavedWords(old), action: { label: "Save", title: "Download the unsaved projects", pulse: "warn", run: () => { void runBackup().then((k) => { if (k) { hintNote = null; say((k === 1 ? `1 project saved to a file` : `${k} projects saved to a file`)); } void checkBackup(); }); } } }; void checkBackup(); } }, () => {}); }, () => {}); };
 /**
  * The copy of the last session (`in_2730`): every edit is already in the project's own store, so the copy is only worth asking about when it holds something the store does not: the project as it was before the step the page
  * stopped on (a freeze, `dec_frozen_page_recovery`: opened from Open the project would bring the step back and stop the page again), or work that has no project of its own. Otherwise it is let go with no question.
@@ -2493,9 +2496,10 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   const called = stored?.meta.name ?? kept.project?.name ?? "";
   if (!stopped?.step && stored) { autosave.forgetPrevious(); projectsHint(); return; } // (nothing in it that Open does not have)
   // asked in the bar at the bottom, with its two buttons (`in_2725`): it stays there until one is pressed
-  const about = `${called ? `${called}: ` : ""}${kept.steps} change${kept.steps === 1 ? "" : "s"}, last made ${ago < 1 ? "moments" : ago < 60 ? `${ago} min` : `${Math.round(ago / 60)} h`} ago`;
+  const when = ago < 1 ? "last made moments ago" : ago < 60 ? `last made ${ago} min ago` : `last made ${Math.round(ago / 60)} h ago`;
+    const about = `${called ? `${called}: ` : ""}${kept.steps === 1 ? "1 change" : `${kept.steps} changes`}, ${when}`;
   const yes = await new Promise<boolean>((resolve) => {
-    offer = { kind: "status", text: stopped?.step ? `The page stopped last time while it was working out step ${stopped.step}${called ? ` of ${called}` : ""}. Open the project without that step? Everything before it is kept` : `Work from last time was not kept in a project: ${about}. Restore it?`, action: { label: stopped?.step ? "Open without it" : "Restore", title: stopped?.step ? "Open the project as it was before that step: the step is left out, so that it does not stop the page again" : "Open the copy that was kept", run: () => resolve(true) }, also: { label: "Not now", title: "Keep the copy for next time", run: () => resolve(false) } };
+    offer = { kind: "status", text: stopped?.step ? (called ? `The page stopped last time while it was working out step ${stopped.step} of ${called}. Open the project without that step? Everything before it is kept` : `The page stopped last time while it was working out step ${stopped.step}. Open the project without that step? Everything before it is kept`) : `Work from last time was not kept in a project: ${about}. Restore it?`, action: { label: stopped?.step ? "Open without it" : "Restore", title: stopped?.step ? "Open the project as it was before that step: the step is left out, so that it does not stop the page again" : "Open the copy that was kept", run: () => resolve(true) }, also: { label: "Not now", title: "Keep the copy for next time", run: () => resolve(false) } };
     dirty = true;
   });
   offer = null; dirty = true;
@@ -2701,7 +2705,7 @@ function frame(now: number) {
     toolChip.name(dctx.open ? null : f.selectedName);
     { const sc = scene(state.session); if (namedOf !== sc) { namedOf = sc; named = namedSketches(sc); }
       const pj = projector(state.cam, size.w, size.h).project;
-      sketchNames.update(dctx.open ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId }))); }
+      sketchNames.update(dctx.open ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus }))); }
       barSketchId = f.sketchId;
       toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }

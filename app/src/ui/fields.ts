@@ -4,7 +4,7 @@ import type { Field, FieldValue } from "../interaction/transfer.ts";
 import { panelRow, choiceSelect } from "./panelkit.ts";
 import { C, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
-import { t } from "../shared/i18n.ts";
+import { t, translateText } from "../shared/i18n.ts";
 import { attachKeypad } from "./keypad.ts";
 import { pillCss } from "./look.ts";
 
@@ -106,7 +106,8 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
     const long = f.choices!.some((c) => t(c.label).length > 18), box = document.createElement("span"), face = document.createElement("span");
     box.style.cssText = "position:relative;flex:0 0 100%;display:flex";
     if (long) { sel.style.cssText += ";width:100%;max-width:100%;-webkit-text-fill-color:transparent"; for (const o of Array.from(sel.querySelectorAll("option"))) o.style.setProperty("-webkit-text-fill-color", C.ink); }
-    face.textContent = t(f.choices!.find((c) => c.value === sel.value)?.label ?? "").split(/\s*[:：]/)[0]!;
+    const chosenWords = f.choices!.find((c) => c.value === sel.value)?.label ?? "";
+    face.textContent = (translateText(chosenWords) ?? chosenWords).split(/\s*[:：](?![^()（）]*[)）])/)[0]!;
     face.style.cssText = `position:absolute;left:11px;right:28px;top:0;bottom:0;display:block;line-height:32px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:${fontOf("body", "strong")};line-height:32px;color:${C.ink};pointer-events:none`;
     if (long) box.append(sel, face);
     const row = panelRow(f.label, long ? box : sel); // (short words stand beside the name as before)
@@ -116,8 +117,8 @@ function panelFieldRowPlain(f: Field, values: Values, redraw: () => void, live =
     // choices that cannot be chosen for the same reason are said in one line ("SVG and DXF are not offered: ..."), and the area holds eight whole lines before it scrolls: three long lines were cut in the middle of a sentence (`in_2689`, `sw-export-panel-clipped-and-default-name`)
     const why = new Map<string, string[]>();
     for (const c of f.choices!) if (c.disabled) why.set(c.disabled, [...(why.get(c.disabled) ?? []), c.label.split(":")[0]!]);
-    const together = (n: string[]): string => (n.length === 1 ? `${n[0]} is` : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]} are`);
-    const lines = [f.note ?? "", chosen && chosen.label.length > 20 ? chosen.label : "", ...[...why].map(([reason, names]) => `${together(names)} not offered: ${reason}`)].filter(Boolean);
+    const together = (n: string[], reason: string): string => (n.length === 1 ? `${n[0]} is not offered: ${reason}` : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]} are not offered: ${reason}`);
+    const lines = [f.note ?? "", chosen && chosen.label.length > 20 ? chosen.label : "", ...[...why].map(([reason, names]) => together(names, reason))].filter(Boolean);
     row.hint.textContent = lines.join("\n");
     row.hint.style.cssText += ";white-space:pre-wrap;max-height:124px;overflow-y:auto;user-select:text;-webkit-user-select:text";
     return row.el;

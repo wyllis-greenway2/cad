@@ -113,7 +113,7 @@ export function importFile(s: Session, name: string, text: string, o: ImportOpti
     const n = parsed.pieces.length;
     const cut = ext === "dxf" && !/^\s*0\s*\r?\n\s*EOF\s*$/m.test(text) ? ["the file ends before its end (no EOF line): it may be cut short, and what could be read is all that is here"] : []; // (`files-14`: a drawing cut short came in in part with no word)
     const extra = [...parsed.notes, ...cut, ...optionNote(o)];
-    return { ok: true, session: done, message: `imported ${name}: ${n} piece${n === 1 ? "" : "s"} as a sketch${extra.length ? `; ${extra.join("; ")}` : ""}` };
+    return { ok: true, session: done, message: `${n === 1 ? `imported ${name}: 1 piece as a sketch` : `imported ${name}: ${n} pieces as a sketch`}${extra.length ? `; ${extra.join("; ")}` : ""}` };
   }
   return { ok: false, error: "the app imports STEP (.step, .stp), IGES (.igs, .iges), BREP (.brep), FreeCAD (.FCStd), STL, 3MF, OBJ, SVG and DXF files" };
 }
@@ -128,13 +128,13 @@ function shellsFrom(corners: ArrayLike<number>, label: string, repair = false): 
   if (repair) { // small holes in the surface filled before it is checked (a hole bigger than 64 edges, or a tangle, stays and is refused below)
     const f = fillHoles(mesh);
     mesh = f.mesh;
-    if (f.filled) notes.push(`${f.filled} hole${f.filled === 1 ? "" : "s"} in the surface filled (each of 64 edges or fewer, flat as its edge is)`);
+    if (f.filled) notes.push(f.filled === 1 ? "1 hole in the surface filled (each of 64 edges or fewer, flat as its edge is)" : `${f.filled} holes in the surface filled (each of 64 edges or fewer, flat as its edge is)`);
   }
   const r = shellsOf(mesh);
   if (!r.ok) return { ok: false, error: `${label ? `${label}: ` : ""}${r.error}${repair ? "; holes of 64 edges or fewer are filled for you, the ones in this mesh are bigger or not simple" : ""}` };
-  if (w.dropped) notes.push(`${w.dropped} triangle${w.dropped === 1 ? "" : "s"} with no area left out`);
-  if (r.value.turned) notes.push(`${r.value.turned} triangle${r.value.turned === 1 ? "" : "s"} turned to face the same way as their neighbours`);
-  if (r.value.insideOut) notes.push(`${r.value.insideOut === 1 ? "a body that was" : `${r.value.insideOut} bodies that were`} inside out turned the right way`);
+  if (w.dropped) notes.push(w.dropped === 1 ? "1 triangle with no area left out" : `${w.dropped} triangles with no area left out`);
+  if (r.value.turned) notes.push(r.value.turned === 1 ? "1 triangle turned to face the same way as their neighbours" : `${r.value.turned} triangles turned to face the same way as their neighbours`);
+  if (r.value.insideOut) notes.push(r.value.insideOut === 1 ? "a body that was inside out turned the right way" : `${r.value.insideOut} bodies that were inside out turned the right way`);
   return { ok: true, shells: r.value.shells, notes };
 }
 

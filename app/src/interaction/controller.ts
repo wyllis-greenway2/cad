@@ -346,7 +346,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   // a later step that could not be made again after a change before it is kept and marked, and that is said (`in_2006`)
   { const was = s.session.history.failed?.size ?? 0, now = next.session.history.failed?.size ?? 0;
-    if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: `${now} later step${now === 1 ? "" : "s"} could not be made (marked in History): Undo, or change ${now === 1 ? "it" : "them"} to fit` } }; }
+    if (now > was && !next.session.message) next = { ...next, session: { ...next.session, message: (now === 1 ? `1 later step could not be made (marked in History): Undo, or change it to fit` : `${now} later steps could not be made (marked in History): Undo, or change them to fit`) } }; }
   if (next.deleteAsk && next.deleteAsk === s.deleteAsk && i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "orbit") next = { ...next, deleteAsk: null }; // (the question about a step's cross is for the next press only)
   if (next.cut && next.cut === s.cut && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, cut: null }; // (one that was opened or changed by this very input stays: a step opened again by its pencil comes with its own selection, `in_2705`) // (a cut is about the bodies that were selected: choosing something else gives it up)
   if (next.handleSel && (i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, handleSel: null }; // (a new operation starts with its arrows alone; the lock click on the number is part of the pull, it must not close the bubble, `in_2856`)

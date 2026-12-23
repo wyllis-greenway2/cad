@@ -66,7 +66,8 @@ function groupOffer(scene: Scene, selection: readonly Ref[]): { at: Vec3; item: 
   if (selection.length < 2 || selection.some((r) => scene.parts[r]?.origin === "world") || topItems(scene, selection).length < 2) return null;
   const at = spotOf(scene, selection);
   const count = (k: (p: Scene["parts"][string]) => boolean): number => selection.filter((r) => { const p = scene.parts[r]; return !!p && k(p); }).length;
-  const said = ([["face", count((p) => p.kind === "face")], ["edge", count((p) => p.kind === "line" || p.kind === "circle")], ["body", count((p) => p.kind === "body")]] as const).filter(([, n]) => n > 0).map(([w, n]) => `${n} ${n === 1 ? w : w === "body" ? "bodies" : `${w}s`}`).join(", "); // (what is in the selection, so it can be told what Delete or a constraint would act on, `in_2673`)
+  const faces = count((p) => p.kind === "face"), edges = count((p) => p.kind === "line" || p.kind === "circle"), bodies = count((p) => p.kind === "body");
+  const said = [faces === 1 ? "1 face" : faces ? `${faces} faces` : "", edges === 1 ? "1 edge" : edges ? `${edges} edges` : "", bodies === 1 ? "1 body" : bodies ? `${bodies} bodies` : ""].filter((w) => w).join(", "); // (what is in the selection, so it can be told what Delete or a constraint would act on, `in_2673`)
   return at ? { at, item: { id: "select:group", label: said ? `Group (${said})` : "Group" } } : null;
 }
 function ungroupOffer(scene: Scene, selection: readonly Ref[]): { at: Vec3; item: { id: string; label: string } } | null {

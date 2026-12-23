@@ -125,7 +125,7 @@ export function poseCommand(scene: Scene, body: Ref, rigid: Rigid, pivot: Vec3, 
 export function alignBodiesCommand(scene: Scene, rowId: string, bodies: readonly Ref[], ignoreHard = false): { command: Command } | { why: string; into?: Ref[] } {
   const row = bodyRows(Infinity).find((r) => r.id === rowId);
   if (!row) return { why: "select a part of the moving body, then Shift-select a part of what it goes to" };
-  if (bodies.length < row.least) return { why: `"${row.label}" needs ${row.least === 1 ? "a body" : row.least === 2 ? "two bodies" : "three bodies or more"} selected` };
+  if (bodies.length < row.least) return { why: row.least === 1 ? `"${row.label}" needs a body selected` : row.least === 2 ? `"${row.label}" needs two bodies selected` : `"${row.label}" needs three bodies or more selected` };
   const parts = bodies.map((ref) => bodyPart(scene, ref));
   const boxes = bodies.map((ref) => bodyBox(scene, ref));
   if (parts.some((p) => !p?.id) || boxes.some((box) => !box)) return { why: "a body here has no size yet: try again in a moment" };

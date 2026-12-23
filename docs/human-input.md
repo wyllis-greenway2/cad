@@ -13647,3 +13647,50 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3305 — 2026-12-23 — directive
 
 > okay yes to the new squarer definition, the pull circle should be 44px teal edge and icon, yes to the amber and teal color merges. Can you show me the final result of what look would change to what look?
+
+## in_3232 — 2026-12-23 — directive
+
+> okay lets go back to hatch lines, but I noticed that they have some of them fade as you zoom in and out and it makes it look like very other line is more transparent, can we have it just be constant spacing between lines as you zoom in and out? and can we have all the hatch lines more faded then the regular sketch lines?
+
+## in_3233 — 2026-12-23 — directive
+
+After the AI's report that the fixes were on its own branch and the owner's was untouched.
+
+> okay can you please merge your work into claude/exciting-ptolemy-rdfums
+
+## in_3234 — 2026-12-23 — directive
+
+The AI's list of what was still broken or unfinished was quoted back by the owner, two items of it.
+
+> Okay lets fix ... 
+>
+> * Deepening a body after a fastener Cut buries the countersinks inside it, with no warning. This one is worth fixing next, since your model ends up wrong without telling you.
+> * Some reworded messages and library part names aren't translated, and the new translations haven't been reviewed by a person.
+
+## in_3235 — 2026-12-23 — directive
+
+The answers to two questions the AI asked (as choices) before the work of `in_3234`. (1) "Translations: the gap is much bigger than I told you. About 450 pieces of text are still English in the other 21 languages (kernel errors, import errors, part, step and hole names, sentence fragments), and the translation check misses 46 of them because of a bug in it. How much should I translate?" Choices: "All of it (Recommended)" (fix the check, translate all of the roughly 450, then have separate agents review these and the 331 new ones per language; all machine work) and "Only what I listed". (2) "Fastener holes: I plan to make them follow their face when you deepen the body (hand-drawn holes already do), and to warn when one can't. May I check this and the translations in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)" and "No runs". The owner chose:
+
+> All of it (Recommended)
+
+> Yes, check it (Recommended)
+
+## in_3236 — 2026-12-23 — directive
+
+The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" after the fastener holes and translation work, offered as "Merge into my branch" or "Not yet".
+
+> Merge into my branch
+
+## in_3237 — 2026-12-23 — directive
+
+> Can we have the sketch name a little smaller, can we have it use a little arrow to point from the name to its sketch, can we have the cancel icon be persistent when active but the pencil icon only shows on hover, it should persist a moment after hover, lets make an eye icon next to the pencil to hide a non active sketch which behaves the same.
+
+## in_3238 — 2026-12-23 — directive
+
+> lets have it so that a non selected sketch is just grey lines and hatch lines, not teal.
+
+## in_3239 — 2026-12-23 — approval
+
+(to "Should untouched body edges also divide a sketch into selectable areas?")
+
+> Make body edges divide

@@ -321,7 +321,7 @@ function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: num
 }
 /** What is said of a box whose text is not a number when Enter is pressed (`in_2578`): a sum not finished, or a unit not finished or not one that is read. */
 const notYet = (text: string): string => {
-  if (!/[A-Za-z"]/.test(text)) return `"${text}" is not a number yet: finish the sum or take the last sign away`;
+  if (!/[A-Za-z\x22]/.test(text)) return `"${text}" is not a number yet: finish the sum or take the last sign away`;
   const said = !/\d/.test(text) ? { why: `Type a number before the unit ${text.trim()}` } : { why: `${text} is not a length yet: a unit after the number is mm, cm, m, in or ", and only a length takes one` }; // words:ok says which units are read, the message as it was with the inch mark added
   return said.why;
 };
@@ -1638,7 +1638,7 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (at >= 0 && s.deleteAsk !== id) {
     const of = mates.map((m) => usersOfStep(sc, m, sc.steps.findIndex((x) => x.id === m), mates));
     const u = { steps: Math.max(...of.map((x) => x.steps)), sketches: Math.max(...of.map((x) => x.sketches)) };
-    const what = [u.steps ? `${u.steps} later step${u.steps === 1 ? "" : "s"}` : "", u.sketches ? `${u.sketches} sketch${u.sketches === 1 ? "" : "es"}` : ""].filter((w) => w).join(" and ");
+    const what = [u.steps === 1 ? "1 later step" : u.steps ? `${u.steps} later steps` : "", u.sketches === 1 ? "1 sketch" : u.sketches ? `${u.sketches} sketches` : ""].filter((w) => w).join(" and ");
     if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "depends" : "depend"} on this step: press delete again to remove it anyway` } };
   }
   if (mates.length > 1) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));

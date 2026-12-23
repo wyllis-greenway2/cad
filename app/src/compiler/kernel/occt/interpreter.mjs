@@ -2025,9 +2025,9 @@ const OPS = {
         if (op.dist2) throw e.final ? e : Object.assign(new Error(`a chamfer of ${size} mm along that face and ${resolve(op.dist2, ctx.params)} mm along the other could not be made here (the kernel: ${e.message ?? "it gave no reason; a chamfer needs a corner, and an edge where two faces meet smoothly, a flat wall running into a round one without a bend, has none"}); try smaller distances, or an edge that lies on that face`), { final: true });
         // straight edges between flat faces: the corner is made as a region that is cut or added, which has no size that fails (`in_405`, `dec_edits_saturate`)
         const region = neighbours && set ? regionRound(t, set, size, op.mode, stationsFor(size)) : null;
-        if (region === "empty") throw Object.assign(new Error(`a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size would take all of the body`), { final: true });
+        if (region === "empty") throw Object.assign(new Error(op.mode === "chamfer" ? "a chamfer of that size would take all of the body" : "a fillet of that size would take all of the body"), { final: true });
         const mixed = !region && neighbours && set ? mixedRound(t, set, list, size, op.mode, stationsFor(size)) : null;
-        if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape`; return mixed; }
+        if (mixed) { note = op.mode === "chamfer" ? "the chamfer could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape" : "the fillet could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape"; return mixed; }
         if (rel && op.mode === "chamfer" && !region) {
           const approx = neighbours && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null;
           if (approx) { note = "the chamfer that changes size along its edge was built a simpler way: it is close, not exact"; return approx; }
@@ -2042,7 +2042,7 @@ const OPS = {
           if (more) { note = more.note; return more.shape; }
           const lim = { limited: false };
           const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size), lim) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
-          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true ${op.mode === "chamfer" ? "chamfer" : "round"} where the faces curve${lim.limited ? "; where a flat face is narrower than the size, it is only as wide as that face" : ""}`; return approx; }
+          if (approx) { note = `${op.mode === "chamfer" ? "the chamfer could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true chamfer where the faces curve" : "the fillet could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true round where the faces curve"}${lim.limited ? "; where a flat face is narrower than the size, it is only as wide as that face" : ""}`; return approx; }
           throw e;
         }
         const sizes = new Map();
@@ -2062,7 +2062,7 @@ const OPS = {
       const shape = make(v, refs);
       if (!note && !twinNote && !op.inner) { // (said, not silent: the face beside the edge is narrower than the round and is used up)
         const w = narrowFace(t, found, rel ? v * Math.max(...rel.map(([, r]) => r)) : v);
-        if (w !== null) note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the ${op.mode === "chamfer" ? "chamfer" : "round"} goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
+        if (w !== null) note = op.mode === "chamfer" ? `the chamfer of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the chamfer goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it` : `the fillet of ${Math.round(v * 100) / 100} mm is wider than the face beside the edge (${Math.round(w * 100) / 100} mm), so that face is used up and the round goes on into the next one: use a size below ${Math.round(w * 100) / 100} mm to keep it`;
       }
       const ranInto = !op.inner && found && Array.isArray(op.past) && op.past.length ? roundRanInto(t, shape, edgesOf(t).filter((x) => found.has(x.hashCode)), ctx.peek(op.target, "solid").faceNames, op.past) : null;
       return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(ranInto ? { ranInto } : {}) };
@@ -4113,7 +4113,9 @@ function withNeighbours(t, set, size, mode) {
     try {
       const pick = (ef) => ef.when(({ element }) => hashes.has(element.hashCode));
       const made = mode === "chamfer" ? t.chamfer(size, pick) : t.fillet(size, pick);
-      if (isValidSolid(made)) return { shape: made, note: `the ${mode === "chamfer" ? "chamfer" : "fillet"} was made together with ${extra.length === 1 ? "the edge" : `${extra.length} edges`} that meet${extra.length === 1 ? "s" : ""} it at a corner: the kernel cannot blend that corner with this edge alone` };
+      if (isValidSolid(made)) return { shape: made, note: mode === "chamfer"
+        ? (extra.length === 1 ? "the chamfer was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone" : `the chamfer was made together with ${extra.length} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone`)
+        : (extra.length === 1 ? "the fillet was made together with the edge that meets it at a corner: the kernel cannot blend that corner with this edge alone" : `the fillet was made together with ${extra.length} edges that meet it at a corner: the kernel cannot blend that corner with this edge alone`) };
     } catch { /* the next */ }
   }
   return null;
@@ -4235,16 +4237,18 @@ function withoutLater(target, op) {
 function describeError(e, op) {
   if (e?.detail && op?.type === "edgeMod") {
     const d = e.detail;
-    const what = op.mode === "chamfer" ? "chamfer" : "fillet";
-    const where = d.culprits && d.culprits.length && d.culprits.length < d.total ? `on ${d.culprits.length} of the ${d.total} edges (they flash red)` : d.total === 1 ? "on this edge" : "on these edges";
-    if (!d.searched) return `a ${what} of ${Math.round(d.size * 100) / 100} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it`;
-    if (!d.largest) return `a ${what} cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
-    return `a ${what} of ${Math.round(d.size * 100) / 100} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
+    const chamfer = op.mode === "chamfer", size = Math.round(d.size * 100) / 100;
+    const some = d.culprits && d.culprits.length && d.culprits.length < d.total;
+    // (whole sentences, one for each shape and place: they are translated as they stand, `dec_languages`)
+    const where = some ? `on ${d.culprits.length} of the ${d.total} edges (they flash red)` : d.total === 1 ? "on this edge" : "on these edges";
+    if (!d.searched) return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it` : `a fillet of ${size} mm cannot be made ${where}: the faces beside it are too small for that size, or a fillet or chamfer made earlier meets it`;
+    if (!d.largest) return chamfer ? `a chamfer cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)` : `a fillet cannot be made ${where} at any size: the kernel cannot blend the corner where it meets the other edges, even with them (select the edges that meet it too, or change the shape there)`;
+    return chamfer ? `a chamfer of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)` : `a fillet of ${size} mm cannot be made ${where}: the most that works here is about ${d.largest} mm (a fillet or chamfer made earlier next to it can also stop it)`;
   }
   if (e instanceof Error) return e.message;
   if (typeof e === "string") return e;
   // the kernel says nothing when it cannot build a shape: say what was being done, and the usual reason
-  if (op?.type === "edgeMod") return `the kernel could not make a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size on this edge: it is probably too big for the faces beside it (try a smaller size)`;
+  if (op?.type === "edgeMod") return op.mode === "chamfer" ? "the kernel could not make a chamfer of that size on this edge: it is probably too big for the faces beside it (try a smaller size)" : "the kernel could not make a fillet of that size on this edge: it is probably too big for the faces beside it (try a smaller size)";
   if (op?.type === "cylRadius" || op?.type === "cylMove" || op?.type === "faceExtrude" || op?.type === "faceExtend") return "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
   if (op?.type === "loft") return "the kernel could not loft through those sections (it gave no reason): a side of one that is almost straight, or two sides that nearly touch, can do it; try a small change of a size";
   return "the kernel could not make this step (it gave no reason)";

@@ -1,5 +1,7 @@
 // The help requests a person has made, kept in this browser (`in_2851`): each is a case with its words and, when the people who answer have written back, the replies. Pure: the page keeps the text
 // (`webStore`, `CASES_KEY`), asks the server for the replies (`repliesUrl`, `parseReplies`; the server is not built yet, so nothing comes back until `settings.support.endpoint` answers) and shows the list in the help window.
+import { t } from "../shared/i18n.ts";
+
 export const CASES_KEY = "cad.helpCases";
 const MAX_CASES = 50;
 export interface CaseReply { at: string; text: string }
@@ -57,10 +59,10 @@ const day = (iso: string): string => { const d = new Date(iso); return Number.is
 /** The line of a case in the list: when, what about, the first words, and how many replies are new. */
 export function caseLabel(c: SupportCase): string {
   const first = c.message.replace(/\s+/g, " ").slice(0, 36) + (c.message.length > 36 ? "…" : ""), n = unreadOf(c);
-  return `${day(c.sentAt)}: ${first}${n ? ` (${n} new repl${n === 1 ? "y" : "ies"})` : c.replies.length ? ` (${c.replies.length} repl${c.replies.length === 1 ? "y" : "ies"})` : ""}`;
+  return `${day(c.sentAt)}: ${first}${n ? (n === 1 ? " (1 new reply)" : ` (${n} new replies)`) : c.replies.length ? (c.replies.length === 1 ? " (1 reply)" : ` (${c.replies.length} replies)`) : ""}`;
 }
 /** A case as a conversation: what the person wrote and each reply, with when. */
 export function threadText(c: SupportCase): string {
-  const how = c.how === "sent" ? "Sent to us" : c.how === "mail" ? "Made as a mail for you to send" : "Saved as a file for you to send";
-  return [`You, ${day(c.sentAt)}`, c.message, "", ...c.replies.flatMap((r) => [`Support, ${day(r.at)}`, r.text, ""]), c.replies.length ? "" : `${how}. No reply yet: an answer comes to ${c.email || "your email"} and is shown here.`].join("\n").trim();
+  const how = c.how === "sent" ? "Sent to us. No reply yet: an answer comes to {0} and is shown here." : c.how === "mail" ? "Made as a mail for you to send. No reply yet: an answer comes to {0} and is shown here." : "Saved as a file for you to send. No reply yet: an answer comes to {0} and is shown here.";
+  return [t("You, {0}", day(c.sentAt)), c.message, "", ...c.replies.flatMap((r) => [t("Support, {0}", day(r.at)), r.text, ""]), c.replies.length ? "" : t(how, c.email || t("your email"))].join("\n").trim();
 }

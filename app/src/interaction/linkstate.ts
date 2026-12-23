@@ -99,14 +99,14 @@ export function stackedWallPulls(scene: Scene, id: string): Step[] {
 }
 
 /** The bar's words after a Link: the standing words, and what was dropped for the body to match its sketch. */
-export const linkedWords = (dropped: number): string => (dropped ? `${LINK_WORDS.linked}. The body now follows the sketch: ${dropped} wall pull${dropped === 1 ? "" : "s"} stacked on it ${dropped === 1 ? "was" : "were"} dropped (Undo brings ${dropped === 1 ? "it" : "them"} back)` : LINK_WORDS.linked);
+export const linkedWords = (dropped: number): string => (dropped ? (dropped === 1 ? `${LINK_WORDS.linked}. The body now follows the sketch: 1 wall pull stacked on it was dropped (Undo brings it back)` : `${LINK_WORDS.linked}. The body now follows the sketch: ${dropped} wall pulls stacked on it were dropped (Undo brings them back)`) : LINK_WORDS.linked);
 
 /** What the bar says of a side of a linked body whose sketch line other linked bodies share (`in_3035`): they change with it; the bar offers Unlink beside it. */
-export const sharedSideNote = (others: number): string => `This side follows the sketch, and ${others} other linked ${others === 1 ? "body is" : "bodies are"} made from the same line: ${others === 1 ? "it changes" : "they change"} with it. Unlink to pull this body alone`;
+export const sharedSideNote = (others: number): string => (others === 1 ? "This side follows the sketch, and 1 other linked body is made from the same line: it changes with it. Unlink to pull this body alone" : `This side follows the sketch, and ${others} other linked bodies are made from the same line: they change with it. Unlink to pull this body alone`);
 
 /** What the bar says after a linked wall was pulled when the same sketch circle also makes other linked bodies: they change with it (`in_2913`, rule 12). It says so and asks nothing. Null when the pull was not of a circle's wall or nothing else shares the circle. */
 export function sharedCircleNote(scene: Scene, edit: { kind: string; circle?: string } | undefined): string | null {
   if (edit?.kind !== "radius" || !edit.circle) return null;
   const others = scene.steps.filter((x) => x.type === "extrude" && isLinked(x) && figureRefs(x).includes(edit.circle as never)).length - 1;
-  return others > 0 ? `The same sketch circle also makes ${others} other linked ${others === 1 ? "body" : "bodies"}: ${others === 1 ? "it changes" : "they change"} with it (Unlink one of them to keep its size)` : null;
+  return others > 0 ? (others === 1 ? "The same sketch circle also makes 1 other linked body: it changes with it (Unlink one of them to keep its size)" : `The same sketch circle also makes ${others} other linked bodies: they change with it (Unlink one of them to keep its size)`) : null;
 }

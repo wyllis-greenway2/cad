@@ -15,7 +15,7 @@ The human, `in_233`: "I feel like sketches on faces should belong to the faces a
 1. A plane made from a face of the body (`planeForDrawing`, when something is drawn on a face: a sketch tool, or the offset of the face's edges) says so: `onBody`. The new plane a carried sketch gets keeps it.
 2. A move, a turn or a scale of the whole body carries every sketch drawn on such a plane, with the sketches that made the body, in the same command (`transformFigure`, one undo). While the body is dragged the picture of those sketches is moved by the same numbers as the body (no kernel).
 3. A free drawing that merely lies where a face is (for example on the XY plane under a body whose bottom face is there) has no link and stays where it is.
-4. Not in this version: a face that is pushed or pulled (a sketch on it does not follow the face), a face the body later loses (its sketch stays as it is, a free drawing). Files made before this have no link on their planes: a sketch drawn on a face before stays where it is and has to be drawn again.
+4. Since then (`dec_normal_cad_sketches` stage 6) a sketch drawn on a face also follows the face when it is pushed or pulled or the depth behind it changes, along the face's normal; a face that is gone or turned leaves the sketch where it was drawn, and that is said. Fastener holes follow by their own record (`dec_fastener_holes_follow_face`). Files made before the link have none on their planes: a sketch drawn on a face then stays where it is.
 5. Constraints tied to something outside the body keep holding the sketch (`in_205`), as for the extruded ones.
 
 ## Rationale
