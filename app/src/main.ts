@@ -2664,7 +2664,9 @@ function frame(now: number) {
     const project = projector(state.cam, size.w, size.h).project;
     // what comes before the constraint bubbles: the ring, and the number bubbles (and the helper bubble, the suggestions and the hint icons), as they stood on the last frame
     // the pull arrows of the value bubbles are kept clear too, in small steps along each (`in_2132`): a bubble no longer stands on the arrow that is being pulled
-    const arrowBoxes = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).flatMap((e) => {
+    // (and the double arrows of what is selected: the length of an edge stood over the arrow that rounds it, `solid-10`)
+    const pullHandles = (f.gizmo?.handles ?? []).flatMap((h) => (h.kind === "arrow" && h.both ? [{ from: h.points[0]!, at: h.points[1]! }] : []));
+    const arrowBoxes = [...pullHandles, ...(f.entries.length ? f.entries : f.entry ? [f.entry] : [])].flatMap((e) => {
       if (!e.at || !e.from) return [];
       const [a, b] = [e.from, e.at].map((v) => { const q = project(v); return [q[0] + page.left, q[1] + page.top] as [number, number]; }) as [[number, number], [number, number]];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
