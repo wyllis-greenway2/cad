@@ -13447,3 +13447,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 (answering "Want a Link button on sketch rows in History too?")
 
 > yes link to sketch in history/bodies section
+
+## in_3192 — 2026-12-23 — directive
+
+> enclosed sketches have a semi transparent nature to make them stand out, can we make that slightly less transparent in order to be more obvious that it is an enclosed sketch?

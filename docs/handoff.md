@@ -10288,3 +10288,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2745 — 2026-12-23
 `in_3191`: Link and Unlink also on sketch rows and body rows of the History list, its Bodies filter and the Sketches filter (`withLinks`, `interaction/panels.ts`). A sketch that two extrusions share has none (each extrude row has it). Checked: typecheck, layers, check_docs, check_i18n, a script on the owner's model. Not seen in a page.
+
+## Handoff 2746 — 2026-12-23
+`in_3192`: a closed sketch's tint from 0.06 to 0.12 opacity (`shared/settings.ts`); hover stays 0.28. Checked: typecheck, check_docs. Not seen in a page.
