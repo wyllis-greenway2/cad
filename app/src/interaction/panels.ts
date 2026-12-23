@@ -92,6 +92,38 @@ export function stepLabel(st: Step): string {
 }
 
 /** The bodies of the scene, each with its name (there is one body for now, named Body 1). */
+/**
+ * The steps that are one row of the History with `id`: those of the same Cut of the Fastener tool, in their order, the first of them the row's own; else `id` alone. The sketches the tool drew for them are not
+ * listed (`in_3174`, question 9).
+ */
+export const cutMates = (scene: Scene, id: string): string[] => {
+  const key = scene.steps.find((x) => x.id === id)?.params.fcut;
+  return key === undefined ? [id] : scene.steps.filter((x) => x.params.fcut === key).map((x) => x.id);
+};
+export const cutHead = (scene: Scene, id: string): string => cutMates(scene, id)[0]!;
+/** What the row of a step says: for a Cut of several holes the first hole's name and how many ("Countersunk hole M3 x 2"). */
+export const cutLabel = (scene: Scene, st: Step): string => {
+  const mates = cutMates(scene, st.id);
+  if (mates.length < 2) return stepLabel(st);
+  const all = scene.steps.filter((x) => mates.includes(x.id)), head = all[0]!, holes = all.filter((x) => x.type === "revolve" && x.params.mode === "cut").length;
+  return `${stepLabel(head)}${holes > 1 ? ` x ${holes}` : ""}`;
+};
+/** The sketches among `keys` that hold nothing but what these steps are made from: what a tool drew for them, not the person. */
+export const toolSketches = (scene: Scene, ids: readonly string[], keys: readonly string[]): string[] => {
+  const own = new Set<string>(scene.steps.filter((x) => ids.includes(x.id)).flatMap((x) => figureRefs(x)));
+  const ends = new Set<string>([...own].flatMap((r) => { const p = scene.parts[r as Ref]; return p?.kind === "line" ? [p.a, p.b, ...(p.center ? [p.center] : [])] : p?.kind === "circle" ? [p.center] : []; }));
+  return keys.filter((k) => Object.values(scene.parts).every((p) => p.origin !== "drawn" || (p as { sketch?: string }).sketch !== k || p.kind === "plane" || p.kind === "face" || own.has(p.ref) || ends.has(p.ref)));
+};
+/** A step as its row in the History names it, for words about it: a step's id is never shown (`history-6`, `advanced-9`). */
+export const stepRowName = (scene: Scene, id: string): string => {
+  const st = scene.steps.find((x) => x.id === id);
+  if (!st) return `step ${id}`;
+  const head = cutHead(scene, id);
+  const made = bodiesOfStep(scene, id), name = scene.names?.[head] ?? cutLabel(scene, st);
+  return made.length === 1 ? `${bodyLabel(scene, made[0]!)} · ${name}` : name;
+};
+/** A message of the operation layer, which knows a step only by its id, with each id said as the row names the step. */
+export const stepsNamed = (scene: Scene, message: string): string => message.replace(/\bstep (s_\d+)\b/g, (all, id: string) => (scene.steps.some((x) => x.id === id) ? `step ${stepRowName(scene, id)}` : all));
 /** A body as the Bodies list names it (`in_335`: the messages say the same). */
 export const bodyLabel = (scene: Scene, ref: Ref): string => { const b = scene.parts[ref]; const named = b?.kind === "body" && typeof b.id === "string" ? scene.names?.[b.id] : undefined; return named ?? bodyNumber(scene, ref); };
 const bodyNumber = (scene: Scene, ref: Ref): string => `Body ${Object.values(scene.parts).filter((p) => p.kind === "body").findIndex((b) => b.ref === ref) + 1}`;
@@ -291,27 +323,34 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const sketchRow = (k: string, on: boolean, used: boolean): PanelRow[] => [sketchRowOf(scene, k, on, used, open === k, errors[`sk:${k}`], k === chosen)]; // (no constraints under it in the History, `in_2022`: they are not steps and a busy sketch flooded the list; the Sketches list has them)
   const rows: PanelRow[] = [
     ...scene.steps.flatMap((st, i): PanelRow[] => {
+      const mates = cutMates(scene, st.id);
+      if (mates[0] !== st.id) return []; // (the steps of one Cut are the first one's row)
       // a suppressed step (`dec_feature_history_rows`, `in_2704`): its row is there, marked, with the icon that unsuppresses it and its cross; it has no pencil while it is suppressed (the pencil opens a step on the
       // model as it was made, and this one is not made). A step after it that could not be made says, after its reason, that a step before it is suppressed.
       const off = isSuppressed(st);
       const offBefore = scene.steps.slice(0, i).filter((x) => isSuppressed(x)).map((x) => scene.names?.[x.id] ?? stepLabel(x));
-      const why = errors[st.id] && !off ? afterSuppressed(errors[st.id]!, offBefore) : undefined;
-      const fields = !off && (atEnd || history.inserting) ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
+      const bad = mates.map((m) => errors[m]).find((e) => !!e);
+      const why = bad && !off ? afterSuppressed(bad, offBefore) : undefined;
+      const fields = !off && mates.length < 2 && (atEnd || history.inserting) ? stepFields(st) : []; // (at an earlier step gone to from the list too, `in_1992`)
       const kids: PanelRow[] = [
         ...(sketchesOfStep(scene, st).length ? [] : sketchRows(scene, shown).filter((r) => r.id === st.id).map((r, j, all): PanelRow => ({ ...r, label: all.length > 1 ? `Figure ${j + 1}` : "Figure" /* (not "Sketch N": it is of no sketch, and its number was another count than the sketches', so two rows read "Sketch 3" and the numbers changed with every step put in, `in_2689`, `change-history-rows-cannot-be-told-apart`) */, child: "pick" as const, detail: r.detail?.split(" · ").slice(1).join(" · ") }))), // (a step whose figures belong to no sketch, made before sketches were things of their own: its figures, as before)
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
-      const before = sketchesOfStep(scene, st).filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, eyeOn(k), true); });
-      const [stepRow, ...made] = withBodies(scene, { id: st.id, label: scene.names?.[st.id] ?? stepLabel(st), rename: st.id, active: false, removable: atEnd || !!history.inserting, current: !atEnd && i === scene.steps.length - 1, ...(st.type === "pattern" && !off ? { edit: true } : {}), ...(!off && (atEnd || history.inserting) && st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") ? { reopen: BOOLEAN_PENCIL } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length ? { sketch: shown === st.id } : {}), ...(why ? { error: why } : {}), ...(off ? { suppressed: true } : {}), ...(atEnd ? { move: true } : {}), ...((atEnd || !!history.inserting) && !suppressRefusal(scene, st.id) ? { suppress: true } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, selection, hiddenBodies);
-      return [...before, stepRow!, ...kids, ...made];
+      const sketches = [...new Set(scene.steps.filter((x) => mates.includes(x.id)).flatMap((x) => sketchesOfStep(scene, x)))];
+      for (const k of st.params.fcut === undefined ? [] : toolSketches(scene, mates, sketches)) listed.add(k);
+      const before = sketches.filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, eyeOn(k), true); });
+      const [stepRow, ...made] = withBodies(scene, { id: st.id, label: scene.names?.[st.id] ?? cutLabel(scene, st), rename: st.id, active: false, removable: atEnd || !!history.inserting, current: !atEnd && mates.includes(scene.steps.at(-1)!.id), ...(st.type === "pattern" && !off ? { edit: true } : {}), ...(!off && (atEnd || history.inserting) && st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") ? { reopen: BOOLEAN_PENCIL } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length && st.parts.some((r) => scene.parts[r]) /* (a figure of no sketch: one whose sketch was deleted has nothing to show, and this eye took the body eye's place, `history-2`) */ ? { sketch: shown === st.id } : {}), ...(why ? { error: why } : {}), ...(off ? { suppressed: true } : {}), ...(atEnd ? { move: true } : {}), ...((atEnd || !!history.inserting) && !suppressRefusal(scene, st.id) ? { suppress: true } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, selection, hiddenBodies);
+      // (the bodies of the Cut's other steps, the screws and nuts it put in, stand under its row)
+      const more = mates.slice(1).flatMap((m) => bodiesOfStep(scene, m).map((ref) => bodyRow(scene, ref, selection, hiddenBodies)));
+      return [...before, stepRow!, ...kids, ...made, ...more];
     }),
     // (the sketches no step is made from yet: after the steps, in the order they were begun; they are in view, so they have no eye)
     ...[...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !listed.has(p.sketch) ? [p.sketch] : [])))].sort().flatMap((k) => (usedLater.has(k) ? sketchRow(k, eyeOn(k), false).map((r): PanelRow => { if (r.id !== `sk:${k}`) return r; const { detail: _later, ...rest } = r; return rest; }) : sketchRow(k, eyeOn(k), false))), // (one a step to come is made from does not say that none is, `in_2002`)
     // (the steps to come, faded, each after the sketches it is made from that are not drawn yet at this point, faded too: the bar taken to the very beginning leaves the whole list under it, `in_2001`)
-    ...later.flatMap((st): PanelRow[] => [
-      ...sketchesOfStep(end, st).filter((k) => !listed.has(k) && !here.has(k)).map((k): PanelRow => { listed.add(k); return { id: `sk:${k}`, label: sketchLabel(k, end), active: false, removable: false, future: true }; }),
+    ...later.flatMap((st): PanelRow[] => cutHead(end, st.id) !== st.id ? [] : [
+      ...((): string[] => { const mates = cutMates(end, st.id), all = [...new Set(end.steps.filter((x) => mates.includes(x.id)).flatMap((x) => sketchesOfStep(end, x)))]; if (st.params.fcut !== undefined) for (const k of toolSketches(end, mates, all)) listed.add(k); return all; })().filter((k) => !listed.has(k) && !here.has(k)).map((k): PanelRow => { listed.add(k); return { id: `sk:${k}`, label: sketchLabel(k, end), active: false, removable: false, future: true }; }),
       // (and the bodies it makes, faded: the list keeps its rows as the bar goes up and down it, `in_2002`; one body is in its step's row, as above the bar, `in_2029`)
-      ...((made): PanelRow[] => (made.length === 1 ? [{ id: st.id, label: `${bodyLabel(end, made[0]!)} · ${stepLabel(st)}`, active: false, removable: false, future: true }] : [{ id: st.id, label: stepLabel(st), active: false, removable: false, future: true, ...(isSuppressed(st) ? { suppressed: true } : {}) /* (a step to come that is suppressed is struck through there too) */ }, ...made.map((ref): PanelRow => ({ id: `later:${ref}`, label: bodyLabel(end, ref), active: false, removable: false, future: true }))]))(bodiesOfStep(end, st.id)),
+      ...((made): PanelRow[] => (made.length === 1 ? [{ id: st.id, label: `${bodyLabel(end, made[0]!)} · ${cutLabel(end, st)}`, active: false, removable: false, future: true }] : [{ id: st.id, label: cutLabel(end, st), active: false, removable: false, future: true, ...(isSuppressed(st) ? { suppressed: true } : {}) /* (a step to come that is suppressed is struck through there too) */ }, ...made.map((ref): PanelRow => ({ id: `later:${ref}`, label: bodyLabel(end, ref), active: false, removable: false, future: true }))]))(cutMates(end, st.id).flatMap((m) => bodiesOfStep(end, m))),
     ]),
     // (the steps that could not be made again after a change before them, `in_2006`: kept, red, with why; they come back by themselves when what they need is there again)
     ...[...(history.failed ?? [])].flatMap(([c, why], n): PanelRow[] => { const st = stepOfCommand(c); return st ? [{ id: `failed:${st.id}`, label: stepLabel(st), active: false, removable: false, future: true, error: `could not be made after an earlier change: ${why}` }] : movesSteps(c) ? [{ id: `failed:move:${n}`, label: MOVE_LOST.label, active: false, removable: false, future: true, error: `${MOVE_LOST.why}: ${why}` }] : []; }), // (a move of steps that could not be made again is a row too, with why, never dropped without a word, `dec_feature_history_rows` after review; a change that would leave one is refused where it is made, `operation/history.ts` `movedOver`, so this is for a history that holds one all the same)
@@ -326,7 +365,7 @@ export const MOVE_LOST = { label: "A move of a step in the list", why: "could no
 export function stepsBehind(h: History): number {
   if (h.cursor >= h.commands.length) return 0;
   const end = h.snapshots[h.commands.length] ?? h.scene, here = new Set(h.scene.steps.map((x) => x.id));
-  return end.steps.filter((x) => !here.has(x.id)).length || h.commands.length - h.cursor; // (no step among what comes after: the commands, as before, so the mark is still there)
+  return end.steps.filter((x) => !here.has(x.id) && cutHead(end, x.id) === x.id /* (one Cut of the Fastener tool is one row) */).length || h.commands.length - h.cursor; // (no step among what comes after: the commands, as before, so the mark is still there)
 }
 /** How many rows of the History list are marked as not made (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`): steps that could not be made or were left out, sketches whose face is gone, steps that could not be made again after a change before them. */
 export const rowsBroken = (h: History, outcome: { errors: Record<string, string>; skipped?: Record<string, string>; adrift?: Record<string, string> }): number => new Set([...Object.keys(outcome.errors), ...Object.keys(outcome.skipped ?? {})]).size + Object.keys(outcome.adrift ?? {}).length + (h.failed?.size ?? 0);

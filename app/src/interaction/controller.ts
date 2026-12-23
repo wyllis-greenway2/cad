@@ -48,6 +48,13 @@ import { armTool, armText } from "./tools.ts";
 import { PROJECT_WORDS } from "./project.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
+import { bodyLabel } from "./panels.ts";
+
+/** Whether another body than `id` (a body's) goes by this name, given or its own number. */
+const bodyNameTaken = (sc: ReturnType<typeof sceneOf>, id: string, name: string): boolean => {
+  const bodies = Object.values(sc.parts).filter((p) => p.kind === "body");
+  return name !== "" && bodies.some((p) => p.id === id) && bodies.some((p) => p.id !== id && bodyLabel(sc, p.ref) === name);
+};
 
 export { createState } from "./control/state.ts";
 /**
@@ -545,7 +552,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepLink": return doStepNumber(s, doStepLink(s, i.id, i.key, i.expr), i.id, !!i.entered);
     case "paramSet": return doParamSet(s, i.name, i.expr);
     case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
-    case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`)
+    case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : bodyNameTaken(sceneOf(s.session), i.id, i.name.trim()) ? { ...s, session: { ...s.session, message: `that name is taken: another body is called "${i.name.trim()}"` } } : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`; a body is not given a name in use, `in_3174` question 8)
     case "paramRemove": return doParamRemove(s, i.name);
     case "relation": return doRelation(s, i);
     case "save":

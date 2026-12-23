@@ -4,7 +4,7 @@ import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
 import type { Intent } from "../../shared/input.ts";
-import { takeBackLast, putBackLast, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
+import { takeBackLast, putBackLast, dropTakenBack, scene as sceneOf, selection as selectionOf, run, suppressTold, standingOf, undoUser, redoUser, clearSelection, goToCursor } from "../session.ts";
 import type { Session } from "../session.ts";
 import { bodyOfPart } from "../../operation/roundbody.ts";
 import { LEAVES_NO_BODY } from "../engine.ts";
@@ -33,6 +33,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, SCREW_ID, isolatedNow, doIsolate, doE
 import { gearOfPart, gearOfSelection } from "../../operation/gearscene.ts";
 import { planetaryOfPart } from "../../operation/planetary.ts";
 import type { OpKind } from "../operations.ts";
+import { apply } from "../../operation/commands.ts";
 import { farEndSlides, FAR_END_MOVES, opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, WHOLE_BODY_CUT, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
@@ -62,7 +63,7 @@ import { doBodyEye, doDeleteBody, doDeleteSketch, doHideBodies, doBodiesAction, 
 import { faceEdit, linkedSideHeld, sharedSideOf } from "../faceedit.ts";
 import { doParamRemove, doStepGo, stepChangedLater, doStepEnd, againstWay } from "./history.ts";
 import { bodiesOfSelection } from "../objects.ts";
-import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, stepLabel } from "../panels.ts";
+import { bodyLabel, constraintOwners, sketchLabel, stepOfBody, stepLabel, cutMates, cutHead, cutLabel, toolSketches } from "../panels.ts";
 import { plainError } from "../stepwords.ts";
 import type { AppState } from "./state.ts";
 import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts";
@@ -432,10 +433,11 @@ export function commitOp(s0: AppState): AppState {
   const s = s0.op.free && s0.op.typed !== "" ? { ...s0, op: foldMove(s0.op) } : s0; // (a number typed after Tab: folded into the move's vector)
   if (!s.op) return s;
   // (pushed all the way through a block: the whole body goes, `in_2661`; only a push made by dragging: a typed 0, or a typed negative that would go right through, is refused in words below, `in_2692`, `precise-negative-or-zero-push-erases-body`)
-  const through = !s.op.stepNumber ? pushedThrough(sceneOf(s.session), s.op) : null; // (typed or dragged: the same, `in_3059`; a step's own number is refused in words below)
+  const before = s.op.made && !s.op.stepNumber ? takeBackLast(s.session) : s.session; // (a number typed after a drag is judged against the body as it was before the drag, as one typed without a drag is, `in_3057`, `solid-6`: after a drag it was refused, "there is 20 mm of the body behind this face")
+  const through = !s.op.stepNumber ? pushedThrough(sceneOf(before), s.op) : null; // (typed or dragged: the same, `in_3059`; a step's own number is refused in words below)
   if (through) {
-    const del = actionsFor(sceneOf(s.session), [through]).find((x) => x.id === "delete");
-    if (del?.enabled) { const session = run({ ...s.session, click: { ...s.session.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } }; }
+    const del = actionsFor(sceneOf(before), [through]).find((x) => x.id === "delete");
+    if (del?.enabled) { const session = run({ ...before, click: { ...before.click, selection: [through] } }, del.run()); return { ...s, spread: null, hoverPoint: null, op: null, session: { ...session, click: { ...session.click, selection: [] }, message: WHOLE_BODY_CUT } }; }
   }
   const nothing = nothingLeft(s.op);
   if (nothing) return { ...s, session: { ...s.session, message: nothing } }; // (the operation stays open with the reason: nothing is taken away without being asked)
@@ -942,7 +944,9 @@ export function doEscape(s: AppState): AppState {
 function cancelOp(s: AppState): AppState {
   let session = s.session;
   if (s.op?.wasCmd && s.op.made) { session = takeBackLast(session); session = putBackLast(session) ?? run(session, s.op.wasCmd); } // (a move, turn or scale opened again and changed: the step it was is put back, `in_2140`; as the command it was, with the time it was done, so it is not a thing done now for Ctrl+Z, `in_2801`)
+  const made = session.history.cursor;
   for (let n = 0; s.opBase !== null && session.history.cursor > s.opBase && n < 1000; n++) session = takeBackLast(session); // (at an earlier step what the operation put in is taken out of the list, not left as a step to come, `in_2006`)
+  if (session.history.cursor < made) session = dropTakenBack(session); // (at the last step too: nothing to Redo and no mark on the History icon, `narrow-8`, `in_3174`)
   return { ...s, session: { ...session, message: null, conflict: null }, op: null, opBase: null, drag: null, gizmoHover: null, handleSel: null, spread: null, hoverPoint: null };
 }
 
@@ -1582,9 +1586,9 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "select" && sceneOf(s.session).steps.some((x) => x.id === id)) { // (a step's row is chosen, `in_2007`: it is lit and what the step is about is selected, so it is lit in the view)
     const sc = sceneOf(s.session);
     // a step that could not be made says why when its row is chosen, in the same words as its row (`in_2689`, `change-broken-step-gives-no-reason-and-no-repair`; `dec_broken_and_rolled_back_say_so` point 2)
-    const name = sc.names?.[id] ?? stepLabel(sc.steps.find((x) => x.id === id)!), bad = plainError(s.session.outcome.errors[id]), out = s.session.outcome.skipped?.[id];
+    const name = sc.names?.[cutHead(sc, id)] ?? cutLabel(sc, sc.steps.find((x) => x.id === id)!), bad = plainError(s.session.outcome.errors[id]), out = s.session.outcome.skipped?.[id];
     if (isSuppressed(sc.steps.find((x) => x.id === id))) return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [] }, message: `${name} is suppressed: the model is made without it. Its row's icon restores it` }); // (a suppressed step made nothing that could be lit, `dec_feature_history_rows`)
-    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: partsOfStep(sc, id) }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
+    return withSession({ ...s, stepSel: id, peekSketch: null }, { ...s.session, click: { ...s.session.click, selection: [...new Set(cutMates(sc, id).flatMap((m) => partsOfStep(sc, m)))] }, message: bad ? `${name} could not be made: ${bad}` : out ? `${name} was left out, the model goes on without it: ${out}` : null });
   }
   if (act === "link") return doLinkStep(s, id);
   if (act === "suppress") return doSuppress(s, id); // (the suppress icon of a step's row, `dec_feature_history_rows`, `in_2704`)
@@ -1609,12 +1613,25 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (act === "select") return id in sceneOf(s.session).parts ? withSession(s, { ...s.session, click: { ...s.session.click, selection: [id as never] } }) : s;
   // the cross of a step (`in_2006`): the step is taken out. Later steps that work on what it made cannot be made without it: they stay in the list, marked, and the cross has to be pressed twice
   const sc = sceneOf(s.session), at = sc.steps.findIndex((x) => x.id === id);
+  const mates = cutMates(sc, id);
   if (at >= 0 && s.deleteAsk !== id) {
-    const u = usersOfStep(sc, id, at);
+    const of = mates.map((m) => usersOfStep(sc, m, sc.steps.findIndex((x) => x.id === m), mates));
+    const u = { steps: Math.max(...of.map((x) => x.steps)), sketches: Math.max(...of.map((x) => x.sketches)) };
     const what = [u.steps ? `${u.steps} later step${u.steps === 1 ? "" : "s"}` : "", u.sketches ? `${u.sketches} sketch${u.sketches === 1 ? "" : "es"}` : ""].filter((w) => w).join(" and ");
     if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "depends" : "depend"} on this step: press delete again to remove it anyway` } };
   }
+  if (mates.length > 1) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
+}
+/** A Cut of the Fastener tool taken out whole: its steps, and what the tool drew for them, which is nothing of the person's to be left behind as sketches. */
+function cutGone(sc: ReturnType<typeof sceneOf>, mates: string[]): Command {
+  const sketches = toolSketches(sc, mates, [...new Set(sc.steps.filter((x) => mates.includes(x.id)).flatMap((x) => sketchesOfStep(sc, x)))]);
+  const steps: Command = { type: "batch", commands: mates.map((id): Command => ({ type: "removeStep", id })) };
+  const after = apply(sc, steps);
+  if (!after.ok) return steps;
+  const drawn = Object.values(after.value.parts).filter((p) => p.origin === "drawn" && p.kind !== "plane" && sketches.includes((p as { sketch?: string }).sketch ?? "")).map((p) => p.ref);
+  const gone = drawn.length ? actionsFor(after.value, drawn).find((x) => x.id === "delete") : undefined;
+  return gone ? { type: "batch", commands: [steps, gone.run()] } : steps;
 }
 
 /**
@@ -1644,8 +1661,9 @@ export function doSuppress(s: AppState, id: string): AppState {
   if (s.op || s.tool || s.repeat || s.stepEdit) return { ...s, session: { ...s.session, message: "finish or close what is open first, then suppress the step" } };
   const made = suppressCommand(sc, id);
   if (!made.ok) return { ...s, session: { ...s.session, message: made.why } };
-  const name = sc.names?.[id] ?? stepLabel(st);
-  const next = run(s.session, made.command);
+  const mates = cutMates(sc, id), head = cutHead(sc, id);
+  const name = sc.names?.[head] ?? cutLabel(sc, st);
+  const next = run(s.session, mates.length > 1 ? { type: "batch", commands: mates.map((m): Command => ({ type: "suppressStep", id: m, on: made.on })) } : made.command);
   if (!sceneOf(next).steps.some((x) => x.id === id && isSuppressed(x) === made.on)) return withSession(s, next); // (refused: what `run` said is said)
   // what is said, and what flashes (`suppressTold`): the count of later steps, and whatever the change left hanging (a mate, a constraint, a sketch on a face), which `run` said or would have said
   const told = suppressTold(standingOf(s.session), next, { id, name, on: made.on });
@@ -1680,12 +1698,12 @@ export function doStepMove(s: AppState, id: string, before: string | null): AppS
  * is drawn on such a face. (It was only the later steps on a body this step made, found in the scene as it is now: a boss, a cut or a hollow makes no body, and an edge a round has used up is not in the scene, so the
  * question of the step's cross was never asked.)
  */
-function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number): { steps: number; sketches: number } {
+function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number, own: readonly string[] = [id]): { steps: number; sketches: number } {
   const named = new RegExp(`(^|[^A-Za-z0-9_])x_${id.replace(/[^A-Za-z0-9_]/g, "\\$&")}(?![A-Za-z0-9_])`);
   const mine = new Set(Object.values(sc.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref));
   const on = new Set<string>(Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "drawn" && (named.test(String((p as { face?: string }).face ?? "")) || named.test(String((p as { body?: string }).body ?? "")))).map((p) => p.ref)); // (the sketch planes on a face it made, or on its body)
   const planeOf = (r: string): string | null => (sc.parts[r] as { plane?: string | null } | undefined)?.plane ?? null;
-  const later = sc.steps.slice(at + 1).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(st.params)) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
+  const later = sc.steps.slice(at + 1).filter((st) => !own.includes(st.id)).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(st.params)) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
   const self = sc.steps[at];
   const taken = new Set([...later, ...(self ? [self] : [])].flatMap((st) => sketchesOfStep(sc, st)));
   const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));

@@ -4,8 +4,8 @@ import { iconSvg } from "./icons.ts";
 import { C, SHADOW, LAYER, halfOf, lineOf } from "../shared/style.ts";
 
 export function createToolCursor(host: HTMLElement) {
-  const el = document.createElement("div");
-  el.style.cssText = `position:fixed;left:0;top:0;display:none;width:22px;height:22px;box-sizing:border-box;padding:3px;border-radius:${halfOf(22)};background:${C.paper};color:${C.ink};border:${lineOf(C.line)};pointer-events:none;z-index:${LAYER.window};box-shadow:${SHADOW.knob}`;
+  const el = document.createElement("div"); // (under every panel and menu: the badge lay over the field and the button of the gear panel, `advanced-12`)
+  el.style.cssText = `position:fixed;left:0;top:0;display:none;width:22px;height:22px;box-sizing:border-box;padding:3px;border-radius:${halfOf(22)};background:${C.paper};color:${C.ink};border:${lineOf(C.line)};pointer-events:none;z-index:${LAYER.control};box-shadow:${SHADOW.knob}`;
   host.appendChild(el);
   let on = false;
   let at: [number, number] | null = null;

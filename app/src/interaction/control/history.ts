@@ -6,7 +6,7 @@ import { sketchesOfStep, sourcesOf } from "../../operation/ownership.ts";
 import { figureRefs, splitRefs, stepWay, againstWay, formulaGoesWithStep } from "../../operation/scene.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { movesSteps, cursorOfList, standsAsList } from "../../operation/history.ts";
-import { stepLabel, panelOf } from "../panels.ts";
+import { stepLabel, panelOf, cutMates } from "../panels.ts";
 
 /** No point of the history shows the list down to this step: a step was moved across that place later (`dec_feature_history_rows`). */
 const NOT_A_PLACE = -2;
@@ -20,7 +20,7 @@ function cursorOfStep(s: AppState, id: string, before = false): number {
   const h = s.session.history;
   const k = h.commands.some(movesSteps) ? (h.snapshots[h.commands.length] ?? h.scene).steps.findIndex((x) => x.id === id) : -1; // (a step that is not in the list at the end, taken out later, is found as before)
   if (k >= 0) {
-    if (!before) { const at = cursorOfList(h, k + 1); return at < 0 ? NOT_A_PLACE : at; }
+    if (!before) { const at = cursorOfList(h, k + cutMates(h.snapshots[h.commands.length] ?? h.scene, id).length /* (the row of a Cut of the Fastener tool is all its steps) */); return at < 0 ? NOT_A_PLACE : at; }
     // just before the step: the point before the command that made it, when the model there is the rows above this one (its sketch is there); else the latest point with just the rows above it
     const first = h.snapshots.findIndex((sc) => sc.steps.some((x) => x.id === id));
     if (first > 0 && (h.snapshots[first - 1] ?? h.base).steps.length === k && standsAsList(h, first - 1)) return first - 1;

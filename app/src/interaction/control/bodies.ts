@@ -1,5 +1,5 @@
 // Hiding and showing bodies, and the Bodies list's own actions (`dec_hidden_bodies`, `in_489`, `in_497`): the eye on a body or on a row, select all and none, hide all and show all, delete a body.
-import { isBodyHidden } from "../../operation/commands.ts";
+import { isBodyHidden, apply } from "../../operation/commands.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { scene as sceneOf, selection as selectionOf, run } from "../session.ts";
 import { actionsFor } from "../actions.ts";
@@ -7,6 +7,7 @@ import { inHiddenBody } from "../objects.ts";
 import type { AppState } from "./state.ts";
 import { withSession } from "./state.ts";
 import { sketchesOfStep } from "../../operation/ownership.ts";
+import { frozenOf } from "../../operation/scene.ts";
 import { stepLabel } from "../panels.ts";
 import { doUnglue } from "./motion.ts";
 
@@ -64,7 +65,12 @@ export function doDeleteSketch(s: AppState, key: string): AppState {
   if (!a) return { ...s, session: { ...s.session, message: "that sketch cannot be deleted" } };
   // steps are made from this sketch: its cross asks once, as a step's cross does when later steps use it (`in_2689`, `change-delete-first-sketch-no-warning`: the sketch the whole part stands on went with one click and no word)
   const made = sc.steps.filter((st) => sketchesOfStep(sc, st).includes(key));
-  if (made.length && s.deleteAsk !== `sk:${key}`) return { ...s, menu: null, deleteAsk: `sk:${key}`, session: { ...s.session, message: `${made.length === 1 ? `${sc.names?.[made[0]!.id] ?? stepLabel(made[0]!)} is` : `${made.length} steps are`} made from this sketch and cannot be made without it: press delete again to delete the sketch anyway` } };
+  if (made.length && s.deleteAsk !== `sk:${key}`) {
+    // (a step that kept its figures, an unlinked extrusion, stays and its body with it; one made from the sketch as it is, a linked one or any other kind of step, cannot be made without it; the words said it "cannot be made without it" of both, `history-4`)
+    const after = apply(sc, a.run()), stays = after.ok && made.every((st) => after.value.steps.some((x) => x.id === st.id && !!frozenOf(x)));
+    const what = made.length === 1 ? `${sc.names?.[made[0]!.id] ?? stepLabel(made[0]!)} is` : `${made.length} steps are`;
+    return { ...s, menu: null, deleteAsk: `sk:${key}`, session: { ...s.session, message: `${what} made from this sketch${stays ? `: what ${made.length === 1 ? "it" : "they"} made stays, but can no longer be linked to it` : ` and cannot be made without it`}. Press delete again to delete the sketch anyway` } };
+  }
   const session = run({ ...s.session, click: { ...s.session.click, selection: parts } }, a.run());
   const open = s.sketchOn?.edit?.id === key || s.session.sketchNow?.id === key; // (the sketch that is open is the one deleted: sketch mode ends with it, `sketch-delete-open-sketch`)
   const done = withSession({ ...s, menu: null, deleteAsk: null }, { ...session, click: { ...session.click, selection: [] }, ...(session.message ? {} : { message: "the sketch is deleted: Ctrl+Z brings it back" }) });
