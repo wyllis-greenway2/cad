@@ -10469,3 +10469,5 @@ in_3244: a sketch's name on the model, with its arrow and icons, is teal under t
 
 ## Handoff 2801 — 2026-12-23
 Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made beside the model for a turn's pivot are served from the build before the pull (`interpreter.mjs`); a second order of rounds that cannot win is not described (`compile.ts`, `evaluate.mjs`, `kernel-worker.ts`); the opened model is kept in the browser and drawn at once while the replay runs (`interaction/kept.ts`, `platform/opened-store.ts`, `main.ts`), editing no sooner. Reviewed, mended, and compared on 150 files: 148 identical; two hollow fixtures differ in listing hashes the old code also varies in (roadmap). Targeted tests only. Not run on a phone. `in_3246` (the slow diameter) is being checked, not merged yet.
+
+`in_3248`: built the throwaway mockup `prototypes/bottom-row/` of that row and published it as a private artifact for the owner to try. Checked: the script parses (`node --check`). Not opened in a browser; no tests run.

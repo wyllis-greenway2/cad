@@ -13720,3 +13720,9 @@ The answer to four questions before more speed work: (1) try only one order of r
 (a change to the AI's answer to in_3243: instead of hiding full screen during an operation; still discussion, nothing to build yet)
 
 > okay that is pretty close to a good plan I think, how about one other rule instead of getting rid of the full screen on operation, how about we just put the xyz opener and the full screen thing in the horizontal scroll flow, how about the most important buttons are designed to cluster and the scroll position is put on them?
+
+## in_3248 — 2026-12-23 — approval
+
+(to "Want a clickable mockup of this scrolling row to try on your phone?"; a mockup only, nothing decided for the app)
+
+> Build the row mockup
