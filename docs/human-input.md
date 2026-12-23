@@ -13732,3 +13732,19 @@ The answer to four questions before more speed work: (1) try only one order of r
 (on the mockup `prototypes/bottom-row/`: the look and feel; with a question whether the rules for which buttons show stay as they are. Not yet a go-ahead to build in the app)
 
 > Okay this feels pretty good, now this doesn't actually change the logic for what buttons get shown when right? it is really just a new layout of the logic that already shows certain things under certain operations etc?
+
+## in_3250 — 2026-12-23 — directive
+
+After the AI's list of what was still open.
+
+> okay lets fix the fastener holes, and the sketches tab and the translation stuff
+
+## in_3251 — 2026-12-23 — directive
+
+The answers to three questions the AI asked (as choices) before the work of `in_3250`. (1) "may I check the work in a headless browser and run the related test files one at a time? No full suite." Choices: "Yes, check it (Recommended)", "No runs". (2) "Drawing title block labels are part of the files you export. In another language, what should an exported drawing say?" Choices: "Your language (Recommended)" (the title block is in the language the app is set to, on screen and in the exported file), "Always English". (3) "When these three fixes pass their checks, should I merge them into claude/exciting-ptolemy-rdfums straight away?" Choices: "Yes, merge when done (Recommended)", "Ask me first". The owner chose:
+
+> Yes, check it (Recommended)
+
+> Your language (Recommended)
+
+> Yes, merge when done (Recommended)
