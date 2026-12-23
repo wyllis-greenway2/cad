@@ -37,7 +37,7 @@ export function attachInput(el: HTMLElement, bus: InputBus, typing?: () => boole
   let tickMs = 0;
   let lockTries = 0;
   const takeLock = (): void => { try { void (el.requestPointerLock() as unknown as Promise<void> | undefined)?.catch?.(() => retryLock()); } catch { /* no lock: the pointer moves as it does, and the mode still works */ } };
-  // a lock the browser refused (asked again too soon after the last was let go, as when Space is pressed over and over) is asked for again a moment later, while the mode is still on, so the mode is not left running with the pointer free (the crosshair and the blue circle apart)
+  // a lock the browser refused (asked again too soon after the last was let go, as when Space is pressed over and over) is asked for again a moment later, while the mode is still on, so the mode is not left running with the pointer free (the crosshair and the teal circle apart)
   const retryLock = (): void => { if (game && !freed && !locked() && lockTries++ < 20) setTimeout(() => { if (game && !freed && !locked()) takeLock(); }, 60); };
   const startGame = () => { if (game) return; game = true; freed = false; lockTries = 0; bus.emit("input", { kind: "game", on: true, t: now() }); takeLock(); ticking(); };
   const endGame = () => { if (!game) return; game = false; freed = false; lastFly = now(); bus.emit("input", { kind: "game", on: false, t: now() }); if (locked()) document.exitPointerLock(); ticking(); };

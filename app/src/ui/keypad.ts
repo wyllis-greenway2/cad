@@ -4,7 +4,8 @@
 // A mouse and a hardware keyboard are untouched: nothing here is used unless the device is a finger (`useKeypad`).
 //
 // WHAT HAS IT: every box the app makes (`plainField`, and a box of several lines through `attachKeypad`, its Enter a new line), a name and a file name and the title block of a sheet too (`in_2961`); the only boxes left to the phone are those that are not typed in (a slider, a file chooser). While it is up the white bar is under it (`html[data-keypad]`), and the box typed in is never under it: scrolled clear, or lifted just above it.
-import { C, LAYER, RADIUS, SHADOW, TEXT_SIZE, fontOf, lineOf } from "../shared/style.ts";
+import { C, CONTROL, LAYER, SHADOW, TEXT_SIZE, lineOf } from "../shared/style.ts";
+import { squareCss } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { device } from "../shared/words.ts";
 import type { FieldKind } from "./plainfield.ts";
@@ -12,7 +13,7 @@ import type { FieldKind } from "./plainfield.ts";
 /** What a box may ask of the keypad: `sign`: `minus` inserts a minus at the caret, `flip` is a ± that turns the whole number's sign, `none` has no sign key (a count, or a box whose bubble has its own ±); `next` is no longer used: Enter enters and closes (`in_3001`). */
 export interface KeypadOptions { sign?: "minus" | "flip" | "none"; next?: boolean }
 
-const KEY = 44; // (a finger needs 44 px)
+const KEY = CONTROL.touch; // (a finger needs 44 px)
 const GAP = 6;
 const coarse = (): boolean => typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
 /** The keypad stands in for the phone's keyboard: a touch screen whose last pointer was a finger or a pen. A mouse last (a laptop with a touch screen, a tablet with a mouse): the real keyboard, as before. */
@@ -65,7 +66,7 @@ export interface Keypad {
 export function createKeypad(host: HTMLElement): Keypad {
   const root = document.createElement("div");
   root.dataset.keypad = "1";
-  root.style.cssText = `position:fixed;left:0;right:0;bottom:0;display:none;justify-content:center;box-sizing:border-box;padding:${GAP}px ${GAP}px calc(${GAP}px + env(safe-area-inset-bottom, 0px));background:${C.paper};border-top:${lineOf(C.lineSoft)};box-shadow:${SHADOW.control};z-index:${LAYER.topButton};user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none`;
+  root.style.cssText = `position:fixed;left:0;right:0;bottom:0;display:none;justify-content:center;box-sizing:border-box;padding:${GAP}px ${GAP}px calc(${GAP}px + env(safe-area-inset-bottom, 0px));background:${C.paper};border-top:${lineOf(C.line)};box-shadow:${SHADOW.control};z-index:${LAYER.topButton};user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;overscroll-behavior:none`;
   const pad = document.createElement("div");
   pad.style.cssText = `display:flex;flex-direction:column;gap:${GAP}px;width:100%;max-width:440px`;
   root.appendChild(pad);
@@ -107,15 +108,16 @@ export function createKeypad(host: HTMLElement): Keypad {
     const b = document.createElement("div");
     if (typeof label === "string") b.textContent = label; else b.innerHTML = label.html;
     b.setAttribute("role", "button"); b.setAttribute("aria-label", o.title); b.title = o.title;
-    const rest = o.tone === "go" ? C.teal : C.fillPale, down = o.tone === "go" ? C.tealHover : C.tealWash;
-    b.style.cssText = `${o.area ? `grid-area:${o.area};` : `flex:${o.narrow ?? 1} 1 0;`}min-width:${o.narrow ? 0 : KEY}px;min-height:${KEY}px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;border-radius:${RADIUS.box};background:${rest};color:${o.tone === "go" ? C.inkOnTeal : C.ink};font:${fontOf("large", "strong")};cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none`;
+    const rest = o.tone === "go" ? C.teal : C.pale, down = o.tone === "go" ? C.tealStrong : C.tealSelected;
+    b.style.cssText = squareCss({ state: o.tone === "go" ? "chosen" : "pale", height: KEY, min: o.narrow ? 0 : KEY, pad: 0, size: "large", strong: true }, `${o.area ? `grid-area:${o.area}` : `flex:${o.narrow ?? 1} 1 0`};touch-action:none;-webkit-touch-callout:none`); // (no scrolling or zooming from a key: after the shape's own `touch-action`)
     let timer: ReturnType<typeof setTimeout> | null = null, again: ReturnType<typeof setInterval> | null = null;
-    const stop = (): void => { if (timer) clearTimeout(timer); if (again) clearInterval(again); timer = again = null; b.style.background = rest; };
+    const stop = (): void => { if (timer) clearTimeout(timer); if (again) clearInterval(again); timer = again = null; b.style.background = rest; b.style.color = C.ink; };
     if (o.onClick) { b.addEventListener("pointerdown", (e) => { e.preventDefault(); }); b.addEventListener("click", (e) => { e.preventDefault(); o.press(); }); return b; }
     b.addEventListener("pointerdown", (e) => {
       e.preventDefault(); // (the box keeps the focus, so the caret and the selection stay: this is what keeps the keypad up)
       try { b.setPointerCapture(e.pointerId); } catch { /* (a pointer that is gone) */ }
       b.style.background = down;
+      if (o.tone === "go") b.style.color = C.paper; // (ink on the strong teal is hard to read in both themes; paper on it is not)
       o.press();
       if (o.hold) timer = setTimeout(() => { again = setInterval(o.press, 55); }, 420); // (a long press on Backspace goes on deleting)
     });

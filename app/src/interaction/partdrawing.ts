@@ -2,14 +2,14 @@
 // says. Pure: numbers in, an SVG string out (inline, drawn in the text colour, made here and never from what a person typed).
 import type { FastenerFamily, FastenerSize, ReceiverKind, ClearanceFit } from "../operation/fasteners.ts";
 import { nutDims, washerDims, countersunkDims, socketHeadDims, countersunkProfile, socketHeadProfile, hexagon, receiverProfile, clearanceHole, nutTrap } from "../operation/fasteners.ts";
-import { V } from "../shared/style.ts";
+import { C } from "../shared/style.ts";
 
 type Pt = readonly [number, number];
 const r2 = (n: number): string => String(Math.round(n * 100) / 100);
 const path = (pts: readonly Pt[], close = true): string => `M${pts.map(([x, y]) => `${r2(x)} ${r2(y)}`).join("L")}${close ? "Z" : ""}`;
 const STROKE = 'stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"';
 const FILL = 'fill="currentColor" fill-opacity=".08"';
-const svgOf = (w: number, h: number, body: string, px: number, py: number): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(-w / 2)} ${r2(-h / 2)} ${r2(w)} ${r2(h)}" width="${px}" height="${py}" fill="none" aria-hidden="true" style="color:${V.inkDrawing}">${body}</svg>`;
+const svgOf = (w: number, h: number, body: string, px: number, py: number): string => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${r2(-w / 2)} ${r2(-h / 2)} ${r2(w)} ${r2(h)}" width="${px}" height="${py}" fill="none" aria-hidden="true" style="color:${C.ink}">${body}</svg>`;
 /** A shape of mm coordinates (y down) moved by `dx`, `dy`. */
 const at = (pts: readonly Pt[], dx: number, dy: number): Pt[] => pts.map(([x, y]) => [x + dx, y + dy] as const);
 const GAP = 0.45; // (the space between two views, as a share of the biggest size)

@@ -36,9 +36,9 @@ export function createView(host: HTMLElement) {
   const persp = new THREE.PerspectiveCamera(settings.view.fovDeg, 1, 0.1, 10000);
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10000);
   // lights ride with the camera (to one side and above it), so the sheen moves as you orbit
-  scene3.add(new THREE.AmbientLight(HEX.light, settings.light.ambient * Math.PI));
-  const key = new THREE.DirectionalLight(HEX.light, settings.light.key);
-  const fill = new THREE.DirectionalLight(HEX.light, settings.light.fill);
+  scene3.add(new THREE.AmbientLight(HEX.white, settings.light.ambient * Math.PI));
+  const key = new THREE.DirectionalLight(HEX.white, settings.light.key);
+  const fill = new THREE.DirectionalLight(HEX.white, settings.light.fill);
   scene3.add(key, key.target, fill);
 
   const content = new THREE.Group();
@@ -303,7 +303,7 @@ export function createView(host: HTMLElement) {
     // while an operation is open, what its result puts into the cut-away space is not lost: the edges of the bodies there are drawn thin and pale, and the cut takes the rest when it is applied (`in_2250`)
     if (cutWire) clips.forEach((q, idx) => {
       const planes = [new THREE.Plane(q.normal.clone().negate(), -q.constant), ...clips.filter((_, j) => j !== idx)]; // (the side this sheet takes away, where the others still keep it)
-      const mat = new THREE.LineBasicMaterial({ color: HEX.sectionLine, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
+      const mat = new THREE.LineBasicMaterial({ color: HEX.faded, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
       for (const root of [body, moverGroup]) root?.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh || !mesh.visible || !mesh.geometry.getAttribute("position") || mesh.userData.noGhost) return; // (an unseen mesh, the glass one, has no edges to show: its triangles are not a surface)
@@ -851,7 +851,7 @@ export function createView(host: HTMLElement) {
   const pulse = (now: number): boolean => {
     const on = pulseSketch(now);
     if (on && !throughOn) {
-      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(HEX.teal).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
+      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(settings.theme.sketchLine).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
       for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.Material & { color?: THREE.Color }) | undefined; m?.color?.copy(colour); });
     }
     return on;

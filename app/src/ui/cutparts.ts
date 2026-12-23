@@ -1,7 +1,8 @@
 // Cut (`in_294`): each part the selected bodies make has a round control with a plus (kept) or a minus (tossed) and its letter. Whether what is kept is joined or separate is a switch of the operation bar now (`in_595`).
 // Subtract and Intersect ask about whole bodies with the same control (`in_2705`, `dec_boolean_cut`): a plus or a minus alone, with the words the interaction layer gives it (`title`).
 // It only draws and reports clicks; which parts there are and what is kept is the interaction layer's.
-import { C, LAYER, LEADING, SPACE, TEXT_SIZE, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, CONTROL, LAYER, LEADING, SPACE, TEXT_SIZE, fontOf } from "../shared/style.ts";
+import { pillShape } from "./look.ts";
 export function createCutParts(host: HTMLElement, toggle: (mask: number) => void) {
   const root = document.createElement("div");
   root.style.cssText = `position:fixed;left:0;top:0;width:0;height:0;z-index:${LAYER.control};font:${fontOf("body", "strong")}`;
@@ -16,7 +17,8 @@ export function createCutParts(host: HTMLElement, toggle: (mask: number) => void
         let el = els.get(p.mask);
         if (!el) {
           el = document.createElement("div");
-          el.style.cssText = `position:fixed;left:0;top:0;height:34px;padding:0 10px;border-radius:${halfOf(34)};display:flex;align-items:center;gap:${SPACE.close};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;box-shadow:0 2px 8px ${C.shade25};border:${lineOf(C.paper, "bold")}`;
+          // (the round pill with a 2 px edge of the paper: 34 and its edge, as high as before)
+          el.style.cssText = pillShape({ height: CONTROL.normal + 4, pad: 10, bold: true, edge: C.paper, shadow: true }, `position:fixed;left:0;top:0;gap:${SPACE.close};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation`);
           el.addEventListener("pointerdown", (e) => e.stopPropagation());
           el.addEventListener("click", (e) => { e.stopPropagation(); toggle(p.mask); });
           root.appendChild(el);
@@ -24,8 +26,8 @@ export function createCutParts(host: HTMLElement, toggle: (mask: number) => void
           els.set(p.mask, el);
         }
         el.title = p.title ?? `${p.tip}: ${p.kept ? "kept (tap to toss it)" : "tossed (tap to keep it)"}`;
-        el.style.background = p.kept ? C.teal : C.partDropped;
-        el.style.color = C.onDark;
+        el.style.background = p.kept ? C.teal : C.faded;
+        el.style.color = p.kept ? C.ink : C.paper; // (words on teal are the ink; on the grey of a tossed piece, the paper)
         el.innerHTML = `<span style="font-size:${TEXT_SIZE.sign};line-height:${LEADING.single}">${p.kept ? "+" : "\u2212"}</span>${p.label ? `<span>${p.label}</span>` : ""}`;
         el.style.transform = `translate(${Math.round(p.at[0] - 30)}px, ${Math.round(p.at[1] - 17)}px)`;
         el.style.display = "flex";

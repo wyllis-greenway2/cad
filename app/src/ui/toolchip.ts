@@ -1,21 +1,21 @@
 // THE OPERATION BAR (`in_664`, `dec_ui_unification`): the one place that says what is open, with its options and its apply and cancel. On a mouse it is a pill at the top; on a finger it is at the bottom, with undo and redo in it.
 // The sketching tool that is on (`in_193`): a little pill at the top of the page with the tool's icon and a cross; the tool stays on until a right click or this cross puts it away. Once a figure has been made the cross becomes a check (the work is done, the check puts the tool away: it is not a cancel, `in_283`) and it flashes green, fading, at every figure and every operation that opens, to show it is there to press.
 import { iconSvg } from "./icons.ts";
-import { choiceRow, pillCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
+import { choiceRow, pillCss, pillShape, badgeCss, pulsePill, pulseWarn, scrollCue, roundButton, textButton, smallWindow, onPress, windowFrame, WINDOW, ICON_AT, COARSE, BAR_BTN, TOUCH_MIN } from "./look.ts";
 import { plainField } from "./plainfield.ts";
 import { slot, SLOT, collapseToggle } from "./slot.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Option } from "../interaction/options.ts";
-import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, PULSE_ROOM, SHADOW, SPACE, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mode: string) => void, pick: (o: Option) => void = () => {}, undo: () => void = () => {}, redo: () => void = () => {}, exitSketch: () => void = () => {}, cutView: () => void = () => {}, offsetPlane: () => void = () => {}, normalTo: () => void = () => {}, act: (id: string) => void = () => {}, renameSketch: (name: string) => void = () => {}, renameSel: (id: string, name: string) => void = () => {}) {
   const chip = document.createElement("div");
   chip.style.cssText = `display:none;align-items:center;flex-wrap:nowrap;overflow:hidden;min-width:0;padding:5px;margin:-5px;gap:${SPACE.row};color:${C.ink};user-select:none;-webkit-user-select:none;touch-action:manipulation`; // (the padding holds the 4px breathing ring of Exit sketch (`sketchBreath`), which the overflow cut at the top and bottom; the negative margin keeps the bar's height) (the operation bar stands in the full width strip at the bottom, with the words, `in_2125`, `in_2166`)
   const icon = document.createElement("span");
-  icon.style.cssText = `display:inline-flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:${RADIUS.circle};background:${C.paper};border:${lineOf(C.lineSoft)};color:${C.ink}`; // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
+  icon.style.cssText = pillShape({ circle: true }); // (the same size and look as every control of the bar, `in_2770`, `in_2956`: the operation's own icon, a plain one while there is nothing to apply)
   const x = roundButton({ icon: "cross", size: BAR_BTN, tone: "light" });
   x.addEventListener("click", (e) => { e.stopPropagation(); if (x.dataset.mode === "exitSketch") exitSketch(); else if (x.dataset.action) act(x.dataset.action); else cancel(); }); // (the cross of an open sketch leaves it in one tap, Esc would first let a selection go; the cross of Isolate or a waiting file runs its own action, `in_2815`)
-  // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes blue as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
+  // THE OPERATION'S BUTTON (`in_2956`): once there is something to apply, the operation's own icon is the button that applies it (it was a check beside the icon): it breathes teal as Exit sketch does, a press applies and puts the tool away as a right click does, and a green check flashes where it was. A cross still cancels.
   const tick = roundButton({ icon: "check", size: BAR_BTN, tone: "light" });
   /** The pulsing button wears the operation's icon, and a check while a mouse or a pen is over it. */
   let tickIcon = "", tickOver = false;
@@ -32,7 +32,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     if (tick.style.display === "none") return;
     const g = document.createElement("div");
     g.innerHTML = iconSvg("check");
-    g.style.cssText = `box-sizing:border-box;display:inline-flex;flex:none;align-items:center;justify-content:center;width:${BAR_BTN}px;height:${BAR_BTN}px;border-radius:${RADIUS.circle};background:${C.tickFlash};border:${lineOf(C.teal)};color:${C.ink};margin-left:${tick.style.marginLeft};opacity:1;transition:opacity .7s ease-out .3s;pointer-events:none`;
+    g.style.cssText = pillShape({ circle: true, fill: C.green, edge: C.teal, ink: C.onBright }, `margin-left:${tick.style.marginLeft};opacity:1;transition:opacity .7s ease-out .3s;pointer-events:none`);
     ghostEl?.remove(); ghostEl = g; fitSig = ""; fit();
     requestAnimationFrame(() => { g.style.opacity = "0"; });
     setTimeout(() => { if (ghostEl === g) { ghostEl = null; g.remove(); fitSig = ""; fit(); } }, 1100);
@@ -51,14 +51,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leave.setAttribute("role", "button");
   leave.title = "Exit sketch: the view is whole again";
   leave.dataset.guidePart = "exitSketch"; // (the guide points at it, `dec_learn_guide`)
-  leave.style.cssText = `${pillCss("light", "bar")};display:none;width:100%;gap:${SPACE.loose};justify-content:space-between`;
+  leave.style.cssText = `${pillCss("light")};display:none;width:100%;gap:${SPACE.loose};justify-content:space-between`;
   const leaveLabel = document.createElement("span");
   leaveLabel.style.cssText = "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0";
   const leavePen = document.createElement("span");
   leavePen.innerHTML = iconSvg("pencil");
   leavePen.title = "Rename this sketch";
   leavePen.setAttribute("role", "button");
-  leavePen.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;border-radius:${RADIUS.circle};margin-right:-10px`;
+  leavePen.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;border-radius:${halfOf(BAR_BTN - 8)};margin-right:-10px`;
   const leaveX = document.createElement("span"); // (a cross at the left: this leaves)
   leaveX.innerHTML = iconSvg("cross");
   leaveX.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN - 8}px;height:${BAR_BTN - 8}px;margin-left:-10px`;
@@ -66,7 +66,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   leave.append(leaveX, leaveLabel, leavePen);
   leavePen.addEventListener("click", (e) => { e.stopPropagation(); beginRename({ id: "", name: sketchNow ?? "", sketch: true }, true); });
   leave.addEventListener("click", (e) => { e.stopPropagation(); exitSketch(); });
-  // while sketch mode is on the button breathes blue, slowly, so it is plain that a mode is open (`in_2397`); the blue is the selected blue
+  // while sketch mode is on the button breathes teal, slowly, so it is plain that a mode is open (`in_2397`); the teal is the selected teal
   pulsePill(leave);
   const leaveBreath = leave.style.animation; // (it breathes only while no apply button does: one pulsing button at a time, `in_2985`)
   pulsePill(tick);
@@ -80,7 +80,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const offsetB = round("offsetplane", "Offset plane: sketch on a plane at a distance from this one", offsetPlane);
   offsetB.style.display = "none";
   offsetB.dataset.guidePart = "offsetPlane"; // (the guide points at it)
-  const ON_ICON = C.tealInk;
+  const ON_ICON = C.tealStrong;
   // Normal to (`in_2183`): the one operation that turns the view square to a plane, the same as the circle menu's
   const normalB = round("normalTo", "Normal to: turn the view square to the sketch plane (pressed again: the back)", normalTo);
   normalB.style.display = "none";
@@ -106,13 +106,13 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     nameBox.style.display = "flex";
     const w = document.createElement("span");
     w.textContent = named.name; w.title = named.sketch ? "Sketch name: press to rename" : "Press to rename"; w.setAttribute("aria-label", named.sketch ? "Sketch name" : "Name");
-    w.style.cssText = `box-sizing:border-box;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 14px;height:${BAR_BTN}px;line-height:${BAR_BTN - 2}px;border-radius:${halfOf(BAR_BTN)};border:${lineOf(C.lineSoft)};background:${C.paper};touch-action:manipulation`; // (a button like the others of the bar: pressing it opens the name for typing, `in_2959`)
-    w.addEventListener("pointerenter", () => { w.style.borderColor = C.teal; w.style.background = C.tealHoverFill; });
-    w.addEventListener("pointerleave", () => { w.style.borderColor = C.lineSoft; w.style.background = C.paper; });
+    w.style.cssText = pillShape({ pad: 14, min: 0 }, `display:block;line-height:${BAR_BTN - 2}px;overflow:hidden;text-overflow:ellipsis;cursor:pointer;touch-action:manipulation`); // (a button like the others of the bar: pressing it opens the name for typing, `in_2959`)
+    w.addEventListener("pointerenter", () => { w.style.borderColor = C.teal; w.style.background = C.tealHover; });
+    w.addEventListener("pointerleave", () => { w.style.borderColor = C.line; w.style.background = C.paper; });
     w.addEventListener("pointerdown", (e) => e.stopPropagation());
     w.addEventListener("click", (e) => { e.stopPropagation(); if (named) beginRename(named); });
     nameBox.append(w);
-    if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:6px;white-space:nowrap;font:${fontOf("body")};color:${C.textMuted}`; nameBox.append(st); }
+    if (named.state) { const st = document.createElement("span"); st.textContent = named.state; st.style.cssText = `margin-left:6px;white-space:nowrap;font:${fontOf("body")};color:${C.faded}`; nameBox.append(st); }
   };
   /** The name typed over where it stands: in the bar for a name of what is selected, floating above the keypad on a finger; the open sketch's name (the pencil of Exit sketch) always floats, for the bar has no box for it (`in_2969`). */
   const beginRename = (target: Named, forceFloat = false): void => {
@@ -147,14 +147,14 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const noteB = round("note", "Show the message", () => noteOpen());
   noteB.style.display = "none"; noteB.style.position = "relative"; noteB.dataset.guidePart = "barNote";
   const noteDot = document.createElement("span");
-  noteDot.style.cssText = `position:absolute;right:-1px;top:-1px;width:10px;height:10px;box-sizing:border-box;border-radius:${RADIUS.circle};background:${C.teal};border:${lineOf(C.paper, "bold")};display:none`;
+  noteDot.style.cssText = badgeCss("teal", "position:absolute;right:-6px;top:-6px;display:none"); // (the one badge, empty: a dot)
   noteB.appendChild(noteDot);
   // Teach me (`dec_mini_lessons`, `in_3149`): the graduation cap, on every operation or tool that a mini lesson teaches
   const teachB = textButton("", {});
   teachB.innerHTML = `${iconSvg("teach")}<span>Teach me</span>`; // i18n:ok markup; "Teach me" is a text node the page translator reads
   teachB.title = "Start the lesson for this operation";
   teachB.dataset.guidePart = "teach";
-  teachB.style.cssText += `;display:none;flex:none;height:${BAR_BTN}px;box-sizing:border-box;gap:${SPACE.close};align-items:center;white-space:nowrap`;
+  teachB.style.cssText += `;display:none;flex:none;gap:${SPACE.close}`;
   let teacher: { has(kind: string): boolean; run(kind: string): void } | null = null, onKind: string | null = null;
   teachB.addEventListener("click", (e) => { e.stopPropagation(); if (onKind) teacher?.run(onKind); });
   let noteOpen: () => void = () => {}, noteWanted = false;
@@ -207,7 +207,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   /** green, fading out: "this is there to press" (`in_283`) */
   const flash = () => {
     tick.style.transition = "none";
-    tick.style.background = C.tickFlash;
+    tick.style.background = C.green;
     void tick.offsetWidth; // (so the green is painted before it starts to fade)
     tick.style.transition = "background 1.6s ease-out";
     tick.style.background = tickBase;
@@ -278,7 +278,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       onKind = confirm?.kind ?? tool?.teach ?? tool?.kind ?? null;
       // an open sketch with no tool in hand has its symbol and its cross in the bar, like every other mode (`in_2815`); with a tool on, the tool's entry is there and the word button leaves the sketch
       const bare = sketching && !on;
-      // the word button Exit sketch (it breathes blue) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
+      // the word button Exit sketch (it breathes teal) is there the whole time a sketch is open, with a tool in hand or not: it went when the tool was put away, and left the person in a sketch with a bare cross to find (`in_2852`)
       leave.style.display = sketching ? "inline-flex" : "none";
       sketchNow = sketchName;
       { const w = "Exit {0}".replace("{0}", () => sketchName ?? "sketch"); if (leaveLabel.textContent !== w) leaveLabel.textContent = w; leave.title = `Exit ${sketchName ?? "sketch"}: the pencil renames it`; }
@@ -323,8 +323,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
         optionsShown = osig;
         const list = mine;
         options.style.display = list.length ? "inline-flex" : "none";
-        choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); }, true);
-        for (const b of Array.from(options.children) as HTMLElement[]) { b.style.height = `${BAR_BTN}px`; b.style.boxSizing = "border-box"; b.style.padding = "0 18px"; b.style.minWidth = "72px"; b.style.justifyContent = "center"; b.style.borderRadius = halfOf(BAR_BTN); } // (the same height as every control of the bar, wider, `in_2770`)
+        choiceRow(options, list.map((o) => ({ id: o.group + ":" + o.id, text: o.radio || o.action ? o.label : `${o.on ? "✓" : "○"} ${o.label}`, title: o.title, on: o.on, focus: o.focus })), (id) => { const o = list.find((q) => q.group + ":" + q.id === id); if (o) pick(o); });
+        for (const b of Array.from(options.children) as HTMLElement[]) b.style.minWidth = "72px"; // (the round pill is as high as every control of the bar already; wider, `in_2770`)
       }
       const key = `${confirm ? (confirm.done ? "d" : confirm.cancelOnly ? "o" : "c") : "t"}:${on.kind}:${confirm?.text ?? ""}:${done ? "done" : ""}:${drawing ? "drawing" : ""}:${touch ? "touch" : ""}`;
       if (key === shown) return true;

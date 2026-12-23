@@ -1,12 +1,12 @@
-// One look for the small controls that sit over the view (`in_300`): a dark pill, and choices in it that are teal when on and pale when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
+// One look for the small controls that sit over the view (`in_300`): a white pill, and choices in it that are teal when on and white when off. The Similar chip, the join / separate chip of Combine and the group chip are all made of these.
 import { t } from "../shared/i18n.ts";
 import { iconSvg } from "./icons.ts";
 import { settings } from "../shared/settings.ts";
-import { C, SHADOW, V, MASK_ON, styleProperties, LAYER, RADIUS, SPACE, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
-import type { Palette } from "../shared/style.ts";
+import { C, CONTROL, SHADOW, V, MASK_ON, WEIGHT, styleProperties, LAYER, RADIUS, SPACE, PULSE_ROOM, fontOf, lineOf, halfOf } from "../shared/style.ts";
+import type { Palette, TEXT_SIZE } from "../shared/style.ts";
 /**
  * The page is given the colours of a table (`shared/style.ts`, the one place for them, `dec_feature_dark_theme`, `in_2704`): each becomes a custom property on the page (`--c-paper`, ...), which is what every `C.name` in a style
- * refers to. Done once when this file is loaded, with the app's one table; another table handed in here is all a second theme would take for everything that is CSS (nothing in the app does that: no theme is offered).
+ * refers to. Done once when this file is loaded, with the light table; the dark theme hands in its own (`main.ts`: `applyTheme`), and everything that is CSS follows.
  */
 export function installStyle(table: Palette = V, root: { style: { setProperty(name: string, value: string): void } } | undefined = typeof document === "undefined" ? undefined : document.documentElement): void {
   if (!root?.style?.setProperty) return;
@@ -32,52 +32,99 @@ export const SUPPRESSED_LOOK = { decoration: "line-through", opacity: ".5" } as 
  * `line` px thick, in the selection's colour, or in the colour of a refusal when they may not land there, with why in a small note `noteGap` px under it.
  */
 export const ROW_DRAG = { opacity: ".4", line: 3, noteGap: 5, notePad: "3px 7px" } as const;
-export const TOUCH_MIN = 44;
+export const TOUCH_MIN = CONTROL.touch;
 /** The one size of a control in the full width bar: the tool's icon, its check and cross, X Y Z, Undo and Redo, and the height of every word button there; a finger gets 44 (`in_2770`). */
-export const BAR_BTN = COARSE ? TOUCH_MIN : 34;
-/** The dark pill that holds a label and its choices. */
+export const BAR_BTN = COARSE ? TOUCH_MIN : CONTROL.normal;
 /** The white tag (`in_3002`, `in_3005`): the pill of a message or a bar that floats over the view, white with ink text and the buttons' shadow; its button stands in it as high as it. */
-export const PILL_WHITE_CSS = `;background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button}`;
-export const PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.pill};color:${C.onDark};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
-export const WHITE_PILL = PILL + PILL_WHITE_CSS;
-/**
- * THE BUTTON WITH WORDS (`in_2962`, `in_2965`, `dec_ui_unification`): one shape, the long round button of "Exit sketch", for every button that has words, at one size, in two colours: `light` (the white one) and
- * `accent` (the blue one: what goes on, a choice that is on, Link), and `pulsePill` makes either breathe blue. The tutorial bar, the notices, the pages and the sketch bar all draw it from here.
- */
-export type PillTone = "light" | "accent";
-export const pillCss = (tone: PillTone = "light", _size?: unknown, live = true): string => {
-  const [bg, fg, edge] = tone === "accent" ? [C.teal, C.inkOnTeal, C.teal] : [C.paper, C.ink, C.line];
-  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.bubble};height:${BAR_BTN}px;min-width:${BAR_BTN}px;padding:0 18px;border-radius:${halfOf(BAR_BTN)};border:${lineOf(edge)};background:${bg};color:${fg};font:${fontOf("body", "strong")};white-space:nowrap;cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : 0.45};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+export const WHITE_PILL = `position:fixed;z-index:${LAYER.control};display:none;align-items:center;gap:${SPACE.row};height:${COARSE ? TOUCH_MIN : 36}px;padding:0 12px;border-radius:${halfOf(COARSE ? TOUCH_MIN : 36)};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button};font:${fontOf("body")};white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+// ---- THE TWO SHAPES OF A CONTROL (`dec_control_styles`): the round pill and the squarer, borderless one, with one badge and one number box. Every control is one of these with its options. ----
+
+/** THE ROUND PILL's colours: `light` (the white one), `accent` (filled teal: what goes on, a choice that is on, Link), `danger` (a way out: red edge and icon), `mark` (white with a teal edge). */
+export type PillTone = "light" | "accent" | "danger" | "mark";
+const PILL_TONE: Record<PillTone, { fill: string; ink: string; edge: string }> = {
+  light: { fill: C.paper, ink: C.ink, edge: C.line },
+  accent: { fill: C.teal, ink: C.ink, edge: C.teal },
+  danger: { fill: C.paper, ink: C.red, edge: C.red },
+  mark: { fill: C.paper, ink: C.ink, edge: C.teal },
 };
+export interface PillShape {
+  /** `small`: 26 high (a finger: 40), plain words, 8 at the sides (10); `normal` (the default): 34 (a finger: 44, `BAR_BTN`), strong words, 18 at the sides */
+  size?: "small" | "normal";
+  /** a height of its own in px, the same for a mouse and a finger (else from `size`) */
+  height?: number;
+  tone?: PillTone;
+  /** over the tone's: the edge, the fill, the words and icon */
+  edge?: string;
+  fill?: string;
+  ink?: string;
+  /** a 2 px edge (the pull circle) */
+  bold?: boolean;
+  /** no fill, no edge seen (it keeps its room), no shadow */
+  bare?: boolean;
+  /** it floats over the view */
+  shadow?: boolean;
+  /** only an icon, and it stays a circle: as wide as high, no room at the sides */
+  circle?: boolean;
+  /** the room at each side in px (else from `size`) */
+  pad?: number;
+  /** the narrowest it may be in px (default: its height, so one icon is a circle that grows with what is added; 0: none) */
+  min?: number;
+}
+/** The one definition of the round pill: its look only. What is pressed adds `cursor`, `touch-action` and the rest (`pillCss`, `roundButton`); a bubble does not (it is dragged). */
+export function pillShape(o: PillShape = {}, extra = ""): string {
+  const small = o.size === "small", tone = PILL_TONE[o.tone ?? "light"];
+  const h = o.height ?? (small ? (COARSE ? CONTROL.smallTouch : CONTROL.small) : BAR_BTN);
+  const pad = o.circle ? 0 : o.pad ?? (small ? (COARSE ? 10 : 8) : 18);
+  const edge = o.bare ? "transparent" : o.edge ?? tone.edge, fill = o.bare ? "transparent" : o.fill ?? tone.fill;
+  return `box-sizing:border-box;display:${o.circle ? "flex;flex:none" : "inline-flex"};align-items:center;justify-content:center;gap:${SPACE.bubble};height:${h}px;${o.circle ? `width:${h}px;min-width:0` : `min-width:${o.min ?? h}px`};padding:0 ${pad}px;border-radius:${halfOf(h)};border:${lineOf(edge, o.bold ? "bold" : "hair")};background:${fill};color:${o.ink ?? tone.ink};font:${fontOf("body", small ? undefined : "strong")};white-space:nowrap${o.shadow && !o.bare ? `;box-shadow:${SHADOW.button}` : ""}${extra ? `;${extra}` : ""}`;
+}
+/** How faded what cannot be pressed is. */
+const DISABLED = "0.45";
+const pressable = (live: boolean, faded: string = DISABLED): string => `cursor:${live ? "pointer" : "default"};opacity:${live ? 1 : faded};user-select:none;-webkit-user-select:none;touch-action:manipulation`;
+/**
+ * THE BUTTON WITH WORDS (`in_2962`, `in_2965`, `dec_ui_unification`): the round pill at its normal size, pressed, in two colours: `light` and `accent`, and `pulsePill` makes either breathe. The tutorial bar, the
+ * notices, the pages and the sketch bar all draw it from here.
+ */
+export const pillCss = (tone: PillTone = "light", _size?: unknown, live = true): string => `${pillShape({ tone })};${pressable(live)}`;
+/** A button that is filled keeps its fill while it breathes, and only the ring moves: the breath's fill is its own colour. (So the fill is set before the breath is started.) */
+function keepFill(el: HTMLElement): void {
+  const fill = el.style.background;
+  if (([C.teal, C.tealStrong, C.amber, C.green, C.red] as string[]).includes(fill)) el.style.setProperty?.("--breath-fill", fill);
+  else el.style.removeProperty?.("--breath-fill");
+}
+/** A breath: the ring comes and goes, and a button that is not filled takes on the tint with it. */
+const breath = (name: string, ring: string, tint: string): string => `@keyframes ${name}{0%,100%{box-shadow:0 0 0 0 transparent;background:var(--breath-fill,${C.paper})}50%{box-shadow:0 0 0 4px ${ring};background:var(--breath-fill,${tint})}}`;
 let breathes = false;
-/** Makes a button breathe blue, slowly, as the Exit sketch button does while a mode is open (`in_2397`). */
+/** Makes a button breathe teal, slowly, as the Exit sketch button does while a mode is open (`in_2397`). */
 export function pulsePill(el: HTMLElement): void {
   if (!breathes && typeof document !== "undefined") {
     breathes = true;
     const st = document.createElement("style");
-    st.textContent = `@keyframes sketchBreath{0%,100%{box-shadow:0 0 0 0 ${C.tealGlow0};background:${C.paper}}50%{box-shadow:0 0 0 4px ${C.tealGlow45};background:${C.tealPressed}}}`;
+    st.textContent = breath("sketchBreath", C.tealGlow, C.tealSelected);
     document.head.appendChild(st);
   }
+  keepFill(el);
   el.style.animation = "sketchBreath 2.6s ease-in-out infinite";
 }
 let breathesWarn = false;
-/** Makes a button breathe yellow, as pulsePill does blue: something needs doing that is not the usual next step (work not saved, `in_3019`). */
+/** Makes a button breathe amber, as pulsePill does teal: something needs doing that is not the usual next step (work not saved, `in_3019`). */
 export function pulseWarn(el: HTMLElement): void {
   if (!breathesWarn && typeof document !== "undefined") {
     breathesWarn = true;
     const st = document.createElement("style");
-    st.textContent = `@keyframes warnBreath{0%,100%{box-shadow:0 0 0 0 transparent;background:${C.paper}}50%{box-shadow:0 0 0 4px ${C.amberRing};background:${C.amberFill}}}`;
+    st.textContent = breath("warnBreath", C.amberRing, C.amberSelected);
     document.head.appendChild(st);
   }
+  keepFill(el);
   el.style.animation = "warnBreath 2.2s ease-in-out infinite";
 }
-/** One choice in a pill: teal when on, pale when off. */
-const choiceCss = (on: boolean, live = true, focus = false, light = false): string => `${focus ? `outline:${lineOf(light ? C.ink : C.onDark, "bold")};outline-offset:1px;` : ""}${pillCss(on ? "accent" : "light", undefined, live)}`;
+/** One choice in a pill: teal when on, white when off. */
+const choiceCss = (on: boolean, live = true, focus = false): string => `${focus ? `outline:${lineOf(C.ink, "bold")};outline-offset:1px;` : ""}${pillCss(on ? "accent" : "light", undefined, live)}`;
 /** A pill that is a row of choices: `onPick` is told which was clicked. Taps and presses on it do not reach the view. */
-export function choiceRow(parent: HTMLElement, choices: { id: string; text: string; title: string; on: boolean; live?: boolean; /** the one the keyboard is on (Tab, `in_664`) */ focus?: boolean }[], onPick: (id: string) => void, light = false): void {
+export function choiceRow(parent: HTMLElement, choices: { id: string; text: string; title: string; on: boolean; live?: boolean; /** the one the keyboard is on (Tab, `in_664`) */ focus?: boolean }[], onPick: (id: string) => void): void {
   parent.replaceChildren(...choices.map((c) => {
     const b = document.createElement("span");
-    b.style.cssText = choiceCss(c.on, c.live !== false, !!c.focus, light);
+    b.style.cssText = choiceCss(c.on, c.live !== false, !!c.focus);
     b.dataset.guideChoice = c.id; // (the guide points at it, in any language)
     b.title = c.title;
     b.textContent = c.text;
@@ -87,31 +134,23 @@ export function choiceRow(parent: HTMLElement, choices: { id: string; text: stri
   }));
 }
 
-// ---- THE ROUND BUTTON AND THE NUMBER PILL (`in_667`, `dec_ui_unification`): the two shapes everything else is made of ----
+// ---- the round pill as a round button (`in_667`, `dec_ui_unification`) ----
 
-/** How a round button reads: `light` on the view (white), `dark` on a dark pill, `danger` for a way out (red), `accent` for a mark that is not pressed (teal edge). */
-export type Tone = "light" | "dark" | "danger" | "accent";
-const TONE: Record<Tone, { bg: string; border: string; color: string }> = {
-  light: { bg: C.paper, border: C.line, color: C.ink },
-  dark: { bg: C.buttonOnDark, border: "transparent", color: "inherit" },
-  danger: { bg: C.paper, border: C.danger, color: C.danger },
-  accent: { bg: C.paper, border: C.teal, color: C.ink },
-};
+/** How a round button reads: `light` on the view (white), `danger` for a way out (red), `accent` for a mark that is not pressed (teal edge). */
+export type Tone = "light" | "danger" | "accent";
 /** A round button with an icon: the one look of every round control (the ring's bubbles, the suggestions, the sheet's controls, the mode switch, the bar's check and cross). It draws; `onPress` makes it press. A button that is not `live` is faded and does nothing. */
-export function roundButton(o: { icon?: string; size?: number; tone?: Tone; title?: string; live?: boolean; /** a darker edge, for a control that stands on the model */ edge?: string; /** a mark that is shown, not pressed: keeps its size under a finger */ mark?: boolean }): HTMLDivElement {
-  const { live = true } = o;
+export function roundButton(o: { icon?: string; size?: number; tone?: Tone; title?: string; live?: boolean; /** a darker edge, for a control that stands on the model */ edge?: string; /** a mark that is shown, not pressed: keeps its size under a finger */ mark?: boolean; /** only the icon: no box round it until it is pointed at */ bare?: boolean; /** no shadow: it stands in a card or a bar */ flat?: boolean; /** `false`: the caller colours it by its state, and pointing at it changes nothing */ hover?: boolean }): HTMLDivElement {
+  const { live = true, tone = "light" } = o;
   const size = COARSE && live && !o.mark ? Math.max(o.size ?? BAR_BTN, TOUCH_MIN) : o.size ?? BAR_BTN; // (a button and an icon are one thing: the same height, an icon the same width, `in_2971`)
-  const { tone = "light" } = o;
-  const t = TONE[tone];
+  const look: PillTone = tone === "accent" ? "mark" : tone;
   const b = document.createElement("div");
   if (o.icon) b.innerHTML = iconSvg(o.icon);
   if (o.title) b.title = o.title;
-  const edge = o.edge ?? t.border;
-  // (an icon is the button of the same pill, made as wide as it is tall: one definition, `in_2974`)
-  b.style.cssText = `${pillCss("light", "bar", live)};display:flex;flex:none;width:${size}px;height:${size}px;min-width:0;padding:0;border-radius:${RADIUS.circle};background:${t.bg};border:${lineOf(edge)};color:${t.color};opacity:${live ? 1 : 0.38}${tone === "dark" ? "" : `;box-shadow:${SHADOW.button}`}`;
-  if (live && tone === "light") { // (pointing at one lights its edge, the same everywhere)
-    b.addEventListener("pointerenter", () => { b.style.borderColor = C.teal; b.style.background = C.tealHoverFill; });
-    b.addEventListener("pointerleave", () => { b.style.borderColor = edge; b.style.background = t.bg; });
+  const edge = o.bare ? "transparent" : o.edge ?? PILL_TONE[look].edge, fill = o.bare ? "transparent" : PILL_TONE[look].fill;
+  b.style.cssText = `${pillShape({ tone: look, height: size, circle: true, edge, bare: !!o.bare, shadow: !o.flat })};${pressable(live, "0.38")}`;
+  if (live && tone === "light" && o.hover !== false) { // (pointing at one lights its edge, the same everywhere)
+    b.addEventListener("pointerenter", () => { b.style.borderColor = C.teal; b.style.background = C.tealHover; });
+    b.addEventListener("pointerleave", () => { b.style.borderColor = edge; b.style.background = fill; });
   }
   return b;
 }
@@ -120,16 +159,105 @@ export function onPress(el: HTMLElement, fn: () => void): void {
   el.addEventListener("pointerdown", (e) => e.stopPropagation());
   el.addEventListener("click", (e) => { e.stopPropagation(); fn(); });
 }
-/** The white pill that carries a number (a constraint's bubble, a typed number, a mate): its height, its edge `border`, its shadow and its type; `extra` is the rest (where it stands, what it does). */
-export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => `display:flex;align-items:center;gap:${SPACE.bubble};height:${COARSE ? 40 : 26}px;box-sizing:border-box;padding:0 ${COARSE ? 10 : 7}px;border-radius:${halfOf(COARSE ? 40 : 26)};background:${C.paper};border:${lineOf(border)};box-shadow:${SHADOW.bubble};font:${fontOf("body")};color:${C.ink};white-space:nowrap;${extra}`;
+/** The pill that carries a number (a constraint's bubble, a typed number, a mate): the small round pill with its edge `border` and its shadow, as wide as what it holds; `extra` is the rest (where it stands, what it does). */
+export const bubbleCss = (border: string = settings.theme.sketch.bubbleBorder, extra = ""): string => pillShape({ size: "small", edge: border, shadow: true, min: 0 }, `display:flex;${extra}`);
+
+// ---- THE SQUARER, BORDERLESS SHAPE (`dec_control_styles`): History tabs and row icons, either/or toggles, small drop-down menus, number pad keys ----
+
+/** `plain` (no fill until pointed at), `lit` (the row or tab that is on: the selected tint), `chosen` (filled teal), `pale` (a key, or a toggle not chosen). */
+export type SquareState = "plain" | "lit" | "chosen" | "pale";
+const SQUARE: Record<SquareState, { fill: string; strong: boolean }> = {
+  plain: { fill: "transparent", strong: false },
+  lit: { fill: C.tealSelected, strong: true },
+  chosen: { fill: C.teal, strong: true },
+  pale: { fill: C.pale, strong: false },
+};
+export interface SquareShape {
+  state?: SquareState;
+  /** `false`: faded, and pointing at it changes nothing (that it does nothing is the caller's) */
+  live?: boolean;
+  /** in px (default 32) */
+  height?: number;
+  /** the narrowest it may be in px (default 26) */
+  min?: number;
+  /** the room at each side in px (default 12; 0 for only an icon) */
+  pad?: number;
+  /** the size of the words (default `page`) */
+  size?: keyof typeof TEXT_SIZE;
+  /** strong words whatever the state (a pale key or toggle); `lit` and `chosen` are strong anyway */
+  strong?: boolean;
+}
+export function squareCss(o: SquareShape = {}, extra = ""): string {
+  const { state = "plain", live = true } = o, look = SQUARE[state];
+  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:${SPACE.close};height:${o.height ?? CONTROL.square}px;min-width:${o.min ?? CONTROL.row}px;padding:0 ${o.pad ?? 12}px;border:0;border-radius:${RADIUS.box};background:${look.fill};color:${C.ink};font:${fontOf(o.size ?? "page", look.strong || o.strong ? "strong" : undefined)};white-space:nowrap;${pressable(live)}${extra ? `;${extra}` : ""}`;
+}
+/** Puts a squarer control in another state: only what a state changes is set, so where it stands and whether it shows are left alone. */
+export function setSquare(el: HTMLElement, state: SquareState, o: { live?: boolean; strong?: boolean } = {}): void {
+  const { live = true } = o;
+  el.dataset.look = state;
+  el.dataset.dead = live ? "" : "1";
+  Object.assign(el.style, { background: SQUARE[state].fill, fontWeight: SQUARE[state].strong || o.strong ? WEIGHT.strong : WEIGHT.plain, opacity: live ? "1" : DISABLED, cursor: live ? "pointer" : "default" });
+}
+/** Pointing at a squarer control (or a row of a menu) that is `plain` or `pale` tints it, and leaving gives back the fill of the state it is in then. Wire it once. */
+export function squareHover(el: HTMLElement): void {
+  const state = (): SquareState => (el.dataset.look as SquareState | undefined) ?? "plain";
+  el.addEventListener("pointerenter", () => { if (el.dataset.dead !== "1" && (state() === "plain" || state() === "pale")) el.style.background = C.tealHover; });
+  el.addEventListener("pointerleave", () => { el.style.background = SQUARE[state()].fill; });
+}
+/** Makes `el` (a button or a div) a squarer control: its whole style, its state and its hover. Once for an element; after that, `setSquare`. */
+export function squareButton<E extends HTMLElement>(el: E, o: SquareShape = {}, extra = ""): E {
+  el.style.cssText = squareCss(o, extra);
+  el.dataset.look = o.state ?? "plain";
+  el.dataset.dead = o.live === false ? "1" : "";
+  squareHover(el);
+  return el;
+}
+/** A small drop-down list and one row of it (the row's hover: `squareHover`): no edge, the windows' shadow. */
+export const MENU = `background:${C.paper};border:0;border-radius:${RADIUS.card};padding:4px;box-shadow:${SHADOW.frame};color:${C.ink}`;
+export const MENU_ROW = `display:flex;align-items:center;gap:${SPACE.row};padding:6px 8px;border-radius:${RADIUS.small};font:${fontOf("body")};white-space:nowrap`;
+
+// ---- THE BADGE AND THE NUMBER BOX ----
+
+export type BadgeTone = "teal" | "amber" | "red" | "green";
+const BADGE_TONE: Record<BadgeTone, { fill: string; ink: string }> = {
+  teal: { fill: C.teal, ink: C.ink },
+  amber: { fill: C.amber, ink: C.onBright },
+  red: { fill: C.red, ink: C.white },
+  green: { fill: C.green, ink: C.onBright },
+};
+/** The one badge: 16 high, a circle until its words are wider; never pressed. `extra` says where it stands. */
+export function badgeCss(tone: BadgeTone = "teal", extra = ""): string {
+  const { fill, ink } = BADGE_TONE[tone];
+  return `box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:${CONTROL.badge}px;min-width:${CONTROL.badge}px;padding:0 4px;border-radius:${halfOf(CONTROL.badge)};background:${fill};color:${ink};font:${fontOf("badge", "heavy", CONTROL.badge)};white-space:nowrap;pointer-events:none${extra ? `;${extra}` : ""}`;
+}
+/** A badge with a few signs or a small icon in it, or empty (a dot). */
+export function badge(tone: BadgeTone = "teal", o: { text?: string; icon?: string; css?: string } = {}): HTMLSpanElement {
+  const b = document.createElement("span");
+  b.style.cssText = badgeCss(tone, o.icon ? `padding:0;${o.css ?? ""}` : o.css); // (an icon needs no room at the sides: the badge stays a circle)
+  if (o.icon) {
+    b.innerHTML = iconSvg(o.icon);
+    const svg = b.firstElementChild as HTMLElement | null;
+    if (svg) { svg.style.width = `${CONTROL.badgeIcon}px`; svg.style.height = `${CONTROL.badgeIcon}px`; }
+  } else if (o.text) b.textContent = o.text;
+  return b;
+}
+/** The one box a number is typed in: strong figures to the right. The focus edge and the edge of a refusal are the caller's (`edge` at rest). */
+export const numberBoxCss = (o: { width?: number; edge?: string } = {}, extra = ""): string => `width:${o.width ?? CONTROL.numberBox}px;box-sizing:border-box;padding:6px 8px;border:${lineOf(o.edge ?? C.line)};border-radius:${RADIUS.box};background:${C.paper};color:${C.ink};font:${fontOf("page", "strong")};text-align:right;outline:none;user-select:text;-webkit-user-select:text${extra ? `;${extra}` : ""}`;
 /** A button with words, for pages and dialogs (not over the view): plain, `primary` (filled teal: what goes on) or `on` (a choice that is chosen). */
 export function textButton(label: string, o: { tone?: "plain" | "primary"; on?: boolean; click?: () => void } = {}): HTMLButtonElement {
-  const fill = !!o.on; // (blue is for a choice that is on, not for a button that is only pressed: every plain button is white, `in_2968`)
+  const fill = !!o.on; // (teal is for a choice that is on, not for a button that is only pressed: every plain button is white, `in_2968`)
   const b = document.createElement("button");
   b.textContent = t(label); // (in the language chosen, `q_languages`)
   b.style.cssText = `${pillCss(fill ? "accent" : "light", "bar")};min-height:${BAR_BTN}px`; // (the one button with words, `in_2962`)
   if (o.click) b.addEventListener("click", o.click);
   return b;
+}
+/** The red icon beside the words of an error: the words themselves are the ink (`dec_control_styles`). A warning that is not an error carries the amber `badge` with the same icon. */
+export function warnMark(): HTMLSpanElement {
+  const mark = document.createElement("span");
+  mark.innerHTML = iconSvg("warn");
+  mark.style.cssText = `display:inline-flex;vertical-align:text-bottom;margin-right:${SPACE.close};color:${C.red}`;
+  return mark;
 }
 /** A page or dialog opened by a press on a menu row: on a touch screen the click that ends that press arrives after it, on whatever now stands under the finger (a setting would be changed). The click is let through only a moment after it opened. Call the returned function when it opens. */
 export function guardOpenClicks(el: HTMLElement, ms = 450): () => void {
@@ -142,10 +270,10 @@ export function guardOpenClicks(el: HTMLElement, ms = 450): () => void {
 // turns into the cross that closes it; it grows out of that corner.
 export const WINDOW = `background:${C.paper};border:${lineOf(C.line)};border-radius:${RADIUS.window};box-shadow:${SHADOW.frame};padding:4px;font:${fontOf("page")};color:${C.ink}`; // (every corner as round as the icon it comes out of, `in_2002`)
 export const WINDOW_ROW = `padding:11px 14px;border-radius:${RADIUS.row};min-height:22px`; // (tap targets of about 44 px)
-export const ROW_HOVER = C.rowHover;
-export const ROW_LIT = C.rowLit;
-/** where the icons that open a window stand, and their size: the window's corner is the icon's */
-export const ICON_AT = { top: 12, side: 12, size: 40 };
+export const ROW_HOVER = C.tealHover;
+export const ROW_LIT = C.tealSelected;
+/** where the icons that open a window stand, and their size (the round pill: 34, a finger 44): the window's corner is the icon's */
+export const ICON_AT = { top: 12, side: 12, size: BAR_BTN };
 const moving = new WeakMap<HTMLElement, Animation>();
 const FRAMES = [{ transform: "scale(.12)", opacity: 0.3 }, { transform: "scale(1)", opacity: 1 }];
 /** The window comes out of its icon: it grows from the corner the icon is in. */
@@ -172,7 +300,7 @@ export function windowScroll(el: HTMLElement): void {
   if (document.getElementById("cad-window-style")) return;
   const st = document.createElement("style");
   st.id = "cad-window-style";
-  st.textContent = `.cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:20px 0}.cad-window::-webkit-scrollbar-thumb{background:${C.scrollThumb};border-radius:${RADIUS.scrollThumb};border:${lineOf(C.paper, "heavy")}}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:${C.scrollThumb} transparent}}`;
+  st.textContent = `.cad-window::-webkit-scrollbar{width:10px}.cad-window::-webkit-scrollbar-track{background:transparent;margin:20px 0}.cad-window::-webkit-scrollbar-thumb{background:${C.line};border-radius:${RADIUS.scrollThumb};border:${lineOf(C.paper, "heavy")}}.cad-window::-webkit-scrollbar-button{display:none}@supports not selector(::-webkit-scrollbar){.cad-window{scrollbar-width:thin;scrollbar-color:${C.line} transparent}}`;
   document.head.appendChild(st);
 }
 

@@ -1,4 +1,4 @@
-// The little panes of the world planes (`in_190`): semi-transparent squares beside the axes, the plane that is on lit blue, the one under the pointer lighter. The geometry comes from the interaction layer.
+// The little panes of the world planes (`in_190`): semi-transparent squares beside the axes, the plane that is on lit teal, the one under the pointer lighter. The geometry comes from the interaction layer.
 import * as THREE from "three";
 import { settings } from "../../interaction/api.ts";
 import type { Vec3 } from "../../interaction/api.ts";
@@ -70,7 +70,7 @@ export function createPanes(scene3: THREE.Scene) {
       level.set(p.name, l);
       o.fill.visible = o.edge.visible = l > 0;
       o.fill.scale.setScalar(p.k); o.edge.scale.setScalar(p.k); // (about the origin: the pane stands the same size on the screen at any zoom)
-      const rgb = p.active ? settings.orb.color : settings.theme.pane; // (the plane that is on is in the one selected blue, `in_206`)
+      const rgb = p.active ? settings.orb.color : settings.theme.pane; // (the plane that is on is in the one selected teal, `in_206`)
       colour.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace);
       const fill = o.fill.material as THREE.MeshBasicMaterial;
       fill.color.copy(colour);

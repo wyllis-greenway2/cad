@@ -1,13 +1,13 @@
 // THE ONE RENDERER OF NOTICES (`in_665`, `dec_ui_unification`): draws the list `interaction/notice.ts` describes. Each kind has its place and look, but they are made here, by one code, and a notice with a button
 // reports it the same way whichever kind it is. Nothing else in the page puts words on the screen for the person (a dialog and the settings page are pages, not notices).
-import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, pulseWarn, roundButton, onPress } from "./look.ts";
+import { WHITE_PILL, ICON_AT, COARSE, TOUCH_MIN, BAR_BTN, choiceRow, pillShape, pulseWarn, roundButton, onPress, warnMark } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { t as tr, language } from "../shared/i18n.ts";
 import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import { createStack } from "../interaction/noticestack.ts";
 import type { Intent } from "../shared/input.ts";
-import { C, LAYER, PULSE_ROOM, RADIUS, SHADOW, fontOf } from "../shared/style.ts";
+import { C, CONTROL, LAYER, PULSE_ROOM } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
@@ -41,15 +41,15 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   // what the app did by itself, with the button that takes it back (`in_1997`): a pill to the right of the History icon, upper left, with a small arrow at the icon, because that is where the thing went
   // (`in_2001`). It comes from the place in the scene the thing was, so the eye is led from there to the icon.
   const done = document.createElement("div");
-  // (white, as high as the button in it, level with the History icon: a white strip with the arrow, the words and the button, `in_3002`)
-  const DONE_TOP = ICON_AT.top + Math.round((ICON_AT.size - BAR_BTN) / 2), ARROW_TOP = Math.round(BAR_BTN / 2 - 7);
+  // (white, as high as the button in it and as the History icon, level with it: a white strip with the arrow, the words and the button, `in_3002`)
+  const DONE_TOP = ICON_AT.top, ARROW_TOP = Math.round(BAR_BTN / 2 - 7);
   done.style.cssText = WHITE_PILL + `;top:${DONE_TOP}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${BAR_BTN}px;padding:0 0 0 14px;gap:0;white-space:normal`; // (the words wrap, never cut off, `in_2809` item 3)
   const dArrow = document.createElement("div");
   dArrow.style.cssText = `position:absolute;left:-7px;top:${ARROW_TOP}px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid ${C.paper}`; // (to the right of the icon, pointing at it, `in_2003`; the base goes 4 px in under the pill's body, `in_2952`: at 8 px it could show a seam)
   const dText = document.createElement("span");
   dText.style.cssText = "padding:4px 10px 4px 0";
   const dButtons = document.createElement("span");
-  dButtons.style.cssText = "position:relative;z-index:1"; // (over the arrow, whose base runs in under the pill: a button at that edge keeps its border whole)
+  dButtons.style.cssText = "position:relative"; // (placed, and after the arrow, so it is drawn over it: the arrow's base runs in under the pill, and a button at that edge keeps its border whole)
   done.append(dArrow, dText, dButtons);
   let doneHold: (() => void) | null = null;
   let doneShown = "";
@@ -59,7 +59,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   host.appendChild(done);
   // the help on an arrow: it only draws, the pointer passes through it
   const help = document.createElement("div");
-  help.style.cssText = `position:fixed;left:0;top:0;display:none;padding:4px 10px;border-radius:${RADIUS.help};background:${C.paper};color:${C.ink};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;z-index:${LAYER.window};box-shadow:${SHADOW.button}`;
+  help.style.cssText = pillShape({ size: "small", height: CONTROL.small, shadow: true, min: 0 }, `position:fixed;left:0;top:0;display:none;pointer-events:none;z-index:${LAYER.window}`); // (a tip is the small round pill, never pressed, `dec_control_styles`)
   host.appendChild(help);
   // (the old "Working…" bubble is gone, `in_2817`: every wait is the ring and its words in the bottom line, `ui/spinner.ts`; `main.ts` decides when one is on)
   const statusHint = createLongHint(); // (the bottom line wraps and, on a finger, a long one shows its first sentence with a control for the rest, `in_2809` item 3)
@@ -70,7 +70,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const fold = document.createElement("span");
   fold.title = "Fold this message away"; fold.setAttribute("role", "button"); fold.setAttribute("aria-label", "Fold this message away");
   fold.innerHTML = iconSvg("cross");
-  fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px 4px;cursor:pointer;color:${C.textMuted};opacity:.8`;
+  fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px 4px;cursor:pointer;color:${C.faded};opacity:.8`;
   fold.addEventListener("pointerdown", (e) => e.preventDefault());
   fold.addEventListener("click", (e) => { e.stopPropagation(); stack.shut(stackList); statusShown = ""; onChange(); });
   status.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") stack.hold(true); });
@@ -115,7 +115,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const line = document.createElement("div");
           const words = tr(n.text); // (in the language chosen, `dec_languages`; a refusal is told by its English words)
           if (words) { const hint = i === 0 ? statusHint : createLongHint(); hint.set(words.charAt(0).toUpperCase() + words.slice(1), (ctx.touch || COARSE) && !n.whole); line.append(hint.el); } // (a capital first letter: `in_2671`)
-          line.style.color = ERROR_WORDS.test(n.text) ? C.red : ""; // (a refusal in red, a success as it is)
+          if (words && ERROR_WORDS.test(n.text)) line.prepend(warnMark()); // (a refusal has the red icon before its words, a success is as it is)
           if (i === 0 && !n.lesson && !n.keep) line.append(fold);
           const stay = [n.action, n.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
           if (stay.length) {
@@ -150,7 +150,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           refusal.style.display = "flex";
           rHint.set(r.text, ctx.touch || COARSE);
           rText.style.display = r.text ? "" : "none"; // (a refusal with no words is the button alone, beside the constraint that flashes, `in_1199`)
-          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : []), { id: "go", text: act.label, title: act.title, on: false }] : [], (id) => fire(id === "also" && also ? also : act!), true);
+          choiceRow(rButtons, act ? [...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : []), { id: "go", text: act.label, title: act.title, on: false }] : [], (id) => fire(id === "also" && also ? also : act!));
         }
       }
       // done
@@ -182,7 +182,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           doneShown = sig;
           done.style.display = "flex";
           dText.textContent = forDevice(d.text); // (the words of the device in use, `in_2809` item 4)
-          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])] : [], (id) => fire(id === "also" && also ? also : act!), true);
+          choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])] : [], (id) => fire(id === "also" && also ? also : act!));
           dText.style.paddingRight = act ? "10px" : "14px";
           const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)
@@ -199,7 +199,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
       if (!h || !at) help.style.display = "none";
       else {
         if (helpShown !== h.text) { helpShown = h.text; help.textContent = forDevice(h.text); }
-        help.style.display = "block";
+        help.style.display = "inline-flex";
         help.style.transform = `translate(${Math.round(at[0] + 12)}px, ${Math.round(at[1] - 34)}px)`;
       }
       return false;

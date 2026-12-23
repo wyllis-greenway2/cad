@@ -3,7 +3,8 @@
 import type { SketchNamePlaced } from "../interaction/sketchnames.ts";
 import { plainField } from "./plainfield.ts";
 import { iconSvg } from "./icons.ts";
-import { C, fontOf, lineOf, RADIUS } from "../shared/style.ts";
+import { pillShape } from "./look.ts";
+import { C, CONTROL, SPACE, fontOf, lineOf, RADIUS } from "../shared/style.ts";
 
 export interface SketchNameActs {
   /** the sketch is chosen, as by a press on its lines */
@@ -51,15 +52,15 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
   // teal under the pointer and while chosen, as other things that are (`in_3244`): the name, its arrow and its icons
   const paint = (m: Made): void => {
     const lit = !m.grey || m.over || !!m.input;
-    m.el.style.color = lit ? C.tealInk : C.textMuted;
+    m.el.style.color = lit ? C.tealStrong : C.faded;
     m.el.style.opacity = lit ? "1" : "0.8";
   };
   const round = (): HTMLButtonElement => {
     const b = document.createElement("button");
     b.type = "button";
-    b.style.cssText = `display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:${lineOf(C.line)};border-radius:${RADIUS.circle};background:${C.paper};color:inherit;cursor:pointer`;
+    b.style.cssText = pillShape({ circle: true, height: CONTROL.small, ink: "inherit" }, "cursor:pointer");
     // (the one under the pointer or a finger is ringed and filled teal as well)
-    const light = (on: boolean): void => { b.style.borderColor = on ? C.teal : C.line; b.style.background = on ? C.tealHoverFill : C.paper; b.style.color = on ? C.tealInk : "inherit"; };
+    const light = (on: boolean): void => { b.style.borderColor = on ? C.teal : C.line; b.style.background = on ? C.tealHover : C.paper; b.style.color = on ? C.tealStrong : "inherit"; };
     b.addEventListener("pointerenter", () => light(true));
     b.addEventListener("pointerdown", () => light(true));
     b.addEventListener("pointerleave", () => light(false));
@@ -77,14 +78,14 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
   const make = (id: string): Made => {
     const el = document.createElement("div"), text = document.createElement("span"), acting = document.createElement("span"), icon = round(), eye = round(), arrow = document.createElement("span");
     el.dataset.sketchName = id;
-    el.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;display:flex;align-items:center;pointer-events:auto;user-select:none;-webkit-user-select:none;font:${fontOf("body", "strong")};font-size:14px`;
+    el.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;display:flex;align-items:center;pointer-events:auto;user-select:none;-webkit-user-select:none;font:${fontOf("page", "strong")}`;
     text.style.cssText = "cursor:text;padding:2px 4px";
     text.title = "Rename this sketch";
     // the arrow up to the sketch: a short stem and its head, in the name's own colour
     arrow.style.cssText = "position:absolute;left:50%;bottom:100%;width:10px;height:14px;margin-left:-5px;pointer-events:none";
     arrow.innerHTML = '<svg width="10" height="14" viewBox="0 0 10 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13V2M1.5 5.5 5 2l3.5 3.5"/></svg>'; // i18n:ok markup
     // (beside the name and out of its width, so the name stays under its arrow whether they show or not; no gap to the name, for the pointer to cross)
-    acting.style.cssText = "position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;gap:4px;padding-left:4px";
+    acting.style.cssText = `position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;gap:${SPACE.tight};padding-left:4px`;
     words(eye, "eye", "Hide this sketch");
     const m: Made = { el, words: text, icon, eye, acts: acting, open: false, picked: false, over: false, grey: true, until: 0, name: "", input: null };
     own(el);

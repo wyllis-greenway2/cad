@@ -5,7 +5,7 @@ import type { Shape } from "./guide.ts";
 import { isTicked, keyBar, keyDown, pointingHand, tickMark } from "./guidedemo.ts";
 import { iconKey, iconSvg } from "./icons.ts";
 import type { RingItem } from "./ring.ts";
-import { FONT, V } from "../shared/style.ts";
+import { FONT, C } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 
 type P2 = readonly [number, number];
@@ -22,7 +22,7 @@ export interface WorldFrame {
   /** the real parts the lesson points at, when it has found them */ shapes: readonly Shape[];
   /** where the world's origin dot (the orb) stands on the screen: a press drawn on it would be a press on the dot, so the pictures keep clear of it */ avoid?: P2 | null;
 }
-const BLUE = settings.learn.blue,
+const TEAL = settings.learn.teal,
   clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)),
   prog = (t: number, a: number, b: number) => clamp((t - a) / (b - a)),
   ease = (x: number) => x * x * (3 - 2 * x),
@@ -33,22 +33,22 @@ const BLUE = settings.learn.blue,
 let inHand: Env = "mouse",
   sideButton = false; // (a pen's side button is the one pressed: the right click)
 const arrow = (x: number, y: number, down: boolean): string =>
-  `<g transform="translate(${f1(x)} ${f1(y)}) scale(${down ? 0.92 : 1})"><path d="M0 0 L0 17 L4.6 12.8 L7.8 20 L10.6 18.8 L7.4 11.8 L13 11.6 Z" fill="${V.paper}" stroke="${V.inkCursor}" stroke-width="1.1" stroke-linejoin="round"/></g>`;
-/** a finger on the glass: a blue spot, a little larger and fuller while it presses (the trackpad's picture has the same spots) */
+  `<g transform="translate(${f1(x)} ${f1(y)}) scale(${down ? 0.92 : 1})"><path d="M0 0 L0 17 L4.6 12.8 L7.8 20 L10.6 18.8 L7.4 11.8 L13 11.6 Z" fill="${C.paper}" stroke="${C.ink}" stroke-width="1.1" stroke-linejoin="round"/></g>`;
+/** a finger on the glass: a teal spot, a little larger and fuller while it presses (the trackpad's picture has the same spots) */
 const fingertip = (x: number, y: number, down: boolean): string =>
-  `<circle cx="${f1(x)}" cy="${f1(y)}" r="${down ? 14 : 12}" fill="${BLUE}" fill-opacity="${down ? 0.6 : 0.3}" stroke="${BLUE}" stroke-width="2"/>`;
+  `<circle cx="${f1(x)}" cy="${f1(y)}" r="${down ? 14 : 12}" fill="${TEAL}" fill-opacity="${down ? 0.6 : 0.3}" stroke="${TEAL}" stroke-width="2"/>`;
 /** a pen with its tip at the point: leaning up and to the right, the side button on the barrel (lit while it is the one pressed, `side`), the tip's contact shown by a small ring while it presses */
 const pen = (x: number, y: number, down: boolean, side = false): string =>
-  `<g transform="translate(${f1(x)} ${f1(y)})"><path d="M0 0 L22 -64" stroke="${V.paper}" stroke-width="10" stroke-linecap="round"/><path d="M0 0 L22 -64" stroke="${V.inkCursor}" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M0 0 L3.6 -10.4" stroke="${V.inkCursor}" stroke-width="10" stroke-linecap="round"/><rect x="10.8" y="-38" width="5" height="14" rx="2.5" transform="rotate(19 13.3 -31)" fill="${side ? BLUE : V.paper}" stroke="${side ? BLUE : V.inkCursor}" stroke-width="1.2"/>${down ? `<circle r="7" fill="none" stroke="${BLUE}" stroke-width="2.4"/>` : ""}</g>`;
+  `<g transform="translate(${f1(x)} ${f1(y)})"><path d="M0 0 L22 -64" stroke="${C.paper}" stroke-width="10" stroke-linecap="round"/><path d="M0 0 L22 -64" stroke="${C.ink}" stroke-width="1.6" stroke-linecap="round" fill="none"/><path d="M0 0 L3.6 -10.4" stroke="${C.ink}" stroke-width="10" stroke-linecap="round"/><rect x="10.8" y="-38" width="5" height="14" rx="2.5" transform="rotate(19 13.3 -31)" fill="${side ? TEAL : C.paper}" stroke="${side ? TEAL : C.ink}" stroke-width="1.2"/>${down ? `<circle r="7" fill="none" stroke="${TEAL}" stroke-width="2.4"/>` : ""}</g>`;
 const cursor = (x: number, y: number, down: boolean): string => (inHand === "touch" ? fingertip(x, y, down) : inHand === "pen" ? pen(x, y, down, sideButton) : arrow(x, y, down));
 const ripple = (x: number, y: number, k: number, right = false): string =>
-  k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 26 * k)}" fill="none" stroke="${right ? V.amberRing : BLUE}" stroke-width="3" opacity="${f1(1 - k)}"/>` : "";
+  k > 0 && k < 1 ? `<circle cx="${f1(x)}" cy="${f1(y)}" r="${f1(6 + 26 * k)}" fill="none" stroke="${right ? C.amber : TEAL}" stroke-width="3" opacity="${f1(1 - k)}"/>` : "";
 const trail = (pts: readonly P2[]): string =>
-  pts.length > 1 ? `<path d="M${pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".55"/>` : "";
+  pts.length > 1 ? `<path d="M${pts.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}" fill="none" stroke="${TEAL}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-opacity=".55"/>` : "";
 const head = (a: P2, b: P2): string => {
   const d = Math.atan2(b[1] - a[1], b[0] - a[0]),
     s = 11;
-  return `<path d="M${f1(b[0] - Math.cos(d - 0.5) * s)} ${f1(b[1] - Math.sin(d - 0.5) * s)} L${f1(b[0])} ${f1(b[1])} L${f1(b[0] - Math.cos(d + 0.5) * s)} ${f1(b[1] - Math.sin(d + 0.5) * s)}" fill="none" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<path d="M${f1(b[0] - Math.cos(d - 0.5) * s)} ${f1(b[1] - Math.sin(d - 0.5) * s)} L${f1(b[0])} ${f1(b[1])} L${f1(b[0] - Math.cos(d + 0.5) * s)} ${f1(b[1] - Math.sin(d + 0.5) * s)}" fill="none" stroke="${TEAL}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
 };
 /** a start for the pointer, `dx` and `dy` away from where it is going, kept on the screen (below the bar at the top): it comes from the other side when that side is off */
 function startOf(to: P2, dx: number, dy: number, w: number, h: number): P2 {
@@ -80,13 +80,13 @@ const firstLine = (shapes: readonly Shape[]): readonly P2[] | null => {
 };
 
 const HINT = 0.55; // (how faded a shape of a demonstration is)
-const INK = V.ink, // (the app's sketch ink: `theme.sketch.dot` and the pencil of the axes)
-  NOTE = V.note; // (`theme.sketch.note`: the lines that go with a mark)
+const INK = C.ink, // (the app's sketch ink: `theme.sketch.dot` and the pencil of the axes)
+  NOTE = C.faded; // (`theme.sketch.note`: the lines that go with a mark)
 const SK = settings.theme.sketch;
 
 /** the app's own number bubble (`bubbleCss` in `ui/look.ts`: a white pill with a thin grey edge), in SVG */
 const bubble = (x: number, y: number, text: string): string =>
-  `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="0" y="-13" width="${f1(text.length * 7.4 + 16)}" height="26" rx="13" fill="${V.paper}" stroke="${SK.bubbleBorder}"/><text x="8" y="5" font-size="12.5" font-weight="600" fill="${SK.bubbleInk}" font-family="${FONT}">${text}</text></g>`;
+  `<g transform="translate(${f1(x)} ${f1(y)})"><rect x="0" y="-13" width="${f1(text.length * 7.4 + 16)}" height="26" rx="13" fill="${C.paper}" stroke="${SK.bubbleBorder}"/><text x="8" y="5" font-size="12.5" font-weight="600" fill="${SK.bubbleInk}" font-family="${FONT}">${text}</text></g>`;
 
 type Hand = { at: P2; /** the button or finger is down */ down: boolean; /** how long it has been down: 0 at the press to 1 a moment later (the press pops, then settles, as a ring fades) */ press?: number; /** how far a drag or slide has gone (0 to 1) */ k: number };
 /** the little picture of what is in the hand, drawn in the world beside the gesture: a mouse with the button that is down lit, or a trackpad with the fingers on it */
@@ -103,7 +103,7 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
       return fingertip(px - gap * 0.8, py - gap * 0.6, true) + fingertip(px + gap * 0.8, py + gap * 0.6, true);
     }
     // a press and hold is the right click of a finger: a ring fills round the finger while it stays down
-    if (env === "touch" && h.down && (a.kind === "rightclick" || a.kind === "ring")) return `<circle cx="${f1(px)}" cy="${f1(py)}" r="24" fill="none" stroke="${BLUE}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${f1(2 * Math.PI * 24 * ease(h.press ?? 1))} 999" transform="rotate(-90 ${f1(px)} ${f1(py)})"/>`;
+    if (env === "touch" && h.down && (a.kind === "rightclick" || a.kind === "ring")) return `<circle cx="${f1(px)}" cy="${f1(py)}" r="24" fill="none" stroke="${TEAL}" stroke-width="3" stroke-linecap="round" stroke-dasharray="${f1(2 * Math.PI * 24 * ease(h.press ?? 1))} 999" transform="rotate(-90 ${f1(px)} ${f1(py)})"/>`;
     return "";
   }
   if (env === "trackpad") {
@@ -114,26 +114,26 @@ function device(env: Env, a: WorldAnim, h: Hand, t: number): string {
       fx = 36 + (a.kind === "pan" || a.kind === "orbit" || a.kind === "pull" ? lerp(-10, 10, slide) : 0),
       fy = 26 + (a.kind === "pan" ? lerp(8, -8, slide) : 0),
       dots = two ? (pinch ? [[fx - gap / 2, fy - gap / 3], [fx + gap / 2, fy + gap / 3]] : [[fx - gap / 2, fy], [fx + gap / 2, fy]]) : [[fx, fy]];
-    // the touches (blue spots, no fingers; a line across the bottom and one down it make the two buttons of a trackpad, `in_2769`; the spot is lit blue where it touches; the contact swells as it lands), and for a pan the Alt key held under the pad (`in_2640`)
+    // the touches (teal spots, no fingers; a line across the bottom and one down it make the two buttons of a trackpad, `in_2769`; the spot is lit teal where it touches; the contact swells as it lands), and for a pan the Alt key held under the pad (`in_2640`)
     const swell = h.down ? 1 + 0.45 * (1 - ease(h.press ?? 1)) : 1,
       lit = h.down || pinch || a.kind === "pan",
-      finger = (dx: number, dy: number): string => `<circle cx="${f1(dx)}" cy="${f1(dy)}" r="${f1(6 * swell)}" fill="${BLUE}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${BLUE}"/>`,
-      space = a.kind === "pan" ? `<g transform="translate(6 60)"><rect width="60" height="20" rx="6" fill="${BLUE}" stroke="${BLUE}"/><text x="30" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="${V.paper}" font-family="${FONT}">Alt</text></g>` : "";
-    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="${V.paper}" ${ink}/><path d="M0 42H72M36 42V52" fill="none" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${BLUE}" stroke-width="2"/>` : ""}${space}</g>`;
+      finger = (dx: number, dy: number): string => `<circle cx="${f1(dx)}" cy="${f1(dy)}" r="${f1(6 * swell)}" fill="${TEAL}" fill-opacity="${lit ? 0.9 : 0.4}" stroke="${TEAL}"/>`,
+      space = a.kind === "pan" ? `<g transform="translate(6 60)"><rect width="60" height="20" rx="6" fill="${TEAL}" stroke="${TEAL}"/><text x="30" y="14" text-anchor="middle" font-size="11.5" font-weight="700" fill="${C.ink}" font-family="${FONT}">Alt</text></g>` : "";
+    return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="72" height="52" rx="9" fill="${C.paper}" ${ink}/><path d="M0 42H72M36 42V52" fill="none" ${ink}/>${dots.map(([dx, dy]) => finger(dx!, dy!)).join("")}${h.down && (a.kind === "click" || a.kind === "circle" || a.kind === "rightclick" || a.kind === "ring") ? `<circle cx="${f1(dots[0]![0]!)}" cy="${f1(dots[0]![1]!)}" r="13" fill="none" stroke="${TEAL}" stroke-width="2"/>` : ""}${space}</g>`;
   }
   // a mouse
   const btn = a.kind === "pan" ? "middle" : a.kind === "rightclick" || a.kind === "ring" ? "right" : "left",
-    lit = (b: string) => (h.down && btn === b ? BLUE : V.paper),
+    lit = (b: string) => (h.down && btn === b ? TEAL : C.paper),
     wheel = a.kind === "zoom";
-  // the button that is pressed jumps (a size over the usual that settles back) with a blue ring that grows and fades (`in_2631`)
+  // the button that is pressed jumps (a size over the usual that settles back) with a teal ring that grows and fades (`in_2631`)
   const e = h.down ? ease(h.press ?? 1) : 1,
     pop = 1 + 0.45 * (1 - e),
-    ringAt = (cx: number, cy: number) => (h.down ? `<circle cx="${cx}" cy="${cy}" r="${f1(9 + 24 * e)}" fill="none" stroke="${BLUE}" stroke-width="3" opacity="${f1(1 - e)}"/>` : ""),
+    ringAt = (cx: number, cy: number) => (h.down ? `<circle cx="${cx}" cy="${cy}" r="${f1(9 + 24 * e)}" fill="none" stroke="${TEAL}" stroke-width="3" opacity="${f1(1 - e)}"/>` : ""),
     jump = (name: string, cx: number, cy: number, inner: string) => (h.down && btn === name ? `<g transform="translate(${cx} ${cy}) scale(${f1(pop)}) translate(${-cx} ${-cy})">${inner}</g>${ringAt(cx, cy)}` : inner);
-  return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="38" height="58" rx="19" fill="${V.paper}" ${ink}/>
+  return `<g transform="translate(${f1(x)} ${f1(y)}) scale(.8)"><rect x="0" y="0" width="38" height="58" rx="19" fill="${C.paper}" ${ink}/>
     ${jump("left", 10, 11, `<path d="M18.4 1V22H1V19A18 18 0 0 1 18.4 1Z" fill="${lit("left")}" stroke="${INK}" stroke-width="1.2"/>`)}${jump("right", 28, 11, `<path d="M19.6 1V22H37V19A18 18 0 0 0 19.6 1Z" fill="${lit("right")}" stroke="${INK}" stroke-width="1.2"/>`)}
-    ${jump("middle", 19, 12.5, `<rect x="15.5" y="6" width="7" height="13" rx="3.5" fill="${wheel || (h.down && btn === "middle") ? BLUE : V.paper}" stroke="${INK}" stroke-width="1.2"/>`)}
-    ${wheel ? `<path d="M19 -6 l-5 6 M19 -6 l5 6 M19 64 l-5 -6 M19 64 l5 -6" stroke="${BLUE}" stroke-width="2.4" stroke-linecap="round" opacity="${f1(0.5 + 0.5 * Math.sin(t * Math.PI * 4))}"/>` : ""}</g>`;
+    ${jump("middle", 19, 12.5, `<rect x="15.5" y="6" width="7" height="13" rx="3.5" fill="${wheel || (h.down && btn === "middle") ? TEAL : C.paper}" stroke="${INK}" stroke-width="1.2"/>`)}
+    ${wheel ? `<path d="M19 -6 l-5 6 M19 -6 l5 6 M19 64 l-5 -6 M19 64 l5 -6" stroke="${TEAL}" stroke-width="2.4" stroke-linecap="round" opacity="${f1(0.5 + 0.5 * Math.sin(t * Math.PI * 4))}"/>` : ""}</g>`;
 }
 
 let wasDown = false,
@@ -143,7 +143,7 @@ const arrowKey = (label: string): boolean => /^[←↑↓→]$/.test(label);
 /** a hand on a key, black and white, its index finger on it: slanted, a ring where it presses; lifted it hangs a little above with no ring (`in_2906`, `in_2928`) */
 function fingerOn(x: number, y: number, down: boolean): string {
   const dy = down ? 0 : 24;
-  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="34" ry="12" fill="${BLUE}" fill-opacity=".18" stroke="${BLUE}" stroke-width="2"/>` : ""}<g transform="translate(0 ${f1(dy - 3)}) rotate(-20)">${pointingHand(1.6)}</g></g>`;
+  return `<g transform="translate(${f1(x)} ${f1(y)})">${down ? `<ellipse rx="34" ry="12" fill="${TEAL}" fill-opacity=".18" stroke="${TEAL}" stroke-width="2"/>` : ""}<g transform="translate(0 ${f1(dy - 3)}) rotate(-20)">${pointingHand(1.6)}</g></g>`;
 }
 /** A point for the picture's press that is not on the origin dot: where it is, or a little way off if it is within 48 px of the dot. */
 function clearOfOrb(p: P2, fr: WorldFrame): P2 {
@@ -191,7 +191,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
           const d = (i * Math.PI) / 2 + Math.PI / 4,
             out: P2 = [cx + Math.cos(d) * r1, cy + Math.sin(d) * r1],
             inn: P2 = [cx + Math.cos(d) * r, cy + Math.sin(d) * r];
-          return `<path d="M${f1(out[0])} ${f1(out[1])}L${f1(inn[0])} ${f1(inn[1])}" stroke="${BLUE}" stroke-width="5" stroke-linecap="round" stroke-opacity=".7"/>${head(out, inn)}`;
+          return `<path d="M${f1(out[0])} ${f1(out[1])}L${f1(inn[0])} ${f1(inn[1])}" stroke="${TEAL}" stroke-width="5" stroke-linecap="round" stroke-opacity=".7"/>${head(out, inn)}`;
         });
       svg = `${arrows.join("")}${inHand === "touch" || inHand === "pen" ? "" : cursor(cx + 4, cy + 4, false)}`; // (a finger and a pen pinch with two fingers, drawn with the picture of the hand)
       hand = { at: [cx + 4, cy + 4], down: false, k };
@@ -209,8 +209,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         long = fr.env === "touch" && a.kind === "rightclick", // (a finger holds longer, the ring round it filling slowly)
         down = a.kind === "dblclick" ? (t > 0.52 && t < 0.6) || (t > 0.66 && t < 0.74) : long ? t > 0.5 && t < 0.74 : t > 0.55 && t < 0.66, // (a double click: two presses close together, a ripple at each)
         gone = ease(prog(t, long ? 0.74 : 0.62, long ? 0.92 : 0.8)),
-        tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="${V.paper}" stroke="${V.lineSoft}"/><g transform="translate(-7.5 -7.5)" style="color:${V.ink}">${iconSvg(iconKey(a.drop))}</g></g>` : "";
-      svg = `${ripple(to[0], to[1], prog(t, a.kind === "dblclick" ? 0.52 : long ? 0.74 : 0.55, a.kind === "dblclick" ? 0.72 : long ? 0.95 : 0.8), a.kind === "rightclick")}${a.kind === "dblclick" ? ripple(to[0], to[1], prog(t, 0.66, 0.86), false) : ""}${a.kind === "dblclick" && t > 0.4 && t < 0.92 ? `<g transform="translate(${f1(to[0])} ${f1(to[1] - 44)})"><rect x="-52" y="-14" width="104" height="26" rx="13" fill="${V.paper}" stroke="${BLUE}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="${V.inkSoft}" font-family="${FONT}">${forDevice("Double click")}</text></g>` : ""}${cursor(p[0], p[1], down)}${tool}`;
+        tool = a.drop && gone < 1 ? `<g opacity="${f1(1 - gone)}" transform="translate(${f1(p[0] + 20)} ${f1(p[1] + 20)}) scale(${f1(1 - 0.4 * gone)})"><circle r="15" fill="${C.paper}" stroke="${C.line}"/><g transform="translate(-7.5 -7.5)" style="color:${C.ink}">${iconSvg(iconKey(a.drop))}</g></g>` : "";
+      svg = `${ripple(to[0], to[1], prog(t, a.kind === "dblclick" ? 0.52 : long ? 0.74 : 0.55, a.kind === "dblclick" ? 0.72 : long ? 0.95 : 0.8), a.kind === "rightclick")}${a.kind === "dblclick" ? ripple(to[0], to[1], prog(t, 0.66, 0.86), false) : ""}${a.kind === "dblclick" && t > 0.4 && t < 0.92 ? `<g transform="translate(${f1(to[0])} ${f1(to[1] - 44)})"><rect x="-52" y="-14" width="104" height="26" rx="13" fill="${C.paper}" stroke="${TEAL}" stroke-width="2"/><text y="4" text-anchor="middle" font-size="13" font-weight="700" fill="${C.ink}" font-family="${FONT}">${forDevice("Double click")}</text></g>` : ""}${cursor(p[0], p[1], down)}${tool}`;
       hand = { at: p, down, k };
       break;
     }
@@ -229,12 +229,12 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         p: P2 = t < 0.45 ? [lerp(from[0], d1[0], k1), lerp(from[1], d1[1], k1)] : [lerp(d1[0], d2[0], k2), lerp(d1[1], d2[1], k2)],
         down = (t > 0.36 && t < 0.46) || (t > 0.74 && t < 0.84),
         shift = t > 0.46 && t < 0.9;
-      svg = `${ripple(d1[0], d1[1], prog(t, 0.36, 0.6))}${ripple(d2[0], d2[1], prog(t, 0.74, 0.98))}${shift ? `<g transform="translate(${f1(p[0] - 56)} ${f1(p[1] - 34)})"><rect width="46" height="22" rx="6" fill="${V.paper}" stroke="${INK}" stroke-width="1.4"/><text x="23" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="${INK}" font-family="${FONT}">Shift</text></g>` : ""}${cursor(p[0], p[1], down)}`;
+      svg = `${ripple(d1[0], d1[1], prog(t, 0.36, 0.6))}${ripple(d2[0], d2[1], prog(t, 0.74, 0.98))}${shift ? `<g transform="translate(${f1(p[0] - 56)} ${f1(p[1] - 34)})"><rect width="46" height="22" rx="6" fill="${C.paper}" stroke="${INK}" stroke-width="1.4"/><text x="23" y="15" text-anchor="middle" font-size="11" font-weight="700" fill="${INK}" font-family="${FONT}">Shift</text></g>` : ""}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k: k2 };
       break;
     }
     case "circle": {
-      // drawn as the app's own circle tool draws it (a dot at the middle, a thin dashed radius, the diameter in the app's number bubble), but in the tutorial's blue and faded, so it is not taken for a circle the person has drawn
+      // drawn as the app's own circle tool draws it (a dot at the middle, a thin dashed radius, the diameter in the app's number bubble), but in the tutorial's teal and faded, so it is not taken for a circle the person has drawn
       const c = fr.circle;
       if (!c) {
         svg = "";
@@ -252,8 +252,8 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         down = (t > 0.25 && t < 0.33) || (t > 0.72 && t < 0.8);
       // on a circle that is there: the guide lines the app shows as the pointer comes onto its centre (a cross through it, and a ring), amber, since they only suggest
       const lines = fr.snap && fr.snap.length ? fr.snap.map(([a1, b1]) => `<line x1="${f1(a1[0])}" y1="${f1(a1[1])}" x2="${f1(b1[0])}" y2="${f1(b1[1])}"/>`).join("") : `<line x1="${f1(mid[0] - fr.size * 0.55)}" y1="${f1(mid[1])}" x2="${f1(mid[0] + fr.size * 0.55)}" y2="${f1(mid[1])}"/><line x1="${f1(mid[0])}" y1="${f1(mid[1] - fr.size * 0.55)}" x2="${f1(mid[0])}" y2="${f1(mid[1] + fr.size * 0.55)}"/>`,
-        snap = a.on === "drawn" && t > 0.12 && t < 0.78 ? `<g stroke="${V.demoDrawn}" stroke-width="1.4" stroke-dasharray="5 4" fill="none" opacity="${f1(0.9 * Math.min(1, prog(t, 0.12, 0.2)))}">${lines}<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="9" stroke-dasharray="none" stroke-width="2"/></g>` : "";
-      svg = `${snap}<g opacity="${HINT}">${placed ? `<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="3.5" fill="${BLUE}"/>` : ""}${placed && !done ? `<line x1="${f1(mid[0])}" y1="${f1(mid[1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${BLUE}" stroke-width="1.4" stroke-dasharray="4 4"/>` : ""}${placed && k > 0.02 ? `<path d="M${pts.map((q) => `${f1(q[0])} ${f1(q[1])}`).join("L")}Z" fill="${done ? BLUE : "none"}" fill-opacity="${settings.world.paneOpacity}" stroke="${BLUE}" stroke-width="2.2" stroke-linejoin="round"/>${bubble(mid[0] + 10, mid[1] - Math.hypot(out[0], out[1]) * k - 20, `Ø ${f1(fr.circleMm * k)}`)}` : ""}</g>${ripple(mid[0], mid[1], prog(t, 0.26, 0.4))}${done ? ripple(p[0], p[1], prog(t, 0.73, 0.9)) : ""}${cursor(p[0], p[1], down)}`;
+        snap = a.on === "drawn" && t > 0.12 && t < 0.78 ? `<g stroke="${C.amber}" stroke-width="1.4" stroke-dasharray="5 4" fill="none" opacity="${f1(0.9 * Math.min(1, prog(t, 0.12, 0.2)))}">${lines}<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="9" stroke-dasharray="none" stroke-width="2"/></g>` : "";
+      svg = `${snap}<g opacity="${HINT}">${placed ? `<circle cx="${f1(mid[0])}" cy="${f1(mid[1])}" r="3.5" fill="${TEAL}"/>` : ""}${placed && !done ? `<line x1="${f1(mid[0])}" y1="${f1(mid[1])}" x2="${f1(p[0])}" y2="${f1(p[1])}" stroke="${TEAL}" stroke-width="1.4" stroke-dasharray="4 4"/>` : ""}${placed && k > 0.02 ? `<path d="M${pts.map((q) => `${f1(q[0])} ${f1(q[1])}`).join("L")}Z" fill="${done ? TEAL : "none"}" fill-opacity="${settings.world.paneOpacity}" stroke="${TEAL}" stroke-width="2.2" stroke-linejoin="round"/>${bubble(mid[0] + 10, mid[1] - Math.hypot(out[0], out[1]) * k - 20, `Ø ${f1(fr.circleMm * k)}`)}` : ""}</g>${ripple(mid[0], mid[1], prog(t, 0.26, 0.4))}${done ? ripple(p[0], p[1], prog(t, 0.73, 0.9)) : ""}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k };
       break;
     }
@@ -274,7 +274,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
           x = at[0] + Math.cos(ang) * R2 * bloom,
           y = at[1] + Math.sin(ang) * R2 * bloom,
           lit = it.id === "sketch" && t > (long ? 0.75 : 0.55);
-        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17.5" fill="${V.paper}" stroke="${lit ? BLUE : V.lineSoft}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${BLUE})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:${V.ink}">${iconSvg(iconKey(it.icon))}</g></g>`;
+        return `<g opacity="${f1(bloom)}"><circle cx="${f1(x)}" cy="${f1(y)}" r="17.5" fill="${C.paper}" stroke="${lit ? TEAL : C.line}" stroke-width="${lit ? 2.6 : 1}"${lit ? ` style="filter:drop-shadow(0 0 ${f1(4 + 5 * (0.5 + 0.5 * Math.sin(ms / 300)))}px ${TEAL})"` : ""}/><g transform="translate(${f1(x - 7.5)} ${f1(y - 7.5)})" style="color:${C.ink}">${iconSvg(iconKey(it.icon))}</g></g>`;
       }).join("")}${cursor(p[0], p[1], down)}`;
       hand = { at: p, down, k };
       break;
@@ -318,7 +318,7 @@ export function drawWorld(a: WorldAnim, fr: WorldFrame, ms: number): string {
         flash = !!a.warn && Math.floor(ms / 400) % 2 === 0, // (Space flashes red while game mode has to be begun again)
         cap = (label: string, x: number, y: number, kw: number, down: boolean): string => {
           const red = flash && label === "Space", ok = isTicked(label); // (a key this flight has pressed: green with a check, `in_2897`)
-          return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${red ? V.dangerFill : ok ? V.greenFill : down ? BLUE : V.paper}" stroke="${red ? V.guideRed : ok ? V.green : BLUE}" stroke-width="2.5"/><text x="${kw / 2}" y="${arrowKey(label) ? 36 : 30}" text-anchor="middle" font-size="${arrowKey(label) ? 32 : 16}" font-weight="700" fill="${red ? V.dangerInk : down ? V.inkOnTeal : V.inkSoft}" font-family="${FONT}">${red ? (a.press ? "Hold Space" : "Press Space") : label}</text>${ok ? tickMark(kw, 10) : ""}</g>`;
+          return `<g transform="translate(${f1(x)} ${f1(y + (down && !red ? 4 : 0))})"><rect width="${kw}" height="46" rx="9" fill="${red ? C.redSelected : ok ? C.greenSelected : down ? TEAL : C.paper}" stroke="${red ? C.red : ok ? C.green : TEAL}" stroke-width="2.5"/><text x="${kw / 2}" y="${arrowKey(label) ? 36 : 30}" text-anchor="middle" font-size="${arrowKey(label) ? 32 : 16}" font-weight="700" fill="${C.ink}" font-family="${FONT}">${red ? (a.press ? "Hold Space" : "Press Space") : label}</text>${ok ? tickMark(kw, 10) : ""}</g>`;
         };
       svg = row.map((kk, i) => cap(kk, x0 + i * (w + gap), ky - 24 - (bar ? 30 : 0), w, keyDown(bar ? i + 1 : i, keys.length, t, a.press))).join("") + (bar && keys[0] !== undefined ? cap(keys[0], cx - (3 * w + 2 * gap) / 2, ky - 24 + (row.length ? 30 : 0), 3 * w + 2 * gap, keyDown(0, keys.length, t, a.press)) + fingerOn(cx + 1.2 * w, ky - 24 + (row.length ? 30 : 0) + 22, keyDown(0, keys.length, t, a.press)) : "");
       break;

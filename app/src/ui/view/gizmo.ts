@@ -9,7 +9,7 @@ import { clearGroup, sphereAt, rgb } from "./pen.ts";
 import { TEAL } from "./highlight.ts";
 import { HEX } from "../../shared/style.ts";
 
-export interface GizmoView { handles: Handle[]; hover: string | null; active: string | null; /** the ring of the axis a turn is set up about: shown in the selected blue before anything is dragged */ chosen?: string | null; /** the arrows chosen with Shift for a free drag along only those axes (`in_299`) */ locked?: string[]; /** the handle that pulses blue (`in_421`) */ pulse?: string }
+export interface GizmoView { handles: Handle[]; hover: string | null; active: string | null; /** the ring of the axis a turn is set up about: shown in the selected teal before anything is dragged */ chosen?: string | null; /** the arrows chosen with Shift for a free drag along only those axes (`in_299`) */ locked?: string[]; /** the handle that pulses teal (`in_421`) */ pulse?: string }
 
 const cone = (tip: Vec3, dir: Vec3, unit: number, color: number, fade = 1): THREE.Mesh => {
   const h = unit * 0.02 * settings.gizmo.headScale;
@@ -37,10 +37,10 @@ function buildGizmoLines(group: THREE.Group, g: GizmoView | null, unit: number, 
     const col = hot ? TEAL : ink;
     const pts = h.points;
     if (h.kind === "orb") {
-      if (h.id === g.pulse) { // the sphere being oriented breathes blue (`in_421`)
+      if (h.id === g.pulse) { // the sphere being oriented breathes teal, to the strong teal that things pulse to (`in_421`, `dec_control_styles`)
         const k = 0.5 + 0.5 * Math.sin(performance.now() / 260);
-        const blue = new THREE.Color(HEX.blue).lerp(new THREE.Color(HEX.bluePale), k).getHex();
-        group.add(sphereAt(pts[0]!, unit * 0.01 * settings.gizmo.headScale * (1.25 + 0.25 * k), blue));
+        const breath = new THREE.Color(HEX.teal).lerp(new THREE.Color(HEX.tealStrong), k).getHex();
+        group.add(sphereAt(pts[0]!, unit * 0.01 * settings.gizmo.headScale * (1.25 + 0.25 * k), breath));
         continue;
       }
       group.add(sphereAt(pts[0]!, unit * 0.01 * settings.gizmo.headScale, col));
