@@ -13873,3 +13873,9 @@ The answer to the AI's question "The Beginner lesson seems not to count \"Apply 
 The answer to the AI's recommendation not to show the winning order of rounds first, and instead to mend the diameter change that can silently do nothing and look for other slow cuts like the one in the cylinder ("Should I do those two, and leave the round order as it is?").
 
 > yes, do both, and leave the round order as it is
+
+## in_3330 — 2026-12-23 — directive
+
+The answer to the AI's report that the draft tool on round faces, and rarely the moving of a round face, can report success with a wrong shape (older faults), and that it would mend them next with the same kind of check as the diameter change.
+
+> please merge your work into claude/exciting-ptolemy-rdfums, then fix the draft and move faults with the same check
