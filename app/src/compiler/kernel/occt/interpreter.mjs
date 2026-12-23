@@ -45,7 +45,7 @@ import { facesOf, edgesOf, shellsOf, solidsOf } from "./topo.mjs";
 import { reshape } from "./reshape.mjs";
 import { findCrossing } from "./selfcross.mjs";
 import { stage, beginStages, endStages } from "./stages.mjs";
-import { fuseMany, deepCopy, watchRounds, recordLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
+import { fuseMany, deepCopy, watchRounds, recordLineage, clearLineage } from "./booleans.mjs"; // (the library's fuse, cut and intersect, made once instead of twice)
 import { clearNameCaches, turnedAbout, nameFaces, surfacesOf, refOfName, namedEdgeRefs, figureRoles, edgeEnds, edgeRoles, shellRoles, revolveRoles, loftRoles, sweepRoles, endTangent, creaseOf } from "./facenames.mjs";
 import { lumpsOf, lumpAt, lumpOf, lumpsByName, trackBodies, moveMarkers, cameFrom, box as boxOf, quickBox, solidKey, BOX_SLACK } from "./bodies.mjs";
 
@@ -1450,8 +1450,9 @@ const OPS = {
       let sld = prism(op.profile, op.holes, dist, back);
       for (const f of op.also ?? []) sld = sld.fuse(prism(f.profile, f.holes, f.distance === undefined ? dist : resolve(f.distance, ctx.params), back)); // siblings extruded together (each may have a depth of its own, `in_351`)
       if (ownKey) {
-        prisms.set(ownKey, { solid: sld, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
-        keepWithin(prisms, ownKey, sld);
+        const held = deepCopy(sld); // (kept as built: the booleans of this step are given `sld` itself, and change what they are given)
+        prisms.set(ownKey, { solid: held, roles: ctx.roleFigs ? [...ctx.roleFigs.entries()].filter(([k]) => !had.has(k)) : null });
+        keepWithin(prisms, ownKey, held);
       }
       return sld;
     };
@@ -2691,9 +2692,13 @@ const putBack = (rest, done) => makeCompound([...rest, ...(done.solids ?? [done]
 const booleans = new Map();
 function keptBoolean(kind, lumps, tool, make) {
   const key = `${kind}|${lumps.map(solidKey).join(",")}|${solidKey(tool)}`;
-  if (booleans.has(key)) { const hit = booleans.get(key); booleans.delete(key); booleans.set(key, hit); kernelStats.booleansKept++; return hit; }
+  const inputs = [...lumps, tool];
+  // (the identity number in the key is the shape's address, which a shape made after another was freed can have again: the kept answer is used only when the shapes are the very ones it was made of, and those are held here so that their addresses stay theirs)
+  const hit = booleans.get(key);
+  if (hit && hit.of.length === inputs.length && hit.of.every((s, i) => s.wrapped.IsSame(inputs[i].wrapped))) { booleans.delete(key); booleans.set(key, hit); kernelStats.booleansKept++; return hit.made; }
+  const of = inputs.map((s) => s.clone());
   const made = make();
-  booleans.set(key, made);
+  booleans.set(key, { made, of });
   keepWithin(booleans, key, made);
   return made;
 }
@@ -4303,7 +4308,7 @@ function ownSolid(ctx, op, kind, ids, build) {
 /** How many bodies' own solids were built and how many were kept ones (read by the tests, `dec_per_body_checks`). */
 export const kernelStats = { prismsBuilt: 0, prismsReused: 0, partialBooleans: 0, booleansKept: 0, apartSkipped: 0, failuresKept: 0 };
 /** Forget what is kept of bodies, so that the next answer is worked out from nothing (for the tests: the kept and the worked-out answers are to be the same). */
-export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); }
+export function clearKernelCaches() { prisms.clear(); booleans.clear(); validSolids.clear(); uncrossed.clear(); memo.clear(); failed.clear(); clearNameCaches(); clearLineage(); }
 /** The size (MB) of the kernel's memory above which no step is made (`KERNEL_MEMORY_STOP_MB` in `kernel-async.ts` is the same number: a thread above it is restarted). */
 let memoryStopMb = 3300;
 export function setMemoryStop(mb) { memoryStopMb = mb; }

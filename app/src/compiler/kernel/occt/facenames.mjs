@@ -112,10 +112,12 @@ function surfacesOfFaces(all, quick) {
 }
 
 const faceFactCache = new Map(); // `${quick}|${face hash}` -> [{ face, facts }]
+/** The same face, the same way round: `IsSame` alone takes a face for its reverse (the floor of a pocket is the tool's face turned over), whose normal is the opposite one. */
+const sameFacing = (a, b) => a.wrapped.IsSame(b.wrapped) && a.wrapped.Orientation() === b.wrapped.Orientation();
 let factsKept = 0;
 function factsOf(f, quick) {
   const list = faceFactCache.get(`${quick}|${f.hashCode}`);
-  return list?.find((x) => x.face.wrapped.IsSame(f.wrapped))?.facts ?? null;
+  return list?.find((x) => sameFacing(x.face, f))?.facts ?? null;
 }
 function keepFacts(f, quick, entry) {
   if (factsKept > 12000) { faceFactCache.clear(); factsKept = 0; }
@@ -167,7 +169,7 @@ function carried(names, tf) {
       const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at];
       return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k])), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k])), ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
     }
-    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
+    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...(m.also ? { also: m.also } : {}), ...bodySaid(m), ...(m.over ? { over: true } : {}) };
     // (a flat face's box goes with a move or a scale, which keep a box a box; a turn does not, and the name then has none: it is told from the faces round it by its middle alone, `in_3041`)
     if (!m.kind && m.lo && m.hi && (tf.mode === "move" || tf.mode === "scale")) { const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at]; q.lo = [0, 1, 2].map((k) => Math.min(a[k], b[k])); q.hi = [0, 1, 2].map((k) => Math.max(a[k], b[k])); }
     if (m.kind === "cyl") { q.kind = "cyl"; q.o = moveMarkers([{ id: "o", at: m.o }], go)[0].at; q.r = tf.mode === "scale" ? m.r * tf.v : m.r; }
@@ -299,7 +301,20 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   // Each name in the order it was made. A name that found no face while a face of another body was kept from it is tried once more when every name has had its turn (`held`): a face of another body that
   // stands at the name's very point, and that no name took, is its face after all (`barred`). A name with no face is then one its face answers to, where another name has the face (`merged`).
   const held = [];
+  // A face that is the very face a name was on, turned over (the floor of a pocket is the floor of the tool that cut it: the same face to the kernel, facing the other way), is that name's before any matching by place,
+  // which asks for the same direction. `over` marks the name: files saved before the direction of such a face was read rightly hold, after a move of the body, the rank name the move then gave it.
+  if (prev?.byHash?.size) {
+    const byName = new Map(old.map((m) => [m.name, m]));
+    faces.forEach((f, i) => {
+      if (f.kind !== "plane" || f.face === undefined) return;
+      const m = byName.get(prev.byHash.get(f.face.hashCode));
+      if (!m || m.kind || dot(f.n, m.n) > -1 + 1e-6 || Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) > tol) return;
+      given[i] = m.name; taken.add(i); byName.delete(m.name); f.over = true;
+    });
+  }
+  const preset = new Set(given.filter((n) => n !== null));
   for (const m of old) {
+    if (preset.has(m.name)) continue;
     wasBarred = false;
     const pool = place(m, false);
     if (pool === null) continue;
@@ -378,6 +393,13 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
       }
     }
   }
+  // a name marked `over` (above) that this step carried to a face made anew: after a move, turn or scale a file saved before calls it `<op>:<rank>`, so it answers to that too; a face the step left as it was keeps the mark
+  if (prev?.byHash?.size) {
+    const over = new Set(old.filter((m) => m.over).map((m) => m.name));
+    const moved = [];
+    faces.forEach((f, i) => { if (f.kind !== "plane" || !over.has(given[i])) return; if (prev.byHash.get(f.face?.hashCode) === given[i]) f.over = true; else moved.push({ f, i }); });
+    if (tf) moved.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).forEach((x, rank) => alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), `${opId}:${rank}`])]));
+  }
   if (preRank) for (const [i, r] of preRank) if (given[i] !== null) alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), `${opId}:${r}`])]);
   // the faces no name matched: new, named by the operation and their order
   const fresh = faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null);
@@ -424,7 +446,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
     else for (const i of news) { if (!left.length) break; let k = 0; left.forEach((m, j) => { if (gap(m.c, faces[i].c) < gap(left[k].c, faces[i].c)) k = j; }); took.set(i, left.splice(k, 1)); }
     for (const [i, ms] of took) { const asNew = given[i]; given[i] = ms[0].name; alsoOf.set(ms[0].name, [...new Set([...(alsoOf.get(ms[0].name) ?? []), ...ms.slice(1).map((m) => m.name), ...ms.flatMap((m) => m.also ?? []), asNew])].filter((x) => x !== ms[0].name)); }
   }
-  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
+  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
   // (`q_kernel_history_names`, `in_3076`) the identity number of the face each name is on, kept beside the names, not in them: the next step's boolean says which of these faces became which, and a name is then found by that record
