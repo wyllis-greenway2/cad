@@ -1,4 +1,4 @@
-// Fillet and chamfer (`dec_mini_lessons`, `in_3245`: "an exhaustive set of things that operation can do"): one chapter for each, each on a model made to show it. What is rounded is picked first (click, or
+// Fillet and chamfer (`dec_mini_lessons`, `in_3251`: "an exhaustive set of things that operation can do"): one chapter for each, each on a model made to show it. What is rounded is picked first (click, or
 // Shift-click for several), then the tool is pressed in the menu. A pull makes its step at once, so a chapter is finished only when the operation is closed and kept (`kept:...`, `facts.ts`).
 import { applyStep, block, column, free, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Demo, Target } from "../lessons.ts";

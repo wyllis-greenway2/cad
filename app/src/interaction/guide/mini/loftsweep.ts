@@ -1,4 +1,4 @@
-// The mini lesson of loft and sweep (`dec_mini_lessons`, `in_3245`: every thing the operation can do). Loft: two or three outlines that are not on one middle, smooth or ruled, outlines with
+// The mini lesson of loft and sweep (`dec_mini_lessons`, `in_3251`: every thing the operation can do). Loft: two or three outlines that are not on one middle, smooth or ruled, outlines with
 // different numbers of sides, start points, distances, a hollow one, and a loft opened again. Sweep: a path the shape does not sit on, placed on the path or kept where it is drawn, a hollow
 // shape, and a sweep opened again. Things are picked first (click, then Shift and click), then the operation is taken from the menu.
 import { block, inBar, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";

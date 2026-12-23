@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Bottom row mockup</title>
+<meta name="claude:search" content="A clickable phone mockup of a CAD app's bottom button row: one sideways-scrolling row, an XYZ button that opens a column upward, and messages that fold into a message button.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; font: 14px system-ui, sans-serif; color: #2b2b2d; background: #e9eaec; }
+  #stage { position: relative; height: 100%; max-width: 440px; margin: auto; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+  #controls { padding: 8px; display: flex; flex-direction: column; gap: 6px; border-bottom: 1px dashed #cfd0d4; background: #f7f7f8; }
+  .line { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .line b { font-size: 11px; color: #6b6e75; width: 100%; font-weight: 600; }
+  .chip { border: 1px solid #cfd0d4; background: #fff; border-radius: 14px; padding: 5px 10px; font: inherit; font-size: 12px; color: inherit; }
+  .chip[aria-pressed="true"] { border-color: #1ab8b3; background: #e8f8f7; color: #0f8f8b; }
+  #model { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+  #said { position: absolute; top: 8px; left: 0; right: 0; text-align: center; color: #6b6e75; font-size: 12px; }
+  #bottom { padding: 0 0 max(8px, env(safe-area-inset-bottom)); }
+  #msgs { display: flex; flex-direction: column; gap: 4px; padding: 0 8px; max-height: 30vh; overflow-y: auto; }
+  #msgs.beside { padding-right: var(--beside); }
+  .msg { display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #d6d7db; border-radius: 16px; padding: 4px 6px 4px 14px; min-height: 40px; box-shadow: 0 1px 5px #0001; }
+  .msg span { flex: 1; min-width: 0; }
+  .msg.warn { border-color: #f2c14e; background: #fffaea; }
+  .msg .chip { padding: 7px 14px; }
+  .fold { border: 0; background: none; width: 36px; height: 32px; color: #6b6e75; display: flex; align-items: center; justify-content: center; }
+  #scroll { overflow-x: auto; overflow-y: hidden; padding: 7px 8px; scrollbar-width: none; }
+  #scroll::-webkit-scrollbar { display: none; }
+  #scroll.more-left { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px); mask-image: linear-gradient(90deg, transparent, #000 28px); }
+  #scroll.more-right { -webkit-mask-image: linear-gradient(270deg, transparent, #000 28px); mask-image: linear-gradient(270deg, transparent, #000 28px); }
+  #scroll.more-left.more-right { -webkit-mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
+  #row { display: flex; gap: 6px; width: max-content; margin: 0 auto; align-items: center; }
+  .b { flex: none; height: 44px; min-width: 44px; border-radius: 22px; border: 1px solid #d6d7db; background: #fff; color: #2b2b2d; display: flex; align-items: center; justify-content: center; font: 600 13px system-ui, sans-serif; position: relative; padding: 0; }
+  .b.text { padding: 0 14px; white-space: nowrap; }
+  .b svg { width: 20px; height: 20px; }
+  .b.on { border-color: #1ab8b3; background: #e8f8f7; color: #0f8f8b; }
+  .b.go { border-color: #1ab8b3; animation: breathe 2.2s ease-in-out infinite; }
+  .b.warn { border-color: #f2c14e; background: #fffaea; }
+  .dot { position: absolute; right: -1px; top: -1px; width: 11px; height: 11px; border-radius: 6px; background: #1ab8b3; border: 2px solid #fff; }
+  .dot.warn { background: #f2c14e; }
+  .stick { position: sticky; z-index: 2; box-shadow: 0 0 0 3px #fff; }
+  @keyframes breathe { 50% { box-shadow: 0 0 0 5px #1ab8b355; } }
+  #col { position: absolute; z-index: 5; display: none; gap: 6px; flex-direction: column-reverse; flex-wrap: wrap-reverse; }
+  #col.open { display: flex; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="controls">
+    <div class="line" id="scenes"><b>What you are doing</b></div>
+    <div class="line" id="events"><b>Make something happen</b></div>
+  </div>
+  <div id="model">
+    <div id="said"></div>
+    <svg width="170" height="150" viewBox="0 0 170 150" fill="none" stroke="#8b8e95" stroke-width="1.5" stroke-linejoin="round" aria-label="a box"><path d="M20 45L95 20l55 28-75 28z" fill="#f1f2f4"/><path d="M20 45v60l55 32V76z" fill="#dfe1e5"/><path d="M75 76v61l75-30V48z" fill="#e8e9ec"/></svg>
+  </div>
+  <div id="bottom">
+    <div id="msgs" aria-live="polite"></div>
+    <div id="scroll"><div id="row"></div></div>
+  </div>
+  <div id="col"></div>
+</div>
+<script>
+const svg = (d) => `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+  cross: svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'), check: svg('<path d="M3 8.5l3.2 3.2L13 4.5"/>'),
+  note: svg('<path d="M2.4 2.8h11.2v7.6H8.2l-3 2.6v-2.6H2.4z"/><path d="M5 5.4h6M5 7.8h3.8"/>'),
+  full: svg('<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>'),
+  undo: svg('<path d="M3.5 6.5h5.8a3.2 3.2 0 010 6.4H5.5"/><path d="M6 3.5L3 6.5l3 3"/>'),
+  redo: svg('<path d="M12.5 6.5H6.7a3.2 3.2 0 000 6.4h3.8"/><path d="M10 3.5l3 3-3 3"/>'),
+  trash: svg('<path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5M7 7v4M9 7v4"/>'),
+  section: svg('<circle cx="8" cy="8" r="5.5"/><path d="M8 1v14"/>'),
+  normal: svg('<rect x="2" y="2" width="12" height="12" rx="1.2" stroke-dasharray="2.2 1.8"/><circle cx="8" cy="8" r="1.5"/>'),
+  plane: svg('<path d="M2.5 12L8 9.6l5.5 2.4L8 14.4zM2.5 6.5L8 4.1l5.5 2.4L8 8.9zM8 3V1"/>'),
+  teach: svg('<path d="M1.5 6L8 3l6.5 3L8 9zM4 7.4V11c1 1 2.4 1.5 4 1.5s3-.5 4-1.5V7.4M14.5 6v4"/>'),
+  eye: svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
+  rect: svg('<rect x="2.5" y="4" width="11" height="8" rx="0.6"/>'), line: svg('<path d="M3 13L13 3"/>'), circle: svg('<circle cx="8" cy="8" r="5.5"/>'),
+};
+const $ = (s) => document.querySelector(s);
+const full = { icon: "full", label: "Full screen", run: () => { const d = document; (d.fullscreenElement ? d.exitFullscreen() : d.documentElement.requestFullscreen?.())?.catch(() => say("Full screen is not allowed here")); } };
+const act = (icon, label) => ({ icon, label, toggle: true });
+const txt = (text) => ({ text, label: text, toggle: true });
+const view = () => [act("section", "Cross section"), act("normal", "Normal to")];
+
+// each scene: what stands left of the cluster, the cluster itself, and what it says
+const SCENES = {
+  nothing: { name: "Nothing selected", left: [], mid: [] },
+  body: { name: "Body selected", sel: true, left: [...view(), act("eye", "Isolate"), txt("Group")], mid: [], msg: ["Box 1: tap a face or edge to work on it", "kept"] },
+  sketch: { name: "In a sketch", left: [...view(), act("plane", "Offset plane"), act("teach", "Teach me")], mid: [act("rect", "Rectangle"), act("line", "Line"), act("circle", "Circle")], exit: true, msg: ["Pick a tool, or drag a line to move it", "kept"] },
+  chamfer: { name: "Chamfer", sel: true, left: [act("teach", "Teach me"), ...view()], mid: [txt("Equal"), txt("2 mm")], apply: true, msg: ["Pick the edges to chamfer", "kept"] },
+  extrude: { name: "Extrude (crowded)", sel: true, left: [act("teach", "Teach me"), ...view(), act("plane", "Offset plane"), act("eye", "Show sketch"), txt("Taper 0°"), txt("Both ways")], mid: [txt("Join"), txt("12 mm")], apply: true, msg: ["Drag an arrow or type the depth", "kept"] },
+};
+let scene = "nothing", drawn = false, msgs = [], allOpen = false, colOpen = false, shift = false, nextId = 0;
+
+function say(t) { $("#said").textContent = t; clearTimeout(say.t); say.t = setTimeout(() => ($("#said").textContent = ""), 1500); }
+
+// messages: "passing" goes by itself; "kept" folds into the button while still true; "warn" folds and colours the button until dealt with
+function post(text, kind, button) {
+  msgs = msgs.filter((m) => m.text !== text);
+  const m = { id: ++nextId, text, kind, button, open: true, scene: kind === "kept" ? scene : null };
+  msgs.push(m);
+  arm(m);
+  render();
+}
+function arm(m) {
+  clearTimeout(m.t);
+  m.t = setTimeout(() => { if (m.kind === "passing") msgs = msgs.filter((x) => x !== m); else m.open = false; render(); }, m.kind === "passing" ? 3500 : 6000);
+}
+
+function button(it) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "b" + (it.text ? " text" : "") + (it.cls ? " " + it.cls : "");
+  b.innerHTML = it.text ?? I[it.icon];
+  b.setAttribute("aria-label", it.label); b.title = it.label;
+  b.onclick = () => { if (it.run) it.run(); else { if (it.toggle) b.classList.toggle("on"); say(it.label); } };
+  return b;
+}
+
+let rowKey = "";
+function renderRow(recentre) {
+  const s = SCENES[scene], scroll = $("#scroll"), row = $("#row");
+  const held = msgs.filter((m) => m.kind !== "passing");
+  const warn = held.some((m) => m.kind === "warn" && !m.open), folded = held.some((m) => !m.open);
+  const ticking = s.apply || (s.exit && drawn);
+  const key = [scene, drawn, held.length > 0, warn, folded, allOpen, shift, colOpen].join();
+  if (key === rowKey && !recentre) return;
+  rowKey = key;
+  const fromEnd = scroll.scrollWidth - scroll.clientWidth - scroll.scrollLeft;
+  // a button that is already there keeps its latched look
+  const latched = new Set([...row.querySelectorAll(".on[data-k]")].map((b) => b.dataset.k));
+  const add = (it) => { const b = button(it); if (it.toggle) { b.dataset.k = it.label; if (!recentre && latched.has(it.label)) b.classList.add("on"); } row.appendChild(b); return b; };
+  row.replaceChildren();
+  add(full);
+  s.left.forEach(add);
+  if (ticking) add({ icon: "cross", label: "Cancel", run: () => { drawn = false; if (s.apply) go("nothing"); else render(); post("Cancelled", "passing"); } });
+  if (held.length) {
+    const n = add({ icon: "note", label: "Messages", run: () => { allOpen = !allOpen; if (!allOpen) held.forEach((m) => (m.open = false)); render(); } });
+    n.classList.add("stick"); if (warn) n.classList.add("warn"); if (allOpen) n.classList.add("on");
+    n.style.left = "0"; n.style.right = ticking || s.exit ? "50px" : "0";
+    if (folded) { const d = document.createElement("i"); d.className = "dot" + (warn ? " warn" : ""); n.appendChild(d); }
+  }
+  s.mid.forEach(add);
+  let last = null;
+  if (ticking) last = add({ icon: "check", label: "Apply", cls: "go", run: () => { const was = s.apply; drawn = false; if (was) go("nothing"); else render(); post("Done", "passing"); } });
+  else if (s.exit) last = add({ text: "Exit", label: "Exit sketch", cls: "go", run: () => go("nothing") });
+  if (last) { last.classList.add("stick"); last.style.right = "0"; last.style.left = held.length ? "50px" : "0"; }
+  const x = add({ text: "XYZ", label: "Undo, redo and views", run: () => { colOpen = !colOpen; render(); } });
+  x.id = "xyz"; if (colOpen) x.classList.add("on"); if (shift) { const d = document.createElement("i"); d.className = "dot"; x.appendChild(d); }
+  scroll.scrollLeft = recentre ? scroll.scrollWidth : scroll.scrollWidth - scroll.clientWidth - fromEnd;
+  lastLeft = scroll.scrollLeft;
+}
+
+function renderMsgs() {
+  const box = $("#msgs");
+  box.replaceChildren(...msgs.filter((m) => m.open || (allOpen && m.kind !== "passing")).map((m) => {
+    const d = document.createElement("div"); d.className = "msg" + (m.kind === "warn" ? " warn" : "");
+    const t = document.createElement("span"); t.textContent = m.text; d.appendChild(t);
+    if (m.button) { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = m.button.label; b.onclick = () => { msgs = msgs.filter((x) => x !== m); m.button.run(); render(); }; d.appendChild(b); }
+    if (m.kind !== "passing") { const f = document.createElement("button"); f.type = "button"; f.className = "fold"; f.setAttribute("aria-label", "Fold this message away"); f.innerHTML = I.cross.replace("<svg", '<svg width="16" height="16"'); f.onclick = () => { clearTimeout(m.t); m.open = false; allOpen = false; render(); }; d.appendChild(f); }
+    return d;
+  }));
+}
+
+function renderCol() {
+  const col = $("#col"), x = $("#xyz"), stage = $("#stage");
+  col.classList.toggle("open", colOpen);
+  $("#msgs").classList.toggle("beside", colOpen);
+  if (!colOpen) return;
+  const items = [{ icon: "undo", label: "Undo" }, { icon: "redo", label: "Redo" }, { text: "Z", label: "Look along Z" }, { text: "Y", label: "Look along Y" }, { text: "X", label: "Look along X" },
+    { text: "⇧", label: "Shift: select several", cls: shift ? "on" : "", run: () => { shift = !shift; render(); } }];
+  if (SCENES[scene].sel) items.push({ icon: "trash", label: "Delete" });
+  col.replaceChildren(...items.map(button)); // (the first is the lowest: Undo is nearest the thumb)
+  const at = x.getBoundingClientRect(), s = stage.getBoundingClientRect();
+  const room = at.top - s.top - 16, each = 50, per = Math.max(3, Math.floor(room / each)), cols = Math.ceil(items.length / per);
+  col.style.height = Math.min(items.length, per) * each - 6 + "px";
+  col.style.width = cols * each - 6 + "px";
+  col.style.bottom = s.bottom - at.top + 8 + "px";
+  col.style.right = Math.max(8, s.right - at.right) + "px";
+  $("#msgs").style.setProperty("--beside", Math.max(8, s.right - at.right) + cols * each + "px");
+}
+
+function fades() { const s = $("#scroll"); s.classList.toggle("more-left", s.scrollLeft > 2); s.classList.toggle("more-right", s.scrollLeft < s.scrollWidth - s.clientWidth - 2); }
+function render(recentre) {
+  if (!msgs.some((m) => m.kind !== "passing")) allOpen = false;
+  renderMsgs(); renderRow(recentre); renderCol(); fades(); controls();
+}
+function go(name) {
+  scene = name; drawn = false; colOpen = false; allOpen = false;
+  msgs = msgs.filter((m) => !(m.scene && m.scene !== name));
+  render(true);
+  const m = SCENES[name].msg; if (m) post(m[0], m[1]);
+}
+
+let lastLeft = 0;
+$("#scroll").addEventListener("scroll", () => { const l = $("#scroll").scrollLeft; fades(); if (colOpen && Math.abs(l - lastLeft) > 4) { colOpen = false; render(); } lastLeft = l; });
+
+function controls() {
+  const chip = (host, label, on, run) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; if (on !== null) b.setAttribute("aria-pressed", on); b.onclick = run; host.appendChild(b); };
+  const sc = $("#scenes"), ev = $("#events");
+  [sc, ev].forEach((h) => h.querySelectorAll("button").forEach((b) => b.remove()));
+  Object.entries(SCENES).forEach(([k, s]) => chip(sc, s.name, k === scene, () => go(k)));
+  if (SCENES[scene].exit) chip(ev, drawn ? "Figure drawn ✓" : "Draw a figure", drawn, () => { drawn = !drawn; render(); });
+  chip(ev, "A passing note", null, () => post("Copied", "passing"));
+  chip(ev, "An error", null, () => post("Can't chamfer: 2 mm is too big for this edge", "kept"));
+  chip(ev, "Unsaved work", null, () => post("Your work isn't saved", "warn", { label: "Save", run: () => post("Saved", "passing") }));
+}
+
+window.addEventListener("resize", () => render(true));
+go("nothing");
+</script>
+</body>
+</html>

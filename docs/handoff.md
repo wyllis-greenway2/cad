@@ -10461,6 +10461,27 @@ The owner asked for the region round to be made right and then for the open item
 
 `in_3243`: the owner proposed a new shape for the bottom bar (one row: full screen, the operation's buttons scrolling, an XYZ button that opens Undo, Redo, XYZ, Shift and Delete upward; messages full width above the row, folding into a message button) and asked what the AI thinks. Recorded and answered in the conversation; nothing built, nothing decided, no tests run. `dec_bar_overflow` is unchanged.
 
+`in_3247` (same discussion): full screen and the XYZ opener go in the scrolling row too, and the row starts scrolled to a cluster of the most important buttons. Recorded and answered; nothing built.
+
 ## Handoff 2800 — 2026-12-23
 
 in_3244: a sketch's name on the model, with its arrow and icons, is teal under the pointer as well as while chosen; the icon under the pointer or finger also gets a teal ring and fill. ui/sketchnames.ts. Checked: typecheck, layers. Not seen in a page; no tests run.
+
+## Handoff 2801 — 2026-12-23
+Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made beside the model for a turn's pivot are served from the build before the pull (`interpreter.mjs`); a second order of rounds that cannot win is not described (`compile.ts`, `evaluate.mjs`, `kernel-worker.ts`); the opened model is kept in the browser and drawn at once while the replay runs (`interaction/kept.ts`, `platform/opened-store.ts`, `main.ts`), editing no sooner. Reviewed, mended, and compared on 150 files: 148 identical; two hollow fixtures differ in listing hashes the old code also varies in (roadmap). Targeted tests only. Not run on a phone. `in_3246` (the slow diameter) is being checked, not merged yet.
+
+`in_3248`: built the throwaway mockup `prototypes/bottom-row/` of that row and published it as a private artifact for the owner to try. Checked: the script parses (`node --check`). Not opened in a browser; no tests run.
+
+`in_3249`: the owner tried the mockup, "feels pretty good", and asked whether which buttons show is unchanged. Answered: unchanged; the mockup's button lists are made up. What does change: the XYZ group, message folding (the operation's instruction line too, proposed), Exit sketch's place. Nothing built in `app/`.
+
+## Handoff 2802 — 2026-12-23
+
+`in_3250`: the one scrolling bottom row built in `app/` (`dec_bar_overflow`, last section): `ui/toolchip.ts` (the row), `ui/controls.ts` (XYZ and its column, the + gone), `main.ts` (the operation's instruction goes to the messages), `index.html`, the lesson line "Tap XYZ, then tap Z." and "Exit" in all locales. **Shared code changed:** the bottom bar, the messages, the floating buttons. Checked: typecheck, layers, check_i18n, check_words, check_docs. **Not seen in a page; no tests run.** To look at in a testing session: the lessons that point at XYZ, Z and Exit; sticky buttons under the row's edge fade; what stands above the bar (explode, motion, preview bars) on a small window.
+
+## Handoff 2803 — 2026-12-23
+`in_3246`: a diameter made smaller took seconds: the ring cut off a disc whose wall is in two halves, with ends flush with the disc's (`cylRadiusOn`). For that case only (a plain disc, wall in pieces) the ring now runs past the ends: 2 s to milliseconds, same results on the owner's file and 37 samples; `app/test/discdiameter.test.ts`. Not run on a phone. Other bodies are as before; an older fault seen in review is in the roadmap.
+
+## Handoff 2804 — 2026-12-23
+
+`in_3251`: the mini lessons now show all their operation can do, the things selected first: the sketch tools, fillet and chamfer, hollow, revolve, loft and sweep (`interaction/guide/mini/`; `hollow.ts`, `revolve.ts`, `loftsweep.ts` are new), translated into the 21 languages (machine-made, no native reader). All 194 mini course chapters were played to the end in a headless browser (mouse, 1280x800, straight path only) after a merge with the owner's branch; a second merge after that play (the one scrolling bottom row, the diameter speed work) was compiled and checked by reading only. Not played: the Beginner lesson past its pull step, wrong-action branches, touch, pen and trackpad. No unit tests run. **Still to do:** the same treatment for constraints, push-pull, scale, booleans, fasteners, gears, models and move. App faults found are pinned in `docs/roadmap.md`.
+

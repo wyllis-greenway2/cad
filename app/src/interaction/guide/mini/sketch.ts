@@ -1,5 +1,5 @@
 // The mini lessons of the Sketch group (`dec_mini_lessons`): shapes, lines and curves, trim and friends, project, text, offset plane.
-// Each shows all its tool can do (`in_3245`): drawn by clicks and by typed sizes, the locked numbers changed and unlocked, points dragged, and every choice of Project and Text.
+// Each shows all its tool can do (`in_3251`): drawn by clicks and by typed sizes, the locked numbers changed and unlocked, points dragged, and every choice of Project and Text.
 // The drawing lessons start on an empty floor seen from above; the others on a small model built from fixed numbers.
 import { applyStep, block, column, fromRing, inBar, XY, type Chapter, type Course, type How, type Step } from "./kit.ts";
 import type { ActionId, Facts } from "../facts.ts";

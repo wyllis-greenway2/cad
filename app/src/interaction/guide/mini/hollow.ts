@@ -1,4 +1,4 @@
-// The Hollow mini lesson (`dec_mini_lessons`, `in_3245`): every way Hollow can be used, on a thick-walled pipe (a column with a hole through it) whose bottom inner edge is rounded.
+// The Hollow mini lesson (`dec_mini_lessons`, `in_3251`): every way Hollow can be used, on a thick-walled pipe (a column with a hole through it) whose bottom inner edge is rounded.
 import { applyStep, block, inBar, INWARD, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Demo, WorldAnim } from "../lessons.ts";
 import type { Facts } from "../facts.ts";

@@ -5,7 +5,7 @@ export type Vec = [number, number, number];
 import type { Scene } from "../../operation/scene.ts";
 import type { ViewPieces, ViewRequest } from "../../operation/drawing.ts";
 export interface KernelOp { id: string; type: string; [key: string]: unknown }
-export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec; /** the bodies it cuts (their names); absent: every body (`in_2816`) */ bodies?: string[] }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
+export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** this graph is another order of the same model, wanted only if fewer than `than` of its steps fail or are left out (an op whose id holds `aside` is not counted). Otherwise the answer is `lost`: its `ops` only, none of the body, and the steps after the one that settled it are not made (`troubles` in `compile.ts`) */ onlyIfFewer?: { than: number; aside: string }; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec; /** the bodies it cuts (their names); absent: every body (`in_2816`) */ bodies?: string[] }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
 export type { ProjectionRequest, ProjectedCurve, ProjectionAnswer } from "../../operation/projection.ts";
 import type { ProjectionRequest, ProjectionAnswer } from "../../operation/projection.ts";
 
@@ -38,19 +38,23 @@ export interface KernelResult {
   /** the sheets the sections were made for: they are used only if these are the sheets asked about */
   sectionSheets?: { at: Vec; n: Vec; bodies?: string[] }[];
   totalMs: number;
+  /** the answer to a graph with `onlyIfFewer` that did not have fewer troubles: `ops` says why, there is no body in it, and it is never drawn */
+  lost?: true;
   /** where the time went (ms): working the operations out, meshing the body, classifying its faces, its edges (`in_216`) */
   perf?: { ops: number; box?: number; mesh: number; faces: number; edges: number };
   /** the bodies of the final shape: how many, and how many were found as they were (not meshed and classified again) */
   describe?: { bodies: number; reused: number; fingerprintMs?: number; describedMs?: number };
   /** this answer was kept from an earlier session (`dec_description_cache`): the kernel's own answer for the same graph, shown while the thread works the model out */
   fromCache?: boolean;
+  /** not an answer of the kernel: the job was cancelled or could not be done, and the error stands on its last step (`kernel-async.ts`) */
+  gaveUp?: boolean;
   /** a model made in pieces (`dec_progressive_open`): the parts made so far, nearest the eye first, and how many there are; the answer is of these parts only and `stale` is set until the last is made */
   partial?: { done: number; total: number };
   /** the kernel works on its own thread and has not answered this question yet: this is the last answer it gave, for an older model */
   stale?: boolean;
 }
 /** One job the kernel's thread was given, as the page saw it (`dec_speed_audit_fixes`): kept for the shared state file, so a slow edit of an hour ago is named and not guessed at. Times in milliseconds; `at` since the page began. */
-export interface KernelJob { at: number; kind: "full" | "draft" | "lite" | "export" | "replay"; waitMs: number; ms: number; threadMs?: number; ops?: number; perf?: Record<string, number>; slowest?: [string, string, number][]; end?: "cancelled" | "failed"; /** the memory of the kernel's thread after the job (MB) */ heapMB?: number; /** how long one fixed sum took on the thread after the job: more means the processor was slower just then */ probeMs?: number; /** the shape answered before its section cut, which `perf` and `slowest` (of the whole answer after it) leave out */ part?: { ms: number; perf?: Record<string, number>; slowest?: [string, string, number][] } }
+export interface KernelJob { at: number; kind: "full" | "draft" | "lite" | "export" | "replay" | /** a kept result of opening differed from the replayed one (`interaction/kept.ts`) */ "kept"; /** with `kept`: where the two first differed */ differs?: string; waitMs: number; ms: number; threadMs?: number; ops?: number; perf?: Record<string, number>; slowest?: [string, string, number][]; end?: "cancelled" | "failed"; /** the memory of the kernel's thread after the job (MB) */ heapMB?: number; /** how long one fixed sum took on the thread after the job: more means the processor was slower just then */ probeMs?: number; /** the shape answered before its section cut, which `perf` and `slowest` (of the whole answer after it) leave out */ part?: { ms: number; perf?: Record<string, number>; slowest?: [string, string, number][] } }
 /** How fine an exported mesh is: the most a facet may be from the true surface (mm), and the most a curve may turn across one facet (radians). */
 /** The STEP schemas a file can be written in: AP203 (the oldest, shapes only: legacy CAM), AP214 (the one nearly every program reads), AP242 (the current one). */
 export type StepSchema = "ap203" | "ap214" | "ap242";
@@ -79,6 +83,8 @@ export interface Kernel {
   cancel?(): void;
   /** the last jobs given to a kernel on its own thread, oldest first */
   jobs?(): KernelJob[];
+  /** writes a line into the job log */
+  noteJob?(job: KernelJob): void;
   init(options?: object): Promise<unknown>;
   evaluate(graph: KernelGraph, tess?: { tolerance: number; angular: number; /** a rough mesh, quickly (while a size is being dragged) */ draft?: boolean; /** the mesh, volume and box only: no faces, edges or corners (the picture of a size being dragged, `in_358`) */ lite?: boolean }): KernelResult;
   /** the final body of the graph as a mesh made for a file at the given quality (not the screen's coarse one); answers later when the kernel works on its own thread */

@@ -1,4 +1,4 @@
-// The Revolve lesson (`dec_mini_lessons`, `in_3245`): short chapters, each on a practice model made to show one thing the operation can do: full and part turns, the axis (a line picked first or clicked after,
+// The Revolve lesson (`dec_mini_lessons`, `in_3251`): short chapters, each on a practice model made to show one thing the operation can do: full and part turns, the axis (a line picked first or clicked after,
 // a corner, a world axis, the orb moved and held), a spiral, a twist, holes, several sketches at once, a cut, and changing it later.
 import { fromRing, inBar, block, column, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
