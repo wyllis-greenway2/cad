@@ -76,16 +76,16 @@ function runLengths(list: readonly number[]): Float32Array {
  * `gap`, how far apart the lines are to stand in screen pixels, and `width`, each line's width in pixels. The lines lie on the plane and keep their spacing on the screen at any zoom (`in_3210`): their spacing on the
  * plane is the power of two of a mm that comes nearest, and every other line fades out as the next size takes over. */
 export const HATCH_LINE = "float px = max(fwidth(a), 1e-6); float lv = log2(gap * px); float p = exp2(floor(lv)); float odd = clamp(0.5 * width + 0.5 - abs(fract(a / p + 0.5) - 0.5) * p / px, 0.0, 1.0); float even = clamp(0.5 * width + 0.5 - abs(fract(a / (2.0 * p) + 0.5) - 0.5) * 2.0 * p / px, 0.0, 1.0); float line = max(even, odd * (1.0 - fract(lv)));";
-/** What a closed sketch is filled with (`in_3205`): teal hatch lines at 45 degrees lying on the sketch's plane, worked out from each point's place on it as the cross section's are; a face pointed at or selected shows a
- * whole teal fill in their place. */
-function hatchedFill(at: readonly number[], u: readonly number[], v: readonly number[]): THREE.MeshBasicMaterial {
+/** What a closed sketch is filled with: teal dots lying on the sketch's plane, in rows along its two ways, worked out from each point's place on it, so they foreshorten as the plane does; their spacing on the screen is
+ * kept as the hatch lines' is (`HATCH_LINE`): a power of two of a mm, the dots between fading out as the next size takes over. A face pointed at or selected shows a whole teal fill in their place. */
+function dottedFill(at: readonly number[], u: readonly number[], v: readonly number[]): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ color: rgb(settings.orb.color), transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const ratio = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { hatchAt: { value: new THREE.Vector3(at[0], at[1], at[2]) }, hatchDir: { value: new THREE.Vector3(u[0]! + v[0]!, u[1]! + v[1]!, u[2]! + v[2]!) }, hatchGap: { value: settings.theme.sketchHatchGapPx * ratio }, hatchWidth: { value: settings.theme.sketchHatchPx * ratio } });
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW;").replace("#include <project_vertex>", "#include <project_vertex>\nhatchW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW; uniform vec3 hatchAt; uniform vec3 hatchDir; uniform float hatchGap; uniform float hatchWidth;")
-      .replace("#include <color_fragment>", `#include <color_fragment>\n{ float a = dot(hatchW - hatchAt, hatchDir); float gap = hatchGap; float width = hatchWidth; ${HATCH_LINE} diffuseColor.a *= line; }`);
+    Object.assign(shader.uniforms, { dotAt: { value: new THREE.Vector3(at[0], at[1], at[2]) }, dotU: { value: new THREE.Vector3(u[0], u[1], u[2]) }, dotV: { value: new THREE.Vector3(v[0], v[1], v[2]) }, dotGap: { value: settings.theme.sketchDotGapPx * ratio }, dotWidth: { value: settings.theme.sketchDotPx * ratio } });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 dotW;").replace("#include <project_vertex>", "#include <project_vertex>\ndotW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 dotW; uniform vec3 dotAt; uniform vec3 dotU; uniform vec3 dotV; uniform float dotGap; uniform float dotWidth;")
+      .replace("#include <color_fragment>", "#include <color_fragment>\n{ vec2 q = vec2(dot(dotW - dotAt, dotU), dot(dotW - dotAt, dotV)); float px = max(0.7071 * length(fwidth(q)), 1e-6); float lv = log2(dotGap * px); float p = exp2(floor(lv)); float fine = clamp(0.5 * dotWidth + 0.5 - length(q - p * floor(q / p + 0.5)) / px, 0.0, 1.0); float coarse = clamp(0.5 * dotWidth + 0.5 - length(q - 2.0 * p * floor(q / (2.0 * p) + 0.5)) / px, 0.0, 1.0); diffuseColor.a *= max(coarse, fine * (1.0 - fract(lv))); }");
   };
   return m;
 }
@@ -211,7 +211,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       // a closed sketch has no thickness: it is not a grey surface like a body's face, only teal hatch lines (`in_3204`) that give way to a whole teal fill when the pointer is over it (`in_194`)
       const pl = p.plane ? get(p.plane) : undefined;
       if (!pl || pl.kind !== "plane") continue;
-      const ink = hatchedFill(pl.at, pl.u, pl.v), edge0 = s.parts[p.disk ?? p.loop[0]!];
+      const ink = dottedFill(pl.at, pl.u, pl.v), edge0 = s.parts[p.disk ?? p.loop[0]!];
       if (edge0?.origin === "drawn") fills.push({ key: sketchKeyOf(s, edge0.ref), m: ink });
       const m = trisMesh(tris, ink);
       m.userData.sketchFace = p.ref; // (put out while the face is teal, `ui/view.ts`)

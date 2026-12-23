@@ -10402,3 +10402,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2783 — 2026-12-23
 `in_3230`: a sketch's name on its plane is larger, has a pencil (opens it) or a cross (closes the open one), and is typed over where it stands (upright while typed). A press on it chooses the sketch as a press on its lines does, so the bar says the same (`panelRow` pick with `still`, the view does not move); with a tool or operation on, it only renames. Shared code: `shared/input.ts`, `interaction/controller.ts`, `main.ts`. A phone's keyboard may cover a name low on the screen. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2784 — 2026-12-23
+`in_3231`: the close button beside an open sketch's name is a cross (`close` is no icon key, so the ruler stood there). Closed figures are filled with teal dots on their plane, spacing steady on the screen at any zoom, stronger than the hatch was (0.7); a cross section keeps its hatch lines. Checked: typecheck, layers, check_docs. The shader has not been compiled in a page.

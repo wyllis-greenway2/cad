@@ -66,7 +66,7 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
         if (m.name !== n.name) { m.name = n.name; m.words.textContent = n.name; } // (written only when it changes: the page's translator words the app's own names)
         if (m.open !== n.open || !m.icon.title) {
           m.open = n.open;
-          m.icon.innerHTML = iconSvg(n.open ? "close" : "pencil"); // i18n:ok markup
+          m.icon.innerHTML = iconSvg(n.open ? "cross" : "pencil"); // i18n:ok markup
           m.icon.title = n.open ? "Close this sketch" : "Edit this sketch";
           m.icon.setAttribute("aria-label", m.icon.title);
         }
