@@ -737,7 +737,7 @@ function typedKey(s: AppState, key: string): AppState {
     const r = s.repeat;
     const ax = r.chosen && !r.chosen.startsWith("piv:") ? "xyz".indexOf(r.chosen.slice(4, 5)) : -1;
     const f = r.op.kind === "circular" ? 0 : 2 * (ax >= 0 ? ax : r.op.along ?? 0) + 1;
-    const had = r.typing === f ? r.op.pat[f] ?? "" : "";
+    const had = r.typing === f && r.op.pat[f] !== "0" ? r.op.pat[f] ?? "" : ""; // (a lone 0 is written over, not added to: it read "040")
     const t = appendTyped(had, key);
     if (t === null || t === had) return s;
     const made = doEntry(s, f, t);
@@ -887,7 +887,7 @@ export function doEntry(s: AppState, field: number, text: string): AppState {
     if (field >= 0 && field < pat.length) pat[field] = text;
     const chosen = s.repeat.op.kind === "circular" ? null : field >= 0 && field < 6 ? `${field % 2 === 0 ? "cnt" : "lin"}:${"xyz"[field >> 1]}` : s.repeat.chosen ?? null; // (the arrow whose number it is)
     const { typing: _t, ...open } = s.repeat; // (a number set in its bubble ends what the keys were typing, `multi-repeat-typed-number-moves-seed`)
-    return { ...s, repeat: advanceHelp({ ...open, chosen, op: { ...open.op, pat } }) };
+    return { ...s, repeat: advanceHelp({ ...open, chosen, op: { ...open.op, pat } }), ...(s.session.message === COPIES_FLAT && typedNumber(text) !== 0 ? { session: { ...s.session, message: null } } : {}) }; // (the reason goes with the number it was about)
   }
   const auto = s.op || s.tool ? null : activeOp(s); // (a tool that is on keeps its own fields: an arrow that shows for the selection does not take what is typed, `in_251`)
   if (auto && (auto.kind === "pushpull" || auto.kind === "extrude" || auto.kind === "edge")) return { ...s, op: { ...auto, auto: false, typed: text } }; // typing in the bubble of an arrow that showed up by itself
@@ -1982,6 +1982,7 @@ function openRepeat(s: AppState, op: Op): AppState {
   const r: Repeat = { op, pivot, chosen: op.kind === "linear" ? repeatArrow(op) : null, help: null };
   return { ...s, menu: null, op: null, tool: null, session: { ...session, message: null }, repeat: advanceHelp(r) };
 }
+const COPIES_FLAT = "copies 0 apart would lie on each other: give the distance between them";
 export function doRepeatApply(s: AppState): AppState {
   if (!s.repeat) return s;
   const vals = patternValues(liveRepeat(sceneOf(s.session), s.repeat));
@@ -1990,7 +1991,7 @@ export function doRepeatApply(s: AppState): AppState {
   const badCount = countAt.find((k) => vals[k] === undefined || !Number.isFinite(vals[k]!) || vals[k]! < 1 || Math.abs(vals[k]! - Math.round(vals[k]!)) > 1e-9);
   if (badCount !== undefined) return { ...s, session: { ...s.session, message: `a number of copies is a whole number, 1 or more (it is ${vals[badCount] ?? "not a number"})` } }; // (said, not made into another number: -3 was 1 and 2.5 was 3, `bodies-10`)
   const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : undefined;
-  if (flat) return { ...s, session: { ...s.session, message: "copies 0 apart would lie on each other: give the distance between them" } };
+  if (flat) return { ...s, repeat: { ...s.repeat, typing: undefined }, session: { ...s.session, message: COPIES_FLAT } }; // (the next number typed begins anew)
   const total = linear ? countAt.reduce((n, k) => n * vals[k]!, 1) : vals[0]!;
   if (total > MOST) return { ...s, session: { ...s.session, message: `Limit of ${MOST} copies before invalid geometry: lower the number of copies` } }; // (it made nothing and said nothing, `view-03`, `in_2670`)
   const hard = hardCopies(sceneOf(s.session), liveRepeat(sceneOf(s.session), s.repeat)); // (copies of hard bodies that would run into hard bodies are refused, `in_475`)
