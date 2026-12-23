@@ -96,6 +96,8 @@ const WRAPS = new Set<string>([
   "{0}{1} would leave these standing mates unable to hold at once: {2}. Take one of them away or change it first, or change something else",
   "{0}{1} would put the bodies of these standing mates into {2} where they hold: hard bodies do not go into each other. Take one of the mates away, or move the hard body first: {3}",
   "Disc cam, {0}",
+  "Group ({0})",
+  "{0} (meshing)",
   "Push / pull{0}",
   "in line ({0})",
   "not applied: {0}",
@@ -180,13 +182,17 @@ const WRAPS = new Set<string>([
   "{0} deep (a {1} mm screw; through would be {2})",
 ]);
 /** names the app numbers ("Ball 3") and short counts ("3 holes"): the piece is digits only, so that "Ball joint", a name typed, is left alone */
-const DIGITS = new Set(["Ball {0}", "Axle {0}", "Cap {0}", "Rod {0}", "Circlip {0}", "Bearing shell {0}", "Cap bolt {0}", "Side gear {0}", "Spider gear {0}", "Stage {0} gear", "Stage {0} pinion", "{0} holes", "{0} bodies", "{0} sketches", "{0} changes", "{0} min", "{0} h ago"]);
+const DIGITS = new Set(["Ball {0}", "Axle {0}", "Cap {0}", "Rod {0}", "Circlip {0}", "Bearing shell {0}", "Cap bolt {0}", "Side gear {0}", "Spider gear {0}", "Stage {0} gear", "Stage {0} pinion", "{0} holes", "{0} bodies", "{0} sketches", "{0} changes", "{0} min", "{0} h ago", "Face {0}", "Edge {0}", "Circle edge {0}", "{0} faces", "{0} edges", "{0} steps", "{0} pieces", "{0} new replies", "{0} days ago", "{0} min ago", "Your messages ({0})", "Your messages ({0}, {1} new)"]);
+/** the version of the page on the ⋯ menu ("Build 1a2b3c4 12-23_15:00"): only that shape, so that a name that starts with "Build" is left alone */
+const BUILDS = new Set(["Build {0}"]);
 /** a fastener's hole as History names it: the piece is a thread size and nothing else */
 const SIZES = new Set(["Clearance hole {0}", "Countersunk hole {0}", "Counterbore hole {0}", "Tapped hole {0}", "Nut pocket hole {0}", "Tap drill hole {0}", "Clearance hole {0} (typed sizes)", "Countersunk hole {0} (typed sizes)", "Counterbore hole {0} (typed sizes)", "Tapped hole {0} (typed sizes)", "Nut pocket hole {0} (typed sizes)", "Tap drill hole {0} (typed sizes)"]);
 /** a key that is added at the end of another text ("; the mesh has 1 open edge: ...", " (typed)"): the two are looked up each on its own */
 const TAIL = /^(?:[.;,] | \(| · |: )/;
 /** keys so short of words that any text of a person's could fit them: used for a piece of a sentence only, never for a text of the page on its own */
-const PIECES = new Set(["{0} and {1}", "{0} between {1} and {2}", "{0} of {1}", "the {0} constraint"]);
+const PIECES = new Set(["{0} and {1}", "{0} between {1} and {2}", "{0} of {1}", "the {0} constraint",
+  // (and the keys the code fills itself with `t`: never looked for in a text of the page)
+  "{0}: {1} on {2}", "{0}: {1}, about {2} on {3}", "a {0} and a {1}", "a {0} takes a countersunk screw: this one is a {1}", "a {0} takes a socket head screw: this one is a {1}", "{0} countersunk socket screw", "{0} socket head cap screw", "{0} clearance hole", "{0} countersunk hole", "{0} counterbored hole", "{0} hole to tap", "{0} nut pocket hole", "{0} drill + tap hole", "{0} s", "{0} cut moves", "{0} score moves", "{0} engrave moves", "You, {0}", "Support, {0}"]);
 /** a name, or a list of names with commas (a menu's own name may have one: the longest run that is in the table is taken) */
 const named = (table: Record<string, string>, text: string): string | null => {
   const parts = text.split(", "), out: string[] = [];
@@ -214,7 +220,7 @@ const patternsOf = (code: string): Pattern[] => {
   for (const [key, to] of Object.entries(TABLES[code] ?? {})) {
     if (!/\{\d+\}/.test(key) || PIECES.has(key)) continue;
     const order: number[] = []; let src = "", last = 0;
-    const piece = DIGITS.has(key) ? "(\\d+)" : SIZES.has(key) ? "(M\\d+(?:\\.\\d+)?)" : "(.+?)";
+    const piece = DIGITS.has(key) ? "(\\d+)" : BUILDS.has(key) ? "([0-9a-f]{7,} \\S+)" : SIZES.has(key) ? "(M\\d+(?:\\.\\d+)?)" : "(.+?)";
     for (const m of key.matchAll(/\{(\d+)\}/g)) { src += key.slice(last, m.index).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + piece; order.push(Number(m[1])); last = m.index + m[0].length; }
     src += key.slice(last).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     list.push({ re: new RegExp(`^${src}$`, "s"), order, to, fixed: key.replace(/\{\d+\}/g, "").length, pieces: NAMED.has(key) ? "menu" : WRAPS.has(key) ? "texts" : "names" });
@@ -271,7 +277,7 @@ const composed = (text: string): string | null => {
   for (const p of tailsOf(language.code)) {
     const m = p.re.exec(text);
     if (!m || m.index === 0) continue;
-    const start = text.slice(0, m.index), head = cased(start);
+    const start = text.slice(0, m.index), listed = said(start), head = cased(start) ?? (listed === start ? null : listed); // (a list of names before a tail, "the mate, the horizontal constraint (2 flash)", is each looked up)
     if (head !== null || p.fixed >= 8) return (head ?? start) + filled(p, m.slice(1).map(said));
   }
   for (const sep of [": ", ". "]) {

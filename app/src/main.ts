@@ -1979,9 +1979,9 @@ async function projectsList(mode: "open" | "delete" = "open") {
   const list = await spinner.wrap("Reading the projects", projects.list());
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
   const projectLine = (m: (typeof list)[number], when: string): { label: string } => { // (each a whole text, one step and many, so each can be translated, `dec_languages`)
-    const here = m.id === projects.id ? "● " : "", waiting = m.pending ? " · not on the server" : "";
-    if (m.steps === 1) return { label: `${here}${m.name} · 1 step · ${when}${waiting}` };
-    return { label: `${here}${m.name} · ${m.steps} steps · ${when}${waiting}` };
+    const here = m.id === projects.id ? "● " : "", waiting = m.pending ? ["", "not on the server"].join(" · ") : "";
+    const steps = m.steps === 1 ? "1 step" : `${m.steps} steps`;
+    return { label: `${here}${m.name} · ${steps} · ${when}${waiting}` };
   };
   const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
   menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, ...projectLine(m, ago(m.changedAt)), enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);

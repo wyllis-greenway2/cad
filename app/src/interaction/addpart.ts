@@ -176,8 +176,9 @@ export function ownNote(v: ReceiverValues): string {
 export const hasOwn = (v: ReceiverValues): boolean => OWN_FIELDS.some((f) => (v[f.field] ?? "").trim() !== "");
 /** The clearance fits as the panel names them: close, normal and loose are ISO 273's fine, medium and coarse series, each with its diameter for the size. */
 export function fitChoices(size: string): { id: string; label: string }[] {
-  const words: Record<ClearanceFit, string> = { fine: "close", medium: "normal", coarse: "loose" };
-  return CLEARANCE_FITS.map((f) => ({ id: f, label: isFastenerSize(size) ? `${words[f]} (${lengthBoxText(clearanceHole(size, f))} ${unitName("mm")})` : words[f] }));
+  const words: Record<ClearanceFit, string> = { fine: "close", medium: "normal", coarse: "loose" }; // (each with its diameter is a whole text of its own, so it can be translated, `dec_languages`)
+  const sized: Record<ClearanceFit, (d: string, unit: string) => string> = { fine: (d, unit) => `close (${d} ${unit})`, medium: (d, unit) => `normal (${d} ${unit})`, coarse: (d, unit) => `loose (${d} ${unit})` };
+  return CLEARANCE_FITS.map((f) => ({ id: f, label: isFastenerSize(size) ? sized[f](lengthBoxText(clearanceHole(size, f)), unitName("mm")) : words[f] }));
 }
 const kindOf = (s: string): ReceiverKind => (RECEIVER_KINDS.find((k) => k.id === s)?.id ?? "clearance");
 const fitOf = (s: string): ClearanceFit => (s === "fine" || s === "coarse" ? s : "medium");
