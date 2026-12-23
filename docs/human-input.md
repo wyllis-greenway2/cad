@@ -13688,3 +13688,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3241 — 2026-12-23 — directive
 
 > it seems like the sketches have an amber edge under the teal edge?
+
+## in_3242 — 2026-12-23 — approval
+
+> yes lets not have amber there

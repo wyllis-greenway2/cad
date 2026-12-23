@@ -10448,3 +10448,7 @@ in_3240 (third part, the same message): an extrusion's arrow is two halves, out 
 ## Handoff 2797 — 2026-12-23
 
 in_3241: the picked (teal) sketch no longer gets the faint amber mark of its other parts (in_2180), which showed as an amber edge under the teal lines. Pointing at a sketch that is not picked still marks them. interaction/frame.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 on a picked sketch may be out of date.
+
+## Handoff 2798 — 2026-12-23
+
+in_3242 (to removing the amber on a sketch that is only pointed at): the faint amber on a sketch's other parts (in_2180) is gone altogether. interaction/frame.ts, ui/view/highlight.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 may be out of date.
