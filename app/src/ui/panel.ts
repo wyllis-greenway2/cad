@@ -390,7 +390,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const flush = (): void => {
           if (!listKind || r.child) return;
           const lit = r.active || !!r.current || !!r.open || !!r.made; // (the row of the step that made the selected face has its pencil showing, `dec_feature_face_to_step`)
-          const shown = (on: boolean) => { for (const q of places) if (q && !q.always) q.b.style.visibility = on ? "visible" : "hidden"; };
+          const shown = (on: boolean) => { for (const q of places) if (q && !q.always) q.b.style.visibility = on ? "" : "hidden"; /* ("", not "visible": a list folded under another window is hidden as a whole, and "visible" showed its row's icons through it, `advanced-12`) */ };
           const icons = document.createElement("span"); // (the places stand together, with no gap between them: the row's gap is only before the first, `ROW_ICONS`)
           icons.style.cssText = "display:inline-flex;align-items:center;flex:none";
           for (const q of places) { if (q) { q.b.style.minWidth = `${ROW_ICONS.width}px`; q.b.style.flex = "none"; icons.appendChild(q.b); } else { const gap = document.createElement("span"); gap.style.cssText = `display:inline-block;min-width:${ROW_ICONS.width}px;height:${ROW_ICONS.height}px;flex:none`; icons.appendChild(gap); } }
