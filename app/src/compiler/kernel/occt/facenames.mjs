@@ -3,7 +3,7 @@
 // Plain numbers and replicad faces; nothing leaves the kernel folder.
 import { lineageOf } from "./booleans.mjs";
 import { facesOf, edgesOf, solidsOf } from "./topo.mjs";
-import { getOC } from "replicad";
+import { getOC, makeVertex, measureDistanceBetween } from "replicad";
 import { moveMarkers, onlyHas } from "./bodies.mjs";
 
 const TOL = 1e-3;
@@ -400,6 +400,14 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
           if (f.kind !== "surf" || !f.face) return;
           const p = f.face.pointOnSurface(0.5, 0.5);
           const g = r.off([dot([p.x - r.A[0], p.y - r.A[1], p.z - r.A[2]], r.k), lineGap(r.A, r.k, [p.x, p.y, p.z])]);
+          if (g <= tol * 100 && g < gap) { gap = g; best = k; }
+          return;
+        }
+        if (r.kind === "at") { // the face a point is on (a sweep's side, `sweptRoles`)
+          if (used.has(k) || !f.face || !near(r.p, f.lo, f.hi, tol)) return;
+          const at = makeVertex(r.p);
+          let g;
+          try { g = measureDistanceBetween(at, f.face); } finally { at.delete(); }
           if (g <= tol * 100 && g < gap) { gap = g; best = k; }
           return;
         }
@@ -1025,7 +1033,47 @@ export function loftRoles(sections, caps, smooth = false, capsOnly = false) {
   return roles;
 }
 
-/** The roles of a sweep's flat faces that the sketch alone gives (`in_618`): the profile's own plane is `start`; the cap at the other end is the flat face standing across the path's last direction `t`, nearest the path's end `end` (a `dir` role). The sides depend on the path and are not named. */
+/**
+ * The roles of the sides of a body swept along a path that bends or has several pieces, taken from the swept solid itself: the face that has the profile's edge on it is that edge's side, `side:<id>`, and the face that goes
+ * on from it along the next piece of the path `side:<id>:<n>`. Such a side was named by its rank, which a corner of the profile dragged handed to another wall. The rank name stays one it answers to (`alsoRank`).
+ * `ends` and `sides` as `figureRoles` takes them, `pieces` the number of lines and arcs of the path.
+ */
+export function sweptRoles(solid, ends, sides, pieces) {
+  if (!ends || !sides?.length) return [];
+  // (a circle is drawn as two halves in the wire but is one side of the sketch)
+  const circle = sides.length === 1 && ends.edges.length > 1 && ends.edges.every((e) => !e.line);
+  if (!circle && ends.edges.length !== sides.length) return [];
+  const faces = facesOf(solid);
+  const edges = faces.map((f) => edgesOf(f));
+  const items = edges.map((es) => es.map((e) => ({ ...itemOfEdge(e), h: e.hashCode })));
+  const size = Math.max(1, ...ends.edges.map((e) => apart(e.a, e.b)));
+  const t = TOL + 1e-6 * size;
+  const same = (p, e) => { const mid = e.mid ?? [0, 1, 2].map((k) => (e.a[k] + e.b[k]) / 2); return apart(p.mid, mid) < t && ((apart(p.a, e.a) < t && apart(p.b, e.b) < t) || (apart(p.a, e.b) < t && apart(p.b, e.a) < t)); };
+  // (the face at the start of the path is the profile itself: it has every one of its edges)
+  const cap = items.findIndex((it) => ends.edges.every((e) => it.some((p) => same(p, e))));
+  if (cap < 0) return [];
+  const roles = [];
+  ends.edges.forEach((e, i) => {
+    const id = sides[circle ? 0 : i];
+    if (!id) return;
+    let edge = null;
+    let at = items.findIndex((it, j) => j !== cap && (edge = it.find((p) => same(p, e))));
+    for (let n = 0; at >= 0 && n < pieces; n++) {
+      // a point of the face: of a flat one, halfway between its two long edges (the middle of a flat band that bends is not on it)
+      const long = faces[at].geomType === "PLANE" ? items[at].filter((q) => q.h !== edge.h && [q.a, q.b].some((v) => apart(v, edge.a) < t || apart(v, edge.b) < t)) : [];
+      const s = long.length === 2 ? null : faces[at].pointOnSurface(0.5, 0.5);
+      roles.push({ role: n ? `side:${id}:${n}` : `side:${id}`, kind: "at", p: s ? [s.x, s.y, s.z] : [0, 1, 2].map((k) => (long[0].mid[k] + long[1].mid[k]) / 2), alsoRank: true });
+      // on to the next piece: across the edge of this face that shares no end with the one it was come to by
+      const far = items[at].filter((q) => q.h !== edge.h && [q.a, q.b].every((v) => apart(v, edge.a) > t && apart(v, edge.b) > t));
+      if (far.length !== 1) break;
+      edge = far[0];
+      at = items.findIndex((it, j) => j !== at && j !== cap && it.some((q) => q.h === edge.h));
+    }
+  });
+  return roles;
+}
+
+/** The roles of a sweep's flat faces that the sketch alone gives (`in_618`): the profile's own plane is `start`; the cap at the other end is the flat face standing across the path's last direction `t`, nearest the path's end `end` (a `dir` role). The sides depend on the path: a straight one names them here, any other from the swept solid (`sweptRoles`). */
 export function endTangent(seg) {
   if (!seg.m) return [seg.b[0] - seg.a[0], seg.b[1] - seg.a[1], seg.b[2] - seg.a[2]];
   const k = circleOf(seg.a, seg.m, seg.b);
