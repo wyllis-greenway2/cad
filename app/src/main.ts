@@ -978,7 +978,7 @@ const keptText = (extra: Record<string, unknown> = {}, about?: Parameters<typeof
 /** The project as the text of a file: the model and its history (`saveText`) and, under `state`, what the page knew when it was saved (the view, the selection, what the kernel answered, the last things done): one file to send when something is to be looked into (`in_1083`). */
 function projectText(): string {
   const at = new Date();
-  const snap = snapshotOf(state, { intents: keepHistory ? intentLog : [], viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: typeof __BUILD__ === "string" ? __BUILD__ : "", scrollMode: recognizer.scrollMode, timing: timing.summary(), at: at.toISOString(), pointer });
+  const snap = snapshotOf(state, { intents: keepHistory ? intentLog : [], viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: typeof __BUILD__ === "string" ? __BUILD__ : "", scrollMode: recognizer.scrollMode, timing: timing.summary(), jobs: engine.jobs?.() ?? [], at: at.toISOString(), pointer });
   return keptText({ state: snap }, { app: "CAD", build: typeof __BUILD__ === "string" ? __BUILD__ : "", saved: at.toISOString() }); // (what made the file is written at its top, `in_528`)
 }
 const EXPORT_KEY = "cad.exportOptions";
@@ -2478,7 +2478,7 @@ async function boot() {
     openText: async (text: string) => { const r = await openProjectText(text); if (r.ok) adopt(r.value); else openingGhosts = null; return r.ok ? true : r.error; }, // (for scripted checks: as the open button does it)
     projects, // (for scripted checks: the store of projects and its state)
     load: (text: string) => { const r = openSession(engine, text); if (r.ok) adopt(r.value); return r.ok ? true : r.error },
-    snapshot: () => snapshotOf(state, { intents: intentLog, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: "", scrollMode: recognizer.scrollMode, timing: timing.summary(), at: new Date().toISOString(), pointer }),
+    snapshot: () => snapshotOf(state, { intents: intentLog, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, device: lastDevice, userAgent: navigator.userAgent, build: "", scrollMode: recognizer.scrollMode, timing: timing.summary(), jobs: engine.jobs?.() ?? [], at: new Date().toISOString(), pointer }),
     select: (refs: string[]) => { state = { ...state, session: { ...state.session, click: { ...state.session.click, selection: refs as never } } }; dirty = true; }, // (for scripted checks)
     flash: (victims: string[]) => { state = { ...state, flash: { victims, culprits: [], at: performance.now() } as never }; dirty = true; }, // (a refused change's flash, for scripted checks)
     dispatch, run: (c: Command): void => { const tried = sections.attempt(() => run(state.session, c)); if (tried.ok) { state = { ...state, session: tried.value }; dirty = true; } else { void tried.ready.then(() => (window as unknown as { __cad: { run(c: Command): void } }).__cad.run(c)); } }, // (for scripted checks: a wheel's sections come from their own thread, as for a person's own command)

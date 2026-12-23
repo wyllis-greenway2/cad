@@ -49,6 +49,8 @@ export interface KernelResult {
   /** the kernel works on its own thread and has not answered this question yet: this is the last answer it gave, for an older model */
   stale?: boolean;
 }
+/** One job the kernel's thread was given, as the page saw it (`dec_speed_audit_fixes`): kept for the shared state file, so a slow edit of an hour ago is named and not guessed at. Times in milliseconds; `at` since the page began. */
+export interface KernelJob { at: number; kind: "full" | "draft" | "lite" | "export" | "replay"; waitMs: number; ms: number; threadMs?: number; ops?: number; perf?: Record<string, number>; slowest?: [string, string, number][]; end?: "cancelled" | "failed" }
 /** How fine an exported mesh is: the most a facet may be from the true surface (mm), and the most a curve may turn across one facet (radians). */
 /** The STEP schemas a file can be written in: AP203 (the oldest, shapes only: legacy CAM), AP214 (the one nearly every program reads), AP242 (the current one). */
 export type StepSchema = "ap203" | "ap214" | "ap242";
@@ -75,6 +77,8 @@ export interface Kernel {
   showing?(r: KernelResult): void;
   /** stop the job being worked on and what waits for it (a kernel on its own thread; the one in the page cannot) */
   cancel?(): void;
+  /** the last jobs given to a kernel on its own thread, oldest first */
+  jobs?(): KernelJob[];
   init(options?: object): Promise<unknown>;
   evaluate(graph: KernelGraph, tess?: { tolerance: number; angular: number; /** a rough mesh, quickly (while a size is being dragged) */ draft?: boolean; /** the mesh, volume and box only: no faces, edges or corners (the picture of a size being dragged, `in_358`) */ lite?: boolean }): KernelResult;
   /** the final body of the graph as a mesh made for a file at the given quality (not the screen's coarse one); answers later when the kernel works on its own thread */

@@ -13329,3 +13329,10 @@ The opening message of a session asking for an audit of the face names.
 The opening message of a session asking for a speed audit, with a model file attached.
 
 > can you help me work on claude/exciting-ptolemy-rdfums branch please? I want to do an audit of our system to see where we can increase speed. There are lots of operations that seem to take a really really long time. This file for example just had several in its history. Can you help me see what we can do to make the whole system faster and also catch any specific extra slow parts we should work on?
+
+## in_3172 — 2026-12-23 — approval
+
+The answer to the AI's four questions before doing the speed work unattended: (1) may it run typecheck, unit tests, targeted page checks and speed measurements in a headless browser for this job; (2) may it change without asking anything where volumes, faces, face names and section cuts come out identical, and write up the rest; (3) its defaults for the behaviour choices (show the shape before the section cut: yes; remember which hollow method worked: yes; one build order instead of two: no; a looser check on complex bodies: no; save built shapes between sessions: design it only); (4) whether another session is still working on the branch.
+
+> 1 yes but don't do full suite testing, do targeted testing only on specific things you need to check, 2 yes, 3 yes, 4 yes you can do your work on another branch to avoid conflicts.
+
