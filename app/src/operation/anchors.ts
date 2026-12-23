@@ -289,6 +289,9 @@ function turnedWith(scene: Scene, rel: Relation, was: EdgeAnchor, to: Ref): { pa
   return { params: side === undefined ? rel.params : { ...rel.params, side: -side }, anchor: { ...was, normal: [-was.normal[0], -was.normal[1], -was.normal[2]] } };
 }
 
+/** Two names of edges that differ only by the rank `#k` at their end. */
+const samePieceName = (a: string, b: string): boolean => a.includes("|") && a !== b && a.replace(/#\d+$/, "") === b.replace(/#\d+$/, "");
+
 /**
  * The relations whose part of the body is gone (the body changed: a depth, a size, a chamfer) name the one that looks most like it now (`dec_stable_references`: names first, geometry as the fallback). A circular edge: facing the same way,
  * its centre and radius changed least, at the same height in the body; a straight edge: parallel, its middle moved least across the sketch's plane, its length changed least, at the same height; a corner: moved least across the plane, at the
@@ -314,6 +317,8 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
     }
   };
   const lost: string[] = [];
+  /** Whether the bodies now have lasting names for the kind of thing an anchor describes (a rim, a straight edge, a flat face). */
+  const named = (a: EdgeAnchor): boolean => Object.values(scene.parts).some((p) => p.origin === "body" && !!(p as { stable?: string }).stable && (kindOf(a) === "face" ? p.kind === "plane" : p.kind === "line" && !!p.circle === (kindOf(a) === "circle")));
   const relations = scene.relations.map((rel) => {
     if (!rel.anchors) return rel;
     let parts = rel.parts;
@@ -325,10 +330,14 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       const there = get(ref) as { stable?: string } | undefined;
       // (not a named part of the body, or still there; a part standing at the old place that has another lasting name is not the one: an equal hole came to stand where the first was, `in_3037`, item 23)
       if (!kept || (there && !(kept.name && there.stable && there.stable !== kept.name))) continue;
+      // (the same line in the same place under another rank: a line between the same two faces was cut again and the ranks, which go by place, passed along. It is kept, under the name it has now; following the old rank would jump to another piece)
+      if (there?.stable && kept.name && samePieceName(there.stable, kept.name)) { anchors = { ...anchors, [ref]: { ...kept, name: there.stable } }; continue; }
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
       const same = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane") && p.stable === kept.name) : [];
       if (same.length === 1 && same[0]!.ref !== ref) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; continue; }
       if (there) continue; // (it is there under another name and the old name is nowhere or in two places: left as it was, as before)
+      // (the body keeps lasting names and none is this one: what it stood on is gone. A like edge or face elsewhere is another one, `dec_stable_references`: the relation is listed as lost, not moved to it)
+      if (kept.name && !same.length && named(kept)) { lost.push(rel.id); continue; }
       const want = carried(scene, kept); // (where the body's moves since have taken it)
       const kind = kindOf(want) as "circle" | "line" | "point" | "face";
       lazy(kind);

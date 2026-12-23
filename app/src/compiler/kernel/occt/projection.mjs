@@ -9,6 +9,7 @@
 // Edges and faces are read edge by edge. A body is its outline: OpenCASCADE's hidden-line projection (`HLRBRep_Algo` through replicad's `makeProjectedEdges`) gives every edge and silhouette of the body in the
 // plane, seen and hidden, and the pieces kept are those with the body's shadow on one side and nothing on the other (the shadow is the body's faces, meshed finely and laid on the plane). So a hole that goes
 // right through is part of the outline, and an edge inside the shadow is not.
+import { edgeByName } from "./facenames.mjs";
 import { makeProjectedEdges, ProjectionCamera, makeVertex, measureDistanceBetween, getOC } from "replicad";
 import { facesOf, edgesOf } from "./topo.mjs";
 import { lumpsOf, lumpsByName, solidKey, box as boxOf } from "./bodies.mjs";
@@ -267,7 +268,8 @@ function faceOf(shape, present, q) {
 }
 /** The edge of the shape that a request names, likewise. */
 function edgeOf(shape, present, q) {
-  const named = q.name ? (present.edgeNames ?? []).find((m) => m.name === q.name) ?? (present.edgeNames ?? []).find((m) => m.also?.includes(q.name)) : null;
+  let named = null;
+  if (q.name) { try { named = edgeByName(present.edgeNames ?? [], q); } catch { return null; } } // (two edges carry the name and neither is where this one stood)
   if (q.name && present.edgeNames?.length && !named) return null; // (a name the body has lost is lost: the edge standing where it was last seen is another edge, `in_3037`, item 22)
   const want = named ?? q;
   const all = edgesOf(shape).map((e) => { const ad = e._geomAdaptor(), f = ad.FirstParameter(), l = ad.LastParameter(); return { e, s: xyz(ad.Value(f)), t: xyz(ad.Value(l)), m: xyz(ad.Value((f + l) / 2)) }; });

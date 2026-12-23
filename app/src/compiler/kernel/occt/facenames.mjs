@@ -634,7 +634,7 @@ function nameEdges(faces, given, alsoOf = new Map()) {
     const kept = owner?.edgeNames.get(key);
     const made = kept ?? namedEdgesOf(idx.map((i) => faces[i]), idx.map((i) => given[i]), alsoOf);
     if (owner && !kept) { if (owner.edgeNames.size > 4) owner.edgeNames.clear(); owner.edgeNames.set(key, made); }
-    for (const e of made) out.push({ name: e.name, a: [...e.a], b: [...e.b], mid: [...e.mid], ...(e.also ? { also: e.also } : {}) });
+    for (const e of made) out.push({ name: e.name, pairs: e.pairs, a: [...e.a], b: [...e.b], mid: [...e.mid], ...(e.also ? { also: e.also } : {}) });
   }
   return out;
 }
@@ -661,23 +661,77 @@ function namedEdgesOf(faces, given, alsoOf = new Map()) {
     // (an edge of a face that answers to a second name answers to the name made with it too)
     const [x, y] = key.split("|");
     const others = [x, ...(alsoOf.get(x) ?? [])].flatMap((p) => [y, ...(alsoOf.get(y) ?? [])].map((q) => [p, q].sort().join("|"))).filter((o) => o !== key);
-    list.forEach((it, k) => out.push({ name: list.length > 1 ? `${key}#${k}` : key, a: [...it.a], b: [...it.b], mid: [...it.mid], ...(others.length ? { also: others.map((o) => (list.length > 1 ? `${o}#${k}` : o)) } : {}) }));
+    // (`pairs`: the pairs of faces the edge lies between, without the rank: a `#k` at the end of a name may be the rank or the second face's own)
+    list.forEach((it, k) => out.push({ name: list.length > 1 ? `${key}#${k}` : key, pairs: [key, ...others], a: [...it.a], b: [...it.b], mid: [...it.mid], ...(others.length ? { also: others.map((o) => (list.length > 1 ? `${o}#${k}` : o)) } : {}) }));
   }
   return out;
 }
 
-/** The edges a step names, as the lines they are now (`dec_stable_reference_mechanism`): a reference with a `name` takes the ends and middle the body has for that name; a name the body has lost is an error, never another edge (but a lost rank `#k` means the edges between the same two faces); a body with no names leaves the reference as it is. */
+/** How near two points of an edge are to be the same (mm). */
+const SAME_PLACE = 1e-3;
+const apart = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+/** Whether an edge stands exactly where a reference last saw its line: the same middle and the same ends, either way round. */
+const standsAt = (x, r) => !!(r.a && r.b && r.mid) && apart(x.mid, r.mid) < SAME_PLACE && ((apart(x.a, r.a) < SAME_PLACE && apart(x.b, r.b) < SAME_PLACE) || (apart(x.a, r.b) < SAME_PLACE && apart(x.b, r.a) < SAME_PLACE));
+/**
+ * Whether an edge runs abreast of the point `p` (a reference's stored middle): a straight edge has it between its ends, along itself (the edge may have moved across, with a wall that was pulled); an arc has it within
+ * the angle it spans (its radius may have changed). A sibling piece of a split line or circle does not.
+ */
+function abreast(x, p) {
+  if (!p) return true;
+  const ab = [x.b[0] - x.a[0], x.b[1] - x.a[1], x.b[2] - x.a[2]], am = [x.mid[0] - x.a[0], x.mid[1] - x.a[1], x.mid[2] - x.a[2]];
+  if (apart(x.a, x.b) < SAME_PLACE) return true; // (a whole circle)
+  const circle = circleOf(x.a, x.mid, x.b);
+  const len = dot(ab, ab);
+  if (!circle || Math.hypot(...[0, 1, 2].map((k) => am[k] - (ab[k] * dot(am, ab)) / len)) < SAME_PLACE) { // straight
+    const t = dot([p[0] - x.a[0], p[1] - x.a[1], p[2] - x.a[2]], ab) / len;
+    return t >= -1e-6 && t <= 1 + 1e-6;
+  }
+  const n = [ab[1] * am[2] - ab[2] * am[1], ab[2] * am[0] - ab[0] * am[2], ab[0] * am[1] - ab[1] * am[0]];
+  const l = Math.hypot(...n) || 1, k = n.map((v) => -v / l); // (turning from a through mid to b is positive about `k`)
+  const u = [0, 1, 2].map((i) => x.a[i] - circle.o[i]);
+  const w = [k[1] * u[2] - k[2] * u[1], k[2] * u[0] - k[0] * u[2], k[0] * u[1] - k[1] * u[0]];
+  const angle = (q) => { const d = [0, 1, 2].map((i) => q[i] - circle.o[i]); const a = Math.atan2(dot(d, w), dot(d, u)); return a < -1e-6 ? a + 2 * Math.PI : a; };
+  return angle(p) <= angle(x.b) + 1e-6;
+}
+/**
+ * The edge that has the name of a reference: null when no edge has it. Ranks `#k` go by place, so they pass to other pieces when a line is cut again: an edge of the same two faces that stands exactly where the
+ * reference saw its line is that line, whatever its rank now. Two edges can carry one written name (a rank and a face's own `#1` are written the same): the one where the line stood, else the one clearly nearer
+ * to it; with neither, an error.
+ */
+export function edgeByName(names, r) {
+  let found = names.filter((x) => x.name === r.name);
+  if (!found.length) found = names.filter((x) => x.also?.includes(r.name));
+  if (!found.length) return null;
+  const here = found.find((x) => standsAt(x, r));
+  if (here) return here;
+  const pairs = new Set(found.flatMap((x) => x.pairs ?? []));
+  const moved = names.find((x) => x.pairs?.some((p) => pairs.has(p)) && standsAt(x, r));
+  if (moved) return moved;
+  if (found.length === 1 || !r.mid) return found[0];
+  const [first, second] = found.map((x) => ({ x, d: apart(x.mid, r.mid) })).sort((p, q) => p.d - q.d);
+  if (first.d < second.d / 2) return first.x;
+  throw new Error(`line not found (${r.name} names two edges of the body)`);
+}
+
+/**
+ * The edges a step names, as the lines they are now (`dec_stable_reference_mechanism`): a reference with a `name` takes the ends and middle the body has for that name; a name the body has lost is an error, never another
+ * edge; a body with no names leaves the reference as it is. A lost name is still found in two cases: a line named with no rank that is cut into pieces (all of them), and pieces made one again (the edge now between
+ * the two faces, where it runs abreast of where the piece was). A lost piece among pieces is not another piece.
+ */
 export function namedEdgeRefs(names, refs) {
   if (!names) return refs;
   return refs.flatMap((r) => {
     if (!r?.name) return [r];
-    const m = names.find((x) => x.name === r.name) ?? names.find((x) => x.also?.includes(r.name));
     const { rank: _rank, sig: _sig, ...rest } = r;
+    const m = edgeByName(names, r);
     if (m) return [{ ...rest, a: m.a, b: m.b, mid: m.mid }];
-    // The rank `#k` (the k-th of several edges between the same two faces) is lost when the number of pieces changes (a rim of two halves made one, or one cut in two): the edges between the same two faces are what the name
-    // means then, not another edge (a model whose wall was pulled lost its round to this)
-    const base = (n) => n.replace(/#\d+$/, "");
-    const same = names.filter((x) => base(x.name) === base(r.name) || x.also?.some((o) => base(o) === base(r.name)));
+    const of = (pair) => names.filter((x) => x.pairs?.includes(pair));
+    let same = of(r.name);
+    const ranked = /^(.*)#\d+$/.exec(r.name);
+    if (!same.length && ranked) {
+      const pieces = of(ranked[1]);
+      same = pieces.length === 1 && abreast(pieces[0], r.mid) ? pieces : pieces.filter((x) => standsAt(x, r)).slice(0, 1);
+    }
     if (!same.length) throw new Error(`line not found (${r.name} is not an edge of the body any more)`);
     return same.map((x) => ({ ...rest, name: x.name, a: x.a, b: x.b, mid: x.mid }));
   });
