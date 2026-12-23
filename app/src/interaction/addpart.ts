@@ -884,7 +884,7 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
     if (!(through || p.far)) return null;
     if (!p.curved) return farHost(scene(session), at, p.stack);
     const h = nears[i], out = outOf(at); // (straight through a round wall: it comes out of the same face, the other side of the axis)
-    if (!h?.f?.r || h.f.r < 0 || !through) return null;
+    if (h?.kind !== "face" || !h.f?.r || h.f.r < 0 || !through) return null;
     const far = add3(h.f.o, scale3(out, -h.f.r));
     return namedHost(scene(session), faceRef, far, [-out[0], -out[1], -out[2]]);
   });

@@ -3,7 +3,7 @@ id: dec_fastener_holes_follow_face
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3234, in_3235, in_3323, in_3324
+human_input: in_3234, in_3235, in_3323, in_3324, in_3330
 date: 2026-12-23
 depends_on:
   - dec_feature_fastener_tool: this says where what the tool cuts and inserts goes when the body changes later
@@ -20,12 +20,22 @@ depends_on:
 5. A change that leaves a hole, which was on a face, on none is said and never refused, by what happened: buried or floating; or, where material was added over it and the hole runs on up through it, a plain hole "is longer than it was cut", and a countersink, a counterbore, a nut pocket or a hole with a screw or washer is said to be that many mm under the face. Nothing is said when the change only adds a cut, or changes a cut made after the hole, or of a hole whose whole body was taken out with the step that made it.
 6. A hole already buried (an older file) is said when the person changes the body it is in.
 
+`in_3330` asks for the gaps to be closed ("Holes don't follow a push/pull made after the Cut, a face that turns, or curved and fillet faces."); how each is done below is the AI's, not reviewed.
+
+7. A push / pull made after the Cut takes the holes on the pulled face along. At the moment of the pull the step is given the holes whose rim is on that very face, with their hardware (`interaction/holecarry.ts`, `carry`); their drawings are put on the face as pulled, and the pull is made before them in the graph given to the kernel. The History keeps the person's order. Only when nothing but Cuts, their hardware, screws put into holes and other such pulls stand between.
+8. A face that turns is followed by what turns it: the end of a part turn goes round with the revolve's angle, the end of a loft goes with its section's sketch plane, and only when the face the kernel then has lies just there.
+9. A hole on a fillet keeps the two flat faces the fillet is between; its axis is the radius in from them, so a new radius or a moved face takes the hole along.
+10. A round wall and a fillet are faces too for point 5: a hole that was on one and is on none is said.
+11. Hardware taken out of its hole keeps up with the face without moving (`d`, `lx`), so putting it back by hand does not move it twice.
+
 Not covered, and said or left as it was:
-- A push / pull made after the Cut is a later step of the History: the hole is not moved by it (point 5 says what it did). Moving it would mean making the pull before the Cut, which rewrites the person's History.
-- A named face that now looks another way (turned by a change of a revolve's angle, a loft section tilted): a name and a plane do not say where on the face the hole went.
+- A pull with another step between it and the Cut (a boss, a fillet, a move of the body, a mirror or repeat): the hole stays and point 5 says it. A push / pull saved before point 7 is not marked.
+- A revolve cap after the body was moved or turned by itself, a revolve with an advance, and a loft end whose section was redrawn rather than tilted or moved as a whole.
 - A named face moved sideways in its own plane: the hole keeps its place in space along the face, and is said if it ends up off it.
-- A face with no lasting name (a cone, a sphere, a torus, a spline surface, a fillet) is not followed; nothing on a curved surface other than a round wall is.
+- A fillet with two radii, a fillet of several edges, or one not between two flat faces the record can name; a fillet turned into a chamfer (said).
+- A hole cannot be cut on a cone, a sphere, a torus or a spline surface as a round wall can; nothing on those is followed.
 - A side of a sketch extrusion whose line turns.
+- A hole right through whose far side is not a face with a record keeps the length it was cut.
 - A named face of an old file is taken only when nothing but moves and fastener steps come after the hole.
 - A "Screw in" hole that looks another way after the change: the screw is not turned again.
 - A later move of the plate alone does not carry a screw: it is placed, not held.

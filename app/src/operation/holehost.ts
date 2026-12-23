@@ -14,7 +14,9 @@ import type { Part, Plane } from "./part.ts";
 import type { Ref } from "../shared/ref.ts";
 
 /** Where a face is: a point of it, a direction along it, the way out of the body, and the scale the moves since its step have made. */
-export interface HostFrame { o: Vec3; u: Vec3; n: Vec3; k: number; /** of a round face: its radius, negative inside a bore (`o` is then the point of the axis level with the hole, `u` the axis, `n` straight out from it to the hole) */ r?: number }
+export interface HostFrame { o: Vec3; u: Vec3; n: Vec3; k: number; /** of a round face: its radius, negative inside a bore (`o` is then the point of the axis level with the hole, `u` the axis, `n` straight out from it to the hole) */ r?: number; /** of a face that a number of its step turns: what it was built from when the drawing was put on it */ t?: Turn }
+/** The end of a revolve turns with the angle (`rev` the step, `a` the angle); the end of a loft lies in the sketch plane of its section (`pl` a drawn line or circle of that section, with where its plane was). */
+export interface Turn { rev?: string; a?: number; pl?: Ref; at?: Vec3; u?: Vec3; n?: Vec3 }
 /** A face as the kernel has it, found by its lasting name: a flat one is its way out and a point of it, a round one its axis (`n` along it, `o` a point of it) and radius. */
 export interface FaceFact { n: Vec3; c: Vec3; kind?: string; o?: Vec3; r?: number }
 /** What the kernel said that the record does not: the point each turn or scale kept from the middle of its body was made about, and each named face of a hole, as the hole's step sees it. */
@@ -24,7 +26,7 @@ export interface HostFacts { pivots?: Record<string, Vec3>; faces?: Record<strin
  * line of the sketch), and the body it is of; else (`face`: a face of a revolve, a loft, a sweep, a shell, a curved one) the face's lasting name, which is read and never made here. `f` is where the face was when the
  * drawing was last put on it.
  */
-export interface HostRecord { id: string; kind: "end" | "start" | "prism" | "side" | "face"; face?: string; fig?: number; /** the two corners of a side */ c?: [Ref, Ref]; /** a side's way out, or the sign of an end's against its sketch plane */ n?: Vec3; s?: 1 | -1; /** the other end of an extrusion that goes both ways */ back?: 1; body?: string; f?: HostFrame }
+export interface HostRecord { id: string; kind: "end" | "start" | "prism" | "side" | "face" | "fillet"; face?: string; /** of a fillet: the two flat faces it is rounded between */ walls?: [HostRecord, HostRecord]; fig?: number; /** the two corners of a side */ c?: [Ref, Ref]; /** a side's way out, or the sign of an end's against its sketch plane */ n?: Vec3; s?: 1 | -1; /** the other end of an extrusion that goes both ways */ back?: 1; body?: string; f?: HostFrame; /** of hardware taken out of its hole: the face its drawing was last put on (`f` goes on following the face, so that what the person moves by hand is not moved again) */ d?: HostFrame }
 
 /** `motionOf` with the point the kernel really turned or scaled about, where it has said (`ux`: a point kept from the middle of the body moves with the body's size). */
 export function motionUsed(st: Step): Rigid | null {
@@ -56,7 +58,8 @@ const across = (n: Vec3): Vec3 => normalize(cross(n, Math.abs(n[0]) < 0.9 ? [1, 
 
 /** Where the face of a record is now, as the step at `at` of the list sees the body; null when its step or its drawing is gone or it cannot be told. */
 export function hostFrame(s: Scene, h: HostRecord, at: number = s.steps.length, fact?: FaceFact): HostFrame | null {
-  if (h.kind === "face") return fact && h.f ? namedFrame(h.f, fact) : null;
+  if (h.kind === "face") return fact && h.f ? turnedFrame(s, h.f, fact, at) ?? namedFrame(h.f, fact) : null;
+  if (h.kind === "fillet") return filletFrame(s, h, at);
   const i = s.steps.findIndex((x) => x.id === h.id);
   const st = s.steps[i];
   if (!st || i >= at || isSuppressed(st)) return null;
@@ -88,6 +91,44 @@ export function hostFrame(s: Scene, h: HostRecord, at: number = s.steps.length, 
   }
   const m = motionTo(s.steps, i, at, h.body, n);
   return m ? { o: applyPoint(m, o), u: applyDir(m, u), n: applyDir(m, n), k: m.k } : null;
+}
+
+/** A point turned about the line through `p` along the unit `d`, by `a` radians. */
+const spun = (v: Vec3, d: Vec3, a: number): Vec3 => add(add(scale(v, Math.cos(a)), scale(cross(d, v), Math.sin(a))), scale(d, dot(d, v) * (1 - Math.cos(a))));
+/**
+ * Where a hole stands on a face that turns: taken round with what turned it (the angle of the revolve, the sketch plane of the loft's section), and only when the face the kernel then has lies just there.
+ */
+function turnedFrame(s: Scene, was: HostFrame, fact: FaceFact, at: number): HostFrame | null {
+  const t = was.t;
+  if (!t || was.r !== undefined || fact.kind === "cyl") return null;
+  let o: Vec3, u: Vec3, n: Vec3, now: Turn;
+  if (t.rev) {
+    const i = s.steps.findIndex((x) => x.id === t.rev), st = s.steps[i];
+    if (!st || i >= at || Number(st.params.advance ?? 0) !== 0) return null;
+    const p: Vec3 = [Number(st.params.ax), Number(st.params.ay), Number(st.params.az)], way = normalize([Number(st.params.dx), Number(st.params.dy), Number(st.params.dz)]);
+    const m = motionTo(s.steps, i, at, undefined, way);
+    if (!m) return null;
+    const q = applyPoint(m, p), d = normalize(applyDir(m, way)), a = ((Number(st.params.angle) - t.a!) * Math.PI) / 180;
+    o = add(q, spun(sub(was.o, q), d, a)); u = spun(was.u, d, a); n = spun(was.n, d, a); now = { rev: t.rev, a: Number(st.params.angle) };
+  } else {
+    const drawn = s.parts[t.pl!], pl = drawn?.plane ? s.parts[drawn.plane] : undefined;
+    if (pl?.kind !== "plane") return null;
+    const nn = normalOfPlane(pl), from: HostFrame = { o: t.at!, u: t.u!, n: t.n!, k: 1 }, to: HostFrame = { o: pl.at, u: pl.u, n: nn, k: 1 };
+    o = add(pl.at, turned(from, to, sub(was.o, t.at!))); u = turned(from, to, was.u); n = turned(from, to, was.n); now = { pl: t.pl!, at: pl.at, u: pl.u, n: nn };
+  }
+  return dot(n, fact.n) > 1 - 1e-6 && Math.abs(dot(n, sub(o, fact.c))) < 1e-4 ? { o: round6(o), u, n, k: was.k, t: now } : null;
+}
+/** Where a hole on a fillet stands: the axis of the fillet is its radius in from the two faces it is between, and the hole keeps the way it looks and its place along the axis. */
+function filletFrame(s: Scene, h: HostRecord, at: number): HostFrame | null {
+  const i = s.steps.findIndex((x) => x.id === h.id), st = s.steps[i], was = h.f!;
+  const r = Number(st?.params.value);
+  if (!st || i >= at || isSuppressed(st) || (st.params.mode ?? "fillet") !== "fillet" || st.params.end !== undefined || !(r > 0) || !h.walls || was.r === undefined) return null;
+  const [a, b] = h.walls.map((w) => hostFrame(s, w, at));
+  if (!a || !b || [a, b].some((f, k) => dot(f!.n, h.walls![k]!.f!.n) < 1 - 1e-6)) return null;
+  const way = Math.sign(was.r), da = dot(a.n, a.o) - way * r, db = dot(b.n, b.o) - way * r, along = dot(was.u, was.o), det = dot(a.n, cross(b.n, was.u));
+  if (Math.abs(det) < 1e-6) return null;
+  const o = scale(add(add(scale(cross(b.n, was.u), da), scale(cross(was.u, a.n), db)), scale(cross(a.n, b.n), along)), 1 / det);
+  return { ...was, o: length(sub(o, was.o)) < 1e-5 ? was.o : round6(o), r: Math.abs(r - Math.abs(was.r)) < 1e-5 ? was.r : way * r };
 }
 
 const round6 = (v: Vec3): Vec3 => [Math.round(v[0] * 1e6) / 1e6, Math.round(v[1] * 1e6) / 1e6, Math.round(v[2] * 1e6) / 1e6];
@@ -151,9 +192,56 @@ function withHole(s: Scene, i: number): Scene["steps"] | null {
   const mouth = applyPoint(m, hole.at), dir = normalize(applyDir(m, hole.dir));
   if (dot(dir, [Number(p.idx), Number(p.idy), Number(p.idz)]) < 1 - 1e-6) return null;
   const d = sub(mouth, [Number(p.ix), Number(p.iy), Number(p.iz)]);
-  if (!(length(d) > 1e-6) || screwedLater(s.steps, i, body) || !onAxis(s.steps, i, body, ibody, mouth, dir)) return null;
-  const params = { ...p, vx: Number(p.vx ?? 0) + d[0], vy: Number(p.vy ?? 0) + d[1], vz: Number(p.vz ?? 0) + d[2], ix: mouth[0], iy: mouth[1], iz: mouth[2] };
+  // (`lx` ...: how far the hole went while the screw was out of it, which is not added to where the person has put it since)
+  const lag: Vec3 = [Number(p.lx ?? 0), Number(p.ly ?? 0), Number(p.lz ?? 0)], movedSince = s.steps.slice(i + 1).some((x) => moves(x, body));
+  const owed = movedSince ? d : add(d, lag);
+  if (!(length(d) > 1e-6 || length(owed) > 1e-6) || screwedLater(s.steps, i, body)) return null;
+  const at2 = { ix: mouth[0], iy: mouth[1], iz: mouth[2] };
+  if (!onAxis(s.steps, i, body, ibody, mouth, dir)) { // taken out: it stays, and the hole it left is kept up with
+    const l = add(lag, d);
+    return s.steps.map((x, k) => (k === i ? { ...x, params: { ...p, ...at2, lx: l[0], ly: l[1], lz: l[2] } } : x));
+  }
+  const params: Record<string, number | string> = { ...p, vx: Number(p.vx ?? 0) + owed[0], vy: Number(p.vy ?? 0) + owed[1], vz: Number(p.vz ?? 0) + owed[2], ...at2 };
+  if (!movedSince) { delete params.lx; delete params.ly; delete params.lz; }
   return s.steps.map((x, k) => (k === i ? { ...x, params } : x));
+}
+
+/** The faces a push / pull made after the holes on them takes along (`holecarry.ts`): "step:host" and "step:hfar" words. */
+export const carriedBy = (st: Step): string[] => (st.type === "pushPull" && typeof st.params.carry === "string" && !isSuppressed(st) ? st.params.carry.split(" ").filter(Boolean) : []);
+/** A step of a Cut, its hardware, or a screw put into a hole: what a push / pull made later can be made before without changing what else is there. */
+const ofTheTool = (st: Step): boolean => isSuppressed(st) || st.params.fcut !== undefined || !!holeOfStep(st) || !!screwOfStep(st) || st.params.into !== undefined;
+/**
+ * The push / pulls that are made (in the graph given to the kernel; the History keeps its order) before the holes on the face they pull: each with the place of the first of those holes' steps. Only when nothing
+ * but Cuts, their hardware and other such pulls stand between, so that nothing else is made on a face that is not yet where it was.
+ */
+export function carriedPulls(steps: readonly Step[]): Map<number, number> {
+  const out = new Map<number, number>();
+  steps.forEach((st, j) => {
+    const ids = new Set(carriedBy(st).map((w) => w.slice(0, w.lastIndexOf(":"))));
+    if (!ids.size) return;
+    const i = steps.findIndex((x, k) => k < j && ids.has(x.id) && !isSuppressed(x));
+    if (i >= 0 && steps.slice(i + 1, j).every((x, k) => ofTheTool(x) || out.has(i + 1 + k))) out.set(j, i);
+    else if (i < 0 && steps.some((x, k) => k > j && ids.has(x.id))) out.set(j, -1); // (moved before the Cut in the History since: made there already, and the holes are on the face as pulled)
+  });
+  return out;
+}
+/** The order the steps are made in: as the History has them, each carried push / pull before the first hole on its face. */
+export function madeOrder(steps: readonly Step[]): readonly Step[] {
+  const pulls = carriedPulls(steps);
+  if (!pulls.size) return steps;
+  const out = [...steps];
+  for (const [j, i] of pulls) { if (i < 0) continue; const pull = steps[j]!; out.splice(out.indexOf(pull), 1); out.splice(out.indexOf(steps[i]!), 0, pull); }
+  return out;
+}
+/** A face with the pulls made later that take this record's drawing along (`key` "step:host" or "step:hfar"). A face known by its name is asked of the kernel, which has made the pulls already. */
+function pulled(frame: HostFrame, h: HostRecord, steps: readonly Step[], pulls: Map<number, number>, key: string): HostFrame {
+  if (h.kind === "face") return frame;
+  let d = 0;
+  for (const j of pulls.keys()) {
+    const p = steps[j]!.params;
+    if (carriedBy(steps[j]!).includes(key) && dot([Number(p.nx), Number(p.ny), Number(p.nz)], frame.n) > 1 - 1e-6) d += Number(p.depth);
+  }
+  return d ? { ...frame, o: add(frame.o, scale(frame.n, d)) } : frame;
 }
 
 const read = (text: unknown): HostRecord | null => { if (typeof text !== "string") return null; try { const h = JSON.parse(text) as HostRecord; return h && typeof h.id === "string" && h.f ? h : null; } catch { return null; } };
@@ -166,6 +254,7 @@ export function followHosts(s: Scene, facts: HostFacts = {}): Scene {
   if (!s.steps.some((st) => st.params.host !== undefined || st.params.into !== undefined || facts.pivots?.[st.id])) return s;
   let parts = s.parts;
   let steps = s.steps;
+  const pulls = carriedPulls(s.steps);
   if (facts.pivots && s.steps.some((st) => { const p = facts.pivots![st.id]; return !!p && (st.params.ux !== p[0] || st.params.uy !== p[1] || st.params.uz !== p[2]); })) {
     steps = steps.map((st) => { const p = facts.pivots![st.id]; return p ? { ...st, params: { ...st.params, ux: p[0], uy: p[1], uz: p[2] } } : st; });
   }
@@ -179,36 +268,48 @@ export function followHosts(s: Scene, facts: HostFacts = {}): Scene {
     const near = read(st.params.host);
     if (!near) continue;
     const scene = { ...s, parts, steps };
-    const now = hostFrame(scene, near, i, facts.faces?.[factKey(st.id, near)]);
-    if (!now) continue;
+    const base = hostFrame(scene, near, i, facts.faces?.[factKey(st.id, near)]);
+    if (!base) continue;
+    const now = pulled(base, near, steps, pulls, `${st.id}:host`);
     const far = read(st.params.hfar);
-    const farNow = far ? hostFrame(scene, far, i, facts.faces?.[factKey(st.id, far)]) : null;
-    if (same(near.f!, now) && (!farNow || same(far!.f!, farNow))) continue;
+    const farBase = far ? hostFrame(scene, far, i, facts.faces?.[factKey(st.id, far)]) : null;
+    const farNow = farBase ? pulled(farBase, far!, steps, pulls, `${st.id}:hfar`) : null;
+    const before = steps[i - 1], own = `x_${before && st.params.mode === "cut" && screwOfStep(before) ? before.id : st.id}`;
+    const movedSince = steps.slice(i + 1).some((x) => moves(x, own));
+    // (`d`: where the drawing still is, of hardware that was taken out; gone back to the hole by taking those moves away, the drawing is brought up to the face)
+    const from = movedSince ? near.f! : near.d ?? near.f!;
+    if (same(from, now) && (!farNow || same(far!.f!, farNow)) && (movedSince || !near.d)) continue;
     const planes = new Set<Ref>(st.parts.flatMap((r) => { const p = parts[r]?.plane; const pl = p ? parts[p] : undefined; return pl?.kind === "plane" && pl.origin === "drawn" ? [p!] : []; }));
     const first = parts[[...planes][0] ?? ("" as Ref)];
     if (first?.kind !== "plane") continue;
-    // hardware of the Cut that was taken out of its hole since (or screwed into another) stays where it was put
-    const before = steps[i - 1], own = `x_${before && st.params.mode === "cut" && screwOfStep(before) ? before.id : st.id}`, axis: Vec3 = st.params.ax === undefined ? first.at : [Number(st.params.ax), Number(st.params.ay), Number(st.params.az)];
-    if (screwedLater(steps, i, own) || !onAxis(steps, i, own, near.body, axis, near.f!.n)) continue;
-    const go = carry(near.f!, now, first.at);
+    // hardware of the Cut that was screwed into another hole stays where it was put; so does what was taken out of its hole, and the face is kept up with
+    if (screwedLater(steps, i, own)) continue;
+    const axis: Vec3 = st.params.ax === undefined ? first.at : [Number(st.params.ax), Number(st.params.ay), Number(st.params.az)];
+    if (!onAxis(steps, i, own, near.body, axis, near.f!.n)) {
+      if (!same(near.f!, now)) steps = steps.map((x, k) => (k === i ? { ...x, params: { ...x.params, host: JSON.stringify({ ...near, f: now, d: near.d ?? near.f }) } } : x));
+      continue;
+    }
+    const go = carry(from, now, first.at);
+    // (a drawing still off its face while the person's own moves have it on the hole: what it lags by is kept)
+    const lagging = movedSince && near.d ? { o: carry(near.f!, now, near.d.o)(near.d.o), u: turned(near.f!, now, near.d.u), n: turned(near.f!, now, near.d.n), k: near.d.k * now.k / near.f!.k, ...(near.d.r !== undefined ? { r: near.d.r } : {}) } : undefined;
     // the far end of a hole that goes right through: the points of its outline that are deepest under the face
     let deepest = Infinity;
     const inFigure = (p: Part): Extract<Part, { kind: "corner" }> | null => (p.kind === "corner" && p.plane && planes.has(p.plane) ? p : null);
-    if (farNow) for (const p of Object.values(parts)) { const c = inFigure(p); if (c) deepest = Math.min(deepest, dot(sub(c.at, near.f!.o), near.f!.n)); }
+    if (farNow) for (const p of Object.values(parts)) { const c = inFigure(p); if (c) deepest = Math.min(deepest, dot(sub(c.at, from.o), from.n)); }
     const next: Record<string, Part> = { ...parts };
     for (const p of Object.values(parts)) {
       const c = inFigure(p);
       if (c) {
         let at = go(c.at);
-        if (farNow && dot(sub(c.at, near.f!.o), near.f!.n) < deepest + 1e-6) at = add(at, scale(now.n, dot(sub(carry(far!.f!, farNow, c.at)(c.at), at), now.n)));
+        if (farNow && dot(sub(c.at, from.o), from.n) < deepest + 1e-6) at = add(at, scale(now.n, dot(sub(carry(far!.f!, farNow, c.at)(c.at), at), now.n)));
         next[c.ref] = { ...c, at };
-      } else if (p.kind === "plane" && planes.has(p.ref)) next[p.ref] = { ...p, at: go(p.at), u: turned(near.f!, now, p.u), v: turned(near.f!, now, p.v) };
+      } else if (p.kind === "plane" && planes.has(p.ref)) next[p.ref] = { ...p, at: go(p.at), u: turned(from, now, p.u), v: turned(from, now, p.v) };
     }
     parts = next;
     const q = st.params;
-    let params: Record<string, number | string> = { ...q, host: JSON.stringify({ ...near, f: now }), ...(farNow ? { hfar: JSON.stringify({ ...far!, f: farNow }) } : {}) };
+    let params: Record<string, number | string> = { ...q, host: JSON.stringify({ ...near, f: now, d: lagging }), ...(farNow ? { hfar: JSON.stringify({ ...far!, f: farNow }) } : {}) };
     if (q.ax !== undefined) {
-      const at = go([Number(q.ax), Number(q.ay), Number(q.az)]), d = turned(near.f!, now, [Number(q.dx), Number(q.dy), Number(q.dz)]);
+      const at = go([Number(q.ax), Number(q.ay), Number(q.az)]), d = turned(from, now, [Number(q.dx), Number(q.dy), Number(q.dz)]);
       params = { ...params, ax: at[0], ay: at[1], az: at[2], dx: d[0], dy: d[1], dz: d[2] };
     }
     steps = steps.map((x, k) => (k === i ? { ...x, params } : x));
@@ -255,6 +356,14 @@ function covers(f: Plane, at: Vec3, n: Vec3): boolean {
   }
   return false;
 }
+/** A round wall or fillet of a body: its axis and radius. */
+function roundOf(p: Part): { c: Vec3; a: Vec3; r: number } | null {
+  if (p.kind !== "plane" || p.origin !== "body" || !p.mesh?.length) return null;
+  const w = p.curved ?? (p.round && p.radius ? { ...p.round, radius: p.radius } : null);
+  if (!w) return null;
+  return { c: w.center, a: w.dir ? normalize(w.dir) : ([0, 1, 2].map((k) => (k === w.axis ? 1 : 0)) as unknown as Vec3), r: w.radius };
+}
+const roundFaces = (s: Scene): Plane[] => Object.values(s.parts).filter((p): p is Plane => !!roundOf(p));
 const flatFaces = (s: Scene): Plane[] => Object.values(s.parts).flatMap((p) => (p.kind === "plane" && p.origin === "body" && !p.curved && !p.rounded && !p.round && p.mesh?.length ? [p] : []));
 /** (a cut starts this far outside the face it is cut into: the ceiling of a hole that new material has covered is there) */
 const OVER = 0.5;
@@ -279,17 +388,17 @@ export function holeState(s: Scene, id: string): { state: "open"; depth: number 
       if (way < -1 + 1e-6 && Math.abs(d - OVER * m.k) < 1e-3 && covers(f, add(at, scale(dir, d)), dir)) buried = true;
     }
   }
-  if (onFace(s, i, faces)) return null;
+  if (onFace(s, i, faces) || onFace(s, i, roundFaces(s))) return null;
   return buried ? { state: "buried" } : open !== null ? { state: "open", depth: open } : { state: "floating" };
 }
 
 /**
  * The holes of the Fastener tool whose mouth is on a flat face of a body: what a change is checked against, so that a hole it leaves buried or floating is said (`dec_fastener_holes_follow_face`). Every hole that
- * says it is one is looked at, one cut before holes kept their face too. A hole on a curved surface is never on a flat face, so nothing is said of it.
+ * says it is one is looked at, one cut before holes kept their face too. A round wall or a fillet is a face too.
  */
 export function seatedHoles(s: Scene): string[] {
   if (!s.steps.some((st) => holeOfStep(st))) return [];
-  const faces = flatFaces(s);
+  const faces = [...flatFaces(s), ...roundFaces(s)];
   return s.steps.flatMap((st, i) => (onFace(s, i, faces) ? [st.id] : []));
 }
 const boxes = new WeakMap<object, { lo: number[]; hi: number[] }>();
@@ -302,7 +411,7 @@ function boxOf(m: NonNullable<Plane["mesh"]>): { lo: number[]; hi: number[] } {
   }
   return b;
 }
-/** Whether the mouth of the hole the step at `i` cut is on one of these flat faces. */
+/** Whether the mouth of the hole the step at `i` cut is on one of these faces. */
 function onFace(s: Scene, i: number, faces: readonly Plane[]): boolean {
   const st = s.steps[i]!, hole = isSuppressed(st) ? null : holeOfStep(st);
   if (!hole) return false;
@@ -312,7 +421,11 @@ function onFace(s: Scene, i: number, faces: readonly Plane[]): boolean {
     if (!m) return false;
     const at = applyPoint(m, hole.at), dir = applyDir(m, hole.dir);
     return faces.some((f) => {
-      if (dot(normalOfPlane(f), dir) < 1 - 1e-6 || Math.abs(dot(dir, sub(at, f.at))) > 1e-3) return false;
+      const w = roundOf(f);
+      if (w) {
+        const from = sub(at, w.c), radial = sub(from, scale(w.a, dot(from, w.a))), d = length(radial);
+        if (Math.abs(d - w.r) > 1e-3 || Math.abs(dot(radial, dir)) < d * (1 - 1e-4)) return false;
+      } else if (dot(normalOfPlane(f), dir) < 1 - 1e-6 || Math.abs(dot(dir, sub(at, f.at))) > 1e-3) return false;
       const b = boxOf(f.mesh!);
       return [0, 1, 2].every((k) => at[k]! >= b.lo[k]! - 1e-3 && at[k]! <= b.hi[k]! + 1e-3);
     });
