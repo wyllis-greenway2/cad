@@ -9,8 +9,10 @@ import { replayText } from "./kernel-replay.ts";
 
 const send = (message: unknown, transfer: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(message, transfer);
 // (which way of making a hollow wall worked is written down when an answer has found out a new one, `platform/way-store.ts`)
-const post = (message: unknown, transfer: Transferable[] = []) => {
-  send(message, transfer);
+// (for the job log in a saved file, `dec_speed_audit_fixes`: the same sum every time, so that a slow processor can be told from a slow model)
+const probe = (): number => { const t = performance.now(); let x = 0; for (let i = 0; i < 300_000; i++) x = Math.sqrt(x + i); return x < 0 ? 0 : Math.round((performance.now() - t) * 10) / 10; };
+const post = (message: { partial?: boolean; ready?: boolean; [key: string]: unknown }, transfer: Transferable[] = []) => {
+  send(message.partial || message.ready || !("id" in message) ? message : { ...message, memMB: Math.round(heapBytes() / 1048576), probeMs: probe() }, transfer);
   const found = takeNewWays();
   if (found.length) void addWays(found);
 };
@@ -82,16 +84,18 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
     async function shapeThenCut() {
       const { sheets, ...uncut } = e.data.graph;
       if (!sheets?.length || e.data.graph.projections?.length) { whole(); return; }
+      const before = performance.now();
       const first = kernel.evaluate(uncut);
+      const part = { ms: Math.round(performance.now() - before), ...(first.perf ? { perf: first.perf } : {}), ops: first.ops };
       // (a step refused for want of memory is not shown: the whole answer says it, and the page makes it again on a new thread)
       if (!first.ops.some((o) => /too big for the kernel's memory/.test(o.error ?? ""))) post({ id, partial: true, result: first }, buffers(first));
       await tick();
-      if (stopId === id || skipCut === id) { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576) }); return; }
-      whole();
+      if (stopId === id || skipCut === id) { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576), part }); return; }
+      whole(part);
     }
-    function whole() {
+    function whole(part?: unknown) {
     const result = kernel.evaluate(e.data.graph);
-    post({ id: e.data.id, result, heapMB: Math.round(heapBytes() / 1048576), at: { started, sent: performance.timeOrigin + performance.now() } }, buffers(result)); // (`heapMB`: how big its memory has grown: the page restarts it when that is high and nothing waits)
+    post({ id: e.data.id, result, heapMB: Math.round(heapBytes() / 1048576), ...(part ? { part } : {}), at: { started, sent: performance.timeOrigin + performance.now() } }, buffers(result)); // (`heapMB`: how big its memory has grown: the page restarts it when that is high and nothing waits)
     }
   } catch (err) {
     post({ id: e.data.id, failed: String(err) });

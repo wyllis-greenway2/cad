@@ -661,7 +661,7 @@ function nextSketchLabel(sc: ReturnType<typeof sceneOf>): string {
 export function frameOf(s: AppState, size: { w: number; h: number }, now = 0, touch = false): Frame {
   const f = frameBase(s, size, now, touch);
   // the words of a body made, linked or let go of its sketch, with their one button, are the full width bottom line's (`in_2862`), not the little tag under the History icon (that is for a sketch put away)
-  const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link" : "Unlink", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
+  const linkAction = (to: "link" | "unlink", step: string) => ({ bar: true as const, label: to === "link" ? "Link to sketch" : "Unlink from sketch", title: to === "link" ? "Make the body follow its sketch: edits of the sketch change the body and pulls of the body's own numbers change the sketch" : "Keep the body as it is now and let the sketch go free: edits of one no longer change the other", intent: { type: "panelRow" as const, id: step, act: "link" as const } });
   // said right after a body is made, linked or let go (`linkNote`), and while the body that an extrusion made is the one thing selected; not otherwise
   const sc0 = sceneOf(s.session), picked = selectionOf(s.session);
   const one = picked.length === 1 ? sc0.parts[picked[0]!] : undefined;

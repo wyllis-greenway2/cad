@@ -72,9 +72,33 @@ function runLengths(list: readonly number[]): Float32Array {
   return d;
 }
 
+/** The one hatch pattern, of a closed sketch and of a cross section's cut face: the shader's lines that set `line` (0 to 1, how much of this pixel a hatch line covers) from `a`, the point's place on the plane in mm,
+ * `gap`, how far apart the lines are to stand in screen pixels, and `width`, each line's width in pixels. The lines lie on the plane and keep their spacing on the screen at any zoom (`in_3210`): their spacing on the
+ * plane is the power of two of a mm that comes nearest, and every other line fades out as the next size takes over. */
+export const HATCH_LINE = "float px = max(fwidth(a), 1e-6); float lv = log2(gap * px); float p = exp2(floor(lv)); float odd = clamp(0.5 * width + 0.5 - abs(fract(a / p + 0.5) - 0.5) * p / px, 0.0, 1.0); float even = clamp(0.5 * width + 0.5 - abs(fract(a / (2.0 * p) + 0.5) - 0.5) * 2.0 * p / px, 0.0, 1.0); float line = max(even, odd * (1.0 - fract(lv)));";
+/** What a closed sketch is filled with (`in_3205`): teal hatch lines at 45 degrees lying on the sketch's plane, worked out from each point's place on it as the cross section's are; a face pointed at or selected shows a
+ * whole teal fill in their place. */
+function hatchedFill(at: readonly number[], u: readonly number[], v: readonly number[]): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ color: rgb(settings.orb.color), transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const ratio = typeof devicePixelRatio === "number" ? devicePixelRatio : 1;
+  m.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, { hatchAt: { value: new THREE.Vector3(at[0], at[1], at[2]) }, hatchDir: { value: new THREE.Vector3(u[0]! + v[0]!, u[1]! + v[1]!, u[2]! + v[2]!) }, hatchGap: { value: settings.theme.sketchHatchGapPx * ratio }, hatchWidth: { value: settings.theme.sketchHatchPx * ratio } });
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW;").replace("#include <project_vertex>", "#include <project_vertex>\nhatchW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 hatchW; uniform vec3 hatchAt; uniform vec3 hatchDir; uniform float hatchGap; uniform float hatchWidth;")
+      .replace("#include <color_fragment>", `#include <color_fragment>\n{ float a = dot(hatchW - hatchAt, hatchDir); float gap = hatchGap; float width = hatchWidth; ${HATCH_LINE} diffuseColor.a *= line; }`);
+  };
+  return m;
+}
+
 /** The material every body is drawn in: the one place its look is made (the tool of a pending pull or push is drawn in it too, `toolpass.ts`). */
 export function bodyMaterial(envMap: THREE.Texture): THREE.MeshPhysicalMaterial {
   return new THREE.MeshPhysicalMaterial({ color: settings.theme.bodyColor, roughness: settings.light.roughness, metalness: 0, clearcoat: settings.view.plainSurfaces ? 0 : settings.light.sheen, clearcoatRoughness: settings.light.sheenRoughness, envMap, envMapIntensity: settings.view.plainSurfaces ? 0 : settings.light.reflect, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+}
+/** A sketch's line is drawn over a body's edge that lies where it does, and not through it (`in_3210`): after the edges, and a hair nearer the eye than it is. */
+function onTop<M extends THREE.Material>(m: M): M {
+  m.onBeforeCompile = (shader) => { shader.vertexShader = shader.vertexShader.replace("#include <project_vertex>", "#include <project_vertex>\ngl_Position.z -= 0.0002 * gl_Position.w;"); };
+  m.customProgramCacheKey = () => "sketch-line";
+  return m;
 }
 export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | null, pen: Pen, envMap: THREE.Texture): { material: THREE.MeshPhysicalMaterial; body: THREE.Group; /** the old face's outline left out under a pull's tool */ dropEdges: (pred: ((x: number, y: number, z: number) => boolean) | null, sig: string) => void; /** the body's edges that lie behind a face, drawn faintly or not (`in_324`) */ ghost: (on: boolean) => void; /** what is drawn shows through the bodies while a sketch is open (`in_2146`) */ sketchThrough: (on: Plane3 | null, focus?: string | null) => void; /** the edges on the far side of the plane being sketched on drawn faintly, those on it and in front in full (`in_1045`); null puts them back */ behind: (plane: { n: readonly [number, number, number]; at: readonly [number, number, number] } | null, cuts?: readonly THREE.Plane[]) => void; split: (items: { tris: [number, number][]; box: { min: readonly number[]; max: readonly number[] } }[] | null) => void; mover: THREE.Group; /** the group of each body that moves on its own, in the order of the items last given to `split` */ movers: () => THREE.Group[]; /** the bodies that are hidden (`dec_hidden_bodies`): their triangles and outline lines are drawn very faintly in a group of their own and are left out of the body; null or none brings them back */ tint: (items: { tris: [number, number][]; color: string | null; glass: "tint" | "clear" | null }[] | null) => void; hide: (items: { tris: [number, number][] }[] | null) => void } | null {
   const tBuild = performance.now();
@@ -82,7 +106,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   pen.reset();
   const get = lookup(s);
   const used = consumed(s);
-  const edge = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
+  const edge = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine }));
   let seenSetter: ((pl: Plane3 | null, focus?: string | null) => void) | null = null;
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
   inkApply = null;
@@ -106,11 +130,11 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     const faded = new THREE.LineDashedMaterial({ color: settings.theme.sketch.note, dashSize: Math.max(0.6, extent / 16), gapSize: Math.max(0.6, extent / 16) * 0.7, depthWrite: false });
     fadedNow = faded;
     const longDash = faded.dashSize * settings.theme.sketch.constructionDash;
-    const dashedInk = (seenThrough: boolean): THREE.LineDashedMaterial => { const m = new THREE.LineDashedMaterial({ color: settings.theme.sketch.construction, dashSize: longDash, gapSize: longDash * 0.7, depthWrite: false, ...(seenThrough ? { depthTest: false } : {}) }); constructionNow.push(m); return m; };
+    const dashedInk = (seenThrough: boolean): THREE.LineDashedMaterial => { const m = onTop(new THREE.LineDashedMaterial({ color: settings.theme.sketch.construction, dashSize: longDash, gapSize: longDash * 0.7, depthWrite: false, ...(seenThrough ? { depthTest: false } : {}) })); constructionNow.push(m); return m; };
     const dashedGeometry = (list: readonly number[]): THREE.BufferGeometry => { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(list, 3)); g.setAttribute("lineDistance", new THREE.Float32BufferAttribute(runLengths(list), 1)); return g; };
     const consInk = anyCons ? dashedInk(false) : null;
     const midDash = faded.dashSize * settings.theme.sketch.referenceDash;
-    const referenceInk = (seenThrough: boolean): THREE.LineDashedMaterial => { const m = new THREE.LineDashedMaterial({ color: settings.theme.sketch.reference, dashSize: midDash, gapSize: midDash * 0.7, depthWrite: false, ...(seenThrough ? { depthTest: false } : {}) }); referenceNow.push(m); return m; };
+    const referenceInk = (seenThrough: boolean): THREE.LineDashedMaterial => { const m = onTop(new THREE.LineDashedMaterial({ color: settings.theme.sketch.reference, dashSize: midDash, gapSize: midDash * 0.7, depthWrite: false, ...(seenThrough ? { depthTest: false } : {}) })); referenceNow.push(m); return m; };
     const refInk = anyRef ? referenceInk(false) : null;
     let seen: THREE.LineSegments | null = null;
     const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments; cons: THREE.LineSegments | null; refs: THREE.LineSegments | null }[] = [];
@@ -127,21 +151,22 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       dim.visible = false;
       const mine = consBy.get(key) ?? [];
       const cons = consInk && mine.length ? new THREE.LineSegments(dashedGeometry(mine), consInk) : null;
+      solid.renderOrder = 0.5;
       content.add(solid, dim);
-      if (cons) content.add(cons);
+      if (cons) { cons.renderOrder = 0.5; content.add(cons); }
       const theirs = refBy.get(key) ?? [];
       const refs = refInk && theirs.length ? new THREE.LineSegments(dashedGeometry(theirs), refInk) : null;
-      if (refs) content.add(refs);
+      if (refs) { refs.renderOrder = 0.5; content.add(refs); }
       groups.push({ key, solid, dim, cons, refs });
     }
-    const openInk = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }); // (the open sketch's own, so its colour moves and no other line's)
+    const openInk = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine })); // (the open sketch's own, so its colour moves and no other line's)
     focusSetter = (focus) => { for (const q of groups) { q.solid.material = focus && q.key === focus ? openInk : edge; const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } if (!focus) { consInk?.color.setHex(settings.theme.sketch.construction); (seen?.material as THREE.LineBasicMaterial | undefined)?.color.setHex(sketchInkNow ?? settings.theme.bodyEdge); } };
     focusSetter(sketchFocusNow);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
     // the same lines again with no depth test, while a sketch is open: what is drawn shows through the bodies, in the same ink (`in_2146`)
     const sg = new THREE.BufferGeometry();
-    seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
+    seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.sketchLine, depthTest: false, depthWrite: false }));
     seen.renderOrder = 5;
     seen.frustumCulled = false; // (its lines are put in again as the sketch changes: a box worked out for the first ones would cull the rest)
     // only the open sketch's own lines are seen through (the other sketches are faded and dashed, and a solid copy of them over that would undo it, `in_2171`)
@@ -159,14 +184,14 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       if (seenRefs) { const old = seenRefs.geometry; seenRefs.geometry = dashedGeometry(pl ? onlyOn(of(refBy, focus), pl) : []); old.dispose(); seenRefs.visible = !!pl; }
     };
     setSeen(sketchThroughNow, sketchFocusNow);
-    inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.bodyEdge); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
+    inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.sketchLine); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
     inkApply(sketchInkNow);
-    // the open sketch breathes: from blue (in the detailed display, from the colour of its state) to pale blue and back. A person who asked their computer for less motion gets the blue, still.
-    const from = new THREE.Color(), to = new THREE.Color(HEX.bluePale);
+    // the open sketch breathes: from the app's teal (in the detailed display, from the colour of its state) to pale teal and back (`in_3184`). A person who asked their computer for less motion gets the teal, still.
+    const from = new THREE.Color(), to = new THREE.Color(HEX.tealPulse);
     pulseApply = (now) => {
       if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
       const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
-      from.setHex(sketchInkNow ?? HEX.blue).lerp(to, k);
+      from.setHex(sketchInkNow ?? HEX.teal).lerp(to, k);
       for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
       return true;
     };
@@ -177,8 +202,11 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     if (p.kind !== "face" || p.origin !== "drawn" || used.has(p.ref)) continue;
     const tris = surfaceTriangles(get, p);
     if (tris) {
-      // a closed sketch has no thickness: it is not a grey surface like a body's face, only a faint see-through tint that lights up teal when the pointer is over it (`in_194`)
-      const m = trisMesh(tris, new THREE.MeshBasicMaterial({ color: rgb(settings.theme.sheet), transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      // a closed sketch has no thickness: it is not a grey surface like a body's face, only teal hatch lines (`in_3204`) that give way to a whole teal fill when the pointer is over it (`in_194`)
+      const pl = p.plane ? get(p.plane) : undefined;
+      if (!pl || pl.kind !== "plane") continue;
+      const m = trisMesh(tris, hatchedFill(pl.at, pl.u, pl.v));
+      m.userData.sketchFace = p.ref; // (put out while the face is teal, `ui/view.ts`)
       content.add(m);
     }
   }
@@ -374,7 +402,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     } else { glassTri = null; gGlass.deleteAttribute("color"); }
     glassMat.needsUpdate = true;
     lightAt = null;
-    if (settings.theme.bodyEdge !== HEX.edge) each(solid.filter((it) => { c.set(it.color!); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.15; }), (v) => { (lightAt ??= new Set()).add(`${mesh.vertices[3 * v]!.toFixed(3)},${mesh.vertices[3 * v + 1]!.toFixed(3)},${mesh.vertices[3 * v + 2]!.toFixed(3)}`); });
+    if (settings.theme.background !== HEX.paper) each(solid.filter((it) => { c.set(it.color!); return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b > 0.15; }), (v) => { (lightAt ??= new Set()).add(`${mesh.vertices[3 * v]!.toFixed(3)},${mesh.vertices[3 * v + 1]!.toFixed(3)},${mesh.vertices[3 * v + 2]!.toFixed(3)}`); });
     for (const m of [edgeNear, edgeFar, moverInk, ghostLines?.material as THREE.LineBasicMaterial | undefined]) if (m) { m.vertexColors = lightAt !== null; m.needsUpdate = true; }
     hideSig = "\u0001"; hide(lastHide); // (the solid mesh is drawn again without the glass bodies' triangles)
   };

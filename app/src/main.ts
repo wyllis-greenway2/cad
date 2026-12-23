@@ -35,7 +35,6 @@ import { flatSnapshot } from "./interaction/partsnapshot.ts";
 import type { LaserValues } from "./interaction/manufacture.ts";
 import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart, pathRepeatValuesFor } from "./interaction/pathrepeat.ts";
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
-import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept, textFieldOf } from "./interaction/texttool.ts";
 import type { TextAnswers } from "./interaction/texttool.ts";
 import { nameFor } from "./interaction/sniff.ts";
@@ -396,7 +395,7 @@ const applyTheme = (): void => {
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
   settings.theme.bodyColor = dark ? DARK_VIEW.body : HEX.body; // (a body's default colour: black in the dark theme; a colour given to a body is its own and stays)
-  settings.theme.bodyEdge = dark ? DARK_VIEW.edge : HEX.edge;
+  settings.theme.bodyEdge = dark ? DARK_VIEW.bodyEdge : HEX.bodyEdge; // (`in_3196`)
   settings.theme.sketch.underDefined = dark ? HEX.teal : HEX.underDefined; // (the lines of a sketch that is not fully defined: the usual teal in the dark theme, not a blue of its own)
   settings.theme.seeThrough = dark ? DARK_VIEW.seeThrough : HEX.seeThrough; // (the dark see-through veil of a hollow's preview, a wireframe and the like cannot be seen on a dark view)
   settings.theme.axis = [...(dark ? DARK_VIEW.axis : UNIT.axis)] as [number, number, number];
@@ -489,10 +488,17 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
 
 let menuAt: [number, number] = [0, 0]; // (where the ⋯ list was opened, for the lists under it)
 const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
+/** The whole screen for the app, or the browser's page again. The browser allows it only from a press or a key. */
+function toggleFullscreen(): void {
+  if (!document.fullscreenEnabled) return say("This browser cannot show the app full screen");
+  if (document.fullscreenElement) { void document.exitFullscreen(); return; }
+  void document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(() => (navigator as Navigator & { keyboard?: { lock?: (keys: string[]) => Promise<void> } }).keyboard?.lock?.(["Escape"])).catch(() => {}); // (Esc stays the app's where the browser allows it: held, it leaves the full screen)
+}
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
+  if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
   if (id === "help") { void helpFlow(); return; } // (Help and feedback: the window, then the bundle goes out, `dec_feedback_and_friction`)
@@ -532,17 +538,16 @@ function ringPick(id: string): void {
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;
   }
-  if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
-  if (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
+  if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
+  if (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
   if (id === "repeat:independent") { void independentFlow(); return; }
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
-  if (id === "fab:material") { void materialDialogFlow(); return; } // (Shape, Fabricate, `in_1083`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
   if (id === INSERT_ID) { void importDialogFlow(undefined, "click"); return; } // (Move, Insert file: the import's own question, opened on "Where I click next", `dec_feature_assembly_aids`)
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
+const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -627,7 +632,9 @@ const learn = createLearn({
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
   // the key binding families in Settings, Keyboard, which say so and ask before changed keys are replaced, are there for them. And not asked at all while `PRESET_ON_FIRST_VISIT` is off.
   presetAsked: () => !PRESET_ON_FIRST_VISIT || [PRESET_KEY, KEYS_KEY, AUTO_KEY, DETAILED_KEY, MIDDLE_KEY, WHEEL_KEY].some((k) => webStore.get(k) !== null),
-  preset: (id) => { applyPreset(id); const p = PRESETS.find((x) => x.id === id); say(id === "none" ? "The app starts with its own settings. Settings, in the ⋯ list, changes any of them" : `The app starts with settings close to ${p?.label}. Settings, in the ⋯ list, shows and changes each of them`); },
+  preset: (id) => applyPreset(id), // (nothing is said of it: the card goes on to its next question)
+  languageAsked: () => webStore.get(LANG_KEY) !== null,
+  chooseLanguage: (code) => { language.code = code; webStore.set(LANG_KEY, code); refreshTranslation(); },
 });
 
 const hintIcons = createHints(document.body);
@@ -877,7 +884,19 @@ async function openProjectTextOf(text: string, show: boolean) {
 }
 let stepsSeen: readonly { type?: string }[] | null = null, undoSince = false; // (`stepWatch`, below)
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { stepsSeen = null; /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = looked ? null : savedView, keep = looked; savedView = null; looked = false; state = { ...createState(session), explodeKept: openingExplode, cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; openingExplode = null; keptExplode = state.explodeKept; menu.hide(); ring.hide(); fitUntil = view0 || keep ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { leaveProject(); stepsSeen = null; intentLog.length = 0; /* (what was done and typed in the project left does not go into another project's file, `in_3212`) */ /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = looked ? null : savedView, keep = looked; savedView = null; looked = false; state = { ...createState(session), explodeKept: openingExplode, cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; openingExplode = null; keptExplode = state.explodeKept; menu.hide(); ring.hide(); fitUntil = view0 || keep ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; if (dctx.open) drawingRefresh(); }
+// Which project is in the page, as a count of the times it was changed for another. What waits (a copy, an import, a wheel's sections) asks before it writes into the model: without this the model it began from was
+// put over the project opened meanwhile, and saved in its place (`in_3214`).
+let projectGen = 0;
+const movedOn = (from: Session, gen: number): boolean => gen !== projectGen || state.session.history.cursor !== from.history.cursor;
+/** Lets go of what was begun for the project in the page: its questions (a folded one could be answered over the next project) and its drawings being made. */
+function leaveProject(): void {
+  drawingStage.noteEnd(true); // (words being typed in a note go into the project they were typed in, which is written next)
+  projectGen++;
+  dialog.cancel(); fileBox.cancel();
+  dctx.token++; dctx.fitAfter = false; dctx.id = null; dctx.all = {}; dctx.lines = {}; dctx.asking = false; drawingWait(false); fieldNote.hide(); viewKept.clear(); viewStamp.graph = "";
+  dctx.draft = null; dctx.note = null; dctx.hover = null; dctx.dim = null; dctx.selected = null; dctx.drag = null; dctx.editing = null; dctx.guides = []; dctx.gridDraft = null; dctx.gridStart = null; dctx.flash = ""; dctx.error = null; // (a measure or a note half set on a sheet is not set on the next project's)
+}
 // the last things done, kept so that a snapshot can show them (`in_200`): hovering is only kept as its last position
 const intentLog: unknown[] = [];
 let pointer: { x: number; y: number } | null = null;
@@ -1011,7 +1030,7 @@ async function exportDialogFlow(first?: "backup") {
     if (a.format === "backup") return backupAllFlow();
     if (a.format === "project") { const name = `${suggestedName(state.session, { ...EXPORT_DEFAULTS, format: "project" }, projectFileName()) || FILE_NAME.replace(/\.cad\.json$/, "")}.cad.json`; webFiles.save(name, projectText()); autosave.saved(); return say(`saved ${name}: the model and its drawings`); }
     if (!d) return say("there is no drawing to export");
-    const r = await spinner.wrap("Making the drawing file", exportDrawings(engine, dscene(), d, a.format === "pdf" || a.format === "svg" || a.format === "dxf" ? a.format : "pdf", a.what === "all", viewKept, viewStamp));
+    const r = await spinner.wrap("Making the drawing file", exportDrawings(engine, dscene(), d, a.format === "pdf" || a.format === "svg" || a.format === "dxf" ? a.format : "pdf", a.what === "all", new Map(viewKept), { ...viewStamp })/* (its own copy of the views kept: a project opened while the file is made empties them) */);
     if (!r.ok) return say(r.error);
     webFiles.saveBytes(r.value.name, r.value.bytes, r.value.mime);
     return say(r.value.message);
@@ -1812,16 +1831,6 @@ window.addEventListener("keydown", (e) => {
   }
 }, true);
 /** What a body is made of (`in_565`): a dialog asks for the name, and the selected bodies are tagged with it (one step to undo). */
-async function materialDialogFlow() {
-  const why = whyNoMaterial(state.session);
-  if (why) return say(why);
-  const answers = await dialog.open((v) => materialDialog(state.session, v as unknown as { material: string }), materialStart(state.session) as unknown as Values);
-  if (!answers) return;
-  const c = materialCommand(state.session, String(answers.material ?? ""));
-  if (!c.ok) return say(c.error);
-  state = { ...state, session: run(state.session, c.value) };
-  say(String(answers.material ?? "").trim() ? `material set: ${String(answers.material).trim()}` : "material tag taken off");
-}
 /** The font, the height and the angle the Text tool was last answered with, in this visit: the next text begins with them. */
 let lastText: Partial<TextAnswers> | null = null;
 /**
@@ -1990,6 +1999,7 @@ async function projectDelete(pid: string) {
   if (pid === projects.id) return say("this is the project open now: open another one first");
   const ok = await dialog.open(() => ({ title: "Delete project?", ok: "Delete", fields: [{ id: "about", label: "Project", type: "text" as const, readonly: true, value: `${kept.meta.name}: ${kept.meta.steps === 1 ? "1 step" : `${kept.meta.steps} steps`}`, note: "It is removed from this browser for good. Files exported from it are unaffected." }] }), {});
   if (!ok) return;
+  if (pid === projects.id) return say("this is the project open now: open another one first");
   await spinner.wrap("Deleting the project", projects.remove(pid));
   autosave.forget(pid); // (the copies kept of it for a crash, this session's and the one before's, are not offered back after it was deleted on purpose)
   say(`deleted ${kept.meta.name}`);
@@ -2078,7 +2088,9 @@ async function insertAt(at: Vec3): Promise<void> {
   const p = pendingInsert;
   if (!p) return;
   pendingInsert = null;
+  const from = state.session, gen = projectGen;
   const r = await loading(`Importing ${p.name}`, () => importWith(state.session, p.name, p.bytes, { ...p.answers, place: "click", at }));
+  if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
@@ -2172,7 +2184,9 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
     adopt({ ...r.session, message: r.message }, { name: name.replace(/\.[^.]+$/, "") || "Imported file" });
     return;
   }
+  const from = state.session, gen = projectGen;
   const r = await loading(`Importing ${name}`, () => importWith(state.session, name, picked.bytes, answers as unknown as ImportOptions));
+  if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   state = { ...state, session: r.ok ? { ...r.session, message: r.message } : { ...state.session, message: r.error } };
   dirty = true;
 }
@@ -2184,8 +2198,9 @@ addEventListener("pointermove", (e) => { pointerAt = [e.clientX, e.clientY]; }, 
 let selectWhenMade: { refs: Ref[]; cursor: number } | null = null;
 async function pasteBodiesFlow(plan: NonNullable<ReturnType<typeof pasteBodiesPlan>>): Promise<void> {
   const from = state.session;
+  const gen = projectGen;
   const r = await spinner.wrap("Copying the body", frozenCopy(from, engine, plan.ids, plan.shift, plan.label));
-  if (state.session.history !== from.history && state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: paste again");
+  if (movedOn(from, gen)) return say("the model changed meanwhile: paste again");
   if (!r.ok) return say(r.error);
   const sc = scene(r.session);
   // (in the page the new body is in the scene only once the kernel's thread has answered, so `fresh` is empty here: what was copied was then lost, the next Ctrl+V said "nothing is copied", and the copy was left unselected.
@@ -2199,16 +2214,18 @@ async function independentFlow(): Promise<void> {
   const from = state.session;
   const why = whyNoIndependent(from, selection(from));
   if (why) return say(why);
+  const gen = projectGen;
   const r = await spinner.wrap("Making the copies independent", independentOfLast(from, engine));
-  if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: try again");
+  if (movedOn(from, gen)) return say("the model changed meanwhile: try again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they no longer follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
 }
 async function freezeRepeatFlow(f: NonNullable<AppState["freezeRepeat"]>): Promise<void> {
   const from = state.session;
+  const gen = projectGen;
   const r = await spinner.wrap("Copying the body", frozenRepeat(from, engine, f.ids, f.places, f.label));
-  if (state.session.history.cursor !== from.history.cursor) return say("the model changed meanwhile: repeat again");
+  if (movedOn(from, gen)) return say("the model changed meanwhile: repeat again");
   if (!r.ok) return say(r.error);
   state = { ...state, session: { ...r.session, message: `Made ${r.count} independent ${r.count === 1 ? "copy" : "copies"}: they do not follow the original`, click: { ...r.session.click, selection: [] } } };
   dirty = true;
@@ -2279,6 +2296,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
+  if (i.type === "menu" && !i.button && learn.questionUp()) return; // (no ring over the first questions: a long press or a right click there blurred them out)
   if (i.type === "runAction" && i.id === EXPLODE_ID && state.exploded === null && (hardware || pendingInsert)) { // (the tools the page itself holds, which the controller does not see: the exploded view is not begun over them, `dec_feature_assembly_aids`)
     ring.hide();
     return say(hardware ? "close the Fastener panel first: the exploded view is for looking at the model as it is" : `place ${pendingInsert!.name} first, or let it go (Esc): the exploded view is for looking at the model as it is`);
@@ -2289,10 +2307,12 @@ function dispatch(i: Intent, again = false) {
   const tried = sections.attempt(() => reduce(state, i, env()));
   if (!tried.ok) { // a wheel whose sections are not worked out yet: they are worked out in a thread of their own and the same thing is done again (`in_899`)
     const wheel = spinner.begin("Working out the wheel", { cancel: () => dispatch({ type: "cancelWork" }) }); // (the wait sign with its Cancel, `in_2817`)
-    void tried.ready.finally(wheel).then(() => { if (tried.cancelled()) { say("cancelled"); return; } dispatch({ ...i }, true); });
+    const gen = projectGen;
+    void tried.ready.finally(wheel).then(() => { if (gen !== projectGen) return; /* (asked of the project left) */ if (tried.cancelled()) { say("cancelled"); return; } dispatch({ ...i }, true); });
     return;
   }
   state = tried.value;
+  if ((i.type === "click" || i.type === "runAction") && state.session.message && state.session !== before.session) notices.again(state.session.message); // (said again: it opens again, `in_3190`)
   // a double or triple click that changed nothing (no selection, tool, operation, menu, sketch or view): what people do in other programs and find nothing here (`gesture_unhandled`, `dec_feedback_and_friction` point 3)
   if (i.type === "click" && i.count >= 2 && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   if (pendingInsert && busyNow(state)) dropInsert("another tool was begun", true); // (a file that waited for its click does not wait through a tool or an operation: the next click is that one's)
@@ -2312,7 +2332,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
+    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { fullscreen: !!document.fullscreenEnabled, full: !!document.fullscreenElement, learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)
@@ -2472,6 +2492,7 @@ async function boot() {
   const endLoad = spinner.begin("Loading the geometry kernel", { delayMs: 0 }); // (up from the first paint, `in_2814`, `in_2817`)
   // the kernel works on its own thread so a heavy model does not freeze the page; if that cannot start, it runs here instead
   try {
+    if (new URLSearchParams(location.search).get("kernel") === "page") throw new Error(); // (the kernel in this page was asked for: caught just below)
     const worked = createAsyncKernel(() => {
       const before = state.session.history.cursor;
       const session = refresh(state.session);
@@ -2486,8 +2507,9 @@ async function boot() {
       }
       dirty = true;
     }, undefined, { store: (resultStore = resultStoreOn() ? openResultStore<KernelResult>(typeof __KERNEL__ === "string" ? __KERNEL__ : "unstamped") : null) });
-    await worked.init();
     engine = worked;
+    // not waited for: the view and the first questions come while the thread is still fetching its kernel, and what is asked of it meanwhile waits its turn
+    worked.init().then(endLoad, () => { const to = new URL(location.href); to.searchParams.set("kernel", "page"); location.replace(to); }); // (a thread that cannot start: loaded again with the kernel in the page)
   } catch {
     inPage = true;
     const web = await import("./compiler/kernel/web.ts"); // (the kernel in this page: not in the app's own code, which does not need it when the thread starts)
@@ -2500,7 +2522,8 @@ async function boot() {
       try { return ask(graph, tess); } finally { if (last) autosave.idle(); }
     };
     engine = real;
-  } finally { endLoad(); }
+    endLoad();
+  }
   notices.say("");
   const demo = new URLSearchParams(location.search).get("demo") === "box";
   { const other = autosave.owner(); const mine = !(other && other !== TAB_ID && (await spinner.wrap("Starting", tabOpen(other)))); if (demo) demoTake = mine; else if (mine) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below; the demo's page leaves the copy where it is until the demo is changed)
@@ -2805,10 +2828,10 @@ function frame(now: number) {
           refused = !!st && (learn.correcting(st.text) || /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text));
         if (!refused) refusedText = "";
         else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
-        return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l.filter((n) => n.kind !== "status" || n.keep)] : l;
+        return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l] : l; // (the others stay behind the line: the message button opens them and the bar keeps their buttons, `in_3190`)
       };
-    toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());
-    notices.update(withStaleDrawing(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch")), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
+    toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold(), notices.folded().warn);
+    notices.update(withStaleDrawing(withWaitingFile(withLesson([...(offer ? [offer] : []), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices), ...(!offer && backupNote ? [backupNote] : [])]), lastDevice === "touch")), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });
     toolChip.inline(notices.inline()); // (a sketch's pencil and eye stand in the bar's row, not in the words' line, `in_2970`)
     { const shown = f.done ?? (learnNote && !f.notices.some((n) => n.kind === "done") ? learnNote : null), d = shown?.text ?? ""; if (d && d !== doneWas) { if (shown?.side === "menu") controls.flashMenu(); else if (shown?.side !== "env") controls.flashList(); } doneWas = d; }
     controls.hint(f.lookHint);

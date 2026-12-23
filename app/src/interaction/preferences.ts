@@ -31,7 +31,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing, `dec_drawings`, `in_2737`; which keys act on a sheet is `sheetkeys.ts`, `in_2739`)
   { id: "projectNew", label: "New project", group: "File", run: "projectnew" },
   { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" }, { id: "helpwindow", label: "Help and feedback", group: "File", run: "help" },
-  { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" },
+  { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" }, { id: "fullscreen", label: "Full screen", group: "File", run: "fullscreen" },
   // the rows of the ⋯ list's Fabricate (after review: they had no keyboard action)
   { id: "laserCut", label: "Laser cut", group: "Fabricate", run: "laser" }, { id: "laserLayers", label: "Laser layers", group: "Fabricate", run: "laserLayers" }, { id: "laserTable", label: "Laser table", group: "Fabricate", run: "laserTable" },
   { id: "clearance", label: "Clearance: next value", group: "Fabricate", run: "hard:clearance" }, // (the row steps the model's clearance through its few values, one press each, `in_1097`)
@@ -49,7 +49,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "extrude", label: "Push pull", group: "Shape" }, { id: "edge", label: "Fillet chamfer", group: "Shape" }, { id: "move", label: "Move", group: "Shape" }, { id: "rotate", label: "Rotate", group: "Shape" }, { id: "scale", label: "Scale", group: "Shape" }, { id: "align", label: "Align", group: "Shape" }, // (Align has no usual key yet: "a key for Align" is not decided, `dec_body_alignment`)
   { id: "hollow", label: "Hollow", group: "Shape", run: "op:hollow" }, { id: "revolve", label: "Revolve", group: "Shape", run: "op:revolve" }, { id: "loft", label: "Loft", group: "Shape", run: "op:loft" }, { id: "sweep", label: "Sweep", group: "Shape", run: "op:sweep" },
   { id: "booleanAdd", label: "Boolean: Add", group: "Shape", run: "combine:add" }, { id: "booleanSubtract", label: "Boolean: Subtract", group: "Shape", run: "combine:subtract" }, { id: "booleanIntersect", label: "Boolean: Intersect", group: "Shape", run: "combine:intersect" }, { id: "booleanParts", label: "Boolean: Parts", group: "Shape", run: "combine:parts" },
-  { id: "material", label: "Material", group: "Shape", run: "fab:material" }, { id: "fasteners", label: "Fastener tool", group: "Shape", run: "tool:fasteners" },
+  { id: "fasteners", label: "Fastener tool", group: "Shape", run: "tool:fasteners" },
   { id: "play", label: "Play", group: "Motion", run: "motion:play" }, { id: "linkJoints", label: "Link joints", group: "Motion", run: "motion:link" },
   { id: "pivot", label: "Pivot / stop turning", group: "Motion", run: "motion:pivot" }, { id: "glue", label: "Glue / unglue", group: "Motion", run: "motion:glue" }, // (one button for a thing and its undoing in the ring, `in_2110`: one key here)
   // the assembly aids of the ring's Move group (`dec_feature_assembly_aids`, `in_2704`): no key at first, as the rest of the ring (`in_2705`)

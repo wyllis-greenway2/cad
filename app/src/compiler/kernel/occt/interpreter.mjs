@@ -3442,16 +3442,19 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
     const g = (x, u) => gq(x.pointAt(u));
     let best = Infinity;
     for (const x of edgesOf(f)) {
-      if (x.hashCode === e.hashCode) continue;
+      const hc = x.hashCode;
+      if (hc === e.hashCode) continue;
       const n = 96;
       // (the places along the edge do not depend on where it is asked from: each of the 97 is found once for the edge, not at every one of the 25 sections, where each took kernel memory for good: 100 MB for an edge of the gear)
-      let at = outlinePoints.get(x.hashCode);
-      if (!at) { at = []; for (let k = 0; k <= n; k++) { const q = x.pointAt(k / n); at.push({ x: q.x, y: q.y, z: q.z }); } outlinePoints.set(x.hashCode, at); }
-      let prev = gq(at[0]);
+      let at = outlinePoints.get(hc);
+      if (!at) { at = []; for (let k = 0; k <= n; k++) { const q = x.pointAt(k / n); at.push({ x: q.x, y: q.y, z: q.z }); } outlinePoints.set(hc, at); }
+      // (the 97 are looked at as plain numbers, in the order and with the arithmetic `gq` has: 9 million of them for one round of the gear, each with arrays made, took 20 of its 50 seconds)
+      const [m0, m1, m2, Px, Py, Pz] = [m[0], m[1], m[2], P.x, P.y, P.z];
+      let prev = m0 * (at[0].x - Px) + m1 * (at[0].y - Py) + m2 * (at[0].z - Pz);
       for (let k = 1; k <= n; k++) {
-        const cur = gq(at[k]);
-        if (prev[0] * cur[0] <= 0 && (Math.abs(prev[0]) > 1e-9 || Math.abs(cur[0]) > 1e-9)) {
-          let [lo, hi, glo] = [(k - 1) / n, k / n, prev[0]];
+        const cur = m0 * (at[k].x - Px) + m1 * (at[k].y - Py) + m2 * (at[k].z - Pz);
+        if (prev * cur <= 0 && (Math.abs(prev) > 1e-9 || Math.abs(cur) > 1e-9)) {
+          let [lo, hi, glo] = [(k - 1) / n, k / n, prev];
           for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; const gm = g(x, mid)[0]; if (glo * gm <= 0) hi = mid; else { lo = mid; glo = gm; } }
           const s = g(x, (lo + hi) / 2)[1];
           if (s > 1e-6 && s < best) best = s;

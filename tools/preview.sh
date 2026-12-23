@@ -2,6 +2,7 @@
 # Pull the latest changes and start a prototype in your browser (http://localhost:5173).
 # Usage:  bash ~/Documents/cad/tools/preview.sh [app|prototype]   (app = the real app, `app/`; `next` is a frozen reference)     default: app
 #         LAN=1 bash ~/Documents/cad/tools/preview.sh          also reachable from a phone on the same Wi-Fi
+#         BUILD=1 LAN=1 bash ~/Documents/cad/tools/preview.sh  a built copy: loads much faster on the phone
 #         app (default), or a prototype: cad-ui (frozen), sketch-extrude, kernel-slice
 #         DEMO=1 starts the app with the demo box (default: empty)
 #         PULL_EVERY=60 also pulls every 60 seconds while the preview runs (fast-forward only), so what is merged into
@@ -48,6 +49,12 @@ fi
 echo "Preview: $arg  |  commit $(git log -1 --format='%h %s')"
 cd "$dir"
 npm install --no-audit --no-fund
+# BUILD=1: serve a built copy (far fewer, smaller files: much quicker to load on a phone). It does not reload by itself: run again after a pull.
+if [ -n "${BUILD:-}" ] && [ "$arg" = "app" ]; then
+  npm run build
+  if [ -n "${LAN:-}" ]; then echo "On your phone (same Wi-Fi) open:  http://$(hostname -I 2>/dev/null | awk '{print $1}'):5173${open_path}"; exec npx vite preview --host --port 5173 --strictPort; fi
+  exec npx vite preview --open "$open_path" --port 5173 --strictPort
+fi
 # --strictPort: if an older preview is still running on 5173, stop with a clear error instead of silently
 # starting on another port (which makes you look at a stale tab).
 # Phone or tablet on the same Wi-Fi:  LAN=1 bash tools/preview.sh   then open the address it prints on the phone.

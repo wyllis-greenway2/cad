@@ -293,6 +293,17 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     if (p) for (const a of anchorsOf(p)) if (a.includes("@")) out.delete(a);
   }
   for (const f of usedFaces) out.add(f.ref);
+  // a hole's mouth is filled and lined only for the figure drawn round it: when every such figure has been taken (or is hidden), it goes with it (`in_3210`)
+  for (const f of faces) {
+    if (!f.disk?.startsWith("d/rim@")) continue;
+    const round = faces.filter((g) => g.holes?.includes(f.ref));
+    if (round.length && round.every((g) => usedFaces.has(g))) { out.add(f.ref); out.add(f.disk); for (const c of f.corners) out.add(c); }
+  }
+  // what is made of the body's edges alone (the ring of a face round a hole) is there to be drawn with: where nothing drawn on its plane is left in view, it goes too, or it stood lined and hatched as a sketch of nobody's
+  const live = new Set(Object.values(s.parts).flatMap((p) => (p.origin === "drawn" && !out.has(p.ref) && !p.ref.includes("@") && (p.kind === "line" || p.kind === "circle") ? [p.plane] : [])));
+  const onlyBody = (p: (typeof s.parts)[string]): boolean => p.origin === "drawn" && p.ref.includes("@") && !sourcesOf(s, p.ref).length;
+  for (const p of Object.values(s.parts)) if (onlyBody(p) && (p.kind === "line" || p.kind === "circle") && !live.has(p.plane)) { out.add(p.ref); for (const a of anchorsOf(p)) if (a.includes("@")) out.add(a); }
+  for (const f of faces) if (!live.has(f.plane) && f.loop.length > 0 && f.loop.every((l) => l.startsWith("b/") || out.has(l))) out.add(f.ref);
   return out;
 }
 

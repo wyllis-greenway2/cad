@@ -1,5 +1,6 @@
 // The guide's wiring (`dec_learn_guide`): it reads the app into facts each picture (`interaction/guide/read.ts`), takes the intents the person's hands make (a drag of the view, the wheel, undo) as the actions the lessons wait for, keeps what the person has learned
 // (in the browser's storage), picks the one tag to show and tells `ui/guide.ts` what to draw; it also finds where the real parts a lesson points at are on the screen. It changes nothing in the app: it only reads, and says (`notify`) when a way of working has no tips yet.
+import type { LanguageCode } from "./shared/i18n.ts";
 import type { AppState } from "./interaction/control/state.ts";
 import type { Session } from "./interaction/session.ts";
 import type { Intent } from "./shared/input.ts";
@@ -70,6 +71,9 @@ export interface LearnParts {
   presetAsked(): boolean;
   /** its answer: the page sets the ordinary settings of that preset */
   preset(id: PresetId): void;
+  /** the first visit's first question, the language: whether it has been chosen, and the choice */
+  languageAsked(): boolean;
+  chooseLanguage(code: LanguageCode): void;
 }
 
 function circleAt(c: Vec3, n: Vec3, r: number): Vec3[] {
@@ -118,6 +122,7 @@ export function createLearn(p: LearnParts) {
     viewMovedAt = -1e9, // (the last time the person turned, moved or zoomed the view: the step on show is held through it and a moment after, `in_2634`)
     down = false,
     asking = false,
+    questionUp = false,
     lostSince = null as number | null, // (since when no step fits the page, `notice.ts`)
     quiet = false, // (the guide is acting itself: what it does is not counted as the person's)
     previewK: number | null = null, // (the dragger of the bar is being moved to this mark: the tag shows the lesson there)
@@ -334,6 +339,15 @@ export function createLearn(p: LearnParts) {
       },
       chooseEnv: (env) => chooseEnv(env),
       choosePreset: (id) => p.preset(id),
+      languageAsked: () => p.languageAsked(),
+      chooseLanguage: (code) => p.chooseLanguage(code),
+      barToggle() {
+        barChoice = barShown() ? "shut" : "open";
+        p.storage.set(BAR_KEY, barChoice);
+      },
+      barTouched() {
+        barPressed = true;
+      },
       changeEnv() {
         asking = !asking; // (the button opens the question and, pressed again, puts it away; the way chosen stays until another is)
       },
@@ -348,6 +362,7 @@ export function createLearn(p: LearnParts) {
   /** the tutorial is closed: the person's own project comes back */
   function shut(from: [number, number] | null = draw.closeAt(), said: "Tutorial closed" | "Tutorial complete" = "Tutorial closed"): void {
     closed = true;
+    barAnew();
     closedText = said;
     closedFrom = from;
     progress = { ...progress, on: false, paused: false, ...(progress.taught ? { course: BEGINNER, taught: false } : {}) }; // (a lesson from Teach me is left behind: the list opens on the course the person was in)
@@ -376,6 +391,11 @@ export function createLearn(p: LearnParts) {
     stickerFrom: [number, number] | null = null,
     stickerShown = false,
     stickerFlip = false;
+  // the bar: open when the tutorial begins and put away by itself if nothing on it is pressed; the Tutorial button's choice is kept until the tutorial is closed
+  const BAR_KEY = "cad.learn.bar", BAR_STAYS_MS = 8000;
+  let barChoice: string | null = p.storage.get(BAR_KEY) || null, barShut = false, barPressed = false, barSince: number | null = null;
+  const barShown = (): boolean => (barChoice ? barChoice === "open" : !barShut);
+  const barAnew = (): void => { barChoice = null; barShut = false; barPressed = false; barSince = null; p.storage.set(BAR_KEY, ""); };
   let closed = false, // (the tutorial was just closed: a notice by the ⋯ button says where it can be opened again)
     closedFrom: [number, number] | null = null,
     closedText: "Tutorial closed" | "Tutorial complete" = "Tutorial closed", // (the same notice says that the tutorial was finished, when the last lesson was learned, `in_3086`)
@@ -784,6 +804,8 @@ export function createLearn(p: LearnParts) {
       await pauseNow();
       p.notify("Tutorial paused");
     },
+    /** one of the first visit\'s questions (or the way of working, asked again) is on the page */
+    questionUp: (): boolean => questionUp,
     notice: (): Notice | null => extras && !(offerShown && offer) ? { kind: "done", side: "menu", text: "Extra bodies may hide the practice part", action: { label: "Reset step", title: "Reset step", run: () => { const q = currentSeq ?? list().find((x) => !progress.learned.includes(x.id) && !progress.skipped.includes(x.id)); if (q) doSetup(q, true); } }, also: { label: "Keep as my project", title: "Keep as my project", run: () => { nudge = true; extras = false; progress = { ...progress, paused: true }; current = null; p.keep(); } } } : offerShown && offer ? { kind: "done", side: "env", text: `Switch to ${(ENVS.find((e) => e.id === offer)?.label ?? offer).toLowerCase()}?`, action: { label: "Switch", title: "Teach the tips for this way of working", run: () => { if (offer) chooseEnv(offer); }, hold: { type: "learnHold" } } } : stickerShown ? { kind: "done", side: "menu", text: closedText, ...(stickerFrom ? { fromPage: stickerFrom } : {}), action: { label: "Open tutorial", title: "Show the bar and the tips again", intent: { type: "learnRestart" }, hold: { type: "learnHold" } } } : null,
     live: (): boolean => { const f = stickerFlip || offerFlip || extrasFlip, l = draw.line()?.text ?? ""; stickerFlip = offerFlip = extrasFlip = false; const lineMoved = l !== lineWas; lineWas = l; return finaleSince !== null || stickerShown || offerShown || f || lineMoved; },
     restart: (): void => restartLearning(),
@@ -888,10 +910,14 @@ export function createLearn(p: LearnParts) {
       closed = false;
       const lessons = list(),
         total = lessons.length;
-      draw.bar({ course: progress.course, courses: lessonList(), complete: over() && !progress.paused, nudge: nudge && progress.paused, paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
+      // (the time runs only while no question is over the page)
+      if (barChoice || barPressed || barShut || questionUp || progress.env === null) barSince = null;
+      else if (barSince === null) barSince = now;
+      else if (now - barSince > BAR_STAYS_MS) barShut = true;
+      draw.bar({ shown: barShown(), course: progress.course, courses: lessonList(), complete: over() && !progress.paused, nudge: nudge && progress.paused, paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
       // the small notice "Switch to touch?" under the bar's button (`in_2875`): shown once the hands are still, for as long as the app's other notices stay, then gone; each kind is offered once
       if (offer && (progress.env === null || progress.env === offer || asked.has(offer) && offerSince === null)) offerOff();
-      else if (offer && offerSince === null && !asking && now - lastActivity >= L.quietMs && !down) {
+      else if (offer && barShown() && offerSince === null && !asking && now - lastActivity >= L.quietMs && !down) {
         offerSince = now;
         offerHeld = now;
         asked.add(offer);
@@ -904,6 +930,7 @@ export function createLearn(p: LearnParts) {
       }
       // not asked yet how the person works: ask once, after a moment, unless they put it off
       const ask = asking || (progress.env === null && !progress.paused && now > 1500); // (the page cannot know which of a mouse and a trackpad is in the hand, nor whether both are plugged in: it asks, with its guess lit)
+      questionUp = ask;
       draw.ask(ask, guess(), progress.env, progress.env === null && !p.presetAsked()); // (a first visit: which CAD program the person knows is asked first, on the same card, `dec_first_setup_presets`, `in_2693`)
       if (ask || progress.paused || !lessons.length || progress.env === null) { // (not said yet how the person works: no lesson before the question, so a mouse lesson does not show for the moment before the card comes, `in_2689`, `print-empty-start-nothing-to-go-on`)
         draw.tag(null, false);

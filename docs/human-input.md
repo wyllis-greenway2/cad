@@ -13404,6 +13404,190 @@ The answer to the AI's question "Should the number typed in the arc tool be the 
 
 > Make arc number radius
 
+## in_3183 — 2026-12-23 — directive
+
+The answer to the AI's question "Should leaving a drawing tool clear the selection?" (the second sentence is a question about another tool; it steers nothing).
+
+> no lets keep it the way it is for now, What the heck does the material tool do?
+
+## in_3184 — 2026-12-23 — directive
+
+> lets just get rid of the material tool for now. the pulsing sketch does not have our normal teal color, can we give it the normal teal color?
+
+## in_3185 — 2026-12-23 — directive
+
+(with a screenshot: a circle selected, the bottom bar shows "Sketch 1" and the button of a folded-away message, and no pencil or eye)
+
+> Where is the pencil icon on this selected sketch?
+
+## in_3186 — 2026-12-23 — directive
+
+(with a screenshot: the backup message and its Save button unfolded over "Sketch 1", still no pencil or eye; and the model file of build da74420a, which is older than the mend of `in_3185`)
+
+> its not because it is folded, look if you unfold it there is still no pencil or eye
+
+## in_3187 — 2026-12-23 — directive
+
+> Also after you extrude a part it was it used to have a link unlink button for linking the sketch and body together and now it no longer does? what happened to all that?
+
+## in_3188 — 2026-12-23 — directive
+
+> how many other buttons like this went missing? also the entire linkage system is gone, I remember the bodies under history menu also used to have a linkage back to their sketch?
+
+## in_3189 — 2026-12-23 — directive
+
+> yes go through my past button requests and check they're reachable, also why is the button message gone too? it was supposed to say something about linking then offer the button. Also the button text should probabbly be "Link to sketch" "Unlink to sketch"
+
+## in_3190 — 2026-12-23 — directive
+
+> Can we have it so that messages naturally just collapse on their own after a period of time, the most recent always shows open, then collapses into the message icon, which if clicked shows all open statements for whatever state you are in.
+
+## in_3191 — 2026-12-23 — directive
+
+(answering "Want a Link button on sketch rows in History too?")
+
+> yes link to sketch in history/bodies section
+
+## in_3192 — 2026-12-23 — directive
+
+> enclosed sketches have a semi transparent nature to make them stand out, can we make that slightly less transparent in order to be more obvious that it is an enclosed sketch?
+
+## in_3193 — 2026-12-23 — directive
+
+> hmm, does it not apply this opaque to a sketch that is set to visible but was used for a negative extrude? I think it should, also can we try 15% opaque and the color being our amber color?
+
+## in_3194 — 2026-12-23 — directive
+
+> Okay also I think to make the difference between sketches and body edges more obvious, I think we need to use different line colors from body edges. So can we make the dark mode body lines be pure black, so they will be blacker than the model, then lets have the light mode body lines be pure white so they will be lighter than the model, then the sketch lines can stay the same which I believe is dark grey or black in light mode, and light grey or white in dark mode.
+
+## in_3195 — 2026-12-23 — directive
+
+> The enclosed area is still not amber opaque, it should be amber opaque when not hovered, hovered or selected should still remain the same teal colors
+
+## in_3196 — 2026-12-23 — directive
+
+> hmm lets put the body lines back to how they were before except make the light mode lines slightly lighter, and the dark mode lines slightly darker. Lets try the enclosed sketch being the same as the little XYZ world panes which are opaque dark or opaque light depending on the dark or light theme.
+
+## in_3197 — 2026-12-23 — directive
+
+> before we continue why dont we try to solve the still unsolved problems? how do you think we can solve them?
+
+(asks for fixes for what was left unsolved; approves no change to the app.)
+
+## in_3198 — 2026-12-23 — directive
+
+> hmm the enclosed sketches are still hard to see, can we try them putting them back to amber at 20% opacity,
+
+## in_3199 — 2026-12-23 — approval
+
+> Fix bug, then trial
+
+(the owner's answer, by the button, to "Should I fix the delete bug and then trial permanent ids in the real app?": the bug is that deleting a profile line removes the revolve, and loft and sweep the same way; the trial is the one the AI described, on a trial branch, run on the saved parts, "going ahead with the trial doesn't commit you to the switch". No tests authorised.)
+
+## in_3200 — 2026-12-23 — directive
+
+> lets try 50% opacity
+
+## in_3201 — 2026-12-23 — directive
+
+(chosen by button, to "Should I hide the amber under a hovered or selected sketch so it stays pure teal?")
+
+> Hide amber under teal
+
+## in_3202 — 2026-12-23 — directive
+
+> Can we try a few other things to make enclosed sketches stand out different? maybe we should have then have dots? or hatch lines?, can we try them being a dark opaque grey in light mode and light opaque grey in dark mode? more in the 50% opaque range so they really show up well.
+
+## in_3203 — 2026-12-23 — directive
+
+> no the grey is not working. lets try teal. Maybe we reuse the same teal. Maybe at an opacity that will look different when hovered and selected? Lets try dots
+
+## in_3204 — 2026-12-23 — directive
+
+> lets try hatch lines
+
+## in_3205 — 2026-12-23 — directive
+
+> Okay but the hatch lines don't seem to actually be on plane. We have hatch lines for the cross section plane, how do they work? also can we try finer closer spaced hatch lines that are more transparent?
+
+## in_3206 — 2026-12-23 — directive
+
+> Okay that is pretty good, now can we have the sketch lines be the same cross hatch teal color. Can we also have the body lines be lighter in light mode and darker in dark mode
+
+## in_3207 — 2026-12-23 — directive
+
+> okay now are all our css thingies centralized? and how many do we have? should we standardize it a bit more so more things reuse the same stuff? also lets make the cross section body hatch lines use the same hatch pattern as the sketches, and use the same line color as body edge lines.
+
+## in_3208 — 2026-12-23 — directive
+
+(to "Should I start moving the styling into shared pieces, beginning with buttons?")
+
+> no that is okay we will centralize the styling later
+
+## in_3209 — 2026-12-23 — directive
+
+(with a screenshot: a hatched circle on the top face of a cylinder at the mouth of its hole; and the model file of build 873755aa)
+
+> What is wrong here? this sketch didn't hide after extrusion even though it said it did hide, also clicking on the hide show section under history/sketches does nothing
+
+## in_3210 — 2026-12-23 — directive
+
+> yes fix the filled hole opening inside a larger extruded sketch, also when the sketch lines exactly land on body lines there is as conflict and the two lines render through each other, in that case, can we make the sketch lines dominant? Also the hatch lines become invisible if you zoom out too much, can we make the hatch lines constant in zoom but still live on the plane?
+
+## in_3211 — 2026-12-23 — directive
+
+After the AI offered to add memory, processor speed and the missing timings to the saved file's job log, and said what it would do.
+
+> yes add the diagnostics, and also is there anything else we should add in order to diagnose problems if users ever send us a file? We may want to consider privacy if we need to note what goes in the file in our privacy terms
+
+## in_3212 — 2026-12-23 — directive
+
+The answer to "Should I fix the log leak and merge it with the diagnostics into `claude/exciting-ptolemy-rdfums`?"
+
+> Fix leak and merge
+
+## in_3213 — 2026-12-23 — directive
+
+(with a screenshot of a cylinder under a cross section: no cut surface, and teal hatching on its top face; and the model file of build 1fa24ecd)
+
+> Okay cross section plane is being weird now, it is not showing the cut surface at all, and putting a blue hatch on a surface not part of a sketch and not related to the cut.
+
+## in_3214 — 2026-12-23 — directive
+
+The answer to "Should I fix that fault?" (a switch of project during a paste or an independent copy could put the first project's model over the second).
+
+> Fix the overwrite fault
+
+## in_3215 — 2026-12-23 — directive
+
+> when the app first starts, it asks which cad program you know, then it has a large description below that, first off I think it should first ask which language, also the message on which cad program you know should just be "This will set key bindings to what you are familiar with. You can always change them in settings" Also a long press on the window or right click opens circle menu and blurs everything out, I think we need to suppress circle menu opening when in these question windows. The language, cad program, and input device you have. Also after you select a cad program it shows the input device selection and then gives s rediculously long message showing everything it changed for the cad program selection. Just ask what input device via "How will you use the app?" and show no other message. Also the tutorial layout on mobile is all messed up, let me send you a picture.
+
+## in_3216 — 2026-12-23 — directive
+
+(with a phone screenshot of the tutorial bar: its first row above the top of the page, the input button on a row of its own, the slider below the bar over the History and ⋯ buttons)
+
+> See the tutoral bar is all messed up in mobile. I think when the screen gets narrow enough then the x lesson drop down and input type buttons can all be inline and the progress bar below
+
+## in_3217 — 2026-12-23 — directive
+
+> Okay a few other things, should we have a way for the app to take over full browser screen so it has more space? kind of like how videos can go full screen? and will it still allow input device inputs in that mode? Also when the app first loads on a phone, and possibly other devices, it takes forever saying loading geometry kernel etc. Is there anyway we can speed this up? maybe show the questionnaire things first even if stuff hasn't loaded, and also load in the world view faster so they can see and interact sooner even if the full system hasn't loaded in yet?
+
+## in_3218 — 2026-12-23 — directive
+
+> can we have back arrow on the questionnaire windows so if you select the wrong language you can go back?
+
+## in_3219 — 2026-12-23 — directive
+
+(answering "May I time a first load in a headless browser here to find the slow kernel load?")
+
+> Time the first load
+
+## in_3220 — 2026-12-23 — directive
+
+(with a phone screenshot of the tutorial bar, its buttons against the top edge)
+
+> Can we make it so that the tutorial buttons have more space on top on small screens? Also can we have it so that there is a little button inline with thr history and ... buttons that has a graduation cap icon and says Tutorial. It should be pulsing.  It should be centered. If clicked it should show and hide the tutorial bar. On first load, the tutorial bar should be open then if no clicks happen on it, then it closes itself. If someone opens or closes with the tutorial button it persists within that tutorial session untill the tutorial is closes and opened again.
+
 ## in_3221 — 2026-12-23 — directive
 
 After the AI's report that the fixes were on its own branch and the owner's was untouched.

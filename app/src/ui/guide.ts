@@ -6,6 +6,7 @@ import { roundButton, ICON_AT, PILL, pillCss, BAR_BTN } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
+import { LANGUAGES, type LanguageCode } from "../shared/i18n.ts";
 import { C, SHADOW as SHADOWS, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 const FIXED = "position:fixed",
@@ -36,7 +37,14 @@ export interface GuideHandlers {
   chooseEnv(env: Env): void;
   /** the first-setup question answered: which CAD program the person knows (`dec_first_setup_presets`) */
   choosePreset(id: PresetId): void;
+  /** the first visit's first question: whether the language has been chosen, and the choice */
+  languageAsked(): boolean;
+  chooseLanguage(code: LanguageCode): void;
   changeEnv(): void;
+  /** the Tutorial button: the bar is shown or put away */
+  barToggle(): void;
+  /** a press on the bar: it no longer closes by itself */
+  barTouched(): void;
   later(): void;
 }
 export interface TagView {
@@ -51,6 +59,8 @@ export interface TagView {
   /** where the person put it (null: the corner it begins in) */ at: { x: number; y: number } | null;
 }
 export interface BarView {
+  /** the bar is open; shut, only the Tutorial button stands */
+  shown: boolean;
   paused: boolean;
   /** the tutorial paused itself: the Start lesson button pulses a few times (`in_3130`) */
   nudge?: boolean;
@@ -204,7 +214,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the bar ----
   // a strip across the whole top, above the History icon and the ⋯ button (they stand below it while it is on, so the windows they open never cover it): Pause / Start learning, the dragger, and the way of working, the two buttons the same width
   const BAR_H = 48,
-    ROW2 = 30; // (a phone: the slider's own row under the buttons, or it was some 60 px wide between them)
+    ROW2 = 30, // (a phone: the slider's own row under the buttons, or it was some 60 px wide between them)
+    TOP = 12; // (a phone: room above the buttons, which stood against the top edge)
+  const barHeight = (): number => BAR_H + (phoneWide() ? ROW2 + TOP : 0);
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
   bar.style.cssText = `${FIXED};z-index:${LAYER.guideBar};top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:${fontOf("note")};box-shadow:${SHADOW};${ROW};gap:${SPACE.setting};display:none;${NO_SELECT}`;
@@ -251,12 +263,26 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
   bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
   const narrow = document.createElement("style");
-  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
+  narrow.textContent = `@keyframes cadTutorial { 0% { box-shadow: 0 0 0 0 ${C.tealGlow45} } 70% { box-shadow: 0 0 0 10px ${C.tealGlow0} } 100% { box-shadow: 0 0 0 0 ${C.tealGlow0} } } @media (prefers-reduced-motion: reduce) { [data-guide="toggle"] { animation: none !important } }` +
+    `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
     `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}` +
-    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + 52 + 8}px + (100% - ${BAR_H + ROW2 + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + 52 + 16}px)}}`;
+    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}`;
   document.head.appendChild(narrow);
   stop(bar);
-  host.append(bar, tip);
+  bar.addEventListener("pointerdown", () => on.barTouched(), true);
+  // the Tutorial button, in the middle of the row of the History and ⋯ buttons: it shows and hides the bar, and pulses
+  const toggle = document.createElement("div");
+  toggle.dataset.guide = "toggle";
+  toggle.setAttribute("role", "button");
+  toggle.title = "Show or hide the tutorial bar";
+  toggle.style.cssText = `${FIXED};z-index:${LAYER.guideBar};left:50%;transform:translateX(-50%);box-sizing:border-box;height:${BAR_BTN}px;padding:0 14px;display:none;align-items:center;gap:${SPACE.close};${pillCss("light", "small")};cursor:pointer;white-space:nowrap;${NO_SELECT};animation:cadTutorial 1.8s ease-out infinite`;
+  const toggleWord = document.createElement("span");
+  toggleWord.textContent = "Tutorial";
+  toggle.innerHTML = iconSvg("gradcap");
+  toggle.append(toggleWord);
+  toggle.addEventListener("click", () => on.barToggle());
+  stop(toggle);
+  host.append(bar, tip, toggle);
   envBtn.addEventListener("click", () => on.changeEnv());
   // the page's own things that stand at the top (the History icon, the ⋯ button, the windows they open) move down by the bar's height while it is on
   const lower = document.createElement("style");
@@ -264,7 +290,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   let lowered = 0,
     lastClose: DOMRect | null = null;
   const layout = (on: boolean) => {
-    const d = on ? BAR_H + (phoneWide() ? ROW2 : 0) : 0;
+    const d = on ? barHeight() : 0;
     if (d === lowered) return;
     lowered = d;
     ICON_AT.top = 12 + d;
@@ -443,18 +469,24 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     /** the bar (null: learn mode is off, no bar) */
     bar(v: BarView | null): void {
       barView = v;
-      bar.style.display = v ? "flex" : "none";
+      bar.style.display = v?.shown ? "flex" : "none";
+      toggle.style.display = v ? "flex" : "none";
+      toggle.style.top = `${12 + (v?.shown ? barHeight() : 0)}px`;
+      toggle.setAttribute("aria-pressed", String(!!v?.shown));
       const two = phoneWide();
-      bar.style.height = `${BAR_H + (two ? ROW2 : 0)}px`;
+      bar.style.height = `${barHeight()}px`;
+      bar.style.paddingTop = two ? `${TOP}px` : "";
       bar.style.flexWrap = two ? "wrap" : "nowrap";
       bar.style.alignContent = two ? "center" : "";
       bar.style.rowGap = two ? "6px" : "";
       track.style.order = two ? "1" : "";
       track.style.flexBasis = two ? "100%" : "";
-      envBtn.style.marginLeft = two ? "auto" : "";
-      layout(!!v);
+      // the first row holds the cross, the list, pause and the way of working: the list takes what is left of it (its own 190 pushed the last button onto a third row, out of the bar)
+      lessonSel.style.flex = two ? "1 1 0" : "0 1 190px";
+      bar.style.columnGap = two ? SPACE.row : SPACE.setting;
+      layout(!!v?.shown);
       if (!v) return;
-      lastClose = closeBtn.getBoundingClientRect();
+      if (v.shown) lastClose = closeBtn.getBoundingClientRect();
       const key = v.paused ? "play" : "pause";
       if (playBtn.dataset.k !== key) { // (one icon: pause while it plays, play while it is paused; the tags and the animations are hidden while it is)
         playBtn.dataset.k = key;
@@ -500,9 +532,24 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         on.later();
       });
       const head = (text: string): HTMLElement => { const h = document.createElement("div"); h.style.cssText = `font-weight:${WEIGHT.heavy};font-size:${TEXT_SIZE.heading}`; h.textContent = text; return h; };
-      const envs = (taken?: (typeof PRESETS)[number]): void => {
+      /** the question's head with an arrow to the question before it */
+      const headBack = (text: string, back: () => void): HTMLElement => {
+        const row = document.createElement("div");
+        row.style.cssText = `${ROW};gap:${SPACE.row}`;
+        const arrow = document.createElement("div");
+        arrow.dataset.guide = "back";
+        arrow.setAttribute("role", "button");
+        arrow.setAttribute("aria-label", "Back");
+        arrow.title = "Back";
+        arrow.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN}px;height:${BAR_BTN}px;cursor:pointer`;
+        arrow.innerHTML = iconSvg("back");
+        arrow.addEventListener("click", back);
+        row.append(arrow, head(text));
+        return row;
+      };
+      const envs = (back?: () => void): void => {
         card.replaceChildren();
-        const h = head("How will you use the app?");
+        const h = back ? headBack("How will you use the app?", back) : head("How will you use the app?");
         const grid = document.createElement("div");
         grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row}`;
         for (const e of ENVS) {
@@ -518,20 +565,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
           grid.append(b);
         }
         card.append(h, grid);
-        // a preset just taken on this card: what of that program's habits it could not set is said here, where the person who answered reads it (the table's `notSet`, `dec_first_setup_presets`)
-        if (taken && taken.notSet.length) {
-          const not = document.createElement("div");
-          not.dataset.guide = "preset-not-set";
-          not.style.cssText = `font-size:${TEXT_SIZE.note};opacity:.8`;
-          const first = document.createElement("div");
-          first.textContent = `The settings are now close to ${taken.label}. Not set, or different here:`;
-          not.append(first, ...taken.notSet.map((t) => { const li = document.createElement("div"); li.style.cssText = "padding:2px 0 0 8px"; li.textContent = `• ${t}`; return li; }));
-          card.append(not);
-        }
         card.append(later);
       };
       if (!preset) { envs(); return; }
       // the first-setup question (`dec_first_setup_presets`): the answer sets ordinary settings close to that program, and the card goes on to how the person works
+      const programs = (): void => {
       card.replaceChildren();
       const grid = document.createElement("div");
       grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row}`;
@@ -542,14 +580,35 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         b.textContent = x.label;
         b.addEventListener("click", () => {
           on.choosePreset(x.id);
-          envs(x);
+          envs(programs);
         });
         grid.append(b);
       }
       const why = document.createElement("div");
       why.style.cssText = `font-size:${TEXT_SIZE.note};opacity:.8`;
-      why.textContent = "The app starts with settings close to that program: the mouse, the keys, which constraints are made automatically, and how much a sketch shows. It is not the same as that program, and every one of them can be changed in Settings.";
-      card.append(head("Which CAD program do you know?"), grid, why, later);
+      why.textContent = "This will set key bindings to what you are familiar with. You can always change them in settings";
+      card.append(headBack("Which CAD program do you know?", languages), grid, why, later);
+      };
+      // the language first, so the questions after it are read in it
+      const languages = (): void => {
+      card.replaceChildren();
+      const tongues = document.createElement("div");
+      tongues.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row};max-height:45vh;overflow-y:auto`;
+      for (const l of LANGUAGES) {
+        const b = document.createElement("div");
+        b.lang = l.code;
+        b.setAttribute("translate", "no");
+        b.style.cssText = `padding:10px;border-radius:${RADIUS.chip};background:${PALE};border:${lineOf("transparent", "fine")};cursor:pointer;text-align:center;font-weight:${WEIGHT.heavy};color:${C.inkCard}`;
+        b.textContent = l.name;
+        b.addEventListener("click", () => {
+          on.chooseLanguage(l.code);
+          programs();
+        });
+        tongues.append(b);
+      }
+      card.append(head("Choose your language"), tongues, later);
+      };
+      if (on.languageAsked()) programs(); else languages();
     },
     /** where the tag stands on the screen (the guide keeps its pulse off it) */
     tagRect: (): DOMRect => tag.getBoundingClientRect(),

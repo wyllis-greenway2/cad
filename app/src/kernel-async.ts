@@ -85,10 +85,15 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   let counter = 0;
   const log: KernelJob[] = [];
   /** notes a job that has ended: what was asked, how long it waited and ran, and its slowest steps */
-  const note = (job: NonNullable<typeof busy>, r?: KernelResult, end?: KernelJob["end"], threadMs?: number) => {
+  const slowest = (ops: KernelResult["ops"] = []): { slowest?: [string, string, number][] } => {
+    const made = ops.filter((o) => !(o as { cached?: boolean }).cached && o.ms >= 1).sort((a, b) => b.ms - a.ms).slice(0, 3);
+    return made.length ? { slowest: made.map((o) => [o.id, (o as { type?: string }).type ?? "", Math.round(o.ms)]) } : {};
+  };
+  const whole = (perf: object) => Object.fromEntries(Object.entries(perf).map(([n, v]) => [n, Math.round(v as number)]));
+  const note = (job: NonNullable<typeof busy>, r?: KernelResult, end?: KernelJob["end"], threadMs?: number, said?: { memMB?: number; probeMs?: number; part?: { ms: number; perf?: object; ops?: KernelResult["ops"] } }) => {
     const now = performance.now(), posted = job.posted ?? now;
-    const made = (r?.ops ?? []).filter((o) => !(o as { cached?: boolean }).cached && o.ms >= 1).sort((a, b) => b.ms - a.ms).slice(0, 3);
-    log.push({ at: Math.round(posted), kind: job.replay ? "replay" : job.asked ? "export" : job.key.startsWith("draft:") ? "draft" : job.key.startsWith("lite:") ? "lite" : "full", waitMs: Math.round(posted - (job.at ?? posted)), ms: Math.round(now - posted), ...(threadMs !== undefined ? { threadMs: Math.round(threadMs) } : {}), ...(r ? { ops: r.ops.length } : {}), ...(r?.perf ? { perf: Object.fromEntries(Object.entries(r.perf).map(([n, v]) => [n, Math.round(v as number)])) } : {}), ...(made.length ? { slowest: made.map((o) => [o.id, (o as { type?: string }).type ?? "", Math.round(o.ms)]) } : {}), ...(end ? { end } : {}) });
+    const heap = said?.memMB ?? (heapMb || undefined), part = said?.part; // (a job that was given up says nothing: the memory is what was last heard)
+    log.push({ at: Math.round(posted), kind: job.replay ? "replay" : job.asked ? "export" : job.key.startsWith("draft:") ? "draft" : job.key.startsWith("lite:") ? "lite" : "full", waitMs: Math.round(posted - (job.at ?? posted)), ms: Math.round(now - posted), ...(threadMs !== undefined ? { threadMs: Math.round(threadMs) } : {}), ...(r ? { ops: r.ops.length } : {}), ...(r?.perf ? { perf: whole(r.perf) } : {}), ...slowest(r?.ops), ...(end ? { end } : {}), ...(heap !== undefined ? { heapMB: heap } : {}), ...(said?.probeMs !== undefined ? { probeMs: said.probeMs } : {}), ...(part ? { part: { ms: part.ms, ...(part.perf ? { perf: whole(part.perf) } : {}), ...slowest(part.ops) } } : {}) });
     if (log.length > KEEP_JOBS) log.shift();
   };
   /** A thread whose memory has grown big is stopped and a new one started (the memory of a kernel only grows: a heavy model leaves it big for the rest of the session, and the next edits add to it until the browser stops it). What it kept is lost: the next answer is worked out from nothing, and the answers the page has kept (the last few) are still shown. */
@@ -163,7 +168,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
   let resolveReady: () => void = () => {};
   let rejectReady: (e: Error) => void = () => {};
   const ready = new Promise<void>((resolve, reject) => { resolveReady = resolve; rejectReady = reject; });
-  const onMessage = (e: MessageEvent<{ ready?: boolean; failed?: string; id?: number; heapMB?: number; partial?: boolean; cancelled?: boolean; result?: KernelResult; exported?: ExportResult | StepResult; replayed?: ReplayAnswer; at?: { started: number; sent: number } }>) => {
+  const onMessage = (e: MessageEvent<{ ready?: boolean; failed?: string; id?: number; heapMB?: number; memMB?: number; probeMs?: number; part?: { ms: number; perf?: object; ops?: KernelResult["ops"] }; partial?: boolean; cancelled?: boolean; result?: KernelResult; exported?: ExportResult | StepResult; replayed?: ReplayAnswer; at?: { started: number; sent: number } }>) => {
     const received = performance.timeOrigin + performance.now();
     const m = e.data;
     if (m.ready) {
@@ -186,7 +191,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       return;
     }
     busy = null;
-    note(job, m.result, m.cancelled ? "cancelled" : m.failed ? "failed" : undefined, m.at ? m.at.sent - m.at.started : undefined);
+    note(job, m.result, m.cancelled ? "cancelled" : m.failed ? "failed" : undefined, m.at ? m.at.sent - m.at.started : undefined, m);
     if (m.cancelled) { if (timer) clearTimeout(timer); if (typeof m.heapMB === "number") heapMb = m.heapMB; pump(); return; } // (stopped for a newer question: what was made stays on the screen)
     if (timer) clearTimeout(timer);
     if (typeof m.heapMB === "number") { if (jobStartMb > 0) maxGrow = Math.max(maxGrow * 0.9, m.heapMB - jobStartMb); heapMb = m.heapMB; if (!baseMb) baseMb = heapMb; }
@@ -231,6 +236,9 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     });
   };
   attach(worker);
+  // the thread started ahead of the app may have spoken before anyone listened (`vite.config.ts` keeps what it said): without this, its "ready" was lost and the page waited for it forever
+  const said = (worker as { said?: Parameters<typeof onMessage>[0]["data"] }).said;
+  if (said) onMessage({ data: said } as Parameters<typeof onMessage>[0]);
   const self: AsyncKernel = {
     name: "occt (worker)",
     lagging: true,

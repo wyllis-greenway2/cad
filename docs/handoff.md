@@ -10265,5 +10265,116 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 ## Handoff 2737 — 2026-12-23
 `in_3182`, on `claude/exciting-ptolemy-rdfums`: the arc tool's number is the radius (`arcOf`, `arcRadiusShort`; `dec_arc_angle`), with one new text in 21 languages (machine made). `arcsnap.test.ts` brought up to date, not run. Checked: typecheck, check_i18n, check_words, check_docs, a throwaway reducer script. Nothing seen in a page. **Still open:** whether leaving a drawing tool should clear the selection.
 
+## Handoff 2738 — 2026-12-23
+`in_3184`, on `claude/exciting-ptolemy-rdfums`: (1) the Material tool is off the ring, the keys and the lessons; `material.ts` and saved tags are kept (`dec_manufacturing_definitions` point 9); (2) the open sketch pulses teal to pale teal. Tests brought up to date by reading, not run. Checked: typecheck, layers, check_i18n, check_words, check_docs. Nothing seen in a page. `npm run unused` may report `material.ts`'s dialog; not run.
+
+## Handoff 2739 — 2026-12-23
+`in_3185`, on `claude/exciting-ptolemy-rdfums`: a message in the bottom line, folded or not, took the pencil and eye of a selected sketch with it; they now stay in the bar's row (`noticesOf`, `ui/notices.ts` `inlineNow`; the same behind a lesson's line). **Shared code touched** (every notice goes through these). Checked: typecheck, layers, check_docs, a throwaway script for the list of notices. Not seen in a page.
+
+## Handoff 2740 — 2026-12-23
+`in_3187`: Link and Unlink were lost the same way as the pencil (`in_3185`): a message or the backup notice in the bottom line took them. The fix now keeps every bar button (worded ones too). Checked: typecheck, check_docs, a script showing the app offers Link for the owner's model. Not seen in a page.
+
+## Handoff 2741 — 2026-12-23
+`in_3188`: the History list's link icon was only on rows of figures that belong to no sketch (`sketchRows`), so since sketches have rows of their own no model showed it; it was added that way (`in_2862`). Now on every extrude step's row. Buttons the bottom line could hide are mended by `in_3185`/`in_3187`. The answer after `in_3187` said History already had the control: that was wrong. Checked: typecheck, check_docs, a script that links and unlinks on the owner's model. Not seen in a page.
+
+## Handoff 2742 — 2026-12-23
+`in_3189`: the words about linking were gone because the backup reminder took the line (`in_3185` and `in_3187` only kept the buttons). The link words now come before the reminder, which returns when they go (`main.ts` `linkSaid`, **shared code**). Buttons: "Link to sketch" and, read as meant by "Unlink to sketch", "Unlink from sketch" (21 languages, machine made). Two tests' expected labels changed, not run. Checked: typecheck, check_i18n, check_words, check_docs. Not seen in a page. The audit of past button requests is running and not yet reported.
+
+## Handoff 2743 — 2026-12-23
+`in_3190`: bottom line messages fold by themselves (`interaction/noticestack.ts`, `ui/notices.ts`, `dec_bar_overflow`); the backup reminder is one of them now (the `linkSaid` order of `in_3189` is gone). **Shared code** (every notice). A test was written (`app/test/noticestack.test.ts`), not run. Checked: typecheck, layers, check_docs, check_i18n, check_words. Not seen in a page. The 6 s is the AI's choice.
+
+## Handoff 2744 — 2026-12-23
+Audit of past button requests (`in_3189`): the History Link of `in_3188` was still not seen, because the step's pencil took its place in `ui/panel.ts`; it now stands before the row's icons. The earlier check only read the list's data, not what is drawn. Left for the owner: no Link on sketch rows or the Bodies filter (`in_2862` asked for "on the sketches in history"); the cross section's cut on/off has a handler and no button (`in_2670`, `in_2816` may have removed it on purpose). Checked: typecheck. Not seen in a page.
+
+## Handoff 2745 — 2026-12-23
+`in_3191`: Link and Unlink also on sketch rows and body rows of the History list, its Bodies filter and the Sketches filter (`withLinks`, `interaction/panels.ts`). A sketch that two extrusions share has none (each extrude row has it). Checked: typecheck, layers, check_docs, check_i18n, a script on the owner's model. Not seen in a page.
+
+## Handoff 2746 — 2026-12-23
+`in_3192`: a closed sketch's tint from 0.06 to 0.12 opacity (`shared/settings.ts`); hover stays 0.28. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2747 — 2026-12-23
+`in_3193`: a closed sketch's tint is amber at 0.15 (`theme.sketchFill`). The owner asked whether a shown sketch used by a cut gets it: by a script on their model (cut's sketch turned on) its face is no longer counted as used, so the fill is built over it; no code changed for that. **Not seen in a page**, so whether it shows over the hole is open. Checked: typecheck, check_docs.
+
+## Handoff 2748 — 2026-12-23
+`in_3194`: body edges are pure white in the light theme and pure black in the dark one (`theme.bodyEdge`); sketch lines keep their ink as `theme.sketchLine`. The dark ink that light-coloured bodies' edges got in the dark theme is removed (`ui/view/content.ts`). To be looked at: white edges against the white background and in the see-through look; black edges on the near-black default body. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2749 — 2026-12-23
+`in_3195`: the owner sees no amber fill. By a script on their last model (`buildContent` in node, no browser) both closed sketches have an amber 0.15 fill in what is drawn, Sketch 1's at z=0 under its body, Sketch 2's on the top face when shown. **Not mended: the cause is not found.** Next: look in a real page (asked), or a screenshot and saved file (which says the build).
+
+## Handoff 2750 — 2026-12-23
+`in_3196`: body edges back to the ink of before, a little softer (light `#55565c`, dark `0x8a8d94`; sketch lines unchanged); the dark ink of light-coloured bodies in the dark theme is back. A closed sketch's tint is the little world panes' colour and strength (`theme.pane`, `world.paneOpacity` 0.18), amber gone; hover and selection stay teal. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2751 — 2026-12-23
+`in_3197`: third round on the unsolved naming problems, `docs/reviews/stable_face_ids_unsolved_2026-12-23.md`. **No app code changed, nothing approved.** Best new result: a hidden copy of each original face stops the jump after a merge without unmerging the solid (faces only, not edges). No project tests run. **Next:** the owner says whether to mend the delete fault and trial permanent ids in the app.
+
+## Handoff 2752 — 2026-12-23
+`in_3198`: a closed sketch's tint is amber at 0.2 again (`theme.sketchFill`, `theme.sketchFillOpacity`). Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2753 — 2026-12-23
+`in_3199`: mended: deleting a profile or path line no longer removes the revolve, loft or sweep step; the step stays and is reported broken (`app/src/interaction/actions.ts`). Typecheck and check_docs only; no tests run, not tried in a page. Trial of permanent face ids approved (`dec_trial_permanent_ids`), to be done on `claude/sweet-gauss-oancu2`.
+
+## Handoff 2754 — 2026-12-23
+`in_3200`: a closed sketch's amber tint at 0.5. Its hover tint is 0.28 teal, now weaker than the resting fill. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2755 — 2026-12-23
+`in_3201`: a hovered, selected or list-lit closed sketch hides its amber tint (`ui/view.ts` `setHighlight`, by `userData.sketchFace`). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2756 — 2026-12-23
+`in_3202`: a closed sketch's fill is grey at 0.5: `#5f6168` in the light theme, `0xc6c8ce` in the dark one (amber gone). Dots or hatching were raised as ideas and not built. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2757 — 2026-12-23
+`in_3203`: a closed sketch is filled with teal dots at 0.7 (`dottedFill`, `ui/view/content.ts`: screen-space, 9 px apart, radius 1.6 px); hover and selection keep the whole teal fill, the dots put out under it. Grey gone. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2758 — 2026-12-23
+`in_3204`: teal hatch lines in place of the dots (`hatchedFill`: 45 degrees, screen-space, 9 px apart, 1.4 px wide, 0.7). Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2759 — 2026-12-23
+`in_3205`: the sketch hatching now lies on the sketch's plane (world position, as the cross section's), a ninetieth of the model apart (0.2 mm at least), 1 px wide, at 0.4. The spacing changes when the model's size does. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2760 — 2026-12-23
+`in_3206`: sketch lines, construction lines with them, are teal; body edges are `#8c8e96` in the light theme and `0x55585f` in the dark one. A selected or hovered sketch line is now told apart by little more than its width: to be looked at. `style.test.ts` updated, not run. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2761 — 2026-12-23
+`in_3207`: the cross section's cut face has the sketches' hatch pattern (`hatchPitch`, `HATCH_LINE`, `ui/view/content.ts`) in the body edge colour at full strength. The CSS question was answered in chat (values are central in `shared/style.ts`, the rules are not); no restyling done, the owner has not asked for it yet. Checked: typecheck, layers, check_docs. The shaders were not run: not seen in a page.
+
+## Handoff 2762 — 2026-12-23
+`in_3208`: centralizing the styling is put off by the owner; noted at the end of the roadmap. No code changed.
+
+## Handoff 2763 — 2026-12-23
+`in_3209`: a hole's mouth counted as enclosed by the very circle it was cut with (`operation/loops.ts`), so a copy of the hidden sketch, lined and filled, stayed on the face and the eye seemed to do nothing. A figure must now be strictly round a mouth. **Shared code** (faces of every scene). Checked: typecheck, layers, check_docs, a script on the owner's model. No test written; not seen in a page. Open: a mouth inside a larger figure that a step has used is still filled.
+
+## Handoff 2764 — 2026-12-23
+`in_3210`: (1) a hole's mouth goes with the figures round it once all are used or hidden (`operation/ownership.ts`, **shared code**); (2) sketch lines are drawn after body edges and a hair nearer (`onTop`, `ui/view/content.ts`); (3) hatch lines keep a 6 px spacing on the screen and still lie on the plane (`HATCH_LINE`, the cross section too). Checked: typecheck, layers, check_docs, a script for (1). The shaders were not run: nothing seen in a page.
+
+## Handoff 2765 — 2026-12-23
+`in_3211`: the job log in a saved file now holds the kernel thread's memory, a speed probe and the timings of the shape sent before its section cut (`kernel-worker.ts`, `kernel-async.ts`, `adapter.ts`). Typecheck, layer rules, `kernel-async.test.ts`, one headless page check. `docs/reviews/saved_file_contents_2026-12-23.md`: what a file holds, a draft for the privacy terms, proposed further diagnostics. **Open:** the action log is not cleared when another project is opened (privacy); the owner says whether to mend it and which diagnostics to add.
+
+## Handoff 2766 — 2026-12-23
+`in_3212`: the action log is cleared when another project is opened (`main.ts`, `adopt`), and the diagnostics of handoff 2765 are merged into `claude/exciting-ptolemy-rdfums`. The speed records of this session were renumbered from in_3199 and handoff 2753. An independent reading found no other route for typed text; a race that can overwrite a project and some smaller routes are pinned in the roadmap.
+
+## Handoff 2767 — 2026-12-23
+`in_3213`: the cut face's shader named a value removed in the hatch change (`cutPitch`), so it did not compile and no cut surface was drawn; and the areas and arcs made of a body's edges alone on a face with only a hidden sketch were lined and hatched (`consumed`, `operation/ownership.ts`, **shared code**). Checked: typecheck, layers, check_docs, a script on two of the owner's models. The shader was not run: not seen in a page. A compile of the shaders is not part of `typecheck`: a fault like this passes it.
+
+## Handoff 2768 — 2026-12-23
+`in_3214`: what waited and then wrote into whatever project was open is mended in `app/src/main.ts` (`leaveProject`, `movedOn`): paste of a body, independent copies, a file placed by a click or added to the model, a wheel's sections, a delete of a project that became the open one; a switch also closes folded dialogs and drops drawing views being made. Reproduced and checked in a headless page. No unit test (`main.ts` is the page). **Open (roadmap):** the Restore offer of a stopped copy, and Restore or the guide bar while a file is being read.
+
+## Handoff 2769 — 2026-12-23
+`in_3215`: a first visit asks the language, then the CAD program (with the owner's sentence), then the input device; no other message; no ring while a question is up. The sentence names key bindings only, while a program's choice still sets the constraint switches, detail, middle button and wheel too: said to the owner. The mobile tutorial layout waits for the owner's picture. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2770 — 2026-12-23
+`in_3216`: the narrow tutorial bar is two rows again: cross, lesson list (now takes what is left), pause and input button, then the slider (`ui/guide.ts`). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2771 — 2026-12-23
+`in_3217`: a Full screen row in the ⋯ list (and a key action), absent where the browser cannot; `boot` in `main.ts` (**shared code**) no longer waits for the kernel's thread, so the view and the first questions come at once and what is asked of the kernel waits; a thread that fails reloads the page with `?kernel=page`. `BUILD=1` in `tools/preview.sh` serves a built copy. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not run in a page; the build was not run; load time not measured. Worth a testing session.
+
+## Handoff 2772 — 2026-12-23
+`in_3218`: a back arrow on the CAD program question (to the language) and on the input question after it (to the CAD program), `ui/guide.ts`. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2773 — 2026-12-23
+`in_3219`: a first load timed in headless Chromium, as the owner allowed. Dev server: kernel ready in 2.6 to 4.0 s. Built copy: stuck on "Loading the geometry kernel" for as long as watched (40 s), because the early thread's "ready" came before anything listened; the early script now keeps what the thread said and `kernel-async.ts` takes it (**shared code**). After the fix the built copy is ready and asks its first question in about 2.5 s. Automated browsers have the tutorial off (`?learn=reset` turns it on). The app's built script is 12.9 MB: not looked into. No unit test for the fix.
+
+## Handoff 2774 — 2026-12-23
+`in_3220`: 12 px above the bar's buttons on a narrow screen; a pulsing Tutorial button between History and ⋯ (all screen sizes) shows and hides the bar; with no press on the bar it shuts after 8 s once the questions are answered (the 8 s is mine, not the owner's); the button's choice is kept (`cad.learn.bar`) until the tutorial is closed (`ui/guide.ts`, `learn.ts`). Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
 ## Handoff 2775 — 2026-12-23
 `in_3222`, `in_3036`, on `claude/jolly-fermi-8mz3je`: (1) fastener holes follow their face in the cases the review found broken (pieces of one height, back end of a two-way extrusion; after a turn or scale they are left and warned about); (2) texts made from fragments are written whole, missing ones registered and translated in 21 languages (machine made, machine reviewed, **no native speaker**). After driving `app/` in de and ja, the English seen was mended: one-word field labels, save states, key hints, import and undo words, bearing and gearbox hints, "glued". **Shared code touched** (`shared/i18n.ts`, `main.ts`, `ui/fields.ts`, `ui/chip.ts`, `tools/check_i18n.py`, which now reads field hints that start with a number). Checked: typecheck, layers, manufacturing, unused (same list as `8b8295b7`), check_i18n, check_words, check_docs, check_spec (K98 has no test); 143 targeted test files one at a time plus a rerun of those touching the last changes: the failures are those of `8b8295b7` (roadmap). No full suite. Seen in a headless browser in de and ja: a fastener Cut and a depth edit (the holes followed), History step and part names (bearing; gearbox in ja), a too large fillet and a cut-short STEP file (the reason in the language); other languages and screens not looked at. **Left:** about 45 model box hints in English (roadmap). Not pushed.
