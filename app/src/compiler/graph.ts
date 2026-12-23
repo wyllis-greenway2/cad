@@ -627,6 +627,7 @@ export function buildGraph(scene: Scene, capture?: Map<string, string>, plain = 
       case "extrude": {
         const depths = figureDepths(st);
         const distance = depths[0]!;
+        if (depths.some((d) => !(Math.abs(d) >= MIN_DEPTH))) { errors[st.id] = "a distance of 0 makes nothing: type a number above or below 0"; break; } // (a kept project may hold a depth of 0: the kernel does not come back from a prism of no height, so it is not asked)
         // each figure (the first, then siblings extruded together) is a sketch, and the figures drawn inside it are sketches that are cut out of it
         const made: { profile: string; holes: string[] }[] = [];
         let bad = "";

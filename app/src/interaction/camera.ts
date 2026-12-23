@@ -197,6 +197,10 @@ export function zoomAt(c: Camera, factor: number, anchor?: Vec3, content?: Vec3)
     const distance = clamp(Math.abs(s - move), settings.view.minDistance, settings.view.maxDistance);
     return { ...c, distance, target: add(at, scale(b.forward, distance)) };
   }
+  if (factor > 1) { // (as far as it may be, with something under the pointer too: the distance stopped at the limit while the target went on to millions of mm, `camera-06`, `view-02`)
+    if (c.distance >= settings.view.maxDistance) return c;
+    factor = Math.min(factor, settings.view.maxDistance / c.distance);
+  }
   let next = zoom(c, factor);
   if (!anchor) return next;
   if (c.straight && next.distance === c.distance) return next;

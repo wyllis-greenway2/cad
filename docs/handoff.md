@@ -10227,3 +10227,23 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 
 ## Handoff 2727 — 2026-12-23
 `in_3172`: can names stop being lost? Report `docs/reviews/stable_face_ids_2026-12-23.md`, throwaway prototype `prototypes/face-ids/`. **No app code changed, nothing approved.** Mostly yes: ids at birth, carried by the kernel's record; our wasm reports enough without a rebuild (full revolve flat faces need a workaround). Not ready as written: a merged then removed face resolves silently to the wrong face. No project tests run. **Next:** the owner answers the three questions at the top of the report.
+
+## Handoff 2728 — 2026-12-23
+`in_3167`, `in_3168`: the mini lessons are written (36, `guide/mini/`), each played to Complete in the headless browser with a mouse, and translated (21 languages, machine made). Typecheck, check_docs, check_i18n, check_words pass; unit tests not run (two test files got the new facts fields). Not tried: touch, pen, every Teach me button. Visible change outside lessons: a bubble's list opens upward when it would leave the screen. A last read-through found four faults (a practice build without `watchAll`, a target found by its translated tooltip, two lessons that could stall): mended, and those four lessons played again to Complete. Three app faults the writers met are pinned in the roadmap. **Next:** the owner tries the lessons.
+
+## Handoff 2729 — 2026-12-23
+`in_3173`: how to close the gaps of permanent face ids. `docs/reviews/stable_face_ids_gaps_2026-12-23.md`, scripts in `prototypes/face-ids/fixes/`. **No app code changed, nothing approved.** Main finding: keeping faces unmerged in the stored solid stops the silent jump after a merge; its cost is in hollow and large rounds (outward hollow still unsolved). Pinned in the roadmap: deleting sketch lines removes revolve, loft and sweep steps. No project tests run. **Next:** the owner says whether to try unmerged faces in the real app.
+
+## Handoff 2730 — 2026-12-23
+
+`in_3174`: hands-on user testing of `app/` in a real page (nine testers, then a second tester on each finding): `docs/reviews/user_testing_2026-12-23.md`, 86 confirmed. No code changed, no test suite run; `check_docs` only. **Next:** the owner says which to mend. `docs/sources` unchanged.
+
+`in_3175`: the owner answered the questions before mending (in the input record); a second list of behaviour questions is with them. Nothing mended yet.
+
+## Handoff 2731 — 2026-12-23
+
+Merged `claude/exciting-ptolemy-rdfums` (mini lessons, round as region, face-id design). Our inputs were renumbered to `in_3174`..`in_3176`, our handoff to 2730. Mended in the new lessons: Pull a face, Push a face in and Hollow no longer complete on a drag the other way, and the push and wall pictures point inward. Seen in a headless browser: those three only. Not mended: the card pictures of the other lessons are the generic ones; Scale, Offset, Offset plane and the Boolean lessons still accept the other way or another choice. Not pushed.
+
+## Handoff 2732 — 2026-12-23
+
+`in_3174`..`in_3176`: the user testing findings are mended in `app/` on `claude/jolly-fermi-8mz3je`, then what the last browser check found (among it a hang made by the mending: depth 0 on an extrude with no sketch). Shared code changed (the frame, the controller, the number bubbles, the compiler's graph), so a testing session is worth asking for. Run: typecheck, layers, check_docs, check_spec (K98 has no test), check_words, check_i18n, targeted test files one at a time, headless browser checks; no full suite. Failures that are older than the work are in the roadmap, as is what is left. Seen and left: the History depth box keeps a refused 0, as every refused number there stays in its box. **Next:** the owner tries it and says whether to push to `claude/exciting-ptolemy-rdfums`.

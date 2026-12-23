@@ -310,6 +310,8 @@ function sparing(s: Scene, step: Step): Step {
   const names = (s.hiddenBodies ?? []).flatMap((r) => /^b\/(.+)\/o$/.exec(r)?.[1] ?? []);
   return !names.length || step.type === "import" || step.type === "importMesh" ? step : { ...step, params: { ...step.params, spare: names.join(" ") } };
 }
+/** What `apply` answers a command of a kind it does not have. */
+export const UNKNOWN_COMMAND = "unknown command";
 /** The refs of the bodies that are hidden now. */
 export const hiddenRefsOf = (s: Scene): Ref[] => (s.hiddenBodies?.length ? (Object.values(s.parts) as Part[]).filter((p) => p.kind === "body" && isBodyHidden(s, p.ref)).map((p) => p.ref) : []);
 export function apply(s: Scene, c: Command): Result<Scene> {
@@ -701,6 +703,7 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       flush();
       return ok(cur);
     }
+    default: return err(UNKNOWN_COMMAND); // (a file edited by hand or damaged)
   }
 }
 

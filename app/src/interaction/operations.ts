@@ -63,6 +63,8 @@ export interface Op {
   parts: Ref[];
   /** the value typed so far (a string, so "1." and "-" can be typed); empty = use `value` */
   typed: string;
+  /** a typed dimension that was refused: its text, kept only while the refusal flashes (`in_366`) */
+  refused?: string;
   /** the value from a handle that is being dragged */
   value: number | null;
   /** move: where the arrows stood as it began, and how many steps there were (`moveOffset`): the position the bubble shows is how far it has gone since, over all its drags (`in_230`) */
@@ -999,6 +1001,9 @@ export function typeOp(op: Op, key: string): Op {
   const t = lengthOp(op) ? appendLength(op.typed, key) : appendTyped(op.typed, key);
   return t === null ? op : { ...op, typed: t };
 }
+
+/** The operation holds a number that was refused and has not been typed over since: it is thrown away when the flash has faded, or at the next click. */
+export const refusedNow = (op: Op | null): boolean => !!op && op.refused !== undefined && op.refused === op.typed;
 
 /** The step that does it (one command, one undo). Null while there is no number yet. */
 /** The face a push / pull works on, as numbers kept in the step: the body is changed by later steps (another push, a turn) so its named faces move, but this step always meant the face as it was. */

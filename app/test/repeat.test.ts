@@ -73,7 +73,7 @@ test("a step made from a copy keeps working when the count grows, and a count th
   assert.equal(scene(grown).steps.length, 1);
   assert.ok(grown.outcome.kernel?.mesh, "the body is still there");
   const cut = run(solid, { type: "setPattern", id: "q_1", params: [2, 15, 1, 0, 1, 0] }); // only copy 0 would be left
-  assert.match(cut.message ?? "", /would take away copies: step s_\d+ is made from a copy that would go/);
+  assert.match(cut.message ?? "", /would take away copies: step Body 1 · Extrude 4 mm is made from a copy that would go/);
   assert.deepEqual(patternsOf(scene(cut))[0]!.params, [3, 15, 1, 0, 1, 0], "nothing changed");
   // one copy fewer than were made is fine when the step's copy stays
   assert.equal(run(solid, { type: "setPattern", id: "q_1", params: [3, 25, 1, 0, 1, 0] }).message, null);

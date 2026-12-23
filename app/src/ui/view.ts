@@ -104,9 +104,9 @@ export function createView(host: HTMLElement) {
   }
   // the body's dark lines while the arrow of a pull is dragged (`in_2559`): they fade out, and come back when it is let go
   let linesK = 1, linesTo = 1, linesAt: number | null = null;
-  const EDGE_HEX = new THREE.Color(settings.theme.bodyEdge).getHex();
   function applyLines(): void {
     const e = linesK * linesK * (3 - 2 * linesK);
+    const EDGE_HEX = new THREE.Color(settings.theme.bodyEdge).getHex();
     content.traverse((o) => {
       const m = (o as THREE.LineSegments).material as THREE.LineBasicMaterial | undefined;
       if (!(o as THREE.Line).isLine || !m || !m.color || m.color.getHex() !== EDGE_HEX) return;

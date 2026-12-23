@@ -206,7 +206,7 @@ export function createLearn(p: LearnParts) {
       ringUp = rg.open || Array.from(document.querySelectorAll("[data-menu-item]")).some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && +getComputedStyle(e).opacity > 0.5; }), // (what the person sees is what counts: a ring left on the page after fast right clicks with a pen stood there while the page said it was shut, and the step asked to open it, `in_3045`)
       f = factsOf(st, ringUp && !rg.open ? { open: true, level: rg.level } : rg, flying(), rimSeen);
     if (progress.on && !progress.paused) pass = passSet(pass, f); // (not from the person's own model, which is on the page while the tutorial is paused or closed)
-    return { ...f, pass, bar: p.bar(), bodyEyes: (Array.from(document.querySelectorAll('[data-guide-part="bodyEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
+    return { ...f, pass, bar: p.bar(), asking: Array.from(document.querySelectorAll<HTMLElement>('[data-veil="1"]')).some((e) => e.style.display !== "none"), holesOpen: (document.querySelector<HTMLElement>('[data-slot-window="holes"]')?.getClientRects().length ?? 0) > 0, bodyEyes: (Array.from(document.querySelectorAll('[data-guide-part="bodyEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length, offers: (Array.from(document.querySelectorAll('[data-guide-part="offer"][data-guide-offer*="concentric"], [data-guide-part="offer"][data-guide-offer="offers:all"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden" && e.getBoundingClientRect().width > 0).length, tabs: (Array.from(document.querySelectorAll('[data-guide-part="pullTab"]')) as HTMLElement[]).filter((e) => e.style.display !== "none").length, eyes: (Array.from(document.querySelectorAll('[data-guide-part="sketchEye"]')) as HTMLElement[]).filter((e) => getComputedStyle(e).visibility !== "hidden").length };
   };
   /** The model is put where the sequence begins (`in_2623`). In the practice project: undone back to that state (the undone steps stay to be redone), as far as it goes. Otherwise, or if that does not reach it: the practice part is made, in a project of its own. */
   function doSetup(q: Sequence, fresh = false, strict = false): void {
@@ -339,7 +339,7 @@ export function createLearn(p: LearnParts) {
       },
       later() {
         asking = false;
-        if (progress.env === null) progress = { ...progress, paused: true };
+        if (progress.env === null) void pauseNow(); // (paused as the bar's pause does it: the person's own model is put back, and was left hidden with no line saying so, `in_3130`)
       },
     },
   );
@@ -764,8 +764,10 @@ export function createLearn(p: LearnParts) {
     /** some lesson teaches the operation with this icon, and it is not the one running: its Teach me button shows */
     teaches: (kind: string): boolean => { const t = teaches(kind); return !!t && !(progress.on && !progress.paused && p.inPractice() && progress.course === t.course); },
     teach: (kind: string): void => { const t = teaches(kind); if (t) choose(t.course, true, t.at); },
+    /** the bottom line is saying that a part was done the wrong way: it stands over the lesson's line and the hidden-model note, or the block was made again with nothing to say why */
+    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text),
     /** while the person's own model is put away: the words of the bottom bar, with the way back (`in_3149`) */
-    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
+    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
     /** a phone: the words of the step, said in the page's bottom line (null: none) */
     line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */
@@ -855,13 +857,16 @@ export function createLearn(p: LearnParts) {
       const facts = fnow();
       if (debug)
         debug.textContent = `${JSON.stringify(facts)}\nenv ${progress.env} on ${progress.on} paused ${progress.paused} awake ${awake} quiet ${Math.round(now - lastActivity)} down ${down}\ncurrent ${current?.id ?? "-"}  next ${pick(progress, list(), facts, ctx())?.step.id ?? "-"}\n` + list().map((l) => `${progress.learned.includes(l.id) ? "L" : "."}${progress.skipped.includes(l.id) ? "S" : "."}${l.steps.filter((x) => x.when(facts)).map((x) => x.id).join(",") || "."} ${l.id}`).join("\n");
-      for (const a of observe(prev, facts)) did(a);
+      const seen = observe(prev, facts);
+      for (const a of seen) did(a);
+      const wrong = mini() && progress.on && !progress.paused && p.inPractice() ? list().find((q) => q.id === setFor && !progress.learned.includes(q.id) && q.wrong && seen.includes(q.wrong.action)) : undefined;
+      if (wrong) { doSetup(wrong, true); p.notify(wrong.wrong!.say); return; } // (a mini lesson's part finished the wrong way, a chamfer where a round was asked: the model is made again and the part asked for once more)
       if (facts.wallPull && wallFrom === null) { wallFrom = facts.cursor; wallDragged = false; } // (a round wall's pull opens: the cursor now; when it ends, a pull kept leaves the history further on)
       if (facts.wallPull) { const d = p.state().drag; if (d && "handle" in d) wallDragged = true; } // (the arrow was dragged)
       else if (wallFrom !== null) { if ((facts.cursor > wallFrom || wallDragged) && !facts.sketching) did("face.pulled"); wallFrom = null; wallDragged = false; } // (pulled and kept, or pulled and then given up by a click elsewhere: the person did what the step asked, so it is not asked again for ever, `in_3086`)
       prev = facts;
       { const many = progress.on && !progress.paused && p.inPractice() && facts.bodies >= 2; if (many !== extras) { extras = many; extrasFlip = true; } }
-      progress = known(progress, list(), facts);
+      if (progress.on && !progress.paused && p.inPractice()) progress = known(progress, list(), facts); // (only the practice part says what is known: the person's own solid, on the page before the lessons move to their project, marked Extrude learned and the lesson then said "Your solid is gone")
       if (progress !== saved) {
         saved = progress;
         p.storage.set(L.storageKey, save(progress));
@@ -982,7 +987,8 @@ export function createLearn(p: LearnParts) {
         shownSeq = shown ? lessons.find((q) => q.steps.some((x) => x.id === shown.id)) ?? currentSeq : null;
       const phone = phoneWide(), // (a phone shows the gesture in the world only, `in_2871`)
         inWorld = (phone || progress.view !== "stage") && !!shown?.world,
-        onStage = !phone && (progress.view !== "world" || !shown?.world);
+        bare = shown?.demo.scene.kind === "keys" && !shown.demo.scene.keys.length, // (a notice with no key to show has no picture: an empty box stood under its words)
+        onStage = !phone && !bare && (progress.view !== "world" || !shown?.world);
       const regame = !!shown && !thanks && shown.id === "gameOn" && letGo(facts), // (game mode was let go midway: the first step is shown again, the Space bar flashing red, `dec_game_mode_lesson`)
         warnGame = regame || (shown?.id === "gameOn" && now < nudgeUntil);
       draw.tag(shown ? { id: shown.id, title: shown.title, say: (regame ? gameAgain(settings.input) : shown.id === "gameOn" && now < nudgeUntil ? "Hold Down: keep the Space bar pressed. " : (shown.id === "gameFly" || shown.id === "gameLook") && now < tapUntil ? "Keep the key held down a moment: a tap is not enough. " : "") + asSet(shown).say, ...(warnGame ? { warn: true } : {}), demo: asSet(shown).demo, step: shownSeq && shownSeq.steps.indexOf(shown!) >= 0 ? stepOf(shownSeq, shown!) : { n: 1, total: 1 }, stage: onStage, thanks: !!thanks, at: progress.tag } : null, !!shown);

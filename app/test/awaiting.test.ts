@@ -47,8 +47,18 @@ test("Esc gives up what an item waits for; an item whose reason is not a selecti
   assert.ok(redo && !redo.enabled);
   const said = reduce(st, { type: "runAction", id: "why:clipboard:paste" }, env);
   assert.equal(said.awaiting, null, "nothing to select");
-  assert.ok(said.menu, "the menu stays, as before");
+  assert.equal(said.menu, null, "the menu steps aside, so the reason can be read (`in_3176`)");
   assert.match(said.session.message ?? "", /nothing is copied/);
+});
+
+test("a dimmed item that needs a selection: the menu steps aside and the bar says what to select, once (`in_3176`)", () => {
+  let st = start();
+  st = reduce(st, { type: "menu", x: 300, y: 300 }, env);
+  st = reduce(st, { type: "runAction", id: "why:delete" }, env);
+  assert.equal(st.menu, null);
+  assert.equal(st.awaiting?.id, "delete");
+  assert.equal(st.session.message, null);
+  assert.equal(frameOf(st, env).confirm?.text, "Select something to delete, or right click on it (Esc to leave)");
 });
 
 test("an operation chosen with nothing selected says what it needs, not 'what it needs'", () => {
@@ -61,5 +71,5 @@ test("an operation chosen with nothing selected says what it needs, not 'what it
   assert.notEqual(text, "Click what it needs");
   const lo = reduce(start(), { type: "begin", name: "loft" }, env);
   assert.ok(lo.picking?.why, "loft knows what is missing");
-  assert.equal(frameOf(lo, env).confirm?.text, "Loft: click the closed sketches to join, in the order they are to be joined");
+  assert.equal(frameOf(lo, env).confirm?.text, "Loft: click the closed sketches to join, in the order they are to be joined (Esc to leave)");
 });

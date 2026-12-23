@@ -55,10 +55,10 @@ for (const d of [3, 13, 20]) {
 
 test("a size that would take all of the body is refused, and says so", () => {
   for (const params of [{ value: 100 }, { mode: "chamfer", value: 50 }]) {
-    const s = set(block(), params);
-    // a round that cannot be made is left out and says why (in_2617, dec_failed_round_leaves_the_rest)
-    assert.deepEqual(s.outcome.errors, {});
-    assert.match(Object.values(s.outcome.skipped ?? {}).join(" "), /would take all of the body/);
+    const was = block(), s = set(was, params);
+    // typed as the size of a step that is made, it is refused as at its creation and the step keeps its size (in_3176, question 7)
+    assert.equal(s.history, was.history);
+    assert.match(s.message ?? "", /would take all of the body/);
   }
 });
 
@@ -186,7 +186,7 @@ test("edges that are regions (the plate's top edges, thinner than the size) and 
   const both = rounded(s, [...plateTop, ...holeRims], 1.2);
   assert.deepEqual(both.outcome.errors, {}, JSON.stringify(both.outcome.errors));
   assert.equal(scene(both).steps.length, scene(s).steps.length + 1, "one step");
-  assert.match(Object.values(both.outcome.notes ?? {}).join(" "), /straight edges and rims were made as regions and the other edges by the kernel/);
+  assert.match(Object.values(both.outcome.notes ?? {}).join(" "), /straight edges and rims were built a simpler way and the other edges one after the other/);
   // what the two would do alone, added: the volumes are taken from the same body
   const [a, b] = [rounded(s, plateTop, 1.2), rounded(s, holeRims, 1.2)];
   const want = vol(s) - (vol(s) - vol(a)) - (vol(s) - vol(b));

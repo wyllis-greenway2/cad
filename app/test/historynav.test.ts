@@ -43,7 +43,10 @@ test("the numbers of a step are changed by a command, undone with one undo; at a
   const p = rows(st);
   assert.deepEqual(p.rows.map((r) => r.fields?.map((f) => [f.key, f.value])), [[["depth", 10]], [["depth", 10]], [["value", 5]]], "each step offers its numbers");
   st = reduce(st, { type: "stepEdit", id: "s_101" }, env);
-  assert.equal(rows(st).rows[1]!.open, true, "the numbers are open");
+  assert.equal(st.op?.stepOpen, "s_101", "the pencil of an extrude opens the step itself, its sides in any order (history-1)");
+  st = reduce(st, { type: "escape" }, env);
+  assert.equal(st.op, null);
+  assert.equal(st.session.history.cursor, st.session.history.commands.length, "left as it was, at the last step");
   const volume = () => Math.round((Object.values(scene(st.session).parts).find((q) => q.kind === "body" && q.ref.includes("s_101")) as unknown as { volume: number }).volume);
   assert.equal(volume(), 1000);
   st = reduce(st, { type: "stepSet", id: "s_101", key: "depth", value: 12 }, env);
