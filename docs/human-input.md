@@ -13694,3 +13694,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 (to "Should untouched body edges also divide a sketch into selectable areas?")
 
 > Make body edges divide
+
+## in_3306 — 2026-12-23 — directive
+
+> Okay there are still a lot of different teal and amber things, maybe we should simplify further? Mostly they are all trying to have a few colors for hovered, selected, faded etc, with possible a color to smooth pulse to. Also did we look at all our millions of greys? and do we have this same problem with dark mode or does that only swap a few colors and is otherwise the same definitions?
