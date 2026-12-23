@@ -13419,3 +13419,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 (with a screenshot: a circle selected, the bottom bar shows "Sketch 1" and the button of a folded-away message, and no pencil or eye)
 
 > Where is the pencil icon on this selected sketch?
+
+## in_3186 — 2026-12-23 — directive
+
+(with a screenshot: the backup message and its Save button unfolded over "Sketch 1", still no pencil or eye; and the model file of build da74420a, which is older than the mend of `in_3185`)
+
+> its not because it is folded, look if you unfold it there is still no pencil or eye
