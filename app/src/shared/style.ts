@@ -58,9 +58,10 @@ function paletteOf({ paper, ink }: { paper: string; ink: string }, teal: string,
     white: WHITE, // words and icons on a filled red; the 3D view's lights
     black: BLACK, // the dark of the studio a body's sheen reflects
     // ---- greys: the ink at a strength on the paper ----
-    pale: grey(0.07), // a pale surface: the Settings page, a stage, a key, a faint rule
+    pale: grey(0.07), // a pale surface: a stage, a key, a faint rule
     line: grey(0.22), // the edge of a control, a box, a window; a rule, a track, a scroll bar
     faded: grey(0.65), // a small note, a label, an idle icon, what cannot be pressed
+    page: grey(ink === LIGHT.ink ? 0.22 : 0.07), // behind the Settings page's cards: darker than them in both themes (`in_3320`)
     // ---- pointed at, selected, ring ----
     tealHover: tint(TEAL, HOVER), tealSelected: tint(TEAL, SELECTED), tealRing: tint(TEAL, RING),
     amberSelected: tint(AMBER, SELECTED), amberRing: tint(AMBER, RING),

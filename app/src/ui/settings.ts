@@ -48,7 +48,7 @@ const valuesOf = (p: Prefs): SettingsValues => ({ units: p.units, decimals: p.de
 
 export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void, /** whether the finger is the device now (`in_2809` item 5): the default is the screen's own kind; main.ts passes the last device used, so a laptop with a touch screen that was last used with the mouse keeps every section */ touch: () => boolean = () => COARSE) {
   const page = document.createElement("div");
-  page.style.cssText = `position:fixed;inset:0;display:none;background:${C.pale};z-index:${LAYER.page};overflow-y:auto;font:${fontOf("page")};color:${C.ink}`;
+  page.style.cssText = `position:fixed;inset:0;display:none;background:${C.page};z-index:${LAYER.page};overflow-y:auto;font:${fontOf("page")};color:${C.ink}`;
   host.appendChild(page);
   // the "?" of a description: with a mouse it shows while the pointer is on its row; on a touch screen always, and on one not told as such from the first touch
   const quiet = document.createElement("style");
@@ -175,7 +175,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   plainField(search, "name");
   search.style.cssText = `flex:1 1 100%;order:1;box-sizing:border-box;width:100%;padding:9px 12px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px`;
   search.addEventListener("input", () => filter());
-  const none = el("div", `display:none;padding:8px 2px;color:${C.faded}`, "No settings match");
+  const none = el("div", `display:none;padding:8px 2px;color:${C.ink}`, "No settings match");
   /** Hides a row, or gives it back as it was: its own `display` (a row is a flex line, a shut description is `none`) is kept, not cleared (`in_3319`). */
   const showIf = (e: HTMLElement, on: boolean): void => {
     if (!on) { e.dataset.was ??= e.style.display; e.style.display = "none"; }
@@ -207,7 +207,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
 
   const draw = (): void => {
     const p = read();
-    const head = el("div", `position:sticky;top:0;background:${C.pale};padding:14px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
+    const head = el("div", `position:sticky;top:0;background:${C.page};padding:14px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
     head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, t("Settings")), textButton("Done", { tone: "primary", click: close }), search);
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);

@@ -55,6 +55,7 @@ test("[in_2704] the values of the table: the picked colours and what is made of 
   assert.equal(FONT, "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
   // the greys: the ink at 7, 22 and 65 percent on the paper
   assert.deepEqual([V.pale, V.line, V.faded], ["#f0f0f0", "#d0d0d1", "#757577"]);
+  assert.equal(V.page, V.line);
   // pointed at, selected, ring: the colour at 8, 18 and 40 percent on the paper, opaque
   assert.deepEqual([V.tealHover, V.tealSelected, V.tealRing], ["#edf9f9", "#d6f2f1", "#a3e3e1"]);
   assert.deepEqual([V.amberSelected, V.amberRing, V.redSelected, V.redRing, V.greenSelected, V.greenRing], ["#fdf4df", "#fae6b8", "#efe2e1", "#dcbfbc", "#e9f0e7", "#ceddca"]);
@@ -79,6 +80,7 @@ test("[in_2704] the dark theme is the same table from its own paper and ink with
   assert.deepEqual([darkPalette.paper, darkPalette.ink, darkPalette.teal, darkPalette.tealStrong], ["#212226", "#ececee", V.tealStrong, V.teal]);
   assert.deepEqual([darkPalette.amber, darkPalette.red, darkPalette.green, darkPalette.onBright, darkPalette.tealGlow], [V.amber, V.red, V.green, V.onBright, V.tealGlow]);
   assert.deepEqual([darkPalette.pale, darkPalette.line, darkPalette.faded], ["#2f3034", "#4e4e52", "#a5a5a8"]);
+  assert.equal(darkPalette.page, darkPalette.pale);
 });
 
 test("[in_2704] a colour that fades is worked out from the colours of the table shown", () => {
