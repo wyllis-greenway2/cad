@@ -951,7 +951,7 @@ const TRIPLE_TAP = "Tap the side three times, quickly, to pick the whole body.";
 const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers on the view." }, // (no Zoom step on a finger: a pinch is known, and a slide always zooms a little, so two steps could never both pass, `in_2962`)
-  plane: { say: "Tap the +, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }, { dom: ['[data-guide-part="barMore"]'] }], world: { kind: "click" } }, // (the buttons wait behind the small +: it is pointed at first, then Z, which turns the view square to the plane, `in_2970`)
+  plane: { say: "Tap XYZ, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }, { dom: ['[data-guide-part="barMore"]'] }], world: { kind: "click" } }, // (the buttons wait behind XYZ: it is pointed at first, then Z, which turns the view square to the plane, `in_2970`)
   ring: { say: "Press and hold an empty spot." },
   drawCircle: { say: "Tap the centre of the circle." },
   dropTool: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },

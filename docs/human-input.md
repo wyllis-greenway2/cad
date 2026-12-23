@@ -13732,3 +13732,9 @@ The answer to four questions before more speed work: (1) try only one order of r
 (on the mockup `prototypes/bottom-row/`: the look and feel; with a question whether the rules for which buttons show stay as they are. Not yet a go-ahead to build in the app)
 
 > Okay this feels pretty good, now this doesn't actually change the logic for what buttons get shown when right? it is really just a new layout of the logic that already shows certain things under certain operations etc?
+
+## in_3250 — 2026-12-23 — approval
+
+(to "Should I build the new row into the app on this branch, keeping today's button rules?", after the AI listed what would change: the XYZ group starting closed, an operation's instruction line folding, Exit moving into the row, full screen and XYZ scrolling)
+
+> Build it in the app

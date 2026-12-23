@@ -10473,3 +10473,7 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 `in_3248`: built the throwaway mockup `prototypes/bottom-row/` of that row and published it as a private artifact for the owner to try. Checked: the script parses (`node --check`). Not opened in a browser; no tests run.
 
 `in_3249`: the owner tried the mockup, "feels pretty good", and asked whether which buttons show is unchanged. Answered: unchanged; the mockup's button lists are made up. What does change: the XYZ group, message folding (the operation's instruction line too, proposed), Exit sketch's place. Nothing built in `app/`.
+
+## Handoff 2802 — 2026-12-23
+
+`in_3250`: the one scrolling bottom row built in `app/` (`dec_bar_overflow`, last section): `ui/toolchip.ts` (the row), `ui/controls.ts` (XYZ and its column, the + gone), `main.ts` (the operation's instruction goes to the messages), `index.html`, the lesson line "Tap XYZ, then tap Z." and "Exit" in all locales. **Shared code changed:** the bottom bar, the messages, the floating buttons. Checked: typecheck, layers, check_i18n, check_words, check_docs. **Not seen in a page; no tests run.** To look at in a testing session: the lessons that point at XYZ, Z and Exit; sticky buttons under the row's edge fade; what stands above the bar (explode, motion, preview bars) on a small window.
