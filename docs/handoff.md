@@ -10225,3 +10225,6 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 ## Handoff 2726 — 2026-12-23
 `in_3171`: speed audit; report in `docs/reviews/speed_audit_2026-12-23.md`. **No code changed.** Biggest cheap causes on the owner's file: an exact box computed on every edge search, edge lines re-meshing the body, failed kernel steps not remembered (`WebAssembly.Exception`), every edit computed in two orders. Timed in Node with throwaway copies; no tests run, nothing seen in a page. A fault found on the way is pinned in the roadmap. **Next:** the owner says which of the report's fixes to build.
 
+
+## Handoff 2727 — 2026-12-23
+`in_3172`: the speed work from the audit (`dec_speed_audit_fixes`); what was done, not done and measured is in `docs/reviews/speed_results_2026-12-23.md`, and a design for keeping built shapes between sessions (not built) in `docs/reviews/design_saved_shapes_2026-12-23.md`. Branch `claude/confident-edison-2fyqe4`, no pull request. **Shared code touched** (`kernel-worker.ts`, `kernel-async.ts`, `interpreter.mjs`, `evaluate.mjs`, `session.ts`, `main.ts`): worth a testing session before it is merged. Only targeted tests and headless page timings were run (`in_3172`). **Open:** the owner answers the design note's questions; `claude/exciting-ptolemy-rdfums` may have moved on, so handoff numbers can collide at a merge.
