@@ -487,10 +487,17 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
 
 let menuAt: [number, number] = [0, 0]; // (where the ⋯ list was opened, for the lists under it)
 const fabricateList = () => fabricateRows({ laser: canExportFlat(state.session), laserLayers: !whyNoLayers(state.session), laserTable: parseLibrary(webStore.get("cad.library")).library.settings.length > 0 }, scene(state.session).clearance ?? 0);
+/** The whole screen for the app, or the browser's page again. The browser allows it only from a press or a key. */
+function toggleFullscreen(): void {
+  if (!document.fullscreenEnabled) return say("This browser cannot show the app full screen");
+  if (document.fullscreenElement) { void document.exitFullscreen(); return; }
+  void document.documentElement.requestFullscreen({ navigationUI: "hide" }).then(() => (navigator as Navigator & { keyboard?: { lock?: (keys: string[]) => Promise<void> } }).keyboard?.lock?.(["Escape"])).catch(() => {}); // (Esc stays the app's where the browser allows it: held, it leaves the full screen)
+}
 /** A row of the ⋯ list chosen (and a key that is such a row's, `in_2705`). */
 function menuPick(id: string): void {
   menu.hide();
   if (state.menu) { state = { ...state, menu: null }; dirty = true; } // (a row that opens a dialog or sets something does not close the ⋯ menu's state on its own: the first Esc afterwards would only have closed that)
+  if (id === "fullscreen") { toggleFullscreen(); return; }
   if (id === "learn") { learn.toggle(); return; } // (Learn mode: the guide on or off, `dec_learn_guide`)
   if (id === "view:detailed") { toggleDetailed(); return; } // (a choice that is kept, not a state of the session, `dec_detailed_display`)
   if (id === "help") { void helpFlow(); return; } // (Help and feedback: the window, then the bundle goes out, `dec_feedback_and_friction`)
@@ -539,7 +546,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
+const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -2323,7 +2330,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "menu") {
     // the ⋯ button opens the settings and options; a right click or a long press opens the ring of operations round the pointer (`in_133`)
     // (the ⋯ list holds only what the ring does not: the app's own things; the operations are the ring's, a right click or a long press, `in_291`)
-    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
+    if (i.button) { ring.hide(); menuAt = [i.x, i.y]; menu.show("icon", 0, [], appRows(typeof __BUILD__ === "string" ? __BUILD__ : "", { fullscreen: !!document.fullscreenEnabled, full: !!document.fullscreenElement, learn: learn.running(), drawing: dctx.open, save: saveRow(), helpNew: unreadAll(parseCases(webStore.get(CASES_KEY))) })); }
     else {
       menu.hide();
       if (state.menu && inGame()) { // game mode: the ring stands in the world, ahead of the eye, where it was opened (`in_463`, `in_471`)
@@ -2482,6 +2489,7 @@ async function boot() {
   const endLoad = spinner.begin("Loading the geometry kernel", { delayMs: 0 }); // (up from the first paint, `in_2814`, `in_2817`)
   // the kernel works on its own thread so a heavy model does not freeze the page; if that cannot start, it runs here instead
   try {
+    if (new URLSearchParams(location.search).get("kernel") === "page") throw new Error("the kernel in this page was asked for"); // i18n:ok never shown: caught just below
     const worked = createAsyncKernel(() => {
       const before = state.session.history.cursor;
       const session = refresh(state.session);
@@ -2496,8 +2504,9 @@ async function boot() {
       }
       dirty = true;
     }, undefined, { store: (resultStore = resultStoreOn() ? openResultStore<KernelResult>(typeof __KERNEL__ === "string" ? __KERNEL__ : "unstamped") : null) });
-    await worked.init();
     engine = worked;
+    // not waited for: the view and the first questions come while the thread is still fetching its kernel, and what is asked of it meanwhile waits its turn
+    worked.init().then(endLoad, () => { const to = new URL(location.href); to.searchParams.set("kernel", "page"); location.replace(to); }); // (a thread that cannot start: loaded again with the kernel in the page)
   } catch {
     inPage = true;
     const web = await import("./compiler/kernel/web.ts"); // (the kernel in this page: not in the app's own code, which does not need it when the thread starts)
@@ -2510,7 +2519,8 @@ async function boot() {
       try { return ask(graph, tess); } finally { if (last) autosave.idle(); }
     };
     engine = real;
-  } finally { endLoad(); }
+    endLoad();
+  }
   notices.say("");
   const demo = new URLSearchParams(location.search).get("demo") === "box";
   { const other = autosave.owner(); const mine = !(other && other !== TAB_ID && (await spinner.wrap("Starting", tabOpen(other)))); if (demo) demoTake = mine; else if (mine) autosave.takeOver(); } // (before anything is worked out or kept by this page: see where the copy is offered, below; the demo's page leaves the copy where it is until the demo is changed)

@@ -13567,3 +13567,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 (with a phone screenshot of the tutorial bar: its first row above the top of the page, the input button on a row of its own, the slider below the bar over the History and ⋯ buttons)
 
 > See the tutoral bar is all messed up in mobile. I think when the screen gets narrow enough then the x lesson drop down and input type buttons can all be inline and the progress bar below
+
+## in_3217 — 2026-12-23 — directive
+
+> Okay a few other things, should we have a way for the app to take over full browser screen so it has more space? kind of like how videos can go full screen? and will it still allow input device inputs in that mode? Also when the app first loads on a phone, and possibly other devices, it takes forever saying loading geometry kernel etc. Is there anyway we can speed this up? maybe show the questionnaire things first even if stuff hasn't loaded, and also load in the world view faster so they can see and interact sooner even if the full system hasn't loaded in yet?

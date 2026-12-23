@@ -10363,3 +10363,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2770 — 2026-12-23
 `in_3216`: the narrow tutorial bar is two rows again: cross, lesson list (now takes what is left), pause and input button, then the slider (`ui/guide.ts`). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2771 — 2026-12-23
+`in_3217`: a Full screen row in the ⋯ list (and a key action), absent where the browser cannot; `boot` in `main.ts` (**shared code**) no longer waits for the kernel's thread, so the view and the first questions come at once and what is asked of the kernel waits; a thread that fails reloads the page with `?kernel=page`. `BUILD=1` in `tools/preview.sh` serves a built copy. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not run in a page; the build was not run; load time not measured. Worth a testing session.

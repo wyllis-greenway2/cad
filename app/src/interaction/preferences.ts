@@ -31,7 +31,7 @@ export const KEY_ACTIONS: KeyAction[] = [
   { id: "drawings", label: "Drawings / 3D modeling", group: "File", run: "drawings" }, // (into a drawing from the model, and back to the model from a drawing, `dec_drawings`, `in_2737`; which keys act on a sheet is `sheetkeys.ts`, `in_2739`)
   { id: "projectNew", label: "New project", group: "File", run: "projectnew" },
   { id: "parameters", label: "Parameters", group: "File", run: "parameters" }, { id: "settings", label: "Settings page", group: "File", run: "settingspage" }, { id: "tutorial", label: "Open or close the tutorial", group: "File", run: "learn" }, { id: "helpwindow", label: "Help and feedback", group: "File", run: "help" },
-  { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" },
+  { id: "clearCache", label: "Clear cache", group: "File", run: "clearAnswers" }, { id: "fullscreen", label: "Full screen", group: "File", run: "fullscreen" },
   // the rows of the ⋯ list's Fabricate (after review: they had no keyboard action)
   { id: "laserCut", label: "Laser cut", group: "Fabricate", run: "laser" }, { id: "laserLayers", label: "Laser layers", group: "Fabricate", run: "laserLayers" }, { id: "laserTable", label: "Laser table", group: "Fabricate", run: "laserTable" },
   { id: "clearance", label: "Clearance: next value", group: "Fabricate", run: "hard:clearance" }, // (the row steps the model's clearance through its few values, one press each, `in_1097`)
