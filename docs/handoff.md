@@ -10460,3 +10460,5 @@ The owner asked for the region round to be made right and then for the open item
 ## Handoff 2799 — 2026-12-23
 
 `in_3243`: the owner proposed a new shape for the bottom bar (one row: full screen, the operation's buttons scrolling, an XYZ button that opens Undo, Redo, XYZ, Shift and Delete upward; messages full width above the row, folding into a message button) and asked what the AI thinks. Recorded and answered in the conversation; nothing built, nothing decided, no tests run. `dec_bar_overflow` is unchanged.
+
+`in_3244` (same discussion): full screen and the XYZ opener go in the scrolling row too, and the row starts scrolled to a cluster of the most important buttons. Recorded and answered; nothing built.
