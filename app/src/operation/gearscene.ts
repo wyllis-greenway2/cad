@@ -181,8 +181,13 @@ function bodyParams(s: Scene, rec: GearRecord): { step: Omit<Step, "id"> } | nul
 function gearName(spec: GearSpec): string {
   if (spec.cam) return "Cam";
   if (spec.worm) return "Worm";
-  const what = spec.wheel ? "Worm wheel" : spec.rack ? "Rack" : spec.pulley ? "Pulley" : spec.sprocket ? "Sprocket" : spec.bevel ? "Bevel gear" : spec.internal ? "Ring gear" : "Gear";
-  return `${what}, ${Math.round(spec.teeth)} teeth`;
+  const n = Math.round(spec.teeth); // (each a whole text, so it can be translated, `dec_languages`)
+  if (spec.wheel) return `Worm wheel, ${n} teeth`;
+  if (spec.rack) return `Rack, ${n} teeth`;
+  if (spec.pulley) return `Pulley, ${n} teeth`;
+  if (spec.sprocket) return `Sprocket, ${n} teeth`;
+  if (spec.bevel) return `Bevel gear, ${n} teeth`;
+  return spec.internal ? `Ring gear, ${n} teeth` : `Gear, ${n} teeth`;
 }
 /** A gear's own steps, the first of them named for the gear. */
 function ownedSpecs(s: Scene, rec: GearRecord): Omit<Step, "id">[] {

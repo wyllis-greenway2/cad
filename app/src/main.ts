@@ -165,7 +165,7 @@ import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
-import { isLanguage, language } from "./shared/i18n.ts";
+import { isLanguage, language, t, translateText } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
 
@@ -1879,7 +1879,8 @@ async function laserDialogFlow() {
     const bad = Object.keys(faults)[0];
     if (!bad) break;
     start = answers;
-    say(said = `Laser cut: ${laserDialog(answers as LaserValues, rows, layers).fields.find((f) => f.id === bad)?.label ?? bad}: ${faults[bad]!.toLowerCase()}`);
+    const field = laserDialog(answers as LaserValues, rows, layers).fields.find((f) => f.id === bad)?.label ?? bad;
+    say(said = t("Laser cut: {0}: {1}", translateText(field) ?? field, t(faults[bad]!).toLowerCase())); // (each piece is put in the language on its own: a pattern over the whole line left them English)
   }
   const typed = { ...answers, forPart: part.value.id, forChoice: choice.id };
   webStore.set(LASER_KEY, JSON.stringify({ ...typed, unsaved: true })); // (the window refills with what was typed; the machine and the project's copy wait for the file to be saved)
@@ -1948,8 +1949,13 @@ const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase(
 async function projectsList(mode: "open" | "delete" = "open") {
   const list = await spinner.wrap("Reading the projects", projects.list());
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  const projectLine = (m: (typeof list)[number], when: string): { label: string } => { // (each a whole text, one step and many, so each can be translated, `dec_languages`)
+    const here = m.id === projects.id ? "● " : "", waiting = m.pending ? " · not on the server" : "";
+    if (m.steps === 1) return { label: `${here}${m.name} · 1 step · ${when}${waiting}` };
+    return { label: `${here}${m.name} · ${m.steps} steps · ${when}${waiting}` };
+  };
   const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
-  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} step${m.steps === 1 ? "" : "s"} · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
+  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, ...projectLine(m, ago(m.changedAt)), enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
 }
 /** A new, empty project: the one left is written first and stays in the list (`dec_save_on_every_edit`). */
 function projectNew() {
@@ -2130,7 +2136,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
       if (!got) return;
       const k = Number((got as unknown as ImportOptions).scale);
       if (k > 1e-6 && k < 1e4) break;
-      start = got; fault = "The scale must be above 0 and below 10000"; say(said = `${fault}: nothing was imported`);
+      start = got; fault = "The scale must be above 0 and below 10000"; say(said = "The scale must be above 0 and below 10000: nothing was imported");
     }
     answers = got;
     existing = (got as { existing?: string }).existing === "replace" ? "replace" : "add";

@@ -68,8 +68,11 @@ export function doDeleteSketch(s: AppState, key: string): AppState {
   if (made.length && s.deleteAsk !== `sk:${key}`) {
     // (a step that kept its figures, an unlinked extrusion, stays and its body with it; one made from the sketch as it is, a linked one or any other kind of step, cannot be made without it; the words said it "cannot be made without it" of both, `history-4`)
     const after = apply(sc, a.run()), stays = after.ok && made.every((st) => after.value.steps.some((x) => x.id === st.id && !!frozenOf(x)));
-    const what = made.length === 1 ? `${sc.names?.[made[0]!.id] ?? stepLabel(made[0]!)} is` : `${made.length} steps are`;
-    return { ...s, menu: null, deleteAsk: `sk:${key}`, session: { ...s.session, message: `${what} made from this sketch${stays ? `: what ${made.length === 1 ? "it" : "they"} made stays, but can no longer be linked to it` : ` and cannot be made without it`}. Press delete again to delete the sketch anyway` } };
+    const one = made.length === 1 ? sc.names?.[made[0]!.id] ?? stepLabel(made[0]!) : "", n = made.length; // (four whole sentences, so each can be translated, `dec_languages`)
+    const message = stays
+      ? (one ? `${one} is made from this sketch: what it made stays, but can no longer be linked to it. Press delete again to delete the sketch anyway` : `${n} steps are made from this sketch: what they made stays, but can no longer be linked to it. Press delete again to delete the sketch anyway`)
+      : (one ? `${one} is made from this sketch and cannot be made without it. Press delete again to delete the sketch anyway` : `${n} steps are made from this sketch and cannot be made without it. Press delete again to delete the sketch anyway`);
+    return { ...s, menu: null, deleteAsk: `sk:${key}`, session: { ...s.session, message } };
   }
   const session = run({ ...s.session, click: { ...s.session.click, selection: parts } }, a.run());
   const open = s.sketchOn?.edit?.id === key || s.session.sketchNow?.id === key; // (the sketch that is open is the one deleted: sketch mode ends with it, `sketch-delete-open-sketch`)

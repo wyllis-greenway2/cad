@@ -202,7 +202,10 @@ export function lengthProblem(size: FastenerSize, length: number): string | null
 }
 
 /** What a screw is called in the History (`in_3174` question 18). */
-const screwName = (family: "countersunk" | "socketHead", size: FastenerSize, length: number): string => `${family === "countersunk" ? "Countersunk screw" : "Socket head screw"} ${size} x ${Math.round(length * 100) / 100}`;
+const screwName = (family: "countersunk" | "socketHead", size: FastenerSize, length: number): string => {
+  const mm = Math.round(length * 100) / 100;
+  return family === "countersunk" ? `Countersunk screw ${size} x ${mm}` : `Socket head screw ${size} x ${mm}`;
+};
 
 /** A part as the steps that draw it, each made from the scene as it is after the one before (ids come from the scene's counter). */
 export type PartSteps = ((s: Scene) => Command)[];
