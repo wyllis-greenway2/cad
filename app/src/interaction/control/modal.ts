@@ -977,7 +977,7 @@ export function finishAwaiting(s: AppState, now = 0): AppState | null {
   return act?.enabled ? doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now) : null;
 }
 /** The items that need several things selected (the booleans, glue, link): while one waits, every click adds to the selection (`in_1333`). */
-const needsMany = (id: string): boolean => id === "repeat:path" || id.startsWith("combine:") || id === "motion:glue" || id === "motion:link" || id === "assembly:explode";
+const needsMany = (id: string): boolean => id.startsWith("combine:") || id === "motion:glue" || id === "motion:link" || id === "assembly:explode";
 export function finishPicking(s: AppState, now = 0): AppState {
   if (!s.picking) return s;
   const r = startOp(sceneOf(s.session), selectionOf(s.session), s.picking.kind, viewAxes(s.cam), s.picking.kind === "mirror" ? { row: null } : null);

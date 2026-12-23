@@ -782,6 +782,20 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
       return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });
     }
   }
+  if (s.awaiting?.id === "repeat:path" && !s.tool && !s.op && !s.repeat) { // (Path repeat waits for what follows and for the path: a click on a line or an edge adds it, any other click selects as usual and keeps the lines, so the two are given in either order, `in_3176`)
+    const waited = s.awaiting, sc0 = sceneOf(s.session);
+    const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
+    const line = !!top && sc0.parts[top.ref]?.kind === "line";
+    const lines = selectionOf(s.session).filter((r) => sc0.parts[r]?.kind === "line");
+    if (line) { // (put in the selection as it is: with Shift, a click on an edge of the body selected took the body out)
+      const sel = selectionOf(s.session);
+      return withSession({ ...s, menu: null }, { ...s.session, click: { selection: sel.includes(top.ref) ? sel.filter((r) => r !== top.ref) : [...sel, top.ref], spot: s.session.click.spot }, message: null });
+    }
+    let next = doClick({ ...s, awaiting: null }, i, env);
+    const now = selectionOf(next.session);
+    if (now.length && lines.length) next = { ...next, session: { ...next.session, click: { ...next.session.click, selection: [...now, ...lines.filter((r) => !now.includes(r))] } } };
+    return { ...next, awaiting: waited };
+  }
   // a constraint of the ring that waits for what it is for takes its parts by clicks, one after another (`in_2691`, question 6 a; `in_2689`, `precise-dimension-tool-one-click`, `onshape-dimension-two-things-typed-value-ignored`,
   // `change-dimension-tool-then-number-fillets-the-solid`): each click adds to the selection, as Shift does (a plain click put the second part in the place of the first, so the tool saw one part and ended). A click on empty
   // space (in a sketch: on the sketch's own plane or face) makes what the selection is already enough for, else gives the waiting up and is an ordinary click
