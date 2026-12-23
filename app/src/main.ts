@@ -2287,6 +2287,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "click" && i.count >= 2 && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   if (pendingInsert && busyNow(state)) dropInsert("another tool was begun", true); // (a file that waited for its click does not wait through a tool or an operation: the next click is that one's)
   if (state.makeIndependent) { state = { ...state, makeIndependent: false }; void independentFlow(); } // (Make independent, chosen by the click it waited for, `in_2689`, `multi-make-independent-flow`)
+  if (state.pageRun) { const id = state.pageRun; state = { ...state, pageRun: undefined }; ringPick(id); } // (Material, Path repeat: chosen by the selection they waited for)
   if (state.freezeRepeat) { const f = state.freezeRepeat; state = { ...state, freezeRepeat: null }; void freezeRepeatFlow(f); } // (copies that stand alone are made from the body's shape, which the kernel gives, `in_2685`)
   if (undoFrom) {
     const after = scene(state.session);
