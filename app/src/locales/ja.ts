@@ -5243,7 +5243,7 @@ export const JA: Record<string, string> = {
   "Circle: centre and size": "円: 中心と大きさ",
   "Circle: type the diameter": "円: 直径を入力",
   "Circles on one centre": "中心が同じ円",
-  "Click 0 here. The orb now reads 0.": "ここの 0 をクリックします。オーブが 0 になります。",
+  "Click 0 here. The orb now reads 0.": "「ここが0」をクリックします。オーブが 0 になります。",
   "Click Absolute. Numbers count from here.": "「絶対」をクリックします。数値はここから数えます。",
   "Click Chamfer in the bar.": "バーの「面取り」をクリックします。",
   "Click Even wall to switch it off.": "「均一な肉厚」をクリックしてオフにします。",
@@ -5490,7 +5490,6 @@ export const JA: Record<string, string> = {
   "Rub it out": "消す",
   "Set Angle to 20. The line of text turns.": "「角度」を 20 にします。文字の行が回ります。",
   "Set Height to 16.": "「高さ」を 16 にします。",
-  "Set Place to Where I click.": "「配置」を「次にクリックする場所」にします。",
   "Set the far end": "奥側の端を設定",
   "Set the length": "長さを設定",
   "Set the middle": "中間を設定",
@@ -5649,4 +5648,5 @@ export const JA: Record<string, string> = {
   "Chamfer a hole": "穴を面取り",
   "Add a section": "断面を追加",
   "One distance": "1つの距離",
+  "Set Place to Where I click next.": "「配置」を「次にクリックする場所」にします。",
 };

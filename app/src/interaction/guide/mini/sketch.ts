@@ -347,7 +347,7 @@ const TEXT_EDIT = chapter("text-edit", "Change the words", ["text"], [
   pickText, editButton,
 ], "draw:text", written);
 const TEXT_MOVE = chapter("text-move", "Move the text", ["text"], [
-  asked("where", "Place", "Set Place to Where I click.", "click", (f) => f.form?.["4"] !== "click", dom('[data-veil="1"] select:has(option[value="click"])')),
+  asked("where", "Place", "Set Place to Where I click next.", "click", (f) => f.form?.["4"] !== "click", dom('[data-veil="1"] select:has(option[value="click"])')),
   asked("ok", "Apply", "Click Change.", "click", anytime, OK),
   step("move", "New place", "Click here to move the text there.", "click", (f) => inBar(f, "text") && !f.asking, spot(at(-24, 14))),
   pickText, editButton,

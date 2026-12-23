@@ -5243,7 +5243,7 @@ export const ZH: Record<string, string> = {
   "Circle: centre and size": "圆：圆心和大小",
   "Circle: type the diameter": "圆：输入直径",
   "Circles on one centre": "同心圆",
-  "Click 0 here. The orb now reads 0.": "点击此处的 0。球现在显示 0。",
+  "Click 0 here. The orb now reads 0.": "点击“此处为 0”。球现在显示 0。",
   "Click Absolute. Numbers count from here.": "点击“绝对”。数值从此处算起。",
   "Click Chamfer in the bar.": "点击栏中的“倒斜角”。",
   "Click Even wall to switch it off.": "点击“均匀壁厚”将其关闭。",
@@ -5490,7 +5490,6 @@ export const ZH: Record<string, string> = {
   "Rub it out": "擦掉它",
   "Set Angle to 20. The line of text turns.": "将角度设为 20。文字行会转动。",
   "Set Height to 16.": "将高度设为 16。",
-  "Set Place to Where I click.": "将“放置”设为“我接下来点击的位置”。",
   "Set the far end": "设定远端",
   "Set the length": "设定长度",
   "Set the middle": "设定中间",
@@ -5649,4 +5648,5 @@ export const ZH: Record<string, string> = {
   "Chamfer a hole": "给孔倒斜角",
   "Add a section": "添加截面",
   "One distance": "一个距离",
+  "Set Place to Where I click next.": "将“放置”设为“我接下来点击的位置”。",
 };

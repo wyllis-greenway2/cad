@@ -5490,7 +5490,6 @@ export const EN: readonly string[] = [
   "Rub it out",
   "Set Angle to 20. The line of text turns.",
   "Set Height to 16.",
-  "Set Place to Where I click.",
   "Set the far end",
   "Set the length",
   "Set the middle",
@@ -5649,4 +5648,5 @@ export const EN: readonly string[] = [
   "Chamfer a hole",
   "Add a section",
   "One distance",
+  "Set Place to Where I click next.",
 ];

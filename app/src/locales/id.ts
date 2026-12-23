@@ -5254,7 +5254,7 @@ export const ID: Record<string, string> = {
   "Click Offset in the menu.": "Klik Offset di menu.",
   "Click Real in the bottom bar.": "Klik Nyata di bilah bawah.",
   "Click Real: an ordinary copy you can pull.": "Klik Nyata: salinan biasa yang bisa Anda tarik.",
-  "Click Reference: lines that follow the body.": "Klik Acuan: garis yang mengikuti bodi.",
+  "Click Reference: lines that follow the body.": "Klik Referensi: garis yang mengikuti bodi.",
   "Click Sections in the bar.": "Klik Seksi di bilah.",
   "Click Shape in the menu.": "Klik Bentuk di menu.",
   "Click Smooth in the bottom bar.": "Klik Halus di bilah bawah.",
@@ -5490,7 +5490,6 @@ export const ID: Record<string, string> = {
   "Rub it out": "Hapus",
   "Set Angle to 20. The line of text turns.": "Atur Sudut ke 20. Baris teksnya berputar.",
   "Set Height to 16.": "Atur Tinggi ke 16.",
-  "Set Place to Where I click.": "Atur Tempatkan ke Tempat saya mengklik.",
   "Set the far end": "Tentukan ujung jauh",
   "Set the length": "Tentukan panjang",
   "Set the middle": "Tentukan tengah",
@@ -5649,4 +5648,5 @@ export const ID: Record<string, string> = {
   "Chamfer a hole": "Chamfer lubang",
   "Add a section": "Tambahkan penampang",
   "One distance": "Satu jarak",
+  "Set Place to Where I click next.": "Atur Tempatkan ke Tempat saya mengklik berikutnya.",
 };

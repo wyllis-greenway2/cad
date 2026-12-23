@@ -5243,7 +5243,7 @@ export const ZHTW: Record<string, string> = {
   "Circle: centre and size": "圓：圓心和大小",
   "Circle: type the diameter": "圓：輸入直徑",
   "Circles on one centre": "同心圓",
-  "Click 0 here. The orb now reads 0.": "點擊這裡的 0。軌球現在顯示 0。",
+  "Click 0 here. The orb now reads 0.": "點擊「此處為 0」。軌球現在顯示 0。",
   "Click Absolute. Numbers count from here.": "點擊「絕對」。數值從這裡起算。",
   "Click Chamfer in the bar.": "點擊列上的「倒角」。",
   "Click Even wall to switch it off.": "點擊「均勻壁厚」將其關閉。",
@@ -5490,7 +5490,6 @@ export const ZHTW: Record<string, string> = {
   "Rub it out": "擦掉它",
   "Set Angle to 20. The line of text turns.": "將角度設為 20。文字行會轉動。",
   "Set Height to 16.": "將高度設為 16。",
-  "Set Place to Where I click.": "將「放置」設為「我下一次點選的位置」。",
   "Set the far end": "設定遠端",
   "Set the length": "設定長度",
   "Set the middle": "設定中間",
@@ -5649,4 +5648,5 @@ export const ZHTW: Record<string, string> = {
   "Chamfer a hole": "將孔倒角",
   "Add a section": "新增截面",
   "One distance": "一個距離",
+  "Set Place to Where I click next.": "將「放置」設為「我下一次點選的位置」。",
 };
