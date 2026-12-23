@@ -314,7 +314,7 @@ export const viewCaption = (v: DrawingView, say: Say = t): string => `${shownVie
 /** A view's name as the sheet says it: the person's own as typed, else the direction in the app's language (`in_3251`). */
 export const shownViewName = (v: DrawingView, say: Say = t): string => v.name?.trim() || (v.dir === "back" ? inContext("Back", "Back [view]", say) : say(dirLabel(v.dir)));
 /** What a view is called: the name it was given, or its direction. */
-export const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v.dir);
+const viewName = (v: DrawingView): string => v.name?.trim() || dirLabel(v.dir);
 /** The size of a view's caption in sheet millimetres, and how far under the view it stands (they grow with the text size of the drawing's ink, `in_2735`). */
 export const captionSize = (d: Pick<Drawing, "ink">): number => 3.5 * inkOf(d).text;
 export const captionDrop = (d: Pick<Drawing, "ink">): number => 2.5 + captionSize(d);
