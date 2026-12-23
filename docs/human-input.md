@@ -13599,3 +13599,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3223 — 2026-12-23 — directive
 
 > Okay excellent, now can we have a few other changes? First off, why is the ... icon not styled the same as the history icon? The are supposed to be the same button definition. Anway lets have four matching ones, the history in the upper left, the ... in the upper right, then lets have a plus in the lower right and a full screen in the lower left. The plus I think should open and close the entire bottom full width messaging system including the xyz undo redo buttons. I think on mobile (small screens) we should get rid of our current centered plus button, and instead have it do the same thing on mobile.  Lets have it so that messages that need to pop up open the full width message area but clicking the plus closes again, lets have the plus change to minus when open, and plus when closed.
+
+## in_3224 — 2026-12-23 — directive
+
+> Can we have it so that when a sketch is active, the whole sketch pulses, Can we have the tutorial button have the ex on the left, and a drop down drop up arrow on the right to make it more clear that it is multi purpose button. And can we have the beginner be called "Beginner Lesson" and can we have the lesson drop down arrow not be so pushed to the right so close to the edge of the drop down button.

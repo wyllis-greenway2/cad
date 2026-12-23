@@ -188,6 +188,8 @@ Object.assign(ICONS, {
   // support and the tutorial (`in_2851`): a speech bubble for the help window and the messages of the people who answer; a graduation cap for the tutorial
   chat: svg('<path d="M2.5 3.5h11a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1H8l-3.2 2.6V11.5H2.5a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1z"/><path d="M5 6.6h6M5 8.8h3.6"/>'),
   fullscreenExit: svg('<path d="M6 2.5V6H2.5M13.5 6H10V2.5M10 13.5V10h3.5M2.5 10H6v3.5"/>'),
+  chevronUp: svg('<path d="M4 10l4-4 4 4"/>'),
+  chevronDown: svg('<path d="M4 6l4 4 4-4"/>'),
   fullscreen: svg('<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>'),
   gradcap: svg('<path d="M8 3L1.5 6.2 8 9.4l6.5-3.2z"/><path d="M4 7.6v3c0 1 1.8 2 4 2s4-1 4-2v-3"/><path d="M14.5 6.2v4"/>'),
   warn: svg('<path d="M8 2.5v7.2"/><circle cx="8" cy="12.7" r="1.1" fill="currentColor"/>'),

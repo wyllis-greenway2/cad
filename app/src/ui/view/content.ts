@@ -4,7 +4,7 @@ import { HEX } from "../../shared/style.ts";
 import type { Scene, Ref } from "../../interaction/api.ts";
 import { outlineOf, lookup, settings, consumed } from "../../interaction/api.ts";
 import { surfaceTriangles } from "../../interaction/surfaces.ts";
-import { linePairsBySketch } from "../../interaction/linepairs.ts";
+import { sketchKeyOf, linePairsBySketch } from "../../interaction/linepairs.ts";
 import type { Pen } from "./pen.ts";
 import { clearGroup, trisMesh, rgb } from "./pen.ts";
 import { cornerEdgesOf } from "./edges.ts";
@@ -111,6 +111,9 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
   inkApply = null;
   pulseApply = null;
+  // the hatching of each closed figure, with its sketch: it breathes with the lines of the sketch that is open or picked
+  const fills: { key: string; m: THREE.MeshBasicMaterial }[] = [];
+  const stillFills = (): void => { for (const f of fills) { f.m.color.copy(rgb(settings.orb.color)); f.m.opacity = settings.theme.sketchFillOpacity; } };
   sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
@@ -161,6 +164,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     }
     const openInk = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine })); // (the open sketch's own, so its colour moves and no other line's)
     focusSetter = (focus) => { for (const q of groups) { q.solid.material = focus && q.key === focus ? openInk : edge; const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } if (!focus) { consInk?.color.setHex(settings.theme.sketch.construction); (seen?.material as THREE.LineBasicMaterial | undefined)?.color.setHex(sketchInkNow ?? settings.theme.bodyEdge); } };
+    { const show = focusSetter; focusSetter = (focus) => { stillFills(); show(focus); }; }
     focusSetter(sketchFocusNow);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
@@ -193,6 +197,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
       from.setHex(sketchInkNow ?? HEX.teal).lerp(to, k);
       for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
+      for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.6 * k; }
       return true;
     };
     seenSetter = setSeen;
@@ -205,7 +210,9 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       // a closed sketch has no thickness: it is not a grey surface like a body's face, only teal hatch lines (`in_3204`) that give way to a whole teal fill when the pointer is over it (`in_194`)
       const pl = p.plane ? get(p.plane) : undefined;
       if (!pl || pl.kind !== "plane") continue;
-      const m = trisMesh(tris, hatchedFill(pl.at, pl.u, pl.v));
+      const ink = hatchedFill(pl.at, pl.u, pl.v), edge0 = s.parts[p.disk ?? p.loop[0]!];
+      if (edge0?.origin === "drawn") fills.push({ key: sketchKeyOf(s, edge0.ref), m: ink });
+      const m = trisMesh(tris, ink);
       m.userData.sketchFace = p.ref; // (put out while the face is teal, `ui/view.ts`)
       content.add(m);
     }

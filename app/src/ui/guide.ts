@@ -248,6 +248,14 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   lessonSel.style.cssText = `flex:0 1 190px;min-width:92px;box-sizing:border-box;height:${BAR_BTN}px;padding:0 10px;border:${lineOf(C.lineSoft)};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("body", "strong")};cursor:pointer;text-overflow:ellipsis`;
   lessonSel.addEventListener("change", () => { const id = lessonSel.value; lessonSel.blur(); on.lesson(id); }); // (blurred: the app's keys are not typed into the list)
   lessonSel.addEventListener("keydown", (e) => e.stopPropagation());
+  // the browser's own arrow stands against the round end: the list's box draws one, clear of it
+  lessonSel.style.cssText += ";appearance:none;-webkit-appearance:none;width:100%;padding:0 38px 0 14px";
+  const lessonBox = document.createElement("div");
+  lessonBox.style.cssText = "position:relative;display:flex;flex:0 1 210px;min-width:92px";
+  const lessonArrow = document.createElement("span");
+  lessonArrow.style.cssText = `position:absolute;right:16px;top:50%;transform:translateY(-50%);display:flex;pointer-events:none;color:${C.ink}`;
+  lessonArrow.innerHTML = iconSvg("chevronDown");
+  lessonBox.append(lessonSel, lessonArrow);
   envBtn.dataset.guide = "env";
   envBtn.style.cssText = `${BTN}${pillCss("light", "small")}`;
   envBtn.title = "How you work with the app: change it";
@@ -259,7 +267,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   handle.style.cssText = `position:absolute;top:4px;width:16px;height:16px;margin-left:-8px;border-radius:${RADIUS.box};background:${C.paper};border:${lineOf(L.blue)};box-shadow:${SHADOWS.knob};box-sizing:border-box`;
   tip.style.cssText = `${FIXED};padding:4px 10px;border-radius:${RADIUS.help};background:${C.paper};color:${C.ink};font:${fontOf("notice")};white-space:nowrap;pointer-events:none;display:none;z-index:${LAYER.guideTip};box-shadow:${SHADOWS.button}`; // (the app's own short white tip, as the help on an arrow, `in_2878`)
   track.append(rail, fillEl, handle);
-  bar.append(closeBtn, lessonSel, playBtn, track, envBtn);
+  bar.append(closeBtn, lessonBox, playBtn, track, envBtn);
   // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
   bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
   const narrow = document.createElement("style");
@@ -278,18 +286,21 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   toggle.style.cssText = `${FIXED};z-index:${LAYER.guideBar};left:50%;transform:translateX(-50%);box-sizing:border-box;height:${BAR_BTN}px;padding:0 14px;display:none;align-items:center;gap:${SPACE.close};${pillCss("light", "small")};cursor:pointer;white-space:nowrap;${NO_SELECT};animation:cadTutorial 1.8s ease-out infinite`;
   const toggleWord = document.createElement("span");
   toggleWord.textContent = "Tutorial";
-  toggle.innerHTML = iconSvg("gradcap");
-  toggle.append(toggleWord);
+  const toggleCap = document.createElement("span");
+  toggleCap.style.cssText = "display:flex";
+  toggleCap.innerHTML = iconSvg("gradcap");
+  const toggleArrow = document.createElement("span");
+  toggleArrow.style.cssText = "display:flex";
   // the x on it closes the tutorial itself, without opening the bar
   const toggleX = document.createElement("span");
   toggleX.dataset.guide = "toggle-close";
   toggleX.setAttribute("role", "button");
   toggleX.setAttribute("aria-label", "Close Tutorial");
   toggleX.title = "Put the tutorial away (⋯ then Open tutorial brings it back)";
-  toggleX.style.cssText = `display:flex;align-items:center;justify-content:center;align-self:stretch;width:${BAR_BTN - 8}px;margin-right:-10px;opacity:.7;border-left:${lineOf(C.lineSoft)}`;
+  toggleX.style.cssText = `display:flex;align-items:center;justify-content:center;align-self:stretch;width:${BAR_BTN - 8}px;margin-left:-10px;opacity:.7;border-right:${lineOf(C.lineSoft)}`;
   toggleX.innerHTML = iconSvg("cross");
   toggleX.addEventListener("click", (e) => { e.stopPropagation(); on.close(); });
-  toggle.append(toggleX);
+  toggle.append(toggleX, toggleCap, toggleWord, toggleArrow);
   toggle.addEventListener("click", () => on.barToggle());
   stop(toggle);
   host.append(bar, tip, toggle);
@@ -483,6 +494,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       toggle.style.display = v ? "flex" : "none";
       toggle.style.top = `${12 + (v?.shown ? barHeight() : 0)}px`;
       toggle.setAttribute("aria-pressed", String(!!v?.shown));
+      const way = v?.shown ? "chevronUp" : "chevronDown";
+      if (toggleArrow.dataset.k !== way) { toggleArrow.dataset.k = way; toggleArrow.innerHTML = iconSvg(way); }
       const two = phoneWide();
       bar.style.height = `${barHeight()}px`;
       bar.style.paddingTop = two ? `${TOP}px` : "";
@@ -492,7 +505,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       track.style.order = two ? "1" : "";
       track.style.flexBasis = two ? "100%" : "";
       // the first row holds the cross, the list, pause and the way of working: the list takes what is left of it (its own 190 pushed the last button onto a third row, out of the bar)
-      lessonSel.style.flex = two ? "1 1 0" : "0 1 190px";
+      lessonBox.style.flex = two ? "1 1 0" : "0 1 210px";
       bar.style.columnGap = two ? SPACE.row : SPACE.setting;
       layout(!!v?.shown);
       if (!v) return;

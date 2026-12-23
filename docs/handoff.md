@@ -10384,3 +10384,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2777 — 2026-12-23
 `in_3223`: the four corner buttons are one definition (`ui/controls.ts`): History, ⋯, full screen lower left, + / − lower right. The + puts the whole bottom strip and its row away (replacing the centred + of small screens); it starts open on a large window and shut on a small one (my choice); a change in what the strip says, numbers aside, opens it. The strip is moved off the foot, not removed, and reports no height (`bottomBarHeight`, `look.ts`; **shared code**). Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page: worth a testing session.
+
+## Handoff 2778 — 2026-12-23
+`in_3224`: the open or picked sketch pulses whole: its lines, its hatched figures, and, when picked rather than open, its teal highlight; the Tutorial button is ✕, cap, word, arrow (down: the bar comes down; up: it goes); the lesson list draws its own arrow, clear of the end; "Beginner Lesson". Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
