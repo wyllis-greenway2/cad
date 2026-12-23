@@ -13329,3 +13329,9 @@ The opening message of a session asking for an audit of the face names.
 The opening message of a session asking for hands-on testing of the app.
 
 > Can you help me work on claude/exciting-ptolemy-rdfums branch please? Can you please use the cad program as a regular user would to search for bugs, or UI UX problems?
+
+## in_3172 — 2026-12-23 — directive
+
+The answers to the AI's numbered questions before fixing the findings of `docs/reviews/user_testing_2026-12-23.md`. The questions: (1) may the AI check its fixes in a headless browser and run targeted tests (recommended yes); (2) work on `claude/jolly-fermi-8mz3je`, merge the owner's branch in, push to it only on their word; (3) fix all 86 confirmed findings worst first, leaving the 11 intended; (4) a minus typed on a hole's depth so the hole cuts nothing (recommended: refuse and say why); (5) two tabs on one project (recommended: keep both); (6) a negative typed sketch size (recommended: lock its positive size); (7) an impossible fillet or hollow size in a History edit (recommended: refuse as at creation); (8) body names renumbering (recommended: keep the first name); (9) gears in History only as "Extrude N mm" (recommended: "Gear, 20 teeth"); (10) blank screen after reload (recommended: add a hint); (11) project renaming or a limit on huge sizes (recommended: neither); (12) an address for Support requests.
+
+> permissions 1 yes, 2 yes, 3 yes all 86, worst first, 4 allow it to go to nothing, 5 no this isn't a problem, we will solve with sockets later when we have a server, do nothing but pin it. 6 yes I will take your recommendation, 7 yes, 8 do nothing, I have another claude working on naming stability. 9 yes, 10 do nothing, we like blank. 11 nothing for now. 12 nothing for now, we will do this when we hook up the server. Before you start, is there anything else you think needs my judgement? Is there anything else that could have a UI or Bahavior ruling?
