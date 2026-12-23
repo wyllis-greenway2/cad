@@ -8,6 +8,7 @@ import { drawRectangle, drawCircle } from "../src/operation/build.ts";
 import { loopFaceRef } from "../src/operation/loops.ts";
 import { nextId } from "../src/operation/scene.ts";
 import { createState, reduce } from "../src/interaction/controller.ts";
+import { frameOf } from "../src/interaction/frame.ts";
 import type { AppState } from "../src/interaction/controller.ts";
 import { homeCamera } from "../src/interaction/camera.ts";
 import { iconSvg } from "../src/ui/icons.ts";
@@ -66,7 +67,8 @@ test("a dimmed bubble is pressed and says why (`in_538`; Delete now waits for wh
   const { st } = states().find((x) => x.name === "empty")!;
   const open = reduce(st, { type: "menu", x: 400, y: 300, button: true }, env);
   const said = reduce(open, { type: "runAction", id: "why:delete" }, env);
-  assert.match(said.session.message ?? "", /[Cc]lick it/);
+  assert.equal(said.menu, null, "the ring closes, the tool is in hand (`in_3176` question 2)");
+  assert.match(frameOf(said, env).confirm?.text ?? "", /^Select something to delete.*\(Esc to leave\)$/);
 });
 
 test("Select has All bodies: every body is selected; with none it says so (`in_538`)", () => {

@@ -270,10 +270,9 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     ax.forEach((d, i) => {
       const sp = v[2 * i + 1]!;
       const n = Math.max(1, Math.round(v[2 * i]!));
-      if (Math.abs(sp) < 1e-9) return;
       const sgn = sp < 0 ? -1 : 1;
       const cap = L * 2.2; // (the arrows are drawn no longer than this, so they stay in view whatever the spacing is, `in_382`)
-      handles.push(arrowAlong(`lin:${"xyz"[i]}`, i as 0 | 1 | 2, c, d, sgn * 0.6 * Math.min(Math.abs(sp), cap))); // (short of the next copy's middle: a picture of the direction to pull, the number is for precision, `in_437`)
+      handles.push(arrowAlong(`lin:${"xyz"[i]}`, i as 0 | 1 | 2, c, d, sgn * 0.6 * (Math.abs(sp) < 1e-9 ? L : Math.min(Math.abs(sp), cap)))); // (a distance typed as 0 keeps its arrow and so its boxes: they were gone until another number was typed) (short of the next copy's middle: a picture of the direction to pull, the number is for precision, `in_437`)
       // the stub for how many starts a good way past the last copy (and so well clear of the spacing arrow, which ends at the first), and stays close to the copies once there are some
       const slot = add(c, scale(d, sgn * (Math.min(Math.abs(sp) * n, cap) + L * (n > 1 ? 0.35 : 0.6))));
       handles.push(arrowAlong(`cnt:${"xyz"[i]}`, i as 0 | 1 | 2, slot, d, sgn * L * 0.3));

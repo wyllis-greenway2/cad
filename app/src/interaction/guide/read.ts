@@ -1,6 +1,7 @@
 // What the guide reads of the app each picture (`dec_learn_guide`): the state in, the plain record of `facts.ts` out. This is the one place that knows how the app's state says "a circle is drawn" or "a figure is picked", so when the app changes this is where the guide is brought along.
 import type { AppState } from "../control/state.ts";
 import { activeOp, gizmoOf } from "../control/handles.ts";
+import { edgeIsChamfer } from "../operations.ts";
 import { scene, selection } from "../session.ts";
 import type { Ref } from "../../shared/ref.ts";
 import { sketchesOfStep, sketchShown } from "../../operation/ownership.ts";
@@ -34,7 +35,7 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     else if (p.kind === "body") bodies++;
   }
   const sel = selection(s.session).map((r) => sc.parts[r]).filter((p) => !!p),
-    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type }));
+    steps: StepFact[] = sc.steps.map((st) => ({ id: st.id, kind: KIND[st.type] ?? st.type, ...(st.type === "edgeMod" ? { mode: String(st.params.mode) } : st.type === "hollow" ? { mode: Number(st.params.thickness) < 0 ? "out" : "in" } : {}) }));
   const g = gizmoOf(s),
     mop = s.op ?? activeOp(s); // (the mover's mode: the open or the brought-up operation of a body, `modeSwitchOf` in `frame.ts`)
   const drawn = parts.filter((p) => p.kind === "circle" && p.origin === "drawn" && !p.derived) as Extract<(typeof parts)[number], { kind: "circle" }>[];
@@ -91,10 +92,22 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     typing: !!s.fieldFocus,
     game: { on: game.on, held: game.held, looked: game.looked, arrows: game.arrows, keys: game.keys, flew: game.flew },
     rim,
+    round: s.op?.kind === "edge" ? (edgeIsChamfer(s.op) ? "chamfer" : "fillet") : null,
     bar: null, // (the page says it: `learn.ts`)
+    picked: sel.length,
+    linesChosen: !!s.awaiting?.project?.kind,
+    targetsChosen: !!s.awaiting?.targets,
+    partsKept: s.cut?.keep.length ?? 0,
+    asking: false, // (the page says it: `learn.ts`)
+    toolPoints: s.tool?.points.length ?? 0,
+    toolSized: !!s.tool?.sized,
+    modelMade: s.tool?.model?.made?.to !== undefined,
+    modelMaking: !!s.tool?.model?.made && s.tool.model.made.to === undefined,
     curvesPicked: sel.filter((p) => p!.origin === "drawn" && (p!.kind === "line" || p!.kind === "circle")).length,
     bodiesPicked: sel.filter((p) => p!.kind === "body").length,
     relations: sc.relations.map((r) => r.kind),
+    things: [...(s.clipboard?.length && bodies >= 2 ? ["pasted"] : []), ...(sc.glue ?? []).map(() => "glue"), ...(sc.hard ?? []).map(() => "hard"), ...Object.keys(sc.materials ?? {}).map(() => "material"), ...(sc.pivots ?? []).map(() => "pivot"), ...(sc.couplings ?? []).map(() => "couple"), ...(sc.patterns ?? []).map(() => "pattern"), ...sc.steps.filter((x) => x.type === "pattern").map(() => "bodyrepeat"), ...(s.panel === "constraints" ? ["mateslist"] : []), ...(s.motion ? ["motion"] : []), ...(s.clipboard?.length ? ["copied"] : [])],
+    pushed: sc.steps.reduce((n, st) => n + (st.type === "extrude" || st.type === "pushPull" ? Number(st.params.depth ?? 0) : 0), 0),
     sizes: s.session.history.commands.slice(0, s.session.history.cursor).reduce((n, c) => n + (c.type === "setRadius" ? 1 : c.type === "batch" ? c.commands.filter((x) => x.type === "setRadius").length : 0), 0),
   };
 }

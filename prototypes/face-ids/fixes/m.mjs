@@ -1,0 +1,41 @@
+import * as H from "./harness.mjs"; import * as E from "./engine.mjs";
+const { box, at, buildOk, describe, fmt, rect, groupInfo, faceInfo } = H; const {oc, subs, topo} = E;
+E.options.oriented = true;
+// "one flat face" for display/clicking: touching faces on one plane (geometry used for grouping only, never for naming)
+const plane=(f)=>{const s=oc.BRep_Tool.Surface(f); const a=new oc.BRepAdaptor_Surface(f,true); if(a.GetType()!==oc.GeomAbs_SurfaceType.GeomAbs_Plane) return null; const p=a.Plane(), d=p.Axis().Direction(), o=p.Location(); let n=[d.X(),d.Y(),d.Z()], w=n[0]*o.X()+n[1]*o.Y()+n[2]*o.Z(); const k=n.find(x=>Math.abs(x)>1e-9); if(k<0){n=n.map(x=>-x);w=-w;} return n.concat(w).map(x=>(+x.toFixed(6))+0).join();};
+function regions(body){const t=topo(body), par=body.faces.map((_,i)=>i), key=body.faces.map(plane); const fd=i=>par[i]===i?i:(par[i]=fd(par[i]));
+ for(const {faces} of t.edges) if(faces.length===2&&(t.groupOf[faces[0]]===t.groupOf[faces[1]]||(key[faces[0]]&&key[faces[0]]===key[faces[1]]))) par[fd(faces[0])]=fd(faces[1]);
+ const R=new Map(); body.faces.forEach((_,i)=>{const r=fd(i);(R.get(r)??R.set(r,[]).get(r)).push(i)}); return [...R.values()];}
+const info=(body,fs)=>{let a=0,c=[0,0,0];for(const i of fs){const x=faceInfo(body.faces[i]);a+=x.a;c=c.map((v,k)=>v+x.c[k]*x.a)}return `area=${+a.toFixed(1)} at(${c.map(v=>+(v/a).toFixed(1))})`};
+const idsOf=(body,fs)=>new Set(fs.flatMap(i=>[...body.rec[i].ids]));
+const pickRegion=(m,pt)=>{const b=m.bodies.s1; for(const r of regions(b)) for(const i of r){const d=new oc.BRepExtrema_DistShapeShape(); const v=new oc.BRepBuilderAPI_MakeVertex(new oc.gp_Pnt(...pt)).Vertex(); d.LoadS1(v); d.LoadS2(b.faces[i]); d.Perform(); if(d.Value()<1e-7) return [...idsOf(b,r)];} throw new Error("no face at "+pt)};
+function resolveRegion(m,ids){const b=m.bodies.s1; const hit=regions(b).filter(r=>ids.some(x=>idsOf(b,r).has(x))); const lost=ids.filter(x=>!b.rec.some(r=>r.ids.has(x)));
+ if(!hit.length) return "gone"; const own=hit.map(r=>info(b,r.filter(i=>ids.some(x=>b.rec[i].ids.has(x))))); return (hit.length===1?"one ":"ambiguous ")+own.join(" ; ")+(lost.length?"  [no longer there: "+lost+"]":"");}
+const show=(l,m,ids)=>console.log("  ",l,"->",resolveRegion(m,ids));
+const faces=(m)=>`${m.bodies.s1.faces.length} faces`;
+console.log("T1 flush boss, half its footprint cut (boss top picked while raised)");
+const d=(h)=>[box("s1",0,0,40,20,0,10),box("s2",25,5,35,15,5,5+h,"fuse")];
+let m=buildOk(d(3)); let ref=pickRegion(m,[30,10,13]);
+show("flush",buildOk(d(0)),ref);
+show("half footprint cut",buildOk([...d(0),box("s3",30,2,38,18,6,8,"cut")]),ref);
+show("all footprint cut",buildOk([...d(0),box("s3",22,2,38,18,6,8,"cut")]),ref);
+console.log("T2 merge then split (side-by-side blocks)");
+const j=[box("s1",0,0,20,20,0,10),box("s2",20,0,40,20,0,10,"fuse")];
+const before=pickRegion(buildOk([box("s1",30,0,50,20,0,10),{...box("s2",0,0,20,20,0,10),mode:undefined}].slice(0,1)),[40,10,10]);
+const apart=[box("s1",0,0,20,20,0,10),box("s2",30,0,50,20,0,10)];
+const refB=["s2/end"]; const whole=pickRegion(buildOk(j),[30,10,10]); console.log("   picked after merge:",whole);
+show("whole, slot at x=10",buildOk([...j,box("s3",9,-1,11,21,8,4,"cut")]),whole);
+show("B only (picked before merge), slot at x=10",buildOk([...j,box("s3",9,-1,11,21,8,4,"cut")]),refB);
+show("whole, B footprint removed",buildOk([...j,box("s3",20,-1,41,21,-1,13,"cut")]),whole);
+show("B only, B footprint removed",buildOk([...j,box("s3",20,-1,41,21,-1,13,"cut")]),refB);
+console.log("T3 overlapping pattern copy (10 mm step on a 20 mm box)");
+const p=[box("s1",0,0,20,20,0,10),{id:"s2",op:"linear",source:"s1",n:2,d:[10,0,0],body:"s1"}];
+m=buildOk(p); const copy=["s2@(1,0)[s1/end]"], orig=["s1/end"]; console.log("  ",faces(m), m.bodies.s1.rec.filter((r,i)=>[...r.ids].some(x=>x.endsWith("end")||x.endsWith("end]"))).map(r=>fmt(r.ids)));
+show("copy top",m,copy);
+show("copy top, x>=20 cut",buildOk([...p,box("s3",20,-1,31,21,-1,13,"cut")]),copy);
+show("copy top, x>=10 cut",buildOk([...p,box("s3",10,-1,31,21,-1,13,"cut")]),copy);
+show("orig top, x<10 cut",buildOk([...p,box("s3",-1,-1,10,21,-1,13,"cut")]),orig);
+console.log("T4 edge: top front edge of block B, then B cut away");
+const eb=(m)=>{const l=E.logicalEdges(m.bodies.s1); return l.filter(e=>{const s=[...e.ids[0],...e.ids[1]]; return s.includes("s2/end")&&s.includes("s2/side(s2l0)")})};
+m=buildOk(j); const le=eb(m)[0]; const eref=E.pickEdge(m,"s1",le); console.log("   stored",fmt(eref.a),fmt(eref.b));
+const r=E.resolveEdge(buildOk([...j,box("s3",20,-1,41,21,-1,13,"cut")]),eref); console.log("   after B removed ->",r.status, r.hits.map(h=>H.edgeInfo(h.es)));

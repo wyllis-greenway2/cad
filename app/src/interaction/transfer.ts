@@ -34,7 +34,7 @@ export interface Field {
   /** what is wrong with the answer, shown in red under the field (`in_2851`) */
   error?: string;
 }
-export interface Dialog { title: string; ok: string; fields: Field[] }
+export interface Dialog { title: string; ok: string; fields: Field[]; /** a press outside the window does not close it: only its buttons, the cross and Esc do */ stays?: true }
 
 // ---------- export ----------
 /** `project`: the model and its history as one file to open again, with what the page knew when it was saved (`in_1083`: a file to send when something is to be looked into). */
@@ -95,10 +95,10 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
       BACKUP_CHOICE(can.backup),
     ] },
   ];
-  if (o.format === "backup") return { title: "Export", ok: "Export", fields: [...fields, BACKUP_NOTE] };
+  if (o.format === "backup") return { title: "Save", ok: "Save", stays: true, fields: [...fields, BACKUP_NOTE] };
   if (o.format === "project") {
     fields.push({ id: "name", label: "File name", type: "text", value: o.name || suggestedName(s, o, project), note: ".cad.json is added: history and page state, so a problem can be traced from this file" });
-    return { title: "Export", ok: "Export", fields };
+    return { title: "Save", ok: "Save", stays: true, fields };
   }
   const behind = stepsBehind(s);
   if (behind) fields.push({ id: "behind", label: "Rolled back", type: "text", readonly: true, value: `${behind} later step${behind === 1 ? " is" : "s are"} not in this file`, note: "history is rewound: the file has the model as shown. Go to the last step for all" });
@@ -122,7 +122,7 @@ export function exportDialog(s: Session, o0: Partial<ExportOptions>, project = "
     if (count > 1) fields.push({ id: "perBody", label: "Files", type: "check", value: o.perBody, note: `a file for each of the ${count} bodies, together in one zip` }); // (with one body there is nothing to choose)
   }
   fields.push({ id: "name", label: "File name", type: "text", value: o.name || suggestedName(s, o, project), note: `.${flat ? o.format : FORMATS[o.format as ExportFormat].ext} is added` });
-  return { title: "Export", ok: "Export", fields };
+  return { title: "Save", ok: "Save", stays: true, fields };
 }
 
 /** The file (or the zip of files) the options ask for. */
@@ -214,7 +214,7 @@ export function importDialog(name: string, o0: Partial<ImportOptions> & { existi
     fields.push({ id: "repair", label: "Repair", type: "check", value: o.repair, note: "fill small holes in the surface (64 edges or fewer)" });
     fields.push({ id: "reduce", label: "Reduce big meshes", type: "check", value: o.reduce, note: "a mesh over 12,000 triangles is reduced to about 5,400 to edit as a solid, so curves look faceted (keep the original file); off: refused" });
   }
-  return { title: `Import ${kind ? kind.toUpperCase() : ""}`.trim(), ok: "Import", fields };
+  return { title: `Import ${kind ? kind.toUpperCase() : ""}`.trim(), ok: "Import", stays: true, fields };
 }
 
 /** The units a file says, for the dialog to open on (`in_2664`). */

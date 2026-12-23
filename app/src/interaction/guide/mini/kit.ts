@@ -19,6 +19,8 @@ export interface Chapter {
   view?: "top";
   /** any of these finishes the chapter */
   done: readonly ActionId[];
+  /** done the wrong way: the model is made again and this is said */
+  wrong?: { action: ActionId; say: string };
   /** in the order they are asked for: the first whose `when` holds is shown */
   steps: readonly Step[];
 }
@@ -44,6 +46,9 @@ export interface Step {
   done?: readonly ActionId[];
   /** shown even while what it points at is not on the page */
   stay?: true;
+  /** pictures of this step's own, where the gesture's usual ones show something else */
+  demo?: Demo;
+  world?: WorldAnim;
 }
 
 const press = (x: number, y: number, button: "left" | "right" = "left"): Demo => ({ track: [[0, 80, 100], [0.45, x, y], [1, x, y]], hold: [{ from: 0.5, to: 0.6, button }], scene: { kind: "circle", fill: true } });
@@ -58,9 +63,11 @@ const PICTURE: Record<How, { demo: Demo; world?: WorldAnim }> = {
   dblclick: { demo: { track: [[0, 120, 66], [1, 120, 66]], hold: [{ from: 0.2, to: 0.3, button: "left" }, { from: 0.45, to: 0.55, button: "left" }], scene: { kind: "circle", fill: true } }, world: { kind: "dblclick" } },
   type: { demo: { track: [[0, 120, 66], [1, 120, 66]], scene: { kind: "keys", keys: ["Enter"] } }, world: { kind: "keys", keys: ["Enter"] } },
 };
+/** the pictures of an arrow dragged in, not out (a push, a wall) */
+export const INWARD: { demo: Demo; world: WorldAnim } = { demo: { track: [[0, 120, 50], [0.2, 120, 50], [0.7, 120, 100], [1, 120, 100]], hold: [{ from: 0.2, to: 0.7, button: "left" }], scene: { kind: "pull", what: "push" } }, world: { kind: "pull", way: "in" } };
 /** a step of a chapter as the engine takes it */
 export function lessonOf(c: Chapter, seq: string, s: Step): Lesson {
-  const p = PICTURE[s.how];
+  const p = { ...PICTURE[s.how], ...(s.demo ? { demo: s.demo } : {}), ...(s.world ? { world: s.world } : {}) };
   return { id: `${seq}.${s.id}`, seq, name: c.name, title: s.title, say: s.say, done: s.done ?? c.done, when: s.when, demo: p.demo, ...(p.world ? { world: p.world } : {}), ...(s.target ? { target: s.target } : {}), ...(s.stay ? { stay: true as const } : {}) };
 }
 

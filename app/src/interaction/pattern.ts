@@ -6,6 +6,7 @@ import { typedLength } from "../shared/units.ts";
 import type { Ref } from "../shared/ref.ts";
 import { drawnRef } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
+import { about, aboutDir } from "../math/rotation.ts";
 import { add, scale, sub, dot, cross, centroid } from "../math/vec.ts";
 import type { Scene } from "../operation/scene.ts";
 import { nextId } from "../operation/scene.ts";
@@ -69,6 +70,26 @@ export function patternCentre(scene: Scene, op: Op): Vec3 {
   const lo = [0, 1, 2].map((i) => Math.min(...pts.map((c) => c[i]!)));
   const hi = [0, 1, 2].map((i) => Math.max(...pts.map((c) => c[i]!)));
   return op.target === "plane" ? centroid(pts) : [(lo[0]! + hi[0]!) / 2, (lo[1]! + hi[1]!) / 2, (lo[2]! + hi[2]!) / 2];
+}
+
+/** Where a round repeat reaches: its turning point, and the corners of the box of what is repeated at its place and at every copy's (what the view must show as the repeat opens, `view-04`). */
+export function roundReach(scene: Scene, op: Op): Vec3[] {
+  const v = patternValues(op);
+  const own: Vec3[] = [];
+  if (op.feat?.on && op.feat.box) own.push(op.feat.box.lo, op.feat.box.hi);
+  else if (op.target === "plane") for (const r of op.parts) { const p = scene.parts[r]; if (p?.kind === "corner") own.push(p.at); }
+  else {
+    const one = scene.parts[op.parts[0]!];
+    if (one?.kind === "body" && one.bbox) own.push(one.bbox.min, one.bbox.max);
+    else for (const p of Object.values(scene.parts)) if (p.kind === "corner" && p.origin === "body") own.push(p.at);
+  }
+  if (!own.length) return [];
+  const lo = [0, 1, 2].map((i) => Math.min(...own.map((c) => c[i]!))), hi = [0, 1, 2].map((i) => Math.max(...own.map((c) => c[i]!)));
+  const box: Vec3[] = [];
+  for (const x of [lo[0]!, hi[0]!]) for (const y of [lo[1]!, hi[1]!]) for (const z of [lo[2]!, hi[2]!]) box.push([x, y, z]);
+  const pivot: Vec3 = [v[3]!, v[4]!, v[5]!];
+  const turned = placements("circular", v).flatMap(({ turn }) => { if (!turn) return []; const m = turn.dir ? aboutDir(turn.dir, turn.angle) : about(turn.axis, turn.angle); return box.map((p): Vec3 => { const d = sub(p, turn.pivot); return add(turn.pivot, [m[0] * d[0] + m[1] * d[1] + m[2] * d[2], m[3] * d[0] + m[4] * d[1] + m[5] * d[2], m[6] * d[0] + m[7] * d[1] + m[8] * d[2]]); }); });
+  return [pivot, ...box, ...turned];
 }
 
 /** The command that makes the repeat (null while it would make no copy, or too many). */

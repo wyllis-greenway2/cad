@@ -13330,9 +13330,49 @@ The opening message of a session asking for a speed audit, with a model file att
 
 > can you help me work on claude/exciting-ptolemy-rdfums branch please? I want to do an audit of our system to see where we can increase speed. There are lots of operations that seem to take a really really long time. This file for example just had several in its history. Can you help me see what we can do to make the whole system faster and also catch any specific extra slow parts we should work on?
 
-## in_3172 — 2026-12-23 — approval
+## in_3172 — 2026-12-23 — directive
+
+> isn't there just a more stable way to name things so that we dont have any of these problems? Rather than trying to patch everything up, cant we just have things not lose their names in the first place?
+
+(after the AI's face and edge name audit of `in_3170`; asks for a design. It approves no change to the app.)
+
+## in_3173 — 2026-12-23 — directive
+
+> how do we solve the not yet solved problems? "It can silently pick the wrong face. If a face merges with another and is then cut away, the reference jumps to the surviving face. I reproduced this: a push/pull then raised the wrong face with no error. A warning when a face has merged would catch some cases, not all.
+>
+> * Sketch attachments aren't covered. Sketches and relations attached to body edges and corners use a separate naming system based on coordinates, which the design would also have to replace." and what about the situations where it still has to ask or have things gone? how to fix that? "Where it still has to ask, or report the face gone:
+> * You picked a whole face and a later step cuts it in two.
+> * Two halves are perfectly symmetrical.
+> * You delete a sketch line and redraw it, or replace an imported file."
+
+(the quoted lines are the AI's own, from its answer to `in_3172`; asks for fixes. It approves no change to the app.)
+
+## in_3174 — 2026-12-23 — directive
+
+The opening message of a session asking for hands-on testing of the app.
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch please? Can you please use the cad program as a regular user would to search for bugs, or UI UX problems?
+
+## in_3175 — 2026-12-23 — directive
+
+The answers to the AI's numbered questions before fixing the findings of `docs/reviews/user_testing_2026-12-23.md`. The questions: (1) may the AI check its fixes in a headless browser and run targeted tests (recommended yes); (2) work on `claude/jolly-fermi-8mz3je`, merge the owner's branch in, push to it only on their word; (3) fix all 86 confirmed findings worst first, leaving the 11 intended; (4) a minus typed on a hole's depth so the hole cuts nothing (recommended: refuse and say why); (5) two tabs on one project (recommended: keep both); (6) a negative typed sketch size (recommended: lock its positive size); (7) an impossible fillet or hollow size in a History edit (recommended: refuse as at creation); (8) body names renumbering (recommended: keep the first name); (9) gears in History only as "Extrude N mm" (recommended: "Gear, 20 teeth"); (10) blank screen after reload (recommended: add a hint); (11) project renaming or a limit on huge sizes (recommended: neither); (12) an address for Support requests.
+
+> permissions 1 yes, 2 yes, 3 yes all 86, worst first, 4 allow it to go to nothing, 5 no this isn't a problem, we will solve with sockets later when we have a server, do nothing but pin it. 6 yes I will take your recommendation, 7 yes, 8 do nothing, I have another claude working on naming stability. 9 yes, 10 do nothing, we like blank. 11 nothing for now. 12 nothing for now, we will do this when we hook up the server. Before you start, is there anything else you think needs my judgement? Is there anything else that could have a UI or Bahavior ruling?
+
+## in_3176 — 2026-12-23 — directive
+
+The answers to the AI's second list of numbered questions before fixing the findings of `docs/reviews/user_testing_2026-12-23.md`, then the go-ahead. The questions and the AI's recommendations: (1) a hole edited to cut nothing: say anything? (a short line); (2) how to read why a ring tool cannot be used (close the ring for "select something first", else lift the bar above the blur); (3) should the ring blur the tutorial card (keep it sharp); (4) padlocks on offset and arc height that hold nothing (arc keeps its radius, offset shows none); (5) the Measure panel after the tape goes off (the tape stays on while the panel is open; Esc or X closes both); (6) a click on the model with text typed in the Text panel (the panel stays; the same for Import, Save, Support, Laser cut); (7) body edges in the dark theme (black body, light grey edges); (8) a body renamed to a name in use (refuse); (9) one fastener Cut adds four History rows (number the hole rows, hide the tool's sketches); (10) Undo partway through the tutorial (count it, stay on the lesson); (11) which jargon messages change (only the "made as a region" note). Defaults: (12) a refused sketch dimension is thrown away after the flash; (13) a mistyped number shows a message and applies what is visible; (14) a far cross section goes where typed, says so, keeps its box on screen; (15) impossible laser settings turn red and no file is made; (16) laser settings are kept only when the file is saved; (17) a half-written Support message is kept until sent; (18) other library parts are named in History as gears will be; (19) Cancel on a push or pull throws the change away, no Redo; (20) a faint outline and "The whole body will be cut away" while typing a push through the body; (21) round repeat zooms out to show its turning point; (22) one line "Select a closed figure first (Esc to leave)"; (23) the tutorial's demonstration circle blue and faded, the phone progress slider on its own row.
+
+> 1 leave as is, 2 once the tool is in hand and you are back in the regular screen it should prompt you to select what the operation needs. 3 yes let it blur, it is okay, 4 yes, 5 yes, 6 yes, 7 yes, 8 yes, 9 yes, just put a fastener operation in history maybe? 10 yes, 11 I will take your recommendation. I will take your recommendations on all else except 20 we dont want to faint outline or warn hole body will be cut, they can just see that and undo. Okay please fix everything.
+
+## in_3177 — 2026-12-23 — approval
 
 The answer to the AI's four questions before doing the speed work unattended: (1) may it run typecheck, unit tests, targeted page checks and speed measurements in a headless browser for this job; (2) may it change without asking anything where volumes, faces, face names and section cuts come out identical, and write up the rest; (3) its defaults for the behaviour choices (show the shape before the section cut: yes; remember which hollow method worked: yes; one build order instead of two: no; a looser check on complex bodies: no; save built shapes between sessions: design it only); (4) whether another session is still working on the branch.
 
 > 1 yes but don't do full suite testing, do targeted testing only on specific things you need to check, 2 yes, 3 yes, 4 yes you can do your work on another branch to avoid conflicts.
 
+## in_3178 — 2026-12-23 — directive
+
+After the before-and-after report of the speed work.
+
+> okay can you please merge your work into claude/exciting-ptolemy-rdfums, then we will continue researching performance fixes

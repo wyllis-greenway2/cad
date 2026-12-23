@@ -20,6 +20,7 @@ export function createCutParts(host: HTMLElement, toggle: (mask: number) => void
           el.addEventListener("pointerdown", (e) => e.stopPropagation());
           el.addEventListener("click", (e) => { e.stopPropagation(); toggle(p.mask); });
           root.appendChild(el);
+          el.dataset.guidePart = `cut${p.mask}`; // (the guide points at it, `dec_mini_lessons`)
           els.set(p.mask, el);
         }
         el.title = p.title ?? `${p.tip}: ${p.kept ? "kept (tap to toss it)" : "tossed (tap to keep it)"}`;

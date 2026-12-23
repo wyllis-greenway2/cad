@@ -1,4 +1,5 @@
 // The camera intents: orbit, pan, zoom, look at a plane (X Y Z N), home, the animation, and which plane's grid to show.
+import { refusedNow } from "../operations.ts";
 import { turnToPlane, sectionNow } from "./section.ts";
 import type { Intent } from "../../shared/input.ts";
 import type { Vec3 } from "../../math/vec.ts";
@@ -163,6 +164,15 @@ export function bringIntoView(s: AppState, refs: readonly Ref[], env: Env): AppS
   const radius = Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
   return animateTo(s, frame(s.cam, centre, radius * 1.6), env.now); // (with room round it: it is looked at among what is beside it, not filling the page)
 }
+/** Zoom out just enough for these points to be on the screen, clear of the bar at the bottom; a view that shows them all already is left alone (`view-04`, `in_3176`). The view's direction and target stay. */
+export function zoomOutToShow(s: AppState, pts: readonly Vec3[], env: Env): AppState {
+  if (!pts.length || s.sketchOn || s.cam.straight) return s;
+  const shown = (cam: AppState["cam"]): boolean => { const pr = projector(cam, env.w, env.h); return pts.every((p) => { const [x, y] = pr.project(p); return x >= 30 && y >= 30 && x <= env.w - 30 && y <= env.h - 110; }); };
+  if (shown(s.cam)) return s;
+  let distance = s.cam.distance;
+  while (distance < settings.view.maxDistance) { distance = Math.min(settings.view.maxDistance, distance * 1.1); if (shown({ ...s.cam, distance })) break; }
+  return animateTo(s, { ...s.cam, distance }, env.now);
+}
 /** The Reset camera button: the view goes to the thing that was last in view (else the last there is), looked at from the home direction (`in_303`). */
 export function doResetView(s: AppState, env: Env): AppState {
   const t = resetTarget(s);
@@ -180,7 +190,7 @@ export const doHome = (s: AppState, env: Env): AppState => animateTo(s, { ...hom
 
 /** Advance the camera animation to time `now`. */
 export function advance(s: AppState, now: number): AppState {
-  if (s.flash && now - s.flash.at >= settings.flash.ms) s = { ...s, flash: null }; // the flash has faded
+  if (s.flash && now - s.flash.at >= settings.flash.ms) s = { ...s, flash: null, ...(refusedNow(s.op) ? { op: null, session: { ...s.session, message: null } } : {}) }; // the flash has faded, and a refused number with it
   if (s.tool?.gear?.bad && now - s.tool.gear.bad.at >= settings.flash.ms) s = { ...s, tool: { ...s.tool, gear: { ...s.tool.gear, bad: undefined } } }; // (so has a gear's number that was put right, `in_690`)
   if (s.recent && !s.sketchOn && now - s.recent.at >= settings.sketch.recentStayMs + settings.sketch.recentFadeMs) s = { ...s, recent: null }; // (what was just drawn is no longer just drawn, `in_1917`)
   if (s.rowFlash && now - s.rowFlash.at >= settings.sketch.rowFlashMs) s = { ...s, rowFlash: null };

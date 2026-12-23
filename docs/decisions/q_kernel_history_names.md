@@ -35,6 +35,8 @@ The kernel knows the answer. OCCT's boolean and shape-modifying builders keep a 
 
 **Item 3 naming rules built (`in_3079`: "yes please proceed"; the AI's how, not reviewed; unit files only, not seen in a page).** Faces that no earlier face names, each by a rule that never changes a name matching gave: a repeat's copy faces `<repeat>:<name copied>@<k>` (`nameCopies`; linear, circular, mirror, path); an import's faces `<import>:f<place in the file>`, answering to the rank name they had (`inOrder`); the corner and cone faces of a round `<round>:corner:<a>+<b>+<c>` by the faces they lie between, answering to the rank name (`nameCorners`); a reshape's pieces of a face the name of the face, `#1`, `#2` for the next pieces (`nameCarried`, `reshape.mjs` says what each piece was cut from). Combine already follows the kernel's record (steps 1 to 3). New tests: `copynames` (5).
 
+**2026-12-23 (`in_3172`: "cant we just have things not lose their names in the first place?"; the AI's, not approved, nothing built in the app).** A wider proposal: ids given at birth and carried only by the kernel's record, with no matching by place. Design, prototype results and the faults found in it: `docs/reviews/stable_face_ids_2026-12-23.md`, `prototypes/face-ids/`.
+
 ## Rationale
 
 The lookups review found that most silent wrong-face cases come from one guess, and that the guess was always meant to be replaced by the kernel's own record where it is not enough. This entry asks before doing it because it changes where every name comes from.

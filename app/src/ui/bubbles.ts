@@ -163,6 +163,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       item.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:6px 8px;border-radius:${RADIUS.small};font:${fontOf("body")};white-space:nowrap;${it.enabled ? `cursor:pointer;color:${C.inkDeep}` : `color:${C.textOff};cursor:default`}`;
       item.innerHTML = `${iconSvg(it.icon)}<span>${it.label}</span>`;
       item.title = it.enabled ? "" : it.why ?? "";
+      item.dataset.guideItem = it.id; // (the guide points at it, `dec_mini_lessons`)
       if (it.enabled) {
         item.addEventListener("mouseenter", () => { item.style.background = C.menuHover; });
         item.addEventListener("mouseleave", () => { item.style.background = ""; });
@@ -171,6 +172,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       list.appendChild(item);
     }
     e.el.appendChild(list);
+    if (list.getBoundingClientRect().bottom > window.innerHeight) { list.style.top = "auto"; list.style.bottom = "100%"; list.style.marginTop = "0"; list.style.marginBottom = "4px"; } // (no room under the icon: the list opens over it, or its last rows are off the screen)
     e.el.style.zIndex = LAYER.bubbleOpen;
     menuOf = e;
   };
@@ -189,6 +191,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
     el.style.cssText = bubbleCss(borderOf(a), `position:absolute;left:0;top:0;cursor:${a.relationId ? "pointer" : "default"}`);
     if (a.act) { // a button of what is selected (`in_1952`): only its icon; blue while what it switches is on, amber for a constraint on offer; a click runs it, or opens its short list
       const act = a.act;
+      el.dataset.guideAct = act.id; // (the guide points at it, `dec_mini_lessons`)
       if (menuOf === e) menuOf = null; // (it is drawn again: its list is gone with what was in it)
       el.title = a.label;
       el.style.cssText = bubbleCss(act.on ? C.blue : act.amber ? ink.bubbleOffer : ink.bubbleBorder, `position:absolute;left:0;top:0;cursor:pointer;width:26px;padding:0;gap:0;justify-content:center${act.on ? `;background:${C.blueFill}` : ""}`);
@@ -358,7 +361,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         { lines: avoid.segs.map(([p, q]) => [project(p), project(q)] as [[number, number], [number, number]]), dots: avoid.pts.map((p) => project(p)), rects: [...before, ...byHand] },
         memory,
       );
-      let moving = false;
+      let moving = [...memory.values()].some((m) => m[2] > 0); // (one waiting to go back to its own place needs the frames that count the wait)
       let nArrows = 0;
       placed.forEach((q) => {
         const to = put.find((u) => u.id === q.a.id);

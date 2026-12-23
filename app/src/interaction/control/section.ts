@@ -22,6 +22,15 @@ import { selectedBodies } from "./bodies.ts";
 
 const AXES: Vec3[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
 
+/** The cross section plane `ref` stands clear of every body: all of the box's corners on one side of it. */
+export function sectionPastModel(sc: Scene, ref: Ref): boolean {
+  const p = sc.parts[ref], b = modelBox(sc);
+  if (p?.kind !== "plane" || !p.section || p.extent === undefined || !b) return false;
+  const n = normalize(cross(p.u, p.v)), mid = add(p.at, scale(add(p.u, p.v), p.extent / 2)) as Vec3;
+  const sides = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => dot(sub([k & 1 ? b.hi[0] : b.lo[0], k & 2 ? b.hi[1] : b.lo[1], k & 4 ? b.hi[2] : b.lo[2]] as Vec3, mid), n));
+  return sides.every((d) => d > 1e-6) || sides.every((d) => d < -1e-6);
+}
+
 /** The box that holds every body of the scene, or null with no body. */
 function modelBox(sc: Scene, only?: readonly Ref[]): { lo: Vec3; hi: Vec3 } | null {
   const bodies = partIndex(sc).bodies.filter((p) => p.bbox && (!only || only.includes(p.ref))); // (`only`: the bodies chosen, the box of those alone, `in_2816`)

@@ -29,14 +29,14 @@ import { actAnnotations } from "./interaction/annotations.ts";
 import { iconKey } from "./ui/icons.ts";
 import { canExport } from "./interaction/exportstl.ts";
 import { canExportFlat } from "./interaction/exportsketch.ts";
-import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary } from "./interaction/manufacture.ts";
+import { laserDialog, runLaser, findingsDialog, machineChoices, machineDialog, startValues, projectMachines, recordCommands, tableRows, rowFrom, tableDialog, layersDialog, layersCommand, whyNoLayers, marksSummary, laserFaults } from "./interaction/manufacture.ts";
 import { parseLibrary, libraryText, saveMachine, removeMachine, saveSettings, removeSettings } from "./interaction/library.ts";
 import { flatSnapshot } from "./interaction/partsnapshot.ts";
 import type { LaserValues } from "./interaction/manufacture.ts";
 import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart, pathRepeatValuesFor } from "./interaction/pathrepeat.ts";
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
 import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
-import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept } from "./interaction/texttool.ts";
+import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept, textFieldOf } from "./interaction/texttool.ts";
 import type { TextAnswers } from "./interaction/texttool.ts";
 import { nameFor } from "./interaction/sniff.ts";
 import { exportDialog, exportWith, fitExport, suggestedName, importDialog, importWith, importedKinds, hasModel, unitsOf, KIND_OF, EXPORT_DEFAULTS, IMPORT_DEFAULTS, IMPORT_KINDS } from "./interaction/transfer.ts";
@@ -166,7 +166,7 @@ import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
-import { isLanguage, language } from "./shared/i18n.ts";
+import { isLanguage, language, t, translateText } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
 
@@ -394,6 +394,7 @@ const applyTheme = (): void => {
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
   settings.theme.bodyColor = dark ? DARK_VIEW.body : HEX.body; // (a body's default colour: black in the dark theme; a colour given to a body is its own and stays)
+  settings.theme.bodyEdge = dark ? DARK_VIEW.edge : HEX.edge;
   settings.theme.sketch.underDefined = dark ? HEX.teal : HEX.underDefined; // (the lines of a sketch that is not fully defined: the usual teal in the dark theme, not a blue of its own)
   settings.theme.seeThrough = dark ? DARK_VIEW.seeThrough : HEX.seeThrough; // (the dark see-through veil of a hollow's preview, a wireframe and the like cannot be seen on a dark view)
   settings.theme.axis = [...(dark ? DARK_VIEW.axis : UNIT.axis)] as [number, number, number];
@@ -577,10 +578,11 @@ function runFromKey(id0: string): void {
   if (it && !it.enabled) return say(`${it.label}: ${it.why ?? "it cannot be used now"}`);
   ringPick(id);
 }
-const ring = createRing(document.body, ringPick, (id) => { if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: its reason is said and the ring stays, `in_538`)
+const ring = createRing(document.body, ringPick, (id) => { ring.hide(); if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: the ring steps aside and the bar says what it needs, `in_3176`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
 const LEARN_AWAY_KEY = "cad.learn.away"; // (the practice project was put aside by a pause: Start lesson brings it back, `in_3130`)
+const LEARN_CAM_KEY = "cad.learn.cam"; // (the view that project was looked at from, put back with it)
 const LEARN_FROM_KEY = "cad.learn.from"; // (the id of the project that was open when the guide moved to its practice project: what the tutorial's end puts back, `in_3086`)
 const LEARN_HID_KEY = "cad.learn.hid"; // (that project had something in it: the bottom bar says it is hidden, `in_3149`)
 const PRACTICE_ID = "learn-practice"; // (the project the guide makes its practice part in: the person's own project is never changed by it, `in_2623`)
@@ -923,6 +925,7 @@ function logIntent(i: Intent) {
 }
 let lastGrid: Parameters<typeof view.render>[1] = null; // (the grid of the last frame: a picture of the view is drawn again with it)
 const HELP_EMAIL_KEY = "cad.helpEmail";
+const HELP_DRAFT_KEY = "cad.helpDraft";
 /**
  * Help and feedback (`dec_feedback_and_friction` point 5, `in_2780`): the picture of the model is taken first (the window would cover it), the window asks, and the bundle goes out by the way `sendHelp` has. The
  * email is kept in this browser for the next time. Said to the recorder as `help` (opened, sent, left) so the path to a request is in the stream.
@@ -936,10 +939,13 @@ async function helpFlow(): Promise<void> {
   let cases: SupportCase[] = await refreshCases();
   const keep = (): void => webStore.set(CASES_KEY, casesText(cases));
   // asked again, with what was typed kept and the reason under the field, until it is complete or given up (a refusal after the window closed lost the message)
-  let start: Values = helpStart(webStore.get(HELP_EMAIL_KEY) ?? "", "new", cases[0]?.id ?? "") as unknown as Values, a: ReturnType<typeof helpChecked>;
+  let draft: { about?: string; message?: string } = {}; // a request half written, kept until it is sent (also across a reload)
+  try { draft = JSON.parse(webStore.get(HELP_DRAFT_KEY) ?? "{}"); } catch { /* not readable: none */ }
+  const keepDraft = (v: Values): void => { if (typeof v.message === "string") webStore.set(HELP_DRAFT_KEY, JSON.stringify({ about: v.about, message: v.message })); };
+  let start: Values = { ...helpStart(webStore.get(HELP_EMAIL_KEY) ?? "", "new", cases[0]?.id ?? ""), ...draft } as unknown as Values, a: ReturnType<typeof helpChecked>;
   let errors: Record<string, string> = {}, shown: { view?: unknown; case?: unknown } = {};
   for (;;) {
-    const answers = await dialog.open((v) => { shown = v; return helpDialog(v as never, { usageOn: usage.on, hasModel, cases }, errors); }, start);
+    const answers = await dialog.open((v) => { shown = v; return helpDialog(v as never, { usageOn: usage.on, hasModel, cases }, errors); }, start, keepDraft);
     if (shown.view === "messages") { const open = String(answers?.case ?? shown.case ?? cases[0]?.id ?? ""); cases = markSeen(cases, open); keep(); } // (the one that was read, whether the window was closed or Close pressed)
     if (!answers) { usage.record({ kind: "help", step: "left", attached: "" }); return; }
     if (answers.view === "messages") { usage.record({ kind: "help", step: "left", attached: "" }); return; }
@@ -951,6 +957,7 @@ async function helpFlow(): Promise<void> {
   const at = new Date().toISOString(), caseId = newCaseId(usage.id, at);
   const bundle = helpBundle(a.value, { build: BUILD, at, env: readEnvironment(), sessionId: usage.id, viewport: { w: view.size().w, h: view.size().h, dpr: window.devicePixelRatio }, tool: state.tool?.kind ?? "", steps: state.session.history.commands.length, errors: [...lastErrors, ...Object.values(state.session.outcome.errors).map((e) => clean(e, 160))], projectText: hasModel ? projectText() : null, picture, events: usage.recent(), counts: usage.counts() }, caseId);
   const sent = await sendHelp(bundle, JSON.stringify(bundle), helpSummary(bundle), { endpoint: settings.support.endpoint, email: settings.support.email, save: (n, t) => webFiles.save(n, t), open: (u) => { window.location.href = u; } });
+  webStore.set(HELP_DRAFT_KEY, "{}");
   cases = addCase(cases, { id: caseId, about: a.value.about, message: a.value.message, email: a.value.email, sentAt: at, how: sent.how, replies: [], seen: 0 });
   keep();
   usage.record({ kind: "help", step: "sent", attached: bundle.attached.join("+") || "nothing" });
@@ -988,6 +995,8 @@ const fileBox = createDialog(document.body, "right"); // (the files going out an
 /** A question is open, on either side. */
 const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
 const say = (message: string) => { state = { ...state, session: { ...state.session, message } }; dirty = true; };
+/** Takes a line off the bar if it is still the one showing: a refusal that has been answered. */
+const unsay = (message: string) => { if (message && state.session.message === message) say(""); };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 /** Every project kept here as one file, said when done. */
 const backupAllFlow = (): void => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); };
@@ -1117,7 +1126,7 @@ function drawingRender(): void {
   drawingStage.scaleTool(dctx.tool === "scale");
   { const sv = dctx.tool === "scale" ? d?.views.find((x) => x.id === dctx.selected) : null; drawingStage.scaleBubble(sv ? { view: sv.id, text: scaleText(sv.scale) } : null); } // (the Scale tool's number, over the view it works on, `in_2768`)
   dirty = true; // (the bottom line says whether the views are out of date)
-  drawingBox.update(dctx.panel ? drawingPanel(dctx.onSheet ? d : null, dctx.selected, { error: dctx.error, adding: dctx.adding, bodies: bodiesOf(dscene()).length > 0, apart: whyNoExplode(dscene()) === null, pictures: dctx.adding ? viewPictures(state.session.outcome) : null }) : null); // (only whether it can be: working the places out is slow on a big assembly, and is left until it is wanted)
+  drawingBox.update(dctx.panel ? drawingPanel(dctx.onSheet ? d : null, dctx.selected, { error: dctx.error, adding: dctx.adding, bodies: bodiesOf(dscene()).length > 0, apart: whyNoExplode(dscene()) === null, pictures: dctx.adding ? viewPictures(state.session.outcome) : null, none: !all.length }) : null); // (only whether it can be: working the places out is slow on a big assembly, and is left until it is wanted)
   controls.listOpen(slot.top ? "history" : null);
 }
 /** Draw what is known, then ask the kernel for the lines (once for each model and view) and draw again. */
@@ -1818,20 +1827,31 @@ let lastText: Partial<TextAnswers> | null = null;
  */
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));
-  const answers = await dialog.open((v) => textDialog(v as unknown as TextAnswers, editing, scene(state.session)), textStart(editing, lastText) as unknown as Values);
-  if (!answers) return;
-  const a = textAnswered(answers);
-  if (!a.ok) return say(a.error);
+  let start = textStart(editing, lastText) as unknown as Values, faults: Record<string, string> = {}, a: ReturnType<typeof textAnswered>, said = "";
+  for (;;) { // a refused answer keeps the panel, and the words, with the field flagged: one refused as it is typed, or by what is made from the text
+    const answers = await dialog.open((v) => textDialog(v as unknown as TextAnswers, editing, scene(state.session), faults), start);
+    unsay(said);
+    if (!answers) return;
+    a = textAnswered(answers);
+    if (!a.ok) { start = answers; faults = { [textFieldOf(a.error)]: a.error }; say(said = a.error); continue; }
+    if (!editing || a.value.place === "click") break;
+    const was = textOfSelection(scene(state.session), selection(state.session)); // (the text as it is now: the question was open for a while)
+    const change = was?.id === editing.id ? textChanged(scene(state.session), was, a.value) : null;
+    if (!change) break;
+    const next = run(state.session, change.command, change.watch ? { watchAll: true } : {});
+    // (refused, told by the history being the one it was: what `run` says is shown, with what it offers; kept: the letters are selected, and a message `run` gave with the change is the one shown, `textKept`)
+    const refused = textRefused(state.session, next);
+    state = { ...state, session: refused ? (next.message ? next : { ...next, message: TEXT_WORDS.refused }) : textKept(next, change.select, change.said) };
+    dirty = true;
+    lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
+    if (!refused) return;
+    start = answers; faults = { words: state.session.message! }; said = state.session.message!;
+  }
   lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
   const was = editing ? textOfSelection(scene(state.session), selection(state.session)) : null; // (the text as it is now: the question was open for a while)
   if (editing && was?.id !== editing.id) return say("Text: the text that was being changed is not selected any more");
   if (!was || a.value.place === "click") { state = armTextTool(state, textState(a.value, was ?? undefined), performance.now(), was?.plane ?? null); dirty = true; return; }
-  const change = textChanged(scene(state.session), was, a.value);
-  if (!change) return say("Text: nothing was changed");
-  const next = run(state.session, change.command, change.watch ? { watchAll: true } : {});
-  // (refused, told by the history being the one it was: what `run` says is shown, with what it offers; kept: the letters are selected, and a message `run` gave with the change is the one shown, `textKept`)
-  state = { ...state, session: textRefused(state.session, next) ? (next.message ? next : { ...next, message: TEXT_WORDS.refused }) : textKept(next, change.select, change.said) };
-  dirty = true;
+  say("Text: nothing was changed");
 }
 const LASER_KEY = "cad.laserOptions";
 const LIB_KEY = "cad.library";
@@ -1857,17 +1877,23 @@ async function laserDialogFlow() {
   try { last = JSON.parse(webStore.get(LASER_KEY) ?? "{}"); } catch { /* not kept, or not readable: the usual */ }
   const rows = tableRows(lib.settings, choice.machine?.id ?? "");
   const layers = marksSummary(sc, part.value.id);
-  const answers = await dialog.open((v) => laserDialog(v as LaserValues, rows, layers), startValues(sc, part.value.id, choice, last) as unknown as Values);
-  if (!answers) return;
-  webStore.set(LASER_KEY, JSON.stringify(answers));
+  let start = startValues(sc, part.value.id, choice, last) as unknown as Values, faults: Record<string, string> = {}, answers: Values | null, said = "";
+  for (;;) { // asked again, with the field red and the reason under it, until a machine could work with the answers or they are given up: no file is made of impossible ones
+    answers = await dialog.open((v) => laserDialog(v as LaserValues, rows, layers, faults), start);
+    unsay(said);
+    if (!answers) return;
+    faults = laserFaults(answers as LaserValues, rows);
+    const bad = Object.keys(faults)[0];
+    if (!bad) break;
+    start = answers;
+    const field = laserDialog(answers as LaserValues, rows, layers).fields.find((f) => f.id === bad)?.label ?? bad;
+    say(said = t("Laser cut: {0}: {1}", translateText(field) ?? field, t(faults[bad]!).toLowerCase())); // (each piece is put in the language on its own: a pattern over the whole line left them English)
+  }
+  const typed = { ...answers, forPart: part.value.id, forChoice: choice.id };
+  webStore.set(LASER_KEY, JSON.stringify({ ...typed, unsaved: true })); // (the window refills with what was typed; the machine and the project's copy wait for the file to be saved)
   const r = runLaser(state.session, answers as LaserValues, [...lib.machines, ...projectMachines(sc)], lib.settings);
   if (!r.ok) return say(r.error);
   const { run: ran, file, summary, machine } = r.value;
-  state = { ...state, session: run(state.session, { type: "batch", commands: recordCommands(r.value) }) }; // (the project keeps the machine's copy and the plan)
-  if (answers.remember !== false) { const kept = saveMachine(lib, machine); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
-  const row = rowFrom(answers as LaserValues, machine, lib.settings); // (the person's own numbers, kept under a material and a thickness, `in_573`)
-  if (!row.ok) say(row.error);
-  else if (row.value) { const kept = saveSettings(lib, row.value); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
   if (!file) return say("nothing was planned: " + (ran.findings[0]?.message ?? "no lines to cut"));
   if (ran.toolpath) { state = { ...state, preview: { toolpath: ran.toolpath, at: 1 } }; dirty = true; } // (the toolpath is shown over the drawing while the findings are read and after the file is saved, `in_570`)
   if (ran.findings.length || ran.warnings.length) {
@@ -1875,7 +1901,12 @@ async function laserDialogFlow() {
     if (!go) return say("the file was not saved");
   }
   webFiles.saveBytes(file.name, file.bytes, file.mime);
-  say(`laser file saved: ${summary}`);
+  webStore.set(LASER_KEY, JSON.stringify(typed));
+  state = { ...state, session: run(state.session, { type: "batch", commands: recordCommands(r.value) }) }; // (the project keeps the machine's copy and the plan)
+  if (answers.remember !== false) { const kept = saveMachine(lib, machine); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
+  const row = rowFrom(answers as LaserValues, machine, lib.settings); // (the person's own numbers, kept under a material and a thickness, `in_573`)
+  if (row.ok && row.value) { const kept = saveSettings(lib, row.value); if (kept.ok) { lib = kept.value; webStore.set(LIB_KEY, libraryText(lib)); } }
+  say(row.ok ? `laser file saved: ${summary}` : row.error);
 }
 /** Laser layers (`in_603`): what the selected lines are for in the laser route (cut, scored, engraved). It is the route's own mark, kept in the project's manufacturing section: the drawing does not change (`prin_manufacture_agnostic`). */
 async function laserLayersFlow() {
@@ -1925,8 +1956,13 @@ const FLAT_OR_NOT = (f: string): string => (f === "3mf" ? "3MF" : f.toUpperCase(
 async function projectsList(mode: "open" | "delete" = "open") {
   const list = await spinner.wrap("Reading the projects", projects.list());
   const ago = (t: number) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 1 ? "just now" : m < 90 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
+  const projectLine = (m: (typeof list)[number], when: string): { label: string } => { // (each a whole text, one step and many, so each can be translated, `dec_languages`)
+    const here = m.id === projects.id ? "● " : "", waiting = m.pending ? " · not on the server" : "";
+    if (m.steps === 1) return { label: `${here}${m.name} · 1 step · ${when}${waiting}` };
+    return { label: `${here}${m.name} · ${m.steps} steps · ${when}${waiting}` };
+  };
   const top = [{ id: "import", label: "‹ Back", enabled: true, why: null }];
-  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, label: `${m.id === projects.id ? "● " : ""}${m.name} · ${m.steps} steps · ${ago(m.changedAt)}${m.pending ? " · not on the server" : ""}`, enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
+  menu.again([], [...top, ...(list.length ? list.map((m) => ({ id: `project:${m.id}`, ...projectLine(m, ago(m.changedAt)), enabled: m.id !== projects.id, why: "this is the project open now", ...(m.id !== projects.id ? { trash: `projectdel:${m.id}` } : {}) })) : [{ id: "projects", label: "No projects kept yet", enabled: false, why: "a project is kept here from its first step" }])]);
 }
 /** A new, empty project: the one left is written first and stays in the list (`dec_save_on_every_edit`). */
 function projectNew() {
@@ -1955,7 +1991,7 @@ async function projectDelete(pid: string) {
   autosave.forget(pid); // (the copies kept of it for a crash, this session's and the one before's, are not offered back after it was deleted on purpose)
   say(`deleted ${kept.meta.name}`);
 }
-async function projectOpen(pid: string) {
+async function projectOpen(pid: string, quiet = false) {
   if (reading) return; // (one file at a time, `in_3097`)
   const end = spinner.begin("Opening the project", { delayMs: 0 }); // (the read of the store and the opening are one wait, `in_2817`)
   let kept: Awaited<ReturnType<typeof projects.load>>, r: Awaited<ReturnType<typeof openProjectText>> | null = null;
@@ -1965,13 +2001,14 @@ async function projectOpen(pid: string) {
     if (!kept) return say("that project is not in this browser any more");
     r = await openProjectText(kept.text);
   } finally { end(); }
-  if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
+  if (r.ok) { adopt(r.value, { id: pid, name: kept.meta.name }); if (!quiet) say(`opened ${kept.meta.name}`); } else { openingGhosts = null; say(r.error); }
 }
 /** The project the person is in is kept, to put back when the tutorial is closed or finished (`in_3086`). The blank page a reload starts on does not take the place of one already kept: closing would then bring back nothing. */
 function learnKeepFrom(): void {
   const work = state.session.history.commands.length > 0;
   if (!work && webStore.get(LEARN_FROM_KEY)) return;
   webStore.set(LEARN_FROM_KEY, projects.id);
+  webStore.set(LEARN_CAM_KEY, JSON.stringify(state.anim?.to ?? state.cam));
   webStore.set(LEARN_HID_KEY, work ? "1" : "");
 }
 /** The tutorial plays again after a pause put the practice project aside: it is opened as it was. Null when nothing was put aside. */
@@ -1994,7 +2031,11 @@ async function learnLeave(): Promise<void> {
   webStore.set(LEARN_FROM_KEY, "");
   if (projects.id !== PRACTICE_ID) return; // (the person has opened another project since: it stays)
   await projects.flush();
-  if (await projects.load(from)) await projectOpen(from);
+  if (await projects.load(from)) {
+    await projectOpen(from, true); // (quietly: the person opened nothing)
+    const cam = webStore.get(LEARN_CAM_KEY);
+    if (cam && projects.id === from) { state = { ...state, cam: JSON.parse(cam) as AppState["cam"], anim: null, mixT0: null }; fitUntil = 0; dirty = true; } // (the view as it was left, not one fitted afresh)
+  }
   else { adopt(createSession(engine), { name: projects.freshName() }); fitUntil = 0; }
 }
 /**
@@ -2083,7 +2124,7 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
   let answers: unknown = {};
   if (isProject) { // a project cannot be merged into another: with something there it is asked whether to open it (the project now open is kept in Projects), with nothing there it just opens
     if (there) {
-      const ok = await fileBox.open(() => ({ title: "Open project", ok: "Open", fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as its own project (the open one stays in Recents)" }, { value: "add", label: "Add its bodies to this model (its steps do not come)" }] }] }), { existing: "replace" } as unknown as Values);
+      const ok = await fileBox.open(() => ({ title: "Open project", ok: "Open", stays: true, fields: [{ id: "file", label: "File", type: "text", readonly: true, value: picked.name }, { id: "existing", label: "What is there", type: "choice", value: "replace", choices: [{ value: "replace", label: "Open it as its own project (the open one stays in Recents)" }, { value: "add", label: "Add its bodies to this model (its steps do not come)" }] }] }), { existing: "replace" } as unknown as Values);
       if (!ok) return;
       if ((ok as { existing?: string }).existing === "add") { // (`in_2767`: a part from another project into this model: its final bodies are made as an exact solid file and come in through the import question, where they go and in what units)
         if (dctx.open) return say("a model goes into the 3D model: leave the drawing first (⋯ then 3D modeling)");
@@ -2095,11 +2136,17 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
       }
     }
   } else {
-    const got = await fileBox.open((v) => importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx), { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values);
-    if (!got) return;
+    let start = { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values, fault = "", got: Values | null, said = "";
+    for (;;) { // a scale that cannot be used keeps the question, with the reason under its field: the file need not be picked again
+      got = await fileBox.open((v) => { const d = importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx); return fault ? { ...d, fields: d.fields.map((f) => (f.id === "scale" ? { ...f, error: fault } : f)) } : d; }, start);
+      unsay(said);
+      if (!got) return;
+      const k = Number((got as unknown as ImportOptions).scale);
+      if (k > 1e-6 && k < 1e4) break;
+      start = got; fault = "The scale must be above 0 and below 10000"; say(said = "The scale must be above 0 and below 10000: nothing was imported");
+    }
     answers = got;
     existing = (got as { existing?: string }).existing === "replace" ? "replace" : "add";
-    { const k = Number((got as unknown as ImportOptions).scale); if (!(k > 1e-6 && k < 1e4)) return say(`the scale must be above 0 and below 10000 (it was ${Number.isFinite(k) ? k : "not a number"}): nothing was imported`); } // (`files-05`: it was dropped without a word and the file came in at its own size)
   }
   if (isProject) {
     const text = new TextDecoder().decode(picked.bytes); // a project (what Export writes first): opened as it was, with the state it carries ignored (`in_1083`)
@@ -2247,6 +2294,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "click" && i.count >= 2 && usage.on && stateUnchanged(before, state)) usage.record({ kind: "gesture_unhandled", gesture: i.count >= 3 ? "tripleclick" : "doubleclick", context: state.tool?.kind ?? (state.sketchOn ? "sketch" : "model") });
   if (pendingInsert && busyNow(state)) dropInsert("another tool was begun", true); // (a file that waited for its click does not wait through a tool or an operation: the next click is that one's)
   if (state.makeIndependent) { state = { ...state, makeIndependent: false }; void independentFlow(); } // (Make independent, chosen by the click it waited for, `in_2689`, `multi-make-independent-flow`)
+  if (state.pageRun) { const id = state.pageRun; state = { ...state, pageRun: undefined }; ringPick(id); } // (Material, Path repeat: chosen by the selection they waited for)
   if (state.freezeRepeat) { const f = state.freezeRepeat; state = { ...state, freezeRepeat: null }; void freezeRepeatFlow(f); } // (copies that stand alone are made from the body's shape, which the kernel gives, `in_2685`)
   if (undoFrom) {
     const after = scene(state.session);
@@ -2515,6 +2563,7 @@ function settleHistory() {
 function frame(now: number) {
   settleHistory();
   learn.frame(now);
+  let sliding = false; // (a bubble on its way to its place: another frame is drawn)
   if (dctx.open && dscene() !== dctx.sceneSeen) drawingSceneChanged(); // (the model or the drawings changed under the sheet: an undo or a redo)
   if (learn.live()) dirty = true;
   if (fitUntil) { const b = performance.now() > fitUntil ? null : allBounds(scene(state.session)); if (performance.now() > fitUntil) fitUntil = 0; else if (b) { const key = JSON.stringify([b.centre.map((v) => Math.round(v)), Math.round(b.radius)]); if (key !== fitKey) { fitKey = key; fitSince = now; } else if (now - fitSince > 700) { fitUntil = 0; fitKey = ""; dispatch({ type: "fitAll" }); } } } // (the box of what is made is steady for a moment: a big file is made a part at a time)
@@ -2665,7 +2714,9 @@ function frame(now: number) {
     const project = projector(state.cam, size.w, size.h).project;
     // what comes before the constraint bubbles: the ring, and the number bubbles (and the helper bubble, the suggestions and the hint icons), as they stood on the last frame
     // the pull arrows of the value bubbles are kept clear too, in small steps along each (`in_2132`): a bubble no longer stands on the arrow that is being pulled
-    const arrowBoxes = (f.entries.length ? f.entries : f.entry ? [f.entry] : []).flatMap((e) => {
+    // (and the double arrows of what is selected: the length of an edge stood over the arrow that rounds it, `solid-10`)
+    const pullHandles = (f.gizmo?.handles ?? []).flatMap((h) => (h.kind === "arrow" && h.both ? [{ from: h.points[0]!, at: h.points[1]! }] : []));
+    const arrowBoxes = [...pullHandles, ...(f.entries.length ? f.entries : f.entry ? [f.entry] : [])].flatMap((e) => {
       if (!e.at || !e.from) return [];
       const [a, b] = [e.from, e.at].map((v) => { const q = project(v); return [q[0] + page.left, q[1] + page.top] as [number, number]; }) as [[number, number], [number, number]];
       const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -2711,7 +2762,7 @@ function frame(now: number) {
     // (the circle menu is open: the bubbles behind it fade, `in_2129`; and while a tool waits for a body to be clicked, Subtract or an operation with nothing selected: a lock's bubble in the middle of the part took the
     // click meant for the body and opened its number, so the Subtract never ran, `in_2689`, `multi-mate-bubble-steals-clicks-on-the-part`)
     bubbles.fade(ring.open || ((!!state.awaiting?.manual || !!state.picking) && !state.op && !state.tool));
-    if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) dirty = true; // (a bubble still sliding to its place: another frame)
+    if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) sliding = true; // (a bubble still sliding to its place: another frame)
     view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
     { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
       const sc = scene(state.session);
@@ -2736,7 +2787,8 @@ function frame(now: number) {
       if (o) { const len = Math.hypot(q[0] - o[0], q[1] - o[1]), n = Math.min(12, Math.floor(len / 14)); for (let k = 1; k <= n; k++) { const t = k / (n + 1), x = q[0] + (o[0] - q[0]) * t, y = q[1] + (o[1] - q[1]) * t; boxes.push([x - 5, y - 5, x + 5, y + 5]); } }
       return boxes;
     });
-    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, e.at && valueBubbles.length > 0 ? [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...(lastDevice === "touch" && bottomBarRect() ? [[bottomBarRect()!.left, bottomBarRect()!.top, bottomBarRect()!.right, bottomBarRect()!.bottom] as [number, number, number, number]] : []) /* (the bar stands above the keypad: a size bubble keeps off its words too, `in_2819`) */, ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })] : [])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
+    const barBoxes = [bottomBarRect(), controls.rect()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])); // (a size bubble keeps off the bar, its words and the row above it, `in_2819`: the one with nothing to stand by too)
+    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, [...barBoxes, ...(!e.at ? [] : [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })])])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
@@ -2745,7 +2797,7 @@ function frame(now: number) {
     const lessonLine = learn.line(), // (a phone: the step's words go in the bottom line, over a message that only informs, not over one that refuses)
       withLesson = (l: Notice[]): Notice[] => {
         const st = l.find((n) => n.kind === "status"),
-          refused = !!st && /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text);
+          refused = !!st && (learn.correcting(st.text) || /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text));
         if (!refused) refusedText = "";
         else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
         return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l.filter((n) => n.kind !== "status" || n.keep)] : l;
@@ -2848,7 +2900,7 @@ function frame(now: number) {
     controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
-    dirty = panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
+    dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }
   requestAnimationFrame(frame);
 }

@@ -12,13 +12,14 @@ import { LINK_WORDS } from "./linkstate.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
-import { isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
+import { refusedNow, isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView, foreignSelection } from "./control/state.ts";
 import { doHover, doClick, doMenu, doHold, doTapAim, doMovePoint, settleAwaiting } from "./control/pointer.ts";
 import { doCut } from "./control/select.ts";
-import { bringIntoView, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
+import { roundReach } from "./pattern.ts";
+import { bringIntoView, zoomOutToShow, doPan, doWalk, doSwivel, doTurn, arrowsTurnView, doZoom, doLook, doStandardView, doHome, doFitAll, doResetView } from "./control/viewing.ts";
 import { doDragMove, doDragEnd, activeOp } from "./control/handles.ts";
 import { doSimilarRule, doGroup, doUngroup, alignAgain } from "./control/select.ts";
 import { doBodiesAction } from "./control/bodies.ts";
@@ -48,6 +49,13 @@ import { armTool, armText } from "./tools.ts";
 import { PROJECT_WORDS } from "./project.ts";
 import { normalOfPlane } from "../operation/part.ts";
 import { add, sub, scale, dot } from "../math/vec.ts";
+import { bodyLabel } from "./panels.ts";
+
+/** Whether another body than `id` (a body's) goes by this name, given or its own number. */
+const bodyNameTaken = (sc: ReturnType<typeof sceneOf>, id: string, name: string): boolean => {
+  const bodies = Object.values(sc.parts).filter((p) => p.kind === "body");
+  return name !== "" && bodies.some((p) => p.id === id) && bodies.some((p) => p.id !== id && bodyLabel(sc, p.ref) === name);
+};
 
 export { createState } from "./control/state.ts";
 /**
@@ -146,6 +154,7 @@ function exitSketchView(s: AppState, out: AppState, now: number): AppState {
 }
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if ((s.keys.shift || s.keys.ctrl) && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (a latched Shift or Ctrl key on a phone: a tap is a Shift click, as Ctrl click is with the mouse, `in_2815`)
+  if (i.type === "click" && refusedNow(s.op)) s = { ...s, op: null, drag: null, flash: null, session: { ...s.session, message: null } }; // (a click after a refused number lets it go: it is not tried again)
   // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.
   // What is inside an operation's family and what is outside is one table (`opfamily.ts`, `in_2007`).
   const outside = !!s.op && endsOperation(i);
@@ -315,6 +324,7 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   }
   // what a row of a list is about is brought into view when it is out of it (`in_2009`): a row chosen, a step's pencil. Not while the bar is dragged: the model is changing under it
   if (((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") && !next.anim) next = bringIntoView(next, selectionOf(next.session), env);
+  if (next.repeat?.op.kind === "circular" && s.repeat?.op.kind !== "circular" && !next.anim) next = zoomOutToShow(next, roundReach(sceneOf(next.session), next.repeat.op), env); // (a round repeat opens with its turning point and its copies in view, `view-04`)
   if ((i.type === "panelRow" && (i.act === "select" || i.act === "pick")) || i.type === "stepEdit") next = { ...next, through: selectionOf(next.session).length ? env.now : null };
   else if (next.through !== null && next.session.click.selection !== s.session.click.selection) next = { ...next, through: null };
   // a change to something that has a row already adds no row: the row flashes, so it is seen where the change went (`in_2014`): a sketch whose parts changed, a step whose numbers changed
@@ -344,7 +354,8 @@ export function reduce(s: AppState, i: Intent, env: Env): AppState {
   // the axes chosen for a free drag belong to the body selected and the move: choosing something else, or a new operation, drops them (`in_299`)
   if (next.lockAxes.length && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && i.id !== "op:lock"))) next = { ...next, lockAxes: [] };
   // the tape measure shows what it measured for the thing it was applied to, and goes when that is let go or another is chosen (`in_391`)
-  if (next.tape && s.tape && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
+  // (with the Measure panel open the tape stays on, to measure the next thing; the two are closed together, by Esc or the panel's cross, `in_3176`)
+  if (next.tape && s.tape && next.panel !== "measure" && next.session.click.selection.join("|") !== s.session.click.selection.join("|")) next = { ...next, tape: false };
   // the mover's sphere is selected only while the mover is up for the same selection (`in_416`)
   if (next.moverSphere && (next.session.click.selection.join("|") !== s.session.click.selection.join("|") || i.type === "begin" || (i.type === "runAction" && !i.id.startsWith("op:") && !i.id.startsWith("mover:")))) next = { ...next, moverSphere: false, moverWas: null }; // (the icon on the orb is the mover's own: the orient mode it went to stayed up for no frame at all, `in_2027`)
   // the orb's own point of reference and its pin last only as long as the orb is up (`in_2247`)
@@ -544,7 +555,7 @@ function apply(s: AppState, i: Intent, env: Env): AppState {
     case "stepLink": return doStepNumber(s, doStepLink(s, i.id, i.key, i.expr), i.id, !!i.entered);
     case "paramSet": return doParamSet(s, i.name, i.expr);
     case "sketchNamePending": return s.sketchOn ? { ...s, sketchOn: { ...s.sketchOn, pending: i.name.trim().slice(0, 60) || undefined } } : s; // (the bar's name for a new sketch with no figure yet, `in_2816`)
-    case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`)
+    case "rename": return (sceneOf(s.session).names?.[i.id] ?? "") === i.name.trim() ? s : bodyNameTaken(sceneOf(s.session), i.id, i.name.trim()) ? { ...s, session: { ...s.session, message: `that name is taken: another body is called "${i.name.trim()}"` } } : { ...s, session: run(s.session, { type: "rename", id: i.id, name: i.name }) }; // (a body or a sketch named in the list, `in_1994`; a body is not given a name in use, `in_3176` question 8)
     case "paramRemove": return doParamRemove(s, i.name);
     case "relation": return doRelation(s, i);
     case "save":

@@ -1994,13 +1994,13 @@ const OPS = {
         const region = neighbours && set ? regionRound(t, set, size, op.mode, stationsFor(size)) : null;
         if (region === "empty") throw Object.assign(new Error(`a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size would take all of the body`), { final: true });
         const mixed = !region && neighbours && set ? mixedRound(t, set, list, size, op.mode, stationsFor(size)) : null;
-        if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were made as regions and the other edges by the kernel, one after the other`; return mixed; }
+        if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape`; return mixed; }
         if (rel && op.mode === "chamfer" && !region) {
           const approx = neighbours && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null;
-          if (approx) { note = "the chamfer was made as a region that follows the edge, as the kernel has no chamfer whose size changes along its edge (close, not exact)"; return approx; }
+          if (approx) { note = "the chamfer that changes size along its edge was built a simpler way: it is close, not exact"; return approx; }
           throw Object.assign(new Error("a chamfer whose size changes along the edge could not be made on these edges"), { final: true });
         }
-        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer was made as a region, as the kernel has no chamfer whose size changes along its edge" : op.mode === "chamfer" ? "the chamfer was made as a flat cut across the corner, as the kernel's own chamfer could not be made at this size (it ends on or passes the end of a face beside it, or other rounding meets it): the bevel is the size asked for, and where a face beside it ends first it is cut across that face" /* (a chamfer has its own words: it was called a "smooth round" made "as a region", which made a correct bevel look wrong, `in_2689`, `precise-chamfer-false-warning`) */ : `the fillet could not be made as a smooth round at this size (the faces next to it are not wide enough, or other rounding meets it), so it was made as a region: as large a round as the faces beside it allow, or cut across them where they end`; return region; }
+        if (region) { note = rel && op.mode === "chamfer" ? "the chamfer that changes size along its edge was built a simpler way: check its shape" : op.mode === "chamfer" ? "the chamfer was made as a flat cut across the corner, as the kernel's own chamfer could not be made at this size (it ends on or passes the end of a face beside it, or other rounding meets it): the bevel is the size asked for, and where a face beside it ends first it is cut across that face" /* (a chamfer has its own words: it was called a "smooth round" made "as a region", which made a correct bevel look wrong, `in_2689`, `precise-chamfer-false-warning`) */ : `the fillet could not be made as a smooth round at this size, so the corner was cut away as far as the faces beside it allow: check the shape, or use a smaller size`; return region; }
         // on its own it cannot be made (next to fillets already made, a corner where three meet): the kernel can blend a corner when the edges that meet there are rounded in the same operation, so
         // this one is tried together with the ones just before it (each with its own size), from the body before them
         if (!base || op.together.mods.length < 2) {
@@ -2009,7 +2009,7 @@ const OPS = {
           if (more) { note = more.note; return more.shape; }
           const lim = { limited: false };
           const approx = neighbours && op.corner && set ? approximateRound(t, set, size, op.mode, stationsFor(size), lim) : null; // (the last thing tried, in the retry made with corner: the neighbours come first)
-          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made by the kernel, so it was made as a region that follows the edge (the faces beside it are taken as flat across it: approximate, and it can take noticeably less than a true ${op.mode === "chamfer" ? "chamfer" : "round"} where the faces curve strongly across its size)${lim.limited ? "; where a flat face is narrower than the size it was made as wide as the flat (in_2513)" : ""}`; return approx; }
+          if (approx) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made the usual way, so it was built a simpler way: it is approximate, and may take off less than a true ${op.mode === "chamfer" ? "chamfer" : "round"} where the faces curve${lim.limited ? "; where a flat face is narrower than the size, it is only as wide as that face" : ""}`; return approx; }
           throw e;
         }
         const sizes = new Map();
@@ -3323,29 +3323,38 @@ function mixedRound(t, set, list, size, mode, stations) {
 }
 
 /** Every edge of `set` made by `curvedRegion` from the body as it was, all cut or added; null if any cannot be. */
+/** mm within which the sections of a round made as a region (`curvedRegion`) are the same size. */
+const SECTIONS_ALIKE = 1e-9;
+/** MB of the kernel's memory that making a round as a region (`approximateRound`) may use up: a tool of an edge of the gear took 65 MB and not a byte of it came back, so its 30 edges took the 4096 MB the kernel has, in four minutes, and then the thread's own restart (in the page) or an opaque kernel error (the node tests) ended it. */
+const APPROXIMATE_GROWTH_MB = 1500;
 function approximateRound(t, set, size, mode, stations, info = {}) {
+  const heapAtStart = heapMegabytes();
   const byEdge = new Map();
   for (const f of facesOf(t)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]); // (the edge as the face's own outline has it: forward or reversed)
   // a round limited to the width of a flat face ends where the flat ends, at the edge of the next face, and the kernel's boolean takes that badly: a tool that ends exactly there came back invalid (model_92: 1 and 1-1e-4 invalid, 1-1e-5 valid),
   // one that stops a hair short leaves a strip of the face, a ring about 2e-5 wide. A tool that goes a little past (0.2 per cent of the width, about 3 micrometres) took the whole flat in the tries made and left only a speck of it (a lens
   // 4 mm long and under a micrometre thick, `in_2520`), and it was valid on the first try; the others are for when it is not, each costing a boolean (a second or two)
   for (const scale of [1.002, 1.004, 1.009, 1, 1 - 1e-5, 1 - 1e-4]) {
-    const tools = [];
-    let limited = false;
+    // the tools are made and used one at a time, so that each can be let go once it has been cut or added: all thirty of the gear's edges held together came to 2 GB of the kernel's 4 GB (65 MB for a tool); the answers are the same, as no tool depends on the body the ones before it made
+    let limited = false, any = false, made = t, broken = false;
     for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {
       let r = null;
       const here = byEdge.get(e.hashCode) ?? [];
       try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations, scale); } catch { r = null; }
       if (!r) return null;
+      if (heapMegabytes() > heapAtStart + APPROXIMATE_GROWTH_MB) return null; // (the tools use the kernel's memory for good: past this the round is not made, before it takes all of what the model's other steps and the thread's restart need)
+      any = true;
       if (r.limited) limited = true;
-      tools.push(r);
+      if (!broken) {
+        try { made = r.convex ? made.cut(r.tool) : made.fuse(r.tool); } catch { broken = true; made = t; /* (the next scale: the tools that are left are still made, to know whether any cannot be and whether any was limited, as before) */ }
+      }
     }
-    if (!tools.length) return null;
-    try {
-      let made = t;
-      for (const { tool, convex } of tools) made = convex ? made.cut(tool) : made.fuse(tool);
-      if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t)) { if (limited) info.limited = true; return made; }
-    } catch { /* (the next scale) */ }
+    if (!any) return null;
+    if (!broken) {
+      try {
+        if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t)) { if (limited) info.limited = true; return made; }
+      } catch { /* (the next scale) */ }
+    }
     if (!limited) return null; // (nothing was limited: another scale would give the same tools)
   }
   return null;
@@ -3389,19 +3398,24 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
   const info = { limited: false };
   // how far a flat face runs from the edge at P in the direction d (in the face, away from the edge) to the next edge of its outline: Infinity for a face that is not flat or when the outline is not met. The outline is walked in steps (a change of
   // side of the line through P along d), the place where it changes found by halving on the edge itself, so a round outline gives its width, not the width to a chord
+  const outlinePoints = new Map();
   const flatWidth = (f, P, d) => {
     if (f.geomType !== "PLANE") return Infinity;
     const nf = f.normalAt(P);
     const m = unit(cross3([nf.x, nf.y, nf.z], d));
     if (!m) return Infinity;
-    const g = (x, u) => { const q = x.pointAt(u); return [dotp(m, [q.x - P.x, q.y - P.y, q.z - P.z]), dotp(d, [q.x - P.x, q.y - P.y, q.z - P.z])]; };
+    const gq = (q) => [dotp(m, [q.x - P.x, q.y - P.y, q.z - P.z]), dotp(d, [q.x - P.x, q.y - P.y, q.z - P.z])];
+    const g = (x, u) => gq(x.pointAt(u));
     let best = Infinity;
     for (const x of edgesOf(f)) {
       if (x.hashCode === e.hashCode) continue;
       const n = 96;
-      let prev = g(x, 0);
+      // (the places along the edge do not depend on where it is asked from: each of the 97 is found once for the edge, not at every one of the 25 sections, where each took kernel memory for good: 100 MB for an edge of the gear)
+      let at = outlinePoints.get(x.hashCode);
+      if (!at) { at = []; for (let k = 0; k <= n; k++) { const q = x.pointAt(k / n); at.push({ x: q.x, y: q.y, z: q.z }); } outlinePoints.set(x.hashCode, at); }
+      let prev = gq(at[0]);
       for (let k = 1; k <= n; k++) {
-        const cur = g(x, k / n);
+        const cur = gq(at[k]);
         if (prev[0] * cur[0] <= 0 && (Math.abs(prev[0]) > 1e-9 || Math.abs(cur[0]) > 1e-9)) {
           let [lo, hi, glo] = [(k - 1) / n, k / n, prev[0]];
           for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; const gm = g(x, mid)[0]; if (glo * gm <= 0) hi = mid; else { lo = mid; glo = gm; } }
@@ -3413,6 +3427,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
     }
     return best;
   };
+  const dims = []; // (the reach and the radius of each section made, in the order made: whether the sections are all alike)
   const section = (fr, sz) => {
     let reach = mode === "chamfer" ? sz : sz / Math.tan(fr.alpha / 2);
     let radius = sz;
@@ -3426,6 +3441,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
       if (reach > limit) { reach = limit; radius = mode === "chamfer" ? sz : limit * Math.tan(fr.alpha / 2); }
     }
     if (!(reach > 1e-6)) return null;
+    dims.push([reach, radius]);
     const [t1, t2] = [[reach, 0], [reach * fr.cosA, reach * Math.sin(fr.alpha)]];
     const eps = 1e-4;
     const [o1, o2] = [[0, -1], [-Math.sin(fr.alpha), fr.cosA]];
@@ -3448,7 +3464,10 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
     // one smooth loft through all the sections of the half (a ruled piece between each two, joined, was slow and left the bends short)
     const sections = frames.map((fr, i) => section(fr, sizeAt(us[i])));
     if (sections.some((s) => !s)) return null;
-    const piece = sections[0].loftWith(sections.slice(1), { ruled: false });
+    // a straight edge between two flat faces, with sections that are all the same size, is a prism: the smooth loft through its 25 sections is the same shape as the one between the first and the last, and costs a surface of a high degree (65 MB of the kernel's memory and 8 s in a boolean, on each edge of the gear)
+    const alike = dims.length === sections.length && dims.every((d) => Math.abs(d[0] - dims[0][0]) < SECTIONS_ALIKE && Math.abs(d[1] - dims[0][1]) < SECTIONS_ALIKE);
+    const prism = e.geomType === "LINE" && !stations && alike && fs.every((f) => f.geomType === "PLANE");
+    const piece = prism ? sections[0].loftWith(sections[sections.length - 1], { ruled: true }) : sections[0].loftWith(sections.slice(1), { ruled: false });
     ring = ring ? ring.fuse(piece) : piece;
   }
   return ring ? { tool: ring, convex, limited: info.limited } : null;

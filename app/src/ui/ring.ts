@@ -57,7 +57,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
   };
   const pos = (a: number) => { const r = C.R; return { left: Math.round(C.x + Math.cos(a) * r - SIZE / 2), top: Math.round(C.y + Math.sin(a) * r - SIZE / 2) }; };
   const bubble = (it: RingItem, at: { left: number; top: number }, from: { left: number; top: number } | null, k: number, go: () => void) => {
-    const live = it.enabled; // (what pressing it does: it runs, or it says what it needs and the ring stays; no bubble is drawn faded, `in_2106`: every one looks the same, and the reason comes when it is pressed)
+    const live = it.enabled; // (what pressing it does: it runs, or the ring goes and the bar says what it needs; no bubble is drawn faded, `in_2106`: every one looks the same, and the reason comes when it is pressed)
     const start = from ?? at;
     // (the same round button as every other, standing where the ring puts it; the reason an option cannot be used is said when it is pressed, `in_538`)
     const b = roundButton({ icon: iconKey(it.icon), size: SIZE, tone: it.id === "back" ? "danger" : "light", title: t(it.label) }); // (in the language chosen, `dec_languages`)
@@ -69,7 +69,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     // (`in_2808`: a press takes the topmost thing alone. The bubble is taken away or the ring closed on the pointer's release, and the click that follows it then fell on whatever stood under the finger, the X Y Z row or Undo and Redo: it is swallowed, for a finger only: a mouse click is left alone)
     const alone = (): void => { const stop = (ev: Event): void => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", stop, true), 500); };
     if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; go(); });
-    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option says why it cannot be used, and the ring stays open)
+    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option: the page puts the ring away and says why it cannot be used, `in_3176`)
     acts.set(b, { live, id: it.id, label: it.label, go });
     root.appendChild(b);
     if (from) {
@@ -165,7 +165,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     },
     /** The name of the lit option, or null: the keyboard has no hover, so no tooltip ever says it; the bar does (`in_2689`, `laptop-ring-keyboard-focus-has-no-name`). No words are drawn on the ring (`in_2106`). */
     lit(): string | null { return sel === null ? null : acts.get(shown[sel]!)?.label ?? null; },
-    /** Choose the lit option; false when none is lit. One that cannot run says what it needs, as a press on it does, and the ring stays. */
+    /** Choose the lit option; false when none is lit. One that cannot run says what it needs, as a press on it does. */
     pickSelected(): boolean {
       if (sel === null) return false;
       const a = acts.get(shown[sel]!);

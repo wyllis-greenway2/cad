@@ -8,7 +8,7 @@ import { paintLock, lockTitle } from "./lockmark.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
-export interface ChipField { /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
@@ -117,10 +117,10 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       fields.forEach((f, i) => {
         const input = inputs[i]!;
         const lock = el.querySelector(`[data-lock="${i}"]`) as HTMLElement | null;
-        if (lock) { paintLock(lock, !!f.typed, !!f.pullLock); lock.style.pointerEvents = f.pullLock ? "auto" : "none"; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
+        if (lock) { paintLock(lock, !!f.typed && !f.refused, !!f.pullLock); lock.style.pointerEvents = f.pullLock ? "auto" : "none"; lock.title = f.typed && !f.refused ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
         if (lock && f.pullLock) { // (the lock of a pull's number can be pressed: it keeps the number in the step, `in_2066`)
           if (COARSE) { lock.style.padding = "11px 12px"; lock.style.marginRight = "-8px"; } // (a lock that is pressed has the bubble's height round it for a finger; one that only shows keeps its size, `in_2689`, `laptop-touch-small-targets-remain`)
-          lock.title = lockTitle(!!f.typed);
+          lock.title = lockTitle(!!f.typed && !f.refused);
           if (!lock.dataset.bound) { lock.dataset.bound = "1"; lock.addEventListener("pointerdown", (ev) => ev.preventDefault()); lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.opLock(); }); }
         }
         input.style.textDecoration = f.active && fields.length > 1 ? `underline ${C.teal}` : "none";
@@ -138,8 +138,12 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         const centred = l < 6;
         if (centred) [ux, uy] = [0.8, 0.6]; else [ux, uy] = [ux / l, uy / l];
         const gap = centred ? 56 : COARSE ? 36 : 18; // (a finger: the number stands a thumb's width off the arrow's tip, so the tip can be taken, `in_2808`)
-        x += ux * (w / 2 + gap);
-        y += uy * (hgt / 2 + gap);
+        let dx = ux * (w / 2 + gap), dy = uy * (hgt / 2 + gap);
+        // (an arrow that slants: that spot can still lie over the tip it stands off, and the bubble was then moved a whole step away from its arrow, a variable fillet's by 100 px; it goes out along the arrow until it is clear of the tip)
+        const clear = COARSE ? 34 : 14;
+        if (!centred && Math.abs(dx) < w / 2 + clear && Math.abs(dy) < hgt / 2 + clear) { const d = Math.min((w / 2 + gap) / Math.abs(ux), (hgt / 2 + gap) / Math.abs(uy)); dx = ux * d; dy = uy * d; }
+        x += dx;
+        y += dy;
       }
       // clear of what is given (the tips of the arrows, the finger's drag icons, the bubbles of the operation already put down) and inside the screen (`in_2808`)
       const [px, py] = standClear([x, y], w, hgt, avoid, { w: window.innerWidth, h: window.innerHeight });

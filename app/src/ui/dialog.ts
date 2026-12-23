@@ -19,6 +19,16 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
   host.appendChild(veil);
   let finish: ((v: Values | null) => void) | null = null;
   let current: Values = {};
+  let stays = false; // (the description's: a press outside does not close it)
+  let typedIn = new Set<string>(); // (the boxes the person has typed in: while one holds text, a press outside does not throw it away)
+  let changed: ((v: Values) => void) | undefined;
+  const heard = (e: Event): void => {
+    const t = e.target;
+    if ((t instanceof HTMLInputElement && (t.type === "text" || t.type === "number")) || t instanceof HTMLTextAreaElement) if (t.dataset.field) typedIn.add(t.dataset.field);
+    changed?.({ ...current });
+  };
+  card.addEventListener("input", heard);
+  card.addEventListener("change", heard);
   // while a question is open its keys are its own, wherever the focus is: Escape cancels, Enter answers (a button keeps its own Enter), and no key goes on to the page's shortcuts (a letter typed in the name must not start the game mode)
   const onKey = (e: KeyboardEvent): void => {
     if (!finish) return;
@@ -35,11 +45,17 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
   };
   const close = (v: Values | null) => { veil.style.display = "none"; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); const f = finish; finish = null; f?.(v); };
   veil.addEventListener("contextmenu", (e) => e.preventDefault());
-  veil.addEventListener("pointerdown", (e) => { e.stopPropagation(); if (e.target === veil) close(null); });
+  veil.addEventListener("pointerdown", (e) => {
+    e.stopPropagation();
+    if (e.target !== veil) return;
+    if (stays || [...typedIn].some((id) => String(current[id] ?? "").trim() !== "")) e.preventDefault(); // (kept, with the cursor where it was: Cancel and Esc still close)
+    else close(null);
+  });
 
   let live = false;
   const draw = (build: (v: Values) => Dialog, values: Values): void => {
     const dlg = build(values);
+    stays = !!dlg.stays;
     // a value the description no longer offers (a format that has gone) falls back to what it says now
     for (const f of dlg.fields) if (!(f.id in values) || (f.type === "choice" && !f.choices!.some((c) => c.value === values[f.id] && !c.disabled))) values[f.id] = f.value;
     const controls = (): HTMLElement[] => Array.from(card.querySelectorAll<HTMLElement>("select,input,button"));
@@ -55,16 +71,19 @@ export function createDialog(host: HTMLElement, side: "left" | "right" = "left")
 
   return {
     /** Ask: `build` makes the description from the answers so far (it is asked again at every change, so a choice can change what else is asked); resolves to the answers, or null. */
-    open(build: (v: Values) => Dialog, initial: Values): Promise<Values | null> {
+    open(build: (v: Values) => Dialog, initial: Values, typed?: (v: Values) => void): Promise<Values | null> {
       if (finish) close(null);
       const values: Values = { ...initial };
       current = values;
+      typedIn = new Set();
+      changed = typed; // (told of every change as it is made: a draft to keep)
       armed();
       draw(build, values);
       veil.style.display = "block";
       card.style.display = "block";
       const first = card.querySelector("input"); // (a question that begins with a text to type, as the material's does, has the cursor in it: the others begin with a choice)
       if (first && first.type === "text") { first.focus(); first.select(); }
+      card.querySelector('[aria-invalid="true"]')?.scrollIntoView({ block: "nearest" }); // (a refused answer far down a long question is brought into sight)
       window.addEventListener("keydown", onKey, true);
       window.addEventListener("keyup", onKey, true);
       return new Promise((resolve) => { finish = resolve; });

@@ -8,7 +8,7 @@ import { settings } from "../shared/settings.ts";
 export function createExplodeBar(host: HTMLElement, at: (amount: number) => void, close: () => void, reset: () => void) {
   const a = settings.assembly;
   const bar = document.createElement("div");
-  bar.style.cssText = WHITE_PILL + `;bottom:calc(${a.barLiftPx}px + var(--bar-h, 0px));left:50%;transform:translateX(-50%);pointer-events:auto;gap:${SPACE.loose};flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw`;
+  bar.style.cssText = WHITE_PILL + `;bottom:calc(var(--row-h, calc(${a.barLiftPx}px + var(--bar-h, 0px))) + ${SPACE.loose});left:50%;transform:translateX(-50%);pointer-events:auto;gap:${SPACE.loose};flex-wrap:wrap;justify-content:center;width:max-content;max-width:94vw`;
   bar.setAttribute("data-explode-bar", "");
   const name = document.createElement("span");
   name.textContent = "Exploded view";

@@ -359,7 +359,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
             input.style.cssText = `width:100%;box-sizing:border-box;padding:2px 6px;border:${lineOf(C.teal)};border-radius:${RADIUS.small};font:${fontOf("body")}`;
             let done = false;
             const began = input.value;
-            const keep = () => { if (done) return; done = true; if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`) */ label.textContent = input.value.trim() || r.label; };
+            const keep = () => { if (done) return; done = true; label.textContent = r.label; if (input.value.trim() !== began.trim()) h.rename(r.rename!, input.value); /* (left as it was, nothing is renamed: Enter on the untouched name put a rename of the thing to its own name in the undo list, `in_2689`, `change-no-reorder-suppress-or-row-menu`. The row says its old name until the list is built again with the new one: a name that is refused is not shown, `history-8`) */ };
             input.addEventListener("keydown", (ev) => { ev.stopPropagation(); if (ev.key === "Enter") keep(); else if (ev.key === "Escape") { done = true; label.textContent = r.label; } });
             input.addEventListener("blur", keep);
             input.addEventListener("click", (ev) => ev.stopPropagation());
@@ -390,7 +390,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const flush = (): void => {
           if (!listKind || r.child) return;
           const lit = r.active || !!r.current || !!r.open || !!r.made; // (the row of the step that made the selected face has its pencil showing, `dec_feature_face_to_step`)
-          const shown = (on: boolean) => { for (const q of places) if (q && !q.always) q.b.style.visibility = on ? "visible" : "hidden"; };
+          const shown = (on: boolean) => { for (const q of places) if (q && !q.always) q.b.style.visibility = on ? "" : "hidden"; /* ("", not "visible": a list folded under another window is hidden as a whole, and "visible" showed its row's icons through it, `advanced-12`) */ };
           const icons = document.createElement("span"); // (the places stand together, with no gap between them: the row's gap is only before the first, `ROW_ICONS`)
           icons.style.cssText = "display:inline-flex;align-items:center;flex:none";
           for (const q of places) { if (q) { q.b.style.minWidth = `${ROW_ICONS.width}px`; q.b.style.flex = "none"; icons.appendChild(q.b); } else { const gap = document.createElement("span"); gap.style.cssText = `display:inline-block;min-width:${ROW_ICONS.width}px;height:${ROW_ICONS.height}px;flex:none`; icons.appendChild(gap); } }

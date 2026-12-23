@@ -144,7 +144,7 @@ function cylinder(cx: number, cy: number, rx: number, h: number, wall: number, m
     <path d="M${f1(cx - rx)} ${f1(cy)} V${f1(cy - h)} A${f1(rx)} ${ry} 0 0 0 ${f1(cx + rx)} ${f1(cy - h)} V${f1(cy)} A${f1(rx)} ${ry} 0 0 1 ${f1(cx - rx)} ${f1(cy)}Z" fill="${BLUE}" fill-opacity="${f1(wall * glow(ms) * 1.2)}"/>
     <ellipse cx="${f1(cx)}" cy="${f1(cy - h)}" rx="${f1(rx)}" ry="${ry}" fill="${V.demoBodyTop}" stroke="${INK}" stroke-width="1.4"/>`;
 }
-function pull(what: "extrude" | "diameter" | "through" | "side" | "top", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
+function pull(what: "extrude" | "push" | "diameter" | "through" | "side" | "top", d: Demo, t: number, ms: number): { svg: string; tip: [number, number] | null } {
   const h0 = d.hold?.[d.hold.length - 1],
     p = h0 ? ease(prog(t, h0.from, h0.to)) : 0;
   if (what === "extrude") {
@@ -156,6 +156,12 @@ function pull(what: "extrude" | "diameter" | "through" | "side" | "top", d: Demo
       svg: `${h > 1 ? cylinder(cx, cy, 34, h, 0, ms) : ""}<ellipse cx="${cx}" cy="${cy}" rx="34" ry="11" fill="${h > 1 ? "none" : BLUE}" fill-opacity="${h > 1 ? 0 : glow(ms)}" stroke="${INK}" stroke-width="1.8"/>${arrow(cx, top, 0, -1, 22, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`,
       tip: [cx, top - 22],
     };
+  }
+  if (what === "push") {
+    const cx = 120,
+      cy = 98,
+      top = cy - 50 + 34 * p;
+    return { svg: `${cylinder(cx, cy, 34, cy - top, 0, ms)}${arrow(cx, top, 0, 1, 22, BLUE, t < 0.2 ? 0.4 + 0.6 * pulse(ms) : 1)}`, tip: [cx, top + 22] };
   }
   if (what === "diameter") {
     // the arrow is there from the start, on the side of the body, and is pulled out (the body grows) and a little back (`in_2902`: it was only drawn after the first click, so the pull was not seen)
@@ -195,7 +201,7 @@ function pull(what: "extrude" | "diameter" | "through" | "side" | "top", d: Demo
     tip: [120, y + 4],
   };
 }
-function rimScene(t: number, ms: number, way?: "pick" | "in" | "out"): { svg: string; tip: [number, number] } {
+function rimScene(t: number, ms: number, way?: "pick" | "in" | "out", done?: boolean): { svg: string; tip: [number, number] | null } {
   const cornerX = 170,
     cornerY = 40;
   if (way === "pick") { // the click on the edge: the pointer goes to the corner of the body, presses, and the edge lights (`in_2906`: the picture of this step showed the round)
@@ -209,7 +215,7 @@ function rimScene(t: number, ms: number, way?: "pick" | "in" | "out"): { svg: st
     };
   }
   const first = way === "out" ? 1 : 0, // (out: the round, in: the chamfer, none: the chamfer and then the round)
-    a = way ? ease(prog(t, 0.15, 0.85)) : ease(prog(t, 0.1, 0.45)) * (t < 0.5 ? 1 : 0),
+    a = done ? 1 : way ? ease(prog(t, 0.15, 0.85)) : ease(prog(t, 0.1, 0.45)) * (t < 0.5 ? 1 : 0),
     b = way ? a : ease(prog(t, 0.55, 0.9)),
     s = 26 * (way ? a : t < 0.5 ? a : b),
     fillet = way ? first === 1 : t >= 0.5,
@@ -220,9 +226,9 @@ function rimScene(t: number, ms: number, way?: "pick" | "in" | "out"): { svg: st
   const edgeLit = t < 0.1 ? glow(ms) : 0,
     note = way ? `<text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}">${way === "in" ? "in: chamfer" : "out: round"}</text>` : `<text x="40" y="26" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t < 0.5 ? 1 : 0.35}">in: chamfer</text><text x="40" y="40" font-size="11" fill="${INK}" font-family="${FONT}" opacity="${t >= 0.5 ? 1 : 0.35}">out: round</text>`;
   return {
-    svg: `${body(cut)}${edgeLit ? `<circle cx="${cornerX}" cy="${cornerY}" r="6" fill="${BLUE}" fill-opacity="${edgeLit + 0.2}"/>` : ""}${arrow(cornerX + 6 * 0.707 + off * 0.707, cornerY - 6 * 0.707 - off * 0.707, 0.707, -0.707, 18, BLUE, 1)}
+    svg: `${body(cut)}${edgeLit && !done ? `<circle cx="${cornerX}" cy="${cornerY}" r="6" fill="${BLUE}" fill-opacity="${edgeLit + 0.2}"/>` : ""}${done ? "" : arrow(cornerX + 6 * 0.707 + off * 0.707, cornerY - 6 * 0.707 - off * 0.707, 0.707, -0.707, 18, BLUE, 1)}
       ${note}`,
-    tip,
+    tip: done ? null : tip,
   };
 }
 /** the mover of a body (its straight arrows and the round icon on its orb) and the pointer clicking the icon: it goes lit and glows once pressed; nothing turns yet */
@@ -475,7 +481,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
     case "pull": {
       const r = pull(s.what, d, t, ms);
       body = r.svg;
-      tip = s.what === "extrude" || s.what === "through" || s.what === "diameter" ? r.tip : null;
+      tip = s.what === "extrude" || s.what === "push" || s.what === "through" || s.what === "diameter" ? r.tip : null;
       break;
     }
     case "pickBody":
@@ -485,7 +491,7 @@ export function drawDemo(host: DemoHost, d: Demo, ms: number, warn = false): str
       body = orbIconScene(t, ms);
       break;
     case "rim": {
-      const r = rimScene(t, ms, s.way);
+      const r = rimScene(t, ms, s.way, s.done);
       body = r.svg;
       tip = t >= 0.1 ? r.tip : null;
       break;

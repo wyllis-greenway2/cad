@@ -252,6 +252,7 @@ Object.assign(ICONS, {
   sameHeight: svg('<circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/><path d="M5.5 8h5" stroke-dasharray="1.4 1.6"/>'),
   midpoint: svg('<path d="M2 12h12"/><path d="M8 12V3" stroke-dasharray="1.6 1.6"/><circle cx="8" cy="12" r="1.5" fill="currentColor" stroke="none"/>'),
   symmetric: svg('<path d="M8 1.8v12.4" stroke-dasharray="2.2 1.6"/><circle cx="3.6" cy="8" r="1.5"/><circle cx="12.4" cy="8" r="1.5"/>'),
+  extrude: svg('<path d="M2.5 9.5h11v4.5h-11z" fill="currentColor" fill-opacity=".22"/><path d="M8 9V2"/><path d="M5.6 4.4L8 2l2.4 2.4"/>'), // (a flat figure drawn up into a solid)
   hdistance: svg('<path d="M2.5 4v8"/><path d="M13.5 4v8"/><path d="M4.5 8h7"/><path d="M6 6.5L4.5 8L6 9.5"/><path d="M10 6.5L11.5 8L10 9.5"/>'),
   vdistance: svg('<path d="M4 2.5h8"/><path d="M4 13.5h8"/><path d="M8 4.5v7"/><path d="M6.5 6L8 4.5L9.5 6"/><path d="M6.5 10L8 11.5L9.5 10"/>'),
   more: svg('<circle cx="3.5" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="8" cy="8" r="1.3" fill="currentColor" stroke="none"/><circle cx="12.5" cy="8" r="1.3" fill="currentColor" stroke="none"/>'),
@@ -268,4 +269,4 @@ const wordsIcon = (text: string): string => { const n = text.length, size = n <=
 const swatchIcon = (c: string): string => c === "rainbow"
   ? `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true">${RAINBOW.map((h, i) => { const a0 = (i / 7) * Math.PI * 2 - Math.PI / 2, a1 = ((i + 1) / 7) * Math.PI * 2 - Math.PI / 2; return `<path d="M8 8L${(8 + 6.6 * Math.cos(a0)).toFixed(2)} ${(8 + 6.6 * Math.sin(a0)).toFixed(2)}A6.6 6.6 0 0 1 ${(8 + 6.6 * Math.cos(a1)).toFixed(2)} ${(8 + 6.6 * Math.sin(a1)).toFixed(2)}z" fill="${h}"/>`; }).join("")}</svg>`
   : `<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="${c}" stroke="#00000044" stroke-width="1"/></svg>`;
-export const iconSvg = (key: string): string => { if (key.startsWith("t:")) return wordsIcon(key.slice(2)); if (key.startsWith("c:")) return swatchIcon(key.slice(2)); const s = ICONS[key] ?? ICONS.dimension!; return s.includes("K-") ? s.replaceAll("K-", `K${++useCount}-`) : s; };
+export const iconSvg = (key: string): string => { if (key.startsWith("t:")) return wordsIcon(key.slice(2)); if (key.startsWith("c:")) return swatchIcon(key.slice(2)); const s = ICONS[key === "trim" ? "scissors" : key === "model" ? "models" : key === "seladd" ? "dragSelect" : key] /* (the trim tool is the scissors of its ring; a library part being placed and the drag select in the bar are their ring items' icons: each fell back to the ruler) */ ?? ICONS.dimension!; return s.includes("K-") ? s.replaceAll("K-", `K${++useCount}-`) : s; };

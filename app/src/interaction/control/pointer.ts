@@ -54,15 +54,16 @@ import { paneAt } from "../panes.ts";
 import type { WorldName } from "../panes.ts";
 import { isHard, isFixed } from "../hard.ts";
 import { doLook, selectedSurface } from "./viewing.ts";
-import { sketchOfSelection, sourcesOf } from "../../operation/ownership.ts";
+import { sketchOfSelection, sourcesOf, sketchIdOf } from "../../operation/ownership.ts";
+import { sketchLabel } from "../panels.ts";
 import { turnToPlane } from "./section.ts";
 import { sectionNow, doSectionClick, doSectionArrow, sheetPlaceAt, placeSection, cutSurfaceRef } from "./section.ts";
-import { sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
+import { foreignPart, sketchPlaneOf, pickOpts, withSession, surfacePoint, planeView, animateTo } from "./state.ts";
 import { selectedBodies } from "./bodies.ts";
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
-import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, leaveHint, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
+import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
@@ -242,10 +243,10 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
   // on empty space, makes the one thing's own size (`in_2691`, question 6 a; `in_2689`, `precise-dimension-tool-one-click`, `change-dimension-tool-then-number-fillets-the-solid`: the first click made a length, "already true", and the tool was gone)
   if (it.enabled && a.adds && a.id === "c:dimension" && selectionOf(s.session).length === 1) {
     const why = "click a second thing to measure to, or press Enter (or click empty space) for this one's own size";
-    return { ...s, awaiting: { ...a, why }, session: { ...s.session, message: `${a.label}: ${leaveHint(why)}` } };
+    return { ...s, awaiting: { ...a, why }, session: { ...s.session, message: null } };
   }
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
-  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: `${a.label}: ${a.adds && /^select/i.test(it.why ?? a.why) ? ADDS_HINT : leaveHint(it.why ?? a.why)}` } };
+  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: a.adds && /^select/i.test(it.why ?? a.why) ? `${a.label}: ${ADDS_HINT}` : null } };
 }
 function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const sc = sceneOf(session);
@@ -468,7 +469,7 @@ export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env:
   }
   // trim: the part of the line or circle under the pointer that a click would cut off
   // (and the line or circle itself is not lit as a whole: only the part that would go is, in the selected blue, and nothing at all where nothing crosses; `in_206`)
-  if (s.tool?.kind === "trim") next = { ...withSession(next, hoverOn(next.session, undefined)), hoverPoint: null, tool: { ...s.tool, trimming: trimUnder(sc, pv) } };
+  if (s.tool?.kind === "trim") next = { ...withSession(next, hoverOn(next.session, undefined)), hoverPoint: null, tool: { ...s.tool, trimming: trimUnder(s, sc, pv) } };
   // a circle tool still armed (no plane yet): where the centre would go, and whether it is on another circle's centre; a line or an arc: whether its first end would be on a line or a circle
   if (s.tool && !s.tool.plane && (s.tool.kind === "circle" || s.tool.kind === "polygon" || s.tool.kind === "arc" || s.tool.kind === "line" || s.tool.kind === "rect" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.tool.kind === "text")) {
     const under = candidatesAt(sc, pv, pickOpts(s)).map((k) => k.ref);
@@ -537,8 +538,8 @@ function hintFor(sc: Scene, t: Tool, pl: Plane, pv: ReturnType<ReturnType<typeof
 }
 
 /** The line or circle of the drawing under the pointer and what trimming it there would take off, if anything crosses it. */
-function trimUnder(sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>, lineTol: number = settings.pick.linePx): { ref: Ref; span: Vec3[]; command: Command } | undefined {
-  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn");
+function trimUnder(s: AppState, sc: Scene, pv: ReturnType<ReturnType<typeof projector>["view"]>, lineTol: number = settings.pick.linePx): { ref: Ref; span: Vec3[]; command: Command } | undefined {
+  const cand = candidatesAt(sc, pv, { pointTol: 0, lineTol }).find((c) => (c.kind === "line" || c.kind === "circle") && sc.parts[c.ref]?.origin === "drawn" && !foreignPart(s, sc, c.ref)); // (another sketch's lines are not cut from this one, `in_2816`)
   const part = cand ? sc.parts[cand.ref] : undefined;
   const pl = part?.plane ? sc.parts[part.plane] : undefined;
   if (!cand || !pl || pl.kind !== "plane") return undefined;
@@ -620,8 +621,12 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
   }
   if (t.kind === "trim") {
     // the scissors: the part under the click, between the places where other curves cross it, is cut off; the tool stays on
-    const plan = trimUnder(sc, pv, i.finger ? settings.pick.fingerLinePx : settings.pick.linePx); // (a fingertip is wider than a pointer, `in_2812`)
-    if (!plan) return { ...base, session: { ...sess, message: "click a line or circle where another crosses it" } };
+    const plan = trimUnder(base, sc, pv, i.finger ? settings.pick.fingerLinePx : settings.pick.linePx); // (a fingertip is wider than a pointer, `in_2812`)
+    if (!plan) {
+      const other = candidatesAt(sc, pv, { pointTol: 0, lineTol: i.finger ? settings.pick.fingerLinePx : settings.pick.linePx }).find((c) => (c.kind === "line" || c.kind === "circle") && foreignPart(base, sc, c.ref));
+      const id = other ? sketchIdOf(sc, other.ref) : null;
+      return { ...base, session: { ...sess, message: id ? `that is part of ${sketchLabel(id, sc)}: edit that sketch to trim it` : "click a line or circle where another crosses it" } };
+    }
     const next = run(sess, plan.command);
     return { ...base, session: next.message ? next : { ...next, message: null, click: { ...next.click, selection: [] } }, tool: { ...t, trimming: undefined } };
   }
@@ -776,6 +781,20 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
       const now = was.includes(body) ? was.filter((r) => r !== body) : [...was, body];
       return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });
     }
+  }
+  if (s.awaiting?.id === "repeat:path" && !s.tool && !s.op && !s.repeat) { // (Path repeat waits for what follows and for the path: a click on a line or an edge adds it, any other click selects as usual and keeps the lines, so the two are given in either order, `in_3176`)
+    const waited = s.awaiting, sc0 = sceneOf(s.session);
+    const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
+    const line = !!top && sc0.parts[top.ref]?.kind === "line";
+    const lines = selectionOf(s.session).filter((r) => sc0.parts[r]?.kind === "line");
+    if (line) { // (put in the selection as it is: with Shift, a click on an edge of the body selected took the body out)
+      const sel = selectionOf(s.session);
+      return withSession({ ...s, menu: null }, { ...s.session, click: { selection: sel.includes(top.ref) ? sel.filter((r) => r !== top.ref) : [...sel, top.ref], spot: s.session.click.spot }, message: null });
+    }
+    let next = doClick({ ...s, awaiting: null }, i, env);
+    const now = selectionOf(next.session);
+    if (now.length && lines.length) next = { ...next, session: { ...next.session, click: { ...next.session.click, selection: [...now, ...lines.filter((r) => !now.includes(r))] } } };
+    return { ...next, awaiting: waited };
   }
   // a constraint of the ring that waits for what it is for takes its parts by clicks, one after another (`in_2691`, question 6 a; `in_2689`, `precise-dimension-tool-one-click`, `onshape-dimension-two-things-typed-value-ignored`,
   // `change-dimension-tool-then-number-fillets-the-solid`): each click adds to the selection, as Shift does (a plain click put the second part in the place of the first, so the tool saw one part and ended). A click on empty

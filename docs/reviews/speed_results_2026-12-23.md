@@ -1,4 +1,4 @@
-# Speed work: before and after, 2026-12-23 (`in_3172`, `dec_speed_audit_fixes`)
+# Speed work: before and after, 2026-12-23 (`in_3177`, `dec_speed_audit_fixes`)
 
 Old = commit b89c9b45. New = this branch. Measured on a shared 4-core cloud machine, not the owner's computer (which the file's own timing shows to be several times slower; why is not known).
 
@@ -60,4 +60,4 @@ Kernel time for the slower steps of its history, in Node (`tools/speed_bench.ts`
 
 ## Checks
 
-Typecheck, layer rules, record check; the targeted test files for what was touched; headless page runs as above. One test fails, the same way as before this work (`pieces.test.ts` test 10, roadmap). The full test suite was not run (`in_3172`). The look of curved edge lines was seen in one screenshot only: they are now cut into fewer pieces (about half, by the review's measure), within the same tolerance.
+Typecheck, layer rules, record check; the targeted test files for what was touched; headless page runs as above. One test fails, the same way as before this work (`pieces.test.ts` test 10, roadmap). The full test suite was not run (`in_3177`). The look of curved edge lines was seen in one screenshot only: they are now cut into fewer pieces (about half, by the review's measure), within the same tolerance.

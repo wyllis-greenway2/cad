@@ -57,6 +57,8 @@ export type ToolKind = "rect" | "circle" | "polygon" | "line" | "arc" | "spline"
 /** The Text tool (`dec_feature_text`): what was typed in its question (the words, the font, the height of a capital letter in mm, the angle in degrees); the next click on a plane or a flat face puts the text there. `over`: before the first click, outside a sketch, the surface under the pointer (the picture of the text is shown on it). `editing`: a text that is there already is being put somewhere else on its plane. */
 export interface TextState extends TextSpec { angle: number; over?: Ref; editing?: string }
 export interface Tool {
+  /** the number of edges was carried over from the polygon just made: the next digit typed writes over it, not after it */
+  fresh?: true;
   kind: ToolKind;
   /** null while armed (waiting for the first click on a surface) */
   plane: Ref | null;
@@ -284,11 +286,13 @@ export function typeKey(t: Tool, key: string): Tool {
   }
   const n = FIELDS[t.kind].length;
   if (key === "Tab") return { ...t, field: n > 1 ? ((t.field === 0 ? 1 : 0) as 0 | 1) : 0 };
-  const next = lengthField(t, t.field) ? appendLength(t.typed[t.field], key) : typeInto(t.typed[t.field], key); // (a length may carry its unit, `1in`, `10mm`: read, not dropped, `in_2691` question 11 a, `in_2689`, `precise-units-dropped-in-tool-fields`)
+  const next = lengthField(t, t.field) ? appendLength(t.typed[t.field], key) : typeInto(t.fresh && t.field === 1 && /^[0-9]$/.test(key) ? "" : t.typed[t.field], key); // (a length may carry its unit, `1in`, `10mm`: read, not dropped, `in_2691` question 11 a, `in_2689`, `precise-units-dropped-in-tool-fields`)
   if (next === null) return t;
   if (t.kind === "polygon" && t.field === 1 && !(/^\d{0,2}$/.test(next) && Number(next || 0) <= 64)) return t; // (the edges are whole, three to sixty-four: a number that is not one is not taken into the box, so it never reads other than what is drawn, `sketch-polygon-edges-field-lies`)
   const typed: [string, string] = t.field === 0 ? [next, t.typed[1]] : [t.typed[0], next];
-  return { ...t, typed };
+  if (t.field !== 1 || !t.fresh) return { ...t, typed };
+  const { fresh: _carried, ...kept } = t;
+  return { ...kept, typed };
 }
 /** Whether a field of a figure being drawn is a length (a line's second number is its angle, a polygon's its number of edges; a gear, a cam and a model have boxes of their own). */
 export const lengthField = (t: Tool, field: number): boolean => !t.gear && !t.cam && !t.model && !((t.kind === "line" || t.kind === "polygon") && field === 1);
