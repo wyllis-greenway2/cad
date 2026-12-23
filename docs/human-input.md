@@ -13621,3 +13621,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3228 — 2026-12-23 — directive
 
 > Can we have the chamfer options show up in the full width bottom bar thing when you select the chamfer arrow not just an edge? also what happened to our select similar suggested operation? I dont see it show up when I select an edge with similar edges around it, is this a regression?
+
+## in_3229 — 2026-12-23 — directive
+
+> Okay can we fix all of the current systems naming issues?
