@@ -41,7 +41,7 @@ export const pointIn = (p: Place, v: Vec3): Vec3 => { const d = dirIn(p, v); ret
 
 /** The steps of a model, built up one call at a time. Heights are along the ground plane's normal (up). */
 /** A model as its steps, and the parts they make one after another: each with its name (the steps from `from` up to `to`), so a model can be built one part at a time and say which */
-export interface ModelBuild { steps: PartSteps; parts: { label: string; from: number; to: number }[]; /** the picture of what the steps make, as lines of points in the model's own frame (what the blue preview draws in space): the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles */ wires: Vec3[][] }
+export interface ModelBuild { steps: PartSteps; parts: { label: string; from: number; to: number }[]; /** the picture of what the steps make, as lines of points in the model's own frame (what the teal preview draws in space): the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles */ wires: Vec3[][] }
 
 export class Builder {
   readonly steps: PartSteps = [];

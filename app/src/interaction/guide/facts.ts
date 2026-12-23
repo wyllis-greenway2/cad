@@ -8,6 +8,10 @@ export interface StepFact {
   id: string;
   kind: string;
   /** a round's `fillet` or `chamfer` */ mode?: string;
+  /** a hollow's wall in mm (negative: outside) */ wall?: number;
+  /** a hollow whose picked faces stay as walls */ keep?: boolean;
+  /** a round's numbers: two distances, a size that changes along the edge, the inside of a hollow left alone */
+  two?: boolean; vary?: boolean; uneven?: boolean; size?: number;
 }
 export interface Facts {
   /** the right-click ring: open, and whose items it shows (`root`, or a group's id such as `sketch`) */
@@ -82,6 +86,10 @@ export interface Facts {
   busy: boolean;
   /** a drag is going on (a number field being typed in is not one: the guide goes on speaking then, `in_3061`) */
   dragging: boolean;
+  /** the open revolve (absent: none): the orb's place and the axis it turns about, whether a click left it fixed, the angle (deg) and the advance in a turn (mm) */
+  rev?: { at: readonly [number, number, number]; dir: readonly [number, number, number]; pinned: boolean; angle: number; advance: number; /** the orb's numbers are from a point of its own */ relative: boolean; /** the handle that is taken (its number box shows) */ sel: string | null; /** what has been typed for the angle and for the rise */ typed: string; advTyped: string; /** the number the keys go to: 0 the angle, 1 the rise (Tab) */ field: number; /** how far the orb is from the point its numbers are from (null: from the origin) */ fromRef: number | null; };
+  /** the open fillet or chamfer (absent: none): `opened` by the tool and not only brought up by the selection; its size (mm), whether a number is typed, the number of edges, and for a changing size the other end and the cuts that were given, the number of sections; which face the first of two distances is on; `again`: a step opened again */
+  edge?: { opened: boolean; again: boolean; size: number; typed: boolean; edges: number; end: boolean; stops: boolean; sections: number; face: number };
   /** a number field has the keys (the keypad on a phone) */
   typing: boolean;
   /** game mode (`dec_game_mode_hold_space`): on, and whether in this flight the view was turned from where the eye is and moved by the flying keys, each counted while the step that asks for it was on show; after a flight the two stay as it left them until the next begins (`flight.ts`) */
@@ -94,6 +102,12 @@ export interface Facts {
   pushed?: number;
   /** the size commands of circles in the history up to the cursor (a cylinder's wall pulled sets its circle's radius and adds no step of its own, `in_3029`) */
   sizes: number;
+  /** the choices of the open operation that are on (`Option.id` of the bottom bar), and `gap` while a loft has a distance typed */
+  options?: readonly string[];
+  /** what the drawing lessons read of the sketch (`mini/sketch.ts`): the numbers that are locked, the places of the drawn points (with radii and spline points), how many curves, construction curves, spline points and closed figures, the texts, and what is typed in an armed tool's boxes */
+  draw?: { held: readonly number[]; at: string; curves: number; construction: number; splinePts: number; faces: number; texts: string; typed: readonly [string, string]; /** the armed tool's box that takes the keys */ field: number; /** the locked numbers of what is picked */ pickedHeld: readonly number[]; /** drawn closed figures picked */ facesPicked: number };
+  /** what the fields of an open question say, by their name or place (the page says it: `learn.ts`) */
+  form?: Readonly<Record<string, string>>;
   /** the history's cursor: how many commands are in force */
   cursor: number;
   /** the open pull is a round wall's (a diameter), whichever way the body keeps it */
@@ -112,6 +126,8 @@ export interface Facts {
   holesOpen?: boolean;
   /** a question (a dialog) is open (the page says it: `learn.ts`) */
   asking: boolean;
+  /** the open hollow's mode: the faces picked are the open ones, or the walls kept, or nothing is open */
+  hollowMode?: string;
   /** how many points the armed tool has had set (0: none, or no tool) */
   toolPoints: number;
   /** a click has set the armed tool's size (a model, a gear), or the tool has it from a body: the pointer no longer changes it */
@@ -201,7 +217,7 @@ export const ACTIONS = {
   "model.made": { how: "observed", where: "the last part of a model is made" }, // i18n:ok a note for the developer
 } as const;
 /** beside the named ones, for the mini lessons: `used:<icon>` (something was made while that tool or operation was in the bar), `added:<kind>` (a step of that kind), `rel:<kind>` (a constraint of that kind) */
-export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string}` | `removed:${string}` | `rel:${string}`;
+export type ActionId = keyof typeof ACTIONS | `used:${string}` | `added:${string}` | `removed:${string}` | `undone:${string}` | `rel:${string}` | `kept:${string}` | `draw:${string}`;
 
 const count = (f: Facts, kind: string, mode?: string): number =>
   f.steps.filter((s) => s.kind === kind && (mode === undefined || s.mode === mode)).length;
@@ -237,8 +253,20 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (up(count(prev, "extrude"), count(cur, "extrude")) && cur.faceCircles > 0) out.push("extrude.face");
   if (up(count(prev, "round"), count(cur, "round"))) out.push("rim.rounded");
   for (const m of ["fillet", "chamfer"] as const) if (up(count(prev, "round", m), count(cur, "round", m))) out.push(`added:${m}`);
+  // a round's size set by a number typed with its face picked (no operation of its own is open then), and a round taken away that way
+  if (cur.cursor > prev.cursor && !cur.dragging) {
+    if (up(count(cur, "round"), count(prev, "round")) && !prev.edge?.opened) out.push("removed:round");
+    if (cur.steps.some((s) => s.kind === "round" && prev.steps.some((p) => p.id === s.id && p.size !== s.size))) out.push("kept:resized");
+  }
+  // `kept:...`: a fillet or chamfer that was open is closed and stays (not an Undo or Esc), said with what it is; a pull makes its step at once, so `added:` is too early to say the person has finished
+  const last = [...cur.steps].reverse().find((s) => s.kind === "round");
+  if (prev.edge?.opened && !cur.edge?.opened && !cur.dragging && cur.cursor >= prev.cursor) {
+    if (up(count(cur, "round"), count(prev, "round"))) out.push("removed:round");
+    else if (last) out.push(`kept:${last.mode}`, last.two ? "kept:two" : last.vary ? "kept:variable" : "kept:plain", last.uneven ? "kept:uneven" : "kept:even");
+  }
   if (cur.cursor >= prev.cursor && !cur.dragging && Math.abs((cur.pushed ?? 0) - (prev.pushed ?? 0)) > 1e-6) out.push((cur.pushed ?? 0) > (prev.pushed ?? 0) ? "added:pushout" : "added:pushin"); // (not on an Undo)
   for (const m of ["in", "out"] as const) if (up(count(prev, "hollow", m), count(cur, "hollow", m))) out.push(`added:hollow${m}`); // (a wall inside the body, or grown outside it)
+  if (cur.steps.filter((s) => s.kind === "hollow" && s.keep === false).length > prev.steps.filter((s) => s.kind === "hollow" && s.keep === false).length) out.push("added:hollowopen"); // (the picked faces left open, not kept)
   if (!prev.rim.fillet && cur.rim.fillet) out.push("rim.fillet");
   if (!prev.rim.chamfer && cur.rim.chamfer) out.push("rim.chamfer");
   if (!(prev.rim.fillet && prev.rim.chamfer) && cur.rim.fillet && cur.rim.chamfer) out.push("rim.both");
@@ -275,6 +303,18 @@ export function observe(prev: Facts | null, cur: Facts): ActionId[] {
   if (prev.bar && cur.cursor > prev.cursor) out.push(`used:${prev.bar}`);
   for (const k of new Set(cur.steps.map((s) => s.kind))) if (up(count(prev, k), count(cur, k))) out.push(`added:${k}`);
   for (const k of new Set(cur.relations)) if (cur.relations.filter((x) => x === k).length > prev.relations.filter((x) => x === k).length) out.push(`rel:${k}`);
+  const d0 = prev.draw, d = cur.draw;
+  if (d && d.curves > 1 && prev.tool !== null && cur.tool === null) out.push("draw:put"); // (a tool that stayed on after drawing is put away)
+  if (d0 && d && cur.cursor > prev.cursor && !cur.dragging) { // (not on an Undo, and only what a change of the model did)
+    if (d.held.length > d0.held.length) out.push("draw:held");
+    else if (d.held.length === d0.held.length && d.held.join() !== d0.held.join()) out.push("draw:changed");
+    if (d.faces > d0.faces) out.push("draw:closed");
+    if (d.construction > d0.construction) out.push("draw:construction");
+    if (d.construction < d0.construction && d.curves === d0.curves) out.push("draw:ordinary");
+    if (d.curves === d0.curves && d.splinePts > d0.splinePts) out.push("draw:pointAdded");
+    if (d.curves === d0.curves && d.splinePts < d0.splinePts) out.push("draw:pointGone");
+    if (d0.texts && d.texts !== d0.texts) out.push("draw:text");
+  }
   const had = (f: Facts, k: string) => (f.things ?? []).filter((x) => x === k).length;
   for (const k of new Set([...(prev.things ?? []), ...(cur.things ?? [])])) {
     if (had(cur, k) > had(prev, k)) out.push(`added:${k}`);

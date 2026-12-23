@@ -8,8 +8,8 @@ import { DECIMAL_CHOICES, decimalsToText, decimalsFromText, fxn } from "../share
 import { BUILT_IN_FAMILIES, currentFamily, familyLabel, familyNameProblem, nextFamilyName, type SavedFamily } from "../interaction/families.ts";
 import { PAN_CHOICES, currentProfile, formatText, rowsOf, targetOf, type Row, type SettingsValues } from "../interaction/profiles.ts";
 import { settings } from "../shared/settings.ts";
-import { textButton, pillCss, guardOpenClicks, WINDOW, COARSE, TOUCH_MIN } from "./look.ts";
-import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { textButton, pillShape, squareButton, squareCss, guardOpenClicks, badge, WINDOW, COARSE, TOUCH_MIN, BAR_BTN } from "./look.ts";
+import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 import { SHEET_SIZES, INK_TEXT_DEFAULT, POINTS, type DrawingDefaults } from "../interaction/api.ts";
 import { LANGUAGES, language, t, type LanguageCode } from "../shared/i18n.ts";
 import { plainField } from "./plainfield.ts";
@@ -48,7 +48,7 @@ const valuesOf = (p: Prefs): SettingsValues => ({ units: p.units, decimals: p.de
 
 export function createSettings(host: HTMLElement, read: () => Prefs, change: (c: Change) => void, /** whether the finger is the device now (`in_2809` item 5): the default is the screen's own kind; main.ts passes the last device used, so a laptop with a touch screen that was last used with the mouse keeps every section */ touch: () => boolean = () => COARSE) {
   const page = document.createElement("div");
-  page.style.cssText = `position:fixed;inset:0;display:none;background:${C.fillPage};z-index:${LAYER.page};overflow-y:auto;font:${fontOf("page")};color:${C.ink}`;
+  page.style.cssText = `position:fixed;inset:0;display:none;background:${C.page};z-index:${LAYER.page};overflow-y:auto;font:${fontOf("page")};color:${C.ink}`;
   host.appendChild(page);
   // the "?" of a description: with a mouse it shows while the pointer is on its row; on a touch screen always, and on one not told as such from the first touch
   const quiet = document.createElement("style");
@@ -68,10 +68,12 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   let skipped = new Set<string>();
   let askName = "", askWhy = "", askFresh = false;
   const el = (tag: string, css = "", text = ""): HTMLElement => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (text) e.textContent = text; return e; };
+  /** A warning of the page: its words in the ink beside the amber warning badge (`dec_control_styles`). */
+  const warnNote = (text: string): HTMLElement => { const d = el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.amberSelected};color:${C.ink}`, text); d.prepend(badge("amber", { icon: "warn", css: `vertical-align:text-bottom;margin-right:${SPACE.close}` })); return d; };
   const section = (title: string, ...rows: HTMLElement[]): HTMLElement => {
-    const s = el("div", `background:${C.paper};border:${lineOf(C.lineSection)};border-radius:${RADIUS.chip};padding:6px 18px 12px;margin:0 0 16px`);
+    const s = el("div", `background:${C.paper};border:${lineOf(C.line)};border-radius:${RADIUS.chip};padding:6px 18px 12px;margin:0 0 16px`);
     const h = el("h2", `font-size:${TEXT_SIZE.heading};margin:14px 0 6px;display:flex;align-items:center;gap:${SPACE.row}`);
-    for (const k of SECTION_ICONS[title] ?? []) { const i = el("span", `display:inline-flex;color:${C.textDim}`); i.innerHTML = iconSvg(k); i.querySelector("svg")?.setAttribute("width", "20"); i.querySelector("svg")?.setAttribute("height", "20"); h.append(i); } // (a picture first: a person who cannot read the page can still find the section, `in_3073`)
+    for (const k of SECTION_ICONS[title] ?? []) { const i = el("span", `display:inline-flex;color:${C.faded}`); i.innerHTML = iconSvg(k); i.querySelector("svg")?.setAttribute("width", "20"); i.querySelector("svg")?.setAttribute("height", "20"); h.append(i); } // (a picture first: a person who cannot read the page can still find the section, `in_3073`)
     h.append(el("span", "", t(title)));
     h.className = "whyrow";
     s.append(h, ...rows);
@@ -81,8 +83,8 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const opened = new Set<string>(); // (the descriptions shown: a change draws the page again, and they stay open)
   /** A "?" after a name: pressed, `text` is shown in `box`, and again it goes. */
   const why = (text: string, css: string): { mark: HTMLElement; box: HTMLElement } => {
-    const mark = el("button", `flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border-radius:${RADIUS.circle};border:${lineOf(C.line)};background:${C.paper};color:${C.textHint};font:${fontOf("page", "strong")};font-size:${TEXT_SIZE.note};cursor:pointer`, "?") as HTMLButtonElement;
-    const box = el("div", `font-size:${TEXT_SIZE.note};font-weight:normal;color:${C.textHint};${css}`, text);
+    const mark = el("button", pillShape({ circle: true, height: 20, ink: C.faded }, `display:inline-flex;font-size:${TEXT_SIZE.note};cursor:pointer`), "?") as HTMLButtonElement;
+    const box = el("div", `font-size:${TEXT_SIZE.note};font-weight:normal;color:${C.faded};${css}`, text);
     const show = (): void => { const on = opened.has(text); box.style.display = on ? "block" : "none"; mark.setAttribute("aria-expanded", String(on)); };
     (mark as HTMLButtonElement).type = "button";
     mark.className = "why";
@@ -99,16 +101,24 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     h.after(box);
     return s;
   };
+  /** One choice of several (`dec_control_styles`: squarer in Settings): filled when it is the one, pale when not. */
+  const toggle = (label: string, on: boolean, click: () => void): HTMLButtonElement => {
+    const b = squareButton(document.createElement("button"), { state: on ? "chosen" : "pale", size: "body", strong: true, height: BAR_BTN });
+    b.type = "button";
+    b.textContent = t(label); // (in the language chosen, `q_languages`)
+    b.addEventListener("click", click);
+    return b;
+  };
   /** The languages as a grid of buttons, each in its own name: a person who cannot read the page still finds theirs (`in_3073`). */
   const languageRow = (current: string, pick: (v: string) => void): HTMLElement => {
-    const r = el("div", `padding:9px 0;border-top:${lineOf(C.rule)}`);
+    const r = el("div", `padding:9px 0;border-top:${lineOf(C.pale)}`);
     const grid = el("div", `display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:${SPACE.close}`);
-    for (const l of LANGUAGES) { const b = textButton(l.name, { on: l.code === current, click: () => pick(l.code) }); b.lang = l.code; b.setAttribute("translate", "no"); b.style.width = "100%"; grid.append(b); }
+    for (const l of LANGUAGES) { const b = toggle(l.name, l.code === current, () => pick(l.code)); b.lang = l.code; b.setAttribute("translate", "no"); b.style.width = "100%"; grid.append(b); }
     r.append(grid);
     return r;
   };
   const choice = (label: string, options: { v: string; t: string }[], current: string, pick: (v: string) => void, hint = ""): HTMLElement => {
-    const r = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:9px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
+    const r = el("div", `display:flex;align-items:center;gap:${SPACE.setting};padding:9px 0;border-top:${lineOf(C.pale)};flex-wrap:wrap`);
     r.className = "whyrow";
     const l = el("div", "flex:1;min-width:180px");
     const name = el("div", `display:flex;align-items:center;gap:${SPACE.row}`);
@@ -124,29 +134,38 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       fillSelect(sel, options.map((o) => ({ id: o.v, label: t(o.t) })), current);
       g.append(sel);
     } else for (const o of options) {
-      g.append(textButton(o.t, { on: o.v === current, click: () => pick(o.v) }));
+      g.append(toggle(o.t, o.v === current, () => pick(o.v)));
     }
     r.append(l, g);
     return r;
   };
-  const chip = (text: string, css: string, click: () => void): HTMLElement => { const b = el("button", `padding:6px 10px;border-radius:${RADIUS.row};font:inherit;cursor:pointer;min-height:32px;${css}`, text); b.addEventListener("click", click); return b; };
+  /** One of the two presses inside a key's button: no look of its own. */
+  const keyPart = (text: string, css: string, click: () => void): HTMLElement => { const b = el("button", `align-self:stretch;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:${RADIUS.box};background:transparent;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;${css}`, text); (b as HTMLButtonElement).type = "button"; b.addEventListener("click", click); return b; };
 
   const keyRow = (a: { id: string; label: string }, keys: Keys): HTMLElement => {
-    const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.rule)};flex-wrap:wrap`);
+    const r = el("div", `display:flex;align-items:center;gap:${SPACE.row};padding:6px 0;border-top:${lineOf(C.pale)};flex-wrap:wrap`);
     r.append(el("div", "flex:1;min-width:150px", a.label));
+    // its keys stand together at the right, and stay there when the row is too narrow for one line (`in_3319`)
+    const all = el("div", `display:flex;gap:${SPACE.row};flex-wrap:wrap;justify-content:flex-end;margin-left:auto;max-width:100%`);
+    r.append(all);
     const list = keys[a.id] ?? [];
     for (const [i, spec] of list.entries()) {
       const on = capturing?.action === a.id && capturing.index === i;
-      const g = el("div", "display:flex");
+      // one squarer button with the × inside: two presses side by side, neither inside the other (`dec_control_styles`, `in_3319`)
+      const g = el("div", squareCss({ state: on ? "lit" : "pale", size: "body", height: BAR_BTN, pad: 0, min: 0 }, "gap:0;cursor:default"));
       g.append(
-        chip(on ? "Press a key…" : specText(spec), `border:${lineOf(on ? C.teal : C.line)};background:${on ? C.tealWash : C.paper};border-radius:${RADIUS.row} 0 0 ${RADIUS.row};min-width:70px`, () => { capturing = on ? null : { action: a.id, index: i }; note = ""; draw(); }),
-        chip("×", `border:${lineOf(C.line)};border-left:0;background:${C.paper};border-radius:0 ${RADIUS.row} ${RADIUS.row} 0;color:${C.danger}`, () => { change({ what: "keys", value: unbind(keys, a.id, i) }); capturing = null; note = ""; draw(); }),
+        keyPart(on ? "Press a key…" : specText(spec), "min-width:60px;padding:0 6px 0 12px", () => { capturing = on ? null : { action: a.id, index: i }; note = ""; draw(); }),
+        keyPart("×", `padding:0 ${COARSE ? 16 : 10}px 0 ${COARSE ? 12 : 6}px;color:${C.red}`, () => { change({ what: "keys", value: unbind(keys, a.id, i) }); capturing = null; note = ""; draw(); }),
       );
       g.children[1]!.setAttribute("title", "Take this key away");
-      r.append(g);
+      all.append(g);
     }
     const adding = capturing?.action === a.id && capturing.index >= list.length;
-    r.append(chip(adding ? "Press a key…" : list.length ? "+" : "Set a key", `border:${lineOf(adding ? C.teal : C.lineDashed, "hair", "dashed")};background:${adding ? C.tealWash : C.paper}`, () => { capturing = adding ? null : { action: a.id, index: list.length }; note = ""; draw(); }));
+    const add = squareButton(el("button"), { state: adding ? "lit" : "pale", size: "body", height: BAR_BTN, min: BAR_BTN }, `color:${adding ? C.ink : C.faded}`);
+    add.textContent = adding ? "Press a key…" : list.length ? "+" : "Set a key";
+    (add as HTMLButtonElement).type = "button";
+    add.addEventListener("click", () => { capturing = adding ? null : { action: a.id, index: list.length }; note = ""; draw(); });
+    all.append(add);
     return r;
   };
 
@@ -154,9 +173,22 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const search = document.createElement("input");
   search.type = "search"; search.placeholder = t("Search settings"); search.setAttribute("aria-label", t("Search settings")); search.setAttribute("translate", "no");
   plainField(search, "name");
-  search.style.cssText = `flex:1 1 100%;order:1;box-sizing:border-box;width:100%;padding:9px 12px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px`;
+  search.style.cssText = `flex:1;width:100%;min-width:0;border:0;padding:0;margin:0;outline:none;background:transparent;font:inherit;color:${C.ink};-webkit-appearance:none;appearance:none`;
+  // the box it stands in is the pill the Done button is (`in_3320`), with a looking glass at its left; a label, so a press anywhere on it types; its edge is teal while it is typed in
+  const searchBox = el("label", pillShape({}, `flex:1 1 0;min-width:0;justify-content:flex-start;cursor:text`));
+  searchBox.innerHTML = iconSvg("search");
+  (searchBox.firstElementChild as SVGElement).style.cssText = `flex:none;color:${C.faded}`;
+  searchBox.append(search);
+  const searchEdge = searchBox.style.borderColor;
+  search.addEventListener("focus", () => { searchBox.style.borderColor = C.teal; });
+  search.addEventListener("blur", () => { searchBox.style.borderColor = searchEdge; });
   search.addEventListener("input", () => filter());
-  const none = el("div", `display:none;padding:8px 2px;color:${C.textHint}`, "No settings match");
+  const none = el("div", `display:none;padding:8px 2px;color:${C.ink}`, "No settings match");
+  /** Hides a row, or gives it back as it was: its own `display` (a row is a flex line, a shut description is `none`) is kept, not cleared (`in_3319`). */
+  const showIf = (e: HTMLElement, on: boolean): void => {
+    if (!on) { e.dataset.was ??= e.style.display; e.style.display = "none"; }
+    else if (e.dataset.was !== undefined) { e.style.display = e.dataset.was; delete e.dataset.was; }
+  };
   /** Only what has the words typed: a section whose name or description has them is shown whole, else its rows that have them (a row's hidden description counts). With nothing typed all is as drawn. */
   const filter = (): void => {
     const q = search.value.trim().toLocaleLowerCase();
@@ -168,10 +200,10 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
       let shown = whole, head: HTMLElement | null = null, headHit = false;
       for (const r of rows) {
         if (r.dataset.about !== undefined) continue;
-        if (r.dataset.group !== undefined) { head = r; headHit = !whole && hit(r); r.style.display = whole || headHit ? "" : "none"; if (headHit) shown = true; continue; }
+        if (r.dataset.group !== undefined) { head = r; headHit = !whole && hit(r); showIf(r, whole || headHit); if (headHit) shown = true; continue; }
         const on = whole || headHit || (r.dataset.extra === undefined && hit(r));
-        r.style.display = on ? "" : "none";
-        if (on) { shown = true; if (head) head.style.display = ""; }
+        showIf(r, on);
+        if (on) { shown = true; if (head) showIf(head, true); }
       }
       s.style.display = shown && !(s.dataset.other !== undefined && !q && touch() && !showOther) ? "" : "none";
       if (shown) any = true;
@@ -183,8 +215,8 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
 
   const draw = (): void => {
     const p = read();
-    const head = el("div", `position:sticky;top:0;background:${C.fillPage};padding:14px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
-    head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, t("Settings")), textButton("Done", { tone: "primary", click: close }), search);
+    const head = el("div", `position:sticky;top:0;background:${C.page};padding:14px 0 10px;display:flex;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
+    head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:none`, t("Settings")), searchBox, textButton("Done", { tone: "primary", click: close }));
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
     body.append(profileSection(p));
@@ -205,7 +237,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       choice("Show cuts", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.cuts ? "on" : "off", (v) => { change({ what: "cuts", value: v === "on" }); draw(); }, "On: what each cut took away is drawn faintly. Off: only for the cut you select."),
       choice("Axes and planes", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.axes ? "on" : "off", (v) => { change({ what: "axes", value: v === "on" }); draw(); }, "How a new or opened project starts. The dot at the origin shows or hides them."),
       // the one switch of the detailed display (`dec_detailed_display`, `in_2692`, `in_2694`): off unless switched on; it changes what is drawn and nothing that a click, a key or a number does
-      choice("Detailed display", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.detailed ? "on" : "off", (v) => { change({ what: "detailed", value: v === "on" }); draw(); }, "Off: a sketch shows the dimensions and constraints of what you select. On, as in other CAD programs: an open sketch shows all its dimensions with their witness lines and all its constraints, says beside its name whether it is under-defined or fully defined, and is drawn blue while under-defined; History rows carry their amounts and a cut is named Cut. It changes only what is shown."),
+      choice("Detailed display", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.detailed ? "on" : "off", (v) => { change({ what: "detailed", value: v === "on" }); draw(); }, "Off: a sketch shows the dimensions and constraints of what you select. On, as in other CAD programs: an open sketch shows all its dimensions with their witness lines and all its constraints, says beside its name whether it is under-defined or fully defined, and is drawn teal while under-defined; History rows carry their amounts and a cut is named Cut. It changes only what is shown."),
     ));
     const inch = p.units === "in";
     const tag = (text: string): string => t("{0} (default)", text); // the value the app starts with is in the list with its own number, and says so (`in_3076`)
@@ -235,7 +267,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     // for a computer with little power (`dec_settings_more`, `in_3036`): off is how the app is; the button puts them all back
     const lowPower = p.light || p.plain;
     const usualRow = el("div", `padding:8px 0 2px;display:flex;align-items:center;gap:${SPACE.loose}`);
-    usualRow.append(textButton("Back to default", { click: () => { change({ what: "performanceUsual" }); draw(); } }), el("span", `font-size:${TEXT_SIZE.note};color:${C.textHint}`, lowPower ? "Some of these are on." : "As the app is."));
+    usualRow.append(textButton("Back to default", { click: () => { change({ what: "performanceUsual" }); draw(); } }), el("span", `font-size:${TEXT_SIZE.note};color:${C.faded}`, lowPower ? "Some of these are on." : "As the app is."));
     body.append(about(section("Performance",
       
       choice("Light graphics", [{ v: "off", t: "Off" }, { v: "on", t: "On" }], p.light ? "on" : "off", (v) => { change({ what: "light", value: v === "on" }); draw(); }, "The picture is drawn at one pixel to a screen pixel, never more. The biggest saving on a sharp screen; lines and text are a little softer."),
@@ -252,13 +284,13 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     ), "Off: a snap only places the point or the line, and its constraint is offered as an amber icon you can click. On: a constraint of that kind is made at once, as in other CAD programs. All are off unless you switch them on here."));
     body.append(section("Saved files", choice("Include the log of what was done", [{ v: "on", t: "Include" }, { v: "off", t: "Leave out" }], p.keepHistory ? "on" : "off", (v) => { change({ what: "keepHistory", value: v === "on" }); draw(); }, "A saved project always holds the model and its steps. With this on it also holds the last few hundred things done (clicks, typed numbers, menu choices) so a problem can be looked into from the file; it makes the file larger.")));
     body.append(section("Usage statistics", choice("Help improve the app", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.usage ? "on" : "off", (v) => { change({ what: "usage", value: v === "on" }); draw(); }, USAGE_HINT),
-      ...(p.usage ? [el("div", `padding:6px 0 2px;border-top:${lineOf(C.rule)}`)] : []),
+      ...(p.usage ? [el("div", `padding:6px 0 2px;border-top:${lineOf(C.pale)}`)] : []),
     ));
     if (p.usage) {
       const box = body.lastElementChild!;
       const lines = showSent ? p.usageLines() : [];
       box.lastElementChild!.append(textButton(showSent ? "Hide what would be sent" : "Show what would be sent", { on: showSent, click: () => { showSent = !showSent; draw(); } }));
-      if (showSent) box.append(el("pre", `font:${fontOf("page")};font-size:${TEXT_SIZE.note};color:${C.textHint};white-space:pre-wrap;margin:8px 0 0;max-height:240px;overflow:auto`, lines.length ? lines.join("\n") : "Nothing yet."));
+      if (showSent) box.append(el("pre", `font:${fontOf("page")};font-size:${TEXT_SIZE.note};color:${C.faded};white-space:pre-wrap;margin:8px 0 0;max-height:240px;overflow:auto`, lines.length ? lines.join("\n") : "Nothing yet."));
     }
     const other: HTMLElement[] = []; // (the sections that make no sense for a finger: scroll wheel, trackpad, middle button, the keys and Space)
     other.push(about(section("Mouse and trackpad",
@@ -273,8 +305,8 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const k = about(section("Keyboard"), "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension).");
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
-    if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
-    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`); gh.className = "whyrow"; gh.dataset.group = "1"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, "margin:0 0 4px"); gh.append(mark); box.dataset.extra = "1"; k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
+    if (note) k.append(warnNote(note));
+    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.faded};margin:12px 0 2px`); gh.className = "whyrow"; gh.dataset.group = "1"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, "margin:0 0 4px"); gh.append(mark); box.dataset.extra = "1"; k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
     const spacer = el("div", "height:10px");
     spacer.dataset.extra = "1";
     const back = textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys", keysOnly: true }, nextFamilyName(p.families)); else usualKeys(); } });
@@ -286,8 +318,8 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     else {
       // one full width, finger sized row at the end opens the rest, so nothing is out of reach
       const count = 5 + KEY_ACTIONS.length;
-      const more = el("button", `display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;min-height:${TOUCH_MIN}px;padding:10px 18px;margin:0 0 16px;border:${lineOf(C.lineSection)};border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};font:inherit;cursor:pointer;touch-action:manipulation`);
-      more.append(el("span", "", "Keyboard and mouse settings"), el("span", `color:${C.textHint}`, `${count} ${showOther ? "▾" : "▸"}`));
+      const more = el("button", `display:flex;align-items:center;justify-content:space-between;width:100%;box-sizing:border-box;min-height:${TOUCH_MIN}px;padding:10px 18px;margin:0 0 16px;border:${lineOf(C.line)};border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};font:inherit;cursor:pointer;touch-action:manipulation`);
+      more.append(el("span", "", "Keyboard and mouse settings"), el("span", `color:${C.faded}`, `${count} ${showOther ? "▾" : "▸"}`));
       more.setAttribute("aria-expanded", String(showOther));
       more.addEventListener("click", () => { showOther = !showOther; draw(); });
       more.dataset.more = "1";
@@ -340,9 +372,9 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
   const profileSection = (p: Prefs): HTMLElement => {
     const now = currentProfile(valuesOf(p), p.usualKeys, p.families, p.family);
     const pickers = el("div", `display:flex;gap:${SPACE.close};flex-wrap:wrap;padding:6px 0`);
-    for (const f of BUILT_IN_FAMILIES) pickers.append(textButton(f.label, { on: f.id === now, click: () => choose(f.id, false) }));
+    for (const f of BUILT_IN_FAMILIES) pickers.append(toggle(f.label, f.id === now, () => choose(f.id, false)));
     for (const o of p.families) {
-      const on = o.id === now, pill = el("span", `${pillCss(on ? "accent" : "light")};padding:0 4px;gap:0;max-width:100%`);
+      const on = o.id === now, pill = el("span", squareCss({ state: on ? "chosen" : "pale", size: "body", strong: true, height: BAR_BTN, pad: 4 }, "gap:0;max-width:100%;cursor:default")); // (a choice too, with its trash and pencil inside)
       const part = (css: string, title: string, go: () => void): HTMLButtonElement => { const b = el("button", `display:inline-flex;align-items:center;justify-content:center;height:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;${css}`) as HTMLButtonElement; b.type = "button"; b.title = title; b.addEventListener("click", go); return b; };
       const bin = part("min-width:30px;padding:0", "Delete", () => ask({ kind: "delete", id: o.id }));
       bin.innerHTML = iconSvg("trash");
@@ -353,8 +385,8 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       pill.append(bin, name, pen);
       pickers.append(pill);
     }
-    const add = textButton("", { click: () => ask({ kind: "save" }, nextFamilyName(p.families)) });
-    add.innerHTML = iconSvg("plus"); add.title = "New preset"; add.setAttribute("aria-label", "New preset"); add.style.cssText += ";padding:0";
+    const add = toggle("", false, () => ask({ kind: "save" }, nextFamilyName(p.families)));
+    add.innerHTML = iconSvg("plus"); add.title = "New preset"; add.setAttribute("aria-label", "New preset"); add.style.padding = "0"; add.style.minWidth = `${BAR_BTN}px`;
     pickers.append(add);
     return about(section("Saved presets", pickers), PROFILE_HINT);
   };
@@ -364,21 +396,21 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const rows: Row[] = t ? rowsOf(t, valuesOf(p), a.keysOnly) : [];
     const called = familyLabel(a.id, p.families) ?? "";
     const count = (): number => rows.filter((r) => !skipped.has(r.id)).length;
-    card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, a.keysOnly ? `Take the keys of ${called}?` : `Take ${called}?`), el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 10px`, PREVIEW_WORDS));
-    const list = el("div", `max-height:min(50vh,420px);overflow-y:auto;border-top:${lineOf(C.rule)}`);
+    card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, a.keysOnly ? `Take the keys of ${called}?` : `Take ${called}?`), el("div", `font-size:${TEXT_SIZE.note};color:${C.faded};margin:0 0 10px`, PREVIEW_WORDS));
+    const list = el("div", `max-height:min(50vh,420px);overflow-y:auto;border-top:${lineOf(C.pale)}`);
     let group = "";
     const apply = textButton("", { tone: "primary", click: answer });
     const label = (): void => { apply.textContent = count() === 1 ? "Apply 1 change" : `Apply ${count()} changes`; };
     for (const r of rows) {
-      if (r.group !== group) { group = r.group; list.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:10px 0 2px`, group)); }
+      if (r.group !== group) { group = r.group; list.append(el("div", `font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.faded};margin:10px 0 2px`, group)); }
       const row = document.createElement("label");
-      row.style.cssText = `display:flex;align-items:flex-start;gap:${SPACE.row};padding:7px 0;border-top:${lineOf(C.rule)};cursor:pointer;min-height:${COARSE ? TOUCH_MIN : 32}px`;
+      row.style.cssText = `display:flex;align-items:flex-start;gap:${SPACE.row};padding:7px 0;border-top:${lineOf(C.pale)};cursor:pointer;min-height:${COARSE ? TOUCH_MIN : 32}px`;
       const box = document.createElement("input");
-      box.type = "checkbox"; box.checked = !skipped.has(r.id); box.style.cssText = `margin:3px 0 0;width:18px;height:18px;flex:none;accent-color:${C.teal}`; // (the app's teal, not the browser's blue, `in_3033`)
+      box.type = "checkbox"; box.checked = !skipped.has(r.id); box.style.cssText = `margin:3px 0 0;width:18px;height:18px;flex:none`;
       box.addEventListener("change", () => { if (box.checked) skipped.delete(r.id); else skipped.add(r.id); label(); });
       const words = el("div", "flex:1;min-width:0");
       words.append(el("div", "", r.from ? `${r.label}: ${r.from} → ${r.to}` : `${r.label}: ${r.to} change`));
-      for (const d of r.detail) words.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textDim};padding:1px 0 0 10px;overflow-wrap:anywhere`, d));
+      for (const d of r.detail) words.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.faded};padding:1px 0 0 10px;overflow-wrap:anywhere`, d));
       row.append(box, words);
       list.append(row);
     }
@@ -393,7 +425,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
     const a = asking;
     if (!a) return null;
     const called = (id: string): string => familyLabel(id, p.families) ?? "";
-    const veil = el("div", `position:fixed;inset:0;z-index:${LAYER.pageQuestion};background:${C.shade25};display:flex;align-items:center;justify-content:center;padding:${SPACE.setting}`);
+    const veil = el("div", `position:fixed;inset:0;z-index:${LAYER.pageQuestion};background:${C.shadeDeep};display:flex;align-items:center;justify-content:center;padding:${SPACE.setting}`);
     // A press outside the card is Cancel, taken on the CLICK that ends it and not on the press (after review): taking the veil away on the press left the click that ends a tap on a touch screen to
     // land on whatever control of the page then stood under the finger (the hazard `guardOpenClicks` is for). The press must have begun on the veil too, so a drag that selects the name and ends
     // outside the card cancels nothing; and the page lets no click through for a moment after, so a second tap does not change a setting either.
@@ -410,7 +442,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       : a.kind === "save" ? "Every setting on this page is saved under this name."
       : a.kind === "rename" ? "" : "The preset is deleted. Your settings stay as they are.";
     card.append(el("div", `font-size:${TEXT_SIZE.heading};font-weight:${WEIGHT.strong};margin:0 0 6px`, title));
-    if (words) card.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.textHint};margin:0 0 10px`, words));
+    if (words) card.append(el("div", `font-size:${TEXT_SIZE.note};color:${C.faded};margin:0 0 10px`, words));
     if (a.kind !== "delete") {
       const label = el("label", `display:flex;align-items:center;gap:${SPACE.row};margin:0 0 6px`);
       const box = document.createElement("input");
@@ -420,7 +452,7 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       label.append(el("span", "", "Name"), box);
       card.append(label);
     }
-    if (askWhy) card.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, askWhy));
+    if (askWhy) card.append(warnNote(askWhy));
     const bar = el("div", `display:flex;gap:${SPACE.row};justify-content:flex-end;flex-wrap:wrap;margin-top:10px`);
     bar.append(textButton("Cancel", { click: unask }));
     if (a.kind === "saveFirst") bar.append(textButton("Don't save", { click: () => goOn(a) })); // (the AI's choice, not the owner's words: the way to take the other profile and let the changed settings go, without a profile to delete afterwards)

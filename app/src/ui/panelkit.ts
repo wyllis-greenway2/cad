@@ -1,8 +1,8 @@
 // The shared pieces of the labelled panels that stand still on the left of the page (`in_685` the gear box, `in_931`, `in_932` the fastener tool): the panel itself, a titled section, a row (the name, the box, its unit, a line saying
 // what it is) and the boxes in it, so every tool's settings look and sit the same. They know nothing of what a row means.
-import { textButton, WINDOW, windowScroll } from "./look.ts";
+import { numberBoxCss, textButton, warnMark, WINDOW, windowScroll } from "./look.ts";
 import { slot, rightSlot, slotCss, slotHeader } from "./slot.ts";
-import { C, LAYER, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { C, CONTROL, LAYER, LEADING, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 import { plainField } from "./plainfield.ts";
 
@@ -28,30 +28,37 @@ export function panelShell(host: HTMLElement, id: string, close: () => void, wat
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu", "click"]) el.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu" && !(e.target instanceof HTMLInputElement)) e.preventDefault(); });
   return el;
 }
-/** A message above the rows: `tone` red for what is wrong, teal for a suggestion, blue for information. */
+/** A message above the rows: `tone` for what is wrong (with the red icon), for a suggestion, for information. */
 export function noteBox(tone: "warn" | "suggest" | "info"): HTMLDivElement {
   const d = document.createElement("div");
-  const [bg, fg] = tone === "warn" ? [C.dangerFill, C.dangerInk] : tone === "suggest" ? [C.suggestFill, C.suggestInk] : [C.infoFill, C.infoInk];
-  d.style.cssText = `display:none;margin:2px 0 6px;padding:6px 8px;border-radius:${RADIUS.box};background:${bg};color:${fg};font-size:${TEXT_SIZE.note};line-height:${LEADING.note}`;
+  const bg = tone === "warn" ? C.redSelected : tone === "suggest" ? C.tealSelected : C.tealHover;
+  d.dataset.tone = tone;
+  d.style.cssText = `display:none;margin:2px 0 6px;padding:6px 8px;border-radius:${RADIUS.box};background:${bg};color:${C.ink};font-size:${TEXT_SIZE.note};line-height:${LEADING.note}`;
   return d;
 }
-export const setNote = (d: HTMLElement, text: string | null | undefined): void => { d.textContent = forDevice(text ?? ""); d.style.display = text ? "block" : "none"; };
+export const setNote = (d: HTMLElement, text: string | null | undefined): void => { d.textContent = forDevice(text ?? ""); d.style.display = text ? "block" : "none"; if (text && d.dataset.tone === "warn") d.prepend(warnMark()); };
 export const panelTitle = (text: string, side: "left" | "right" = "left"): HTMLDivElement => slotHeader(text, side); // (the header row of the window, where the History list has its buttons)
 /** A heading over a group of rows. */
 export function sectionTitle(text: string): HTMLDivElement {
   const t = document.createElement("div");
   t.textContent = text;
-  t.style.cssText = `font-size:${TEXT_SIZE.small};font-weight:${WEIGHT.heavy};letter-spacing:.06em;text-transform:uppercase;color:${C.textMuted};margin:10px 0 0`;
+  t.style.cssText = `font-size:${TEXT_SIZE.small};font-weight:${WEIGHT.heavy};letter-spacing:.06em;text-transform:uppercase;color:${C.faded};margin:10px 0 0`;
   return t;
+}
+/** Dresses a box as the one number box (`numberBoxCss`), its edge teal while it is typed in. `width` in px; `extra` is what differs (a name is read from the left). */
+export function dressBox(input: HTMLInputElement, width: number = CONTROL.numberBox, extra = ""): HTMLInputElement {
+  input.style.cssText = numberBoxCss({ width }, extra);
+  input.addEventListener("focus", () => { input.style.borderColor = C.teal; });
+  input.addEventListener("blur", () => { input.style.borderColor = BORDER; });
+  return input;
 }
 /** The number box of a row. */
 export function numberInput(o: { placeholder?: string; onInput(text: string): void; onEnter(): void; onEscape(): void }): HTMLInputElement {
   const input = document.createElement("input");
   plainField(input, "signed"); // (no ± button here: the pad that has a minus, `in_2811`)
   input.placeholder = o.placeholder ?? "";
-  input.style.cssText = `width:84px;box-sizing:border-box;padding:6px 8px;border:${lineOf(BORDER)};border-radius:${RADIUS.box};font:${fontOf("page", "strong")};text-align:right;outline:none;user-select:text;-webkit-user-select:text`;
-  input.addEventListener("focus", () => { input.select(); input.style.borderColor = C.teal; });
-  input.addEventListener("blur", () => { input.style.borderColor = BORDER; });
+  dressBox(input);
+  input.addEventListener("focus", () => input.select());
   input.addEventListener("input", () => o.onInput(input.value));
   input.addEventListener("keydown", (ev) => {
     ev.stopPropagation(); // the keys typed here are this box's
@@ -77,7 +84,7 @@ export interface Row { el: HTMLDivElement; hint: HTMLDivElement; unit: HTMLSpanE
 /** A row: the name, the box (a number box or a dropdown), the unit, and under them a line saying what it is. */
 export function panelRow(label: string, control: HTMLElement, unit = ""): Row {
   const row = document.createElement("div");
-  row.style.cssText = `padding:6px 0;border-top:${lineOf(C.rule)}`;
+  row.style.cssText = `padding:6px 0;border-top:${lineOf(C.pale)}`;
   const line = document.createElement("div");
   line.style.cssText = `display:flex;align-items:center;gap:${SPACE.row}`;
   const name = document.createElement("label");
@@ -89,14 +96,14 @@ export function panelRow(label: string, control: HTMLElement, unit = ""): Row {
   u.style.cssText = `width:${unit.length > 1 ? 22 : 10}px;opacity:.65`;
   line.append(name, control, u);
   const hint = document.createElement("div");
-  hint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.textHint};margin-top:3px;line-height:${LEADING.hint}`;
+  hint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.faded};margin-top:3px;line-height:${LEADING.hint}`;
   row.append(line, hint);
   return { el: row, hint, unit: u, label: name };
 }
 /** The buttons at the bottom of a panel, which stay there while a long list of rows scrolls. */
 export function panelButtons(left: { label: string; click(): void }, right: { label: string; click(): void }): HTMLDivElement {
   const bar = document.createElement("div");
-  bar.style.cssText = `display:flex;gap:${SPACE.row};justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:${C.paper};border-top:${lineOf(C.rule)}`;
+  bar.style.cssText = `display:flex;gap:${SPACE.row};justify-content:flex-end;margin-top:10px;position:sticky;bottom:-12px;padding:8px 0 4px;background:${C.paper};border-top:${lineOf(C.pale)}`;
   bar.append(textButton(left.label, { click: left.click }), textButton(right.label, { tone: "primary", click: right.click }));
   return bar;
 }

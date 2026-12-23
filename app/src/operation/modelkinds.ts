@@ -358,7 +358,7 @@ export const modelBuild = (k: ModelKind, n: Nums, place: Place): Result<ModelBui
 export const modelOutline = (k: ModelKind, n: Nums): Lines => DEFS[k].outline(n);
 const HOME: Place = { at: [0, 0, 0], ex: [1, 0, 0], ey: [0, 1, 0], ez: [0, 0, 1] };
 const wireMemo = new Map<string, [number, number, number][][]>();
-/** The picture of a model in space (`in_1262`): its own, if it has one, else the lines its steps make (the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles), so every model's blue preview is in 3D. Empty when the numbers make no model. */
+/** The picture of a model in space (`in_1262`): its own, if it has one, else the lines its steps make (the loops of what is extruded at both ends, a turned body's section and rings, a gear's circles), so every model's teal preview is in 3D. Empty when the numbers make no model. */
 /** The lines of a model's picture that the number `key` is (none when the model has no such lines, `in_1380`). */
 export const modelMarks3 = (k: ModelKind, n: Nums, key: string): [number, number, number][][] => DEFS[k].marks3?.(n, key) ?? [];
 export const modelOutline3 = (k: ModelKind, n: Nums): [number, number, number][][] => {

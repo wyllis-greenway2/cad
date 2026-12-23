@@ -60,12 +60,12 @@ export function createHolePanel(host: HTMLElement, h: HolePanelHandlers) {
   const oneBoxes = [0, 1].map((i) => { const box = numberInput({ onInput: (t) => h.oneBy(i, t), onEnter: () => h.commit(), onEscape: () => h.close() }); return { box, row: panelRow("", box, "mm") }; });
   el.append(sectionTitle("Where"), where, oneRow.el, ...oneBoxes.map((o) => o.row.el), rows.rowsFrom.el, rows.by.el, rows.value.el, rows.offset.el, rows.shift.el, rows.rowCount.el, rows.rowGap.el, rows.corners.el, rows.ends.el);
   const pointsRow = document.createElement("div");
-  pointsRow.style.cssText = `padding:8px 0;border-top:${lineOf(C.rule)}`;
+  pointsRow.style.cssText = `padding:8px 0;border-top:${lineOf(C.pale)}`;
   const pointsBtn = textButton("Make points", { click: () => h.points() });
   pointsBtn.title = "make a point at each hole, to move precisely with the move tools; the holes then follow the points";
   const pointsHint = document.createElement("div");
   pointsHint.textContent = forDevice("a point at each hole, to move with the move tools (arrows, typed numbers); the holes follow them. In the view: drag a hole to move it, click it and press Delete to take it out");
-  pointsHint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.textHint};margin-top:4px;line-height:${LEADING.hint}`;
+  pointsHint.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.faded};margin-top:4px;line-height:${LEADING.hint}`;
   pointsRow.append(pointsBtn, pointsHint);
   el.append(pointsRow);
   const holeTitle = sectionTitle("The hole picked");

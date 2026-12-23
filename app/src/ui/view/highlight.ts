@@ -37,7 +37,7 @@ export interface Highlight {
   red?: { refs: readonly Ref[]; alpha: number };
   /** what already held when it was asked for again: green, fading (`in_1103`) */
   green?: { refs: readonly Ref[]; alpha: number };
-  /** the copies a repeat that is open would make: they do not exist yet, so they pulse in a soft blue (`in_244`) */
+  /** the copies a repeat that is open would make: they do not exist yet, so they pulse in a soft teal (`in_244`) */
   temp?: readonly Ref[];
   /** the last selected surface spreads its colour from where it was clicked */
   spread: { ref: Ref; point: Vec3; startMs: number } | null;
@@ -45,7 +45,7 @@ export interface Highlight {
 type Kind = "select" | "hover" | "amber" | "held" | "red" | "green" | "temp";
 
 const AXIS_LEN = 30; // the world axes are lines too: pointing at one highlights it to that length
-const { tied: AMBER, refused: RED, held: GREEN, copies: TEMP, dot: DOT } = settings.theme.sketch;
+const { tied: AMBER, refused: RED, held: GREEN } = settings.theme.sketch; // (the same in both themes; what a theme changes is read when it is drawn)
 const teal = settings.orb.color;
 const ringRgb = selectedLook(teal, settings.orb.selectOpacity, [...UNIT.ringGrey]);
 const tealHex = rgb(teal).getHex();
@@ -55,7 +55,7 @@ export const TEAL = tealHex;
 function fillTriangles(s: Scene, ref: Ref, kind: Kind, body: { vertices: Float32Array; triangles: Uint32Array } | null, ranges?: [number, number][]): number[] | null {
   const p = s.parts[ref];
   if (!p) return null;
-  if (p.origin === "world" && kind === "select") return null; // a world plane is never filled blue when picked (`in_116`); the hover ring still shows
+  if (p.origin === "world" && kind === "select") return null; // a world plane is never filled teal when picked (`in_116`); the hover ring still shows
   if (p.kind === "plane" && p.section && p.extent !== undefined) return null; // a cross section plane is only its frame, never filled (`in_2179`)
   if (p.kind === "body" && body && ranges) { // one body of several: all its triangles, from the kernel's faces of it
     const tris: number[] = [];
@@ -110,7 +110,7 @@ function surfaceOrb(kind: Kind, ref: Ref, tris: number[], h: Highlight, unit: nu
 const chunk3 = (flat: readonly number[]): number[][] => { const out: number[][] = []; for (let i = 0; i + 2 < flat.length; i += 3) out.push([flat[i]!, flat[i + 1]!, flat[i + 2]!]); return out; };
 const ringPairs = (o: { center: Vec3; radius: number; normal: Vec3 }): number[] => { const pts = ringOf(o.center, o.radius, o.normal); const out: number[] = []; for (let i = 0; i + 5 < pts.length; i += 3) out.push(pts[i]!, pts[i + 1]!, pts[i + 2]!, pts[i + 3]!, pts[i + 4]!, pts[i + 5]!); return out; };
 
-/** The outline of a filled surface: the sides of its triangles that only one triangle has (so the edges of a selected face are blue too, as the rest of what is selected, `in_206`). Flat pairs of points. */
+/** The outline of a filled surface: the sides of its triangles that only one triangle has (so the edges of a selected face are teal too, as the rest of what is selected, `in_206`). Flat pairs of points. */
 function outlineOfTriangles(tris: number[]): number[] {
   const key = (i: number) => `${Math.round(tris[i]! * 1e3)},${Math.round(tris[i + 1]! * 1e3)},${Math.round(tris[i + 2]! * 1e3)}`;
   const seen = new Map<string, { n: number; seg: number[] }>();
@@ -177,7 +177,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   const pairsOf = (pts: readonly (readonly number[])[]): number[] => { const out: number[] = []; for (let i = 0; i + 1 < pts.length; i++) out.push(...pts[i]!, ...pts[i + 1]!); return out; };
   const flushBatches = () => {
     for (const b of batches.values()) {
-      const fade = <T extends THREE.Object3D>(m: T): T => { if (b.kind === "amber" || b.kind === "held") m.traverse((c) => { c.renderOrder = 8; }); /* (the hint's orange is drawn over the blue of a selected circle or face it is about, `in_301`) */ if (b.alpha < 1) m.traverse((c) => { const mat = (c as THREE.Mesh).material as THREE.Material | undefined; if (mat) { mat.transparent = true; mat.opacity = b.alpha; } }); return m; };
+      const fade = <T extends THREE.Object3D>(m: T): T => { if (b.kind === "amber" || b.kind === "held") m.traverse((c) => { c.renderOrder = 8; }); /* (the hint's amber is drawn over the teal of a selected circle or face it is about, `in_301`) */ if (b.alpha < 1) m.traverse((c) => { const mat = (c as THREE.Mesh).material as THREE.Material | undefined; if (mat) { mat.transparent = true; mat.opacity = b.alpha; } }); return m; };
       const tag = <T extends THREE.Object3D>(m: T): T => { if (b.thru) m.userData.through = true; return m; };
       if (b.segs.length) overlay.add(tag(fade(b.depth ? pen.raise(pen.segments(b.segs, b.col, b.width, true)) : pen.segments(b.segs, b.col, b.width, false))));
       if (b.balls.length) overlay.add(tag(fade(spheresAt(b.balls, b.col, b.depth))));
@@ -229,7 +229,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
       return;
     }
     if (tris && kind === "select" && (p.kind === "face" || (p.kind === "plane" && p.origin !== "world"))) {
-      // a selected face has its edges in the selected blue too
+      // a selected face has its edges in the selected teal too
       // (a body's face: its own edges, since the triangles of a curved face can be split unevenly and their sides would show all over it)
       const edge = p.kind === "plane" && p.origin === "body" ? faceEdges(s, p).flatMap((r) => { const l = get(r); const o = l ? outlineOf(get, l) : null; return o?.shape === "polyline" ? o.pts.slice(1).flatMap((q, i) => [...o.pts[i]!, ...q]) : o?.shape === "segment" ? [...o.a, ...o.b] : o?.shape === "circle" ? ringPairs(o) : []; }) : outlineOfTriangles(tris);
       if (edge.length) { const line = pen.raise(pen.segments(edge, tealHex, settings.pick.edgeWidthPx, true)); line.renderOrder = 5; overlay.add(line); }
@@ -237,7 +237,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     if (tris) { const lit = surfaceOrb(kind, ref, tris, h, unit, nowMs); const by = h.shifts?.[ref]; if (by) lit.position.set(...(by as [number, number, number])); return void overlay.add(lit); }
     const o = outlineOf(get, p);
     const w = kind === "select" ? settings.pick.edgeWidthPx * (p.origin === "body" && (p.kind === "line" || p.kind === "circle") ? 1.7 : 1) : settings.pick.edgeHoverWidthPx; // (a picked edge of a body is heavier than the outline of a picked face, so a face and an edge together can be told from the face alone, `in_2673`)
-    const col = kind === "amber" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? TEMP : tealHex;
+    const col = kind === "amber" ? AMBER : kind === "red" ? RED : kind === "green" || kind === "held" ? GREEN : kind === "temp" ? settings.theme.sketch.copies : tealHex;
     const alpha = kind === "red" ? h.red?.alpha ?? 1 : kind === "green" ? h.green?.alpha ?? 1 : kind === "temp" ? 0.5 + 0.4 * Math.sin(nowMs / 280) : 1; // (the copies breathe: they are not there yet)
     const wide = kind === "red" || kind === "green" || kind === "temp" ? 3.4 : w;
     // a construction line is dashed, and so is what lights it: only the dashes turn teal, the gaps stay clear (the dash as the drawn one has it, `in_2771`)
@@ -258,7 +258,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   };
   // the middle of a circle or an arc is always shown: a small dot, so it can be picked to line the curve up with other things (`in_159`). It is in `marks`, not in `overlay`: a body dragged on the graphics card moves the overlay (its highlight) by the body's matrix, and a dot of a sketch that is not the body's must not go with it (what is the body's is already carried in the scene shown)
   const dots = h.sketching ? centreDots(s) : [];
-  if (dots.length) { const d = spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), DOT, true); if (h.seeThrough !== undefined) d.userData.through = true; marks.add(d); }
+  if (dots.length) { const d = spheresAt(dots.map((at) => ({ at, radius: unit * settings.pick.vertexScale * 0.7 })), settings.theme.sketch.dot, true); if (h.seeThrough !== undefined) d.userData.through = true; marks.add(d); }
   for (const r of h.amber ?? []) mark(r, "amber");
   for (const r of h.held ?? []) mark(r, "held");
   for (const r of h.red?.refs ?? []) mark(r, "red");
@@ -275,10 +275,10 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   // a selected arc or circle shows its centre vertex too, so it can be picked to line the curve up with other things (`in_143`)
   if (h.sketching) for (const r of h.selection) { const p = get(r); if (p && (p.kind === "circle" || (p.kind === "line" && p.center)) && p.center && !h.selection.includes(p.center)) mark(p.center, "hover"); }
   // a selected curved edge of the body shows its middle too, as the curve of a sketch does (`in_209`)
-  if (h.sketching) for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, DOT, false)); }
+  if (h.sketching) for (const r of h.selection) { const p = get(r); const c = p && p.kind === "line" && p.origin === "body" ? edgeCentre(s, p) : null; if (c) overlay.add(sphereAt(c, unit * settings.pick.vertexScale * 0.7, settings.theme.sketch.dot, false)); }
   // a selected spline shows the points it passes through, to take hold of and move (`dec_spline_and_cams`)
   for (const r of h.selection) { const p = get(r); const w = p && p.kind === "line" && p.spline && p.movable ? splineWorld(get, p) : null; if (w) for (const q of w.slice(1, -1)) overlay.add(sphereAt(q, unit * settings.pick.vertexScale * 0.9, tealHex, false)); }
-  // (a part a hint is about stays in the hint's amber: the hover blue would be drawn over it, and the circle or arc the line is tangent to would not look lit, `in_230`)
+  // (a part a hint is about stays in the hint's amber: the hover teal would be drawn over it, and the circle or arc the line is tangent to would not look lit, `in_230`)
   if (h.hover && !h.selection.includes(h.hover) && !(h.amber ?? []).includes(h.hover) && !(h.held ?? []).includes(h.hover)) {
     mark(h.hover, "hover");
     const hp = get(h.hover);
