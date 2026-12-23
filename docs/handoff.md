@@ -10444,3 +10444,7 @@ in_3240 (second part, the same message): a search box on the settings page (ui/s
 ## Handoff 2796 — 2026-12-23
 
 in_3240 (third part, the same message): an extrusion's arrow is two halves, out of the sketch's plane and into it (ids pull and pull:in). Dragging one extrudes that way; with one selected, Shift+click on the other makes it go its depth each way (the step's existing both=1), and dragging either sets it; Shift+click on one of the two lets it go. Extrusions of sketches only; a body face's push/pull keeps its one double arrow. The fast picture of a pull is off while both ways (the kernel's answers are drawn). Shared code: interaction/gizmo.ts, control/handles.ts, control/pointer.ts, operations.ts, frame.ts, roundedit.ts. Checked: typecheck, layers, node scripts (drag, shift, typed). Not seen in a page; no tests run; tests that count an extrude's handles may be out of date. History does not yet say 'both ways' on such a step.
+
+## Handoff 2797 — 2026-12-23
+
+in_3241: the picked (teal) sketch no longer gets the faint amber mark of its other parts (in_2180), which showed as an amber edge under the teal lines. Pointing at a sketch that is not picked still marks them. interaction/frame.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 on a picked sketch may be out of date.
