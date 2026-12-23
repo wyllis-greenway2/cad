@@ -13669,11 +13669,43 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 
 ## in_3237 — 2026-12-23 — directive
 
+> Can we have the sketch name a little smaller, can we have it use a little arrow to point from the name to its sketch, can we have the cancel icon be persistent when active but the pencil icon only shows on hover, it should persist a moment after hover, lets make an eye icon next to the pencil to hide a non active sketch which behaves the same.
+
+## in_3238 — 2026-12-23 — directive
+
+> lets have it so that a non selected sketch is just grey lines and hatch lines, not teal.
+
+## in_3239 — 2026-12-23 — approval
+
+(to "Should untouched body edges also divide a sketch into selectable areas?")
+
+> Make body edges divide
+
+## in_3240 — 2026-12-23 — directive
+
+> okay now the sketch no longer hides after an extrusion. Also can we add a search to settings? Also can we add a new face extrusion type? so the arrow coming out of the plane should be selectable in two halves, the inward facing, and outward facing, whichever one you pull extrudes in that direction, if you shift select both, then they both extrude in their directions at the same rate.
+
+## in_3241 — 2026-12-23 — directive
+
+> it seems like the sketches have an amber edge under the teal edge?
+
+## in_3242 — 2026-12-23 — approval
+
+> yes lets not have amber there
+
+## in_3243 — 2026-12-23 — directive
+
+(a proposal for the full width bar, asking the AI's opinion; not yet a decision to build)
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch? I want to re-imagine how the full width message bar thing could work. So it is there to show messages and operation controls needed for all sorts of different things. The problem is that it takes up a lot of space and causes clutter, so I have been trying to imagine ways to keep it simple and clean. Here are a few tensions to solve, sometimes the message really needs to be seen even if it is dismissed, sometimes the message is in relation to a button and its not always clear when they are seperated. Sometimes it is just duplicate because what you can do in the full width bar you can also do in the page or circle menu. Sometimes it uses more space then it really needs because it just starts stacking vertically. So here is what I am thinking to solve this. All messages show up for a temporary amount of time, and then collapse into the message icon which if clicked shows messages. Some persist in the message icon and some can entirely go away. If the message is about a button, it can have a copy of that button in the message. Otherwise, all operation buttons and icons actually go inline with the xyz buttons centered and if they overflow they go into a the - / + icon which now works differently, instead that icon opens upward and only ever has the undo redo zyx and sometimes the trash and shift icon (for small mobile etc). So basically in summary, there is the full screen icon where it is now, the plus minus icon where it is now but instead of it openeing or closing full width menu thing, it instead holds all the icons of undo redo zyx and sometimes trash and shift and it opens upward. Its default closed and instead of a plus symbol it should just be an xyz symbol. Then inline between the full screen icon and the xyz icon (used to be plus icon) we have all the other operation buttons inline. If they overflow then they can be horizontally scroll-able. Messages always go full width above that icon of rows, they are always temporary and collapse back into the message icon which is also inline with that row of buttons, and some of the messages vanish entirely after being seen. and then everything else is always inline row, what do you think?
+
+## in_3244 — 2026-12-23 — directive
+
 The answer to four questions before more speed work: (1) try only one order of rounds when only a hidden copy fails; (2) keep built shapes between sessions, in the browser; (3) a looser self-crossing check for complex shapes; (4) work on the AI's own branch, targeted tests, merge into `claude/exciting-ptolemy-rdfums` when they pass.
 
 > 1 would this result in failed stuff? would it make more sense to only try what works and succeed faster otherwise fully try? 2 sure but maybe it would also make sense to save file specific data to files or have session files designed to save on the server so memory reset or updates dont break everything? 3 I think not, it is really important that shapes are correct, I only want to go for speed when we know it wont sacrifice part integrity 4 yes.
 
-## in_3238 — 2026-12-23 — directive
+## in_3245 — 2026-12-23 — directive
 
 (with a saved project file of one cylinder, made on a phone, while the second round of speed work was being checked)
 

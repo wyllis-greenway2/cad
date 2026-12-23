@@ -209,7 +209,7 @@ export function candidatesAt(scene: Scene, pv: PointerView, opts: PickOptions = 
   // nothing to show for it, so a size typed for the face was an extrusion of that much on top of it: 14 typed, 24 tall (`in_2991` row 22; the recommendation taken by the owner, `in_3017`: what is drawn under
   // the pointer wins). Where no face of the body is under it (the mouth of a hole) the region is first as before, and so it is while a sketch is open or a sketch tool is armed (`prefer`: the drawing is meant).
   const faceUnder = (opts.prefer ?? "body") === "body" && out.some((c) => { const q = scene.parts[c.ref]; return c.rank === 2 && q?.kind === "plane" && q.origin === "body"; });
-  const edgesOnly = (c: Candidate): boolean => { const q = scene.parts[c.ref]; return q?.kind === "face" && q.loop.length > 0 && q.loop.every((r) => { const l = scene.parts[r]; return l?.kind === "line" && l.origin === "body"; }); };
+  const edgesOnly = (c: Candidate): boolean => { const q = scene.parts[c.ref]; return q?.kind === "face" && !q.holes?.length && q.loop.length > 0 && q.loop.every((r) => { const l = scene.parts[r]; return l?.kind === "line" && l.origin === "body"; }); };
   const AFTER_BODY = (ORIGIN_ORDER.body + ORIGIN_ORDER.world) / 2; // (behind the body's faces, in front of the world's planes)
   const order = (c: Candidate) => (faceUnder && edgesOnly(c) ? AFTER_BODY : ORIGIN_ORDER[scene.parts[c.ref]!.origin]);
   // corners and lines are ordered by how near the pointer is, a corner with a little advantage (you aim at a corner on purpose), not corners first however far they are: pointing at a circle's edge

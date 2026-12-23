@@ -811,6 +811,7 @@ const sketchNames = createSketchNames(host, {
   choose: (id) => { controls.open(); if (!state.tool && !state.op && barSketchId !== id) dispatch({ type: "panelRow", id: `sk:${id}`, act: "pick", still: true }); },
   rename: (id, name) => dispatch({ type: "rename", id, name }),
   turn: (id, open) => { controls.open(); dispatch(open ? { type: "exitSketch" } : { type: "panelRow", id: `sk:${id}`, act: "edit" }); },
+  hide: (id) => dispatch({ type: "runAction", id: `view:hideSketch:${id}` }),
 });
 let barSketchId: string | null = null; // (the sketch the bar's name box renames, set each frame, `in_2816`)
 const toolChip = createToolChip(document.getElementById("bottombar")!, () => { if (dctx.open) drawingDropTool(); else dispatch({ type: "escape" }); }, (mode) => { /* (the bar's pulsing button does what a right click in space does: an operation is applied, a tool is put away, and a spline with points is made first, `in_2958`) */ if (dctx.open) { if (mode === "done") drawingDropTool(); else dispatch({ type: "typed", key: "Enter", shift: false }); return; } if (mode === "apply") { dispatch({ type: "typed", key: "Enter", shift: false }); return; } const rc = (): void => dispatch({ type: "menu", x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2), touch: true }); if (mode === "drawing") dispatch({ type: "typed", key: "Enter", shift: false }); /* (a figure half drawn is made first, as the button did before) */ if (state.tool) rc(); if (state.tool) rc(); }, (o) => dispatch(o.intent), () => stepHistory("undo"), () => stepHistory("redo"), () => dispatch({ type: "exitSketch" }), () => dispatch({ type: "sketchCut" }), () => dispatch({ type: "begin", name: "offsetplane" }), () => dispatch({ type: "runAction", id: "normalTo" }), (id) => dispatch({ type: "runAction", id }), (name) => dispatch(barSketchId ? { type: "rename", id: barSketchId, name } : { type: "sketchNamePending", name }), (id, name) => dispatch({ type: "rename", id, name })); // (the cross of Isolate or of a waiting file runs its own action, `in_2755`; the sketch's name typed in the bar: a rename, or kept until a new sketch has its first figure, `in_2756`)
@@ -2599,9 +2600,12 @@ async function offerKept(kept: NonNullable<ReturnType<typeof autosave.previous>>
   });
   offer = null; dirty = true;
   if (!yes) return;
-  const newer = !stopped?.step && stored && stored.meta.changedAt > kept.savedAt ? stored.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
+  // (read again now: the offer waited for a press, and the project may have been opened and worked on meanwhile; the copy must not put an old state over what the store holds now)
+  const fresh = kept.project ? (await projects.load(kept.project.id)) ?? stored : stored;
+  const movedOn = !!fresh && !!stored && fresh.meta.changedAt !== stored.meta.changedAt; // (worked on while the offer waited: whatever the copy holds, that work is not put back)
+  const newer = fresh && (movedOn || (!stopped?.step && fresh.meta.changedAt > kept.savedAt)) ? fresh.text : null; // (the project was worked on after this copy was made: what the store holds is opened, so the copy does not put it back)
   const r = await openProjectText(newer ?? (stopped?.step ? stopped.text : kept.text));
-  if (r.ok) { adopt(r.value, stored ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
+  if (r.ok) { adopt(r.value, fresh ? { id: kept.project!.id, name: called } : { name: called || "Restored session" }); autosave.forgetPrevious(); say(stopped?.step ? `restored without step ${stopped.step}, which the page stopped on` : called ? `restored ${called}` : "restored"); } else say(`the kept copy could not be opened: ${r.error}`);
   if (r.ok) void learn.settle(); // (a page opened with the tutorial paused on its practice project shows the person's own, `in_3130`)
 }
 async function boot() {
@@ -2806,7 +2810,7 @@ function frame(now: number) {
     toolChip.name(dctx.open ? null : f.selectedName);
     { const sc = scene(state.session); if (namedOf !== sc) { namedOf = sc; named = namedSketches(sc); }
       const pj = projector(state.cam, size.w, size.h).project;
-      sketchNames.update(dctx.open ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId }))); }
+      sketchNames.update(dctx.open ? [] : placeSketchNames(named, basis(state.cam), (p) => pj(p) as [number, number] | null, f.sketchFocus).map((n) => ({ ...n, open: n.id === f.sketchId, picked: n.id === f.sketchFocus }))); }
       barSketchId = f.sketchId;
       toolChip.update(dctx.open ? drawingToolFrame() : f.tool, dctx.open ? null : pendingInsert && !f.confirm && !f.tool && !f.sketching ? { kind: "insertfile", label: "Insert file", cancelOnly: true, leaveAction: INSERT_LEAVE_ID } /* (a file that waits for its click has the cross in the bar: nothing to apply, the click places it, `in_2755`) */ : f.confirm, lastDevice === "touch", dctx.open ? [] : f.options, dctx.open ? sheetCanStep() : f.undoRedo, !dctx.open && f.sketching, !dctx.open && f.sketchCut, dctx.open ? "" : f.sketchName, dctx.open ? null : f.sketchState /* (the detailed display: the sketch's state beside its name, all the time it is open, `dec_detailed_display`; apart from the name, which is typed in, `in_2756`) */); if (!dctx.open) toolChip.offerTeach(); toolChip.publish(); // (a sheet is a world of its own: none of the model's sketch, options or steps show in the bar, `in_2747`)
     { const pg = host.getBoundingClientRect(); const pj = projector(state.cam, size.w, size.h).project; cutParts.update(f.cut ? f.cut.parts.map((p) => { const q = pj(p.at); return { ...p, at: [q[0] + pg.left, q[1] + pg.top] as [number, number] }; }) : null); }

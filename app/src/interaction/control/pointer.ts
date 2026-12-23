@@ -63,7 +63,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, why
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
 import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, addsSaid, GROUP_MORE, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
-import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
+import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo, chooseHalf, isPull } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
 import { faceMiddle } from "../../operation/mates.ts";
@@ -977,6 +977,8 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     const lock = same ? [] : ([a, b].sort() as (0 | 1 | 2)[]);
     return { ...base, lockAxes: lock, handleSel: null, gizmoHover: hit.id, session: { ...base.session, message: heldWords(lock, sectionNow(s) && !s.op ? "the plane" : s.moverSphere ? "the orb" : "the body") } };
   }
+  // a half of an extrusion's arrow (`in_3240`): Shift on the other as well makes it go both ways
+  if (hit && isPull(hit.id) && mover?.kind === "extrude" && !s.repeat) return chooseHalf(base, mover, hit.id, i.shift);
   // Shift on a scale arrow chooses it with the others already chosen: pulling one of them then scales all those axes by the same factor (`in_2189`)
   if (hit && i.shift && hit.id.startsWith("scale:") && hit.axis !== null && !s.repeat && (s.op ?? activeOp(s))?.kind === "scale") {
     const k = hit.axis as 0 | 1 | 2;

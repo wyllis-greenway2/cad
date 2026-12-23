@@ -171,7 +171,7 @@ export function gizmoOf(s: AppState): Gizmo | null {
   })();
   const g = g0; // (a linear repeat shows all three arrows from the start, `in_382`; the helper bubbles only point at one)
   // the arrow of a push / pull or an extrude stands where the face is now: out by the value so far (it stays there when you let go, until the operation ends)
-  const shown0 = g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow" || op.kind === "offsetplane") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
+  const shown0 = g && op?.twoWay && op.normal ? eachWay(g, op.normal, Math.abs(op.value ?? 0)) : g && op && op.normal && (op.kind === "pushpull" || op.kind === "extrude" || op.kind === "offset" || op.kind === "hollow" || op.kind === "offsetplane") ? followed(g, { dir: op.normal, kind: "arrow", id: "pull" }, op.value) : g;
   const fixedArrows = !!g && g.handles.some((h) => h.id === "edge:d0" || h.id === "edge:end"); // (the two arrows of two distances stand at the edge's middle and stay there: sliding them to the click came and went with the drag and made them jump, `in_2186`; the arrows of a size that changes stand at their places along the edge)
   const shown = shown0 && grabMove && !fixedArrows ? movedBy(shown0, grabMove) : shown0; // (after it has gone out by the value: a round wall's arrow is turned with that, so it goes out its own way)
   // a body that is free to turn and slide on a mate has the ring and the arrow of its joint as well (`in_323`)
@@ -179,6 +179,27 @@ export function gizmoOf(s: AppState): Gizmo | null {
   const joint = !s.op && !s.repeat && sel.length === 1 ? jointHandles(sceneOf(s.session), sel[0]!, s.cam) : [];
   const all = joint.length ? { centre: shown?.centre ?? joint[0]!.points[0]!, handles: [...(shown?.handles ?? []), ...joint] } : shown;
   return all && op ? freeHandles(s, op, all) : all;
+}
+
+/** The two halves of an extrusion that goes both ways, each out at its own end. */
+const eachWay = (g: Gizmo, n: Vec3, by: number): Gizmo => ({ centre: g.centre, handles: g.handles.map((h) => ({ ...h, points: h.points.map((p) => add(p, scale(n, h.id === "pull:in" ? -by : by))) })) });
+export const isPull = (id: string): boolean => id === "pull" || id === "pull:in";
+/**
+ * A click on a half of an extrusion's arrow (`in_3240`). With Shift the other half chosen already makes both, and on both it lets the one clicked go; without, that half alone is chosen. A step already made
+ * by the arrow is made again the new way.
+ */
+export function chooseHalf(s: AppState, op0: Op, id: string, shift: boolean): AppState {
+  const had = s.handleSel && isPull(s.handleSel) ? s.handleSel : null;
+  const two = shift && !op0.twoWay && !!had && had !== id;
+  const one = shift && op0.twoWay ? (id === "pull" ? "pull:in" : "pull") : two || (shift && had === id) ? null : id;
+  const size = Math.abs(op0.value ?? 0);
+  const changed = two !== !!op0.twoWay;
+  const op: Op = { ...op0, auto: false, ...(op0.auto ? { byArrow: true } : {}), twoWay: two, ...(changed && op0.value !== null ? { value: !two && one === "pull:in" ? -size : size, typed: "" } : {}) };
+  const next: AppState = { ...s, op, handleSel: two ? null : one, gizmoHover: id };
+  if (!changed || !op0.made) return next;
+  const sess = takeBackLast(s.session, takesOld(op));
+  const made = runOp(sess, op);
+  return made ? { ...next, session: { ...made.session, hover: undefined } } : s;
 }
 
 /** The bodies an operation on whole bodies moves. */
@@ -273,7 +294,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
       }
     }
     const d0 = h ? startDrag(g, h, pr.ray(i.x - i.dx, i.y - i.dy), s.cam) : null;
-    const d = d0 && h ? withScreen(d0, h, pr, i.x - i.dx, i.y - i.dy, env.h) : d0;
+    let d = d0 && h ? withScreen(d0, h, pr, i.x - i.dx, i.y - i.dy, env.h) : d0;
     if (!d || (h!.id === "pivot" && ["mirror", "linear", "revolve"].includes((s.op?.kind ?? s.repeat?.op.kind) as string))) return orbitOrCorner(s, i, env); // (one orb for every operation, `in_2190`: on a mirror, a repeat or a revolve it is placed by clicking, so a drag on it turns the view)
     // (the revolve's orb is dragged to move it, `in_468`)
     if (h!.id.startsWith("mir:") && s.op?.kind === "mirror" && s.op.mirrorAt) { const k = d.axis as 0 | 1 | 2; return { ...s, handleSel: h!.id, op: { ...s.op, auto: false, mirrorAxis: k }, drag: { handle: d, base: 0, mir: { k, from: s.op.mirrorAt[k]! } }, gizmoHover: h!.id }; } // (an arrow of the mirror: it chooses the plane across its axis and moves it, `in_437`) // not on a handle (the revolve's orb is only moved by clicking a line): this drag turns the camera (or drags a corner of a drawing)
@@ -303,7 +324,9 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
     }
     const started = s.op ?? activeOp(s)!;
     const op: Op = started.kind === "revolve" && (h!.id.startsWith("rev:turn:") || h!.id.startsWith("rev:adv:")) ? { ...started, auto: false, ...(started.auto ? { byArrow: true } : {}), axis: d.axis ?? started.axis } : started.kind === "pushpull" || started.kind === "extrude" || started.kind === "offsetplane" || started.kind === "edge" || started.kind === "offset" || started.kind === "hollow" || started.kind === "revolve" ? { ...started, auto: false, ...(started.auto ? { byArrow: true } : {}) } : started; // (`byArrow`: the arrow that showed by itself, kept open by the drag, does not take the tools' letters, `dec_named_parameters` point 5)
-    const base = op.kind === "edge" && h!.id.startsWith("edge:d") ? distanceBase(op, h!.id === "edge:d1") : op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : op.kind === "edge" ? Math.abs(op.value ?? 0) * ((edgeIsChamfer(op) ? "chamfer" : "fillet") === (op.pick ?? "fillet") ? 1 : -1) /* (the pull: out is the kind that was chosen, in is the other, `in_2133`) */ : motionOpen(op) && op.kind !== "scale" ? (h!.axis === op.axis ? op.value ?? 0 : 0) /* (opened again: the pull goes on from the total, along the same axis) */ : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
+    const each = !!op.twoWay && isPull(h!.id);
+    if (!each && h!.id === "pull:in") d = { ...d, dir: scale(d.dir, -1), start: -d.start, ...(d.screen ? { screen: { ...d.screen, ux: -d.screen.ux, uy: -d.screen.uy } } : {}) }; // (the inward half is measured the same way as the other: in is below nothing)
+    const base = each ? Math.abs(op.value ?? 0) : op.kind === "edge" && h!.id.startsWith("edge:d") ? distanceBase(op, h!.id === "edge:d1") : op.kind === "edge" && (h!.id.startsWith("edge:cut:") || h!.id === "edge:end") ? stationBase(op, h!.id) : op.kind === "revolve" ? (h!.id.startsWith("rev:adv:") ? advanceOf(op) : valueOf(op) ?? 0) : op.kind === "edge" ? Math.abs(op.value ?? 0) * ((edgeIsChamfer(op) ? "chamfer" : "fillet") === (op.pick ?? "fillet") ? 1 : -1) /* (the pull: out is the kind that was chosen, in is the other, `in_2133`) */ : motionOpen(op) && op.kind !== "scale" ? (h!.axis === op.axis ? op.value ?? 0 : 0) /* (opened again: the pull goes on from the total, along the same axis) */ : isLive(op) && op.kind !== "scale" ? op.value ?? 0 : 0; // (a revolve has two numbers: the angle of its ring and the advance of its arrow)
     const taken = h!.id.startsWith("move:") && h!.axis !== null && !s.lockAxes.includes(h!.axis) ? { lockAxes: [h!.axis] as (0 | 1 | 2)[] } : {}; // (an arrow that is taken is the one chosen, as one that is clicked is, `in_2020`)
     s = { ...s, ...taken, handleSel: h!.id, op, drag: { handle: op.curved ? { ...d, step: (settings.op.stepMm ?? settings.op.distanceStep) / 5 } : d, base, ...(h!.id.startsWith("rev:turn") ? { turned: { last: 0, total: 0 } } : {}) }, gizmoHover: h!.id }; // (a round face changes by the radius, so the diameter moves twice as fast: a finer step, 0.02 mm of radius) // a handle that showed up by itself becomes the operation being worked
   }
@@ -411,7 +434,7 @@ export function doDragMove(s: AppState, i: Extract<Intent, { type: "orbit" }>, e
   }
   if ("value" in r && s.op.kind === "scale") return { ...s, op: { ...s.op, axes: undefined, value: Math.round((s.drag.base + r.value) * 1e6) / 1e6, typed: "", rot: ["", "", ""] as [string, string, string] } }; // (the diagonal: all together again)
   if ("value" in r && (s.op.kind === "pushpull" || s.op.kind === "extrude" || s.op.kind === "offsetplane") && s.op.origin && s.op.normal) { // a face that is pulled stops in the plane of another body's face when it is near it (`in_2018`); so does an offset plane, which is pulled to the faces it comes next to (`in_2179`)
-    const v = Math.round((s.drag.base + r.value) * 1e6) / 1e6;
+    const v0 = Math.round((s.drag.base + r.value) * 1e6) / 1e6, v = s.op.twoWay ? Math.abs(v0) : v0; // (both ways: the number is how far each goes)
     const hit = pullSnap(sceneOf(s.session), s.op.origin, s.op.normal, v, s.op.parts, s.op.made && s.op.kind !== "offsetplane" ? s.drag.base : null, nearTolMm(s.cam), onPage(pr, env));
     return { ...s, bodySnap: hit ? [hit.snap] : [], op: { ...s.op, value: hit ? hit.value : v, typed: "", rot: ["", "", ""] as [string, string, string] } };
   }

@@ -10425,4 +10425,41 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 `in_3236`: `claude/jolly-fermi-8mz3je` (fastener holes follow their face, the translations) is merged with the owner's branch up to 4b48e3d0 and pushed to `claude/exciting-ptolemy-rdfums`. Checks: check_docs, check_i18n, check_words, typecheck; a headless load with no page errors before the last small commit; targeted test files holefollow, fasteners, words, awaiting, session, facestep, compiler, text pass. No full suite. **Next:** a testing session when the owner asks.
 
 ## Handoff 2791 — 2026-12-23
-Second round of speed work (`in_3237`, `dec_speed_audit_fixes`): the ops made beside the model for a turn's pivot are served from the build before the pull (`interpreter.mjs`); a second order of rounds that cannot win is not described (`compile.ts`, `evaluate.mjs`, `kernel-worker.ts`); the opened model is kept in the browser and drawn at once while the replay runs (`interaction/kept.ts`, `platform/opened-store.ts`, `main.ts`), editing no sooner. Reviewed, mended, and compared on 150 files: 148 identical; two hollow fixtures differ in listing hashes the old code also varies in (roadmap). Targeted tests only. Not run on a phone. `in_3238` (the slow diameter) is being checked, not merged yet.
+`in_3237`: sketch names a little smaller (14px), with an arrow up to the middle of the sketch's lowest part. The open sketch's cross stays; a pencil and an eye (hides the sketch) show on hover of the name and 1.2 s after; where nothing hovers, while the sketch is chosen. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2792 — 2026-12-23
+`in_3238`: a sketch is teal only while open or picked; else its lines, hatching and name are grey (fainter and dashed while another is active, as before). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2793 — 2026-12-23
+`in_3239`: body edges divide a sketch where nothing crosses them: a full circle or closed outline inside a drawn figure, or the innermost one round it. Shared code: `operation/regions.ts`, `operation/loops.ts`, `interaction/picking.ts` (a ring with holes is picked before the body face), `ui/view/content.ts`. Seen in node: on the cad_90 model and a cylinder the new rings are there and extrude with no error. Pin: after extruding the inner ring of cad_90, two overlapping body-piece areas are listed on the plane (the older piece walking, `regions.ts`); not looked into. No tests run; the tests of regions, holes and rims have not been run against this.
+
+## Handoff 2794 — 2026-12-23
+
+in_3240 (first part): after an extrude of a ring whose side is the body's edge, the sketch now counts as hidden (holes count in sketchesOfStep), the copied edges go to the inner sketch instead of a new one, and leftover body-edge pieces no longer draw as sketch lines (pieces under a used side are used; a component of body edges with nothing drawn on it is not cut into pieces). Shared code: operation/ownership.ts, materialize.ts, regions.ts. Checked: typecheck, layers, a node script on the cad_90 model. Not seen in a page; no tests run; region tests of body-only faces (in_2079) could be affected.
+
+## Handoff 2795 — 2026-12-23
+
+in_3240 (second part, the same message): a search box on the settings page (ui/settings.ts): it keeps the rows that have the words, a section whole when its name or description has them, and finds the mouse and keyboard sections on a touch screen without opening them. Two new strings in all locales. Checked: typecheck, layers, check_i18n, check_words. Not seen in a page; no tests run.
+
+## Handoff 2796 — 2026-12-23
+
+in_3240 (third part, the same message): an extrusion's arrow is two halves, out of the sketch's plane and into it (ids pull and pull:in). Dragging one extrudes that way; with one selected, Shift+click on the other makes it go its depth each way (the step's existing both=1), and dragging either sets it; Shift+click on one of the two lets it go. Extrusions of sketches only; a body face's push/pull keeps its one double arrow. The fast picture of a pull is off while both ways (the kernel's answers are drawn). Shared code: interaction/gizmo.ts, control/handles.ts, control/pointer.ts, operations.ts, frame.ts, roundedit.ts. Checked: typecheck, layers, node scripts (drag, shift, typed). Not seen in a page; no tests run; tests that count an extrude's handles may be out of date. History does not yet say 'both ways' on such a step.
+
+## Handoff 2797 — 2026-12-23
+
+in_3241: the picked (teal) sketch no longer gets the faint amber mark of its other parts (in_2180), which showed as an amber edge under the teal lines. Pointing at a sketch that is not picked still marks them. interaction/frame.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 on a picked sketch may be out of date.
+
+## Handoff 2798 — 2026-12-23
+
+in_3242 (to removing the amber on a sketch that is only pointed at): the faint amber on a sketch's other parts (in_2180) is gone altogether. interaction/frame.ts, ui/view/highlight.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 may be out of date.
+
+## Handoff 2798 — 2026-12-23
+
+The owner asked for the region round to be made right and then for the open items to be fixed. Built: the corner patch of the region round (`mitreEnds`, `curvedRegion`: neighbouring tools are cut by the plane that halves the corner), so the gear's 0.3 round is sound (mesh 1631.30, no spikes in the page); the mesh-volume guard (`meshVolume`, `volumesAgree`, last check in `approximateRound`, new `test/volumeguard.test.ts`); the Restore offer reads the project again when pressed (`main.ts` `offerKept`, typecheck only). Tests brought up to date for changes made on purpose: `hollowlimits`, `variablefillet`, `pieces` test 10. Round tests run alone, all pass (list in the roadmap). Not run: the page for the Restore offer, the gear as a test (90 s). The face naming work is another session's.
+
+## Handoff 2799 — 2026-12-23
+
+`in_3243`: the owner proposed a new shape for the bottom bar (one row: full screen, the operation's buttons scrolling, an XYZ button that opens Undo, Redo, XYZ, Shift and Delete upward; messages full width above the row, folding into a message button) and asked what the AI thinks. Recorded and answered in the conversation; nothing built, nothing decided, no tests run. `dec_bar_overflow` is unchanged.
+
+## Handoff 2800 — 2026-12-23
+Second round of speed work (`in_3244`, `dec_speed_audit_fixes`): the ops made beside the model for a turn's pivot are served from the build before the pull (`interpreter.mjs`); a second order of rounds that cannot win is not described (`compile.ts`, `evaluate.mjs`, `kernel-worker.ts`); the opened model is kept in the browser and drawn at once while the replay runs (`interaction/kept.ts`, `platform/opened-store.ts`, `main.ts`), editing no sooner. Reviewed, mended, and compared on 150 files: 148 identical; two hollow fixtures differ in listing hashes the old code also varies in (roadmap). Targeted tests only. Not run on a phone. `in_3245` (the slow diameter) is being checked, not merged yet.

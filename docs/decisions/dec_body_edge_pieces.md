@@ -3,7 +3,7 @@ id: dec_body_edge_pieces
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079, in_2078, in_2080, in_2081, in_2088
+human_input: in_1351, in_1352, in_1363, in_1364, in_1365, in_2073, in_2077, in_2079, in_2078, in_2080, in_2081, in_2088, in_3239
 date: 2026-11-20
 depends_on:
   - dec_sketch_lines_and_constraints: the body's edges that lie in a sketch's plane are lines of the drawing (`in_1338`); this says what becomes of the figure of such pieces once a step is made from it
@@ -39,5 +39,7 @@ Rows 22 and 28 of `docs/reviews/modelling_session_2026-12-17.md`. Nothing above 
 A step that is made from something the body can change must not depend on it. Drawing the pieces into the sketch is the smallest change that makes the figure the step's own, and it is what the human described: the edges of the model that take part in a sketch are part of the sketch.
 
 **A round edge of the body inside a drawn figure (`in_2088`):** an edge of the body that lies in the sketch's plane and that nothing drawn crosses (the mouth of a hole) is a hole of the figure drawn round it, as a smaller circle drawn inside a bigger one is: the figure is a ring and the opening is a region of its own (`operation/regions.ts` `Rim`, `operation/loops.ts`). Its circle is derived (never saved, not picked); when a ring is extruded the opening is drawn into the sketch as a circle of its own (`materializeFigures`), so the step does not depend on the body's edge. A drawn figure that has no body edge inside it is as before.
+
+**A closed outline of the body's edges that nothing drawn touches (`in_3239`):** a boundary of the drawing like a round edge (`in_2088`), when it lies inside a drawn figure or is the innermost one going round a figure still to be used: the ring between the edge and the figure is a region of its own (`operation/regions.ts` `Outline`, `operation/loops.ts`). A figure drawn on the edge itself makes none.
 
 **One place for it (`in_2217`).** The copy of a figure's body-edge pieces into the sketch was made by the extrude's own branch only, so a turn (`in_2216`), a loft and a sweep of a region of a cut face named pieces that exist only in the shown scene and failed with "select lines to extrude". It is now made once, in `opCommand` (`materializedSteps`, `operation/materialize.ts`), for every step of the kinds extrude, revolve, loft and sweep that an operation makes, one after another on the scene the one before made; a figure of drawn sides, or a preview (`preview`, `raw`), is left as it is. An operation that makes a step from figures needs nothing of its own. The extrude branch's own call stays and does nothing the second time. *Not covered:* a step made from figures by a command that does not come through `opCommand` (a paste, a model, a gear), and a sweep's path (it keeps body edges as they are, by design).

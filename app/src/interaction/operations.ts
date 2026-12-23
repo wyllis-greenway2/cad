@@ -63,6 +63,8 @@ export interface Op {
   parts: Ref[];
   /** the value typed so far (a string, so "1." and "-" can be typed); empty = use `value` */
   typed: string;
+  /** an extrusion that goes its depth each way from the sketch's plane: both halves of its arrow are chosen (`in_3240`) */
+  twoWay?: boolean;
   /** a typed dimension that was refused: its text, kept only while the refusal flashes (`in_366`) */
   refused?: string;
   /** the value from a handle that is being dragged */
@@ -1409,9 +1411,10 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     return { type: "setStepParams", id: op.stepOpen, params: Object.fromEntries(Object.entries(c.step.params).filter(([k]) => keep.includes(k))) as Record<string, number | string> };
   }
   if (op.kind === "revolve") return revolveCommand(scene, op, v);
-  if (op.kind === "extrude" && op.stepOpen) return v === 0 ? null : { type: "setStepParams", id: op.stepOpen, params: { depth: v } }; // (opened again: the depth of the step changes, what else it decided stays)
+  if (op.kind === "extrude" && op.stepOpen) return v === 0 ? null : { type: "setStepParams", id: op.stepOpen, params: { depth: op.twoWay ? Math.abs(v) : v, ...(op.twoWay === undefined ? {} : { both: op.twoWay ? 1 : 0 }) } }; // (opened again: the depth of the step changes, what else it decided stays)
   if (op.kind === "extrude") {
     if (v === 0) return null;
+    const depth = op.twoWay ? Math.abs(v) : v, ways: Record<string, number> = op.twoWay ? { both: 1 } : {};
     // separate figures selected together are extruded in one go but each is a step, and so a body, of its own, with its own height (`in_353`); a hole inside a figure stays with it
     const figs0 = figuresOf({ id, type: "extrude", parts: op.parts, params: op.figs ?? {} });
     // a figure made partly of the body's edges is drawn again as lines and arcs of its own when the step is made, so the step does not depend on the body's edges (`dec_body_edge_pieces`, `in_1365`); a preview keeps the pieces
@@ -1420,10 +1423,10 @@ function opCommandOf(scene: Scene, op: Op, opts: { preview?: boolean; raw?: bool
     const drawnFirst = (c: Command): Command => (copy ? { type: "batch", commands: [...copy.commands, c] } : c);
     const { holes: _h, also: _a, cut: _c, rim: _r, ...rest00 } = op.figs ?? {};
     const rest0 = copy && copy.used.length ? { ...rest00, used: joinRefs(copy.used) } : rest00;
-    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth: v, ...link0(figs), ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
+    if (figs.length < 2) return drawnFirst({ type: "addStep", step: { id, type: "extrude", parts: copy ? figs[0]!.outer : op.parts, params: { depth, ...ways, ...link0(figs), ...(copy ? { ...figureParams(figs), ...rest0 } : (op.figs ?? {})) } } });
     const rest = copy ? rest0 : (({ holes: _h2, also: _a2, ...r }) => r)(op.figs ?? {});
     const first = Number(id.slice(id.lastIndexOf("_") + 1));
-    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth: v, ...link0([f]), ...figureParams([f]), ...rest } } }));
+    const steps = figs.map((f, i): Command => ({ type: "addStep", step: { id: formatId("s", first + i), type: "extrude", parts: f.outer, params: { depth, ...ways, ...link0([f]), ...figureParams([f]), ...rest } } }));
     return { type: "batch", commands: [...(copy ? copy.commands : []), ...steps] };
   }
   if (op.kind === "pushpull" && op.faces && op.faces.length > 1) {

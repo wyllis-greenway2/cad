@@ -75,6 +75,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     h.append(el("span", "", t(title)));
     h.className = "whyrow";
     s.append(h, ...rows);
+    s.dataset.section = "1";
     return s;
   };
   const opened = new Set<string>(); // (the descriptions shown: a change draws the page again, and they stay open)
@@ -94,6 +95,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
   const about = (s: HTMLElement, text: string): HTMLElement => {
     const h = s.firstElementChild!, { mark, box } = why(text, "margin:0 0 8px");
     h.append(mark);
+    box.dataset.about = "1";
     h.after(box);
     return s;
   };
@@ -148,10 +150,41 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     return r;
   };
 
+  // the search (`in_3240`): one box kept through every redraw, so typing is not interrupted; it hides what does not match, and draws nothing again
+  const search = document.createElement("input");
+  search.type = "search"; search.placeholder = t("Search settings"); search.setAttribute("aria-label", t("Search settings")); search.setAttribute("translate", "no");
+  plainField(search, "name");
+  search.style.cssText = `flex:1 1 100%;order:1;box-sizing:border-box;width:100%;padding:9px 12px;border:${lineOf(C.line)};border-radius:${RADIUS.box};font:inherit;color:${C.ink};background:${C.paper};min-height:40px`;
+  search.addEventListener("input", () => filter());
+  const none = el("div", `display:none;padding:8px 2px;color:${C.textHint}`, "No settings match");
+  /** Only what has the words typed: a section whose name or description has them is shown whole, else its rows that have them (a row's hidden description counts). With nothing typed all is as drawn. */
+  const filter = (): void => {
+    const q = search.value.trim().toLocaleLowerCase();
+    const hit = (e: Element): boolean => (e.textContent ?? "").toLocaleLowerCase().includes(q);
+    let any = false;
+    for (const s of Array.from(page.querySelectorAll<HTMLElement>("[data-section]"))) {
+      const rows = Array.from(s.children).slice(1) as HTMLElement[];
+      const whole = !q || hit(s.firstElementChild!) || rows.some((r) => r.dataset.about !== undefined && hit(r));
+      let shown = whole, head: HTMLElement | null = null, headHit = false;
+      for (const r of rows) {
+        if (r.dataset.about !== undefined) continue;
+        if (r.dataset.group !== undefined) { head = r; headHit = !whole && hit(r); r.style.display = whole || headHit ? "" : "none"; if (headHit) shown = true; continue; }
+        const on = whole || headHit || (r.dataset.extra === undefined && hit(r));
+        r.style.display = on ? "" : "none";
+        if (on) { shown = true; if (head) head.style.display = ""; }
+      }
+      s.style.display = shown && !(s.dataset.other !== undefined && !q && touch() && !showOther) ? "" : "none";
+      if (shown) any = true;
+    }
+    const more = page.querySelector<HTMLElement>("[data-more]");
+    if (more) more.style.display = q ? "none" : "flex";
+    none.style.display = q && !any ? "block" : "none";
+  };
+
   const draw = (): void => {
     const p = read();
-    const head = el("div", `position:sticky;top:0;background:${C.fillPage};padding:14px 0 10px;display:flex;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
-    head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, t("Settings")), textButton("Done", { tone: "primary", click: close }));
+    const head = el("div", `position:sticky;top:0;background:${C.fillPage};padding:14px 0 10px;display:flex;flex-wrap:wrap;align-items:center;gap:${SPACE.head};z-index:${LAYER.stickyHead}`);
+    head.append(el("div", `font-size:${TEXT_SIZE.title};font-weight:${WEIGHT.strong};flex:1`, t("Settings")), textButton("Done", { tone: "primary", click: close }), search);
     const body = el("div", "max-width:720px;margin:0 auto;padding:0 16px 40px");
     body.append(head);
     body.append(profileSection(p));
@@ -237,15 +270,18 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       choice("Zoom toward the pointer", [{ v: "on", t: "On" }, { v: "off", t: "Off" }], p.zoomToCursor ? "on" : "off", (v) => { change({ what: "zoomToCursor", value: v === "on" }); draw(); }, "On: the wheel zooms in and out at the point under the pointer. Off: toward the middle of the view."),
       choice("Wheel forward", [{ v: "in", t: "Zooms in" }, { v: "out", t: "Zooms out" }], p.wheelReversed ? "out" : "in", (v) => { change({ what: "wheelReversed", value: v === "out" }); draw(); }, "Zooms out: as in SolidWorks and Fusion 360."),
     ), "A left drag on an empty spot rotates the view. To select with a box, hold the left button still for a moment, then drag: left to right takes what is wholly inside it, right to left also what it touches."));
-    const keys = el("div", "");
     const k = about(section("Keyboard"), "Click a key to change it, × to take it away, or add one. Ctrl also means Cmd. Every tool and command is listed; most have no key until you set one, or take a family above. A key that another action has moves to the one you set it on. A Game mode key can be another action's key as well: it flies only while game mode is on, and is the other action's while it is off (D is Fly right and Dimension).");
     // game mode by Space, held or switched (`dec_game_mode_hold_space` point 4, `in_2696`, `in_2698`)
     k.append(choice("Space (game mode)", [{ v: "hold", t: "Hold" }, { v: "toggle", t: "Toggle" }], p.spaceFly, (v) => { change({ what: "spaceFly", value: v as Prefs["spaceFly"] }); draw(); }, "Hold: the view flies while Space is held down; let it go and the pointer, the buttons and the letter keys are as usual again. Toggle: Space switches flying on, and Space again switches it off. While flying, the Game mode keys below move the view, and the mouse or the arrow keys look around."));
     if (note) k.append(el("div", `padding:8px 10px;margin:6px 0;border-radius:${RADIUS.box};background:${C.warnFill};color:${C.warnInk}`, note));
-    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`); gh.className = "whyrow"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, "margin:0 0 4px"); gh.append(mark); k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
-    k.append(el("div", "height:10px"), textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys", keysOnly: true }, nextFamilyName(p.families)); else usualKeys(); } })); // (keys that match no family are not replaced without the question, `in_2707`)
-    keys.append(k);
-    other.push(keys);
+    for (const g of KEY_GROUPS) { const gh = el("div", `display:flex;align-items:center;gap:${SPACE.row};font-size:${TEXT_SIZE.note};font-weight:${WEIGHT.strong};color:${C.textDim};margin:12px 0 2px`); gh.className = "whyrow"; gh.dataset.group = "1"; gh.append(el("span", "", g)); k.append(gh); const said = KEY_GROUP_NOTES[g]; if (said) { const { mark, box } = why(said, "margin:0 0 4px"); gh.append(mark); box.dataset.extra = "1"; k.append(box); } /* (the Game mode keys, `in_2702`; the standard views and the browser's own Ctrl with a digit, `in_2705`) */ for (const a of KEY_ACTIONS.filter((x) => x.group === g)) k.append(keyRow(a, p.keys)); }
+    const spacer = el("div", "height:10px");
+    spacer.dataset.extra = "1";
+    const back = textButton("Put every key back", { click: () => { if (currentFamily(p.keys, p.usualKeys, p.families, p.family) === null) ask({ kind: "saveFirst", then: "usualKeys", keysOnly: true }, nextFamilyName(p.families)); else usualKeys(); } });
+    back.dataset.extra = "1";
+    k.append(spacer, back); // (keys that match no family are not replaced without the question, `in_2707`)
+    other.push(k);
+    for (const s of other) s.dataset.other = "1";
     if (!touch()) body.append(...other); // (a mouse or a keyboard: the page is as it was)
     else {
       // one full width, finger sized row at the end opens the rest, so nothing is out of reach
@@ -254,12 +290,15 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       more.append(el("span", "", "Keyboard and mouse settings"), el("span", `color:${C.textHint}`, `${count} ${showOther ? "▾" : "▸"}`));
       more.setAttribute("aria-expanded", String(showOther));
       more.addEventListener("click", () => { showOther = !showOther; draw(); });
-      body.append(more);
-      if (showOther) body.append(...other);
+      more.dataset.more = "1";
+      body.append(more, ...other); // (hidden by the filter until asked for, or searched)
     }
+    body.append(none);
     const top = page.scrollTop;
     const q = question(p);
     page.replaceChildren(body, ...(q ? [q] : []));
+    filter();
+    if (search.value) setTimeout(filter); // (again once the new rows are translated)
     page.scrollTop = top;
     const box = q?.querySelector("input");
     if (box) { box.focus(); if (askFresh) box.select(); } // (the name is there to be typed over, or kept as it is)
@@ -416,12 +455,12 @@ choice("Edge lines", [{ v: "on", t: "Show" }, { v: "off", t: "Hide" }], p.outlin
       capturing = null; draw();
       return;
     }
-    if (e.key === "Escape") { e.preventDefault(); close(); }
+    if (e.key === "Escape") { e.preventDefault(); if (search.value) { search.value = ""; filter(); } else close(); }
   };
   const close = (): void => { page.style.display = "none"; capturing = null; note = ""; asking = null; askWhy = ""; showOther = false; window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   for (const t of ["pointerdown", "pointerup", "wheel", "contextmenu"]) page.addEventListener(t, (e) => { e.stopPropagation(); if (t === "contextmenu") e.preventDefault(); });
   return {
-    open(): void { capturing = null; note = ""; asking = null; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },
+    open(): void { search.value = ""; capturing = null; note = ""; asking = null; armed(); draw(); page.style.display = "block"; window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); },
     close,
     get isOpen() { return page.style.display !== "none"; },
     element: page,

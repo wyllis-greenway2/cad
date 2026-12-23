@@ -193,6 +193,8 @@ export function gizmoFor(scene: Scene, op: Op, cam: Camera, sphere = false): Giz
     // (a pulled face whose number is measured back through the body, `in_2045`: one tip, out of the material; the dashed line the other way is what the number measures)
     // (a face of the body: a head at each end, the inward one ON the face and not inside the body, `in_2064`)
     if (op.kind === "pushpull") return { centre: op.origin, handles: [{ id: "pull", kind: "arrow", both: true, axis: null, points: [op.origin, add(op.origin, scale(op.normal, 2 * HALF * L))] }] };
+    // an extrusion's arrow is two halves, out of the sketch's plane and into it, each taken on its own; both chosen, it goes both ways (`in_3240`)
+    if (op.kind === "extrude") return { centre: op.origin, handles: [arrowAlong("pull", null, op.origin, op.normal, HALF * L), arrowAlong("pull:in", null, op.origin, op.normal, -HALF * L)] };
     return { centre: op.origin, handles: [arrowBoth("pull", op.origin, op.normal, HALF * L)] };
   }
   if (op.kind === "mirror" && op.mirrorBox && op.mirrorAt) {

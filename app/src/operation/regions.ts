@@ -219,12 +219,14 @@ function leaving(cu: Extract<Curve, { k: "exact" }>, t: number, to: number): { d
 
 /** A round edge of the body that lies in a plane drawn on, with nothing drawn across it (a hole's mouth): the circle and its centre as parts of their own, made into a face only where a drawn figure round it makes it a hole (`derivedFaces`, `in_2088`). */
 export interface Rim { plane: Ref; circle: Circle; centre: Corner }
-export interface Regions { faces: Face[]; parts: Part[]; taken: Set<Ref>; rims: Rim[] }
+/** A closed outline of the body's own edges on a sketch's plane that nothing drawn touches: a boundary of the drawing where it goes round a drawn figure or lies inside one (`loops.ts`). */
+export interface Outline { plane: Ref; lines: Ref[] }
+export interface Regions { faces: Face[]; parts: Part[]; taken: Set<Ref>; rims: Rim[]; outlines: Outline[]; spent: ReadonlySet<Ref> }
 
 /** The faces of the plane's drawing wherever the curves cross, touch or end on each other (anything that is not just separate closed shapes). */
 export function regionsOf(s: Scene): Regions {
   let materialOf: Map<Ref, [V2, V2, V2][] | null> | undefined;
-  const res: Regions = { faces: [], parts: [], taken: new Set(), rims: [] };
+  const res: Regions = { faces: [], parts: [], taken: new Set(), rims: [], outlines: [], spent: new Set() };
   const get: Lookup = (r) => s.parts[r];
   // what an extrude has used up is out of the drawing: a new circle drawn over a circle that was extruded is not cut by it
   // (a piece of a cut shape is made of sides that other pieces still use: such a step says `cut`, or names derived parts; its circles are still used up)
@@ -234,6 +236,7 @@ export function regionsOf(s: Scene): Regions {
     const cut = st.params.cut !== undefined || refs.some((r) => r.includes("@"));
     return cut ? refs.filter((r) => s.parts[r]?.kind === "circle") : refs;
   }));
+  res.spent = spent;
   // a plane where an extrude of pieces was made before the body's edges cut the drawing (no `rim` in its step) keeps its pieces as they were named: the edges are left out there, or the step would lose its parts (`in_1338`)
   const oldPieces = new Set<Ref>();
   for (const st of s.steps) {
@@ -369,7 +372,13 @@ export function regionsOf(s: Scene): Regions {
     const root = (r: Ref): Ref => { let x = r; while (comp.get(x) && comp.get(x) !== x) x = comp.get(x)!; return x; };
     for (const p of live) { for (const r of [p.from, p.to]) if (!comp.has(r)) comp.set(r, r); comp.set(root(p.from), root(p.to)); }
     const complex = new Set<Ref>();
-    for (const p of live) if (!p.whole || p.curve.k === "circle" || (deg.get(p.from) ?? 0) > 2 || (deg.get(p.to) ?? 0) > 2) complex.add(root(p.from));
+    // (the body's edges meeting each other are no drawing: cut into pieces by that alone, they stood lined and hatched as a sketch after an extrusion)
+    const drawnIn = new Set(live.filter((p) => !p.curve.ref.startsWith("b/")).map((p) => root(p.from)));
+    for (const p of live) if (drawnIn.has(root(p.from)) && (!p.whole || p.curve.k === "circle" || (deg.get(p.from) ?? 0) > 2 || (deg.get(p.to) ?? 0) > 2)) complex.add(root(p.from));
+    // (a loop of the body's edges alone, with nothing on it, is kept aside as it is)
+    const alone = new Map<Ref, Piece[]>();
+    for (const p of live) if (!complex.has(root(p.from))) { const k = root(p.from); const list = alone.get(k); if (list) list.push(p); else alone.set(k, [p]); }
+    for (const list of alone.values()) if (list.every((p) => p.curve.ref.startsWith("b/"))) res.outlines.push({ plane: plRef, lines: list.map((p) => p.curve.ref).sort() });
     live = live.filter((p) => complex.has(root(p.from)));
     // a round edge of the body that nothing drawn crosses (a hole's mouth, a post's rim): kept to be a hole of the figure drawn round it, as a circle drawn there would be (`in_2088`)
     for (const cu of curves) if (cu.k === "circle" && cu.ref.startsWith("b/") && !live.some((p) => p.curve === cu) && extra.has(cu.centre)) {

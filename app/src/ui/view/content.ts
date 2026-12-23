@@ -108,15 +108,15 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   pen.reset();
   const get = lookup(s);
   const used = consumed(s);
-  const edge = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine }));
+  const edge = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketch.note })); // (a sketch that is neither open nor picked is grey; the teal is for the one that is)
   let seenSetter: ((pl: Plane3 | null, focus?: string | null) => void) | null = null;
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
   inkApply = null;
   pulseApply = null;
   // the hatching of each closed figure, with its sketch: it breathes with the lines of the sketch that is open or picked
   const fills: { key: string; m: THREE.MeshBasicMaterial }[] = [];
-  // (while a sketch is open or picked the others' figures are grey and faint, as their lines are)
-  const stillFills = (focus?: string | null): void => { for (const f of fills) { const other = focus !== undefined && f.key !== "" && f.key !== focus; if (other) f.m.color.set(settings.theme.sketch.note); else f.m.color.copy(rgb(settings.orb.color)); f.m.opacity = settings.theme.sketchFillOpacity * (other ? 0.5 : 1); } };
+  // (a figure is teal only while its sketch is open or picked; else grey, and fainter while another is, as the lines are)
+  const stillFills = (focus?: string | null): void => { for (const f of fills) { const mine = !!focus && f.key === focus; if (mine) f.m.color.copy(rgb(settings.orb.color)); else f.m.color.set(settings.theme.sketch.note); f.m.opacity = settings.theme.sketchFillOpacity * (focus && !mine ? 0.5 : 1); } };
   sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
@@ -166,7 +166,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       groups.push({ key, solid, dim, cons, refs });
     }
     const openInk = onTop(new THREE.LineBasicMaterial({ color: settings.theme.sketchLine })); // (the open sketch's own, so its colour moves and no other line's)
-    focusSetter = (focus) => { for (const q of groups) { q.solid.material = focus && q.key === focus ? openInk : edge; const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } if (!focus) { consInk?.color.setHex(settings.theme.sketch.construction); (seen?.material as THREE.LineBasicMaterial | undefined)?.color.setHex(sketchInkNow ?? settings.theme.bodyEdge); } };
+    focusSetter = (focus) => { for (const q of groups) { q.solid.material = focus && q.key === focus ? openInk : edge; const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } consInk?.color.setHex(focus ? settings.theme.sketch.construction : settings.theme.sketch.note); refInk?.color.setHex(focus ? settings.theme.sketch.reference : settings.theme.sketch.note); if (!focus) { (seen?.material as THREE.LineBasicMaterial | undefined)?.color.setHex(sketchInkNow ?? settings.theme.bodyEdge); } };
     { const show = focusSetter; focusSetter = (focus) => { stillFills(focus); show(focus); }; }
     focusSetter(sketchFocusNow);
     const g = new THREE.BufferGeometry();
@@ -214,8 +214,10 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       const pl = p.plane ? get(p.plane) : undefined;
       if (!pl || pl.kind !== "plane") continue;
       const middle = [0, 1, 2].map((k) => { let sum = 0, n = 0; for (let i = k; i < tris.length; i += 3) { sum += tris[i]!; n++; } return n ? sum / n : pl.at[k]!; });
-      const ink = hatchedFill(middle, pl.u, pl.v), edge0 = s.parts[p.disk ?? p.loop[0]!];
-      if (edge0?.origin === "drawn") fills.push({ key: sketchKeyOf(s, edge0.ref), m: ink });
+      const ink = hatchedFill(middle, pl.u, pl.v);
+      // (a ring whose outer side is the body's edge is of the sketch of the figure inside it)
+      const sides = [p, ...(p.holes ?? []).map((h) => s.parts[h])].flatMap((f) => (f?.kind === "face" ? (f.disk ? [f.disk] : f.loop) : []));
+      fills.push({ key: sides.map((r) => sketchKeyOf(s, r)).find((k) => !!k) ?? "", m: ink });
       const m = trisMesh(tris, ink);
       m.userData.sketchFace = p.ref; // (put out while the face is teal, `ui/view.ts`)
       content.add(m);
