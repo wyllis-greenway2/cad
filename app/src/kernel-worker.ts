@@ -6,6 +6,7 @@ import { loadWays, addWays } from "./platform/way-store.ts";
 import type { ExportQuality, KernelGraph, KernelResult, Vec } from "./compiler/kernel/adapter.ts";
 import { evaluateInPieces, evaluateByBody, type PieceHooks } from "./kernel-pieces.ts";
 import { replayText } from "./kernel-replay.ts";
+import { planPieces } from "./compiler/kernel/pieces.ts";
 
 const send = (message: unknown, transfer: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(message, transfer);
 // (which way of making a hollow wall worked is written down when an answer has found out a new one, `platform/way-store.ts`)
@@ -62,6 +63,11 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
     kernel.lite = !!e.data.lite;
     const id = e.data.id;
     stopId = -1;
+    // another order of the rounds, wanted only if it has fewer troubles (`onlyIfFewer`): nothing of it is sent on the way. A model made in pieces counts its troubles in the pieces, so there the order is made whole, as before
+    if (e.data.graph.onlyIfFewer && !e.data.draft && !e.data.lite) {
+      if (!planPieces(e.data.graph)) { void shapeThenCut().catch((err: unknown) => post({ id, failed: String(err) })); return; }
+      delete e.data.graph.onlyIfFewer;
+    }
     // a model of many parts apart is made in pieces, nearest the eye first, and what is made so far is sent as it goes (the page draws it, and ghosts for the rest); anything else is made whole, as it always was
     if (!e.data.draft && !e.data.lite) {
       const hooks: PieceHooks = {
@@ -86,6 +92,7 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
       if (!sheets?.length || e.data.graph.projections?.length) { whole(); return; }
       const before = performance.now();
       const first = kernel.evaluate(uncut);
+      if (first.lost) { post({ id, result: first, heapMB: Math.round(heapBytes() / 1048576), at: { started, sent: performance.timeOrigin + performance.now() } }); return; }
       const part = { ms: Math.round(performance.now() - before), ...(first.perf ? { perf: first.perf } : {}), ops: first.ops };
       // (a step refused for want of memory is not shown: the whole answer says it, and the page makes it again on a new thread)
       if (!first.ops.some((o) => /too big for the kernel's memory/.test(o.error ?? ""))) post({ id, partial: true, result: first }, buffers(first));

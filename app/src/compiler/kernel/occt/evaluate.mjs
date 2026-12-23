@@ -352,15 +352,22 @@ function describeSolid(shape, tess0, lite, vol0) {
  */
 export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
   const t0 = performance.now();
-  const results = compile(graph, !!tess.draft);
+  // (`onlyIfFewer`: another order of the same model, wanted only if it has fewer troubles. The count only grows as the ops are made, so once it is reached the order cannot win and no more is made of it)
+  const limit = graph.onlyIfFewer;
+  const troubled = (id, error, skipped) => (!!error || !!skipped) && !id.includes(limit.aside);
+  let troubles = 0;
+  const results = compile(graph, !!tess.draft, limit ? (id, r) => troubled(id, r.error, r.skipped) && ++troubles >= limit.than : null);
   const tCompile = performance.now();
   let tMesh = tCompile;
   let tFaces = tCompile;
   let tBox = 0;
-  const ops = graph.ops.map((o) => {
+  const ops = graph.ops.filter((o) => results.has(o.id)).map((o) => {
     const r = results.get(o.id);
     return { id: o.id, type: o.type, error: r.error ?? null, ms: r.ms, ...(r.cached ? { cached: true } : {}), ...(r.checkMs >= 1 ? { checkMs: Math.round(r.checkMs) } : {}), ...(r.markMs >= 1 ? { markMs: Math.round(r.markMs) } : {}), ...(r.stages ? { stages: r.stages } : {}), ...(r.culprits ? { culprits: r.culprits } : {}), ...(r.skipped ? { skipped: r.skipped } : {}), ...(r.value?.note ? { note: r.value.note } : {}), ...(r.value?.ranInto ? { ranInto: [...r.value.ranInto] } : {}), ...(r.value?.parted ? { parted: true } : {}), ...(r.value?.crossed ? { crossed: [...r.value.crossed] } : {}), ...(r.value?.shift ? { shift: [...r.value.shift] } : {}), ...(r.value?.adrift ? { adrift: r.value.adrift } : {}), ...(r.value?.used ? { used: r.value.used } : {}), ...(r.value?.cutInto ? { cutInto: r.value.cutInto } : {}), ...(r.value?.through !== undefined ? { through: r.value.through } : {}), ...(r.value?.walls ? { walls: r.value.walls } : {}), ...(r.value?.reach ? { reach: r.value.reach } : {}) };
   });
+  // the answer of an order that lost: what each op says, and nothing of the body (no section cuts, mesh, faces, edges or names, which were made only to be thrown away)
+  const lost = () => (limit && ops.filter((o) => troubled(o.id, o.error, o.skipped)).length >= limit.than ? { ops, lost: true, finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: performance.now() - t0 } : null);
+  if (results.size < graph.ops.length) return lost(); // (stopped part way: already settled)
   const fin = finalSolid(graph, results);
   let mesh = null;
   let vol = null;
@@ -379,6 +386,8 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
     const o = ops.find((x) => x.id === fin.id);
     if (o) o.error = "nothing would be left of the body (the cut takes all of it away)";
   }
+  const out = lost(); // (asked here, after the last thing that can add a trouble)
+  if (out) return out;
   let vertexBodies = null; // (for each corner, the place of its body in `bodies`, when there are several)
   let describeInfo = null; // (how many bodies were described again and how many were found as they were)
   const lite = !!tess.lite; // (a preview of a size being dragged: the mesh, volume and box, not the faces, edges and corners, `in_358`)

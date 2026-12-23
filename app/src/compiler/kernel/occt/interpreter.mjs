@@ -4662,7 +4662,8 @@ function unmarked(op, ops) {
 
 /** Compile the whole graph. Returns per-op results; never throws for op-level failures. */
 /** `quick`: a rough answer for a picture while a size is dragged (`dec_speed_rules`): the safety checks are left out, and what was made without them is kept as unchecked, so that a whole answer asked for later makes it again with them. */
-export function compile(graph, quick = false) {
+/** `enough`, if given, is told each op's result as the next is about to be made: when it says so, no more are made (the results are then of the ops before). */
+export function compile(graph, quick = false, enough = null) {
   quickNow = quick;
   const params = graph.params ?? {};
   const results = new Map(); // id -> {value?, error?, ms}
@@ -4689,7 +4690,10 @@ export function compile(graph, quick = false) {
     },
   };
   const pj = JSON.stringify([params, !!graph.names]);
+  let previous = null;
   for (const op of graph.ops) {
+    if (enough && previous !== null && enough(previous, results.get(previous))) break;
+    previous = op.id;
     const t0 = performance.now();
     // A cut that asks whether it comes out of the far side (`dec_feature_through_cut`: `through` 2) is kept under the key of the same cut that does not ask: the answer "no" is then written into the step, which
     // stops asking, and finds what was made for the question, so no cut is made twice for having asked. One that was kept before it asked (it has no answer) is made again, once, to be judged.

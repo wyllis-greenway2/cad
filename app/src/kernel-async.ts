@@ -213,12 +213,12 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     }
     if (m.result) {
       retried.delete(job.key);
-      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); }
+      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale && !m.result.lost) { lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); }
       if (job.at !== undefined && job.posted !== undefined) { const now = performance.now(); const tripMs = now - job.posted; m.result.trip = { waitMs: job.posted - job.at, tripMs, messageMs: tripMs - (m.result.totalMs ?? 0), ...(m.at ? { toThreadMs: m.at.started - (performance.timeOrigin + job.posted), threadMs: m.at.sent - m.at.started, backMs: received - m.at.sent } : {}) }; }
       cache.set(job.key, m.result);
       if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept)
       if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
-      if (!left(job)) last = m.result;
+      if (!left(job) && !m.result.lost) last = m.result; // (a lost order has no body: it is never what stands in while the next answer is made)
       onChange();
     }
     if (job.after && m.result && !queued && (busy as { key: string } | null)?.key !== job.after.key && !cache.has(job.after.key)) queued = /* (what was told of the rough answer may already have asked for the whole one: it is not made a second time) */ { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)

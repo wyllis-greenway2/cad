@@ -5,7 +5,7 @@ export type Vec = [number, number, number];
 import type { Scene } from "../../operation/scene.ts";
 import type { ViewPieces, ViewRequest } from "../../operation/drawing.ts";
 export interface KernelOp { id: string; type: string; [key: string]: unknown }
-export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec; /** the bodies it cuts (their names); absent: every body (`in_2816`) */ bodies?: string[] }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
+export interface KernelGraph { params: Record<string, number>; ops: KernelOp[]; /** the flat faces of the body are given names that last through the steps (`dec_stable_reference_mechanism`) */ names?: boolean; /** this graph is another order of the same model, wanted only if fewer than `than` of its steps fail or are left out (an op whose id holds `aside` is not counted). Otherwise the answer is `lost`: its `ops` only, none of the body, and the steps after the one that settled it are not made (`troubles` in `compile.ts`) */ onlyIfFewer?: { than: number; aside: string }; /** the sheets that are cutting the view: the kernel makes their cut faces from the solid itself (`in_2240`) */ sheets?: { at: Vec; n: Vec; /** the bodies it cuts (their names); absent: every body (`in_2816`) */ bodies?: string[] }[]; /** what the projections of the model's sketches are asked of the body (`dec_feature_project_edges`): answered in `KernelResult.projections` */ projections?: ProjectionRequest[] }
 export type { ProjectionRequest, ProjectedCurve, ProjectionAnswer } from "../../operation/projection.ts";
 import type { ProjectionRequest, ProjectionAnswer } from "../../operation/projection.ts";
 
@@ -38,6 +38,8 @@ export interface KernelResult {
   /** the sheets the sections were made for: they are used only if these are the sheets asked about */
   sectionSheets?: { at: Vec; n: Vec; bodies?: string[] }[];
   totalMs: number;
+  /** the answer to a graph with `onlyIfFewer` that did not have fewer troubles: `ops` says why, there is no body in it, and it is never drawn */
+  lost?: true;
   /** where the time went (ms): working the operations out, meshing the body, classifying its faces, its edges (`in_216`) */
   perf?: { ops: number; box?: number; mesh: number; faces: number; edges: number };
   /** the bodies of the final shape: how many, and how many were found as they were (not meshed and classified again) */
