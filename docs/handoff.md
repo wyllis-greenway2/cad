@@ -10360,3 +10360,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2769 — 2026-12-23
 `in_3215`: a first visit asks the language, then the CAD program (with the owner's sentence), then the input device; no other message; no ring while a question is up. The sentence names key bindings only, while a program's choice still sets the constraint switches, detail, middle button and wheel too: said to the owner. The mobile tutorial layout waits for the owner's picture. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2770 — 2026-12-23
+`in_3216`: the narrow tutorial bar is two rows again: cross, lesson list (now takes what is left), pause and input button, then the slider (`ui/guide.ts`). Checked: typecheck, layers, check_docs. Not seen in a page.

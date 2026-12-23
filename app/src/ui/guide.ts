@@ -455,7 +455,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       bar.style.rowGap = two ? "6px" : "";
       track.style.order = two ? "1" : "";
       track.style.flexBasis = two ? "100%" : "";
-      envBtn.style.marginLeft = two ? "auto" : "";
+      // the first row holds the cross, the list, pause and the way of working: the list takes what is left of it (its own 190 pushed the last button onto a third row, out of the bar)
+      lessonSel.style.flex = two ? "1 1 0" : "0 1 190px";
+      bar.style.columnGap = two ? SPACE.row : SPACE.setting;
       layout(!!v);
       if (!v) return;
       lastClose = closeBtn.getBoundingClientRect();
