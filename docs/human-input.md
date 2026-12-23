@@ -13873,3 +13873,33 @@ The answer to the AI's question "The Beginner lesson seems not to count \"Apply 
 The answer to the AI's recommendation not to show the winning order of rounds first, and instead to mend the diameter change that can silently do nothing and look for other slow cuts like the one in the cylinder ("Should I do those two, and leave the round order as it is?").
 
 > yes, do both, and leave the round order as it is
+
+## in_3330 — 2026-12-23 — directive
+
+(quoting back the AI's list of what is still open on the owner's branch; the message ends mid-word, the listed line reads on "and some lessons accept the wrong action")
+
+> can you please work on this stuff "Renaming a body to the next automatic name can give two bodies the same name.
+>
+> * Deepening a boss on a block turned 90 degrees is refused.
+>
+> Left from my own work
+>
+> * Holes don't follow a push/pull made after the Cut, a face that turns, or curved and fillet faces.
+> * PDF drawings are still in English in seven languages, including Chinese, Japanese and Hindi.
+> * No native speaker has read the translations.
+>
+> Smaller UI problems
+>
+> * In German, a sketch name can sit on top of an angle number, and some bottom messages are partly English.
+> * A page error can happen on first load.
+> * Most mini lesson cards show a generic picture, and some le"
+
+## in_3331 — 2026-12-23 — approval
+
+The answers to three questions before that work: may checks be run (headless browser and related test files one at a time, no full suite); may free Noto fonts be added so that PDF drawings can say the seven languages; merge into claude/exciting-ptolemy-rdfums when done.
+
+> Yes, check it (Recommended)
+
+> Add all, load on demand (Recommended)
+
+> Yes, merge when done (Recommended)
