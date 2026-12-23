@@ -10221,3 +10221,7 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 
 ## Handoff 2725 — 2026-12-23
 `in_3170`: audit of face and edge names; report in `docs/reviews/face_naming_audit_2026-12-23.md`. **No code changed.** Answer: not stable yet. Worst: a depth edit can drop a whole body (finding 7), a project with a failed step does not reopen (44), a clicked face can take another body's name (47), pulling one of two level faces can swap their names (45). Findings reproduced with throwaway scripts (not kept); no project test run, nothing seen in a page. **Next:** the owner says what to mend; the AI's order is in the report.
+
+## Handoff 2726 — 2026-12-23
+
+`in_3171`: hands-on user testing of `app/` in a real page (nine testers, then a second tester on each finding): `docs/reviews/user_testing_2026-12-23.md`, 86 confirmed. No code changed, no test suite run; `check_docs` only. **Next:** the owner says which to mend. `docs/sources` unchanged.

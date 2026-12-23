@@ -13323,3 +13323,9 @@ About the loading sign changing size and style; answering the AI's question whet
 The opening message of a session asking for an audit of the face names.
 
 > can you please help me work on claude/exciting-ptolemy-rdfums branch? I want to audit our face naming stability system to ensure that we have a good stable system and faces don't lose their id throughout operations because that would really make things get weird and bad.
+
+## in_3171 — 2026-12-23 — directive
+
+The opening message of a session asking for hands-on testing of the app.
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch please? Can you please use the cad program as a regular user would to search for bugs, or UI UX problems?
