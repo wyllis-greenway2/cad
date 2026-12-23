@@ -3963,4 +3963,6 @@ export const JA: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "面が押し込まれました。もう一度：矢印をブロックから離れる方向へドラッグします。",
   "That pulled it out. Try again: drag the arrow in, past the face.": "面が引き出されました。もう一度：矢印を内側へ、面を越えてドラッグします。",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "壁が外側にできました。もう一度：矢印を内側へ、面を越えてドラッグします。",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} 個選択中。次をクリックするか、Shift+クリックで外します（Esc で終了）",
+  "click more to group, or press Enter": "グループに入れるものをさらにクリックするか、Enter を押してください",
 };

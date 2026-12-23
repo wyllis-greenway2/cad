@@ -3963,4 +3963,6 @@ export const NL: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Dat duwde het naar binnen. Probeer opnieuw: sleep de pijl van het blok af.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Dat trok het naar buiten. Probeer opnieuw: sleep de pijl naar binnen, voorbij het vlak.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "De wand kwam aan de buitenkant. Probeer opnieuw: sleep de pijl naar binnen, voorbij het vlak.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} gekozen. Klik op het volgende, of Shift-klik om er een weg te halen (Esc om te stoppen)",
+  "click more to group, or press Enter": "klik op meer om te groeperen, of druk op Enter",
 };

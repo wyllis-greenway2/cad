@@ -3963,4 +3963,6 @@ export const KO: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "면이 안으로 밀렸습니다. 다시: 화살표를 블록에서 멀어지게 끄세요.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "면이 밖으로 당겨졌습니다. 다시: 화살표를 안쪽으로, 면을 지나 끄세요.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "벽이 바깥에 생겼습니다. 다시: 화살표를 안쪽으로, 면을 지나 끄세요.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0}개 선택됨. 다음 것을 클릭하거나 Shift+클릭으로 하나를 빼세요 (Esc로 나가기)",
+  "click more to group, or press Enter": "그룹에 더 넣으려면 클릭하거나 Enter를 누르세요",
 };

@@ -3963,4 +3963,6 @@ export const DA: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Det trykkede den ind. Prøv igen: træk pilen væk fra klodsen.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Det trak den ud. Prøv igen: træk pilen indad, forbi fladen.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Væggen kom udenpå. Prøv igen: træk pilen indad, forbi fladen.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valgt. Klik på den næste, eller Skift-klik for at fjerne en (Esc for at afslutte)",
+  "click more to group, or press Enter": "klik på flere at gruppere, eller tryk på Enter",
 };

@@ -3963,4 +3963,6 @@ export const ID: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Itu mendorongnya ke dalam. Coba lagi: seret panah menjauhi balok.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Itu menariknya keluar. Coba lagi: seret panah ke dalam, melewati muka.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Dinding jadi berada di luar. Coba lagi: seret panah ke dalam, melewati muka.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} dipilih. Klik yang berikutnya, atau Shift-klik untuk mengeluarkan satu (Esc untuk keluar)",
+  "click more to group, or press Enter": "klik lagi untuk dikelompokkan, atau tekan Enter",
 };

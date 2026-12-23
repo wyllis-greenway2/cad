@@ -3963,4 +3963,6 @@ export const ZHTW: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "面被推進去了。再試一次：往離開方塊的方向拖曳箭頭。",
   "That pulled it out. Try again: drag the arrow in, past the face.": "面被拉出來了。再試一次：往內拖曳箭頭，越過該面。",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "壁做到了外面。再試一次：往內拖曳箭頭，越過該面。",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "已選 {0} 個。點擊下一個，或按住 Shift 點擊取消某個（Esc 離開）",
+  "click more to group, or press Enter": "繼續點擊要群組的物件，或按 Enter",
 };

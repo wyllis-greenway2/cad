@@ -3963,4 +3963,6 @@ export const FI: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Tahko painui sisään. Yritä uudelleen: vedä nuolta poispäin kappaleesta.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Tahko vetäytyi ulos. Yritä uudelleen: vedä nuolta sisäänpäin, tahkon ohi.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Seinämä tuli ulkopuolelle. Yritä uudelleen: vedä nuolta sisäänpäin, tahkon ohi.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valittu. Napsauta seuraavaa, tai Vaihto-napsauta poistaaksesi yhden (Esc poistuu)",
+  "click more to group, or press Enter": "napsauta lisää ryhmään, tai paina Enter",
 };

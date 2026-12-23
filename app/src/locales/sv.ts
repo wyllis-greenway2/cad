@@ -3963,4 +3963,6 @@ export const SV: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Då trycktes den in. Försök igen: dra pilen bort från blocket.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Då drogs den ut. Försök igen: dra pilen inåt, förbi ytan.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Väggen hamnade utanför. Försök igen: dra pilen inåt, förbi ytan.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valda. Klicka på nästa, eller skiftklicka för att ta bort en (Esc för att lämna)",
+  "click more to group, or press Enter": "klicka på fler att gruppera, eller tryck på Enter",
 };

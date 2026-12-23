@@ -13391,3 +13391,9 @@ The opening message of a session asking for three changes.
 > So we found a solution for all our problems? what about the outward hollow?
 
 (asks about the open items of `in_3173`; approves nothing.)
+
+## in_3181 — 2026-12-23 — directive
+
+> For the arc tool, if you set the two points, it then asks to set an arc value, but what is that number representing? is it the max arc distance from straight? or is it the radius or diameter of the circle the arc is from? and what should it be? do other cad programs use something standard? what would people expect? 
+>
+> The sketching constraint tools in general seem to have a problem where you cant actually select them. You are supposed to be able to select the tool, then click on the lines to apply it to. But after selection the menu never closes. Instead it seems like you need to select the lines first, then click the tool, but either way should work. Generally all tools should work where you either already selected what you need before arming the tool, or you can arm the tool first and then it prompts you to select what the tool needs.Lets audit our tools and make sure you can select them properly and if you select without the parts pres-elected that it needs then it offers a real useful prompt to help you select what you need.

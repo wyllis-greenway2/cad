@@ -3963,4 +3963,6 @@ export const BN: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "এতে তলটি ভেতরে ঢুকে গেল। আবার চেষ্টা করুন: তীরটি ব্লক থেকে দূরে টানুন।",
   "That pulled it out. Try again: drag the arrow in, past the face.": "এতে তলটি বাইরে বেরিয়ে এল। আবার চেষ্টা করুন: তীরটি ভেতরে, তল পেরিয়ে টানুন।",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "এতে দেয়ালটি বাইরে তৈরি হল। আবার চেষ্টা করুন: তীরটি ভেতরে, তল পেরিয়ে টানুন।",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0}টি বাছা হয়েছে। পরেরটিতে ক্লিক করুন, বা কোনোটি বাদ দিতে Shift-ক্লিক করুন (বেরোতে Esc)",
+  "click more to group, or press Enter": "দলে আরও যোগ করতে ক্লিক করুন, বা Enter চাপুন",
 };

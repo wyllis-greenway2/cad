@@ -3963,4 +3963,6 @@ export const VI: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Mặt đã bị đẩy vào. Thử lại: kéo mũi tên ra xa khối.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Mặt đã bị kéo ra. Thử lại: kéo mũi tên vào trong, qua khỏi mặt.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Thành đã nằm ở bên ngoài. Thử lại: kéo mũi tên vào trong, qua khỏi mặt.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "Đã chọn {0}. Bấm cái tiếp theo, hoặc Shift-bấm để bỏ một cái (Esc để thoát)",
+  "click more to group, or press Enter": "bấm thêm để nhóm, hoặc nhấn Enter",
 };

@@ -87,7 +87,7 @@ import { setLineLength } from "../lengths.ts";
 import { withSession, animateTo, planeView } from "./state.ts";
 import { turnToPlane, onSectionSketchPlane, sectionToSketchOn } from "./section.ts";
 import { BOOLEAN_LABEL } from "../cut.ts";
-import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice } from "./select.ts";
+import { doSimilar, doSameSurface, doSelectAll, doSelectBodies, doGroup, doUngroup, doCutBegin, doCombine, startSubtract, advanceSubtract, startAlign, applyCut, reopenBoolean, startProject, projectChoice, whyNotGroup } from "./select.ts";
 import { PROJECT_ID } from "../project.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS } from "../texttool.ts";
 import type { TextState } from "../tools.ts";
@@ -962,6 +962,13 @@ function cancelOp(s: AppState): AppState {
 /** What is selected now is given to the operation that was waiting for it: it begins if that is what it needed; else it says what is missing and goes on waiting. */
 /** What the bar says while a constraint of the ring waits for its parts (`in_2691`, question 6 a): they are clicked one after another, no Shift needed. */
 export const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
+export const ADDS_PICKED = "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)";
+export const GROUP_MORE = "click more to group, or press Enter";
+/** The bottom line while a constraint waits for its parts (`in_3181`): how they are given, or how many are picked already (also what was selected before it was chosen, so it is not a surprise when it is used). */
+export function addsSaid(sc: Scene, label: string, selection: readonly Ref[]): string {
+  const n = selection.filter((r, k) => { const p = sc.parts[r]; return !(p?.kind === "line" && p.twin && selection.indexOf(p.twin) >= 0 && selection.indexOf(p.twin) < k); }).length; // (a rim of two halves is one thing)
+  return n ? ADDS_PICKED.replace("{0}", String(n)) : `${label}: ${ADDS_HINT}`;
+}
 /** The constraints of one part of a drawing (Horizontal, Vertical, Fix): chosen with several parts selected, each of which it fits alone, it is made on each (`in_2689`, `onshape-hv-multiselect-refused-with-wrong-prompt`). */
 const ONE_PART: Record<string, string> = { "c:horizontal": "horizontal", "c:vertical": "vertical", "c:fixed": "fixed" };
 export function eachAlone(sc: Scene, sel: readonly Ref[], entry: { id: string; of: readonly string[] }): boolean {
@@ -973,6 +980,7 @@ export function eachAlone(sc: Scene, sel: readonly Ref[], entry: { id: string; o
 export function finishAwaiting(s: AppState, now = 0): AppState | null {
   const a = s.awaiting;
   if (!a?.adds || s.tool || s.op) return null;
+  if (a.id === "select:group") return whyNotGroup(s.session) ? null : doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
   const entry = CONSTRAINT_ENTRIES.find((e) => e.id === a.id);
   const act = entry ? resolveEntry(entry, actionsFor(sceneOf(s.session), selectionOf(s.session))) : null;
   return act?.enabled ? doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now) : null;
@@ -1047,8 +1055,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const find = (items: readonly { id: string; label: string; icon?: string; why: string | null; children?: readonly unknown[] }[]): { id: string; label: string; icon?: string; why: string | null } | undefined => { for (const it of items) { if (it.id === id.slice(4)) return it; const k = it.children ? find(it.children as never) : undefined; if (k) return k; } return undefined; };
     const hit = s.menu ? find(s.menu.items) : undefined;
     if (!hit?.why) return s;
-    if (!/^select|two bodies/i.test(hit.why)) return { ...s, menu: null, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the ring steps aside, so the reason can be read, `in_3176`)
-    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") ? { adds: true as const } : {}) }, session: { ...s.session, message: hit.id.startsWith("c:") ? `${hit.label}: ${ADDS_HINT}` : null } }; // (what to select is said once, by the bar, `in_3176`; a constraint takes its parts by clicks, one after another, and says so, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
+    if (!/^select/i.test(hit.why)) return { ...s, menu: null, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the ring steps aside, so the reason can be read, `in_3176`)
+    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") || hit.id === "select:group" || hit.id === "assembly:screw" ? { adds: true as const } : {}) }, session: { ...s.session, message: hit.id.startsWith("c:") ? addsSaid(sceneOf(s.session), hit.label, selectionOf(s.session)) : null } }; // (what to select is said once, by the bar, `in_3176`; a constraint takes its parts by clicks, one after another, and says so, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
   }
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
   if (id === "section:sketch" || (id === "sketch:open" && !s.op && !s.repeat && sectionToSketchOn(s))) { // Sketch with a cross section plane chosen (the bar's button, or the ring's pencil): the sketch is on that plane (`in_2704`)
@@ -1188,7 +1196,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   if (id === "view:hide") { // the selected bodies are hidden (the eye of a body is in the View menu, `in_697`)
     const sc = sceneOf(s.session);
     const refs = selectedBodies(sc, selectionOf(s.session));
-    return refs.length ? { ...doHideBodies(closed, refs, true), justHid: { bodies: refs } } : { ...closed, session: { ...s.session, message: "select a body to hide" } };
+    if (refs.length) return { ...doHideBodies(closed, refs, true), justHid: { bodies: refs } };
+    return Object.values(sc.parts).some((p) => p.kind === "body") ? waitFor(closed, "view:hide", "Hide body", "eyeOff", "select a body to hide") : { ...closed, session: { ...s.session, message: "no bodies yet" } };
   }
   if (id === "view:wireframe") return { ...closed, wireframe: !s.wireframe, session: { ...closed.session, message: s.wireframe ? "solid view" : "wireframe view: the faces of bodies are not drawn, to see what is inside" } };
   if (id === "tape:measure") return { ...closed, tape: !s.tape, panel: s.tape ? (s.panel === "measure" ? null : s.panel) : "measure", session: { ...closed.session, message: s.tape ? "tape measure off" : "tape measure on: select a face, or two (Shift adds the second), to see what they are to each other" } };
@@ -1867,6 +1876,8 @@ function doQuickCopy(s: AppState): AppState {
   return { ...s, menu: null, op: null, tool: null, session: next.message ? next : { ...next, message: null } };
 }
 /** Ctrl+C and the menu's Copy (`in_435`): what is selected is captured, nothing is made; Ctrl+V pastes it. */
+/** A ring item chosen with nothing selected waits for what to click, then runs (`in_951`, `in_3181`). */
+const waitFor = (s: AppState, id: string, label: string, icon: string, why: string): AppState => ({ ...s, menu: null, picking: null, awaiting: { id, label, icon, why }, session: { ...s.session, message: null } });
 /** A whole body named by its own id, which stays the same when a second body is made (a lone body is `b/body/o`, with others it is `b/<id>/o`: the clipboard lost the first after the first paste, `bodies-04`). */
 const canonical = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref => { const p = sc.parts[r]; return p?.kind === "body" && p.id && r === "b/body/o" ? (`b/${p.id}/o` as Ref) : r; };
 const inScene = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref | null => { if (sc.parts[r]) return r; const m = /^b\/(.+)\/o$/.exec(r); const b = m ? Object.values(sc.parts).find((p) => p.kind === "body" && p.id === m[1]) : undefined; return b ? b.ref : null; };
@@ -1874,7 +1885,7 @@ function doCopyCapture(s: AppState, /** the part the right click was on, when th
   // (a face, an edge or a corner of a body is enough to copy the body: Ctrl+C with a pin's round face selected was answered with the sentence about holes, and a flat face left a copy that did not paste, `in_2689`, `multi-copy-with-face-selected-says-hole`)
   const under = over && !selectionOf(s.session).length && sceneOf(s.session).parts[over]?.origin === "body" ? [over] : [];
   const sel = [...new Set([...selectionOf(s.session), ...under].map((r) => { const p = sceneOf(s.session).parts[r]; return p && p.kind !== "body" && p.origin === "body" ? objectOf(sceneOf(s.session), r) : r; }))];
-  if (!sel.length) return { ...s, menu: null, session: { ...s.session, message: "select something to copy" } };
+  if (!sel.length) return waitFor(s, "op:copy", "Copy", "copy", "select something to copy");
   const r = startOp(sceneOf(s.session), sel, "copy", viewAxes(s.cam));
   if (!r.ok) return { ...s, menu: null, session: { ...s.session, message: r.why } };
   return { ...s, menu: null, clipboard: sel.map((r) => canonical(sceneOf(s.session), r)), session: { ...s.session, message: drawnFigure(sceneOf(s.session), sel.map((r) => sceneOf(s.session).parts[r]).filter((p): p is Part => !!p)).length ? "copied: Ctrl+V pastes it beside the original, or onto a face or sketch plane you select first" : "copied: Ctrl+V puts a copy of the body beside it, and each next one beside the one before" } }; // (a body is always pasted beside, `bodies-07`)
@@ -1925,7 +1936,7 @@ function doRepeatBegin(s: AppState, kind: "linear" | "circular"): AppState {
   const say = (message: string): AppState => ({ ...s, menu: null, session: { ...s.session, message } });
   if (s.repeat) return say("apply or cancel the repeat that is open first");
   const r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam), { row: s.stepSel }); // (it may be of one feature: a face of it, or its row chosen in the History list, `dec_feature_feature_repeat`, `in_2704`)
-  if (!r.ok) return say(r.why);
+  if (!r.ok) return !selectionOf(s.session).length && s.stepSel === null ? waitFor(s, `op:${kind}`, kind === "linear" ? "Line repeat" : "Round repeat", kind, r.why) : say(r.why);
   let session = s.session;
   let pivot = null;
   if (r.op.kind === "circular") {

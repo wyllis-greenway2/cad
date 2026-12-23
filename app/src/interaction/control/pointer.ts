@@ -63,7 +63,7 @@ import { selectedBodies } from "./bodies.ts";
 import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, whyNoIsolate } from "./assembly.ts";
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
-import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, ADDS_HINT, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
+import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, addsSaid, GROUP_MORE, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
 import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
@@ -212,6 +212,8 @@ const CATEGORIES: { id: string; label: string; icon: string; items: (string | Gr
   { id: "repeat", label: "Repeat", icon: "copy", items: ["op:copy", "clipboard:paste", "op:mirror", "op:linear", "op:circular", "repeat:path", "repeat:independent"] },
   { id: "select", label: "Select", icon: "pointer", items: ["select:drag", "select:similar", "select:surface", "select:bodies", "select:faces", "select:edges", "select:vertices", "select:group", "select:ungroup"] },
 ];
+/** The items of the ring that wait for a whole body: a click on any part of one gives it (Delete is not one: a face or an edge never takes its body with it, `in_2578`). */
+const BODY_WAITS = new Set(["fab:material", "motion:pivot", "motion:unpivot", "motion:play", "motion:unglue", "assembly:isolate", "body:hard", "assembly:mates"]);
 /** While a repeat is open only drawing, Move and Rotate (and constraints) are offered (the rest could change what is being repeated or the pivot's parts). */
 const IN_REPEAT = new Set(["tool:rect", "tool:circle", "tool:polygon", "tool:line", "tool:arc", "tool:spline", "tool:eccentric", "tool:snail", "tool:ratchet", "tool:linear", "tool:geneva", "tool:geneva:assembled", "tool:geneva:model", "tool:disc:cycloidal", "tool:disc:harmonic", "tool:disc:parabolic", "tool:gear", "tool:worm", "tool:wormwheel", "tool:ring", "tool:rack", "tool:gt2", "tool:gt3", "tool:htd5", "tool:htd8", "tool:sprocket", "tool:isosprocket", "tool:clock", "tool:clockring", "tool:clockrack", "tool:trim", "op:move", "op:rotate", "op:copy", "op:mirror", "op:linear", "op:circular"]);
 /** The colours a body can be given (`dec_body_colours`): muted, so the model still reads as a solid; the first is the usual grey. */
@@ -245,8 +247,10 @@ export function settleAwaiting(s: AppState, now = 0): AppState {
     const why = "click a second thing to measure to, or press Enter (or click empty space) for this one's own size";
     return { ...s, awaiting: { ...a, why }, session: { ...s.session, message: null } };
   }
+  if (it.enabled && a.id === "select:group" && a.adds) return { ...s, awaiting: { ...a, why: GROUP_MORE }, session: { ...s.session, message: null } }; // (a group may be of more than two: it goes on until Enter or a click on empty space)
   if (it.enabled) return doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now);
-  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: a.adds && /^select/i.test(it.why ?? a.why) ? `${a.label}: ${ADDS_HINT}` : null } };
+  if (a.id === "delete" && selectionOf(s.session).length && selectionOf(s.session).every((r) => { const p = sceneOf(s.session).parts[r]; return p?.origin === "body" && p.kind !== "body"; })) return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: "an edge or face cannot be deleted: select the body, or change its steps in History" } }; // (said, not left silent, `in_3181`) // words:ok the same words Delete says from the key
+  return { ...s, awaiting: { ...a, why: it.why ?? a.why }, session: { ...s.session, message: a.id.startsWith("c:") && /^select/i.test(it.why ?? a.why) ? addsSaid(sceneOf(s.session), a.label, selectionOf(s.session)) : null } };
 }
 function menuFor(session: Session, x: number, y: number, repeating = false, over: Ref | null | undefined = null, view: { wireframe: boolean; tape: boolean; section: boolean; clip?: boolean; dragSelect?: boolean; touch?: boolean; constraints?: boolean; cuts?: boolean; worldHidden?: boolean; /** Isolate has hidden bodies: its button is the way back (`dec_feature_assembly_aids`) */ isolated?: boolean; /** the exploded view is on: its button is the way back */ exploded?: boolean } = { wireframe: false, tape: false, section: false }): AppState["menu"] {
   const sc = sceneOf(session);
@@ -782,6 +786,15 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
       return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });
     }
   }
+  // an item that wants a body takes it from a click on any face, edge or corner of it (`in_3181`: the face was selected and the item went on waiting for a body). A round face stays itself for Pivot and Play: it names the axis
+  if (s.awaiting && BODY_WAITS.has(s.awaiting.id) && !s.tool && !s.op && !s.repeat) {
+    const sc0 = sceneOf(s.session);
+    const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
+    const part = top ? sc0.parts[top.ref] : undefined;
+    const round = part?.kind === "plane" && !!(part.curved || part.round || part.rounded) && (s.awaiting.id === "motion:pivot" || s.awaiting.id === "motion:play");
+    const body = part && part.origin === "body" && part.kind !== "body" && !round ? objectOf(sc0, top!.ref) : null;
+    if (body && sc0.parts[body]?.kind === "body") return withSession({ ...s, box: null, menu: null }, { ...s.session, click: { selection: [body], spot: s.session.click.spot }, message: null });
+  }
   if (s.awaiting?.id === "repeat:path" && !s.tool && !s.op && !s.repeat) { // (Path repeat waits for what follows and for the path: a click on a line or an edge adds it, any other click selects as usual and keeps the lines, so the two are given in either order, `in_3176`)
     const waited = s.awaiting, sc0 = sceneOf(s.session);
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
@@ -811,6 +824,8 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     if (under.length) {
       const waited = s.awaiting;
       let next = doClick({ ...s, awaiting: null }, { ...i, shift: true }, env);
+      // (a plain click on what is picked already keeps it: the line just drawn is still selected when the tool is chosen, and the click meant to give it to the tool took it out, so the tool waited for ever, `in_3181`)
+      if (!i.shift && selectionOf(next.session).length < selectionOf(s.session).length) return { ...s, box: null, session: { ...s.session, message: waited.id.startsWith("c:") ? addsSaid(sc0, waited.label, selectionOf(s.session)) : null } };
       // (what was selected before the constraint was chosen may be nothing it can use, a body say: when the part just clicked fits by itself and the whole selection does not, the part is what is taken, as a plain click took it before)
       const was = selectionOf(s.session), added = selectionOf(next.session).filter((r) => !was.includes(r));
       if (was.length && added.length === 1 && !menuItemNow(next.session, waited.id)?.enabled) {

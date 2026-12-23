@@ -25,7 +25,7 @@ export const isolatedNow = (s: AppState): Ref[] => { const hidden = hiddenRefsOf
 /** The bodies in view that are not of the selection: the ones Isolate hides. */
 const othersOf = (sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): Ref[] => { const keep = selectedBodies(sc, sel), hidden = hiddenRefsOf(sc); return bodyRefs(sc).filter((r) => !keep.includes(r) && !hidden.includes(r)); };
 /** Why Isolate has nothing to do, or null: it needs a body selected (or a face or an edge of one) and another body in view to hide. */
-export const whyNoIsolate = (sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): string | null => (!selectedBodies(sc, sel).length ? "select the bodies to keep in view" : !othersOf(sc, sel).length ? "there is no other body in view to hide" : null);
+export const whyNoIsolate = (sc: ReturnType<typeof sceneOf>, sel: readonly Ref[]): string | null => (othersOf(sc, []).length < 2 ? "there is no other body in view to hide" : !selectedBodies(sc, sel).length ? "select the bodies to keep in view" : !othersOf(sc, sel).length ? "there is no other body in view to hide" : null);
 /**
  * Isolate (`dec_hidden_bodies` applied to every body but the selection): the bodies selected, or the bodies their selected faces and edges are of, stay in view and every other body that is shown is hidden, by
  * the one hiding the app has (so the eye of each row, and View, Show hidden bodies, still work). Chosen again it shows exactly the bodies it hid: a body that was hidden before stays hidden.

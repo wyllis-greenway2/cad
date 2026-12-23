@@ -3963,4 +3963,6 @@ export const CS: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Tím se plocha zatlačila dovnitř. Zkuste to znovu: táhněte šipku směrem od kvádru.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Tím se plocha vytáhla ven. Zkuste to znovu: táhněte šipku dovnitř, za plochu.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Stěna vznikla vně. Zkuste to znovu: táhněte šipku dovnitř, za plochu.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "Vybráno: {0}. Klikněte na další, nebo Shift-klikem některý odeberte (Esc ukončí)",
+  "click more to group, or press Enter": "klikněte na další do skupiny, nebo stiskněte Enter",
 };

@@ -3963,4 +3963,6 @@ export const TR: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "Yüz içeri itildi. Tekrar deneyin: oku bloktan uzağa sürükleyin.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "Yüz dışarı çekildi. Tekrar deneyin: oku içeri, yüzün ötesine sürükleyin.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Duvar dışarıda oluştu. Tekrar deneyin: oku içeri, yüzün ötesine sürükleyin.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} seçildi. Sonrakine tıklayın veya birini çıkarmak için Shift ile tıklayın (çıkmak için Esc)",
+  "click more to group, or press Enter": "gruplamak için daha fazlasına tıklayın veya Enter’a basın",
 };

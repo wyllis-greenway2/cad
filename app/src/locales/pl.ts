@@ -3963,4 +3963,6 @@ export const PL: Record<string, string> = {
   "That pushed it in. Try again: drag the arrow away from the block.": "To wcisnęło ścianę. Spróbuj ponownie: przeciągnij strzałkę od bloku.",
   "That pulled it out. Try again: drag the arrow in, past the face.": "To wyciągnęło ścianę. Spróbuj ponownie: przeciągnij strzałkę do środka, za ścianę.",
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Ścianka powstała na zewnątrz. Spróbuj ponownie: przeciągnij strzałkę do środka, za ścianę.",
+  "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "Wybrano: {0}. Kliknij następny lub Shift-kliknij, aby któryś usunąć (Esc, aby wyjść)",
+  "click more to group, or press Enter": "kliknij kolejne do grupy lub naciśnij Enter",
 };
