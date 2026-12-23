@@ -163,7 +163,7 @@ async function importMeshFile(s: Session, name: string, bytes: Uint8Array, o: Im
     const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];
     for (const ob of objects) for (let i = 0; i < ob.corners.length; i++) { const c = i % 3; lo[c] = Math.min(lo[c]!, ob.corners[i]!); hi[c] = Math.max(hi[c]!, ob.corners[i]!); }
     const across = Math.max(hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!);
-    if (across < MIN_MESH_ACROSS) return { ok: false, error: `this model is too small to make a body (${Number(across.toPrecision(2))} mm across): choose a larger unit or set Scale by higher` };
+    if (across >= 0 && across < MIN_MESH_ACROSS) return { ok: false, error: `this model is too small to make a body (${Number(across.toPrecision(2))} mm across): choose a larger unit or set Scale by higher` };
   }
   if (o.place !== "file") {
     const [lo, hi] = [[Infinity, Infinity, Infinity], [-Infinity, -Infinity, -Infinity]];

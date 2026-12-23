@@ -992,6 +992,8 @@ const fileBox = createDialog(document.body, "right"); // (the files going out an
 /** A question is open, on either side. */
 const asking = (): boolean => dialog.isOpen || fileBox.isOpen;
 const say = (message: string) => { state = { ...state, session: { ...state.session, message } }; dirty = true; };
+/** Takes a line off the bar if it is still the one showing: a refusal that has been answered. */
+const unsay = (message: string) => { if (message && state.session.message === message) say(""); };
 /** Export (`dec_export_stl`, `dec_export_formats`, `dec_export_flat`, `dec_import_export_menu`): a dialog asks the format and its options (the last choices are remembered), then the file is made (the kernel on its own thread for a mesh or an exact solid) and offered as a download; the result line says what was made. */
 /** Every project kept here as one file, said when done. */
 const backupAllFlow = (): void => { void runBackup(true).then((k) => { if (k) say(`${k} project${k === 1 ? "" : "s"} saved to a file`); }); };
@@ -1822,13 +1824,14 @@ let lastText: Partial<TextAnswers> | null = null;
  */
 async function textFlow() {
   const editing = textOfSelection(scene(state.session), selection(state.session));
-  let start = textStart(editing, lastText) as unknown as Values, faults: Record<string, string> = {}, a: ReturnType<typeof textAnswered>;
+  let start = textStart(editing, lastText) as unknown as Values, faults: Record<string, string> = {}, a: ReturnType<typeof textAnswered>, said = "";
   for (;;) { // a refused answer keeps the panel, and the words, with the field flagged
     const answers = await dialog.open((v) => textDialog(v as unknown as TextAnswers, editing, scene(state.session), faults), start);
+    unsay(said);
     if (!answers) return;
     a = textAnswered(answers);
     if (a.ok) break;
-    start = answers; faults = { [textFieldOf(a.error)]: a.error }; say(a.error);
+    start = answers; faults = { [textFieldOf(a.error)]: a.error }; say(said = a.error);
   }
   lastText = { font: a.value.font, height: a.value.height, angle: a.value.angle };
   const was = editing ? textOfSelection(scene(state.session), selection(state.session)) : null; // (the text as it is now: the question was open for a while)
@@ -1865,15 +1868,16 @@ async function laserDialogFlow() {
   try { last = JSON.parse(webStore.get(LASER_KEY) ?? "{}"); } catch { /* not kept, or not readable: the usual */ }
   const rows = tableRows(lib.settings, choice.machine?.id ?? "");
   const layers = marksSummary(sc, part.value.id);
-  let start = startValues(sc, part.value.id, choice, last) as unknown as Values, faults: Record<string, string> = {}, answers: Values | null;
+  let start = startValues(sc, part.value.id, choice, last) as unknown as Values, faults: Record<string, string> = {}, answers: Values | null, said = "";
   for (;;) { // asked again, with the field red and the reason under it, until a machine could work with the answers or they are given up: no file is made of impossible ones
     answers = await dialog.open((v) => laserDialog(v as LaserValues, rows, layers, faults), start);
+    unsay(said);
     if (!answers) return;
     faults = laserFaults(answers as LaserValues, rows);
     const bad = Object.keys(faults)[0];
     if (!bad) break;
     start = answers;
-    say(`Laser cut: ${laserDialog(answers as LaserValues, rows, layers).fields.find((f) => f.id === bad)?.label ?? bad}: ${faults[bad]!.toLowerCase()}`);
+    say(said = `Laser cut: ${laserDialog(answers as LaserValues, rows, layers).fields.find((f) => f.id === bad)?.label ?? bad}: ${faults[bad]!.toLowerCase()}`);
   }
   const typed = { ...answers, forPart: part.value.id, forChoice: choice.id };
   webStore.set(LASER_KEY, JSON.stringify({ ...typed, unsaved: true })); // (the window refills with what was typed; the machine and the project's copy wait for the file to be saved)
@@ -2112,13 +2116,14 @@ async function importDialogFlow(given?: { name: string; bytes: Uint8Array }, /**
       }
     }
   } else {
-    let start = { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values, fault = "", got: Values | null;
+    let start = { ...IMPORT_DEFAULTS, ...(where ? { place: where } : {}), existing: "add" } as unknown as Values, fault = "", got: Values | null, said = "";
     for (;;) { // a scale that cannot be used keeps the question, with the reason under its field: the file need not be picked again
       got = await fileBox.open((v) => { const d = importDialog(name, v as unknown as ImportOptions & { existing?: "add" | "replace" }, ctx); return fault ? { ...d, fields: d.fields.map((f) => (f.id === "scale" ? { ...f, error: fault } : f)) } : d; }, start);
+      unsay(said);
       if (!got) return;
       const k = Number((got as unknown as ImportOptions).scale);
       if (k > 1e-6 && k < 1e4) break;
-      start = got; fault = "The scale must be above 0 and below 10000"; say(`${fault}: nothing was imported`);
+      start = got; fault = "The scale must be above 0 and below 10000"; say(said = `${fault}: nothing was imported`);
     }
     answers = got;
     existing = (got as { existing?: string }).existing === "replace" ? "replace" : "add";

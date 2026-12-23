@@ -71,7 +71,8 @@ export function textDialog(v: TextAnswers, editing: TextRecord | null, scene: Sc
       ...(editing ? [{ id: "place", label: "Place", type: "choice" as const, value: v.place, choices: [{ value: "keep", label: "Where it is" }, { value: "click", label: "Where I click next" }] }] : []),
     ],
   };
-  return { ...d, fields: d.fields.map((f) => (errors[f.id] ? { ...f, error: errors[f.id]!, ...(f.id === "words" ? { note: "" } : {}) } : f.id === "words" && Object.keys(errors).length ? { ...f, note: "" } : f)) };
+  // (asked again after a refusal, the words were typed even if no box has been touched since: a press outside does not throw them away)
+  return { ...d, ...(Object.keys(errors).length ? { stays: true as const } : {}), fields: d.fields.map((f) => (errors[f.id] ? { ...f, error: errors[f.id]!, ...(f.id === "words" ? { note: "" } : {}) } : f.id === "words" && Object.keys(errors).length ? { ...f, note: "" } : f)) };
 }
 /** The field a refusal of `textAnswered` is about. */
 export const textFieldOf = (error: string): "angle" | "height" | "font" | "words" => (/the angle/.test(error) ? "angle" : /the height/.test(error) ? "height" : /no font called|has no outlines,/.test(error) ? "font" : "words");
