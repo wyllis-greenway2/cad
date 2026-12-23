@@ -521,6 +521,7 @@ function curvedFacesOf(shape, ref, names) {
  * earlier boolean can have left a face of the body handed in wrong (a diameter changed twice: 5 mm3 of 16421), and a right answer of it is not to be refused for that; the answers that are wrong in volume
  * alone are wrong by far more (the body gone, or only the ring left).
  */
+const RING_FAILED = "the kernel could not make that size (it may be too small, too big, or run into another part of the model)";
 const RING_CHECK = { least: 1e-5, radius: 1e-6, off: 1e-5, end: 2e-3, volume: 5e-3, on: 1e-6, rim: 1e-2 };
 /** The faces of a shape on the cylinder of the old wall that reach into the wall's own length. */
 function oldWallFaces(shape, { exact, axis, R2 }) {
@@ -579,7 +580,7 @@ function ringAgain(spare, was, how, ring, longer) {
       if (ringDone(out, was, how) && isValidSolid(out)) return out;
     } catch { /* (the next way) */ }
   }
-  throw new Error("the kernel could not make that size (it may be too small, too big, or run into another part of the model)");
+  throw new Error(RING_FAILED);
 }
 
 /** A profile (points in the XZ plane: x = distance from the axis, y = height) revolved once about Z, then put on an axis (0 X, 1 Y, 2 Z) starting at `at`. */
@@ -2259,6 +2260,8 @@ const OPS = {
           const said = carried.open ? "one end of this wall has no face that ends it all the way round, so at that end the wall stops where it did, cut off square" : null;
           return { kind: "solid", shape: made, ...(quickNow ? {} : { checked: true }), ...(said ? { note: said } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } };
         }
+        // A sound body with part of the old wall still on it: the faces it ends on are not where a ring all the way round would be right either (it would put material back where the wall was cut away), so the step fails.
+        if (made && measureVolume(made) > WALL_CARRY.nothing && (quickNow || isValidSolid(made))) throw new Error(RING_FAILED);
         carried = { why: "the kernel could not join the wall at its new place to the faces it ends on", unjoined: true }; // (`unjoined`: the one failure a wall's axis a hair askew makes, `inAxisFrame` tries the wall's own)
       }
       ring = plain;
@@ -2268,7 +2271,11 @@ const OPS = {
     const first = ring(), how = { add, exact, axis: op.ref.axis, R2, ringVolume: Math.abs(measureVolume(first)) };
     let shape = add ? t.fuse(first) : t.cut(first);
     // (a rough answer leaves the kernel's own check out, `dec_speed_rules`; a whole one is checked here, so that a broken answer too is made again, and says so, so that it is not checked twice)
-    if (!ringDone(shape, was, how) || (!quickNow && !isValidSolid(shape))) shape = ringAgain(spare, was, how, ring, longer);
+    // (not where the faces the wall ends on could not be carried on: there the ring all the way round is only a stand-in, and made again another way it could pass with material where the wall was cut away)
+    if (!ringDone(shape, was, how) || (!quickNow && !isValidSolid(shape))) {
+      if (carried) throw new Error(RING_FAILED);
+      shape = ringAgain(spare, was, how, ring, longer);
+    }
     return { kind: "solid", shape, ...(quickNow ? {} : { checked: true }), ...(note ? { note } : {}), ...(carried?.unjoined && !rounded ? { uncarried: true } : {}), pulled: { cyl: true, o: [...exact.center], n: axisDir, r0: R, r1: R2 } }; // (the wall keeps its name at its new radius, `in_2041`)
   },
 
