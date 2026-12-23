@@ -10354,3 +10354,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2767 — 2026-12-23
 `in_3213`: the cut face's shader named a value removed in the hatch change (`cutPitch`), so it did not compile and no cut surface was drawn; and the areas and arcs made of a body's edges alone on a face with only a hidden sketch were lined and hatched (`consumed`, `operation/ownership.ts`, **shared code**). Checked: typecheck, layers, check_docs, a script on two of the owner's models. The shader was not run: not seen in a page. A compile of the shaders is not part of `typecheck`: a fault like this passes it.
+
+## Handoff 2768 — 2026-12-23
+`in_3214`: what waited and then wrote into whatever project was open is mended in `app/src/main.ts` (`leaveProject`, `movedOn`): paste of a body, independent copies, a file placed by a click or added to the model, a wheel's sections, a delete of a project that became the open one; a switch also closes folded dialogs and drops drawing views being made. Reproduced and checked in a headless page. No unit test (`main.ts` is the page). **Open (roadmap):** the Restore offer of a stopped copy, and Restore or the guide bar while a file is being read.
