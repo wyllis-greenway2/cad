@@ -13501,3 +13501,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3203 — 2026-12-23 — directive
 
 > no the grey is not working. lets try teal. Maybe we reuse the same teal. Maybe at an opacity that will look different when hovered and selected? Lets try dots
+
+## in_3204 — 2026-12-23 — directive
+
+> lets try hatch lines

@@ -492,7 +492,7 @@ export function createView(host: HTMLElement) {
     const key = highlightKey(h, nowMs, cam.distance, `${sceneStamp}|${sectionKey}`);
     if (key !== null && key === highlightWas) return;
     highlightWas = key;
-    // a closed sketch that is pointed at or selected shows the teal alone: its dots are put out under it, so the whole teal is all that shows (the owner's ask after the tint went to half, `in_3201`)
+    // a closed sketch that is pointed at or selected shows the teal alone: its hatching is put out under it, so the whole teal is all that shows (the owner's ask after the tint went to half, `in_3201`)
     const tealed = new Set<string>([...(h.hover ? [h.hover] : []), ...h.selection, ...(h.listed ?? [])]);
     content.traverse((o) => { if (o.userData.sketchFace) o.visible = !tealed.has(o.userData.sketchFace as string); });
     buildHighlight(overlay, marks, lastScene, lastMesh, h, cam, pen, nowMs);
