@@ -10285,3 +10285,9 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2744 — 2026-12-23
 Audit of past button requests (`in_3189`): the History Link of `in_3188` was still not seen, because the step's pencil took its place in `ui/panel.ts`; it now stands before the row's icons. The earlier check only read the list's data, not what is drawn. Left for the owner: no Link on sketch rows or the Bodies filter (`in_2862` asked for "on the sketches in history"); the cross section's cut on/off has a handler and no button (`in_2670`, `in_2816` may have removed it on purpose). Checked: typecheck. Not seen in a page.
+
+## Handoff 2745 — 2026-12-23
+`in_3191`: Link and Unlink also on sketch rows and body rows of the History list, its Bodies filter and the Sketches filter (`withLinks`, `interaction/panels.ts`). A sketch that two extrusions share has none (each extrude row has it). Checked: typecheck, layers, check_docs, check_i18n, a script on the owner's model. Not seen in a page.
+
+## Handoff 2746 — 2026-12-23
+`in_3192`: a closed sketch's tint from 0.06 to 0.12 opacity (`shared/settings.ts`); hover stays 0.28. Checked: typecheck, check_docs. Not seen in a page.

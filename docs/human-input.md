@@ -13441,3 +13441,13 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3190 — 2026-12-23 — directive
 
 > Can we have it so that messages naturally just collapse on their own after a period of time, the most recent always shows open, then collapses into the message icon, which if clicked shows all open statements for whatever state you are in.
+
+## in_3191 — 2026-12-23 — directive
+
+(answering "Want a Link button on sketch rows in History too?")
+
+> yes link to sketch in history/bodies section
+
+## in_3192 — 2026-12-23 — directive
+
+> enclosed sketches have a semi transparent nature to make them stand out, can we make that slightly less transparent in order to be more obvious that it is an enclosed sketch?
