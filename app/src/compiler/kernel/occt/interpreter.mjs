@@ -3289,29 +3289,36 @@ function mixedRound(t, set, list, size, mode, stations) {
 }
 
 /** Every edge of `set` made by `curvedRegion` from the body as it was, all cut or added; null if any cannot be. */
+/** MB of the kernel's memory that making a round as a region (`approximateRound`) may use up: a tool of an edge of the gear took 65 MB and not a byte of it came back, so its 30 edges took the 4096 MB the kernel has, in four minutes, and then the thread's own restart (in the page) or an opaque kernel error (the node tests) ended it. */
+const APPROXIMATE_GROWTH_MB = 1500;
 function approximateRound(t, set, size, mode, stations, info = {}) {
+  const heapAtStart = heapMegabytes();
   const byEdge = new Map();
   for (const f of facesOf(t)) for (const e of edgesOf(f)) byEdge.set(e.hashCode, [...(byEdge.get(e.hashCode) ?? []), { f, rev: e.wrapped.Orientation() === getOC().TopAbs_Orientation.TopAbs_REVERSED }]); // (the edge as the face's own outline has it: forward or reversed)
   // a round limited to the width of a flat face ends where the flat ends, at the edge of the next face, and the kernel's boolean takes that badly: a tool that ends exactly there came back invalid (model_92: 1 and 1-1e-4 invalid, 1-1e-5 valid),
   // one that stops a hair short leaves a strip of the face, a ring about 2e-5 wide. A tool that goes a little past (0.2 per cent of the width, about 3 micrometres) took the whole flat in the tries made and left only a speck of it (a lens
   // 4 mm long and under a micrometre thick, `in_2520`), and it was valid on the first try; the others are for when it is not, each costing a boolean (a second or two)
   for (const scale of [1.002, 1.004, 1.009, 1, 1 - 1e-5, 1 - 1e-4]) {
-    const tools = [];
-    let limited = false;
+    // the tools are made and used one at a time, so that each can be let go once it has been cut or added: all thirty of the gear's edges held together came to 2 GB of the kernel's 4 GB (65 MB for a tool); the answers are the same, as no tool depends on the body the ones before it made
+    let limited = false, any = false, made = t, broken = false;
     for (const e of edgesOf(t).filter((x) => set.has(x.hashCode))) {
       let r = null;
       const here = byEdge.get(e.hashCode) ?? [];
       try { r = curvedRegion(t, e, here.map((x) => x.f), here.map((x) => x.rev), size, mode, stations, scale); } catch { r = null; }
       if (!r) return null;
+      if (heapMegabytes() > heapAtStart + APPROXIMATE_GROWTH_MB) return null; // (the tools use the kernel's memory for good: past this the round is not made, before it takes all of what the model's other steps and the thread's restart need)
+      any = true;
       if (r.limited) limited = true;
-      tools.push(r);
+      if (!broken) {
+        try { made = r.convex ? made.cut(r.tool) : made.fuse(r.tool); } catch { broken = true; made = t; /* (the next scale: the tools that are left are still made, to know whether any cannot be and whether any was limited, as before) */ }
+      }
     }
-    if (!tools.length) return null;
-    try {
-      let made = t;
-      for (const { tool, convex } of tools) made = convex ? made.cut(tool) : made.fuse(tool);
-      if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t)) { if (limited) info.limited = true; return made; }
-    } catch { /* (the next scale) */ }
+    if (!any) return null;
+    if (!broken) {
+      try {
+        if (isValidSolid(made) && measureVolume(made) > 1e-6 && Math.abs(measureVolume(made) - measureVolume(t)) > 1e-9 * measureVolume(t)) { if (limited) info.limited = true; return made; }
+      } catch { /* (the next scale) */ }
+    }
     if (!limited) return null; // (nothing was limited: another scale would give the same tools)
   }
   return null;
