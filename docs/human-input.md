@@ -13517,3 +13517,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3207 — 2026-12-23 — directive
 
 > okay now are all our css thingies centralized? and how many do we have? should we standardize it a bit more so more things reuse the same stuff? also lets make the cross section body hatch lines use the same hatch pattern as the sketches, and use the same line color as body edge lines.
+
+## in_3208 — 2026-12-23 — directive
+
+(to "Should I start moving the styling into shared pieces, beginning with buttons?")
+
+> no that is okay we will centralize the styling later
