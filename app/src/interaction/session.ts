@@ -20,7 +20,7 @@ import { apply } from "../operation/commands.ts";
 import { freezeNew } from "./linkstate.ts";
 import type { Vec3 } from "../math/vec.ts";
 import type { History } from "../operation/history.ts";
-import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, putBack, undoOff, redoOn, lastDoneAt, drain } from "../operation/history.ts";
+import { newHistory, exec, undo, redo, goTo, toggleInsert, sceneAt, takeBack, putBack, undoOff, redoOn, lastDoneAt, drain, dropAhead } from "../operation/history.ts";
 import type { Scene } from "../operation/scene.ts";
 import type { Result } from "../shared/result.ts";
 import { ok } from "../shared/result.ts";
@@ -619,6 +619,8 @@ export const redoUser = (s: Session): Session => { const h = redoOn(s.history); 
 export const undoLast = (s: Session): Session => { const n = { ...withHistory(s, undo(s.history)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** An operation takes back the step it made, to make it again (`takeBack`): out of the list for good while inserting, an undo otherwise. */
 export const takeBackLast = (s: Session, keepOld = false): Session => { const n = { ...withHistory(s, takeBack(s.history, keepOld)), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
+/** Nothing is left to be done again after a Cancel (`dropAhead`). */
+export const dropTakenBack = (s: Session): Session => ({ ...s, history: dropAhead(s.history) });
 /** The step an operation took out to make it again is put back as it was (`putBack`: Esc on a move, turn or scale opened again and changed); null when none is waiting. */
 export const putBackLast = (s: Session): Session | null => { const r = putBack(s.history); if (!r?.ok) return null; const n = { ...withHistory(s, r.value), modeFrom: undefined }; return s.lagging ? refresh(n) : n; };
 /** Move the cursor of the history to any point (`dec_history_navigation`): the model is shown as it was then; the steps after it stay, to be gone back to. */
