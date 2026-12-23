@@ -160,6 +160,8 @@ function carried(names, tf) {
   const go = tf.only && tf.box ? { ...tf, only: null } : tf;
   const at = moveMarkers(names.map((m) => ({ id: m.name, at: m.c })), go);
   const tip = moveMarkers(names.map((m) => ({ id: m.name, at: [m.c[0] + m.n[0], m.c[1] + m.n[1], m.c[2] + m.n[2]] })), go);
+  // (where each half of a face made one was: it goes with the body too, `spots`; a change of shape says nothing of where it went)
+  const spots = (m) => (m.spots && tf.mode !== "reshape" ? { spots: Object.fromEntries(Object.entries(m.spots).map(([k, p]) => [k, moveMarkers([{ id: m.name, at: p }], go)[0].at])) } : m.spots ? { spots: m.spots } : {});
   return names.map((m, i) => {
     if (!mine(m)) return m;
     const d = [tip[i].at[0] - at[i].at[0], tip[i].at[1] - at[i].at[1], tip[i].at[2] - at[i].at[2]];
@@ -169,7 +171,7 @@ function carried(names, tf) {
       const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at];
       return { name: m.name, kind: "surf", type: m.type, n: m.n, c: at[i].at, lo: [0, 1, 2].map((k) => Math.min(a[k], b[k])), hi: [0, 1, 2].map((k) => Math.max(a[k], b[k])), ...(m.also ? { also: m.also } : {}), ...bodySaid(m) };
     }
-    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...(m.also ? { also: m.also } : {}), ...bodySaid(m), ...(m.over ? { over: true } : {}) };
+    const q = { name: m.name, n: d.map((v) => v / l), c: at[i].at, ...spots(m), ...(m.also ? { also: m.also } : {}), ...bodySaid(m), ...(m.over ? { over: true } : {}) };
     // (a flat face's box goes with a move or a scale, which keep a box a box; a turn does not, and the name then has none: it is told from the faces round it by its middle alone, `in_3041`)
     if (!m.kind && m.lo && m.hi && (tf.mode === "move" || tf.mode === "scale")) { const [a, b] = [moveMarkers([{ id: "lo", at: m.lo }], go)[0].at, moveMarkers([{ id: "hi", at: m.hi }], go)[0].at]; q.lo = [0, 1, 2].map((k) => Math.min(a[k], b[k])); q.hi = [0, 1, 2].map((k) => Math.max(a[k], b[k])); }
     if (m.kind === "cyl") { q.kind = "cyl"; q.o = moveMarkers([{ id: "o", at: m.o }], go)[0].at; q.r = tf.mode === "scale" ? m.r * tf.v : m.r; }
@@ -223,6 +225,9 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   const taken = new Set();
   const given = new Array(faces.length).fill(null);
   const alsoOf = new Map(old.filter((m) => m.also).map((m) => [m.name, m.also])); // (a name -> the other names its face answers to: a wall made of two sides in a row, `in_1966`)
+  // (a name -> for each other name that came of two faces made one, a point of the face that had it: the face answers to it only while it still reaches there, or a half cut away again would be named for the other half)
+  const spotsOf = new Map(old.filter((m) => m.spots).map((m) => [m.name, m.spots]));
+  const sawAt = (name, ms) => spotsOf.set(name, Object.fromEntries([...Object.entries(spotsOf.get(name) ?? {}), ...ms.flatMap((m) => [...Object.entries(m.spots ?? {}), [m.name, m.c]])].filter(([k]) => k !== name)));
   // the names that match a face exactly, in the order they were made; the faces are looked up by their normal's main direction and the offset of their plane (a body of a thousand faces would otherwise be a million comparisons)
   const bucket = (n, d) => { const a = Math.abs(n[0]) >= Math.abs(n[1]) && Math.abs(n[0]) >= Math.abs(n[2]) ? 0 : Math.abs(n[1]) >= Math.abs(n[2]) ? 1 : 2; return `${a}${n[a] < 0 ? "-" : "+"}${Math.round(d / 0.05)}`; };
   const buckets = new Map();
@@ -245,6 +250,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
       const same = m.kind === "cyl" ? f.kind === "cyl" && sameCyl(f, m) : f.kind !== "cyl" && f.kind !== "surf" && dot(f.n, m.n) >= 1 - 1e-6 && Math.abs(dot(f.n, [m.c[0] - f.c[0], m.c[1] - f.c[1], m.c[2] - f.c[2]])) <= tol;
       if (!same || !near(m.c, f.lo, f.hi, tol) || foreign(m, f)) continue;
       alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), m.name, ...(m.also ?? [])])].filter((x) => x !== given[i]));
+      sawAt(given[i], [m]);
       return true;
     }
     return false;
@@ -469,9 +475,25 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
     const took = new Map(); // new face -> the old names it takes
     if (news.length === 1) { if (left.length) took.set(news[0], left.splice(0)); }
     else for (const i of news) { if (!left.length) break; let k = 0; left.forEach((m, j) => { if (gap(m.c, faces[i].c) < gap(left[k].c, faces[i].c)) k = j; }); took.set(i, left.splice(k, 1)); }
-    for (const [i, ms] of took) { const asNew = given[i]; given[i] = ms[0].name; alsoOf.set(ms[0].name, [...new Set([...(alsoOf.get(ms[0].name) ?? []), ...ms.slice(1).map((m) => m.name), ...ms.flatMap((m) => m.also ?? []), asNew])].filter((x) => x !== ms[0].name)); }
+    for (const [i, ms] of took) { const asNew = given[i]; given[i] = ms[0].name; if (ms.length > 1) sawAt(ms[0].name, ms.slice(1)); alsoOf.set(ms[0].name, [...new Set([...(alsoOf.get(ms[0].name) ?? []), ...ms.slice(1).map((m) => m.name), ...ms.flatMap((m) => m.also ?? []), asNew])].filter((x) => x !== ms[0].name)); }
   }
-  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
+  // a face made one of two answers to the second only while it reaches where that one was: the point is taken along the face's normal onto it (a pull moves the whole face), a round face's out to its radius
+  faces.forEach((f, i) => {
+    const spots = spotsOf.get(given[i]);
+    if (!spots || f.kind === "surf") return;
+    const onto = (p) => {
+      if (f.kind !== "cyl") { const off = dot(f.n, [p[0] - f.c[0], p[1] - f.c[1], p[2] - f.c[2]]); return p.map((v, k) => v - f.n[k] * off); }
+      const d = [p[0] - f.o[0], p[1] - f.o[1], p[2] - f.o[2]], along = dot(d, f.n), out = d.map((v, k) => v - f.n[k] * along), l = Math.hypot(...out) || 1;
+      return p.map((v, k) => v + out[k] * (f.r / l - 1));
+    };
+    const gone = new Set(Object.keys(spots).filter((k) => !near(onto(spots[k]), f.lo, f.hi, tol)));
+    if (!gone.size) return;
+    const kept = Object.fromEntries(Object.entries(spots).filter(([k]) => !gone.has(k)));
+    spotsOf.set(given[i], kept);
+    const left = (alsoOf.get(given[i]) ?? []).filter((x) => !gone.has(x));
+    if (left.length) alsoOf.set(given[i], left); else alsoOf.delete(given[i]);
+  });
+  const names = faces.map((f, i) => ({ ...bodySaid(f), ...(spotsOf.has(given[i]) ? { spots: spotsOf.get(given[i]) } : {}), ...(f.kind === "cyl" ? { name: given[i], kind: "cyl", n: f.n, c: f.c, o: f.o, r: f.r, lo: f.lo, hi: f.hi } : f.kind === "surf" ? { name: given[i], kind: "surf", type: f.type, n: f.n, c: f.c, lo: f.lo, hi: f.hi } : { name: given[i], n: f.n, c: f.c, ...(f.lo && f.hi ? { lo: f.lo, hi: f.hi } : {}), ...(f.over ? { over: true } : {}) }), ...(alsoOf.has(given[i]) ? { also: alsoOf.get(given[i]) } : {}) }));
   // the edge names are worked out when somebody asks (the next step that names an edge, or the answer): most steps are followed by one that does not, and each takes a look at every face's edges
   let edges = null;
   // (`q_kernel_history_names`, `in_3076`) the identity number of the face each name is on, kept beside the names, not in them: the next step's boolean says which of these faces became which, and a name is then found by that record
