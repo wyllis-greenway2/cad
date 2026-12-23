@@ -162,7 +162,8 @@ export function isValidSolid(shape) {
   const type = oc.TopAbs_ShapeEnum ? shape.wrapped.ShapeType() : null;
   if (type === oc.TopAbs_ShapeEnum?.TopAbs_COMPOUND || type === oc.TopAbs_ShapeEnum?.TopAbs_SOLID) {
     const solids = shape.solids;
-    if (solids.length > 1 || (solids.length === 1 && type === oc.TopAbs_ShapeEnum.TopAbs_SOLID)) {
+    // (one solid alone in a compound, which is what a round or a boolean hands back, is that solid: it is kept by its identity too and not checked again as a compound, `dec_speed_audit_fixes`)
+    if (solids.length > 1 || (solids.length === 1 && (type === oc.TopAbs_ShapeEnum.TopAbs_SOLID || onlySolid(shape, solids[0])))) {
       for (const s of solids) {
         const key = solidKey(s);
         if (validSolids.has(key)) continue;
@@ -175,6 +176,8 @@ export function isValidSolid(shape) {
   }
   return analyzed(shape) && cavitiesInside(shape);
 }
+/** Whether a compound holds its one solid and nothing loose beside it (no face or edge of its own). */
+const onlySolid = (shape, solid) => facesOf(shape).length === facesOf(solid).length && edgesOf(shape).length === edgesOf(solid).length;
 const validSolids = new Set(); // (the identities of solids that have passed the check)
 
 /**
@@ -738,8 +741,8 @@ function circumcentre3(a, b, c) {
 const EDGE_NEAR = 0.35;
 function resolveEdges(t, refs) {
   const edges = edgesOf(t);
-  const box = t.boundingBox.bounds;
-  const diag = Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1], box[1][2] - box[0][2]);
+  let diag = null; // (the body's size, found only for the last way of looking: the exact box of a body with round or freeform faces takes long, and the edges are nearly always found by an earlier way, `dec_speed_audit_fixes`)
+  const size = () => { if (diag === null) { const box = t.boundingBox.bounds; diag = Math.hypot(box[1][0] - box[0][0], box[1][1] - box[0][1], box[1][2] - box[0][2]); } return diag; };
   const out = new Set();
   for (const r of refs) {
     const exact = edges.filter((e) => edgeMatches(e, r));
@@ -757,7 +760,7 @@ function resolveEdges(t, refs) {
       return { e, score: (ends + 2 * d(m, r.mid)) / 4 };
     }).sort((x, y) => x.score - y.score);
     const [best, next] = scored;
-    if (!best || best.score > EDGE_NEAR * diag || (next && next.score < best.score * 1.5)) return null;
+    if (!best || best.score > EDGE_NEAR * size() || (next && next.score < best.score * 1.5)) return null;
     out.add(best.e.hashCode);
   }
   return out;
@@ -1109,6 +1112,7 @@ function innerTwin(op, ctx, t, v) {
         // The wall is not the even one the hollow made (a pull of a wall since has made it thicker or thinner, one side more than the other): the inner edge is the edge the two faces inside have in common, the
         // face inside each of the outer ones being the one that faces it (flat: the other way and below it; round: on the same axis, the other way round)
         const dirOf = (q) => { const l = Math.hypot(q.x, q.y, q.z) || 1; return [q.x / l, q.y / l, q.z / l]; };
+        let bx = null; // (the body's exact box, found once for all the faces looked at and only when one is)
         const partners = (f, nF) => {
           const out = [];
           for (const g of facesOf(t)) {
@@ -1118,7 +1122,7 @@ function innerTwin(op, ctx, t, v) {
               const c = g.center, nG = dirOf(g.normalAt());
               if (dotp(nG, nF) > -1 + 1e-6) continue;
               // (a face inside the body, not the far side of it: the opposite face of a solid block is no inside)
-              const bx = t.boundingBox.bounds;
+              bx ??= t.boundingBox.bounds;
               const far = Math.max(...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => ((k & 1 ? bx[1][0] : bx[0][0]) - c.x) * nG[0] + ((k & 2 ? bx[1][1] : bx[0][1]) - c.y) * nG[1] + ((k & 4 ? bx[1][2] : bx[0][2]) - c.z) * nG[2]));
               if (far <= 1e-6) continue;
               if ((c.x - P.x) * nF[0] + (c.y - P.y) * nF[1] + (c.z - P.z) * nF[2] >= -1e-6) continue;
@@ -1929,14 +1933,17 @@ const OPS = {
   edgeMod(op, ctx) {
     // The round is tried on a copy of the body (`in_2566`, `in_2568`): an attempt that fails can leave the body it was tried on damaged (model_99: a wall of it could no longer be made into triangles, drawn as holes, though the
     // kernel's own check still passed it), and that body is the one the model goes on with when the round is left out, and the one kept for the steps before.
-    const t = ownCopy(ctx.get(op.target, "solid").shape);
+    // (the copy is made when something is to be tried on it: a hidden inner round with no edges to round leaves the body as it was, and a copy of it would only be checked all over again, `dec_speed_audit_fixes`)
+    const target = ctx.get(op.target, "solid").shape;
+    let t = op.inner ? target : ownCopy(target);
     let v = resolve(op.value, ctx.params);
     if (!(v >= 0.01)) throw Object.assign(new Error("the size must be at least 0.01 mm: a round or chamfer of less is not made (a size that small cannot be told from none, and the kernel does not finish it)"), { final: true });
     let refs, twinNote = null;
     if (op.inner) { // (the inside of a hollow made after this round: the edges and the size come from the outer one, `innerTwin`)
       const twin = innerTwin(op, ctx, t, v);
-      if (!twin.refs.length) return { kind: "solid", shape: t, note: twin.note };
+      if (!twin.refs.length) return { kind: "solid", shape: target, note: twin.note, checked: !quickNow, noCross: true }; // (the body as the step before left it, which has been checked)
       refs = twin.refs; v = twin.size; twinNote = twin.note;
+      t = ownCopy(target);
     } else refs = namedEdgeRefs(ctx.peek(op.target, "solid").edgeNames, [].concat(op.ref));
     const found = refs.length ? resolveEdges(t, refs) : null;
     // a fillet or chamfer that changes along its edges (`in_406`, `in_410`): sizes at places along each edge (0 its start, 1 its other end); smaller sizes keep the proportions
@@ -2028,7 +2035,7 @@ const OPS = {
       return { kind: "solid", shape, ...(note || twinNote ? { note: note ?? twinNote } : {}), ...(ranInto ? { ranInto } : {}) };
     } catch (e) {
       // on failing for good: which of the edges cannot take the size on their own, and the most they can take, so the step can say (and the page can flash the ones that are the problem, `in_266`)
-      if (!e.final && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);
+      if (!e.final && !op.inner && found && found.size) e.detail = diagnose((size, list) => make(size, list, false), refs, found.size, v);
       throw e;
     }
   },
@@ -4169,7 +4176,15 @@ const memo = new Map(); // key -> { value, own }
 const failed = new Map(); // key -> the error
 const FAILED_COUNT = 200;
 const ofTheMoment = (e) => /memory|out of|abort|unreachable|worker|stack|RuntimeError/i.test(`${e?.name ?? ""} ${e?.message ?? e}`);
-const rememberFailure = (key, e) => { if (!(e instanceof Error) || ofTheMoment(e)) return; failed.delete(key); failed.set(key, e); while (failed.size > FAILED_COUNT) failed.delete(failed.keys().next().value); };
+/** What a failure thrown by the kernel itself says (it is a `WebAssembly.Exception`, not an `Error`), or null when it cannot be read. */
+const kernelSays = (e) => { try { return typeof WebAssembly.Exception === "function" && e instanceof WebAssembly.Exception ? getOC().getExceptionMessage(e).join(" ") : null; } catch { return null; } };
+/** Whether a failure is the step's own, to be found again the same way, and not one of the moment. A failure thrown by the kernel is kept only when it can be read, is not one of memory and the kernel has room (a failure for want of memory can be thrown under another name). */
+function lasting(e) {
+  if (e instanceof Error) return !ofTheMoment(e);
+  const said = kernelSays(e);
+  return said !== null && !/memory|bad_alloc|alloc/i.test(said) && heapMegabytes() < 2000;
+}
+const rememberFailure = (key, e) => { if (!lasting(e)) return; failed.delete(key); failed.set(key, e); while (failed.size > FAILED_COUNT) failed.delete(failed.keys().next().value); };
 /**
  * The answers kept for the steps, the oldest forgotten first once they hold more than `MEMO_FACES` faces of their own (a step's own are the faces its answer has beyond its target's, the answers of a row of steps
  * sharing the solids of the bodies before them) or `MEMO_COUNT` answers. A count of 96 was a cliff at 48 plain parts (a sketch and a push each), after which every step made them all again (`in_857`).

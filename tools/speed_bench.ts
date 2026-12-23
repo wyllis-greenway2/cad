@@ -36,8 +36,8 @@ await kernel.init();
 
 const round = (v: unknown): unknown => (typeof v === "number" ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v as ArrayLike<unknown>, round) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, round(x)])) : v);
 const hash = (v: unknown) => createHash("sha1").update(JSON.stringify(round(v)) ?? "").digest("hex").slice(0, 12);
-/** What an answer says of the model, one short code for each part of it. The edges' polylines are left out (how finely a line is drawn is not a result): their ends, middles and kinds are kept. */
-const resultOf = (r: any) => [r.volume == null ? "-" : hash(r.volume), r.faces?.length ?? 0, hash(r.faces?.map((f: any) => [f.type, f.n, f.d, f.radius, f.center])), r.edges?.length ?? 0, hash(r.edges?.map((e: any) => [e.type, e.a, e.b, e.mid])), hash([(r.faceNames ?? []).map((f: any) => f.name), (r.edgeNames ?? []).map((e: any) => e.name)]), hash(r.bbox), hash(r.sections?.map((b: any) => b?.map((s: any) => s?.map((f: any) => [f.area, f.edges?.length])))), hash(r.ops.map((o: any) => [o.id, o.error, o.skipped, o.note]))].join("/");
+/** What an answer says of the model, one short code for each part of it. Of a hidden inner round (`_in`) only whether it was left out: its words are shown to nobody. The edges' polylines are left out (how finely a line is drawn is not a result): their ends, middles and kinds are kept. */
+const resultOf = (r: any) => [r.volume == null ? "-" : hash(r.volume), r.faces?.length ?? 0, hash(r.faces?.map((f: any) => [f.type, f.n, f.d, f.radius, f.center])), r.edges?.length ?? 0, hash(r.edges?.map((e: any) => [e.type, e.a, e.b, e.mid])), hash([(r.faceNames ?? []).map((f: any) => f.name), (r.edgeNames ?? []).map((e: any) => e.name)]), hash(r.bbox), hash(r.sections?.map((b: any) => b?.map((s: any) => s?.map((f: any) => [f.area, f.edges?.length])))), hash(r.ops.map((o: any) => [o.id, o.error, /_in\d*$/.test(o.id) ? !!o.skipped : o.skipped, o.note]))].join("/");
 
 const out = args.indexOf("--out");
 const files = args.filter((_, i) => out < 0 || (i !== out && i !== out + 1));
