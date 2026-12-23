@@ -10436,3 +10436,7 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 ## Handoff 2794 — 2026-12-23
 
 in_3240 (first part): after an extrude of a ring whose side is the body's edge, the sketch now counts as hidden (holes count in sketchesOfStep), the copied edges go to the inner sketch instead of a new one, and leftover body-edge pieces no longer draw as sketch lines (pieces under a used side are used; a component of body edges with nothing drawn on it is not cut into pieces). Shared code: operation/ownership.ts, materialize.ts, regions.ts. Checked: typecheck, layers, a node script on the cad_90 model. Not seen in a page; no tests run; region tests of body-only faces (in_2079) could be affected.
+
+## Handoff 2795 — 2026-12-23
+
+in_3241 (second part, the same message): a search box on the settings page (ui/settings.ts): it keeps the rows that have the words, a section whole when its name or description has them, and finds the mouse and keyboard sections on a touch screen without opening them. Two new strings in all locales. Checked: typecheck, layers, check_i18n, check_words. Not seen in a page; no tests run.

@@ -29,6 +29,8 @@ export const PT: Record<string, string> = {
   "Grid spacing": "Espaçamento da grade",
   "Help improve the app": "Ajude a melhorar o app",
   "Hide": "Ocultar",
+  "Search settings": "Pesquisar configurações",
+  "No settings match": "Nenhuma configuração corresponde",
   "Hide this sketch": "Ocultar este esboço",
   "Close this sketch": "Fechar este esboço",
   "Edit this sketch": "Editar este esboço",
