@@ -10369,3 +10369,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2772 — 2026-12-23
 `in_3218`: a back arrow on the CAD program question (to the language) and on the input question after it (to the CAD program), `ui/guide.ts`. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2773 — 2026-12-23
+`in_3219`: audit of the styling in `app/`, written to `docs/reviews/css_audit_2026-12-23.md`; no code changed, nothing run in a page. The owner is to say whether to start the merges that change nothing on screen.
