@@ -150,7 +150,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     return r;
   };
 
-  // the search (`in_3241`): one box kept through every redraw, so typing is not interrupted; it hides what does not match, and draws nothing again
+  // the search (`in_3240`): one box kept through every redraw, so typing is not interrupted; it hides what does not match, and draws nothing again
   const search = document.createElement("input");
   search.type = "search"; search.placeholder = t("Search settings"); search.setAttribute("aria-label", t("Search settings")); search.setAttribute("translate", "no");
   plainField(search, "name");
@@ -163,7 +163,7 @@ export function createSettings(host: HTMLElement, read: () => Prefs, change: (c:
     const hit = (e: Element): boolean => (e.textContent ?? "").toLocaleLowerCase().includes(q);
     let any = false;
     for (const s of Array.from(page.querySelectorAll<HTMLElement>("[data-section]"))) {
-      const rows = [...s.children].slice(1) as HTMLElement[];
+      const rows = Array.from(s.children).slice(1) as HTMLElement[];
       const whole = !q || hit(s.firstElementChild!) || rows.some((r) => r.dataset.about !== undefined && hit(r));
       let shown = whole, head: HTMLElement | null = null, headHit = false;
       for (const r of rows) {

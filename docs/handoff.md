@@ -10439,4 +10439,4 @@ in_3240 (first part): after an extrude of a ring whose side is the body's edge, 
 
 ## Handoff 2795 — 2026-12-23
 
-in_3241 (second part, the same message): a search box on the settings page (ui/settings.ts): it keeps the rows that have the words, a section whole when its name or description has them, and finds the mouse and keyboard sections on a touch screen without opening them. Two new strings in all locales. Checked: typecheck, layers, check_i18n, check_words. Not seen in a page; no tests run.
+in_3240 (second part, the same message): a search box on the settings page (ui/settings.ts): it keeps the rows that have the words, a section whole when its name or description has them, and finds the mouse and keyboard sections on a touch screen without opening them. Two new strings in all locales. Checked: typecheck, layers, check_i18n, check_words. Not seen in a page; no tests run.
