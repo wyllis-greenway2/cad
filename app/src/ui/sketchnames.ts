@@ -18,7 +18,7 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
   const box = document.createElement("div");
   box.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none";
   host.appendChild(box);
-  type Made = { el: HTMLDivElement; words: HTMLSpanElement; icon: HTMLButtonElement; eye: HTMLButtonElement; acts: HTMLSpanElement; open: boolean; picked: boolean; over: boolean; until: number; name: string; input: HTMLInputElement | null };
+  type Made = { el: HTMLDivElement; words: HTMLSpanElement; icon: HTMLButtonElement; eye: HTMLButtonElement; acts: HTMLSpanElement; open: boolean; picked: boolean; over: boolean; grey: boolean; until: number; name: string; input: HTMLInputElement | null };
   const made = new Map<string, Made>();
   // a press here is the label's own: nothing of the model under it is picked or drawn on
   const own = (el: HTMLElement): void => { for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick", "contextmenu"]) el.addEventListener(type, (e) => e.stopPropagation()); };
@@ -48,10 +48,25 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     const on = m.open || m.over || performance.now() < m.until || (noHover.matches && m.picked);
     m.acts.style.visibility = on ? "visible" : "hidden";
   };
+  // teal under the pointer and while chosen, as other things that are (`in_3244`): the name, its arrow and its icons
+  const paint = (m: Made): void => {
+    const lit = !m.grey || m.over || !!m.input;
+    m.el.style.color = lit ? C.tealInk : C.textMuted;
+    m.el.style.opacity = lit ? "1" : "0.8";
+  };
   const round = (): HTMLButtonElement => {
     const b = document.createElement("button");
     b.type = "button";
     b.style.cssText = `display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;border:${lineOf(C.line)};border-radius:${RADIUS.circle};background:${C.paper};color:inherit;cursor:pointer`;
+    // (the one under the pointer or a finger is ringed and filled teal as well)
+    const light = (on: boolean): void => { b.style.borderColor = on ? C.teal : C.line; b.style.background = on ? C.tealHoverFill : C.paper; b.style.color = on ? C.tealInk : "inherit"; };
+    b.addEventListener("pointerenter", () => light(true));
+    b.addEventListener("pointerdown", () => light(true));
+    b.addEventListener("pointerleave", () => light(false));
+    b.addEventListener("pointercancel", () => light(false));
+    b.addEventListener("pointerup", (e) => { if (e.pointerType === "touch") light(false); });
+    b.addEventListener("focus", () => { if (b.matches(":focus-visible")) light(true); });
+    b.addEventListener("blur", () => light(false));
     return b;
   };
   const words = (b: HTMLButtonElement, icon: string, title: string): void => {
@@ -71,10 +86,10 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
     // (beside the name and out of its width, so the name stays under its arrow whether they show or not; no gap to the name, for the pointer to cross)
     acting.style.cssText = "position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;gap:4px;padding-left:4px";
     words(eye, "eye", "Hide this sketch");
-    const m: Made = { el, words: text, icon, eye, acts: acting, open: false, picked: false, over: false, until: 0, name: "", input: null };
+    const m: Made = { el, words: text, icon, eye, acts: acting, open: false, picked: false, over: false, grey: true, until: 0, name: "", input: null };
     own(el);
-    el.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch") return; m.over = true; showActs(m); });
-    el.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; m.over = false; m.until = performance.now() + LINGER_MS; setTimeout(() => showActs(m), LINGER_MS + 20); });
+    el.addEventListener("pointerenter", (e) => { if (e.pointerType === "touch") return; m.over = true; showActs(m); paint(m); });
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType === "touch") return; m.over = false; paint(m); m.until = performance.now() + LINGER_MS; setTimeout(() => showActs(m), LINGER_MS + 20); });
     text.addEventListener("click", () => { acts.choose(id); type(id, m); });
     icon.addEventListener("click", () => acts.turn(id, m.open));
     eye.addEventListener("click", () => acts.hide(id));
@@ -98,8 +113,8 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
         }
         m.picked = n.picked;
         showActs(m);
-        m.el.style.color = n.grey ? C.textMuted : C.tealInk;
-        m.el.style.opacity = n.grey && !m.input ? "0.8" : "1";
+        m.grey = n.grey;
+        paint(m);
         // (while it is typed over it stands upright where it is, to be read and typed in)
         const matrix = m.input ? [1, 0, 0, 1, n.matrix[4], n.matrix[5]] : n.matrix;
         m.el.style.transform = `matrix(${matrix.map((x) => x.toFixed(3)).join(",")}) translateX(-50%)`;

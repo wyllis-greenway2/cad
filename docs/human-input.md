@@ -13701,11 +13701,15 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 
 ## in_3244 — 2026-12-23 — directive
 
+> okay can we also have it so that hovered and selected sketch names and their sketch icons like the eye, pencil, x etc, turn teal when interacted with like other hoverable/selectable things?
+
+## in_3245 — 2026-12-23 — directive
+
 The answer to four questions before more speed work: (1) try only one order of rounds when only a hidden copy fails; (2) keep built shapes between sessions, in the browser; (3) a looser self-crossing check for complex shapes; (4) work on the AI's own branch, targeted tests, merge into `claude/exciting-ptolemy-rdfums` when they pass.
 
 > 1 would this result in failed stuff? would it make more sense to only try what works and succeed faster otherwise fully try? 2 sure but maybe it would also make sense to save file specific data to files or have session files designed to save on the server so memory reset or updates dont break everything? 3 I think not, it is really important that shapes are correct, I only want to go for speed when we know it wont sacrifice part integrity 4 yes.
 
-## in_3245 — 2026-12-23 — directive
+## in_3246 — 2026-12-23 — directive
 
 (with a saved project file of one cylinder, made on a phone, while the second round of speed work was being checked)
 
