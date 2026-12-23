@@ -3,7 +3,9 @@ import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { gzipSync } from "node:zlib";
+import { basename, resolve } from "node:path";
 import { cssVariables } from "./src/shared/style.ts";
 
 const git = (cmd: string): string => {
@@ -50,7 +52,26 @@ const styleVariables = (): Plugin => ({
   name: "style-variables",
   transformIndexHtml() { return [{ tag: "style", attrs: { id: "cad-style-variables" }, children: `:root{${cssVariables()}}`, injectTo: "head-prepend" }]; },
 });
+/**
+ * The built copy's server (`BUILD=1` of `tools/preview.sh`) sends the kernel compressed: it compresses the scripts but not WebAssembly, and a phone fetched all 25 MB of it (7.7 compressed). The files carry a hash in
+ * their names, so a browser may keep them for good.
+ */
+const compressedKernel = (): Plugin => ({
+  name: "compressed-kernel",
+  configurePreviewServer(server) {
+    const made = new Map<string, Buffer>();
+    server.middlewares.use((req, res, next) => {
+      const name = basename((req.url ?? "").split("?")[0]!);
+      const file = resolve(server.config.root, server.config.build.outDir, "assets", name);
+      if (!name.endsWith(".wasm") || !/\bgzip\b/.test(String(req.headers["accept-encoding"] ?? "")) || !existsSync(file)) return next();
+      const body = made.get(file) ?? gzipSync(readFileSync(file));
+      made.set(file, body);
+      res.writeHead(200, { "Content-Type": "application/wasm", "Content-Encoding": "gzip", "Content-Length": body.length, "Cache-Control": "public, max-age=31536000, immutable", Vary: "Accept-Encoding" });
+      res.end(body);
+    });
+  },
+});
 export default defineConfig({
-  plugins: [earlyKernel(), styleVariables()],
+  plugins: [earlyKernel(), styleVariables(), compressedKernel()],
   define: { __KERNEL__: JSON.stringify(kernelStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });

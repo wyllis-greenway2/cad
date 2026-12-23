@@ -13594,12 +13594,36 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 > okay before we do the cleanup, maybe it would make sense to consider how much we could just condense by getting rid of one of things that are close to a value we can reuse? so condense the oneoff stuff into groups of resusable things?
 
-## in_3222 — 2026-12-23 — directive
+## in_3226 — 2026-12-23 — directive
 
 (to the answer on how far the styling condenses, which ended by asking whether up to 2px of visible movement is fine)
 
 > okay this sounds good, but arent inline styles kind of a bad sign? couldn't mostly everything just reuse the same definitions? Like what is having so many special stylings?
 
-## in_3223 — 2026-12-23 — directive
+## in_3227 — 2026-12-23 — directive
 
 > Why don't we think about it more fundamentally. How many buttons do we need? Maybe we have just one or two? And we can reuse them everywhere. Maybe even just one button with a few different modes, changing its color, pulsing etc. Maybe the icon buttons are just regular buttons that have the same width and height and an icon in them. Maybe we could reuse the button definition for a lot, like for example the pull circle things used in mobile sketching etc. How many bubble types do we need? maybe just one that is similar to buttons where its width can change based off content and the smallest looks like a circle icon bubble thing? Then how many different text row thingies do we need? that would be for things like the sketch hidden message tag etc. Lets think about these lines, and just think about the visual components we need to do everything, and then see if we can just reuse them everywhere
+
+> okay so there is no problem then? Can we have a little x icon on the pulsing tutorial button so you can close  it directly from that button if you want. Clicking the x closes tutorial, clicking anywhere else on the bar opens the tutorial bar.  Also it takes really really long to load from localhost on mobile
+
+## in_3222 — 2026-12-23 — directive
+
+> so how much is because of languages? maybe we should only load in english, then the language they select? How long would that take? maybe it should have a little loady symbol after they select a language?
+
+## in_3223 — 2026-12-23 — directive
+
+> Okay excellent, now can we have a few other changes? First off, why is the ... icon not styled the same as the history icon? The are supposed to be the same button definition. Anway lets have four matching ones, the history in the upper left, the ... in the upper right, then lets have a plus in the lower right and a full screen in the lower left. The plus I think should open and close the entire bottom full width messaging system including the xyz undo redo buttons. I think on mobile (small screens) we should get rid of our current centered plus button, and instead have it do the same thing on mobile.  Lets have it so that messages that need to pop up open the full width message area but clicking the plus closes again, lets have the plus change to minus when open, and plus when closed.
+
+## in_3224 — 2026-12-23 — directive
+
+> Can we have it so that when a sketch is active, the whole sketch pulses, Can we have the tutorial button have the ex on the left, and a drop down drop up arrow on the right to make it more clear that it is multi purpose button. And can we have the beginner be called "Beginner Lesson" and can we have the lesson drop down arrow not be so pushed to the right so close to the edge of the drop down button.
+
+## in_3225 — 2026-12-23 — directive
+
+(with a phone screenshot of the bottom row, Shift and the trash a little outside the full screen and − buttons; ⋯ without its border)
+
+> Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
+
+## in_3228 — 2026-12-23 — directive
+
+> okay we dont have to compress literally everything, I think that having smaller sketching bubbles is nice etc, can you draw me a few examples of what things would compress into with simpler definitions and I can tell you if we are okay with the compression or if we should make an extra definition to preserve the look and feel with some more fidelity?

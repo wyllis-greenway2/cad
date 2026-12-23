@@ -165,7 +165,7 @@ import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
 import { BODY_SWATCH, C, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, lineOf } from "./shared/style.ts";
-import { isLanguage, language, t, translateText } from "./shared/i18n.ts";
+import { isLanguage, language, loadLanguage, t, translateText, type LanguageCode } from "./shared/i18n.ts";
 import { refreshTranslation } from "./ui/translate.ts";
 import { installStyle } from "./ui/look.ts";
 
@@ -276,6 +276,15 @@ if (webStore.get(MIDDLE_KEY) === "orbit") settings.input.middleButton = "orbit";
 if (webStore.get(WHEEL_KEY) === "1") settings.input.wheelReversed = true;
 const LANG_KEY = "cad.language";
 if (isLanguage(webStore.get(LANG_KEY))) language.code = webStore.get(LANG_KEY) as typeof language.code;
+await loadLanguage(language.code).catch(() => {}); // (before anything is written on the page; not to be had: English)
+/** The language chosen: kept, its table fetched, the page put into it. */
+function chooseLanguage(code: LanguageCode): Promise<void> {
+  language.code = code;
+  webStore.set(LANG_KEY, code);
+  refreshTranslation();
+  const done = spinner.begin("Loading language", { delayMs: 300 });
+  return loadLanguage(code).then(() => { if (language.code === code) { refreshTranslation(); dirty = true; } }, () => say("The language did not load. Reload to try again")).finally(() => done());
+}
 const ANGLE_KEY = "cad.angleFormat", THEME_KEY = "cad.theme", GRID_KEY = "cad.gridStep", STEP_KEY = "cad.step", ZOOMTO_KEY = "cad.zoomToCursor", LIGHT_KEY = "cad.lightGraphics", PLAIN_KEY = "cad.plainSurfaces", DRAWDEF_KEY = "cad.drawingDefaults"; // (`dec_settings_more`, `in_3034`)
 angleFormat.kind = angleFormatFromText(webStore.get(ANGLE_KEY));
 const MARK_KEY = "cad.decimalMark"; // (`dec_number_marks`, `in_3063`)
@@ -465,7 +474,7 @@ const settingsPage = createSettings(document.body, () => ({ language: language.c
   else if (c.what === "panScale") { settings.input.trackpadPanScale = c.value; webStore.set(PAN_KEY, String(c.value)); }
   else if (c.what === "middleButton") { settings.input.middleButton = c.value; webStore.set(MIDDLE_KEY, c.value); }
   else if (c.what === "wheelReversed") { settings.input.wheelReversed = c.value; webStore.set(WHEEL_KEY, c.value ? "1" : "0"); }
-  else if (c.what === "language") { language.code = c.value; webStore.set(LANG_KEY, c.value); refreshTranslation(); }
+  else if (c.what === "language") void chooseLanguage(c.value);
   else if (c.what === "angle") { angleFormat.kind = c.value; webStore.set(ANGLE_KEY, c.value); }
   else if (c.what === "mark") { decimalMark.choice = c.value; webStore.set(MARK_KEY, c.value); }
   else if (c.what === "theme") setTheme(c.value);
@@ -633,7 +642,7 @@ const learn = createLearn({
   presetAsked: () => !PRESET_ON_FIRST_VISIT || [PRESET_KEY, KEYS_KEY, AUTO_KEY, DETAILED_KEY, MIDDLE_KEY, WHEEL_KEY].some((k) => webStore.get(k) !== null),
   preset: (id) => applyPreset(id), // (nothing is said of it: the card goes on to its next question)
   languageAsked: () => webStore.get(LANG_KEY) !== null,
-  chooseLanguage: (code) => { language.code = code; webStore.set(LANG_KEY, code); refreshTranslation(); },
+  chooseLanguage: (code) => chooseLanguage(code),
 });
 
 const hintIcons = createHints(document.body);
@@ -799,6 +808,7 @@ const controls = createControls(document.body, {
   step: (which) => stepHistory(which), // (Undo and Redo, either side of X Y Z, `in_2122`)
   key: (which) => dispatch({ type: "latch", key: which }), // (the phone's Shift key beside them, `in_2815`)
   remove: () => dispatch({ type: "delete" }), // (the trash where Ctrl was, `in_2949`)
+  fullscreen: () => toggleFullscreen(),
   list: (name) => { if (slot.closeTop()) return; if (dctx.open) { dctx.panel = true; drawingRender(); return; } // (a drawing has its own window: the icon brings it back)
     dispatch({ type: "panel", name: state.panel === "bodies" || state.panel === "sketches" || state.panel === "parameters" || state.panel === "groups" ? state.panel : name }); }, // (pressed while a filter is on: the list closes; while a window stands in the place, the icon is its cross, `in_2074`)
 });

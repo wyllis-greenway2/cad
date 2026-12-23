@@ -15,7 +15,7 @@ import { MOVE } from "./mini/move.ts";
 export const BEGINNER = "beginner";
 export const MINI: readonly Course[] = [...SKETCH, ...CONSTRAINTS, ...SHAPE, FILLET, ...GEARS, ...MODELS, ...MOVE].filter((c) => c.chapters.length > 0);
 /** the lesson list: every entry that can be picked, under its heading */
-export const lessonList = (): { id: string; name: string; group: string }[] => [{ id: BEGINNER, name: "Beginner", group: "" }, ...MINI.map((c) => ({ id: c.id, name: c.name, group: c.group }))];
+export const lessonList = (): { id: string; name: string; group: string }[] => [{ id: BEGINNER, name: "Beginner Lesson", group: "" }, ...MINI.map((c) => ({ id: c.id, name: c.name, group: c.group }))];
 
 const courseById = (id: string): Course | undefined => MINI.find((c) => c.id === id);
 export const isCourse = (id: string): boolean => id === BEGINNER || !!courseById(id);
