@@ -2152,14 +2152,23 @@ const OPS = {
       // the ring runs from the old wall to the new one, and reaches a hair past the old wall on the side where the old wall is, so no paper-thin sheet of the old wall is left behind
       const eps = 1e-3;
       const [inner, outer] = R2 > R ? [R - eps, R2] : [R2, R + eps];
-      // When the ring is cut and no part of the body is past the wall's two ends, it is made to run past them (only air is there, so what is cut is the same). Ends flush with the body's own, a hair from a wall
-      // stored in two halves, made this boolean take seconds (a disc's diameter changed: 2 s here, 5 s on the owner's phone). The profile starts at the top and keeps a point at the bottom, so that the wall
-      // that is left has its axis point where it had it: later steps find the wall by that point.
-      const alone = () => { const [a, b] = t.boundingBox.bounds; return a[op.ref.axis] >= lo2 - 1e-6 && b[op.ref.axis] <= hi2 + 1e-6; };
-      // Which side of the ring becomes the wall says where its axis point is: the inner side starts at the top (the profile starts there), the outer side at the bottom (it has a point there; not put in
-      // where the inner side is the wall, as that point on the bottom's plane was half the slowness).
-      const longer = () => (R2 < R ? [[inner, h], [inner, -1], [outer, -1], [outer, h + 1], [inner, h + 1]] : [[inner, h], [inner, -1], [outer, -1], [outer, 0], [outer, h + 1], [inner, h + 1]]);
-      const plain = () => revolved(!add && alone() ? longer() : [[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
+      // A plain disc whose wall is stored in two or more pieces, made smaller: the ring is made to run past the wall's two ends (only air is there, so what is cut is the same). With the ends flush with the disc's
+      // own, a hair from such a wall, this boolean took seconds (2 s here, 5 s on the owner's phone). No other body is touched: on others the longer ring listed faces and edges in another order, or left a
+      // side face's axis point elsewhere (after review). The profile starts at the top, so that the new wall has its axis point where it had it: later steps find the wall by that point.
+      const disc = () => {
+        if (!(R2 < R) || !convex) return false;
+        const k = op.ref.axis;
+        let walls = 0;
+        for (const f of facesOf(t)) {
+          const [a, b] = f.boundingBox.bounds;
+          if (f.geomType === "PLANE" && b[k] - a[k] < 1e-6 && (Math.abs(a[k] - lo2) < 1e-6 || Math.abs(a[k] - hi2) < 1e-6)) continue;
+          // (a piece of the wall: a cylinder that runs from end to end and reaches no farther across than the wall)
+          if (f.geomType !== "CYLINDRE" || Math.abs(a[k] - lo2) > 1e-6 || Math.abs(b[k] - hi2) > 1e-6 || [0, 1, 2].some((i) => i !== k && (a[i] < exact.center[i] - R - 1e-6 || b[i] > exact.center[i] + R + 1e-6))) return false;
+          walls++;
+        }
+        return walls >= 2;
+      };
+      const plain = () => revolved(disc() ? [[inner, h], [inner, -1], [outer, -1], [outer, h + 1], [inner, h + 1]] : [[inner, 0], [outer, 0], [outer, h], [inner, h]], op.ref.axis, at);
       // An end that is not flat and square to the axis (`in_2942`): the faces the wall ends on are carried on as surfaces to the wall's new place, so a hole made smaller is the same hole (no pipe standing out
       // past a slanted face) and one made larger leaves no lip under it. Between square ends (and beside faces that run along the axis) the plain ring is already that, and is made as it always was. A wall
       // with a rounded end keeps the plain ring too (the round is not carried on).
