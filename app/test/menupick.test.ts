@@ -36,7 +36,8 @@ test("the ring offers the sweep with nothing selected; choosing it waits, the sh
   st = reduce(st, { type: "runAction", id: "op:sweep" }, env);
   assert.equal(st.picking?.kind, "sweep");
   assert.equal(st.op, null);
-  assert.match(st.session.message ?? "", /click/i);
+  assert.equal(st.session.message, null, "what to do is said once, by the bar (`in_3174`)");
+  assert.match(frameOf(st, { w: 800, h: 600 }).confirm?.text ?? "", /click the closed sketch.*\(Esc to leave\)/i);
   assert.equal(frameOf(st, { w: 800, h: 600 }).confirm?.kind, "sweep", "the check and the cross are there");
   // the path's line, then the shape's face: each click is added
   const [lx, ly] = px(st, [0, 0, 12]);

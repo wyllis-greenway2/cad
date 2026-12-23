@@ -167,13 +167,14 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
     },
     /** Place the buttons at the bottom of the page, in the middle, side by side (X on the left): a trial, `in_2012`; they stood at the right edge, lower right, one above the other. */
     update(pageW: number, pageH: number, margin: number, button: number) {
-      if (away) { row = null; plus.style.display = "none"; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
+      if (away) { document.documentElement.style.removeProperty("--row-h"); row = null; plus.style.display = "none"; for (const b of [...buttons, ...steps, ...keys]) b.style.display = "none"; return; }
       button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34: Undo and Redo were, every frame, and X Y Z stood 44 px wide at a 40 px pitch, `in_2689`, `laptop-touch-small-targets-remain`, `dec_touch_targets`)
       // seven in a row with the keys: on a narrow phone the buttons shrink to 40 px and the gaps to 3 px so that they fit (`in_2815`); five as before without them
       const kv = keysOn && hasSel, n = kv ? 7 : 5, size = keysOn && smallWindow() ? Math.max(40, Math.min(button, Math.floor((pageW - 16 - (n - 1) * 3) / n))) : button, gap = keysOn && smallWindow() ? Math.max(0, Math.min(6, (pageW - 16 - n * size) / (n - 1))) : 6;
       const step = size + gap, left = Math.round(pageW / 2 - ((n - 1) * step + size) / 2) + (kv ? 2 : 1) * step; // (X stands after Redo, and after Shift too with the keys: the row of five or seven is centred, `in_2972`)
       button = size;
       const topPx = pageH - margin - button - (document.getElementById("bottombar")?.offsetHeight ?? (parseFloat(document.documentElement.style.getPropertyValue("--status-h")) || 0)) - (parseFloat(document.documentElement.style.getPropertyValue("--keypad-h")) || 0), top = `${topPx}px`;
+      document.documentElement.style.setProperty("--row-h", `${pageH - topPx}px`); // (how high the row of these buttons reaches from the bottom, the message lines counted: a bar of its own stands above it, `view-06`)
       const sm = smallWindow();
       if (sm && !wasSmall) collapsed = true; // (the window became small: the row folds behind the +)
       wasSmall = sm;

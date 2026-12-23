@@ -137,6 +137,7 @@ export function createToolPass(renderer: THREE.WebGLRenderer, scene3: THREE.Scen
     const t = on ? tool : null;
     for (const o of [solid, pocket, xray, lines, xrayLines, sel, selLines, capBack, capFront, capBody, capSel]) o.visible = false;
     lineMat.clippingPlanes = null;
+    lineMat.color.setHex(settings.theme.bodyEdge); // (the theme may have changed since this was made)
     if (!t) return;
     sel.visible = true; selLines.visible = true;
     // the lit face of a pull drawn from the kernel's answers (`in_2554`): seen through the body, which is some way behind the arrow (a push takes the face under the old surface until the next answer), and only where it faces the eye

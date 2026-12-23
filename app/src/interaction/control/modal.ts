@@ -36,7 +36,7 @@ import type { OpKind } from "../operations.ts";
 import { farEndSlides, FAR_END_MOVES, opCommand, planeMadeBy, startOp, nothingLeft, ZERO_DISTANCE, asStepNumber, pushedThrough, WHOLE_BODY_CUT, typeOp, valueOf, lengthOp, MIN_ROUND_MM, limitedBy, autoOp, takesOld, motionOpen, drawnFigure, isLocked, lockStepOf, wallLockCommand, wallRelationLock, wallRelation, sectionsOf, setSections, setStop, LINKED_SIDE } from "../operations.ts";
 import { pasteFigure, surfaceOf } from "../paste.ts";
 import { faceSketchCommand } from "../offsetbody.ts";
-import { placements } from "../../operation/repeat.ts";
+import { placements, MOST } from "../../operation/repeat.ts";
 import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
 import { lookup, nextId, figuresOf, isSuppressed, isLinked } from "../../operation/scene.ts";
@@ -210,7 +210,7 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   let r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam), kind === "mirror" ? { row: s.stepSel } : null); // (a mirror may be of one feature: a face of it, or its row chosen in the History list, `dec_feature_feature_repeat`)
   if (!r.ok && kind === "extrude") { const pp = startOp(sceneOf(s.session), selectionOf(s.session), "pushpull", viewAxes(s.cam)); if (pp.ok) r = pp; } // (E on a flat face of a body pushes or pulls it, as in other CAD programs, `in_2661`)
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
-  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : "Click it now (Esc to leave)" }, menu: null };
+  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : null }, menu: null }; // (what it needs, and Esc, are said once, by the bar, `in_3174` question 22)
   // (Move on one face of a body moves the whole body, `in_2691` question 16 a: said, with how the part is still reshaped by a move, until the owner has said where the reshaping by one face goes, `dec_direct_shape_editing`)
   const oneFace = ((sel0) => { const p = sel0.length === 1 ? sceneOf(s.session).parts[sel0[0]!] : undefined; return r.ok && r.op.kind === "move" && r.op.target === "body" && p?.kind === "plane" && p.origin === "body" && !p.section; })(selectionOf(s.session));
   const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : oneFace ? "Move with one face selected moves the whole body. To reshape the part by a move, select two or more faces, an edge or a corner first" : featureSaid(sceneOf(s.session), r.op) } };
@@ -769,7 +769,7 @@ function typedKey(s: AppState, key: string): AppState {
   if (key !== "Enter") return { ...s, tool: typeKey(t, key) };
   if (s.building && t.kind === "model") return s; // (the parts are still being made)
   if (t.kind === "model" && t.model?.made && !modelChanged(t)) return { ...s, tool: null }; // (nothing was changed: Done, `in_1259`)
-  if (((t.kind === "gear" && t.gear?.editing && !t.cam) || (t.kind === "cam" && t.cam?.editing)) && !gearChanged(sceneOf(s.session), t)) return { ...s, tool: null }; // (nothing was changed: Done only lets go, `in_919`)
+  if (((t.kind === "gear" && t.gear?.editing && !t.cam) || (t.kind === "cam" && t.cam?.editing)) && !gearChanged(sceneOf(s.session), t) && !(t.kind === "cam" ? camProblemOf(t) : gearProblem(sceneOf(s.session), t))) return { ...s, tool: null }; // (nothing was changed: Done only lets go, `in_919`)
   { const bad = t.typed.find((x, i) => x !== "" && (lengthField(t, i) ? typedLength(x) : typedNumber(x)) === null); if (bad !== undefined) return { ...s, session: { ...s.session, message: notYet(bad) } }; }
   const plOf = sceneOf(s.session).parts[t.plane] as { kind: string; u: Vec3; v: Vec3 } | undefined;
   const typedLine = t.kind === "line" && (t.typed[0] !== "" || t.typed[1] !== "");
@@ -898,7 +898,7 @@ export function doEscape(s: AppState): AppState {
   if (s.picking && !s.op) return { ...s, picking: null, session: { ...s.session, message: null } }; // (the operation that was waiting for what to click is given up, `in_464`)
   if (s.moverSphere) return cancelOrient(s); // (the mover is put back as it was, `in_421`)
   if (sectionNow(s) && !s.tool && !s.op && !s.repeat) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: [] }, message: null } }; // (the plane is let go, as a tool is put away: it stays as a plane in the part, `in_394`, `in_396`)
-  if (s.tape && !s.tool && !s.op && !s.repeat && !s.cut) return { ...s, tape: false, session: { ...s.session, message: null } }; // (the tape measure is put away first, `in_338`)
+  if ((s.tape || s.panel === "measure") && !s.tool && !s.op && !s.repeat && !s.cut) return { ...s, tape: false, panel: s.panel === "measure" ? null : s.panel, session: { ...s.session, message: null } }; // (the tape measure and its panel are put away first, `in_338`, `in_3174`)
   if (s.cut) return { ...s, cut: null, session: { ...s.session, message: null } };
   if (s.focus && !s.tool && !s.op) return { ...s, focus: null };
   if (s.box) return { ...s, box: null };
@@ -932,8 +932,6 @@ function cancelOp(s: AppState): AppState {
  * what its drags made as it is; a tool that has a figure under way makes it, else it is put away.
  */
 /** What is selected now is given to the operation that was waiting for it: it begins if that is what it needed; else it says what is missing and goes on waiting. */
-/** The same for the bar under a bubble that already says what it needs (`confirm.text`): said once, not twice (`sketch-offset-loses-selection`). */
-export const leaveHint = (why: string): string => (/^select/i.test(why) ? "Click it (Esc to leave)" : "Esc to leave"); // (the bar's words are fixed by `dec_sketch_minors_2026_12_12` and `dec_review_rest_2026_12_12`: the bubble says what is needed, once; naming the thing here too is for the owner to say, `precise-raw-names-and-solver-noise`)
 /** What the bar says while a constraint of the ring waits for its parts (`in_2691`, question 6 a): they are clicked one after another, no Shift needed. */
 export const ADDS_HINT = "Click what it is for, one thing after another (Esc to leave)";
 /** The constraints of one part of a drawing (Horizontal, Vertical, Fix): chosen with several parts selected, each of which it fits alone, it is made on each (`in_2689`, `onshape-hv-multiselect-refused-with-wrong-prompt`). */
@@ -952,18 +950,23 @@ export function finishAwaiting(s: AppState, now = 0): AppState | null {
   return act?.enabled ? doRunAction({ ...s, awaiting: null, session: { ...s.session, message: null } }, a.id, now) : null;
 }
 /** The items that need several things selected (the booleans, glue, link): while one waits, every click adds to the selection (`in_1333`). */
-const needsMany = (id: string): boolean => id.startsWith("combine:") || id === "motion:glue" || id === "motion:link";
+const needsMany = (id: string): boolean => id.startsWith("combine:") || id === "motion:glue" || id === "motion:link" || id === "assembly:explode";
 export function finishPicking(s: AppState, now = 0): AppState {
   if (!s.picking) return s;
   const r = startOp(sceneOf(s.session), selectionOf(s.session), s.picking.kind, viewAxes(s.cam), s.picking.kind === "mirror" ? { row: null } : null);
-  if (!r.ok) return { ...s, picking: { ...s.picking, why: r.why }, session: { ...s.session, message: picksMany(s.picking.kind) ? null : "Click it now (Esc to leave)" } }; // (what it needs is in the bubble already, `picking.why`: said once, not twice, `sketch-offset-loses-selection`)
+  if (!r.ok) return { ...s, picking: { ...s.picking, why: r.why }, session: { ...s.session, message: null } }; // (what it needs is in the bar, `picking.why`: said once, not twice, `sketch-offset-loses-selection`)
   return beginOp({ ...s, picking: null }, s.picking.kind, now);
 }
 
 export function doApply(s: AppState): AppState {
   if (s.awaiting?.manual && !s.op && !s.tool) return advanceSubtract(s);
   if (s.picking && !s.op && !s.tool) return finishPicking(s);
-  if (s.repeat && !s.op) { const made = doRepeatApply(s); return made.repeat ? doRepeatCancel(made) : made; }
+  if (s.repeat && !s.op) { // (with no copy asked for, it just leaves; numbers that make none are refused with their reason and the repeat stays open to be put right, `view-03`)
+    const made = doRepeatApply(s);
+    if (!made.repeat) return made;
+    const v = patternValues(liveRepeat(sceneOf(s.session), s.repeat));
+    return (s.repeat.op.kind === "linear" ? [0, 2, 4] : [0]).every((k) => v[k] === 1) ? doRepeatCancel(made) : made;
+  }
   if (s.op) {
     const c = commitOp(s); // (what was typed or dragged is made; a refusal keeps the operation open with its reason; with nothing to make, it only leaves)
     if (c !== s) return c;
@@ -1015,8 +1018,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const find = (items: readonly { id: string; label: string; icon?: string; why: string | null; children?: readonly unknown[] }[]): { id: string; label: string; icon?: string; why: string | null } | undefined => { for (const it of items) { if (it.id === id.slice(4)) return it; const k = it.children ? find(it.children as never) : undefined; if (k) return k; } return undefined; };
     const hit = s.menu ? find(s.menu.items) : undefined;
     if (!hit?.why) return s;
-    if (!/^select/i.test(hit.why)) return { ...s, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the reason is said and the ring stays, as before)
-    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") ? { adds: true as const } : {}) }, session: { ...s.session, message: `${hit.label}: ${hit.id.startsWith("c:") ? ADDS_HINT : leaveHint(hit.why)}` } }; // (a constraint takes its parts by clicks, one after another, and says so: "Click it" did not say what, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
+    if (!/^select|two bodies/i.test(hit.why)) return { ...s, menu: null, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the ring steps aside, so the reason can be read, `in_3174`)
+    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") ? { adds: true as const } : {}) }, session: { ...s.session, message: hit.id.startsWith("c:") ? `${hit.label}: ${ADDS_HINT}` : null } }; // (what to select is said once, by the bar, `in_3174`; a constraint takes its parts by clicks, one after another, and says so, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
   }
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
   if (id === "section:sketch" || (id === "sketch:open" && !s.op && !s.repeat && sectionToSketchOn(s))) { // Sketch with a cross section plane chosen (the bar's button, or the ring's pencil): the sketch is on that plane (`in_2704`)
@@ -1276,7 +1279,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
   }
   if (id.startsWith("tool:")) return beginTool(closed, id.slice(5) as ToolKind, now, s.menu?.plane ?? null);
   if (s.repeat && (id === "op:linear" || id === "op:circular") && !s.repeat.op.editStep && !s.repeat.op.editPattern) return doRepeatSwitch(closed, id === "op:linear" ? "linear" : "circular"); // (a repeat that is open changes kind, `in_382`)
-  if (id === "op:copy" || id === "clipboard:copy") return doCopyCapture(closed);
+  if (id === "op:copy" || id === "clipboard:copy") return doCopyCapture(closed, s.menu?.over ?? null);
   if (id === "clipboard:paste") return doPaste(closed);
   if (id === "op:linear" || id === "op:circular") return doRepeatBegin(closed, id.slice(3) as "linear" | "circular");
   if (id.startsWith("op:")) {
@@ -1482,7 +1485,7 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
 }
 
 /** The ⋯ menu's lists: choosing one opens it, choosing it again closes it. */
-export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, menu: null });
+export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, tape: s.panel === "measure" ? false : s.tape, menu: null }); // (the Measure panel left takes the tape with it, `in_3174`)
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */
 /** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`), and the sketch a step was made from. */
@@ -1807,9 +1810,10 @@ function doQuickCopy(s: AppState): AppState {
 /** A whole body named by its own id, which stays the same when a second body is made (a lone body is `b/body/o`, with others it is `b/<id>/o`: the clipboard lost the first after the first paste, `bodies-04`). */
 const canonical = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref => { const p = sc.parts[r]; return p?.kind === "body" && p.id && r === "b/body/o" ? (`b/${p.id}/o` as Ref) : r; };
 const inScene = (sc: ReturnType<typeof sceneOf>, r: Ref): Ref | null => { if (sc.parts[r]) return r; const m = /^b\/(.+)\/o$/.exec(r); const b = m ? Object.values(sc.parts).find((p) => p.kind === "body" && p.id === m[1]) : undefined; return b ? b.ref : null; };
-function doCopyCapture(s: AppState): AppState {
+function doCopyCapture(s: AppState, /** the part the right click was on, when the ring's Copy is what was chosen: with nothing selected its body is copied, as the other items of Repeat take it (`view-08`) */ over: Ref | null = null): AppState {
   // (a face, an edge or a corner of a body is enough to copy the body: Ctrl+C with a pin's round face selected was answered with the sentence about holes, and a flat face left a copy that did not paste, `in_2689`, `multi-copy-with-face-selected-says-hole`)
-  const sel = [...new Set(selectionOf(s.session).map((r) => { const p = sceneOf(s.session).parts[r]; return p && p.kind !== "body" && p.origin === "body" ? objectOf(sceneOf(s.session), r) : r; }))];
+  const under = over && !selectionOf(s.session).length && sceneOf(s.session).parts[over]?.origin === "body" ? [over] : [];
+  const sel = [...new Set([...selectionOf(s.session), ...under].map((r) => { const p = sceneOf(s.session).parts[r]; return p && p.kind !== "body" && p.origin === "body" ? objectOf(sceneOf(s.session), r) : r; }))];
   if (!sel.length) return { ...s, menu: null, session: { ...s.session, message: "select something to copy" } };
   const r = startOp(sceneOf(s.session), sel, "copy", viewAxes(s.cam));
   if (!r.ok) return { ...s, menu: null, session: { ...s.session, message: r.why } };
@@ -1945,6 +1949,8 @@ export function doRepeatApply(s: AppState): AppState {
   if (badCount !== undefined) return { ...s, session: { ...s.session, message: `a number of copies is a whole number, 1 or more (it is ${vals[badCount] ?? "not a number"})` } }; // (said, not made into another number: -3 was 1 and 2.5 was 3, `bodies-10`)
   const flat = linear ? [[0, 1], [2, 3], [4, 5]].find(([n, d]) => vals[n!]! > 1 && Math.abs(vals[d!]!) < 1e-9) : undefined;
   if (flat) return { ...s, session: { ...s.session, message: "copies 0 apart would lie on each other: give the distance between them" } };
+  const total = linear ? countAt.reduce((n, k) => n * vals[k]!, 1) : vals[0]!;
+  if (total > MOST) return { ...s, session: { ...s.session, message: `Limit of ${MOST} copies before invalid geometry: lower the number of copies` } }; // (it made nothing and said nothing, `view-03`, `in_2670`)
   const hard = hardCopies(sceneOf(s.session), liveRepeat(sceneOf(s.session), s.repeat)); // (copies of hard bodies that would run into hard bodies are refused, `in_475`)
   if (hard) return { ...s, session: { ...s.session, message: hard.why } };
   if (s.repeat.independent && s.repeat.op.target !== "plane" && !s.repeat.op.feat?.on) { // (copies that stand alone: the pivot parts go now, the copies are made from the body's exact shape by main, `in_2685`)

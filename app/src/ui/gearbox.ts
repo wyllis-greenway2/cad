@@ -40,11 +40,11 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
         sig = now;
         el.replaceChildren();
         hints = [];
+        el.appendChild(panelTitle(entry.panel)); // (the header first: a banner above it stood under the close cross, `advanced-11`)
         warn = noteBox("warn");
         el.appendChild(warn);
         suggest = noteBox("suggest");
         el.appendChild(suggest);
-        el.appendChild(panelTitle(entry.panel));
         info = noteBox("info");
         el.appendChild(info);
         toggles = [];
