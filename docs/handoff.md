@@ -10452,3 +10452,7 @@ in_3241: the picked (teal) sketch no longer gets the faint amber mark of its oth
 ## Handoff 2798 — 2026-12-23
 
 in_3242 (to removing the amber on a sketch that is only pointed at): the faint amber on a sketch's other parts (in_2180) is gone altogether. interaction/frame.ts, ui/view/highlight.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 may be out of date.
+
+## Handoff 2799 — 2026-12-23
+
+in_3243: a sketch's name on the model, with its arrow and icons, is teal under the pointer as well as while chosen; the icon under the pointer or finger also gets a teal ring and fill. ui/sketchnames.ts. Checked: typecheck, layers. Not seen in a page; no tests run.

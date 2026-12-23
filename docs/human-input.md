@@ -13692,3 +13692,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3242 — 2026-12-23 — approval
 
 > yes lets not have amber there
+
+## in_3243 — 2026-12-23 — directive
+
+> okay can we also have it so that hovered and selected sketch names and their sketch icons like the eye, pencil, x etc, turn teal when interacted with like other hoverable/selectable things?
