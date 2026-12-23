@@ -365,16 +365,29 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   }
   // (`alsoRank` roles, `in_3052`: a face that gets a role's name was to be named by its rank, and files made before name it so; the rank is worked out among all the new faces first, the faces no role names keep
   // theirs whatever the roles took, and a face named by such a role answers to its old rank name too)
-  const preRank = roles?.some((r) => r.alsoRank) ? new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r])) : null;
   // the faces no name matched that lie on the plane of a role (the sketch's own edge, a cap): named by the role
-  if (roles?.length) {
-    const used = new Map(); // role index -> how many faces it has named (a round face the kernel made of two halves is two faces of one role: the second is `#1`)
+  const ranks = () => new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r]));
+  let preRank = null;
+  const used = new Map(); // role index -> how many faces it has named
+  const namedBy = new Map(); // role -> how many faces have its name (a round face the kernel made of two halves is two faces of one role: the second is `#1`; two roles can have one name, two arcs of one side)
+  const give = (i, role) => { const n = namedBy.get(role) ?? 0; namedBy.set(role, n + 1); given[i] = `${opId}:${role}${n ? `#${n}` : ""}`; return n; };
+  // (the roles of the second round, `alsoRank`, came after files were made that name their faces by rank: the ranks are those there were before them, worked out between the two rounds)
+  for (const later of roles?.length ? [false, true] : []) {
+    if (later) { if (!roles.some((r) => r.alsoRank)) break; preRank = ranks(); }
     const order = faces.map((f, i) => i).filter((i) => given[i] === null).sort((a, b) => { for (let k = 0; k < 3; k++) { const d = Math.round(faces[a].c[k] * 1e3) - Math.round(faces[b].c[k] * 1e3); if (d) return d; } return 0; });
     for (const i of order) {
       const f = faces[i];
       let best = null, gap = Infinity;
       const twins = [];
       roles.forEach((r, k) => {
+        if (!!r.alsoRank !== later) return;
+        if (r.kind === "meridian") { // a cone, a ball or a ring a revolve made: a point of it, turned back into the profile's plane, lies on the profile's edge
+          if (f.kind !== "surf" || !f.face) return;
+          const p = f.face.pointOnSurface(0.5, 0.5);
+          const g = r.off([dot([p.x - r.A[0], p.y - r.A[1], p.z - r.A[2]], r.k), lineGap(r.A, r.k, [p.x, p.y, p.z])]);
+          if (g <= tol * 100 && g < gap) { gap = g; best = k; }
+          return;
+        }
         if (r.kind === "near") { // a face a fillet or chamfer made along a named edge: it holds the edge's middle in its box and runs along it (a round face: along its axis; a flat one: across it)
           if (f.kind === "surf") return;
           const along = Math.abs(dot(f.n, r.t));
@@ -399,6 +412,8 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         if ((r.kind === "cyl") !== (f.kind === "cyl")) return;
         if (f.kind === "cyl") { if (!sameCyl(f, r)) return; }
         else if (used.has(k) || Math.abs(Math.abs(dot(f.n, r.n)) - 1) > 1e-6 || Math.abs(dot(r.n, [r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]])) > tol) return;
+        // (a figure's cap is where the figure is: the cap of another figure of the same step, on the same plane, is not it)
+        else if (r.lo && ![0, 1, 2].every((q) => f.lo[q] <= r.hi[q] + tol && f.hi[q] >= r.lo[q] - tol)) return;
         const g = Math.hypot(r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]);
         // (two sides as near as each other: a wall made of two lines in a row is the wall of both, and its middle is halfway between theirs, so which was nearer turned on the last digits; the wall's name changed
         // from one answer to the next and a step that named its edge lost it. The side that comes first in the sketch names it, and the wall answers to the other's name as well, `in_1966`)
@@ -406,9 +421,8 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         if (tie) { if (!used.has(k)) twins.push(k); return; }
         if (g < gap) { gap = g; best = k; twins.length = 0; }
       });
-      if (best !== null && roles[best].kind === "near") given[i] = `${opId}:${roles[best].role}${(used.set(best, (used.get(best) ?? 0) + 1), used.get(best) > 1 ? `#${used.get(best) - 1}` : "")}`;
-      else if (best !== null) {
-        const n = used.get(best) ?? 0; used.set(best, n + 1); given[i] = `${opId}:${roles[best].role}${n ? `#${n}` : ""}`;
+      if (best !== null) {
+        const n = used.get(best) ?? 0; used.set(best, n + 1); give(i, roles[best].role);
         if (twins.length && !roles[best].kind && !n) { for (const k of twins) used.set(k, (used.get(k) ?? 0) + 1); alsoOf.set(given[i], twins.map((k) => `${opId}:${roles[k].role}`)); }
       }
     }
@@ -746,14 +760,22 @@ export function refOfName(names, name) {
 /** The most flat faces a hollow names by the face they lie against (`shellRoles`): the roles are looked through for each new face, so a body of thousands of faces keeps its ranks (`in_3052`). */
 const SHELL_ROLES_MOST = 400;
 /**
- * The roles of the faces a hollow makes (`in_3052`, item 3 of `docs/reviews/position_lookups_2026-12-17.md`): the wall's inner face against a flat face the body had is that face's twin, `<step>:in:<its name>`, on
- * the plane the wall's thickness `th` (positive: into the body) away from it, parallel to it. A name that means the face it lies against holds when the body gets one more face or one fewer, where a rank means
- * a neighbour; the rank name stays one the face answers to (`alsoRank`), so a file made before finds it. Round faces and a body of many faces are named by rank as before.
+ * The roles of the faces a hollow makes (`in_3052`, item 3 of `docs/reviews/position_lookups_2026-12-17.md`): the wall's inner face against a face the body had is that face's twin, `<step>:in:<its name>`: against
+ * a flat face, on the plane the wall's thickness `th` (positive: into the body) away from it, parallel to it; against a round one, about the same axis with a radius `th` less or more. A name that means the face it
+ * lies against holds when the body gets one more face or one fewer, where a rank means a neighbour; the rank name stays one the face answers to (`alsoRank`), so a file made before finds it. A body of many faces is
+ * named by rank as before.
  */
 export function shellRoles(names, th) {
   const flat = (names ?? []).filter((m) => !m.kind);
-  if (!flat.length || flat.length > SHELL_ROLES_MOST || !Number.isFinite(th)) return [];
-  return flat.map((m) => ({ role: `in:${m.name.replaceAll("|", "+")}`, n: m.n, c: [0, 1, 2].map((k) => m.c[k] - m.n[k] * th), alsoRank: true }));
+  const round = (names ?? []).filter((m) => m.kind === "cyl");
+  if (flat.length > SHELL_ROLES_MOST || !Number.isFinite(th)) return [];
+  const role = (m) => `in:${m.name.replaceAll("|", "+")}`;
+  const twins = flat.map((m) => ({ role: role(m), n: m.n, c: [0, 1, 2].map((k) => m.c[k] - m.n[k] * th), alsoRank: true }));
+  if (round.length <= SHELL_ROLES_MOST) for (const m of round) {
+    const d = [0, 1, 2].map((k) => m.c[k] - m.o[k]), along = dot(d, m.n);
+    for (const r of [m.r - th, m.r + th]) if (r > 1e-3) twins.push({ role: role(m), kind: "cyl", n: m.n, o: m.o, r, c: [0, 1, 2].map((k) => m.o[k] + m.n[k] * along + ((d[k] - m.n[k] * along) * r) / m.r), alsoRank: true });
+  }
+  return twins;
 }
 
 /** What the extrusion needs of a sketch to name its faces, as plain numbers, read before the extrusion uses the sketch up: its edges' ends in the order of its wire, and the direction it is extruded along. */
@@ -804,6 +826,7 @@ export function figureRoles(ends, distance, sides, caps) {
   ends = ends ?? null;
   const roles = [];
   if (!ends || !sides || !sides.length || !Number.isFinite(distance)) return roles;
+  const corners = ends.edges.flatMap((e) => (e.line ? [e.a, e.b] : [e.a, e.p1, e.mid, e.p2, e.b]));
   // a circle is drawn as two halves in the wire but is one side of the sketch
   if (sides.length === 1 && ends.edges.length > 1 && ends.edges.every((e) => !e.line)) ends = { ...ends, edges: [ends.edges[0]] };
   if (ends.edges.length !== sides.length) return roles;
@@ -814,7 +837,9 @@ export function figureRoles(ends, distance, sides, caps) {
   if (caps) {
     const pts = ends.edges.map((e) => e.a);
     const c0 = [0, 1, 2].map((k) => pts.reduce((s, p) => s + p[k], 0) / pts.length);
-    roles.push({ role: "start", n: u, c: c0 }, { role: "end", n: u, c: c0.map((v, k) => v + u[k] * distance) });
+    // (`lo`, `hi`: the box of the figure where the cap is, which the cap's face reaches into)
+    const at = (d) => { const p = corners.map((q) => q.map((v, k) => v + u[k] * d)); return { lo: [0, 1, 2].map((k) => Math.min(...p.map((q) => q[k]))), hi: [0, 1, 2].map((k) => Math.max(...p.map((q) => q[k]))) }; };
+    roles.push({ role: "start", n: u, c: c0, ...at(0) }, { role: "end", n: u, c: c0.map((v, k) => v + u[k] * distance), ...at(distance) });
   }
   ends.edges.forEach((e, i) => {
     if (!sides[i]) return;
@@ -841,10 +866,20 @@ function turned(p, a, k, deg) {
   return [0, 1, 2].map((m) => a[m] + d[m] * c + cr[m] * s + k[m] * kd * (1 - c));
 }
 
+/** How far a point is from an edge drawn in a plane: a straight one through its two ends, an arc through its ends and middle (its whole circle). */
+function offEdge(pts) {
+  if (pts.length === 2) {
+    const [a, b] = pts, d = [b[0] - a[0], b[1] - a[1]], l = d[0] * d[0] + d[1] * d[1] || 1;
+    return (p) => { const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l)); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t); };
+  }
+  const c = circleOf(...pts.map((p) => [p[0], p[1], 0]));
+  return c ? (p) => Math.abs(Math.hypot(p[0] - c.o[0], p[1] - c.o[1]) - c.r) : offEdge([pts[0], pts[2]]);
+}
+
 /**
  * The roles of the faces a plain revolve makes (`dec_stable_reference_mechanism`, `in_614`), by the profile's own edges: an edge parallel to the axis turns into a round face along it (`side:<id>`, a cylinder of
  * the edge's distance from the axis), an edge across the axis into a flat ring (`side:<id>`), and, for a turn of less than a whole one, the profile's own plane is `start` and the plane it ends in `end` (the main
- * figure only). Other edges (a slanted one: a cone; an arc: a sphere or a torus) make faces with no name yet, and so do a spiral and a twist (the axis along the plane's normal, or an advance). `A` is a point
+ * figure only). A slanted edge (a cone) and an arc (a sphere or a torus) make `side:<id>` too, found by a point of the face (`meridian`). A spiral and a twist make faces with no name (the axis along the plane's normal, or an advance). `A` is a point
  * of the axis and `D` its direction.
  */
 export function revolveRoles(ends, A, D, angle, advance, sides, caps) {
@@ -863,7 +898,10 @@ export function revolveRoles(ends, A, D, angle, advance, sides, caps) {
     roles.push({ role: "start", n: N, c: c0 }, { role: "end", n: n1, c: turned(c0, A, k, sgn * Math.abs(angle)) });
   }
   ends.edges.forEach((e, i) => {
-    if (!sides[i] || !e.line) return;
+    if (!sides[i]) return;
+    // (a slanted line turns into a cone, an arc into a ball or a ring: found by a point of the face, where the axis lies in the profile's plane, `meridian`)
+    const meridian = () => { if (Math.abs(dot(N, k)) > 1e-6 || Math.abs(dot(N, [e.a[0] - A[0], e.a[1] - A[1], e.a[2] - A[2]])) > 1e-6) return; const flat = (p) => [dot([p[0] - A[0], p[1] - A[1], p[2] - A[2]], k), lineGap(A, k, p)]; roles.push({ role: `side:${sides[i]}`, kind: "meridian", A, k, c: e.mid ?? e.a, off: offEdge((e.line ? [e.a, e.b] : [e.a, e.mid, e.b]).map(flat)), alsoRank: true }); };
+    if (!e.line) return meridian();
     const t = [e.b[0] - e.a[0], e.b[1] - e.a[1], e.b[2] - e.a[2]];
     const l = Math.hypot(...t);
     if (l < 1e-9) return;
@@ -874,7 +912,7 @@ export function revolveRoles(ends, A, D, angle, advance, sides, caps) {
       if (r > 1e-6) roles.push({ role: `side:${sides[i]}`, kind: "cyl", n: k, o: A, r, c: mid });
     } else if (along < 1e-6) { // across the axis: a flat ring
       roles.push({ role: `side:${sides[i]}`, n: k, c: mid });
-    }
+    } else meridian();
   });
   return roles;
 }
