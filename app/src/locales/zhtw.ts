@@ -29,6 +29,7 @@ export const ZHTW: Record<string, string> = {
   "Grid spacing": "格線間距",
   "Help improve the app": "協助改進應用程式",
   "Hide": "隱藏",
+  "Hide the buttons": "隱藏按鈕",
   "Loading language": "正在載入語言",
   "The language did not load. Reload to try again": "語言未能載入。重新載入以再試一次",
   "Tutorial": "教學",

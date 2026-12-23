@@ -16,6 +16,8 @@
   #status:empty { display: none; }
   html[data-keypad] #bottombar:not(:has(#status:not(:empty), [data-exit-isolate][data-on])) { display: none !important; } html[data-keypad] #bottombar > :not(#status):not([data-exit-isolate][data-on]):not(:has([data-exit-isolate][data-on])) { display: none !important; } /* (a line of the guide or a message still shows above the keypad, `in_3082`) */ /* (the keypad covers the white bar: the view has the room, `in_2961`) */
   #bottombar > :not(#status):not(.savesign) { order: 1; align-self: stretch; }
+  /* put away by the + lower right (`ui/controls.ts`) */
+  html[data-bar="shut"] #bottombar { transform: translateY(calc(100% + var(--keypad-h, 0px))); box-shadow: none; }
   /* a narrow page (a phone): the words have the bar's width, not a column between two 130 px margins, and the bar begins under the save word, so that word is not drawn over a button (`in_2689`, `laptop-phone-bottom-bar-wraps-and-overlaps`) */
   @media (max-width: 600px) { #status { padding: 0 4px; } }
 </style>

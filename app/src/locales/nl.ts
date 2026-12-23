@@ -29,6 +29,7 @@ export const NL: Record<string, string> = {
   "Grid spacing": "Rasterafstand",
   "Help improve the app": "Help de app te verbeteren",
   "Hide": "Verbergen",
+  "Hide the buttons": "Knoppen verbergen",
   "Loading language": "Taal laden",
   "The language did not load. Reload to try again": "De taal is niet geladen. Herlaad om het opnieuw te proberen",
   "Tutorial": "Uitleg",

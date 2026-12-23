@@ -29,6 +29,7 @@ export const VI: Record<string, string> = {
   "Grid spacing": "Khoảng cách lưới",
   "Help improve the app": "Giúp cải thiện ứng dụng",
   "Hide": "Ẩn",
+  "Hide the buttons": "Ẩn các nút",
   "Loading language": "Đang tải ngôn ngữ",
   "The language did not load. Reload to try again": "Không tải được ngôn ngữ. Tải lại để thử lại",
   "Tutorial": "Hướng dẫn",
