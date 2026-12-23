@@ -8,7 +8,7 @@ import { NONE, applyPoint, applyDir, compose, motionOf, leftAlone, laterMotion, 
 import type { Rigid } from "./frames.ts";
 import { figureDepths, figureRefs, isSuppressed } from "./scene.ts";
 import { normalOfPlane } from "./part.ts";
-import { holeOfStep } from "./fasteners.ts";
+import { holeOfStep, screwOfStep } from "./fasteners.ts";
 import type { Scene, Step } from "./scene.ts";
 import type { Part, Plane } from "./part.ts";
 import type { Ref } from "../shared/ref.ts";
@@ -122,31 +122,38 @@ export const factKey = (step: string, h: HostRecord): string => `${step}\u001f${
 /** The records a step keeps: the face it is on, and the far one of a hole that goes through. */
 export const hostsOf = (st: Step): HostRecord[] => [read(st.params.host), read(st.params.hfar)].filter((h): h is HostRecord => !!h);
 
+const moves = (st: Step, body: string): boolean => (st.type === "move" || st.type === "rotate" || st.type === "scale") && !isSuppressed(st) && st.params.body === body;
 /**
- * A screw, washer or nut that "Screw in" put into a hole keeps the hole and where its mouth was (`into`, `ix` ..., `dx` ...): when the mouth has gone elsewhere, the move goes with it, and the sketch the body was
- * made from too (the body is made from it, read back through this move). A hole that looks another way now is left: the screw was turned to it, and is not turned again here.
+ * Whether what the body `part` is stays on the axis of a hole (its point `mouth` and way `dir` as the step at `i` sees them) through the steps after `i`: not moved by itself, or moved as the body with the hole
+ * was (both taken somewhere together), or only along the axis. One that was taken out, or screwed into another hole, is left where the person put it.
  */
-function withHole(s: Scene, i: number): { parts: Scene["parts"]; steps: Scene["steps"] } | null {
+function onAxis(steps: readonly Step[], i: number, part: string, holeBody: string | undefined, mouth: Vec3, dir: Vec3): boolean {
+  if (!steps.slice(i + 1).some((x) => moves(x, part))) return true;
+  const a = motionTo(steps, i, steps.length, part, dir), b = motionTo(steps, i, steps.length, holeBody, dir);
+  if (!a || !b) return false;
+  const way = normalize(applyDir(b, dir)), d = sub(applyPoint(a, mouth), applyPoint(b, mouth));
+  return dot(normalize(applyDir(a, dir)), way) > 1 - 1e-6 && length(sub(d, scale(way, dot(d, way)))) < 1e-3;
+}
+const screwedLater = (steps: readonly Step[], i: number, part: string): boolean => steps.slice(i + 1).some((x) => x.params.into !== undefined && moves(x, part));
+
+/**
+ * A screw that "Screw in" put into a hole keeps the hole and where its mouth was (`into`, `ix` ..., `idx` ...): when the mouth has gone elsewhere, the move goes with it (the sketch the screw was made from stays:
+ * a move does not take it, `carrySketches`). A hole that looks another way now is left: the screw was turned to it, and is not turned again here. So is a screw that was taken somewhere else since.
+ */
+function withHole(s: Scene, i: number): Scene["steps"] | null {
   const st = s.steps[i]!, p = st.params;
   const at = s.steps.findIndex((x) => x.id === p.into);
   const hole = at < 0 || at >= i || isSuppressed(s.steps[at]!) || isSuppressed(st) ? null : holeOfStep(s.steps[at]!);
   if (!hole) return null;
-  const m = motionTo(s.steps, at, i, p.ibody === undefined ? undefined : String(p.ibody), hole.dir);
+  const ibody = p.ibody === undefined ? undefined : String(p.ibody), body = String(p.body ?? "");
+  const m = motionTo(s.steps, at, i, ibody, hole.dir);
   if (!m) return null;
-  const mouth = applyPoint(m, hole.at), dir = applyDir(m, hole.dir);
+  const mouth = applyPoint(m, hole.at), dir = normalize(applyDir(m, hole.dir));
   if (dot(dir, [Number(p.idx), Number(p.idy), Number(p.idz)]) < 1 - 1e-6) return null;
   const d = sub(mouth, [Number(p.ix), Number(p.iy), Number(p.iz)]);
-  if (!(length(d) > 1e-6)) return null;
-  const body = String(p.body ?? "");
-  const made = s.steps.find((x) => body === `x_${x.id}` || body.startsWith(`x_${x.id}.`));
-  const planes = new Set<Ref>((made ? [...made.parts, ...figureRefs(made)] : []).flatMap((r) => { const pl = s.parts[r]?.plane; const q = pl ? s.parts[pl] : undefined; return q?.kind === "plane" && q.origin === "drawn" ? [pl!] : []; }));
-  const next: Record<string, Part> = { ...s.parts };
-  for (const q of Object.values(s.parts)) {
-    if (q.kind === "corner" && q.plane && planes.has(q.plane)) next[q.ref] = { ...q, at: add(q.at, d) };
-    else if (q.kind === "plane" && planes.has(q.ref)) next[q.ref] = { ...q, at: add(q.at, d) };
-  }
+  if (!(length(d) > 1e-6) || screwedLater(s.steps, i, body) || !onAxis(s.steps, i, body, ibody, mouth, dir)) return null;
   const params = { ...p, vx: Number(p.vx ?? 0) + d[0], vy: Number(p.vy ?? 0) + d[1], vz: Number(p.vz ?? 0) + d[2], ix: mouth[0], iy: mouth[1], iz: mouth[2] };
-  return { parts: next, steps: s.steps.map((x, k) => (k === i ? { ...x, params } : x)) };
+  return s.steps.map((x, k) => (k === i ? { ...x, params } : x));
 }
 
 const read = (text: unknown): HostRecord | null => { if (typeof text !== "string") return null; try { const h = JSON.parse(text) as HostRecord; return h && typeof h.id === "string" && h.f ? h : null; } catch { return null; } };
@@ -166,7 +173,7 @@ export function followHosts(s: Scene, facts: HostFacts = {}): Scene {
     const st = steps[i]!;
     if (st.params.into !== undefined && st.type === "move") {
       const moved = withHole({ ...s, parts, steps }, i);
-      if (moved) ({ parts, steps } = moved);
+      if (moved) steps = moved;
       continue;
     }
     const near = read(st.params.host);
@@ -180,6 +187,9 @@ export function followHosts(s: Scene, facts: HostFacts = {}): Scene {
     const planes = new Set<Ref>(st.parts.flatMap((r) => { const p = parts[r]?.plane; const pl = p ? parts[p] : undefined; return pl?.kind === "plane" && pl.origin === "drawn" ? [p!] : []; }));
     const first = parts[[...planes][0] ?? ("" as Ref)];
     if (first?.kind !== "plane") continue;
+    // hardware of the Cut that was taken out of its hole since (or screwed into another) stays where it was put
+    const before = steps[i - 1], own = `x_${before && st.params.mode === "cut" && screwOfStep(before) ? before.id : st.id}`, axis: Vec3 = st.params.ax === undefined ? first.at : [Number(st.params.ax), Number(st.params.ay), Number(st.params.az)];
+    if (screwedLater(steps, i, own) || !onAxis(steps, i, own, near.body, axis, near.f!.n)) continue;
     const go = carry(near.f!, now, first.at);
     // the far end of a hole that goes right through: the points of its outline that are deepest under the face
     let deepest = Infinity;
@@ -217,11 +227,20 @@ export function bodyGoneWith(s: Scene, st: Step): boolean {
 /** The bodies a step after `i` moves by themselves (a hole does not say which body it is on, so each is tried). */
 export const movedBodies = (steps: readonly Step[], i: number): (string | undefined)[] => [...new Set([undefined, ...steps.slice(i + 1).flatMap((x) => (x.params.body ? [String(x.params.body)] : []))])];
 
+const corners = new WeakMap<object, Vec3[]>();
+function cornersOf(m: NonNullable<Plane["mesh"]>): Vec3[] {
+  let out = corners.get(m);
+  if (!out) {
+    const seen = new Map<string, Vec3>();
+    for (let i = 0; i + 2 < m.length; i += 3) { const p: Vec3 = [m[i]!, m[i + 1]!, m[i + 2]!]; seen.set(p.map((x) => x.toFixed(3)).join(), p); }
+    corners.set(m, (out = [...seen.values()]));
+  }
+  return out;
+}
+
 /** Whether a face has the rim of a hole round this point: several of its corners at one distance, the nearest it has, no farther than the hole of that size could be. */
 export function rimRound(f: Plane, at: Vec3, size: string): boolean {
-  const m = f.mesh!, seen = new Map<string, number>();
-  for (let i = 0; i + 2 < m.length; i += 3) { const p: Vec3 = [m[i]!, m[i + 1]!, m[i + 2]!]; seen.set(p.map((x) => x.toFixed(3)).join(), length(sub(p, at))); }
-  const d = [...seen.values()], least = Math.min(...d);
+  const d = cornersOf(f.mesh!).map((p) => length(sub(p, at))), least = Math.min(...d);
   if (!(least > 0.2) || least > 1.5 * Number(size.slice(1)) + 1) return false;
   return d.filter((x) => x < least * 1.02 + 0.02).length >= 6;
 }
@@ -260,7 +279,7 @@ export function holeState(s: Scene, id: string): { state: "open"; depth: number 
       if (way < -1 + 1e-6 && Math.abs(d - OVER * m.k) < 1e-3 && covers(f, add(at, scale(dir, d)), dir)) buried = true;
     }
   }
-  if (seatedHoles(s).includes(id)) return null;
+  if (onFace(s, i, faces)) return null;
   return buried ? { state: "buried" } : open !== null ? { state: "open", depth: open } : { state: "floating" };
 }
 
@@ -271,20 +290,31 @@ export function holeState(s: Scene, id: string): { state: "open"; depth: number 
 export function seatedHoles(s: Scene): string[] {
   if (!s.steps.some((st) => holeOfStep(st))) return [];
   const faces = flatFaces(s);
-  return s.steps.flatMap((st, i) => {
-    const hole = isSuppressed(st) ? null : holeOfStep(st);
-    if (!hole) return [];
-    // (where the moves made after the hole have taken it; a hole does not say which body it is on, so each body that was moved by itself is tried)
-    const on = movedBodies(s.steps, i).some((body) => {
-      const m = motionTo(s.steps, i, s.steps.length, body, hole.dir);
-      if (!m) return false;
-      const at = applyPoint(m, hole.at), dir = applyDir(m, hole.dir);
-      return faces.some((f) => {
-        if (dot(normalOfPlane(f), dir) < 1 - 1e-6 || Math.abs(dot(dir, sub(at, f.at))) > 1e-3) return false;
-        const mesh = f.mesh!;
-        return [0, 1, 2].every((k) => { let lo = Infinity, hi = -Infinity; for (let j = k; j < mesh.length; j += 3) { lo = Math.min(lo, mesh[j]!); hi = Math.max(hi, mesh[j]!); } return at[k]! >= lo - 1e-3 && at[k]! <= hi + 1e-3; });
-      });
+  return s.steps.flatMap((st, i) => (onFace(s, i, faces) ? [st.id] : []));
+}
+const boxes = new WeakMap<object, { lo: number[]; hi: number[] }>();
+function boxOf(m: NonNullable<Plane["mesh"]>): { lo: number[]; hi: number[] } {
+  let b = boxes.get(m);
+  if (!b) {
+    b = { lo: [Infinity, Infinity, Infinity], hi: [-Infinity, -Infinity, -Infinity] };
+    for (let j = 0; j < m.length; j++) { const k = j % 3; b.lo[k] = Math.min(b.lo[k]!, m[j]!); b.hi[k] = Math.max(b.hi[k]!, m[j]!); }
+    boxes.set(m, b);
+  }
+  return b;
+}
+/** Whether the mouth of the hole the step at `i` cut is on one of these flat faces. */
+function onFace(s: Scene, i: number, faces: readonly Plane[]): boolean {
+  const st = s.steps[i]!, hole = isSuppressed(st) ? null : holeOfStep(st);
+  if (!hole) return false;
+  // (where the moves made after the hole have taken it; a hole does not say which body it is on, so each body that was moved by itself is tried)
+  return movedBodies(s.steps, i).some((body) => {
+    const m = motionTo(s.steps, i, s.steps.length, body, hole.dir);
+    if (!m) return false;
+    const at = applyPoint(m, hole.at), dir = applyDir(m, hole.dir);
+    return faces.some((f) => {
+      if (dot(normalOfPlane(f), dir) < 1 - 1e-6 || Math.abs(dot(dir, sub(at, f.at))) > 1e-3) return false;
+      const b = boxOf(f.mesh!);
+      return [0, 1, 2].every((k) => at[k]! >= b.lo[k]! - 1e-3 && at[k]! <= b.hi[k]! + 1e-3);
     });
-    return on ? [st.id] : [];
   });
 }

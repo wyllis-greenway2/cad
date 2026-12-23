@@ -364,3 +364,65 @@ test("in_3250: a screw put into a hole with Screw in goes with the hole", () => 
   s = deepen(s, b.ex, 6);
   assert.equal(high(), was - 2);
 });
+/** two plates 8 high side by side, a counterbore in each (the first with its screw put in by the Cut, when `inserted`) */
+function twoPlates(inserted: boolean): { s: Session; ex: string[] } {
+  let s = createSession(kernel);
+  const ex = [20, 120].map((x) => {
+    const r = drawSquaredRectangle(scene(s), worldRef("XY"), [x, 20, 0], [x + 60, 80, 0], [1, 0, 0], [0, 1, 0]);
+    s = run(s, r.command);
+    const id = nextId(scene(s), "s");
+    s = run(s, { type: "addStep", step: { id, type: "extrude", parts: r.lines, params: { depth: 8 } } });
+    return id;
+  });
+  const top = (id: string) => Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === `x_${id}:end`)!.ref;
+  s = cut(s, vals({ kind: "counterbore", place: "single", ...(inserted ? { insert: "screw" } : {}) }), top(ex[0]!));
+  s = cut(s, vals({ kind: "counterbore", place: "single" }), top(ex[1]!));
+  return { s, ex };
+}
+type Box = { ref: string; id: string; volume: number; bbox: { min: number[]; max: number[] } };
+const screwBody = (s: Session): Box => (bodies(s) as Box[]).find((q) => screwOfBody(scene(s), q.ref as never))!;
+/** where the screw is: its lowest X and Z, and its volume (a head socket left behind would change it) */
+const where = (s: Session): number[] => { const q = screwBody(s); return [q.bbox.min[0]!, q.bbox.min[2]!, q.volume].map((x) => Math.round(x * 10) / 10); };
+/** Screw in: the screw into the hole nearest `x` */
+function screwIn(s: Session, x: number): Session {
+  const screw = screwBody(s).ref;
+  const wall = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && Math.abs((holeOfFace(scene(s), p.ref)?.at[0] ?? Infinity) - x) < 1)!.ref;
+  const c = screwInCommand(scene(s), [screw as never, wall]);
+  assert.ok(!("why" in c), "why" in c ? c.why : "");
+  return run(s, (c as { command: Parameters<typeof run>[1] }).command);
+}
+const slide = (s: Session, id: string, value: number): Session => {
+  const body = (bodies(s) as Box[]).find((q) => q.id === id)!;
+  return run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type: "move", parts: [body.ref as never], params: { axis: 0, value, body: id, follow: 1 } } });
+};
+test("in_3250: a screw screwed into a second hole, or taken out, is not moved by the hole it left", () => {
+  for (const inserted of [true, false]) {
+    const t = twoPlates(inserted);
+    let s = t.s;
+    if (!inserted) { // (a screw from Add part, first put into the first hole)
+      s = (addPart({ ...s, click: { ...s.click, selection: [] } }, { family: "socketHead", size: "M4", length: "4" } as never) as { value: Session }).value;
+      s = screwIn(s, 50);
+    }
+    const inA = where(s);
+    s = screwIn(s, 150);
+    const inB = where(s);
+    assert.equal(inB[0], inA[0]! + 100);
+    s = deepen(s, t.ex[0]!, 18);
+    assert.deepEqual(where(s), inB);
+    s = deepen(s, t.ex[1]!, 28); // (the hole it is in goes 20 up: so does the screw, once)
+    assert.deepEqual(where(s), [inB[0], inB[1]! + 20, inB[2]]);
+    s = slide(s, screwBody(s).id, 200);
+    const out = where(s);
+    s = deepen(s, t.ex[1]!, 8);
+    assert.deepEqual(where(s), out);
+  }
+});
+test("in_3250: a screw and the plate taken somewhere together still go with the hole", () => {
+  const t = twoPlates(true);
+  const screw = screwBody(t.s).id;
+  const plate = `x_${t.ex[0]}`;
+  let s = slide(slide(t.s, plate, 300), screw, 300);
+  const was = where(s);
+  s = deepen(s, t.ex[0]!, 18);
+  assert.deepEqual(where(s), [was[0], was[1]! + 10, was[2]]);
+});
