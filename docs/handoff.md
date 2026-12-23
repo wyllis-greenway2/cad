@@ -10453,3 +10453,6 @@ Colours asked to be simplified further: a proposal by job (one picked colour per
 
 ## Handoff 2905 — 2026-12-23
 `in_3310`: one colour set for both themes, no blue, two picked greys; in `docs/reviews/css_audit_2026-12-23.md` and on the comparison page. No code changed. Waiting for the owner.
+
+## Handoff 2906 — 2026-12-23
+`in_3311`: the owner suggested swapping the teal pair for dark mode instead of separate dark shades; written into `docs/reviews/css_audit_2026-12-23.md` and the comparison page. No code changed. Waiting for the owner.
