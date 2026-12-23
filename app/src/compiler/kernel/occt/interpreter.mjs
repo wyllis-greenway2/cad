@@ -3289,6 +3289,8 @@ function mixedRound(t, set, list, size, mode, stations) {
 }
 
 /** Every edge of `set` made by `curvedRegion` from the body as it was, all cut or added; null if any cannot be. */
+/** mm within which the sections of a round made as a region (`curvedRegion`) are the same size. */
+const SECTIONS_ALIKE = 1e-9;
 /** MB of the kernel's memory that making a round as a region (`approximateRound`) may use up: a tool of an edge of the gear took 65 MB and not a byte of it came back, so its 30 edges took the 4096 MB the kernel has, in four minutes, and then the thread's own restart (in the page) or an opaque kernel error (the node tests) ended it. */
 const APPROXIMATE_GROWTH_MB = 1500;
 function approximateRound(t, set, size, mode, stations, info = {}) {
@@ -3386,6 +3388,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
     }
     return best;
   };
+  const dims = []; // (the reach and the radius of each section made, in the order made: whether the sections are all alike)
   const section = (fr, sz) => {
     let reach = mode === "chamfer" ? sz : sz / Math.tan(fr.alpha / 2);
     let radius = sz;
@@ -3399,6 +3402,7 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
       if (reach > limit) { reach = limit; radius = mode === "chamfer" ? sz : limit * Math.tan(fr.alpha / 2); }
     }
     if (!(reach > 1e-6)) return null;
+    dims.push([reach, radius]);
     const [t1, t2] = [[reach, 0], [reach * fr.cosA, reach * Math.sin(fr.alpha)]];
     const eps = 1e-4;
     const [o1, o2] = [[0, -1], [-Math.sin(fr.alpha), fr.cosA]];
@@ -3421,7 +3425,10 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
     // one smooth loft through all the sections of the half (a ruled piece between each two, joined, was slow and left the bends short)
     const sections = frames.map((fr, i) => section(fr, sizeAt(us[i])));
     if (sections.some((s) => !s)) return null;
-    const piece = sections[0].loftWith(sections.slice(1), { ruled: false });
+    // a straight edge between two flat faces, with sections that are all the same size, is a prism: the smooth loft through its 25 sections is the same shape as the one between the first and the last, and costs a surface of a high degree (65 MB of the kernel's memory and 8 s in a boolean, on each edge of the gear)
+    const alike = dims.length === sections.length && dims.every((d) => Math.abs(d[0] - dims[0][0]) < SECTIONS_ALIKE && Math.abs(d[1] - dims[0][1]) < SECTIONS_ALIKE);
+    const prism = e.geomType === "LINE" && !stations && alike && fs.every((f) => f.geomType === "PLANE");
+    const piece = prism ? sections[0].loftWith(sections[sections.length - 1], { ruled: true }) : sections[0].loftWith(sections.slice(1), { ruled: false });
     ring = ring ? ring.fuse(piece) : piece;
   }
   return ring ? { tool: ring, convex, limited: info.limited } : null;
