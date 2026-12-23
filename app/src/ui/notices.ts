@@ -7,7 +7,7 @@ import { createLongHint } from "./longhint.ts";
 import type { Notice, NoticeAction } from "../interaction/notice.ts";
 import { createStack } from "../interaction/noticestack.ts";
 import type { Intent } from "../shared/input.ts";
-import { C, CONTROL, LAYER, PULSE_ROOM } from "../shared/style.ts";
+import { C, CONTROL, LAYER, PULSE_ROOM, SPACE } from "../shared/style.ts";
 import { forDevice } from "../shared/words.ts";
 
 export interface NoticeContext {
@@ -28,7 +28,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   Object.assign(status.style, { paddingBlock: `${PULSE_ROOM}px`, marginBlock: `-${PULSE_ROOM}px` }); // (the bottom line scrolls when it is tall, which cuts what is drawn outside its box: a button in it that flashes keeps its whole glow, nothing moves, `in_2811`)
   // the refusal: a pill with its words and the button that goes through
   const refusal = document.createElement("div");
-  refusal.style.cssText = WHITE_PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${COARSE ? TOUCH_MIN : 36}px;padding-top:6px;padding-bottom:6px;white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2809` item 3)
+  refusal.style.cssText = WHITE_PILL + `;top:64px;left:50%;transform:translateX(-50%);max-width:92vw;height:auto;min-height:${BAR_BTN}px;padding-block:${SPACE.close};white-space:normal;max-height:30vh`; // (the words wrap, never cut off, `in_2809` item 3)
   const rHint = createLongHint(true);
   const rText = rHint.el;
   const rButtons = document.createElement("span");
@@ -43,11 +43,11 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const done = document.createElement("div");
   // (white, as high as the button in it and as the History icon, level with it: a white strip with the arrow, the words and the button, `in_3002`)
   const DONE_TOP = ICON_AT.top, ARROW_TOP = Math.round(BAR_BTN / 2 - 7);
-  done.style.cssText = WHITE_PILL + `;top:${DONE_TOP}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${BAR_BTN}px;padding:0 0 0 14px;gap:0;white-space:normal`; // (the words wrap, never cut off, `in_2809` item 3)
+  done.style.cssText = WHITE_PILL + `;top:${DONE_TOP}px;left:${ICON_AT.side + ICON_AT.size + 12}px;max-width:80vw;overflow:visible;z-index:${LAYER.doneNotice};height:auto;min-height:${BAR_BTN}px;padding:0 0 0 ${SPACE.wide};gap:0;white-space:normal`; // (the words wrap, never cut off, `in_2809` item 3)
   const dArrow = document.createElement("div");
   dArrow.style.cssText = `position:absolute;left:-7px;top:${ARROW_TOP}px;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-right:11px solid ${C.paper}`; // (to the right of the icon, pointing at it, `in_2003`; the base goes 4 px in under the pill's body, `in_2952`: at 8 px it could show a seam)
   const dText = document.createElement("span");
-  dText.style.cssText = "padding:4px 10px 4px 0";
+  dText.style.cssText = `padding:${SPACE.tight} ${SPACE.loose} ${SPACE.tight} 0`;
   const dButtons = document.createElement("span");
   dButtons.style.cssText = "position:relative"; // (placed, and after the arrow, so it is drawn over it: the arrow's base runs in under the pill, and a button at that edge keeps its border whole)
   done.append(dArrow, dText, dButtons);
@@ -70,7 +70,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
   const fold = document.createElement("span");
   fold.title = "Fold this message away"; fold.setAttribute("role", "button"); fold.setAttribute("aria-label", "Fold this message away");
   fold.innerHTML = iconSvg("cross");
-  fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px 4px;cursor:pointer;color:${C.faded};opacity:.8`;
+  fold.style.cssText = `display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:${COARSE ? TOUCH_MIN : 30}px;height:${COARSE ? 36 : 26}px;margin:-6px -6px -6px ${SPACE.tight};cursor:pointer;color:${C.faded};opacity:.8`;
   fold.addEventListener("pointerdown", (e) => e.preventDefault());
   fold.addEventListener("click", (e) => { e.stopPropagation(); stack.shut(stackList); statusShown = ""; onChange(); });
   status.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") stack.hold(true); });
@@ -120,7 +120,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           const stay = [n.action, n.also].filter((a): a is NoticeAction => !!a && !a.icon && !a.bar); // (what is not in the bar's row stands after the words)
           if (stay.length) {
             const row = document.createElement("span");
-            row.style.cssText = "margin-left:14px;display:inline-flex";
+            row.style.cssText = `margin-left:${SPACE.wide};display:inline-flex`;
             choiceRow(row, stay.map((a, k) => ({ id: String(k), text: tr(a.label), title: a.title, on: false })), (id) => fire(stay[Number(id)]!));
             stay.forEach((a, k) => { if (a.pulse === "warn") pulseWarn(row.children[k] as HTMLElement); });
             line.append(row);
@@ -183,7 +183,7 @@ export function createNotices(host: HTMLElement, status: HTMLElement, send: (i: 
           done.style.display = "flex";
           dText.textContent = forDevice(d.text); // (the words of the device in use, `in_2809` item 4)
           choiceRow(dButtons, act ? [{ id: "go", text: act.label, title: act.title, on: false }, ...(also ? [{ id: "also", text: also.label, title: also.title, on: false }] : [])] : [], (id) => fire(id === "also" && also ? also : act!));
-          dText.style.paddingRight = act ? "10px" : "14px";
+          dText.style.paddingRight = act ? SPACE.loose : SPACE.wide;
           const from = d.fromPage ?? (d.at ? ctx.onPage(d.at) : null);
           if (from) { // (from where the thing was, up to its place under the icon)
             const box = done.getBoundingClientRect();

@@ -2574,7 +2574,6 @@ export const HI: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "प्रोजेक्ट खोला",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "स्केच के बाहर, वृत्त का माप बॉडी की हिस्ट्री में तय होता है (खींची और रखी गई गोल दीवार); खींचा गया समतल फलक यह नहीं है, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "पैरामीटर {0} मौजूद नहीं है",
   "path repeat changed": "पाथ रिपीट बदला",
   "path repeat made": "पाथ रिपीट बना",

@@ -1,14 +1,14 @@
 // The mark of a hard body (`in_476`, `in_489`): a small round badge with the hard icon over the middle of the top of the body, shown only while the body is violated (red: it is bumping into another hard body, or an earlier change put it into one), as a constraint is; pressing it makes the body soft again. Page elements over the picture, not parts of the model.
 import { iconSvg } from "./icons.ts";
 import type { Vec3 } from "../interaction/api.ts";
-import { C, LAYER } from "../shared/style.ts";
+import { C, LAYER, SHADOW } from "../shared/style.ts";
 import { pillShape } from "./look.ts";
 
 export function createHardMarks(host: HTMLElement, run: (id: string) => void) {
   const pool = new Map<string, HTMLDivElement>();
   const make = (ref: string): HTMLDivElement => {
     const el = document.createElement("div");
-    el.style.cssText = pillShape({ height: 22, circle: true, edge: C.faded, fill: C.paperVeil }, `position:fixed;left:0;top:0;margin:-30px 0 0 -11px;display:none;cursor:pointer;z-index:${LAYER.onModel};opacity:.8;box-shadow:0 1px 2px ${C.shade}`);
+    el.style.cssText = pillShape({ height: 22, circle: true, edge: C.faded, fill: C.paperVeil }, `position:fixed;left:0;top:0;margin:-30px 0 0 -11px;display:none;cursor:pointer;z-index:${LAYER.onModel};opacity:.8;box-shadow:${SHADOW.knob}`);
     el.innerHTML = iconSvg("hard");
     el.title = "Hard body: it will not go into other hard bodies; tap to make it soft";
     el.addEventListener("pointerdown", (e) => e.stopPropagation());

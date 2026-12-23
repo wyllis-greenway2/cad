@@ -2574,7 +2574,6 @@ export const SV: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "öppnade projektet",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "utanför en skiss ställs en cirkels storlek in i en kropps historik (en rund vägg dragen och behållen); en plan yta som dras är inte det, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "parameter {0} finns inte",
   "path repeat changed": "banupprepning ändrad",
   "path repeat made": "banupprepning gjord",

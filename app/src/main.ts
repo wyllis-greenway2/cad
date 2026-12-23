@@ -169,7 +169,7 @@ import { createBubbles } from "./ui/bubbles.ts";
 import { installTouchTips } from "./ui/tips.ts";
 import { goneLines, goneBodies, changeWords } from "./interaction/undoghost.ts";
 import { stepLabel as stepLabelOf, stepsBehind, rowsBroken } from "./interaction/panels.ts";
-import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable } from "./shared/style.ts";
+import { BODY_SWATCH, C, CONTROL, DARK_VIEW, HEX, LAYER, RADIUS, UNIT, V, darkPalette, fontOf, hexOf, lineOf, showTable, SPACE } from "./shared/style.ts";
 import type { ColorName } from "./shared/style.ts";
 import { receiverLabel, type FastenerSize, type ReceiverKind } from "./operation/fasteners.ts";
 import { isLanguage, language, loadLanguage, t, translateText, type LanguageCode } from "./shared/i18n.ts";
@@ -2068,7 +2068,7 @@ let dropping = false;
 // a file held over the page: the page says it will take it (`files-13`: nothing changed on the page while a file was held over it)
 const dropHint = document.createElement("div");
 dropHint.textContent = "Drop the file here to import it";
-dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "heavy", "dashed")};border-radius:${RADIUS.drop};background:${C.tealVeil};color:${C.tealStrong};font:${fontOf("large", "strong")};display:none;align-items:flex-end;justify-content:center;padding-bottom:28px;pointer-events:none;z-index:${LAYER.drop}`;
+dropHint.style.cssText = `position:fixed;inset:10px;border:${lineOf(C.teal, "heavy", "dashed")};border-radius:${RADIUS.card};background:${C.tealVeil};color:${C.tealStrong};font:${fontOf("large", "strong")};display:none;align-items:flex-end;justify-content:center;padding-bottom:${SPACE.section};pointer-events:none;z-index:${LAYER.drop}`;
 document.body.appendChild(dropHint);
 let dropTimer: ReturnType<typeof setTimeout> | undefined;
 const hideDrop = () => { dropHint.style.display = "none"; clearTimeout(dropTimer); };

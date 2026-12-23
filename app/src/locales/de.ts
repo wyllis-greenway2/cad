@@ -2574,7 +2574,6 @@ export const DE: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "das Projekt geöffnet",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "außerhalb einer Skizze wird die Größe eines Kreises im Verlauf eines Körpers festgelegt (eine gezogene und behaltene runde Wand); eine gezogene ebene Fläche ist das nicht, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "Parameter {0} existiert nicht",
   "path repeat changed": "Pfadwiederholung geändert",
   "path repeat made": "Pfadwiederholung erstellt",

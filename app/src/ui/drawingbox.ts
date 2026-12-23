@@ -3,10 +3,10 @@
 // description of the same shape and only their values are put in again, so a box being typed in keeps the cursor.
 import type { PanelDesc, PanelRow } from "../interaction/drawingtools.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, choiceSelect, sectionTitle, dressBox } from "./panelkit.ts";
-import { textButton, pillCss, pillShape, squareButton, squareHover } from "./look.ts";
+import { textButton, pillCss, pillShape, squareButton, squareHover, ruledRowCss } from "./look.ts";
 import { iconSvg } from "./icons.ts";
 import { cube, outline } from "./viewtiles.ts";
-import { C, CONTROL, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { C, CONTROL, PAD, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 
 export interface DrawingBoxHandlers {
@@ -53,7 +53,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
     }
     if (r.kind === "check") {
       const l = document.createElement("label");
-      l.style.cssText = `display:flex;gap:${SPACE.row};align-items:center;padding:8px 0;cursor:pointer;border-top:${lineOf(C.pale)}`;
+      l.style.cssText = ruledRowCss(`display:flex;gap:${SPACE.row};align-items:center;cursor:pointer`);
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.addEventListener("change", () => h.change(r.id, cb.checked));
@@ -63,10 +63,10 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
     }
     if (r.kind === "sheets") { // (the selected sheet's views; then the slot that opens the blocks of the views, each on while its view is on the sheet)
       const box = document.createElement("div");
-      box.style.cssText = "padding:2px 0 6px";
+      box.style.cssText = `padding:${SPACE.hair} 0 ${SPACE.close}`;
       const rows = r.views.map((v) => { // (the views of the sheet, a row each, with its bin)
           const k = document.createElement("div");
-          k.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:3px 8px;margin-bottom:1px;border-radius:${RADIUS.row};cursor:pointer;font-size:${TEXT_SIZE.note}`;
+          k.style.cssText = `display:flex;align-items:center;gap:${SPACE.row};padding:${PAD.label};margin-bottom:${SPACE.hair};border-radius:${RADIUS.small};cursor:pointer;font-size:${TEXT_SIZE.note}`;
           const kn = document.createElement("div");
           kn.textContent = v.label;
           kn.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
@@ -82,7 +82,7 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
             ke.textContent = "Exploded view";
             ke.title = v.exploded ? "Assembled view" : "Exploded view";
             ke.setAttribute("aria-pressed", String(v.exploded));
-            ke.style.cssText = `${pillCss(v.exploded ? "accent" : "light")};flex:none;height:24px;min-width:0;padding:0 9px;font-size:${TEXT_SIZE.note}`;
+            ke.style.cssText = `${pillCss(v.exploded ? "accent" : "light")};flex:none;height:24px;min-width:0;padding:0 ${SPACE.row};font-size:${TEXT_SIZE.note}`;
             ke.addEventListener("click", (e) => { e.stopPropagation(); h.button(`explodeview:${v.value}`); });
             k.append(ke);
           }
@@ -92,13 +92,13 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
       });
       const more = document.createElement("div");
       more.textContent = "+ Add view";
-      more.style.cssText = pillShape({ size: "small", height: CONTROL.small, ink: C.faded }, "display:flex;margin:2px 0 4px;border-style:dashed;cursor:pointer"); // (a button with words: the round pill, dashed for a thing to be added)
+      more.style.cssText = pillShape({ size: "small", height: CONTROL.small, ink: C.faded }, `display:flex;margin:${SPACE.hair} 0 ${SPACE.tight};border-style:dashed;cursor:pointer`); // (a button with words: the round pill, dashed for a thing to be added)
       squareHover(more);
       more.addEventListener("click", () => h.button("addview"));
       box.appendChild(more);
       if (r.adding) {
             const grid = document.createElement("div");
-            grid.style.cssText = `display:grid;grid-template-columns:repeat(3,1fr);gap:${SPACE.tight};margin:0 0 8px`;
+            grid.style.cssText = `display:grid;grid-template-columns:repeat(3,1fr);gap:${SPACE.tight};margin:0 0 ${SPACE.row}`;
             for (const t of r.tiles) {
               const k = document.createElement("button");
               k.type = "button";
@@ -117,23 +117,23 @@ export function createDrawingBox(host: HTMLElement, h: DrawingBoxHandlers) {
     }
     if (r.kind === "list") {
       const box = document.createElement("div");
-      box.style.cssText = `padding:4px 0;border-top:${lineOf(C.pale)}`;
+      box.style.cssText = `padding:${SPACE.tight} 0;border-top:${lineOf(C.pale)}`;
       const rows = r.items.map((it) => {
         const b = document.createElement("div");
         b.textContent = it.label;
         b.dataset.view = it.value;
-        b.style.cssText = `padding:8px 10px;border-radius:${RADIUS.small};cursor:pointer;font-size:${TEXT_SIZE.body}`;
+        b.style.cssText = `padding:${SPACE.row} ${SPACE.loose};border-radius:${RADIUS.small};cursor:pointer;font-size:${TEXT_SIZE.body}`;
         b.addEventListener("click", () => h.pick(it.value));
         box.appendChild(b);
         return [it.value, b] as const;
       });
-      if (!rows.length) box.appendChild(Object.assign(document.createElement("div"), { textContent: r.empty, style: `padding:8px 10px;color:${C.faded};font-size:${TEXT_SIZE.note}` }));
+      if (!rows.length) box.appendChild(Object.assign(document.createElement("div"), { textContent: r.empty, style: `padding:${SPACE.row} ${SPACE.loose};color:${C.faded};font-size:${TEXT_SIZE.note}` }));
       setters.push((n) => { if (n.kind === "list") for (const [v, b] of rows) { const on = v === n.value; b.style.background = on ? C.tealSelected : ""; b.style.fontWeight = on ? WEIGHT.strong : ""; } });
       return box;
     }
     const bar = document.createElement("div");
-    bar.style.cssText = `display:flex;flex-wrap:wrap;gap:${SPACE.row};padding:8px 0;border-top:${lineOf(C.pale)}`;
-    const made = r.buttons.map((b) => { const t = textButton(b.label, { tone: b.primary ? "primary" : "plain", click: () => { if (current?.kind === "buttons" && current.buttons.find((x) => x.id === b.id)?.enabled === false) h.say(b.why ?? "that cannot be done now"); else h.button(b.id); } }); t.style.cssText += ";padding:6px 12px;min-height:34px"; bar.appendChild(t); return [b.id, t] as const; });
+    bar.style.cssText = ruledRowCss(`display:flex;flex-wrap:wrap;gap:${SPACE.row}`);
+    const made = r.buttons.map((b) => { const t = textButton(b.label, { tone: b.primary ? "primary" : "plain", click: () => { if (current?.kind === "buttons" && current.buttons.find((x) => x.id === b.id)?.enabled === false) h.say(b.why ?? "that cannot be done now"); else h.button(b.id); } }); t.style.cssText += `;padding:0 ${SPACE.loose}`; bar.appendChild(t); return [b.id, t] as const; });
     let current: PanelRow | null = r;
     setters.push((n) => { current = n; if (n.kind === "buttons") for (const [id, t] of made) { const b = n.buttons.find((x) => x.id === id); t.style.opacity = b && !b.enabled ? "0.5" : "1"; } });
     return bar;

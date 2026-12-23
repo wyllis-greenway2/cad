@@ -2,7 +2,7 @@ import { iconSvg } from "./icons.ts";
 import { bubbleCss, COARSE } from "./look.ts";
 import { standClear } from "../interaction/bubbleplace.ts";
 import { panelShell, panelTitle, panelRow, numberInput } from "./panelkit.ts";
-import { C, LAYER, WEIGHT, fontOf, halfOf } from "../shared/style.ts";
+import { C, LAYER, WEIGHT, fontOf, halfOf, SPACE } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 import { paintLock, lockTitle } from "./lockmark.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
@@ -78,7 +78,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           b.innerHTML = `<svg viewBox="0 0 18 18" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
           b.dataset.swap = "1"; // (the guide points at it)
           b.title = `This is a ${swap}: press to make it a ${to} instead`;
-          b.style.cssText = `display:inline-flex;padding:1px;color:${C.faded};cursor:pointer;user-select:none;-webkit-user-select:none`; // (a drawing in the bubble like the lock, with no button behind it)
+          b.style.cssText = `display:inline-flex;padding:${SPACE.hair};color:${C.faded};cursor:pointer;user-select:none;-webkit-user-select:none`; // (a drawing in the bubble like the lock, with no button behind it)
           b.addEventListener("pointerenter", () => { b.style.color = C.tealStrong; }); b.addEventListener("pointerleave", () => { b.style.color = C.faded; });
           b.addEventListener("pointerdown", (ev) => ev.preventDefault());
           b.addEventListener("click", (ev) => { ev.stopPropagation(); h.swap!(to); });
@@ -110,7 +110,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
           if (constraint || f.pullLock) {
             const lock = document.createElement("span");
             lock.dataset.lock = String(i);
-            lock.style.cssText = "display:inline-flex;padding:1px;pointer-events:none";
+            lock.style.cssText = `display:inline-flex;padding:${SPACE.hair};pointer-events:none`;
             el.appendChild(lock);
           }
           return input;
@@ -121,7 +121,7 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         const lock = el.querySelector(`[data-lock="${i}"]`) as HTMLElement | null;
         if (lock) { paintLock(lock, !!f.typed && !f.refused, !!f.pullLock); lock.style.pointerEvents = f.pullLock ? "auto" : "none"; lock.title = f.typed && !f.refused ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
         if (lock && f.pullLock) { // (the lock of a pull's number can be pressed: it keeps the number in the step, `in_2066`)
-          if (COARSE) { lock.style.padding = "11px 12px"; lock.style.marginRight = "-8px"; } // (a lock that is pressed has the bubble's height round it for a finger; one that only shows keeps its size, `in_2689`, `laptop-touch-small-targets-remain`)
+          if (COARSE) { lock.style.padding = SPACE.loose; lock.style.marginRight = "-8px"; } // (a lock that is pressed has the bubble's height round it for a finger; one that only shows keeps its size, `in_2689`, `laptop-touch-small-targets-remain`)
           lock.title = lockTitle(!!f.typed && !f.refused);
           if (!lock.dataset.bound) { lock.dataset.bound = "1"; lock.addEventListener("pointerdown", (ev) => ev.preventDefault()); lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.opLock(); }); }
         }

@@ -1,6 +1,6 @@
 // The orb at the junction of the world axes (`in_463`): a little dot there; a click puts the axes and the little panes away, another brings them back; pointing at it shows what a click does, an eye (show) or a crossed eye (put away).
 import { iconSvg } from "./icons.ts";
-import { C, LAYER, RADIUS, lineOf } from "../shared/style.ts";
+import { C, LAYER, RADIUS, lineOf, SHADOW } from "../shared/style.ts";
 
 export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x: number, y: number) => void = () => {}) {
   const el = document.createElement("div");
@@ -10,7 +10,7 @@ export function createWorldOrb(host: HTMLElement, toggle: () => void, onMenu: (x
   let hiddenNow = false;
   const draw = (): void => {
     if (hovering) {
-      el.style.cssText += `;width:26px;height:26px;margin:-13px 0 0 -13px;background:${C.paper};border-color:${C.faded};box-shadow:0 1px 3px ${C.shadeDeep}`;
+      el.style.cssText += `;width:26px;height:26px;margin:-13px 0 0 -13px;background:${C.paper};border-color:${C.faded};box-shadow:${SHADOW.knob}`;
       el.innerHTML = iconSvg(hiddenNow ? "eye" : "eyeOff"); // (what a click does: show, or put away)
       el.title = hiddenNow ? "Show the axes and the planes" : "Hide the axes and the planes";
     } else {

@@ -4,11 +4,11 @@
 import { iconKey } from "./icons.ts";
 import { t } from "../shared/i18n.ts";
 import { roundButton, BAR_BTN, COARSE } from "./look.ts";
-import { C as COLOR, LAYER, RING_BLUR } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
+import { C as COLOR, LAYER, RING_BLUR, SPACE_PX } from "../shared/style.ts"; // (`C` is the ring's centre in this file)
 
 export interface RingItem { id: string; label: string; icon: string; enabled: boolean; why: string | null; dim?: boolean; children?: RingItem[] }
 const SIZE = BAR_BTN; // (the round pill: 34, a finger 44)
-const GAP = 8;
+const GAP = SPACE_PX.row;
 const MS = 280; // the unfolding
 const STAGGER = 22;
 /** A ring has at most fifteen options (`in_2106`, the cap of `in_1922`) and a Back bubble: the circle is as wide as its bubbles need, one round, never a second row. */

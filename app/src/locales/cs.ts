@@ -2574,7 +2574,6 @@ export const CS: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "projekt otevřen",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "mimo skicu se velikost kružnice nastavuje v historii tělesa (tažená a ponechaná kulatá stěna); tažená plochá plocha to není, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "parametr {0} neexistuje",
   "path repeat changed": "opakování po dráze změněno",
   "path repeat made": "opakování po dráze vytvořeno",

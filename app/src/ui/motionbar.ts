@@ -3,7 +3,7 @@
 import { pillShape, numberBoxCss } from "./look.ts";
 import { floatingBarCss, smallPill, barSign } from "./previewbar.ts";
 import type { Frame } from "../interaction/frame.ts";
-import { C, CONTROL, RADIUS, SHADOW, SPACE, TEXT_SIZE } from "../shared/style.ts";
+import { C, CONTROL, RADIUS, SHADOW, SPACE, TEXT_SIZE, SPACE_PX } from "../shared/style.ts";
 import { plainField } from "./plainfield.ts";
 
 export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt"; amount: number } | { type: "motionPlay" } | { type: "motionKind"; kind: "turn" | "slide" } | { type: "motionKeep" } | { type: "motionFix"; act: "open" | "apply" | "skip" | "close" } | { type: "motionReverse" } | { type: "motionSpeed"; k: number } | { type: "motionShowClash" } | { type: "motionRest"; ref: string; rest: number | null } | { type: "motionLink"; id: string; ratio?: number; kind?: "turn" | "slide"; remove?: true } | { type: "motionClose" }) => void) {
@@ -20,10 +20,10 @@ export function createMotionBar(host: HTMLElement, send: (i: { type: "motionAt";
   const links = document.createElement("span"); links.style.cssText = `display:flex;gap:${SPACE.row};align-items:center`;
   let linkKey = "";
   const note = document.createElement("div"); // (what is said about the motion: above the bar and out of its layout, so a long message does not move the bar)
-  note.style.cssText = pillShape({ size: "small", height: CONTROL.small, pad: 12, shadow: true }, `position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);max-width:min(80vw,640px);height:auto;min-height:${CONTROL.small}px;padding-block:4px;white-space:normal;text-align:center;opacity:0;transition:opacity .35s ease;pointer-events:none`); // (a message is the pill too, as high as its words need)
+  note.style.cssText = pillShape({ size: "small", height: CONTROL.small, pad: SPACE_PX.loose, shadow: true }, `position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);max-width:min(80vw,640px);height:auto;min-height:${CONTROL.small}px;padding-block:${SPACE.tight};white-space:normal;text-align:center;opacity:0;transition:opacity .35s ease;pointer-events:none`); // (a message is the pill too, as high as its words need)
   // the offer to put joints in the place of the push (`in_1122`): a card under the bar; while the walk is open it shows the joint offered, with Apply and Skip
   const card = document.createElement("div");
-  card.style.cssText = `position:absolute;bottom:calc(100% + 46px);left:50%;transform:translateX(-50%);display:none;gap:${SPACE.loose};align-items:center;padding:6px 12px;border-radius:${RADIUS.chip};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.button};font-size:${TEXT_SIZE.notice};width:max-content;max-width:min(86vw,720px);white-space:normal`;
+  card.style.cssText = `position:absolute;bottom:calc(100% + 46px);left:50%;transform:translateX(-50%);display:none;gap:${SPACE.loose};align-items:center;padding:${SPACE.close} ${SPACE.loose};border-radius:${RADIUS.card};background:${C.paper};color:${C.ink};box-shadow:${SHADOW.control};font-size:${TEXT_SIZE.notice};width:max-content;max-width:min(86vw,720px);white-space:normal`;
   card.setAttribute("data-fix-card", "");
   const cardText = document.createElement("span");
   const cardBtn = (text: string, title: string, act: "open" | "apply" | "skip" | "close", strong = false): HTMLSpanElement => { const b = btn(text, title, smallPill({ tone: strong ? "accent" : "light" })); b.addEventListener("pointerup", (e) => { e.stopPropagation(); send({ type: "motionFix", act }); }); return b; };

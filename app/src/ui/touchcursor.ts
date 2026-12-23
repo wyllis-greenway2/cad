@@ -4,7 +4,7 @@
 // It only draws; the touches go to the page's input as usual (it lets them through).
 import { iconSvg } from "./icons.ts";
 import { pillShape } from "./look.ts";
-import { C, CONTROL, LAYER } from "../shared/style.ts";
+import { C, CONTROL, LAYER, SHADOW } from "../shared/style.ts";
 
 interface Mark { icon: [number, number]; target: [number, number]; vertex: boolean; /** what it helps with: an arrow of an operation (`handle`) or a point of a figure (`figure`), and which of the points */ kind?: string; index?: number; /** more tips the one icon is joined to (arrows held together, `in_2999`) */ also?: [number, number][] }
 
@@ -30,7 +30,7 @@ export function createTouchCursor(host: HTMLElement) {
     parts.push({ line, ring, dot });
     const drag = document.createElement("div");
     drag.innerHTML = iconSvg("fingerdrag");
-    drag.style.cssText = pillShape({ height: CONTROL.touch, circle: true, tone: "mark", ink: C.tealStrong, bold: true }, `position:fixed;left:0;top:0;display:none;box-shadow:0 2px 10px ${C.shadeDeep};z-index:${LAYER.hint};pointer-events:none`); // (the round pill, teal edge and icon; a deeper shadow than a button's, for it stands on the model)
+    drag.style.cssText = pillShape({ height: CONTROL.touch, circle: true, tone: "mark", ink: C.tealStrong, bold: true }, `position:fixed;left:0;top:0;display:none;box-shadow:${SHADOW.knob};z-index:${LAYER.hint};pointer-events:none`); // (the round pill, teal edge and icon; the knob's shadow, deeper than a button's, for it stands on the model)
     (drag.firstElementChild as SVGElement).setAttribute("width", "24");
     (drag.firstElementChild as SVGElement).setAttribute("height", "24");
     host.appendChild(drag);

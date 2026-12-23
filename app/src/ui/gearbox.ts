@@ -3,7 +3,7 @@
 import type { Entry } from "../interaction/entry.ts";
 import { panelShell, noteBox, setNote, panelTitle, panelRow, numberInput, sectionTitle, panelButtons } from "./panelkit.ts";
 import { textButton, squareButton, setSquare, BAR_BTN } from "./look.ts";
-import { C, LEADING, SPACE, TEXT_SIZE, lineOf } from "../shared/style.ts";
+import { C, LEADING, SPACE, SPACE_PX, TEXT_SIZE, lineOf } from "../shared/style.ts";
 
 export interface GearBoxHandlers { entry(field: number, text: string): void; enter(): void; cancel(): void }
 
@@ -55,7 +55,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
           if (section && section !== lastSection) {
             lastSection = section;
             const key = `${entry.panel}|${section}`, head = sectionTitle(section);
-            head.style.cssText += ";cursor:pointer;user-select:none;margin-top:12px";
+            head.style.cssText += `;cursor:pointer;user-select:none;margin-top:${SPACE.loose}`;
             head.addEventListener("click", () => fold(key, !folded.has(key)));
             el.appendChild(head);
             rowsOf.set(key, { head, rows: [] });
@@ -86,7 +86,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
           if (f.toggle) { // (a radius has a little toggle beside it to make it a chamfer, `in_1245`)
             const tg = f.toggle, group = document.createElement("div");
             group.style.cssText = `display:flex;gap:${SPACE.tight};flex:none`;
-            const buttons = tg.choices.map((name, k) => { const b = squareButton(textButton(name.slice(0, 1), { click: () => h.entry(tg.index, String(k)) }), { state: "pale", height: BAR_BTN, pad: 8, size: "note", strong: true }); b.title = name; return b; });
+            const buttons = tg.choices.map((name, k) => { const b = squareButton(textButton(name.slice(0, 1), { click: () => h.entry(tg.index, String(k)) }), { state: "pale", height: BAR_BTN, pad: SPACE_PX.row, size: "note", strong: true }); b.title = name; return b; });
             group.append(...buttons);
             input.after(group);
             smallToggles[i] = buttons;
@@ -99,7 +99,7 @@ export function createGearBox(host: HTMLElement, h: GearBoxHandlers) {
         for (const key of rowsOf.keys()) fold(key, folded.has(key)); // (the headings say how many numbers; a group folded stays folded)
         const note = document.createElement("div");
         note.textContent = entry.panel.startsWith("Planetary") ? "A sun, planets and a ring, each a body of its own, and an optional carrier. Select any of its gears and choose Edit gear to change the whole set." : entry.panel.includes("meshing") ? "Made to fit the gear it was started from: the module, pressure angle and spacing are taken from it." : "A partner that fits: select this gear, then Gear, Mesh gear (or Mesh rack).";
-        note.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.faded};margin-top:8px;padding-top:8px;border-top:${lineOf(C.pale)};line-height:${LEADING.hint}`;
+        note.style.cssText = `font-size:${TEXT_SIZE.hint};color:${C.faded};margin-top:${SPACE.row};padding-top:${SPACE.row};border-top:${lineOf(C.pale)};line-height:${LEADING.hint}`;
         if (!entry.model) el.appendChild(note); // (the line about a partner gear is a gear box's: a model's box has none)
         // Cancel, and one button that makes or changes the gear and puts the tool away (`in_951`): Create for a gear to be made, Update when a gear that is made has numbers not yet applied, Done when it has none
         const bar = panelButtons({ label: "Cancel", click: () => h.cancel() }, { label: "Create", click: () => h.enter() }); // (the buttons stay at the bottom of the panel while its long list of numbers is scrolled, `in_871`)

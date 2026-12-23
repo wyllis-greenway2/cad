@@ -2574,7 +2574,6 @@ export const VI: Record<string, string> = {
   "opacity {0}ms,left 220ms ease-out,top 220ms ease-out": "opacity {0}ms,left 220ms ease-out,top 220ms ease-out",
   "opened the project": "đã mở dự án",
   "outside a sketch, a circle's size is set in a body's history (a round wall dragged and kept); a flat face pulled is not it, `in_3061`": "ngoài bản phác, kích thước vòng tròn được đặt trong lịch sử của khối (một thành tròn được kéo và giữ); kéo một mặt phẳng không phải là cách đó, `in_3061`",
-  "padding:4px 8px 8px": "padding:4px 8px 8px",
   "parameter {0} does not exist": "tham số {0} không tồn tại",
   "path repeat changed": "đã đổi lặp theo đường dẫn",
   "path repeat made": "đã tạo lặp theo đường dẫn",
