@@ -13670,3 +13670,7 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3237 — 2026-12-23 — directive
 
 > Can we have the sketch name a little smaller, can we have it use a little arrow to point from the name to its sketch, can we have the cancel icon be persistent when active but the pencil icon only shows on hover, it should persist a moment after hover, lets make an eye icon next to the pencil to hide a non active sketch which behaves the same.
+
+## in_3238 — 2026-12-23 — directive
+
+> lets have it so that a non selected sketch is just grey lines and hatch lines, not teal.

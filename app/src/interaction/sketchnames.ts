@@ -32,7 +32,7 @@ export function namedSketches(s: Scene): SketchNamed[] {
 const GAP_PX = 16; // (room for the little arrow that points from the name to the sketch)
 /**
  * Each name set down for this view. The text runs along whichever way of the plane is nearest the screen's right, the right way round, and hangs under the sketch's lowest line (under the middle of what is lowest, which its arrow points to). `focus`: the open or picked
- * sketch, the others grey (undefined: none). A plane seen nearly edge on has no name: it could not be read.
+ * sketch, the only one not grey (undefined or null: none). A plane seen nearly edge on has no name: it could not be read.
  */
 export function placeSketchNames(list: readonly SketchNamed[], view: { forward: Vec3; right: Vec3; up: Vec3 }, project: (p: Vec3) => [number, number] | null | undefined, focus: string | null | undefined): SketchNamePlaced[] {
   const out: SketchNamePlaced[] = [];
@@ -55,7 +55,7 @@ export function placeSketchNames(list: readonly SketchNamed[], view: { forward: 
     if (!o || !x || !y) continue;
     const m: SketchNamePlaced["matrix"] = [(x[0] - o[0]) / 20, (x[1] - o[1]) / 20, (y[0] - o[0]) / 20, (y[1] - o[1]) / 20, o[0], o[1]];
     if (Math.abs(m[0] * m[3] - m[1] * m[2]) < 0.2) continue;
-    out.push({ id: k.id, name: k.name, matrix: m, grey: focus !== undefined && focus !== k.id });
+    out.push({ id: k.id, name: k.name, matrix: m, grey: focus !== k.id });
   }
   return out;
 }

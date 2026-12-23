@@ -99,7 +99,7 @@ export function createSketchNames(host: HTMLElement, acts: SketchNameActs) {
         m.picked = n.picked;
         showActs(m);
         m.el.style.color = n.grey ? C.textMuted : C.tealInk;
-        m.el.style.opacity = n.grey && !m.input ? "0.6" : "1";
+        m.el.style.opacity = n.grey && !m.input ? "0.8" : "1";
         // (while it is typed over it stands upright where it is, to be read and typed in)
         const matrix = m.input ? [1, 0, 0, 1, n.matrix[4], n.matrix[5]] : n.matrix;
         m.el.style.transform = `matrix(${matrix.map((x) => x.toFixed(3)).join(",")}) translateX(-50%)`;

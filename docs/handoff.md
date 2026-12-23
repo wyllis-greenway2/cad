@@ -10426,3 +10426,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2791 — 2026-12-23
 `in_3237`: sketch names a little smaller (14px), with an arrow up to the middle of the sketch's lowest part. The open sketch's cross stays; a pencil and an eye (hides the sketch) show on hover of the name and 1.2 s after; where nothing hovers, while the sketch is chosen. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2792 — 2026-12-23
+`in_3238`: a sketch is teal only while open or picked; else its lines, hatching and name are grey (fainter and dashed while another is active, as before). Checked: typecheck, layers, check_docs. Not seen in a page.
