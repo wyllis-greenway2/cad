@@ -69,7 +69,7 @@ const lookup = (text: string): string | null => {
 /** A word the app has with a number after it, the name it gives a sketch, a body or a History row ("Sketch 1", "Extrude 20 mm"): the word in the language, the number as it is. Null when it is not one. */
 const numbered = (text: string): string | null => {
   const m = /^([A-Z][A-Za-z]*(?: \/ [a-z]+)?)( -?\d+(?:[.,]\d+)?(?: ?(?:mm|in|°|"))?(?: [XYZ])?)$/.exec(text);
-  if (!m) return null;
+  if (!m || (/^ -?\d+(?:[.,]\d+)?$/.test(m[2]!) && m[1] !== "Sketch" && m[1] !== "Body")) return null; // (a bare number after any other word is a name the person typed, "Box 2", and stays as typed)
   const table = TABLES[language.code]!;
   const word = table[`${m[1]} {0}`]?.replace("{0}", m[2]!.slice(1)) ?? (table[m[1]!] === undefined ? undefined : table[m[1]!] + m[2]!);
   return word ?? null;

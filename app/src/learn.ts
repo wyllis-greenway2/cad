@@ -764,8 +764,10 @@ export function createLearn(p: LearnParts) {
     /** some lesson teaches the operation with this icon, and it is not the one running: its Teach me button shows */
     teaches: (kind: string): boolean => { const t = teaches(kind); return !!t && !(progress.on && !progress.paused && p.inPractice() && progress.course === t.course); },
     teach: (kind: string): void => { const t = teaches(kind); if (t) choose(t.course, true, t.at); },
+    /** the bottom line is saying that a part was done the wrong way: it stands over the lesson's line and the hidden-model note, or the block was made again with nothing to say why */
+    correcting: (text: string): boolean => progress.on && list().some((q) => q.wrong?.say === text),
     /** while the person's own model is put away: the words of the bottom bar, with the way back (`in_3149`) */
-    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
+    hiddenNote: (): Notice | null => progress.on && !progress.paused && p.inPractice() && p.hidden() && !list().some((q) => q.wrong?.say === p.state().session.message) ? { kind: "status", text: "Your model is hidden while in tutorial. Close tutorial to", keep: true, whole: true, action: { label: "Return to model", title: "Close the tutorial and show your model", run: () => shut() } } : null,
     /** a phone: the words of the step, said in the page's bottom line (null: none) */
     line: (): { text: string; thanks: boolean } | null => draw.line(),
     /** the page is in a context the lessons do not cover (a drawing's sheet, `dec_drawings`): the guide is held, shows nothing and counts nothing, and goes on where it was when this is lifted */

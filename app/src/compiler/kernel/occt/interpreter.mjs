@@ -1987,7 +1987,7 @@ const OPS = {
         const region = neighbours && set ? regionRound(t, set, size, op.mode, stationsFor(size)) : null;
         if (region === "empty") throw Object.assign(new Error(`a ${op.mode === "chamfer" ? "chamfer" : "fillet"} of that size would take all of the body`), { final: true });
         const mixed = !region && neighbours && set ? mixedRound(t, set, list, size, op.mode, stationsFor(size)) : null;
-        if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were made as regions and the other edges by the kernel, one after the other`; return mixed; }
+        if (mixed) { note = `the ${op.mode === "chamfer" ? "chamfer" : "fillet"} could not be made all at once at this size, so the straight edges and rims were built a simpler way and the other edges one after the other: check the shape`; return mixed; }
         if (rel && op.mode === "chamfer" && !region) {
           const approx = neighbours && set ? approximateRound(t, set, size, op.mode, stationsFor(size)) : null;
           if (approx) { note = "the chamfer that changes size along its edge was built a simpler way: it is close, not exact"; return approx; }
