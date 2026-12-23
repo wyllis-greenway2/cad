@@ -50,7 +50,7 @@ export class Builder {
   part(label: string): void { this.marks.push({ label, at: this.steps.length }); }
   build(): ModelBuild {
     const parts = this.marks.map((m, i) => ({ label: m.label, from: i === 0 ? 0 : m.at, to: i + 1 < this.marks.length ? this.marks[i + 1]!.at : this.steps.length }));
-    for (const part of parts) { // (the first step of each part carries the part's name, which is what its row in the History says, `in_3174` question 18)
+    for (const part of parts) { // (the first step of each part carries the part's name, which is what its row in the History says, `in_3176` question 18)
       let first: number | null = null;
       for (let i = part.from; i < part.to; i++) {
         const make = this.steps[i]!;

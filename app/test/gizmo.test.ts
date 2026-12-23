@@ -223,7 +223,7 @@ test("the rotator's centre can be moved: dragging the ball puts it on the corner
 test("fillet / chamfer and the helpers need what they need; the frame carries the handles for the view", () => {
   let st = box();
   st = reduce(st, { type: "begin", name: "move" }, env);
-  assert.match(st.picking?.why ?? "", /select the body/, "it waits for what it needs (`picking.why`), which the bar says once (`in_464`, `in_3174`)");
+  assert.match(st.picking?.why ?? "", /select the body/, "it waits for what it needs (`picking.why`), which the bar says once (`in_464`, `in_3176`)");
   st = select(st, [BODY_OBJECT]);
   st = reduce(st, { type: "begin", name: "move" }, env);
   const f = frameOf(st, { w: 800, h: 600 });
@@ -1914,7 +1914,7 @@ test("a block with a fillet on an upright edge is stretched along X: the fillet 
   assert.ok(Object.values(scene(made).parts).some((p) => p.kind === "plane" && p.origin === "body" && (p.rounded || p.curved)), "the fillet's surface is still there");
 });
 
-test("the tape measure goes when what it was applied to is let go or another thing is chosen, unless the Measure panel is open: then Esc closes the two (`in_391`, `in_3174`)", () => {
+test("the tape measure goes when what it was applied to is let go or another thing is chosen, unless the Measure panel is open: then Esc closes the two (`in_391`, `in_3176`)", () => {
   const s = box();
   const faces = Object.values(scene(s.session).parts).filter((p) => p.kind === "plane" && p.origin === "body" && p.mesh);
   let st = select(s, [faces[0]!.ref]);

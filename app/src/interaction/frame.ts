@@ -527,7 +527,7 @@ function operationResult(s: AppState): { scene: Scene; outcome: CompileOutcome }
   const op = (op0.kind === "pushpull" || op0.kind === "extrude" || op0.kind === "revolve") && sceneOf(base).hard?.length ? (() => { const l = limitedOp(sceneOf(base), op0); return l && "op" in l ? l.op : op0; })() : op0; // (a hard body's face is drawn pulled only as far as it can go, `in_475`)
   if (op.kind === "revolve" && turnRefused(sceneOf(base), op)) { previewProblem = null; return null; } // (an axis across the figure is not drawn: what is there stays and the reason is said, `in_521`)
   if (refusedSize(s, op)) { previewProblem = null; return null; } // (a refused size keeps the picture it had and the reason is said, `dec_drag_preview_without_kernel`)
-  // (a push that takes the whole body away shows just that, as Enter does it: drawn as a prism the far face came out the other side, an inverted body below the ground, `solid-6`, `in_3174` question 20: no outline, no words)
+  // (a push that takes the whole body away shows just that, as Enter does it: drawn as a prism the far face came out the other side, an inverted body below the ground, `solid-6`, `in_3176` question 20: no outline, no words)
   const gone = op.kind === "pushpull" && !op.stepNumber ? pushedThrough(sceneOf(base), op) : null;
   const cmd: Command | null = gone ? actionsFor(sceneOf(base), [gone]).find((x) => x.id === "delete" && x.enabled)?.run() ?? null : opCommand(sceneOf(base), op, { preview: true });
   if (!cmd) return null;
@@ -566,7 +566,7 @@ function litStep<P extends { rows: { id: string; active: boolean; flash?: boolea
  * view, as the entry says until the owner decides otherwise. Rows of steps to come (faded) and of steps that failed are not marked.
  */
 function madeStep<P extends { kind: string; rows: { id: string; made?: boolean; future?: boolean }[] } | null>(p: P, id: string | null): P { return p && id && p.kind === "history" ? { ...p, rows: p.rows.map((r) => (r.id === id && !r.future ? { ...r, made: true } : r)) } : p; }
-/** What an operation or an item waiting for a selection needs, said once, by the bar, with how it is left (`in_3174`): unless the message line says that already. */
+/** What an operation or an item waiting for a selection needs, said once, by the bar, with how it is left (`in_3176`): unless the message line says that already. */
 const needText = (need: string, message: string | null): string => (message?.includes("Esc to leave") ? need : `${translateText(need) ?? need} ${t("(Esc to leave)")}`);
 /** The step that made the one face or edge selected, while nothing else is going on (no tool, no operation, no drag): what the History list marks and the bottom line offers to edit. */
 const madeNow = (s: AppState): ReturnType<typeof stepOfSelection> => (s.tool || s.op || s.drag || s.repeat || s.picking || s.awaiting ? null : stepOfSelection(sceneOf(s.session), selectionOf(s.session)));

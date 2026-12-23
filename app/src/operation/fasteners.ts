@@ -201,7 +201,7 @@ export function lengthProblem(size: FastenerSize, length: number): string | null
   return length > k + 0.5 ? null : `the length is counted from the top of the head and must be more than ${round3(k + 0.5)} mm for ${size}`;
 }
 
-/** What a screw is called in the History (`in_3174` question 18). */
+/** What a screw is called in the History (`in_3176` question 18). */
 const screwName = (family: "countersunk" | "socketHead", size: FastenerSize, length: number): string => {
   const mm = Math.round(length * 100) / 100;
   return family === "countersunk" ? `Countersunk screw ${size} x ${mm}` : `Socket head screw ${size} x ${mm}`;

@@ -164,7 +164,7 @@ export function bringIntoView(s: AppState, refs: readonly Ref[], env: Env): AppS
   const radius = Math.max(1, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2);
   return animateTo(s, frame(s.cam, centre, radius * 1.6), env.now); // (with room round it: it is looked at among what is beside it, not filling the page)
 }
-/** Zoom out just enough for these points to be on the screen, clear of the bar at the bottom; a view that shows them all already is left alone (`view-04`, `in_3174`). The view's direction and target stay. */
+/** Zoom out just enough for these points to be on the screen, clear of the bar at the bottom; a view that shows them all already is left alone (`view-04`, `in_3176`). The view's direction and target stay. */
 export function zoomOutToShow(s: AppState, pts: readonly Vec3[], env: Env): AppState {
   if (!pts.length || s.sketchOn || s.cam.straight) return s;
   const shown = (cam: AppState["cam"]): boolean => { const pr = projector(cam, env.w, env.h); return pts.every((p) => { const [x, y] = pr.project(p); return x >= 30 && y >= 30 && x <= env.w - 30 && y <= env.h - 110; }); };

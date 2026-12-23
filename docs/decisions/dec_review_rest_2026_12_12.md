@@ -3,7 +3,7 @@ id: dec_review_rest_2026_12_12
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2653, in_3174
+human_input: in_2653, in_3176
 date: 2026-12-12
 depends_on:
   - dec_bodies_minors_2026_12_12: the same walkthrough, the next areas
@@ -15,7 +15,7 @@ The human asked for the next area (`in_2653`); the AI took these four together a
 - **A cut-away part of an edge cannot be pointed at (`inspect-section-picks-hidden-half`):** a segment or an outline whose nearest point to the pointer is in the cut half is skipped (a circle is not, its rim can still show).
 - **Clearance says what it is (`inspect-clearance-no-feedback`, `firstrun-12`):** each press says the new value and what it is for.
 - **The History list's delete (`history-delete-warnings-inconsistent`, the wording only):** "press delete again", not "the cross".
-- **A waiting pick says it once (`firstrun-05`):** the bubble says what it needs, the bar "Click it now". Since `in_3174` it is one line in the bar, what is needed and "(Esc to leave)".
+- **A waiting pick says it once (`firstrun-05`):** the bubble says what it needs, the bar "Click it now". Since `in_3176` it is one line in the bar, what is needed and "(Esc to leave)".
 - **No browser menu over the page's own chrome (`firstrun-13`):** text boxes keep theirs.
 - **A dropdown keeps focus when its dialog is drawn again (`firstrun-16`):** only a select, so Tab in a typed box is not stolen.
 

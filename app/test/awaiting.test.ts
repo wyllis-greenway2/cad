@@ -47,11 +47,11 @@ test("Esc gives up what an item waits for; an item whose reason is not a selecti
   assert.ok(redo && !redo.enabled);
   const said = reduce(st, { type: "runAction", id: "why:clipboard:paste" }, env);
   assert.equal(said.awaiting, null, "nothing to select");
-  assert.equal(said.menu, null, "the menu steps aside, so the reason can be read (`in_3174`)");
+  assert.equal(said.menu, null, "the menu steps aside, so the reason can be read (`in_3176`)");
   assert.match(said.session.message ?? "", /nothing is copied/);
 });
 
-test("a dimmed item that needs a selection: the menu steps aside and the bar says what to select, once (`in_3174`)", () => {
+test("a dimmed item that needs a selection: the menu steps aside and the bar says what to select, once (`in_3176`)", () => {
   let st = start();
   st = reduce(st, { type: "menu", x: 300, y: 300 }, env);
   st = reduce(st, { type: "runAction", id: "why:delete" }, env);

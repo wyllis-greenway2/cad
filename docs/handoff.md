@@ -10225,8 +10225,8 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 ## Handoff 2726 — 2026-12-23
 `in_3171`: speed audit; report in `docs/reviews/speed_audit_2026-12-23.md`. **No code changed.** Biggest cheap causes on the owner's file: an exact box computed on every edge search, edge lines re-meshing the body, failed kernel steps not remembered (`WebAssembly.Exception`), every edit computed in two orders. Timed in Node with throwaway copies; no tests run, nothing seen in a page. A fault found on the way is pinned in the roadmap. **Next:** the owner says which of the report's fixes to build.
 
-## Handoff 2727 — 2026-12-23
+## Handoff 2730 — 2026-12-23
 
-`in_3172`: hands-on user testing of `app/` in a real page (nine testers, then a second tester on each finding): `docs/reviews/user_testing_2026-12-23.md`, 86 confirmed. No code changed, no test suite run; `check_docs` only. **Next:** the owner says which to mend. `docs/sources` unchanged.
+`in_3174`: hands-on user testing of `app/` in a real page (nine testers, then a second tester on each finding): `docs/reviews/user_testing_2026-12-23.md`, 86 confirmed. No code changed, no test suite run; `check_docs` only. **Next:** the owner says which to mend. `docs/sources` unchanged.
 
-`in_3173`: the owner answered the questions before mending (in the input record); a second list of behaviour questions is with them. Nothing mended yet.
+`in_3175`: the owner answered the questions before mending (in the input record); a second list of behaviour questions is with them. Nothing mended yet.

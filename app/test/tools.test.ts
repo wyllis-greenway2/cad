@@ -291,7 +291,7 @@ test("move, rotate and scale the whole body: pick the body (three clicks), an ax
 test("an operation that cannot start says why and starts nothing", () => {
   let st = top();
   st = reduce(st, { type: "begin", name: "extrude" }, env);
-  // a waiting pick keeps what it needs (`why`), which the bar says once with how it is left (`firstrun-05`, `in_3174`)
+  // a waiting pick keeps what it needs (`why`), which the bar says once with how it is left (`firstrun-05`, `in_3176`)
   assert.match(st.picking?.why ?? "", /select a closed figure/);
   assert.equal(st.op, null);
   st = reduce(st, { type: "begin", name: "edge" }, env);

@@ -13,7 +13,7 @@ depends_on:
 
 **What the human said (`in_2617`):** later steps that do not depend on a failed step should still be built.
 
-**What is built:** every round and chamfer (`edgeMod`) that the kernel cannot make hands on the body it was to be made on, so the steps after it (another round on another edge, a Move, a hollow) build as before. The step is marked "left out, the model goes on without it" in the History and said when it happens. A **new** round or chamfer that cannot be made is still refused when it is made (`run` in `session.ts`), not kept. So is a size typed into a round, chamfer or hollow that is already made and that it cannot take (`in_3174`, question 7): the step keeps the size it had; leaving it out is for what a change elsewhere breaks. Steps that really need the lost step's result (a sketch on a face it made) still fail, with why.
+**What is built:** every round and chamfer (`edgeMod`) that the kernel cannot make hands on the body it was to be made on, so the steps after it (another round on another edge, a Move, a hollow) build as before. The step is marked "left out, the model goes on without it" in the History and said when it happens. A **new** round or chamfer that cannot be made is still refused when it is made (`run` in `session.ts`), not kept. So is a size typed into a round, chamfer or hollow that is already made and that it cannot take (`in_3176`, question 7): the step keeps the size it had; leaving it out is for what a change elsewhere breaks. Steps that really need the lost step's result (a sketch on a face it made) still fail, with why.
 
 **Not built:** the same for other kinds of step (a cut, a hollow, a loft that fails). Those change the part more than a round does; they stay as they were until the human says.
 

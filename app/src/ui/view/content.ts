@@ -185,7 +185,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   const edgeNear = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }); // (its own, so the plane being sketched on can clip it)
   const edgeFar = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, transparent: true, opacity: settings.theme.behindEdgeOpacity, depthWrite: false });
   const edgeOrig = Float32Array.from(corners);
-  // the dark theme's edges are light grey, to be seen on the black body; round a body given a light colour they stay the dark ink, which is what is seen there (`in_3174`): a factor on the colour of each end of such a segment
+  // the dark theme's edges are light grey, to be seen on the black body; round a body given a light colour they stay the dark ink, which is what is seen there (`in_3176`): a factor on the colour of each end of such a segment
   const moverInk = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge });
   let lightAt: Set<string> | null = null; // (where the corners of the light bodies are; null: every edge the one ink)
   const paintEdges = (geo: THREE.BufferGeometry): void => {

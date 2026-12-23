@@ -177,7 +177,7 @@ function bodyParams(s: Scene, rec: GearRecord): { step: Omit<Step, "id"> } | nul
   return { step: { type: "revolve", parts: fig.parts, params: { ...(fig.holes ? { holes: fig.holes } : {}), angle: turn, advance: rec.spec.width!, ax: rec.at[0], ay: rec.at[1], az: rec.at[2], dx: n[0] / len, dy: n[1] / len, dz: n[2] / len, mode: "new", gear: rec.id } } };
 }
 /** The steps that make the body of a gear that has one made with it (a helical gear's twist, a worm's core and threads, a worm wheel's loft), without their names; none for a plain gear. */
-/** What a gear's body is called in the History, by what it is and its count of teeth (`in_3174` question 18): it read "Extrude 5.1 mm". */
+/** What a gear's body is called in the History, by what it is and its count of teeth (`in_3176` question 18): it read "Extrude 5.1 mm". */
 function gearName(spec: GearSpec): string {
   if (spec.cam) return "Cam";
   if (spec.worm) return "Worm";

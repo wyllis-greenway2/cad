@@ -315,7 +315,7 @@ export function toggleInsert(h: History): History {
 export const canUndo = (h: History) => h.cursor > 0;
 export const canRedo = (h: History) => h.cursor < h.commands.length;
 export const undo = (h: History): History => (canUndo(h) ? { ...h, cursor: h.cursor - 1, scene: shown(h, sceneAt(h, h.cursor - 1)) } : h);
-/** The commands after the cursor are thrown away, not kept to be done again: what Cancel takes back is gone (`narrow-8`, `in_3174`). */
+/** The commands after the cursor are thrown away, not kept to be done again: what Cancel takes back is gone (`narrow-8`, `in_3176`). */
 export const dropAhead = (h: History): History => {
   if (h.cursor >= h.commands.length || h.inserting) return h;
   const commands = h.commands.slice(0, h.cursor);

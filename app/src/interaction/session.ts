@@ -248,7 +248,7 @@ const stepsOf = (c: Command): string[] => (c.type === "addStep" ? [c.step.id] : 
 
 /**
  * The fillets, chamfers and hollows whose size this command changes, of those that were made: one that the new size leaves unable to be made is refused as at its creation, and keeps the size it had
- * (`solid-4`, `in_3174` question 7). It was committed, red, and the round gone. A size that still makes a shape is kept (`in_2691`).
+ * (`solid-4`, `in_3176` question 7). It was committed, red, and the round gone. A size that still makes a shape is kept (`in_2691`).
  */
 const resized = (s: Session, c: Command): string[] => (c.type === "batch" ? c.commands.flatMap((x) => resized(s, x)) : (c.type === "setStepParams" || c.type === "linkParam") && s.history.scene.steps.some((x) => x.id === c.id && (x.type === "edgeMod" || x.type === "hollow")) && !s.outcome.errors[c.id] && !s.outcome.skipped?.[c.id] ? [c.id] : []);
 

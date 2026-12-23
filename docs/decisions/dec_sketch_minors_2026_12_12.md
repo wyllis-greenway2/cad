@@ -3,7 +3,7 @@ id: dec_sketch_minors_2026_12_12
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_2641, in_3174
+human_input: in_2641, in_3176
 date: 2026-12-12
 depends_on:
   - dec_sketch_keys_and_fields: the same walkthrough group; Escape and number fields follow it
@@ -17,7 +17,7 @@ The human asked for the sketch minors to be worked through (`in_2641`). Built (r
 - **Edges of a polygon:** only whole numbers up to 64 can be typed there, and the field shows the count drawn when it is not the active one; a field without a unit has no empty brackets in its tooltip (`sketch-polygon-edges-field-lies`).
 - **Numbers:** a dimension under 0.01 mm is refused where it is typed; Enter on a rectangle, circle, line or polygon that would make nothing says why (`sketch-invalid-number-silent`).
 - **Width and Height in a rotated view:** a drawing tool with its first point placed keeps the numbers; the arrow of a face that is selected no longer takes the chip (`sketch-rotated-view-wrong-size-chip`).
-- **Prompts said once:** a waiting item (Offset, Fillet chamfer) says what it needs in its bubble; the bar only says "Click it (Esc to leave)" (`sketch-offset-loses-selection`, the doubled sentence only). Since `in_3174` the two are one line: what is needed, then "(Esc to leave)".
+- **Prompts said once:** a waiting item (Offset, Fillet chamfer) says what it needs in its bubble; the bar only says "Click it (Esc to leave)" (`sketch-offset-loses-selection`, the doubled sentence only). Since `in_3176` the two are one line: what is needed, then "(Esc to leave)".
 - **Ctrl+Z with a figure half drawn** takes back the point placed, not the figure before it (`sketch-undo-mid-figure`).
 - **Deleting the open sketch from History** ends sketch mode and says Ctrl+Z brings it back (`sketch-delete-open-sketch`).
 

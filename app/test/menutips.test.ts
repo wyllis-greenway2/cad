@@ -67,7 +67,7 @@ test("a dimmed bubble is pressed and says why (`in_538`; Delete now waits for wh
   const { st } = states().find((x) => x.name === "empty")!;
   const open = reduce(st, { type: "menu", x: 400, y: 300, button: true }, env);
   const said = reduce(open, { type: "runAction", id: "why:delete" }, env);
-  assert.equal(said.menu, null, "the ring closes, the tool is in hand (`in_3174` question 2)");
+  assert.equal(said.menu, null, "the ring closes, the tool is in hand (`in_3176` question 2)");
   assert.match(frameOf(said, env).confirm?.text ?? "", /^Select something to delete.*\(Esc to leave\)$/);
 });
 

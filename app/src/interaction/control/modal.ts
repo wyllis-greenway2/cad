@@ -211,7 +211,7 @@ function beginOp(s0: AppState, kind: OpKind, now = 0, over: Ref | null = null): 
   let r = startOp(sceneOf(s.session), selectionOf(s.session), kind, viewAxes(s.cam), kind === "mirror" ? { row: s.stepSel } : null); // (a mirror may be of one feature: a face of it, or its row chosen in the History list, `dec_feature_feature_repeat`)
   if (!r.ok && kind === "extrude") { const pp = startOp(sceneOf(s.session), selectionOf(s.session), "pushpull", viewAxes(s.cam)); if (pp.ok) r = pp; } // (E on a flat face of a body pushes or pulls it, as in other CAD programs, `in_2661`)
   // what it needs is not selected: it waits for what is clicked next, and says what that is (`in_464`)
-  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : null }, menu: null }; // (what it needs, and Esc, are said once, by the bar, `in_3174` question 22)
+  if (!r.ok) return { ...s, picking: s.repeat ? null : { kind, why: r.why }, session: { ...s.session, message: s.repeat ? r.why : null }, menu: null }; // (what it needs, and Esc, are said once, by the bar, `in_3176` question 22)
   // (Move on one face of a body moves the whole body, `in_2691` question 16 a: said, with how the part is still reshaped by a move, until the owner has said where the reshaping by one face goes, `dec_direct_shape_editing`)
   const oneFace = ((sel0) => { const p = sel0.length === 1 ? sceneOf(s.session).parts[sel0[0]!] : undefined; return r.ok && r.op.kind === "move" && r.op.target === "body" && p?.kind === "plane" && p.origin === "body" && !p.section; })(selectionOf(s.session));
   const started: AppState = { ...s, picking: null, op: withPose(s, r.op), tool: null, menu: null, session: { ...s.session, message: r.op.kind === "revolve" ? `${r.op.revBeside ? "turning about a line beside the figure, out of its plane" : "turning about the longest straight line"}: click another line, a point or a face to move the orb there, or click the orb to turn it any way` : oneFace ? "Move with one face selected moves the whole body. To reshape the part by a move, select two or more faces, an edge or a corner first" : featureSaid(sceneOf(s.session), r.op) } };
@@ -283,7 +283,7 @@ function stayOpen(t: NonNullable<AppState["tool"]>, before: ReturnType<typeof sc
 function typedLocks(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof sceneOf>, t: NonNullable<AppState["tool"]>): Relation[] {
   if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line" && t.kind !== "arc") return [];
   const want = t.typed.map((x) => (x === "" ? null : typedLength(x)));
-  if (!want.some((w) => !!w)) return []; // (a minus is the same size drawn: its positive size is kept, `in_3173`)
+  if (!want.some((w) => !!w)) return []; // (a minus is the same size drawn: its positive size is kept, `in_3175`)
   const fresh = Object.values(after.parts).filter((p) => !(p.ref in before.parts) && p.origin === "drawn");
   const lengthOf = (l: { a: Ref; b: Ref }): number => { const a = after.parts[l.a], b = after.parts[l.b]; return a?.kind === "corner" && b?.kind === "corner" ? Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) : -1; };
   const lines = fresh.filter((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && !p.derived && !p.center && !p.mid);
@@ -293,7 +293,7 @@ function typedLocks(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof
   if (t.kind === "circle") {
     const c = fresh.find((p): p is Extract<typeof p, { kind: "circle" }> => p.kind === "circle" && !p.derived);
     if (c && want[0]) lock("diameter", c.ref, Math.abs(want[0]));
-  } else if (t.kind === "arc") { // (a typed height keeps the arc's radius, `in_3174`)
+  } else if (t.kind === "arc") { // (a typed height keeps the arc's radius, `in_3176`)
     const arc = fresh.find((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && !!p.center);
     const c = arc ? after.parts[arc.center!] : undefined, a = arc ? after.parts[arc.a] : undefined;
     if (arc && c?.kind === "corner" && a?.kind === "corner") lock("radius", arc.ref, Math.round(Math.hypot(a.at[0] - c.at[0], a.at[1] - c.at[1], a.at[2] - c.at[2]) * 1e6) / 1e6);
@@ -472,7 +472,7 @@ export function commitOp(s0: AppState): AppState {
   const next = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
-  const pastModel = s.op.kind === "move" && s.op.target === "sheet" && s.op.typed !== "" && sectionPastModel(sceneOf(next), s.op.parts[0]!); // (a section typed far out goes there, and it is said, `in_3174`)
+  const pastModel = s.op.kind === "move" && s.op.target === "sheet" && s.op.typed !== "" && sectionPastModel(sceneOf(next), s.op.parts[0]!); // (a section typed far out goes there, and it is said, `in_3176`)
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
   const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
@@ -655,7 +655,7 @@ export function doTyped(s: AppState, key: string): AppState {
 function typedOrRefused(s: AppState, key: string): AppState {
   const boxOpen = !!s.op || !!s.repeat || !!s.tool?.points.length || numberTyping(s);
   if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && /^[.,+*/()]$/.test(key))) return typedKey(s, key);
-  // a second point, a sign out of place: said as a letter is, and what is in the box is what Enter applies (`in_3174`)
+  // a second point, a sign out of place: said as a letter is, and what is in the box is what Enter applies (`in_3176`)
   // a letter: the unit after a length (mm, cm, m, in, "), or a parameter's name in the pencil of a step; any other is refused in words, the number stays as it is (`dec_typed_numbers_are_read`: read, or refused in view)
   const out = typedKey(s, key);
   return typedTexts(out) === typedTexts(s) && out.session.message === s.session.message ? { ...s, session: { ...s.session, message: "that key is not allowed in a number box (digits, + - * /, brackets, a unit)" } } : out;
@@ -923,7 +923,7 @@ export function doEscape(s: AppState): AppState {
   if (s.picking && !s.op) return { ...s, picking: null, session: { ...s.session, message: null } }; // (the operation that was waiting for what to click is given up, `in_464`)
   if (s.moverSphere) return cancelOrient(s); // (the mover is put back as it was, `in_421`)
   if (sectionNow(s) && !s.tool && !s.op && !s.repeat) return { ...s, session: { ...s.session, click: { ...s.session.click, selection: [] }, message: null } }; // (the plane is let go, as a tool is put away: it stays as a plane in the part, `in_394`, `in_396`)
-  if ((s.tape || s.panel === "measure") && !s.tool && !s.op && !s.repeat && !s.cut) return { ...s, tape: false, panel: s.panel === "measure" ? null : s.panel, session: { ...s.session, message: null } }; // (the tape measure and its panel are put away first, `in_338`, `in_3174`)
+  if ((s.tape || s.panel === "measure") && !s.tool && !s.op && !s.repeat && !s.cut) return { ...s, tape: false, panel: s.panel === "measure" ? null : s.panel, session: { ...s.session, message: null } }; // (the tape measure and its panel are put away first, `in_338`, `in_3176`)
   if (s.cut) return { ...s, cut: null, session: { ...s.session, message: null } };
   if (s.focus && !s.tool && !s.op) return { ...s, focus: null };
   if (s.box) return { ...s, box: null };
@@ -950,7 +950,7 @@ function cancelOp(s: AppState): AppState {
   if (s.op?.wasCmd && s.op.made) { session = takeBackLast(session); session = putBackLast(session) ?? run(session, s.op.wasCmd); } // (a move, turn or scale opened again and changed: the step it was is put back, `in_2140`; as the command it was, with the time it was done, so it is not a thing done now for Ctrl+Z, `in_2801`)
   const made = session.history.cursor;
   for (let n = 0; s.opBase !== null && session.history.cursor > s.opBase && n < 1000; n++) session = takeBackLast(session); // (at an earlier step what the operation put in is taken out of the list, not left as a step to come, `in_2006`)
-  if (session.history.cursor < made) session = dropTakenBack(session); // (at the last step too: nothing to Redo and no mark on the History icon, `narrow-8`, `in_3174`)
+  if (session.history.cursor < made) session = dropTakenBack(session); // (at the last step too: nothing to Redo and no mark on the History icon, `narrow-8`, `in_3176`)
   return { ...s, session: { ...session, message: null, conflict: null }, op: null, opBase: null, drag: null, gizmoHover: null, handleSel: null, spread: null, hoverPoint: null };
 }
 
@@ -1045,8 +1045,8 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     const find = (items: readonly { id: string; label: string; icon?: string; why: string | null; children?: readonly unknown[] }[]): { id: string; label: string; icon?: string; why: string | null } | undefined => { for (const it of items) { if (it.id === id.slice(4)) return it; const k = it.children ? find(it.children as never) : undefined; if (k) return k; } return undefined; };
     const hit = s.menu ? find(s.menu.items) : undefined;
     if (!hit?.why) return s;
-    if (!/^select|two bodies/i.test(hit.why)) return { ...s, menu: null, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the ring steps aside, so the reason can be read, `in_3174`)
-    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") ? { adds: true as const } : {}) }, session: { ...s.session, message: hit.id.startsWith("c:") ? `${hit.label}: ${ADDS_HINT}` : null } }; // (what to select is said once, by the bar, `in_3174`; a constraint takes its parts by clicks, one after another, and says so, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
+    if (!/^select|two bodies/i.test(hit.why)) return { ...s, menu: null, session: { ...s.session, message: `${hit.label}: ${hit.why}` } }; // (nothing to select: the ring steps aside, so the reason can be read, `in_3176`)
+    return { ...s, menu: null, picking: null, awaiting: { id: hit.id, label: hit.label, icon: hit.icon ?? hit.id, why: hit.why, ...(needsMany(hit.id) ? { many: true as const } : {}), ...(hit.id.startsWith("c:") ? { adds: true as const } : {}) }, session: { ...s.session, message: hit.id.startsWith("c:") ? `${hit.label}: ${ADDS_HINT}` : null } }; // (what to select is said once, by the bar, `in_3176`; a constraint takes its parts by clicks, one after another, and says so, `in_2691` question 6 a, `precise-dimension-tool-one-click`)
   }
   // the pencil of the ring opened (`in_1385`, `in_1387`): sketch mode begins at once on the plane under the right click, else the plane or face selected: the view square to it (cut along it only if the cut icon is on, `in_2143`), the ring staying open on the tools; with neither it says so
   if (id === "section:sketch" || (id === "sketch:open" && !s.op && !s.repeat && sectionToSketchOn(s))) { // Sketch with a cross section plane chosen (the bar's button, or the ring's pencil): the sketch is on that plane (`in_2704`)
@@ -1512,7 +1512,7 @@ export function doRelation(s: AppState, i: Extract<Intent, { type: "relation" }>
 }
 
 /** The ⋯ menu's lists: choosing one opens it, choosing it again closes it. */
-export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, tape: s.panel === "measure" ? false : s.tape, menu: null }); // (the Measure panel left takes the tape with it, `in_3174`)
+export const doPanel = (s: AppState, name: "bodies" | "history" | "sketches" | "groups" | "parameters" | "constraints" | "measure"): AppState => ({ ...s, panel: s.panel === name ? null : name, tape: s.panel === "measure" ? false : s.tape, menu: null }); // (the Measure panel left takes the tape with it, `in_3176`)
 /** A row of the open list: a body is selected, a step is taken out of the history. */
 /** Choose a sketch (`in_621`): its drawn parts (the outer lines or the circle, and the figures inside it) are selected and it is shown in the picture, so it can be looked at, measured and held by constraints as any drawn figure. `id` is `fig:<step>:<which figure of the step>`, or the face of a figure no step has taken. */
 /** The first step made from the sketch `kid`, by its id (what shows a sketch is a step's id, `showSketch`), and the sketch a step was made from. */

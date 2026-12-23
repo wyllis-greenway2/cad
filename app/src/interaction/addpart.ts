@@ -845,7 +845,7 @@ export function makeHolePoints(session: Session, v: ReceiverValues): Result<Sess
   if (next.message) return err(next.message);
   return ok({ ...next, click: { ...next.click, selection: [face, ...refs], spot: "" } });
 }
-/** The steps of one Cut carry one mark, so that they are one row of the History (`in_3174`, question 9: "just put a fastener operation in history maybe?"). `key` is one no other Cut has. */
+/** The steps of one Cut carry one mark, so that they are one row of the History (`in_3176`, question 9: "just put a fastener operation in history maybe?"). `key` is one no other Cut has. */
 const oneCut = (key: string, steps: PartSteps): PartSteps => steps.map((make) => (s) => { const c = make(s); return c.type === "addStep" ? { ...c, step: { ...c.step, params: { ...c.step.params, fcut: key } } } : c; });
 export function cutReceiver(session: Session, v: ReceiverValues): Result<Session> {
   const plan = receiverPlan(session, v);

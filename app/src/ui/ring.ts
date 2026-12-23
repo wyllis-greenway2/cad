@@ -69,7 +69,7 @@ export function createRing(host: HTMLElement, onChoose: (id: string) => void, on
     // (`in_2808`: a press takes the topmost thing alone. The bubble is taken away or the ring closed on the pointer's release, and the click that follows it then fell on whatever stood under the finger, the X Y Z row or Undo and Redo: it is swallowed, for a finger only: a mouse click is left alone)
     const alone = (): void => { const stop = (ev: Event): void => { ev.stopPropagation(); ev.preventDefault(); }; window.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => window.removeEventListener("click", stop, true), 500); };
     if (live) b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; go(); });
-    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option: the page puts the ring away and says why it cannot be used, `in_3174`)
+    else b.addEventListener("pointerup", (e) => { e.stopPropagation(); if (e.pointerType !== "mouse") alone(); if (held(e)) return; onBlocked(it.id); }); // (a dimmed option: the page puts the ring away and says why it cannot be used, `in_3176`)
     acts.set(b, { live, id: it.id, label: it.label, go });
     root.appendChild(b);
     if (from) {

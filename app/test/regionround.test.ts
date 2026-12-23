@@ -56,7 +56,7 @@ for (const d of [3, 13, 20]) {
 test("a size that would take all of the body is refused, and says so", () => {
   for (const params of [{ value: 100 }, { mode: "chamfer", value: 50 }]) {
     const was = block(), s = set(was, params);
-    // typed as the size of a step that is made, it is refused as at its creation and the step keeps its size (in_3174, question 7)
+    // typed as the size of a step that is made, it is refused as at its creation and the step keeps its size (in_3176, question 7)
     assert.equal(s.history, was.history);
     assert.match(s.message ?? "", /would take all of the body/);
   }

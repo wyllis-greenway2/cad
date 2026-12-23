@@ -94,7 +94,7 @@ export function stepLabel(st: Step): string {
 /** The bodies of the scene, each with its name (there is one body for now, named Body 1). */
 /**
  * The steps that are one row of the History with `id`: those of the same Cut of the Fastener tool, in their order, the first of them the row's own; else `id` alone. The sketches the tool drew for them are not
- * listed (`in_3174`, question 9).
+ * listed (`in_3176`, question 9).
  */
 export const cutMates = (scene: Scene, id: string): string[] => {
   const key = scene.steps.find((x) => x.id === id)?.params.fcut;

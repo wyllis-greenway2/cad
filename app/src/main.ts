@@ -577,7 +577,7 @@ function runFromKey(id0: string): void {
   if (it && !it.enabled) return say(`${it.label}: ${it.why ?? "it cannot be used now"}`);
   ringPick(id);
 }
-const ring = createRing(document.body, ringPick, (id) => { ring.hide(); if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: the ring steps aside and the bar says what it needs, `in_3174`)
+const ring = createRing(document.body, ringPick, (id) => { ring.hide(); if (id.startsWith("drawing:")) say(dctx.why.get(id) ?? "that cannot be done now"); else dispatch({ type: "runAction", id: `why:${id}` }); }, (id) => { if (id === "sketch") dispatch({ type: "runAction", id: "sketch:open" }); }); // (the pencil opened: sketch mode, square to the surface the right click was on, `in_1385`; a dimmed option pressed: the ring steps aside and the bar says what it needs, `in_3176`)
 
 // the guide that teaches a new person the app (`dec_learn_guide`): it reads the state each frame, takes the intents of `dispatch`, and is turned on and off by the ⋯ list's Learn mode
 const LEARN_AWAY_KEY = "cad.learn.away"; // (the practice project was put aside by a pause: Start lesson brings it back, `in_3130`)
