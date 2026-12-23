@@ -13329,3 +13329,9 @@ The opening message of a session asking for an audit of the face names.
 The opening message of a session asking for a speed audit, with a model file attached.
 
 > can you help me work on claude/exciting-ptolemy-rdfums branch please? I want to do an audit of our system to see where we can increase speed. There are lots of operations that seem to take a really really long time. This file for example just had several in its history. Can you help me see what we can do to make the whole system faster and also catch any specific extra slow parts we should work on?
+
+## in_3172 — 2026-12-23 — directive
+
+> isn't there just a more stable way to name things so that we dont have any of these problems? Rather than trying to patch everything up, cant we just have things not lose their names in the first place?
+
+(after the AI's face and edge name audit of `in_3170`; asks for a design. It approves no change to the app.)
