@@ -1789,7 +1789,7 @@ const OPS = {
       const cy = f._geomAdaptor().Cylinder();
       const [L, D, R] = [cy.Location(), cy.Axis().Direction(), cy.Radius()];
       const along = (L.X() - c.x) * n[0] + (L.Y() - c.y) * n[1] + (L.Z() - c.z) * n[2]; // where its axis is, from the face along the normal
-      return { along, R, tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
+      return { along, R, o: [L.X(), L.Y(), L.Z()], axis: [D.X(), D.Y(), D.Z()], tangent: Math.abs(D.X() * n[0] + D.Y() * n[1] + D.Z() * n[2]) < 1e-6 && Math.abs(along + R) < 1e-5 * Math.max(1, R) };
     }).filter((a) => a.tangent);
     const unlevel = tangentWalls.length > 1 && Math.max(...tangentWalls.map((a) => a.along)) - Math.min(...tangentWalls.map((a) => a.along)) > 1e-5 * Math.max(1, ...tangentWalls.map((a) => a.R));
     if (op.region && (unlevel || tangentWalls.length)) throw new Error("this face has no single region: the round walls beside it move with it"); // (the preview asks for the region alone, `dec_tool_region`)
@@ -1835,6 +1835,7 @@ const OPS = {
       made = made.fuse(upper);
       if (!(measureVolume(made) > 1e-6)) throw new Error("the face could not be moved with the round walls beside it");
       pulled.dist = d;
+      pulled.walls = tangentWalls.map((a) => ({ cyl: true, o: a.o, o1: a.o.map((v, i) => v + n[i] * d), n: a.axis, r0: a.R, r1: a.R })); // (each went with the face, and keeps its name where it went)
       return { kind: "solid", shape: mineAt >= 0 ? makeCompound([...lumps.filter((_, i) => i !== mineAt), ...made.solids]) : made, pulled };
     }
     const groups = new Map();

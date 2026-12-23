@@ -481,22 +481,22 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   // A face that was pulled keeps its name where it went (`in_2041`, `dec_rounds_belong_to_edges`): it is on another plane now (a round wall: at another radius), so nothing above matched it and it was named as a
   // new face. The name it had, when no face has it any more, goes to the new face that stands where the pull put it; the name it was given as new stays one it answers to (`also`), so a step of a file made
   // before, which named it or an edge of it that way, still finds it, and the ranks of the other new faces are what they were.
-  if (pulled) {
+  for (const moved of pulled ? [pulled, ...(pulled.walls ?? [])] : []) { // (the face itself, and the round walls that moved with it)
     const has = new Set(given);
     const isNew = (i) => typeof given[i] === "string" && given[i].startsWith(`${opId}:`) && /^\d+$/.test(given[i].slice(opId.length + 1));
     const gap = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
     // the names that were on what was pulled and are on nothing now, and the new faces that stand where the pull put it (a round wall can be two halves before and one face after, or the other way round)
     let olds, news;
-    if (pulled.cyl) {
-      news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, pulled.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - pulled.r1) <= tol && lineGap(pulled.o1 ?? pulled.o, pulled.n, faces[i].o) <= tol);
-      olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, pulled.n)) - 1) <= 1e-6 && Math.abs(m.r - pulled.r0) <= tol && lineGap(pulled.o, pulled.n, m.o) <= tol && !news.every((i) => foreign(m, faces[i]))); // (never the name of another body's wall about the same line)
+    if (moved.cyl) {
+      news = faces.map((f, i) => i).filter((i) => faces[i].kind === "cyl" && isNew(i) && Math.abs(Math.abs(dot(faces[i].n, moved.n)) - 1) <= 1e-6 && Math.abs(faces[i].r - moved.r1) <= tol && lineGap(moved.o1 ?? moved.o, moved.n, faces[i].o) <= tol);
+      olds = old.filter((m) => m.kind === "cyl" && !has.has(m.name) && Math.abs(Math.abs(dot(m.n, moved.n)) - 1) <= 1e-6 && Math.abs(m.r - moved.r0) <= tol && lineGap(moved.o, moved.n, m.o) <= tol && !news.every((i) => foreign(m, faces[i]))); // (never the name of another body's wall about the same line)
     } else {
-      const to = [0, 1, 2].map((k) => pulled.c[k] + pulled.n[k] * pulled.dist);
-      const on = (c, at) => Math.abs(dot(pulled.n, [c[0] - at[0], c[1] - at[1], c[2] - at[2]])) <= tol;
-      const got = faces.map((f, i) => i).filter((i) => faces[i].kind !== "cyl" && faces[i].kind !== "surf" && isNew(i) && dot(faces[i].n, pulled.n) >= 1 - 1e-6 && on(faces[i].c, to)).sort((x, y) => gap(faces[x].c, to) - gap(faces[y].c, to))[0];
+      const to = [0, 1, 2].map((k) => moved.c[k] + moved.n[k] * moved.dist);
+      const on = (c, at) => Math.abs(dot(moved.n, [c[0] - at[0], c[1] - at[1], c[2] - at[2]])) <= tol;
+      const got = faces.map((f, i) => i).filter((i) => faces[i].kind !== "cyl" && faces[i].kind !== "surf" && isNew(i) && dot(faces[i].n, moved.n) >= 1 - 1e-6 && on(faces[i].c, to)).sort((x, y) => gap(faces[x].c, to) - gap(faces[y].c, to))[0];
       news = got === undefined ? [] : [got];
       // (never the name of another body's face on the plane the pull left: a block's top level with the pulled one)
-      const one = old.filter((m) => !m.kind && !has.has(m.name) && dot(m.n, pulled.n) >= 1 - 1e-6 && on(m.c, pulled.c) && !(got !== undefined && foreign(m, faces[got]))).sort((x, y) => gap(x.c, pulled.c) - gap(y.c, pulled.c))[0];
+      const one = old.filter((m) => !m.kind && !has.has(m.name) && dot(m.n, moved.n) >= 1 - 1e-6 && on(m.c, moved.c) && !(got !== undefined && foreign(m, faces[got]))).sort((x, y) => gap(x.c, moved.c) - gap(y.c, moved.c))[0];
       olds = one ? [one] : [];
     }
     olds.sort((x, y) => x.name.length - y.name.length || (x.name < y.name ? -1 : 1)); // (the plain name before its `#1`)
