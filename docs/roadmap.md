@@ -4,6 +4,7 @@ Phases come from the human's blueprint (section 17). This file only tracks what 
 Update it at the end of each session.
 
 ## Now
+- **Privacy fault, not mended (2026-12-23, `in_3199`):** the action log is not cleared when another project is opened, so text typed in one project can be saved in another's file (`app/src/main.ts`, `adopt`). `docs/reviews/saved_file_contents_2026-12-23.md`.
 - **Found, not mended (2026-12-23, `in_3173`):** deleting sketch lines also removes every step on them except extrusions (`app/src/interaction/actions.ts:414`), so revolve, loft and sweep steps go too; the comment there speaks of move, turn and scale only. Gaps of permanent face ids and their fixes: `docs/reviews/stable_face_ids_gaps_2026-12-23.md`.
 
 - **User testing (`in_3174`..`in_3176`, 2026-12-23): `docs/reviews/user_testing_2026-12-23.md`.** Mended on `claude/jolly-fermi-8mz3je` (targeted tests and headless browser checks, no full suite; translations machine made, not reviewed). Not to be mended, by the owner's answers: see `in_3175`, `in_3176`.

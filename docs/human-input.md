@@ -13477,3 +13477,10 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3198 — 2026-12-23 — directive
 
 > hmm the enclosed sketches are still hard to see, can we try them putting them back to amber at 20% opacity,
+
+## in_3199 — 2026-12-23 — directive
+
+After the AI offered to add memory, processor speed and the missing timings to the saved file's job log, and said what it would do.
+
+> yes add the diagnostics, and also is there anything else we should add in order to diagnose problems if users ever send us a file? We may want to consider privacy if we need to note what goes in the file in our privacy terms
+

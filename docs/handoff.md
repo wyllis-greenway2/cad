@@ -10309,3 +10309,7 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2752 — 2026-12-23
 `in_3198`: a closed sketch's tint is amber at 0.2 again (`theme.sketchFill`, `theme.sketchFillOpacity`). Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2753 — 2026-12-23
+`in_3199`: the job log in a saved file now holds the kernel thread's memory, a speed probe and the timings of the shape sent before its section cut (`kernel-worker.ts`, `kernel-async.ts`, `adapter.ts`). Typecheck, layer rules, `kernel-async.test.ts`, one headless page check. `docs/reviews/saved_file_contents_2026-12-23.md`: what a file holds, a draft for the privacy terms, proposed further diagnostics. **Open:** the action log is not cleared when another project is opened (privacy); the owner says whether to mend it and which diagnostics to add.
+
