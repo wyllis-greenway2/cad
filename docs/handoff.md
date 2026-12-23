@@ -10357,3 +10357,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2768 — 2026-12-23
 `in_3214`: what waited and then wrote into whatever project was open is mended in `app/src/main.ts` (`leaveProject`, `movedOn`): paste of a body, independent copies, a file placed by a click or added to the model, a wheel's sections, a delete of a project that became the open one; a switch also closes folded dialogs and drops drawing views being made. Reproduced and checked in a headless page. No unit test (`main.ts` is the page). **Open (roadmap):** the Restore offer of a stopped copy, and Restore or the guide bar while a file is being read.
+
+## Handoff 2769 — 2026-12-23
+`in_3215`: a first visit asks the language, then the CAD program (with the owner's sentence), then the input device; no other message; no ring while a question is up. The sentence names key bindings only, while a program's choice still sets the constraint switches, detail, middle button and wheel too: said to the owner. The mobile tutorial layout waits for the owner's picture. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.

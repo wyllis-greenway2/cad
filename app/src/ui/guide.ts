@@ -6,6 +6,7 @@ import { roundButton, ICON_AT, PILL, pillCss, BAR_BTN } from "./look.ts";
 import { SLOT } from "./slot.ts";
 import { ENVS, settings, type Demo, type Env } from "../interaction/api.ts";
 import { PRESETS, type PresetId } from "../interaction/presets.ts";
+import { LANGUAGES, type LanguageCode } from "../shared/i18n.ts";
 import { C, SHADOW as SHADOWS, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, halfOf, lineOf } from "../shared/style.ts";
 
 const FIXED = "position:fixed",
@@ -36,6 +37,9 @@ export interface GuideHandlers {
   chooseEnv(env: Env): void;
   /** the first-setup question answered: which CAD program the person knows (`dec_first_setup_presets`) */
   choosePreset(id: PresetId): void;
+  /** the first visit's first question: whether the language has been chosen, and the choice */
+  languageAsked(): boolean;
+  chooseLanguage(code: LanguageCode): void;
   changeEnv(): void;
   later(): void;
 }
@@ -500,7 +504,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         on.later();
       });
       const head = (text: string): HTMLElement => { const h = document.createElement("div"); h.style.cssText = `font-weight:${WEIGHT.heavy};font-size:${TEXT_SIZE.heading}`; h.textContent = text; return h; };
-      const envs = (taken?: (typeof PRESETS)[number]): void => {
+      const envs = (): void => {
         card.replaceChildren();
         const h = head("How will you use the app?");
         const grid = document.createElement("div");
@@ -518,20 +522,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
           grid.append(b);
         }
         card.append(h, grid);
-        // a preset just taken on this card: what of that program's habits it could not set is said here, where the person who answered reads it (the table's `notSet`, `dec_first_setup_presets`)
-        if (taken && taken.notSet.length) {
-          const not = document.createElement("div");
-          not.dataset.guide = "preset-not-set";
-          not.style.cssText = `font-size:${TEXT_SIZE.note};opacity:.8`;
-          const first = document.createElement("div");
-          first.textContent = `The settings are now close to ${taken.label}. Not set, or different here:`;
-          not.append(first, ...taken.notSet.map((t) => { const li = document.createElement("div"); li.style.cssText = "padding:2px 0 0 8px"; li.textContent = `• ${t}`; return li; }));
-          card.append(not);
-        }
         card.append(later);
       };
       if (!preset) { envs(); return; }
       // the first-setup question (`dec_first_setup_presets`): the answer sets ordinary settings close to that program, and the card goes on to how the person works
+      const programs = (): void => {
       card.replaceChildren();
       const grid = document.createElement("div");
       grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row}`;
@@ -542,14 +537,33 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         b.textContent = x.label;
         b.addEventListener("click", () => {
           on.choosePreset(x.id);
-          envs(x);
+          envs();
         });
         grid.append(b);
       }
       const why = document.createElement("div");
       why.style.cssText = `font-size:${TEXT_SIZE.note};opacity:.8`;
-      why.textContent = "The app starts with settings close to that program: the mouse, the keys, which constraints are made automatically, and how much a sketch shows. It is not the same as that program, and every one of them can be changed in Settings.";
+      why.textContent = "This will set key bindings to what you are familiar with. You can always change them in settings";
       card.append(head("Which CAD program do you know?"), grid, why, later);
+      };
+      if (on.languageAsked()) { programs(); return; }
+      // the language first, so the questions after it are read in it
+      card.replaceChildren();
+      const tongues = document.createElement("div");
+      tongues.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row};max-height:45vh;overflow-y:auto`;
+      for (const l of LANGUAGES) {
+        const b = document.createElement("div");
+        b.lang = l.code;
+        b.setAttribute("translate", "no");
+        b.style.cssText = `padding:10px;border-radius:${RADIUS.chip};background:${PALE};border:${lineOf("transparent", "fine")};cursor:pointer;text-align:center;font-weight:${WEIGHT.heavy};color:${C.inkCard}`;
+        b.textContent = l.name;
+        b.addEventListener("click", () => {
+          on.chooseLanguage(l.code);
+          programs();
+        });
+        tongues.append(b);
+      }
+      card.append(head("Choose your language"), tongues, later);
     },
     /** where the tag stands on the screen (the guide keeps its pulse off it) */
     tagRect: (): DOMRect => tag.getBoundingClientRect(),

@@ -13557,3 +13557,7 @@ The answer to "Should I fix the log leak and merge it with the diagnostics into 
 The answer to "Should I fix that fault?" (a switch of project during a paste or an independent copy could put the first project's model over the second).
 
 > Fix the overwrite fault
+
+## in_3215 — 2026-12-23 — directive
+
+> when the app first starts, it asks which cad program you know, then it has a large description below that, first off I think it should first ask which language, also the message on which cad program you know should just be "This will set key bindings to what you are familiar with. You can always change them in settings" Also a long press on the window or right click opens circle menu and blurs everything out, I think we need to suppress circle menu opening when in these question windows. The language, cad program, and input device you have. Also after you select a cad program it shows the input device selection and then gives s rediculously long message showing everything it changed for the cad program selection. Just ask what input device via "How will you use the app?" and show no other message. Also the tutorial layout on mobile is all messed up, let me send you a picture.

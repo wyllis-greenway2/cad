@@ -624,7 +624,9 @@ const learn = createLearn({
   // Not asked of a person who has already chosen any of the settings a preset writes (their keys, a constraint switch, the detailed display, the middle button, the wheel): an answer would replace them, and
   // the key binding families in Settings, Keyboard, which say so and ask before changed keys are replaced, are there for them. And not asked at all while `PRESET_ON_FIRST_VISIT` is off.
   presetAsked: () => !PRESET_ON_FIRST_VISIT || [PRESET_KEY, KEYS_KEY, AUTO_KEY, DETAILED_KEY, MIDDLE_KEY, WHEEL_KEY].some((k) => webStore.get(k) !== null),
-  preset: (id) => { applyPreset(id); const p = PRESETS.find((x) => x.id === id); say(id === "none" ? "The app starts with its own settings. Settings, in the ⋯ list, changes any of them" : `The app starts with settings close to ${p?.label}. Settings, in the ⋯ list, shows and changes each of them`); },
+  preset: (id) => applyPreset(id), // (nothing is said of it: the card goes on to its next question)
+  languageAsked: () => webStore.get(LANG_KEY) !== null,
+  chooseLanguage: (code) => { language.code = code; webStore.set(LANG_KEY, code); refreshTranslation(); },
 });
 
 const hintIcons = createHints(document.body);
@@ -2285,6 +2287,7 @@ function dispatch(i: Intent, again = false) {
   if (i.type === "cancelWork" || i.type === "escape") sections.cancel(); // (a wheel's sections being worked out, `in_2475`)
   if (i.type === "cancelWork") engine.cancel?.(); // (stops the kernel's job and what waits; the step is taken back by the escape below, `dec_work_limits_hold`)
   if (!state) return; // (input before the page has started: there is no state to apply it to yet)
+  if (i.type === "menu" && !i.button && learn.questionUp()) return; // (no ring over the first questions: a long press or a right click there blurred them out)
   if (i.type === "runAction" && i.id === EXPLODE_ID && state.exploded === null && (hardware || pendingInsert)) { // (the tools the page itself holds, which the controller does not see: the exploded view is not begun over them, `dec_feature_assembly_aids`)
     ring.hide();
     return say(hardware ? "close the Fastener panel first: the exploded view is for looking at the model as it is" : `place ${pendingInsert!.name} first, or let it go (Esc): the exploded view is for looking at the model as it is`);
