@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { kernel } from "../src/compiler/kernel/index.ts";
 import { troubles } from "../src/compiler/compile.ts";
 import { createAsyncKernel } from "../src/kernel-async.ts";
+import { marksOf } from "../src/kernel-pieces.ts";
 import type { WorkerLike } from "../src/kernel-async.ts";
 import type { KernelGraph, KernelResult } from "../src/compiler/kernel/adapter.ts";
 
@@ -46,4 +47,30 @@ test("on the kernel's thread a lost order is never what stands in while the next
   const meanwhile = ask(3);
   assert.equal(meanwhile.volume, 1);
   assert.equal(meanwhile.lost, undefined);
+});
+
+const answered = (): KernelResult => ({ ops: [], finalId: null, volume: 1, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: 0 });
+
+test("a lost order is never put in the store kept between sessions, and its steps count as made", () => {
+  const posted: { id: number; draft?: boolean }[] = [], stored: string[] = [];
+  let answer: (e: { data: unknown }) => void = () => {};
+  const w: WorkerLike = { postMessage: (m) => { posted.push(m as { id: number }); }, addEventListener: (t, f) => { if (t === "message") answer = f; } };
+  const k = createAsyncKernel(() => {}, w, { store: { get: async () => null, put: (text) => { stored.push(text); }, clear: async () => {} } });
+  answer({ data: { ready: true } });
+  const spiral: KernelGraph = { params: {}, ops: [{ id: "r", type: "revolve", advance: 2 }] };
+  const loser = { ...spiral, onlyIfFewer: { than: 1, aside: "~was~" } };
+  k.evaluate(loser);
+  answer({ data: { id: posted.at(-1)!.id, result: answered() } }); // (the rough one)
+  answer({ data: { id: posted.at(-1)!.id, result: { ...answered(), lost: true } } });
+  assert.deepEqual(stored, []);
+  k.evaluate(spiral);
+  assert.equal(posted.at(-1)!.draft, false, "no rough answer of steps already made");
+  answer({ data: { id: posted.at(-1)!.id, result: answered() } });
+  assert.deepEqual(stored, [JSON.stringify(spiral)]);
+});
+
+test("a model worked out body by body is still made so when it is the other order of the rounds", () => {
+  const made = (id: string) => ({ id, type: "extrude", mode: "new" });
+  assert.ok(marksOf({ params: {}, ops: [made("a"), made("b")] }).length);
+  assert.equal(marksOf(graph()).length, 0);
 });

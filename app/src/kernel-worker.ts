@@ -4,7 +4,7 @@ import { kernel } from "./compiler/kernel/index.ts";
 import { initWeb, heapBytes, seedWays, takeNewWays } from "./compiler/kernel/occt/web.mjs";
 import { loadWays, addWays } from "./platform/way-store.ts";
 import type { ExportQuality, KernelGraph, KernelResult, Vec } from "./compiler/kernel/adapter.ts";
-import { evaluateInPieces, evaluateByBody, type PieceHooks } from "./kernel-pieces.ts";
+import { evaluateInPieces, evaluateByBody, marksOf, type PieceHooks } from "./kernel-pieces.ts";
 import { replayText } from "./kernel-replay.ts";
 import { planPieces } from "./compiler/kernel/pieces.ts";
 
@@ -63,9 +63,9 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
     kernel.lite = !!e.data.lite;
     const id = e.data.id;
     stopId = -1;
-    // another order of the rounds, wanted only if it has fewer troubles (`onlyIfFewer`): nothing of it is sent on the way. A model made in pieces counts its troubles in the pieces, so there the order is made whole, as before
+    // another order of the rounds, wanted only if it has fewer troubles (`onlyIfFewer`): nothing of it is sent on the way. A model made in pieces or body by body is made that way, as before (it can be stopped part way and shows how far it is): the count is not asked of it
     if (e.data.graph.onlyIfFewer && !e.data.draft && !e.data.lite) {
-      if (!planPieces(e.data.graph)) { void shapeThenCut().catch((err: unknown) => post({ id, failed: String(err) })); return; }
+      if (!planPieces(e.data.graph) && !marksOf(e.data.graph).length) { void shapeThenCut().catch((err: unknown) => post({ id, failed: String(err) })); return; }
       delete e.data.graph.onlyIfFewer;
     }
     // a model of many parts apart is made in pieces, nearest the eye first, and what is made so far is sent as it goes (the page draws it, and ghosts for the rest); anything else is made whole, as it always was

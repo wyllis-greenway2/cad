@@ -348,7 +348,7 @@ export const CS: Record<string, string> = {
   "nothing to redo": "už není co opakovat",
   "select an edge, a face, a body or a sketch line first": "nejprve vyberte hranu, plochu, těleso nebo čáru skici",
   "the cache is cleared": "mezipaměť je vymazána",
-  "Showing the model as it was kept. Changes wait until it is made again": "Zobrazen uložený model. Úpravy počkají, než se znovu vytvoří",
+  "Showing the model as it was kept while it is made again": "Zobrazen uložený model, než se znovu vytvoří",
   "there is nothing to back up yet": "zatím není co zálohovat",
   "there is no drawing to export": "není žádný výkres k exportu",
   "cancelled": "zrušeno",

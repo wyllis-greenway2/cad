@@ -865,16 +865,34 @@ const boxStandIns = (list: readonly { id: string; min: Vec3; max: Vec3 }[]): Sta
 /** The exploded view of the project being opened (`in_3111`), put into its state when it is taken up. */
 let openingExplode: ExplodeKept | null = null, keptExplode: ExplodeKept | null = null;
 // The result of opening a project, kept in this browser and drawn at once when it is opened again (`interaction/kept.ts`; on where the description cache is). What is drawn is only drawn: the session is made by
-// the replay as it always was, and nothing may be changed until the replay's own model is on the page.
+// the replay as it always was. While the file is read nothing may be changed; after that, anything but looking puts the kept model away and is done as if there had been none.
 let openedStore: OpenedStore | null = null;
-interface Opening { text: string; key: Promise<string | null>; kept: CompileOutcome | null; /** the kept model while it is what is drawn */ draw: AppState | null; gen: number; /** the commands as opened: a result is kept only of an unchanged project */ commands: unknown; cursor: number; /** the look for a kept one, done */ looked?: Promise<void> }
+interface Opening { text: string; key: Promise<string | null>; kept: CompileOutcome | null; /** the kept model while it is what is drawn */ draw: AppState | null; gen: number; /** the commands as opened: a result is kept only of an unchanged project */ commands: unknown; cursor: number; /** the look for a kept one, done */ looked?: Promise<void>; /** the kept model was put away, or the person turned to the model: it is not drawn */ away?: boolean; /** the person moved the view: it is not framed again */ moved?: boolean; /** the sentence is on the bar; `before` is what it took the place of */ said?: boolean; before?: string }
 let opening: Opening | null = null; // (of the file being read)
 let checking: Opening | null = null; // (of the project on the page whose replayed model is still to be compared and kept)
 let keptSame = 0; // (for scripted checks: kept models that were compared with the replayed one and were the same)
 const openedBy = new WeakMap<Session, Opening>();
-const KEPT_SAYS = "Showing the model as it was kept. Changes wait until it is made again";
-/** The kept model that is drawn now, or null: while its file is read, and after that until the replayed model is in. */
-const keptDrawn = (): AppState | null => (reading ? opening?.draw : checking && checking.gen === projectGen ? checking.draw : null) ?? null;
+const KEPT_SAYS = "Showing the model as it was kept while it is made again";
+/** Whether the project on the page is still as it was opened. */
+const asOpened = (info: Opening): boolean => state.session.history.commands === info.commands && state.session.history.cursor === info.cursor;
+/** The kept model that is drawn now, or null: while its file is read, and after that until the replayed model is in or the project is changed. */
+const keptDrawn = (): AppState | null => (reading ? opening?.draw : checking && checking.gen === projectGen && asOpened(checking) ? checking.draw : null) ?? null;
+/** The sentence that says the picture is the kept model, on the bar (after `adopt`, once what opened the project has said its own). */
+function sayKept(info: Opening): void {
+  if (info.said) return;
+  info.said = true;
+  info.before = state.session.message ?? "";
+  say(KEPT_SAYS);
+}
+/** The kept model is not drawn any more, or never: what its sentence took the place of is said again. */
+function putKeptAway(info: Opening | null): void {
+  if (!info) return;
+  info.away = true;
+  if (!info.draw) return;
+  info.draw = null;
+  if (info.said && state.session.message === KEPT_SAYS) say(info.before ?? "");
+  dirty = true;
+}
 async function lookForKept(info: Opening): Promise<void> {
   const store = openedStore, key = await info.key;
   if (!store || !key) return;
@@ -882,13 +900,15 @@ async function lookForKept(info: Opening): Promise<void> {
   if (!bytes) return;
   const kept = await readOutcome(key, bytes);
   if (!kept) return void store.drop(key); // (damaged, or not what it should be: as if it had never been kept)
-  info.kept = kept;
+  info.kept = kept; // (compared with the replayed one, drawn or not)
+  if (info.away) return;
   // drawn while the file is still being read, or, the file read, while the kernel has not answered for the model (a file whose steps never read the body is read at once and the kernel then takes its time)
-  if (reading ? opening !== info : !(checking === info && info.gen === projectGen && state.session.outcome.kernel?.stale && !dctx.open)) return; // (else the replay was quicker: it is only compared)
+  // (and never over something the person has done or has open: a change, an operation, a tool, a drag, a menu, a sheet)
+  if (reading ? opening !== info : !(checking === info && info.gen === projectGen && asOpened(info) && state.session.outcome.kernel?.stale && !state.op && !state.drag && !state.tool && !state.menu && !menu.open && !ring.open && !dctx.open)) return; // (else the replay was quicker: it is only compared)
   registerOutcome(kept);
   info.draw = { ...createState(sessionToDraw(kept)), explodeKept: openingExplode };
-  if (!savedView && !openingGhosts && !looked) { const fit = reduce({ ...info.draw, cam: state.cam }, { type: "fitAll" }, env()); state = { ...state, cam: fit.cam, anim: fit.anim }; } // (framed as the opened model will be: a file with no view of its own)
-  say(KEPT_SAYS);
+  if (!openingGhosts && (reading ? !savedView && !looked : fitUntil && !info.moved)) { const fit = reduce({ ...info.draw, cam: state.cam }, { type: "fitAll" }, env()); state = { ...state, cam: fit.cam, anim: fit.anim }; } // (framed as the opened model will be: a file with no view of its own)
+  sayKept(info); // (after `adopt`, which takes the session and its bar, it is said again)
   dirty = true;
 }
 /** The kept model and the replayed one differ: the kept one is dropped, and the job log says where. */
@@ -903,8 +923,8 @@ function settleOpening(): void {
   if (!info || reading) return;
   if (info.gen !== projectGen) { checking = null; return; }
   const outcome = state.session.outcome;
-  if (outcome.kernel?.stale) return;
-  if (info.draw) { info.draw = null; dirty = true; }
+  if (info.draw && (!asOpened(info) || !outcome.kernel?.stale)) putKeptAway(info);
+  if (outcome.kernel?.stale) { if (info.draw) sayKept(info); return; }
   if (outcome.kernel?.fromCache || (engine as { pending?: boolean }).pending || state.op || state.drag) return;
   checking = null;
   const h = state.session.history;
@@ -916,7 +936,7 @@ function settleOpening(): void {
     await info.looked; // (a quick replay can be in before the store has answered: compared all the same, not written over)
     const store = openedStore, key = await info.key;
     if (!store || !key || project === PRACTICE_ID) return;
-    if (info.kept) { const where = settledOutcome(session.outcome) ? differenceFrom(info.kept, session.outcome) : "no body"; if (where) keptDiffers(key, where); else keptSame++; return; }
+    if (info.kept) { const where = settledOutcome(session.outcome) ? differenceFrom(info.kept, session.outcome) : "no body"; if (where) keptDiffers(key, where); else keptSame++; return; } // i18n:ok the console and the job log
     if (!settledOutcome(session.outcome)) return;
     const also = await keyOf(text, keptContext()); // (the text as it is written to the project's store: what a reload reads)
     const keys = [...new Set([key, ...(also ? [also] : [])])];
@@ -976,7 +996,7 @@ async function openProjectTextOf(text: string, show: boolean) {
 }
 let stepsSeen: readonly { type?: string }[] | null = null, undoSince = false; // (`stepWatch`, below)
 let fitUntil = 0, fitKey = "", fitSince = 0; // (a file was opened: until then the camera comes to the whole model as soon as there is one to frame, `in_2578`)
-function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { leaveProject(); stepsSeen = null; intentLog.length = 0; /* (what was done and typed in the project left does not go into another project's file, `in_3212`) */ /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = looked ? null : savedView, keep = looked; savedView = null; looked = false; state = { ...createState(session), explodeKept: openingExplode, cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; openingExplode = null; keptExplode = state.explodeKept; menu.hide(); ring.hide(); fitUntil = view0 || keep ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; if (dctx.open) drawingRefresh(); checking = openedBy.get(session) ?? null; if (checking) checking.gen = projectGen; }
+function adopt(session: Session, as: { name: string; id?: string } = { name: "Opened project" }) { leaveProject(); stepsSeen = null; intentLog.length = 0; /* (what was done and typed in the project left does not go into another project's file, `in_3212`) */ /* (another project: its steps are not steps made or taken away, `stepWatch`) */ void projects.begin(as); /* (the project left is written first, from the state still held: opening never replaces work, `dec_save_on_every_edit`) */ pendingInsert = null; insertTap = null; /* (a file that waited for its click was for the project left: it is let go, `dec_feature_assembly_aids`) */ engine.clear?.(); /* (another project: the model before is not what stands in for it while the kernel works, `in_2030`) */ const view0 = looked ? null : savedView, keep = looked; savedView = null; looked = false; state = { ...createState(session), explodeKept: openingExplode, cam: view0 ? (({ mix: _mix, ...rest }) => ({ ...rest, ...view0 }))(state.cam) : state.cam }; openingExplode = null; keptExplode = state.explodeKept; menu.hide(); ring.hide(); fitUntil = view0 || keep ? 0 : performance.now() + 30000; fitKey = ""; dirty = true; if (dctx.open) drawingRefresh(); checking = openedBy.get(session) ?? null; if (checking) { checking.gen = projectGen; checking.said = false; } }
 // Which project is in the page, as a count of the times it was changed for another. What waits (a copy, an import, a wheel's sections) asks before it writes into the model: without this the model it began from was
 // put over the project opened meanwhile, and saved in its place (`in_3214`).
 let projectGen = 0;
@@ -2333,9 +2353,10 @@ const SHEET_PASSES = new Set<string>(["undo", "redo", "escape", "panel", "menu",
 const stateUnchanged = (a: typeof state, b: typeof state): boolean => a.session.history === b.session.history && sameRefs(a.session.click.selection, b.session.click.selection) && a.tool === b.tool && a.op === b.op && a.menu === b.menu && a.sketchOn === b.sketchOn && a.cam === b.cam;
 const sameRefs = (a: readonly unknown[], b: readonly unknown[]): boolean => JSON.stringify(a) === JSON.stringify(b); // (a click makes a new session object each time, with the spot it was at: what counts is the history and the selection by value)
 function dispatch(i: Intent, again = false) {
-  if (!reading && (i.type === "escape" || i.type === "cancelWork") && checking?.draw) { checking.draw = null; dirty = true; } // (the way out of a replayed model that does not come)
-  if (!reading && keptDrawn() && !WHILE_READING.has(i.type)) { if (i.type === "click" || i.type === "menu" || i.type === "runAction") say(KEPT_SAYS); return; } // (what is drawn is the kept model: nothing is changed until the replayed one is in)
-  if (reading) { if (!WHILE_READING.has(i.type)) { if (keptDrawn() && (i.type === "click" || i.type === "menu" || i.type === "runAction")) say(KEPT_SAYS); return; } if (i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "dragEnd") looked = true; }
+  const moves = i.type !== "hover" && i.type !== "hoverEnd" && i.type !== "dragEnd";
+  if (reading) { if (!WHILE_READING.has(i.type)) { if (i.type === "escape") putKeptAway(opening); return; } if (moves) looked = true; }
+  else if (!WHILE_READING.has(i.type)) putKeptAway(checking); // (anything but looking: the kept picture goes, and the thing is done as if there had been none)
+  else if (moves && checking) checking.moved = true;
   if (dctx.open && !SHEET_PASSES.has(i.type)) return;
   if (dctx.open && i.type === "menu" && !i.button) return; // (a right click on a sheet is the sheet's ring, not the model's)
   if (i.type === "turn" && !i.eye && (!state || ring.open || menu.open || !arrowsTurnView(state))) return; // (the arrow keys held outside game mode, `in_2697`: with a list, the ring, an operation or a tool that has the arrows for itself the view is not turned, and nothing else happens: a held arrow must not close the list it steps)

@@ -348,7 +348,7 @@ export const ES: Record<string, string> = {
   "nothing to redo": "no hay nada que rehacer",
   "select an edge, a face, a body or a sketch line first": "selecciona antes una arista, una cara, un cuerpo o una línea de croquis",
   "the cache is cleared": "la caché se vació",
-  "Showing the model as it was kept. Changes wait until it is made again": "Se muestra el modelo guardado. Los cambios esperan hasta que se vuelva a crear",
+  "Showing the model as it was kept while it is made again": "Se muestra el modelo guardado mientras se vuelve a crear",
   "there is nothing to back up yet": "aún no hay nada que respaldar",
   "there is no drawing to export": "no hay ningún dibujo que exportar",
   "cancelled": "cancelado",

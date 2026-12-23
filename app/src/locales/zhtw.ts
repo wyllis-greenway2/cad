@@ -348,7 +348,7 @@ export const ZHTW: Record<string, string> = {
   "nothing to redo": "沒有可重做的操作",
   "select an edge, a face, a body or a sketch line first": "請先選取邊、面、本體或草圖線",
   "the cache is cleared": "快取已清除",
-  "Showing the model as it was kept. Changes wait until it is made again": "正在顯示保存的模型。重新產生完成後才能修改",
+  "Showing the model as it was kept while it is made again": "重新產生期間，顯示保存的模型",
   "there is nothing to back up yet": "尚無可備份的內容",
   "there is no drawing to export": "沒有可匯出的工程圖",
   "cancelled": "已取消",

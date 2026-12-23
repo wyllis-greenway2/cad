@@ -213,10 +213,10 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     }
     if (m.result) {
       retried.delete(job.key);
-      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale && !m.result.lost) { lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); }
+      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { if (!m.result.lost) lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); } // (a lost order's steps were made too: no rough answer of them is asked for again)
       if (job.at !== undefined && job.posted !== undefined) { const now = performance.now(); const tripMs = now - job.posted; m.result.trip = { waitMs: job.posted - job.at, tripMs, messageMs: tripMs - (m.result.totalMs ?? 0), ...(m.at ? { toThreadMs: m.at.started - (performance.timeOrigin + job.posted), threadMs: m.at.sent - m.at.started, backMs: received - m.at.sent } : {}) }; }
       cache.set(job.key, m.result);
-      if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept)
+      if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale && !m.result.lost) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept, nor one with no body in it, which would be written over the winner's: the store writes the last one asked)
       if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
       if (!left(job) && !m.result.lost) last = m.result; // (a lost order has no body: it is never what stands in while the next answer is made)
       onChange();

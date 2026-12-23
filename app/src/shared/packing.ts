@@ -17,17 +17,17 @@ export async function pack(value: unknown): Promise<Uint8Array> {
     if (v === null || typeof v === "string" || typeof v === "boolean") return v;
     if (v === undefined) return { [TAG]: "u" };
     if (typeof v === "number") return Number.isFinite(v) && !Object.is(v, -0) ? v : { [TAG]: "n", v: Object.is(v, -0) ? "-0" : String(v) };
-    if (typeof v !== "object") throw new Error(`cannot be kept: a ${typeof v}`);
+    if (typeof v !== "object") throw new Error(`cannot be kept: a ${typeof v}`); // i18n:ok only the console and the job log see it
     if (ArrayBuffer.isView(v)) {
       const name = v.constructor.name as keyof typeof ARRAYS;
-      if (!(name in ARRAYS)) throw new Error(`cannot be kept: a ${name}`);
+      if (!(name in ARRAYS)) throw new Error(`cannot be kept: a ${name}`); // i18n:ok only the console and the job log see it
       const bytes = new Uint8Array(v.buffer, v.byteOffset, v.byteLength);
       const out = { [TAG]: name, at, n: bytes.length };
       blocks.push(bytes);
       at += bytes.length;
       return out;
     }
-    if (open.has(v)) throw new Error("cannot be kept: a circle of references");
+    if (open.has(v)) throw new Error("cannot be kept: a circle of references"); // i18n:ok only the console and the job log see it
     open.add(v);
     let out: unknown;
     if (Array.isArray(v)) out = Array.from(v, write);
@@ -35,8 +35,8 @@ export async function pack(value: unknown): Promise<Uint8Array> {
     else if (v instanceof Set) out = { [TAG]: "s", v: [...v].map(write) };
     else {
       const proto = Object.getPrototypeOf(v);
-      if (proto !== Object.prototype && proto !== null) throw new Error(`cannot be kept: a ${(v as object).constructor?.name ?? "class"}`);
-      if (TAG in v) throw new Error("cannot be kept: a reserved key");
+      if (proto !== Object.prototype && proto !== null) throw new Error(`cannot be kept: a ${(v as object).constructor?.name ?? "class"}`); // i18n:ok only the console sees it
+      if (TAG in v) throw new Error("cannot be kept: a reserved key"); // i18n:ok only the console and the job log see it
       out = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, write(x)]));
     }
     open.delete(v);
@@ -63,7 +63,7 @@ export async function unpack(bytes: Uint8Array): Promise<unknown> {
   if (bytes.length < 33 || !sum.every((b, i) => b === bytes[i])) throw new Error("damaged");
   const raw = zip().inflate(zipped);
   const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
-  if (view.getUint32(0, true) !== VERSION) throw new Error("another version");
+  if (view.getUint32(0, true) !== VERSION) throw new Error("another version"); // i18n:ok only the console and the job log see it
   const length = view.getUint32(4, true), start = 8 + length;
   const read = (v: unknown): unknown => {
     if (v === null || typeof v !== "object") return v;
@@ -86,10 +86,10 @@ export async function unpack(bytes: Uint8Array): Promise<unknown> {
 /** Where two values first differ (a path), or null when they are the same: every number to its last digit, and the order of lists. A key that is missing and one that holds nothing are the same. */
 export function firstDifference(a: unknown, b: unknown, path = ""): string | null {
   if (Object.is(a, b)) return null;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return path || "(the whole)";
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return path || "(the whole)"; // i18n:ok only the console and the job log see it
   if (a instanceof Map || a instanceof Set) return firstDifference([...a], b instanceof Map || b instanceof Set ? [...b] : b, path);
   const list = ArrayBuffer.isView(a) || Array.isArray(a);
-  if (list !== (ArrayBuffer.isView(b) || Array.isArray(b))) return path || "(the whole)";
+  if (list !== (ArrayBuffer.isView(b) || Array.isArray(b))) return path || "(the whole)"; // i18n:ok only the console and the job log see it
   if (list) {
     const x = a as ArrayLike<unknown>, y = b as ArrayLike<unknown>;
     if (x.length !== y.length) return `${path}.length`;

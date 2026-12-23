@@ -348,7 +348,7 @@ export const FI: Record<string, string> = {
   "nothing to redo": "ei tehtävää uudelleen",
   "select an edge, a face, a body or a sketch line first": "valitse ensin reuna, pinta, kappale tai luonnosviiva",
   "the cache is cleared": "välimuisti on tyhjennetty",
-  "Showing the model as it was kept. Changes wait until it is made again": "Näytetään tallennettu malli. Muutokset odottavat, kunnes se on tehty uudelleen",
+  "Showing the model as it was kept while it is made again": "Näytetään tallennettu malli, kun sitä tehdään uudelleen",
   "there is nothing to back up yet": "ei vielä mitään varmuuskopioitavaa",
   "there is no drawing to export": "ei ole vietävää piirustusta",
   "cancelled": "peruutettu",

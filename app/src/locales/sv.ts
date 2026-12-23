@@ -348,7 +348,7 @@ export const SV: Record<string, string> = {
   "nothing to redo": "inget mer att göra om",
   "select an edge, a face, a body or a sketch line first": "markera en kant, en yta, en kropp eller en skisslinje först",
   "the cache is cleared": "cachen är tömd",
-  "Showing the model as it was kept. Changes wait until it is made again": "Visar den sparade modellen. Ändringar väntar tills den har skapats igen",
+  "Showing the model as it was kept while it is made again": "Visar den sparade modellen medan den skapas igen",
   "there is nothing to back up yet": "det finns inget att säkerhetskopiera än",
   "there is no drawing to export": "det finns ingen ritning att exportera",
   "cancelled": "avbrutet",
