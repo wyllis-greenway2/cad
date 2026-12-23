@@ -29,6 +29,8 @@ export const DA: Record<string, string> = {
   "Grid spacing": "Rasterafstand",
   "Help improve the app": "Hjælp med at forbedre appen",
   "Hide": "Skjul",
+  "Tutorial": "Vejledning",
+  "Show or hide the tutorial bar": "Vis eller skjul vejledningslinjen",
   "Full screen": "Fuld skærm",
   "Exit full screen": "Luk fuld skærm",
   "This browser cannot show the app full screen": "Denne browser kan ikke vise appen i fuld skærm",

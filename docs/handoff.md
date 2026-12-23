@@ -10372,3 +10372,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2773 — 2026-12-23
 `in_3219`: a first load timed in headless Chromium, as the owner allowed. Dev server: kernel ready in 2.6 to 4.0 s. Built copy: stuck on "Loading the geometry kernel" for as long as watched (40 s), because the early thread's "ready" came before anything listened; the early script now keeps what the thread said and `kernel-async.ts` takes it (**shared code**). After the fix the built copy is ready and asks its first question in about 2.5 s. Automated browsers have the tutorial off (`?learn=reset` turns it on). The app's built script is 12.9 MB: not looked into. No unit test for the fix.
+
+## Handoff 2774 — 2026-12-23
+`in_3220`: 12 px above the bar's buttons on a narrow screen; a pulsing Tutorial button between History and ⋯ (all screen sizes) shows and hides the bar; with no press on the bar it shuts after 8 s once the questions are answered (the 8 s is mine, not the owner's); the button's choice is kept (`cad.learn.bar`) until the tutorial is closed (`ui/guide.ts`, `learn.ts`). Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.

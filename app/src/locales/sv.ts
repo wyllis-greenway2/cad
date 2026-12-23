@@ -29,6 +29,8 @@ export const SV: Record<string, string> = {
   "Grid spacing": "Rutnätsavstånd",
   "Help improve the app": "Hjälp till att förbättra appen",
   "Hide": "Dölj",
+  "Tutorial": "Guide",
+  "Show or hide the tutorial bar": "Visa eller dölj guidefältet",
   "Full screen": "Helskärm",
   "Exit full screen": "Lämna helskärm",
   "This browser cannot show the app full screen": "Den här webbläsaren kan inte visa appen i helskärm",

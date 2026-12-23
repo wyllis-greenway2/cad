@@ -29,6 +29,8 @@ export const PL: Record<string, string> = {
   "Grid spacing": "Odstęp siatki",
   "Help improve the app": "Pomóż ulepszyć aplikację",
   "Hide": "Ukryj",
+  "Tutorial": "Samouczek",
+  "Show or hide the tutorial bar": "Pokaż lub ukryj pasek samouczka",
   "Full screen": "Pełny ekran",
   "Exit full screen": "Zamknij pełny ekran",
   "This browser cannot show the app full screen": "Ta przeglądarka nie może pokazać aplikacji na pełnym ekranie",

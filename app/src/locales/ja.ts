@@ -29,6 +29,8 @@ export const JA: Record<string, string> = {
   "Grid spacing": "グリッド間隔",
   "Help improve the app": "アプリの改善に協力",
   "Hide": "非表示",
+  "Tutorial": "チュートリアル",
+  "Show or hide the tutorial bar": "チュートリアルバーを表示・非表示",
   "Full screen": "全画面表示",
   "Exit full screen": "全画面を終了",
   "This browser cannot show the app full screen": "このブラウザーはアプリを全画面表示できません",

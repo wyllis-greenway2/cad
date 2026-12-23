@@ -29,6 +29,8 @@ export const HI: Record<string, string> = {
   "Grid spacing": "ग्रिड अंतराल",
   "Help improve the app": "ऐप को बेहतर बनाने में मदद करें",
   "Hide": "छिपाएँ",
+  "Tutorial": "ट्यूटोरियल",
+  "Show or hide the tutorial bar": "ट्यूटोरियल पट्टी दिखाएँ या छिपाएँ",
   "Full screen": "पूर्ण स्क्रीन",
   "Exit full screen": "पूर्ण स्क्रीन बंद करें",
   "This browser cannot show the app full screen": "यह ब्राउज़र ऐप को पूर्ण स्क्रीन में नहीं दिखा सकता",

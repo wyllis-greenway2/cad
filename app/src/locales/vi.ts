@@ -29,6 +29,8 @@ export const VI: Record<string, string> = {
   "Grid spacing": "Khoảng cách lưới",
   "Help improve the app": "Giúp cải thiện ứng dụng",
   "Hide": "Ẩn",
+  "Tutorial": "Hướng dẫn",
+  "Show or hide the tutorial bar": "Hiện hoặc ẩn thanh hướng dẫn",
   "Full screen": "Toàn màn hình",
   "Exit full screen": "Thoát toàn màn hình",
   "This browser cannot show the app full screen": "Trình duyệt này không thể hiển thị ứng dụng toàn màn hình",

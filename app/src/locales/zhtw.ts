@@ -29,6 +29,8 @@ export const ZHTW: Record<string, string> = {
   "Grid spacing": "格線間距",
   "Help improve the app": "協助改進應用程式",
   "Hide": "隱藏",
+  "Tutorial": "教學",
+  "Show or hide the tutorial bar": "顯示或隱藏教學列",
   "Full screen": "全螢幕",
   "Exit full screen": "結束全螢幕",
   "This browser cannot show the app full screen": "此瀏覽器無法以全螢幕顯示應用程式",

@@ -29,6 +29,8 @@ export const TR: Record<string, string> = {
   "Grid spacing": "Izgara aralığı",
   "Help improve the app": "Uygulamayı geliştirmeye yardım et",
   "Hide": "Gizle",
+  "Tutorial": "Eğitim",
+  "Show or hide the tutorial bar": "Eğitim çubuğunu göster veya gizle",
   "Full screen": "Tam ekran",
   "Exit full screen": "Tam ekrandan çık",
   "This browser cannot show the app full screen": "Bu tarayıcı uygulamayı tam ekran gösteremiyor",

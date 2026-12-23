@@ -13581,3 +13581,9 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 (answering "May I time a first load in a headless browser here to find the slow kernel load?")
 
 > Time the first load
+
+## in_3220 — 2026-12-23 — directive
+
+(with a phone screenshot of the tutorial bar, its buttons against the top edge)
+
+> Can we make it so that the tutorial buttons have more space on top on small screens? Also can we have it so that there is a little button inline with thr history and ... buttons that has a graduation cap icon and says Tutorial. It should be pulsing.  It should be centered. If clicked it should show and hide the tutorial bar. On first load, the tutorial bar should be open then if no clicks happen on it, then it closes itself. If someone opens or closes with the tutorial button it persists within that tutorial session untill the tutorial is closes and opened again.

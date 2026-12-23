@@ -29,6 +29,8 @@ export const PT: Record<string, string> = {
   "Grid spacing": "Espaçamento da grade",
   "Help improve the app": "Ajude a melhorar o app",
   "Hide": "Ocultar",
+  "Tutorial": "Tutorial",
+  "Show or hide the tutorial bar": "Mostrar ou ocultar a barra do tutorial",
   "Full screen": "Tela cheia",
   "Exit full screen": "Sair da tela cheia",
   "This browser cannot show the app full screen": "Este navegador não consegue mostrar o app em tela cheia",
