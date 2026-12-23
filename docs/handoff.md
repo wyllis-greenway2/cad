@@ -10318,3 +10318,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2755 — 2026-12-23
 `in_3201`: a hovered, selected or list-lit closed sketch hides its amber tint (`ui/view.ts` `setHighlight`, by `userData.sketchFace`). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2756 — 2026-12-23
+`in_3202`: a closed sketch's fill is grey at 0.5: `#5f6168` in the light theme, `0xc6c8ce` in the dark one (amber gone). Dots or hatching were raised as ideas and not built. Checked: typecheck, check_docs. Not seen in a page.
