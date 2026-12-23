@@ -13594,13 +13594,13 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 > okay before we do the cleanup, maybe it would make sense to consider how much we could just condense by getting rid of one of things that are close to a value we can reuse? so condense the oneoff stuff into groups of resusable things?
 
-## in_3226 — 2026-12-23 — directive
+## in_3230 — 2026-12-23 — directive
 
 (to the answer on how far the styling condenses, which ended by asking whether up to 2px of visible movement is fine)
 
 > okay this sounds good, but arent inline styles kind of a bad sign? couldn't mostly everything just reuse the same definitions? Like what is having so many special stylings?
 
-## in_3227 — 2026-12-23 — directive
+## in_3231 — 2026-12-23 — directive
 
 > Why don't we think about it more fundamentally. How many buttons do we need? Maybe we have just one or two? And we can reuse them everywhere. Maybe even just one button with a few different modes, changing its color, pulsing etc. Maybe the icon buttons are just regular buttons that have the same width and height and an icon in them. Maybe we could reuse the button definition for a lot, like for example the pull circle things used in mobile sketching etc. How many bubble types do we need? maybe just one that is similar to buttons where its width can change based off content and the smallest looks like a circle icon bubble thing? Then how many different text row thingies do we need? that would be for things like the sketch hidden message tag etc. Lets think about these lines, and just think about the visual components we need to do everything, and then see if we can just reuse them everywhere
 
@@ -13624,7 +13624,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 > Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
 
-## in_3228 — 2026-12-23 — directive
+## in_3232 — 2026-12-23 — directive
 
 > okay we dont have to compress literally everything, I think that having smaller sketching bubbles is nice etc, can you draw me a few examples of what things would compress into with simpler definitions and I can tell you if we are okay with the compression or if we should make an extra definition to preserve the look and feel with some more fidelity?
 
@@ -13639,3 +13639,9 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3228 — 2026-12-23 — directive
 
 > Can we have the chamfer options show up in the full width bottom bar thing when you select the chamfer arrow not just an edge? also what happened to our select similar suggested operation? I dont see it show up when I select an edge with similar edges around it, is this a regression?
+
+## in_3233 — 2026-12-23 — directive
+
+(to the comparison page of 15 merged controls)
+
+> okay lets compress everything except the pull circle (touch) lets compress that but have it still have a teal option, and except history row tabs and icons, toggles, drop down meny, and number pad keys, lets have a slightly different type that is a bit more square and border free to reuse for all of those situations. Where does that get us? Does that consolodate most of our stuff? and do we risk breaking anything like behavior etc? what about other things like colors of sketching, pulsing buttons, how many teal and yellow variations do we have etc?
