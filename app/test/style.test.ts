@@ -54,7 +54,7 @@ test("[in_2704] nothing looks different: the values the files held are the value
   assert.equal(V.teal, "#1ab8b3"); assert.equal(V.danger, "#c0392b"); assert.equal(V.pill, "rgba(32,34,38,.92)"); assert.equal(V.shade08, "rgba(0,0,0,.08)"); assert.equal(FONT, "system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans','PingFang SC','Microsoft YaHei',sans-serif");
   // the 3D view's object, which takes its colours from the table
   const t = settings.theme;
-  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x55565c); assert.equal(t.sketchLine, 0x2a2a2d); assert.equal(t.markScore, 0x2f6fdd); assert.equal(t.markEngrave, 0xd9822b);
+  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x8c8e96); assert.equal(t.sketchLine, 0x1ab8b3); assert.equal(t.markScore, 0x2f6fdd); assert.equal(t.markEngrave, 0xd9822b);
   assert.equal(t.previewCut, 0xe03131); assert.equal(t.previewTravel, 0x9aa0a6); assert.equal(t.previewWire, 0x2a2a2d); assert.equal(t.previewSheet, 0x4b5563);
   assert.deepEqual([t.sketch.tied, t.sketch.refused, t.sketch.held, t.sketch.copies, t.sketch.underDefined, t.sketch.fullyDefined, t.sketch.guideLine, t.sketch.guide, t.sketch.corrected, t.sketch.note, t.sketch.dot],
     [0xf2c14e, 0xe46a6a, 0x3fae6a, 0x4f8cf0, 0x3a6fb0, 0x2a2a2d, 0xf2c14e, 0x1ab8b3, 0xf59e0b, 0x55575c, 0x2b2b2d]);

@@ -164,7 +164,7 @@ export const palette = {
   edge: "#2a2a2d", // the lines of a sketch, a wireframe preview, a fully defined sketch (`in_3194`)
   seeThrough: "#14161a", // the see-through look (`ui/looks.ts`)
   black: "#000000", // the dark of the studio a body's sheen reflects
-  bodyEdge: "#55565c", // a body's edges in the light theme, a little lighter than a sketch's lines (`in_3196`)
+  bodyEdge: "#8c8e96", // a body's edges in the light theme: light, so they are not taken for a sketch's lines (`in_3206`)
   light: "#ffffff", // the lights
   sectionLine: "#7a8696", // the outline of a cross section plane
   markScore: "#2f6fdd", // a line marked score
@@ -194,7 +194,7 @@ export const darkPalette: Palette = { ...palette,
   demoCard: "#2a2c31", demoCardLine: "#3c3e45", demoLit: "#21403e", demoKey: "#2e3036",
 };
 /** The colour behind the model in the dark theme, and the model's own helpers (axes, the grid), as the 3D view reads them. */
-export const DARK_VIEW = { /** the see-through look in the dark theme: a light veil, for the dark one is not to be seen on a dark view */ seeThrough: 0xc9d1db, /** a body's default colour in the dark theme: black (a hair lifted, so the light still shapes it) */ body: 0x111114, /** the lines of a sketch, light grey to be seen on the dark view (`in_3176`; a body's edges are darker, `in_3196`) */ edge: 0xaeb1b8, /** a body's edges, a little darker than a sketch's lines */ bodyEdge: 0x8a8d94, background: 0x1a1b1f, axis: [0.82, 0.83, 0.86], grid: [0.4, 0.41, 0.45] } as const satisfies { seeThrough: number; body: number; edge: number; bodyEdge: number; background: number; axis: readonly number[]; grid: readonly number[] };
+export const DARK_VIEW = { /** the see-through look in the dark theme: a light veil, for the dark one is not to be seen on a dark view */ seeThrough: 0xc9d1db, /** a body's default colour in the dark theme: black (a hair lifted, so the light still shapes it) */ body: 0x111114, /** the lines of a sketch, light grey to be seen on the dark view (`in_3176`; a body's edges are darker, `in_3196`) */ edge: 0xaeb1b8, /** a body's edges, dark on the dark view (`in_3206`) */ bodyEdge: 0x55585f, background: 0x1a1b1f, axis: [0.82, 0.83, 0.86], grid: [0.4, 0.41, 0.45] } as const satisfies { seeThrough: number; body: number; edge: number; bodyEdge: number; background: number; axis: readonly number[]; grid: readonly number[] };
 
 /** The 3D view's colours that are written as fractions of one (red, green, blue), kept exactly as they were written. */
 export const UNIT = {

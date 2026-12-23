@@ -12,7 +12,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm 
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, bodyMaterial, setSketchSeen, setSketchInk, pulseSketch, setFadedDash, type Plane3 } from "./view/content.ts";
+import { buildContent, bodyMaterial, hatchPitch, HATCH_LINE, setSketchSeen, setSketchInk, pulseSketch, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -353,7 +353,8 @@ export function createView(host: HTMLElement) {
     const n = new THREE.Vector3(...secNow.n).normalize();
     const u = new THREE.Vector3().crossVectors(Math.abs(n.z) < 0.9 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0), n).normalize();
     const v = new THREE.Vector3().crossVectors(n, u);
-    const cutUniforms = { cl: { value: Array.from({ length: 8 }, (_, i) => { const q = others[i]; return q ? new THREE.Vector4(q.normal.x, q.normal.y, q.normal.z, q.constant) : new THREE.Vector4(); }) }, cc: { value: Math.min(8, others.length) }, u: { value: u }, v: { value: v }, at: { value: new THREE.Vector3(...secNow.at) }, pitch: { value: Math.max(0.32, bodySize() / 45) } };
+    const cutUniforms = { cl: { value: Array.from({ length: 8 }, (_, i) => { const q = others[i]; return q ? new THREE.Vector4(q.normal.x, q.normal.y, q.normal.z, q.constant) : new THREE.Vector4(); }) }, cc: { value: Math.min(8, others.length) }, u: { value: u }, v: { value: v }, at: { value: new THREE.Vector3(...secNow.at) }, pitch: { value: hatchPitch(bodySize()) } };
+    const hatchInk = new THREE.Color(), hatch = { color: { get value() { return hatchInk.setHex(settings.theme.bodyEdge); } }, width: { value: settings.theme.sketchHatchPx * (typeof devicePixelRatio === "number" ? devicePixelRatio : 1) } }; // (the lines are the body edges' colour, read as drawn, so a change of theme is followed)
     const cutVertex = "varying vec3 w; void main(){ vec4 p = modelMatrix * vec4(position, 1.0); w = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }";
     // a face of the part like any other (`in_2067`), and lit like one (`in_2561`: the body's own material, with its sheen and the studio reflected in it; it was a flat grey), a little darker than the body, with fine slanting parallel lines
     // only a little darker than it, thin (45 degrees, as a cut part is hatched in a drawing, `in_680`; how far apart and how dark: `in_2147`, `in_2169`)
@@ -361,10 +362,11 @@ export function createView(host: HTMLElement) {
     Object.assign(cutMat, { side: THREE.DoubleSide, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, // (what is in front of it hides it, `in_396`)
       stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp });
     cutMat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { cutCl: cutUniforms.cl, cutCc: cutUniforms.cc, cutU: cutUniforms.u, cutV: cutUniforms.v, cutAt: cutUniforms.at, cutPitch: cutUniforms.pitch });
+      Object.assign(sh.uniforms, { cutCl: cutUniforms.cl, cutCc: cutUniforms.cc, cutU: cutUniforms.u, cutV: cutUniforms.v, cutAt: cutUniforms.at, cutPitch: cutUniforms.pitch, cutInk: hatch.color, cutWidth: hatch.width });
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW;").replace("#include <project_vertex>", "#include <project_vertex>\ncutW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW; uniform vec4 cutCl[8]; uniform int cutCc; uniform vec3 cutU; uniform vec3 cutV; uniform vec3 cutAt; uniform float cutPitch;")
-        .replace("#include <color_fragment>", "#include <color_fragment>\nfor(int i=0;i<8;i++){ if(i>=cutCc) break; if(dot(cutCl[i].xyz, cutW) + cutCl[i].w < 0.0) discard; } { vec3 cutD = cutW - cutAt; float cutA = (dot(cutD, cutU) + dot(cutD, cutV)) / cutPitch; diffuseColor.rgb *= mix(0.9, 0.72, smoothstep(0.43, 0.46, abs(fract(cutA) - 0.5))); }");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW; uniform vec4 cutCl[8]; uniform int cutCc; uniform vec3 cutU; uniform vec3 cutV; uniform vec3 cutAt; uniform float cutPitch; uniform vec3 cutInk; uniform float cutWidth;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\nfor(int i=0;i<8;i++){ if(i>=cutCc) break; if(dot(cutCl[i].xyz, cutW) + cutCl[i].w < 0.0) discard; } { vec3 cutD = cutW - cutAt; float cutA = (dot(cutD, cutU) + dot(cutD, cutV)) / cutPitch; diffuseColor.rgb *= 0.9; }")
+        .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n{ vec3 cutD = cutW - cutAt; float a = (dot(cutD, cutU) + dot(cutD, cutV)) / cutPitch; float width = cutWidth; ${HATCH_LINE} gl_FragColor.rgb = mix(gl_FragColor.rgb, cutInk, line); }`); // (after the light, so the lines are the edges' own colour)
     };
     cutMat.customProgramCacheKey = () => "cut-face";
     const cut = new THREE.Mesh(new THREE.PlaneGeometry(1e4, 1e4), cutMat);
@@ -492,6 +494,9 @@ export function createView(host: HTMLElement) {
     const key = highlightKey(h, nowMs, cam.distance, `${sceneStamp}|${sectionKey}`);
     if (key !== null && key === highlightWas) return;
     highlightWas = key;
+    // a closed sketch that is pointed at or selected shows the teal alone: its hatching is put out under it, so the whole teal is all that shows (the owner's ask after the tint went to half, `in_3201`)
+    const tealed = new Set<string>([...(h.hover ? [h.hover] : []), ...h.selection, ...(h.listed ?? [])]);
+    content.traverse((o) => { if (o.userData.sketchFace) o.visible = !tealed.has(o.userData.sketchFace as string); });
     buildHighlight(overlay, marks, lastScene, lastMesh, h, cam, pen, nowMs);
     if (clips.length) raiseLines();
     // what is selected or pointed at is cut where the part is: the teal of a face stops at the section plane, it does not go on into the cut-away space (`in_680`)

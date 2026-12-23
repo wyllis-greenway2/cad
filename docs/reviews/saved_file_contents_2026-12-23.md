@@ -1,6 +1,6 @@
 # What a saved project file holds, and what would help diagnose a user's problem
 
-2026-12-23 (`in_3199`). Read from the code; no real imported file was inspected. Nothing here beyond the job log entries under "Added now" is built.
+2026-12-23 (`in_3209`). Read from the code; no real imported file was inspected. Nothing here beyond the job log entries under "Added now" is built.
 
 ## What is in the file (Save, Export project, and the project sent with a help request)
 
@@ -21,8 +21,8 @@ The copies the browser keeps and the backup files have no page state and no log.
 - "Leave out" suggests only the model and its steps remain. The page state above stays.
 - Nothing says that deleted content stays in the history, or that imported files are inside whole.
 
-## A fault (not mended)
-The action log is **not cleared when another project is opened** (`main.ts`, `adopt`). Text typed in one project can be saved inside the next project's file.
+## A fault, mended (`in_3210`)
+The action log was not cleared when another project was opened, so text typed in one project could be saved inside the next one's file. It is cleared now. Files saved before this may still carry it.
 
 ## Draft for the privacy terms (for a lawyer to check, `q_legal_review_before_launch`)
 > A project file you save or send holds your model and its full editing history, including things you later deleted or renamed; any files you imported, with their names and whatever information is inside them; drawing text; a picture of the model; and information about your browser and computer, how the app performed, and, unless you turn it off, a record of your recent actions including text you typed. Anyone you give the file to can read all of this.

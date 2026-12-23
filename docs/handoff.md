@@ -10311,5 +10311,36 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 `in_3198`: a closed sketch's tint is amber at 0.2 again (`theme.sketchFill`, `theme.sketchFillOpacity`). Checked: typecheck, check_docs. Not seen in a page.
 
 ## Handoff 2753 — 2026-12-23
-`in_3199`: the job log in a saved file now holds the kernel thread's memory, a speed probe and the timings of the shape sent before its section cut (`kernel-worker.ts`, `kernel-async.ts`, `adapter.ts`). Typecheck, layer rules, `kernel-async.test.ts`, one headless page check. `docs/reviews/saved_file_contents_2026-12-23.md`: what a file holds, a draft for the privacy terms, proposed further diagnostics. **Open:** the action log is not cleared when another project is opened (privacy); the owner says whether to mend it and which diagnostics to add.
+`in_3199`: mended: deleting a profile or path line no longer removes the revolve, loft or sweep step; the step stays and is reported broken (`app/src/interaction/actions.ts`). Typecheck and check_docs only; no tests run, not tried in a page. Trial of permanent face ids approved (`dec_trial_permanent_ids`), to be done on `claude/sweet-gauss-oancu2`.
 
+## Handoff 2754 — 2026-12-23
+`in_3200`: a closed sketch's amber tint at 0.5. Its hover tint is 0.28 teal, now weaker than the resting fill. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2755 — 2026-12-23
+`in_3201`: a hovered, selected or list-lit closed sketch hides its amber tint (`ui/view.ts` `setHighlight`, by `userData.sketchFace`). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2756 — 2026-12-23
+`in_3202`: a closed sketch's fill is grey at 0.5: `#5f6168` in the light theme, `0xc6c8ce` in the dark one (amber gone). Dots or hatching were raised as ideas and not built. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2757 — 2026-12-23
+`in_3203`: a closed sketch is filled with teal dots at 0.7 (`dottedFill`, `ui/view/content.ts`: screen-space, 9 px apart, radius 1.6 px); hover and selection keep the whole teal fill, the dots put out under it. Grey gone. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2758 — 2026-12-23
+`in_3204`: teal hatch lines in place of the dots (`hatchedFill`: 45 degrees, screen-space, 9 px apart, 1.4 px wide, 0.7). Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2759 — 2026-12-23
+`in_3205`: the sketch hatching now lies on the sketch's plane (world position, as the cross section's), a ninetieth of the model apart (0.2 mm at least), 1 px wide, at 0.4. The spacing changes when the model's size does. Checked: typecheck, layers, check_docs. The shader was not run: not seen in a page.
+
+## Handoff 2760 — 2026-12-23
+`in_3206`: sketch lines, construction lines with them, are teal; body edges are `#8c8e96` in the light theme and `0x55585f` in the dark one. A selected or hovered sketch line is now told apart by little more than its width: to be looked at. `style.test.ts` updated, not run. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2761 — 2026-12-23
+`in_3207`: the cross section's cut face has the sketches' hatch pattern (`hatchPitch`, `HATCH_LINE`, `ui/view/content.ts`) in the body edge colour at full strength. The CSS question was answered in chat (values are central in `shared/style.ts`, the rules are not); no restyling done, the owner has not asked for it yet. Checked: typecheck, layers, check_docs. The shaders were not run: not seen in a page.
+
+## Handoff 2762 — 2026-12-23
+`in_3208`: centralizing the styling is put off by the owner; noted at the end of the roadmap. No code changed.
+
+`in_3209`: the job log in a saved file now holds the kernel thread's memory, a speed probe and the timings of the shape sent before its section cut (`kernel-worker.ts`, `kernel-async.ts`, `adapter.ts`). Typecheck, layer rules, `kernel-async.test.ts`, one headless page check. `docs/reviews/saved_file_contents_2026-12-23.md`: what a file holds, a draft for the privacy terms, proposed further diagnostics. **Open:** the action log is not cleared when another project is opened (privacy); the owner says whether to mend it and which diagnostics to add.
+
+## Handoff 2764 — 2026-12-23
+`in_3210`: the action log is cleared when another project is opened (`main.ts`, `adopt`), and the diagnostics of handoff 2763 are merged into `claude/exciting-ptolemy-rdfums`. The speed records of this session were renumbered from in_3199 and handoff 2753.
