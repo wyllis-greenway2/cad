@@ -27,7 +27,7 @@ import { motionOf, takenByDrag } from "../operation/frames.ts";
 import type { Command } from "../operation/commands.ts";
 import { movedSteps } from "../operation/commands.ts";
 import { bodiesOfSelection } from "./objects.ts";
-import { stepLabel, stepOfBody } from "./panels.ts";
+import { stepOfBody, cutHead, cutLabel } from "./panels.ts";
 
 /** The words of a dragged row and of the messages, in one place. */
 export const REORDER_WORDS = {
@@ -48,7 +48,7 @@ const NEED_WORDS: Record<Need, { it: string; that: string }> = {
   part: { it: "it works on a face or an edge that step makes", that: "that step works on a face or an edge this one makes" },
 };
 
-const nameOf = (scene: Scene, st: Step): string => scene.names?.[st.id] ?? stepLabel(st);
+const nameOf = (scene: Scene, st: Step): string => scene.names?.[cutHead(scene, st.id)] ?? cutLabel(scene, st); // (as the row names it)
 
 /**
  * What a step is one of, when it is one of several that are made and remade together: the gear or the cam it belongs to (`params.gear`), or the planetary set that gear is one of, or whose carrier or housing
