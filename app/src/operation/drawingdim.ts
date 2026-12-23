@@ -92,7 +92,8 @@ function resolveDim(m: Dimension, lines: Record<string, ViewPieces>, d: Drawing)
   const e = extentOf(pieces, view.hidden), tol = Math.max(0.5, e ? 0.1 * Math.hypot(e.max[0] - e.min[0], e.max[1] - e.min[1]) : 1);
   const g = geoOf(pieces, view.hidden);
   const a = resolveRef(m.a, g, tol), b = m.b ? resolveRef(m.b, g, tol) : null;
-  if (!a || (m.b && !b)) return { dim: m, lost: true };
+  // (two ends that were apart and are now found as one thing: one of them is gone and the other stood in for it)
+  if (!a || (m.b && !b) || (b && m.b && JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(m.a) !== JSON.stringify(m.b))) return { dim: m, lost: true };
   return { dim: { ...m, a, ...(b ? { b } : {}) }, lost: false };
 }
 

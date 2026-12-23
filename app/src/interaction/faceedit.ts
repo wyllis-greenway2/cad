@@ -236,6 +236,8 @@ function endOfPrism(scene: Scene, face: Plane): FaceEdit | null {
     const depth = Number(st.params.depth);
     const fd = Number(st.params.fd);
     if (![...n, depth, fd].every(Number.isFinite) || dot(n, nf) < 1 - 1e-6) continue;
+    // (the pull says whose face it pulled: another face level with where it ended is not its end)
+    if (st.params.fname !== undefined && face.stable) { const pulled = [String(st.params.fname), ...String(st.params.fothers ?? "").split(" ")]; if (![face.stable, ...(face.stableOthers ?? []), ...(face.stableAlso ?? [])].some((x) => pulled.includes(x))) continue; }
     if (near(dot(nf, face.at), fd + depth)) found.push({ kind: "stepDepth", step: st.id, depth });
   }
   return found.length === 1 ? found[0]! : null;

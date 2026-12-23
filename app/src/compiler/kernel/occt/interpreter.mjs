@@ -371,11 +371,11 @@ function axisEnds(shape, m) {
 /** The round face of that lasting name among the names a body keeps, or undefined. */
 const namedWall = (names, name) => (names ?? []).find((x) => x.name === name && x.kind === "cyl") ?? (names ?? []).find((x) => x.kind === "cyl" && x.also?.includes(name));
 /**
- * A round wall's step that is made before the moves and turns it was recorded after (`ref.moved`), for choosing its body among several (`run`; `in_2977`, after review): the named face as the model has it now, or
- * null (no such step, or the name is gone: the step says so itself). The centre the step carries is of the place after the turns, where another body may have stood before them.
+ * A named round wall's step, for choosing its body among several (`run`; `in_2977`, after review): the named face as the model has it now, or null (no such step, or the name is gone: the step says so itself). The
+ * centre the step carries is of where the wall was when the step was made: after turns made before it (`ref.moved`), or after the wall's body was moved upstream, another body may stand there.
  */
 function wallOfStep(op, ctx) {
-  if (!op.ref?.moved || !op.ref.name || !op.target) return null;
+  if (!op.ref?.name || !op.target) return null;
   try { return namedWall(ctx.peek(op.target, "solid").faceNames, op.ref.name) ?? null; } catch { return null; }
 }
 /** How well a solid has the named round face `m` (for `lumpAt`, as `faceFit`): 0 when one of its round faces has the name's own point, null when none has. */
@@ -462,6 +462,8 @@ function findFace(shape, ref) {
  */
 function curvedFacesOf(shape, ref, names) {
   const curved = facesOf(shape).filter((f) => f.geomType !== "PLANE");
+  // (a name the body has lost is an error, as for a flat face, not the nearest curved face to where it was)
+  if (ref.name && names?.length && !names.some((x) => x.name === ref.name || x.also?.includes(ref.name))) throw new Error(`face not found (${ref.name} is not a face of the body any more)`);
   const m = ref.name ? namedWall(names, ref.name) : null;
   if (m?.o && m.lo) {
     const l = Math.hypot(...m.n), d = m.n.map((v) => v / l);

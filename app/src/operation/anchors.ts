@@ -333,7 +333,9 @@ export function rebindAnchors(scene: Scene): { scene: Scene; lost: string[]; /**
       // (the same line in the same place under another rank: a line between the same two faces was cut again and the ranks, which go by place, passed along. It is kept, under the name it has now; following the old rank would jump to another piece)
       if (there?.stable && kept.name && samePieceName(there.stable, kept.name)) { anchors = { ...anchors, [ref]: { ...kept, name: there.stable } }; continue; }
       // by its lasting name first: the edge or face the body has under that name now is the one, however the body changed underneath (`dec_normal_cad_sketches` stage 6, `in_1975`)
-      const same = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane") && p.stable === kept.name) : [];
+      const bearing = kept.name ? Object.values(scene.parts).filter((p) => p.origin === "body" && (p.kind === "line" || p.kind === "plane")) as { ref: Ref; stable?: string; stableAlso?: string[] }[] : [];
+      const own = bearing.filter((p) => p.stable === kept.name);
+      const same = own.length ? own : bearing.filter((p) => p.stableAlso?.includes(kept.name!)); // (a name it only answers to, as in a file saved before it had its own)
       if (same.length === 1 && same[0]!.ref !== ref) { const to = same[0]!.ref; parts = parts.map((q, k) => (k === i ? to : q)); const { [ref]: _was, ...others } = anchors; anchors = { ...others, [to]: follow(to, kept) }; continue; }
       if (there) continue; // (it is there under another name and the old name is nowhere or in two places: left as it was, as before)
       // (the body keeps lasting names and none is this one: what it stood on is gone. A like edge or face elsewhere is another one, `dec_stable_references`: the relation is listed as lost, not moved to it)

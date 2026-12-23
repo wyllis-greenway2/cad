@@ -27,6 +27,8 @@ const key = (p: readonly number[]) => p.map((v) => String(r4(v) + 0)).join(",");
  */
 /** mm within which the middles of two names are the one place (`key` writes a middle to four places): of two such names the face is told by its box (`in_3041`) */
 const SAME_MIDDLE = 1e-4;
+/** How far (mm) the box of the triangles shown may differ from the box of the face they show, and be the same face. */
+const SAME_BOX = 0.1;
 const TILTED_WALL = { along: 1e-5, radius: 1e-4, place: 1e-3 } as const;
 
 /** The whole body as one part (a single body for now). */
@@ -98,7 +100,11 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
   // (of two bodies in the same place each has an edge there, with a name of its own: the part carries the last, as it did, and the others beside it, `stableOthers`, `in_2803`)
   const namesAt = new Map<string, string[]>();
   for (const e of result.edgeNames ?? []) { const k = edgeKey(e.a, e.b, e.mid); namesAt.set(k, [...(namesAt.get(k) ?? []), e.name]); }
-  const stableEdge = (k: string): { stable?: string; stableOthers?: string[] } => { const all = namesAt.get(k); if (!all?.length) return {}; const stable = all[all.length - 1]!; const rest = [...new Set(all)].filter((x) => x !== stable); return { stable, ...(rest.length ? { stableOthers: rest } : {}) }; };
+  // (the other names each name answers to, `stableAlso`: a file may hold one of them, a rank name from before the face or edge had a name of its own)
+  const alsoOf = new Map<string, string[]>();
+  for (const q of [...(result.faceNames ?? []), ...(result.edgeNames ?? [])]) if (q.also?.length) alsoOf.set(q.name, q.also);
+  const also = (name: string): { stableAlso?: string[] } => (alsoOf.has(name) ? { stableAlso: alsoOf.get(name)! } : {});
+  const stableEdge = (k: string): { stable?: string; stableOthers?: string[]; stableAlso?: string[] } => { const all = namesAt.get(k); if (!all?.length) return {}; const stable = all[all.length - 1]!; const rest = [...new Set(all)].filter((x) => x !== stable); return { stable, ...also(stable), ...(rest.length ? { stableOthers: rest } : {}) }; };
   for (const e of result.edges ?? []) {
     const gear = reduced.get(e.body ?? 0);
     if (gear && !keepsGearEdge(e, gear)) continue;
@@ -108,35 +114,35 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
     const twin = pair && pair.length === 2 && ends.get(pair[0]!) === ends.get(pair[1]!) ? pair.find((r) => r !== name) : undefined;
     out.push({ ...base, ref: name, kind: "line", ...stableEdge(edgeKey(e.a, e.b, e.mid)), a: corner(e.a), b: corner(e.b), ...(straight ? {} : { mid: (e.mx ?? e.mid) as Vec3 }), ...(!straight && !e.circle ? { path: pathOf(e.pts, e.a as Vec3, e.b as Vec3) } : {}), ...(e.circle ? { circle: e.circle as { center: Vec3; normal: Vec3; radius: number; exact?: { center: Vec3; radius: number; seam?: Vec3[] } } } : {}), ...(twin ? { twin } : {}), ...(e.sides ? { sides: e.sides as { n: Vec3; plane: boolean; cyl?: { o: Vec3; d: Vec3; r: number } }[] } : {}), ...(e.smooth !== undefined ? { smooth: e.smooth } : {}), ...(many && e.body !== undefined ? { of: bodyPart(e.body) } : {}) });
   }
-  const flats: { n: Vec3; d: number; dx: number; u: Vec3; v: Vec3; mesh: number[]; body?: number; stable?: string; stableOthers?: string[]; kernelPlane?: { n: Vec3; d: number } }[] = [];
+  const flats: { n: Vec3; d: number; dx: number; u: Vec3; v: Vec3; mesh: number[]; body?: number; stable?: string; stableOthers?: string[]; stableAlso?: string[]; kernelPlane?: { n: Vec3; d: number } }[] = [];
   /**
    * The lasting name the kernel gave the flat face on this plane whose middle is nearest the middle of the triangles shown (`dec_stable_reference_mechanism`), and beside it (`stableOthers`, `in_2803`) the names
    * of the other faces that have their middle in the same place (to the digit a part's name is written with, `key`): of two bodies in the same place each has a face there, with a name of its own.
    */
-  const stableOf = (n: Vec3, d: number, mesh: number[]): { stable?: string; stableOthers?: string[]; kernelPlane?: { n: Vec3; d: number } } => {
+  const stableOf = (n: Vec3, d: number, mesh: number[], body?: string): { stable?: string; stableOthers?: string[]; stableAlso?: string[]; kernelPlane?: { n: Vec3; d: number } } => {
     const names = result.faceNames;
     if (!names?.length || !mesh.length) return {};
     let x = 0, y = 0, z = 0; const k = mesh.length / 3;
     for (let i = 0; i < mesh.length; i += 3) { x += mesh[i]!; y += mesh[i + 1]!; z += mesh[i + 2]!; }
-    let best: { name: string; n: readonly number[]; c: readonly number[] } | undefined; let gap = Infinity, bestLike = Infinity;
-    const on: { name: string; c: readonly number[] }[] = [];
-    // (the box of the triangles shown, to tell two faces in one plane round one middle apart, a ring and its island: by their middles alone they are as near as each other, `in_3041`)
     const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < mesh.length; i += 3) for (let j = 0; j < 3; j++) { lo[j] = Math.min(lo[j]!, mesh[i + j]!); hi[j] = Math.max(hi[j]!, mesh[i + j]!); }
-    for (const q of names) {
-      if ((q as { kind?: string }).kind || q.n[0] * n[0] + q.n[1] * n[1] + q.n[2] * n[2] < 1 - 1e-6 || Math.abs(q.n[0] * q.c[0] + q.n[1] * q.c[1] + q.n[2] * q.c[2] - d) > 1e-3) continue;
-      on.push(q);
+    const on = names.filter((q) => !q.kind && q.n[0] * n[0] + q.n[1] * n[1] + q.n[2] * n[2] >= 1 - 1e-6 && Math.abs(q.n[0] * q.c[0] + q.n[1] * q.c[1] + q.n[2] * q.c[2] - d) <= 1e-3);
+    // (the face is named from the names of its own body's faces: another body's face on the same plane can have its middle nearer)
+    const own = body === undefined ? [] : on.filter((q) => q.body === body);
+    // The name whose face's own box is most like the box of the triangles shown, then the one whose point is nearest their middle: by the middle first, a face with a pin standing in it took the pin's name, and
+    // a ring its island's (`in_3041`). The triangles of a curved outline fall a little inside its box, `SAME_BOX`.
+    let best: (typeof on)[number] | undefined, gap = Infinity, bestLike = Infinity;
+    for (const q of own.length ? own : on) {
       const g = Math.hypot(q.c[0] - x / k, q.c[1] - y / k, q.c[2] - z / k);
-      const box = q as { lo?: readonly number[]; hi?: readonly number[] };
-      const like = box.lo && box.hi ? Math.max(...[0, 1, 2].flatMap((j) => [Math.abs(box.lo![j]! - lo[j]!), Math.abs(box.hi![j]! - hi[j]!)])) : 0;
-      if (g < gap - SAME_MIDDLE || (g <= gap + SAME_MIDDLE && like < bestLike)) { gap = Math.min(g, gap); bestLike = like; best = q; }
+      const like = q.lo && q.hi ? Math.max(...[0, 1, 2].flatMap((j) => [Math.abs(q.lo![j]! - lo[j]!), Math.abs(q.hi![j]! - hi[j]!)])) : Infinity;
+      if (like < bestLike - SAME_BOX || (like <= bestLike + SAME_BOX && g < gap)) { gap = g; bestLike = Math.min(like, bestLike); best = q; }
     }
     if (!best) return {};
     const at = key(best.c), stable = best.name;
     const rest = [...new Set(on.filter((q) => q.name !== stable && key(q.c) === at).map((q) => q.name))];
     // (with the name comes the plane as the kernel has it: the face's own numbers here are rounded for its name and its triangles are single precision, so a size read off them is a millionth out, `Plane.kernelPlane`)
     const bn: Vec3 = [best.n[0]!, best.n[1]!, best.n[2]!];
-    return { stable, ...(rest.length ? { stableOthers: rest } : {}), kernelPlane: { n: bn, d: bn[0] * best.c[0]! + bn[1] * best.c[1]! + bn[2] * best.c[2]! } };
+    return { stable, ...also(stable), ...(rest.length ? { stableOthers: rest } : {}), kernelPlane: { n: bn, d: bn[0] * best.c[0]! + bn[1] * best.c[1]! + bn[2] * best.c[2]! } };
   };
   const teeth = new Map<number, { gear: GearShape; mesh: number[] }>();
   for (const f of result.faces ?? []) {
@@ -162,7 +168,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       const noRank = (n: string): string => n.replace(/#\d+$/, "");
       // (one round face; or the halves a kernel makes of a whole round wall, `side:<id>` and `side:<id>#1`, which are one wall and stand where the same numbers say: the first is its name. Two of another kind that fit, the pieces of a wall split by a step: neither is taken)
       const stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
-      out.push({ ...base, ref: cylName(curved), kind: "plane", at: center, u: dirs[0]!, v: dirs[1]!, curved, ...(stable ? { stable } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body as number) } : {}) });
+      out.push({ ...base, ref: cylName(curved), kind: "plane", at: center, u: dirs[0]!, v: dirs[1]!, curved, ...(stable ? { stable, ...also(stable) } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body as number) } : {}) });
       continue;
     }
     if (f.type === "surf") {
@@ -193,7 +199,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
         stable = named.length === 1 ? named[0]!.name : named.length > 1 && named.every((q) => noRank(q.name) === noRank(named[0]!.name)) ? named.map((q) => q.name).sort()[0] : undefined;
         if (axisWorld && stable && !/^x_s_\d+:round:/.test(stable)) stable = undefined; // (a plain wall along a world axis is a post or a hole of a sketch, found by its circle as before)
       }
-      out.push({ ...base, ref: bodyRef("body", `s@${String(f.surface)},${key([...lo, ...hi])}`), kind: "plane", at: mid, u: [1, 0, 0], v: [0, 1, 0], rounded: String(f.surface), ...(stable ? { stable } : {}), ...(typeof f.radius === "number" ? { radius: f.radius } : {}), ...(f.centre ? { sphere: f.centre as Vec3 } : {}), ...(f.cone ? { cone: f.cone as { apex: Vec3; axis: Vec3; semi: number } } : {}), ...(f.axisOf ? { round: f.axisOf as { axis: 0 | 1 | 2; center: Vec3; convex: boolean; dir?: Vec3 } } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
+      out.push({ ...base, ref: bodyRef("body", `s@${String(f.surface)},${key([...lo, ...hi])}`), kind: "plane", at: mid, u: [1, 0, 0], v: [0, 1, 0], rounded: String(f.surface), ...(stable ? { stable, ...also(stable) } : {}), ...(typeof f.radius === "number" ? { radius: f.radius } : {}), ...(f.centre ? { sphere: f.centre as Vec3 } : {}), ...(f.cone ? { cone: f.cone as { apex: Vec3; axis: Vec3; semi: number } } : {}), ...(f.axisOf ? { round: f.axisOf as { axis: 0 | 1 | 2; center: Vec3; convex: boolean; dir?: Vec3 } } : {}), ...(mesh.length ? { mesh } : {}), ...(many && f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
       continue;
     }
     if (!f.n || f.d === undefined) continue;
@@ -210,7 +216,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
         mesh.push(m.vertices[ix * 3]!, m.vertices[ix * 3 + 1]!, m.vertices[ix * 3 + 2]!);
       }
     }
-    flats.push({ n, d: f.d, dx: f.dx ?? f.d, u, v, mesh, ...stableOf(n, f.d, mesh), ...(many && f.body !== undefined ? { body: f.body } : {}) });
+    flats.push({ n, d: f.d, dx: f.dx ?? f.d, u, v, mesh, ...stableOf(n, f.d, mesh, f.body === undefined ? undefined : result.bodies?.[f.body]?.id), ...(many && f.body !== undefined ? { body: f.body } : {}) });
   }
   for (const [bi, tt] of teeth) { // the teeth of a gear as one face (its surface that no other face of the gear is): named by its centre and radius
     if (!tt.mesh.length) continue;
@@ -228,7 +234,7 @@ export function bodyParts(result: KernelResult, sheets: Sheet[] = [], gears: Gea
       for (let i = 0; i < f.mesh.length; i += 3) { x += f.mesh[i]!; y += f.mesh[i + 1]!; z += f.mesh[i + 2]!; }
       ref = faceName(f.n, f.d, [x / k, y / k, z / k]);
     }
-    out.push({ ...base, ref, kind: "plane", at: [f.n[0] * f.dx, f.n[1] * f.dx, f.n[2] * f.dx], u: f.u, v: f.v, ...(f.stable ? { stable: f.stable } : {}), ...(f.stableOthers ? { stableOthers: f.stableOthers } : {}), ...(f.kernelPlane ? { kernelPlane: f.kernelPlane } : {}), ...(f.mesh.length ? { mesh: f.mesh } : {}), ...(f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
+    out.push({ ...base, ref, kind: "plane", at: [f.n[0] * f.dx, f.n[1] * f.dx, f.n[2] * f.dx], u: f.u, v: f.v, ...(f.stable ? { stable: f.stable } : {}), ...(f.stableAlso ? { stableAlso: f.stableAlso } : {}), ...(f.stableOthers ? { stableOthers: f.stableOthers } : {}), ...(f.kernelPlane ? { kernelPlane: f.kernelPlane } : {}), ...(f.mesh.length ? { mesh: f.mesh } : {}), ...(f.body !== undefined ? { of: bodyPart(f.body) } : {}) });
   }
   // where a sheet that is cutting passes through the body the cut is a face too, with its edges and corners (`in_681`): named by where they are, like the rest
   if (sheets.length && result.mesh) {
