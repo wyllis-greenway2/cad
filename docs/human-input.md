@@ -13463,3 +13463,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3195 — 2026-12-23 — directive
 
 > The enclosed area is still not amber opaque, it should be amber opaque when not hovered, hovered or selected should still remain the same teal colors
+
+## in_3196 — 2026-12-23 — directive
+
+> hmm lets put the body lines back to how they were before except make the light mode lines slightly lighter, and the dark mode lines slightly darker. Lets try the enclosed sketch being the same as the little XYZ world panes which are opaque dark or opaque light depending on the dark or light theme.

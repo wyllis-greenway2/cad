@@ -128,13 +128,11 @@ export const settings = {
   theme: {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
-    sketchFillOpacity: 0.15, // a closed sketch's see-through tint (`in_194`; stronger since `in_3192`, `in_3193`)
-    sketchFill: HEX.amber, // and its colour (`in_3193`)
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body as number, // (the default body colour: grey on the light theme, black on the dark one, `applyTheme`)
-    bodyEdge: HEX.white, // a body's edges: lighter than the body in the light theme, black in the dark one (`in_3194`), so they are not taken for a sketch's lines
+    bodyEdge: HEX.bodyEdge, // a body's edges: a little softer than a sketch's lines, so the two are told apart (`in_3196`)
     sketchLine: HEX.edge, // a sketch's lines: the dark ink, light grey in the dark theme
     seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */

@@ -394,7 +394,7 @@ const applyTheme = (): void => {
   document.documentElement.style.colorScheme = dark ? "dark" : "light";
   settings.theme.background = dark ? DARK_VIEW.background : HEX.paper;
   settings.theme.bodyColor = dark ? DARK_VIEW.body : HEX.body; // (a body's default colour: black in the dark theme; a colour given to a body is its own and stays)
-  settings.theme.bodyEdge = dark ? HEX.black : HEX.white; // (`in_3194`)
+  settings.theme.bodyEdge = dark ? DARK_VIEW.bodyEdge : HEX.bodyEdge; // (`in_3196`)
   settings.theme.sketchLine = dark ? DARK_VIEW.edge : HEX.edge;
   settings.theme.sketch.underDefined = dark ? HEX.teal : HEX.underDefined; // (the lines of a sketch that is not fully defined: the usual teal in the dark theme, not a blue of its own)
   settings.theme.seeThrough = dark ? DARK_VIEW.seeThrough : HEX.seeThrough; // (the dark see-through veil of a hollow's preview, a wireframe and the like cannot be seen on a dark view)

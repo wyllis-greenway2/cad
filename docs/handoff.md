@@ -10300,3 +10300,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2749 — 2026-12-23
 `in_3195`: the owner sees no amber fill. By a script on their last model (`buildContent` in node, no browser) both closed sketches have an amber 0.15 fill in what is drawn, Sketch 1's at z=0 under its body, Sketch 2's on the top face when shown. **Not mended: the cause is not found.** Next: look in a real page (asked), or a screenshot and saved file (which says the build).
+
+## Handoff 2750 — 2026-12-23
+`in_3196`: body edges back to the ink of before, a little softer (light `#55565c`, dark `0x8a8d94`; sketch lines unchanged); the dark ink of light-coloured bodies in the dark theme is back. A closed sketch's tint is the little world panes' colour and strength (`theme.pane`, `world.paneOpacity` 0.18), amber gone; hover and selection stay teal. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.
