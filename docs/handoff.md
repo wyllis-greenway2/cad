@@ -10399,3 +10399,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2782 — 2026-12-23
 `in_3228`: a round or chamfer face whose arrow is a plain pull (push / pull begun on it) now has Fillet and Chamfer in the bar. In node, a box edge and a cylinder rim chamfer already showed them on selecting the face, so the case the person saw may be another: ask for the model. Select similar is not a regression: since `in_381` it is offered only once two or more like things are selected, as a small amber icon beside the part (`suggest.ts`). Checked: typecheck, a node scratch of the pull case, check_docs. Not seen in a page.
+
+## Handoff 2783 — 2026-12-23
+`in_3230`: a sketch's name on its plane is larger, has a pencil (opens it) or a cross (closes the open one), and is typed over where it stands (upright while typed). A press on it chooses the sketch as a press on its lines does, so the bar says the same (`panelRow` pick with `still`, the view does not move); with a tool or operation on, it only renames. Shared code: `shared/input.ts`, `interaction/controller.ts`, `main.ts`. A phone's keyboard may cover a name low on the screen. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.

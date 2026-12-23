@@ -29,6 +29,8 @@ export const DA: Record<string, string> = {
   "Grid spacing": "Rasterafstand",
   "Help improve the app": "Hjælp med at forbedre appen",
   "Hide": "Skjul",
+  "Close this sketch": "Luk denne skitse",
+  "Edit this sketch": "Rediger denne skitse",
   "Beginner Lesson": "Begynderlektion",
   "Hide the buttons": "Skjul knapperne",
   "Loading language": "Indlæser sprog",

@@ -13625,3 +13625,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3229 — 2026-12-23 — directive
 
 > Okay can we fix all of the current systems naming issues?
+
+## in_3230 — 2026-12-23 — directive
+
+> Can we have the sketch name be slightly larger, and have either a pencil icon or an x icon next to it. Pencil if not active, and x if active. Pencil starts editing the sketch, and x closes it. Also can we make it so that if a user clicks in on the sketch name they can just directly rename it there? also I think clicking the name or any portion of the sketch should always operate the same where it shows the sketch information with the pencil icon and stuff in the full width message bar area below as well. Right now if you interact with the name it doesn't.
