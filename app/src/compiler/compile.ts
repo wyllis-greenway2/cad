@@ -8,7 +8,7 @@ import type { Kernel, KernelGraph, KernelResult } from "./kernel/adapter.ts";
 import { solveScene } from "./solve.ts";
 import { followHosts } from "../operation/holehost.ts";
 import type { SolveOutcome } from "./solve.ts";
-import { buildGraph, isAside } from "./graph.ts";
+import { buildGraph, isAside, ASIDE } from "./graph.ts";
 import type { GraphResult } from "./graph.ts";
 import { cuttingSheets } from "../operation/cutface.ts";
 import { withWalls } from "../operation/throughcut.ts";
@@ -110,7 +110,7 @@ const BODY_CUT_AWAY = "an earlier step cut the whole body away";
 const upstreamOf = (error: string): string | null => /^upstream (\S+) failed$/.exec(error)?.[1] ?? null;
 /**
  * How many steps of the kernel's answer failed or were left out (a round that could not be made on the body a later step left). What is made beside the model is no step (`isAside`; `in_2977`, after review): a
- * round left out there is left out of the model as well and was counted twice, which could give the model to the second try for a fault it has too.
+ * round left out there is left out of the model as well and was counted twice, which could give the model to the second try for a fault it has too. The kernel counts the same way for `onlyIfFewer`.
  */
 export const troubles = (r: Pick<KernelResult, "ops">): number => r.ops.filter((o) => (!!o.error || !!o.skipped) && !isAside(o.id)).length;
 /**
@@ -232,6 +232,8 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
     if (back && !askWithout()) break;
   }
   const without = Object.keys(gone).length ? gone : undefined;
+  // Another order of the same model is used only if it has fewer than `than` troubles: the kernel is told, so that one that loses is not described (`onlyIfFewer`). Who wins is as if it had been made whole.
+  const onlyIfFewer = (g: KernelGraph, than: number): KernelResult => kernel.evaluate({ ...g, onlyIfFewer: { than, aside: ASIDE } });
   // A round that cut into what a later step made when it was made after that step is kept in front of it (`heldRounds`), and the model asked again: used unless more of it fails or is left out that way.
   let held: Record<string, string[]> | undefined;
   let standing: Set<string> | undefined;
@@ -270,7 +272,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
     const fit = ran ? withHeld(ran, built) : null;
     if (fit?.held) {
       const graph2 = asking(fit.built.graph);
-      const result2 = kernel.evaluate(graph2);
+      const result2 = onlyIfFewer(graph2, troubles(result) + 1); // (used when it has no more troubles)
       if (result2.stale || troubles(result2) <= troubles(result)) { built = fit.built; graph = graph2; result = result2; errors = fit.built.errors; held = fit.held; }
     }
   }
@@ -299,7 +301,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   if (built.floated && !result.stale && troubles(result) > 0) {
     const again = buildGraph(withDerived(solved.scene), undefined, true, without, undefined, standing);
     const graph2 = asking(again.graph);
-    const result2 = kernel.evaluate(graph2);
+    const result2 = onlyIfFewer(graph2, troubles(result));
     if (result2.stale || troubles(result2) < troubles(result)) { graph = graph2; result = result2; errors = again.errors; plain = true; held = undefined; }
   }
   const T3 = performance.now();

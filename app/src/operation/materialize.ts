@@ -52,7 +52,7 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
   const commands: Command[] = [];
   let changed = false;
   const used = new Set<Ref>();
-  const copyOf = (refs: readonly Ref[]): Ref[] => {
+  const copyOf = (refs: readonly Ref[], inside: readonly Ref[] = []): Ref[] => {
     if (!derivedSides(sc, refs)) return [...refs];
     const loop = loopOf(get, refs);
     // (the first side that is on a plane: a figure whose first side is an edge of the body itself, which is on none, was not copied, so its step named the body's edges and its sketch was not found, `in_2031`)
@@ -90,7 +90,8 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     // marked as that sketch's, so the step stands under the sketch the person drew. With no mark the session gave it the sketch that was open, and with none open a new one: a rectangle drawn over the edge of
     // a face and cut was listed as a "Sketch 3" nobody drew, and the person's Sketch 2 came last with no step (`in_2991` row 28, `in_3017`). A region of nothing but the body's edges has no sketch behind it
     // and is as before (`in_2077`: the open sketch, else a new one).
-    const behind = [...new Set(sourcesOf(scene, refs).map((r) => scene.parts[r]?.sketch))];
+    const found = sourcesOf(scene, refs).map((r) => scene.parts[r]?.sketch);
+    const behind = [...new Set(found.length ? found : inside.flatMap((r) => { const p = scene.parts[r]; return p && "sketch" in p && p.sketch ? [p.sketch] : []; }))]; // (a ring from the body's edges in to a sketch is that sketch's: a new one for the copied edges stood in the list, never drawn)
     const own = behind.length === 1 ? behind[0] : undefined;
     const marked = (c: Command): Command => (c.type === "batch" ? { ...c, commands: c.commands.map(marked) } : own && c.type === "addPart" && (c.part.kind === "corner" || c.part.kind === "line" || c.part.kind === "circle") && !c.part.sketch ? { ...c, part: { ...c.part, sketch: own } } : c);
     const drawn = { ...drawn0, command: marked(drawn0.command) };
@@ -102,9 +103,9 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     return drawn.lines;
   };
   // a hole that is the mouth of a hole in the body (a round edge of the body inside the figure, `in_2088`) is drawn as a circle of the sketch, as if it had been drawn there: the step does not depend on the body's edge
-  const holeOf = (h: readonly Ref[]): Ref[] => {
+  const holeOf = (h: readonly Ref[], round: readonly Ref[]): Ref[] => {
     const c = h.length === 1 ? scene.parts[h[0]!] : undefined;
-    if (!c || c.kind !== "circle" || !c.derived || !c.plane) return copyOf(h);
+    if (!c || c.kind !== "circle" || !c.derived || !c.plane) return copyOf(h, round);
     const centre = get(c.center);
     if (!centre || centre.kind !== "corner") return [...h];
     const drawn = drawCircle(sc, c.plane, centre.at, c.radius);
@@ -115,7 +116,7 @@ export function materializeFigures(scene: Scene, figs: readonly Figure[]): { com
     changed = true;
     return [drawn.circle];
   };
-  const out = figs.map((f): Figure => ({ outer: copyOf(f.outer), holes: f.holes.map((h) => holeOf(h)) }));
+  const out = figs.map((f): Figure => ({ outer: copyOf(f.outer, f.holes.flat()), holes: f.holes.map((h) => holeOf(h, f.outer)) }));
   return changed ? { commands, figs: out, used: [...used] } : null;
 }
 

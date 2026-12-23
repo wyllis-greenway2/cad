@@ -372,7 +372,9 @@ export function regionsOf(s: Scene): Regions {
     const root = (r: Ref): Ref => { let x = r; while (comp.get(x) && comp.get(x) !== x) x = comp.get(x)!; return x; };
     for (const p of live) { for (const r of [p.from, p.to]) if (!comp.has(r)) comp.set(r, r); comp.set(root(p.from), root(p.to)); }
     const complex = new Set<Ref>();
-    for (const p of live) if (!p.whole || p.curve.k === "circle" || (deg.get(p.from) ?? 0) > 2 || (deg.get(p.to) ?? 0) > 2) complex.add(root(p.from));
+    // (the body's edges meeting each other are no drawing: cut into pieces by that alone, they stood lined and hatched as a sketch after an extrusion)
+    const drawnIn = new Set(live.filter((p) => !p.curve.ref.startsWith("b/")).map((p) => root(p.from)));
+    for (const p of live) if (drawnIn.has(root(p.from)) && (!p.whole || p.curve.k === "circle" || (deg.get(p.from) ?? 0) > 2 || (deg.get(p.to) ?? 0) > 2)) complex.add(root(p.from));
     // (a loop of the body's edges alone, with nothing on it, is kept aside as it is)
     const alone = new Map<Ref, Piece[]>();
     for (const p of live) if (!complex.has(root(p.from))) { const k = root(p.from); const list = alone.get(k); if (list) list.push(p); else alone.set(k, [p]); }

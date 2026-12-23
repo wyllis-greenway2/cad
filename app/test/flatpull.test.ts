@@ -12,6 +12,7 @@ import type { Session } from "../src/interaction/session.ts";
 import type { Command } from "../src/operation/commands.ts";
 import { buildGraph, isAside } from "../src/compiler/graph.ts";
 import { startOp, opCommand } from "../src/interaction/operations.ts";
+import { clearKernelCaches } from "../src/compiler/kernel/occt/interpreter.mjs";
 
 await kernel.init();
 
@@ -238,6 +239,20 @@ test("a turn, a move and a scale between the round and the pull: the distance is
   assert.deepEqual(pushed.outcome.errors, {}, "made");
   const pushedWant = (LONG * WIDE - filletGap(FILLET)) * (HIGH - PUSH / BIG) * BIG ** 3;
   assert.ok(Math.abs(vol(pushed) - pushedWant) < BUILD_NOISE, `${vol(pushed)} against ${pushedWant}`);
+});
+
+test("what is made beside the model is taken from what was built of the model before the pull, and is the same to the last bit as when it is built anew", () => {
+  const steps = built(block(), [(all) => placing(post, all, "s_100", "rotate", TILT)]);
+  const before = buildGraph(scene(openIn(post, steps))).graph, after = buildGraph(scene(openIn(post, [...steps, pullOf(post, steps, "s_101", TOP, TOP_PULL)]))).graph;
+  const aside = (r: ReturnType<typeof kernel.evaluate>): boolean[] => r.ops.filter((o) => isAside(o.id)).map((o) => !!o.cached);
+  clearKernelCaches();
+  const anew = kernel.evaluate(after);
+  clearKernelCaches();
+  kernel.evaluate(before);
+  const kept = kernel.evaluate(after);
+  assert.deepEqual(aside(anew), [false, false], "nothing to take them from");
+  assert.deepEqual(aside(kept), [true, true], "the round and the turn as they stood were built before the pull");
+  for (const k of ["volume", "bbox", "faces", "edges", "faceNames", "edgeNames"] as const) assert.deepStrictEqual(kept[k], anew[k], k);
 });
 
 test("a further turn between two pulls: each pull has its own rounds and turns beside the model, and the body stays where it stood (`in_2992`)", () => {
