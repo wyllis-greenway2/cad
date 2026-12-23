@@ -506,9 +506,24 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         on.later();
       });
       const head = (text: string): HTMLElement => { const h = document.createElement("div"); h.style.cssText = `font-weight:${WEIGHT.heavy};font-size:${TEXT_SIZE.heading}`; h.textContent = text; return h; };
-      const envs = (): void => {
+      /** the question's head with an arrow to the question before it */
+      const headBack = (text: string, back: () => void): HTMLElement => {
+        const row = document.createElement("div");
+        row.style.cssText = `${ROW};gap:${SPACE.row}`;
+        const arrow = document.createElement("div");
+        arrow.dataset.guide = "back";
+        arrow.setAttribute("role", "button");
+        arrow.setAttribute("aria-label", "Back");
+        arrow.title = "Back";
+        arrow.style.cssText = `flex:none;display:flex;align-items:center;justify-content:center;width:${BAR_BTN}px;height:${BAR_BTN}px;cursor:pointer`;
+        arrow.innerHTML = iconSvg("back");
+        arrow.addEventListener("click", back);
+        row.append(arrow, head(text));
+        return row;
+      };
+      const envs = (back?: () => void): void => {
         card.replaceChildren();
-        const h = head("How will you use the app?");
+        const h = back ? headBack("How will you use the app?", back) : head("How will you use the app?");
         const grid = document.createElement("div");
         grid.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row}`;
         for (const e of ENVS) {
@@ -539,17 +554,17 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         b.textContent = x.label;
         b.addEventListener("click", () => {
           on.choosePreset(x.id);
-          envs();
+          envs(programs);
         });
         grid.append(b);
       }
       const why = document.createElement("div");
       why.style.cssText = `font-size:${TEXT_SIZE.note};opacity:.8`;
       why.textContent = "This will set key bindings to what you are familiar with. You can always change them in settings";
-      card.append(head("Which CAD program do you know?"), grid, why, later);
+      card.append(headBack("Which CAD program do you know?", languages), grid, why, later);
       };
-      if (on.languageAsked()) { programs(); return; }
       // the language first, so the questions after it are read in it
+      const languages = (): void => {
       card.replaceChildren();
       const tongues = document.createElement("div");
       tongues.style.cssText = `display:grid;grid-template-columns:1fr 1fr;gap:${SPACE.row};max-height:45vh;overflow-y:auto`;
@@ -566,6 +581,8 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         tongues.append(b);
       }
       card.append(head("Choose your language"), tongues, later);
+      };
+      if (on.languageAsked()) programs(); else languages();
     },
     /** where the tag stands on the screen (the guide keeps its pulse off it) */
     tagRect: (): DOMRect => tag.getBoundingClientRect(),
