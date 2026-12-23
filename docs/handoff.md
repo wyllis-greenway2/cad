@@ -10225,3 +10225,5 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 ## Handoff 2726 — 2026-12-23
 `in_3171`: speed audit; report in `docs/reviews/speed_audit_2026-12-23.md`. **No code changed.** Biggest cheap causes on the owner's file: an exact box computed on every edge search, edge lines re-meshing the body, failed kernel steps not remembered (`WebAssembly.Exception`), every edit computed in two orders. Timed in Node with throwaway copies; no tests run, nothing seen in a page. A fault found on the way is pinned in the roadmap. **Next:** the owner says which of the report's fixes to build.
 
+## Handoff 2727 — 2026-12-23
+`in_3172`: can names stop being lost? Report `docs/reviews/stable_face_ids_2026-12-23.md`, throwaway prototype `prototypes/face-ids/`. **No app code changed, nothing approved.** Mostly yes: ids at birth, carried by the kernel's record; our wasm reports enough without a rebuild (full revolve flat faces need a workaround). Not ready as written: a merged then removed face resolves silently to the wrong face. No project tests run. **Next:** the owner answers the three questions at the top of the report.
