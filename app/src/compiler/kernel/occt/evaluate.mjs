@@ -110,6 +110,33 @@ function meshBounds(m, g) {
 function freeTriangles(shape) {
   try { getOC().BRepTools.Clean(shape.wrapped, true); } catch { /* nothing to free */ }
 }
+/**
+ * The edges of a shape as lines, a few points each, in the form of the library's `meshEdges` (segments, each two points; a group for each edge). Each is cut along its own curve. The library's own way cuts every
+ * face of the body again, as finely as the edges are asked for, to read the lines off the triangles, and throws the triangles away: that was most of the time of describing a curved body (`dec_speed_audit_fixes`).
+ */
+function edgeLines(shape, { tolerance, angular }) {
+  const oc = getOC();
+  const lines = [], edgeGroups = [];
+  for (const e of edgesOf(shape)) {
+    if (oc.BRep_Tool.Degenerated(e.wrapped)) continue; // (the tip of a cone, the pole of a ball: an edge with no length)
+    const curve = new oc.BRepAdaptor_Curve(e.wrapped);
+    let cut = null;
+    try {
+      cut = new oc.GCPnts_TangentialDeflection(curve, angular, tolerance);
+      const start = lines.length / 3;
+      let before = null;
+      for (let i = 1; i <= cut.NbPoints(); i++) {
+        const p = cut.Value(i);
+        const here = [p.X(), p.Y(), p.Z()];
+        p.delete();
+        if (before) lines.push(...before, ...here);
+        before = here;
+      }
+      edgeGroups.push({ start, count: lines.length / 3 - start, edgeId: e.hashCode });
+    } finally { cut?.delete(); curve.delete(); }
+  }
+  return { lines, edgeGroups };
+}
 const DENSE_SURFACE_TRIANGLES = 5000; // (a body with freeform faces meshed into more triangles than this has its edges cut at a coarser angle, `in_2835`)
 function describeSolid(shape, tess0, lite, vol0) {
     // the finer the part, the finer the mesh: the deflection allowed is a small part of the part's own size (a 2 mm post must not be a 20-sided prism: `in_165`), never coarser than `tess.tolerance`
@@ -273,7 +300,7 @@ function describeSolid(shape, tess0, lite, vol0) {
     const dense = free && m.triangles.length / 3 > DENSE_SURFACE_TRIANGLES;
     const rounded = m.triangles.length / 3 > DENSE_SURFACE_TRIANGLES && facesOf(shape).some((f) => f.geomType === "TORUS"); // (rounded edges, many triangles: their lines at 0.05 radian took sixteen times as long as at 0.2; 0.12 is some fifty pieces to a circle)
     const edgeTess = tess0.draft ? tess : { tolerance: Math.min(tess.tolerance, Math.max(0.001, diag * 0.0005)), angular: Math.min(tess.angular, heavy ? 0.12 : dense ? 0.2 : rounded ? 0.12 : 0.05) };
-    const em = shape.meshEdges({ tolerance: edgeTess.tolerance, angularTolerance: edgeTess.angular });
+    const em = edgeLines(shape, edgeTess);
     const byHash = new Map(edgesOf(shape).map((e) => [e.hashCode, e]));
     const r4 = (v) => Math.round(v * 1e4) / 1e4;
     const seen = new Map();
