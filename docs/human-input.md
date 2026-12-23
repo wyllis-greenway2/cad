@@ -13674,3 +13674,9 @@ The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" 
 ## in_3238 — 2026-12-23 — directive
 
 > lets have it so that a non selected sketch is just grey lines and hatch lines, not teal.
+
+## in_3239 — 2026-12-23 — approval
+
+(to "Should untouched body edges also divide a sketch into selectable areas?")
+
+> Make body edges divide

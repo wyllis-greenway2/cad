@@ -214,8 +214,10 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       const pl = p.plane ? get(p.plane) : undefined;
       if (!pl || pl.kind !== "plane") continue;
       const middle = [0, 1, 2].map((k) => { let sum = 0, n = 0; for (let i = k; i < tris.length; i += 3) { sum += tris[i]!; n++; } return n ? sum / n : pl.at[k]!; });
-      const ink = hatchedFill(middle, pl.u, pl.v), edge0 = s.parts[p.disk ?? p.loop[0]!];
-      if (edge0?.origin === "drawn") fills.push({ key: sketchKeyOf(s, edge0.ref), m: ink });
+      const ink = hatchedFill(middle, pl.u, pl.v);
+      // (a ring whose outer side is the body's edge is of the sketch of the figure inside it)
+      const sides = [p, ...(p.holes ?? []).map((h) => s.parts[h])].flatMap((f) => (f?.kind === "face" ? (f.disk ? [f.disk] : f.loop) : []));
+      fills.push({ key: sides.map((r) => sketchKeyOf(s, r)).find((k) => !!k) ?? "", m: ink });
       const m = trisMesh(tris, ink);
       m.userData.sketchFace = p.ref; // (put out while the face is teal, `ui/view.ts`)
       content.add(m);
