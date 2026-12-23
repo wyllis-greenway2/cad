@@ -2233,17 +2233,19 @@ const OPS = {
       const disc = () => {
         if (add || (!convex && lumpsOf(t).length !== 1)) return false;
         const k = op.ref.axis, across = [0, 1, 2].filter((i) => i !== k);
-        // (the outer wall of a tube: a round face about the same axis, wider than the new bore)
-        const outside = (f) => {
+        const coaxial = (f) => {
           const cy = f._geomAdaptor().Cylinder(), L = cy.Location(), D = cy.Axis().Direction(), at = [L.X(), L.Y(), L.Z()];
-          return Math.abs([D.X(), D.Y(), D.Z()][k]) > 1 - 1e-9 && across.every((i) => Math.abs(at[i] - exact.center[i]) < 1e-6) && cy.Radius() > R2 + 0.01;
+          return Math.abs([D.X(), D.Y(), D.Z()][k]) > 1 - 1e-9 && across.every((i) => Math.abs(at[i] - exact.center[i]) < 1e-6);
         };
+        // (the outer wall of a tube: a round face about the same axis, wider than the new bore)
+        const outside = (f) => f._geomAdaptor().Cylinder().Radius() > R2 + 0.01;
         let walls = 0;
         for (const f of facesOf(t)) {
           const [a, b] = f.boundingBox.bounds;
           if (f.geomType === "PLANE" && b[k] - a[k] < 1e-6 && (Math.abs(a[k] - lo2) < 1e-6 || Math.abs(a[k] - hi2) < 1e-6)) continue;
           // (a piece of the wall: a cylinder that runs from end to end and reaches no farther across than the wall)
           if (f.geomType !== "CYLINDRE" || Math.abs(a[k] - lo2) > 1e-6 || Math.abs(b[k] - hi2) > 1e-6) return false;
+          if (!convex && !coaxial(f)) return false;
           if (across.every((i) => a[i] >= exact.center[i] - R - 1e-6 && b[i] <= exact.center[i] + R + 1e-6)) walls++;
           else if (convex || !outside(f)) return false;
         }
