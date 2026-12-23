@@ -5,6 +5,7 @@ import { C, SPACE, fontOf } from "../shared/style.ts";
 
 export function createFieldNote(host: HTMLElement) {
   const bar = document.createElement("div");
+  bar.dataset.msgbox = ""; // (a box of its own above the row, as a message is)
   bar.style.cssText = `display:none;align-items:center;gap:${SPACE.row};min-width:0;color:${C.ink};font:${fontOf("body", "strong")}`;
   const words = document.createElement("span");
   words.style.cssText = "flex:1;min-width:0;overflow-wrap:anywhere";
@@ -19,7 +20,7 @@ export function createFieldNote(host: HTMLElement) {
       clearTimeout(timer);
       words.textContent = text;
       button?.remove(); button = null;
-      if (action) { button = textButton(action.label, { click: () => { hide(); action.run(); } }); button.style.cssText += ";padding:5px 12px;min-height:30px;white-space:nowrap"; bar.appendChild(button); }
+      if (action) { button = textButton(action.label, { click: () => { hide(); action.run(); } }); button.style.cssText += `;padding:${SPACE.close} ${SPACE.loose};min-height:30px;white-space:nowrap`; bar.appendChild(button); }
       bar.style.display = "flex";
       timer = window.setTimeout(hide, secs * 1000);
     },

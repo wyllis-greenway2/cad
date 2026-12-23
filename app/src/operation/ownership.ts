@@ -95,7 +95,8 @@ function liveMade(s: Scene): Scene {
 function revealedOn(s: Scene): (r: Ref) => boolean {
   const plane = s.reveal, only = s.revealSketch;
   // (one sketch asked for by its body or its row: only that one of the plane, `in_1960`; a part with no sketch of its own, drawn before sketches were things, goes with the plane as before)
-  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && (!only || only.split("|").includes(sketchIdOf(s, r) ?? only.split("|")[0]!));
+  const tools = toolSketchIds(s);
+  return (r) => !!plane && (s.parts[r] as { plane?: Ref | null } | undefined)?.plane === plane && !tools.has(sketchIdOf(s, r) ?? "") && (!only || only.split("|").includes(sketchIdOf(s, r) ?? only.split("|")[0]!));
 }
 
 /** The sketches a step is made from (`dec_normal_cad_sketches` stage 7): those of its figures, in their order, each once. None for a step that takes no figures, or whose figures belong to no sketch. */
@@ -104,7 +105,7 @@ export function sketchesOfStep(s: Scene, st: Scene["steps"][number]): string[] {
   // (the first side that says: a figure can begin with an edge of the body, which is of no sketch, `in_2031`; then the curves the step's own copies were cut from, `params.used`)
   const usedUp = typeof st.params.used === "string" ? (splitRefs(st.params.used) as Ref[]) : [];
   // (every sketch a side of the figure comes from, not only the first: a region made of the body's edges and a new arc is of the arc's sketch too, and that sketch is shown through this step, `in_2074`)
-  const found = figuresOf(st).flatMap((f): string[] => f.outer.flatMap((r) => { const k = sketchIdOf(s, r); return k ? [k] : []; }));
+  const found = figuresOf(st).flatMap((f): string[] => [...f.outer, ...f.holes.flat()].flatMap((r) => { const k = sketchIdOf(s, r); return k ? [k] : []; })); // (the holes too: a ring from a body's edge in to a sketch is made from that sketch)
   if (!found.length) for (const r of usedUp) { const k = sketchIdOf(s, r); if (k) { found.push(k); break; } }
   return [...new Set<string>(found)];
 }
@@ -140,6 +141,28 @@ export function sketchIdOf(s: Scene, r: Ref): string | undefined {
   if (r.includes("@")) { const src = sourcesOf(s, r)[0]; return src ? s.parts[src]?.sketch : undefined; }
   return undefined;
 }
+/** The start of the id of a sketch a tool draws for itself (`in_3323`): its number is counted apart, so the person's "Sketch N" do not count them. */
+export const TOOL_SKETCH = "kf_";
+const toolMemo = new WeakMap<Scene, ReadonlySet<string>>();
+/**
+ * The sketches the Fastener tool drew for itself (`in_3323`): the outlines of its holes, of the hardware it puts in them and of the screws, nuts and washers added from the library. They are no sketches to the
+ * person: no list has them, they are not drawn or named. A sketch is one by its id (`TOOL_SKETCH`), or, in a file made before the mark, by holding nothing but the figures of the steps of a Cut.
+ */
+export function toolSketchIds(s: Scene): ReadonlySet<string> {
+  const known = toolMemo.get(s);
+  if (known) return known;
+  const own = new Set<string>(s.steps.filter((x) => x.params.fcut !== undefined).flatMap((x) => figureRefs(x)));
+  for (const r of [...own]) { const p = s.parts[r as Ref]; if (p?.kind === "line") { own.add(p.a); own.add(p.b); if (p.center) own.add(p.center); } else if (p?.kind === "circle") own.add(p.center); }
+  const all = new Set<string>(), drawn = new Set<string>(), others = new Set<string>();
+  for (const p of Object.values(s.parts)) {
+    if (p.origin !== "drawn" || !p.sketch) continue;
+    if (p.sketch.startsWith(TOOL_SKETCH)) all.add(p.sketch);
+    else if (p.kind !== "plane" && p.kind !== "face") (own.has(p.ref) ? drawn : others).add(p.sketch);
+  }
+  for (const k of drawn) if (!others.has(k)) all.add(k);
+  toolMemo.set(s, all);
+  return all;
+}
 const bySketchMemo = new WeakMap<Scene, Map<string, Ref[]>>();
 /** Every drawn part of each sketch, worked out once for a scene. */
 function bySketch(s: Scene): Map<string, Ref[]> {
@@ -172,6 +195,7 @@ export function consumed(s: Scene, eyes = true): ReadonlySet<Ref> {
 export const usedBySteps = (s: Scene): ReadonlySet<Ref> => consumed(s, false);
 /** Whether a sketch is shown (`in_2079`): the person's eye if it was turned, else shown until a step takes it. */
 export function sketchShown(s: Scene, k: string): boolean {
+  if (toolSketchIds(s).has(k)) return false;
   const eye = s.sketchEyes?.[k];
   if (typeof eye === "boolean") return eye;
   const taken = [...s.steps].reverse().find((st) => sketchesOfStep(s, st).includes(k)); // (the newest step made from it)
@@ -272,6 +296,8 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     for (const r of [...out]) { const k = sketchIdOf(s, r); if (k && turned[k] !== undefined && sketchShown(s, k)) out.delete(r); }
     for (const k of Object.keys(turned)) if (!sketchShown(s, k)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   }
+  // what a tool drew for itself is never in view, also while its step is suppressed or cannot be made (`in_3323`)
+  if (eyes) for (const k of toolSketchIds(s)) for (const r of bySketch(s).get(k) ?? []) out.add(r);
   if (!out.size) return out;
   // what the plane's curves were cut into goes with what it was cut from: a piece with its curve, a crossing when every curve through it is hidden
   for (const p of Object.values(s.parts)) {
@@ -299,12 +325,27 @@ function consumedFresh(s: Scene, eyes: boolean): Set<Ref> {
     const round = faces.filter((g) => g.holes?.includes(f.ref));
     if (round.length && round.every((g) => usedFaces.has(g))) { out.add(f.ref); out.add(f.disk); for (const c of f.corners) out.add(c); }
   }
+  // a piece of the body's edges that lies under a side a step has used (the edges copied into the sketch for it) is used with it: it stood lined and hatched where the figure had been
+  const onlyBody = (p: (typeof s.parts)[string]): boolean => p.origin === "drawn" && p.ref.includes("@") && !sourcesOf(s, p.ref).length;
+  const under = [...out].flatMap((r) => { const q = s.parts[r]; return q?.kind === "line" && q.origin === "drawn" && !r.includes("@") ? [q] : []; });
+  for (const p of Object.values(s.parts)) if (p.kind === "line" && onlyBody(p) && !out.has(p.ref) && under.some((q) => q.plane === p.plane && liesOn(s, p, q))) out.add(p.ref);
+  for (const f of faces) if (f.loop.length > 0 && f.loop.every((l) => out.has(l))) out.add(f.ref);
   // what is made of the body's edges alone (the ring of a face round a hole) is there to be drawn with: where nothing drawn on its plane is left in view, it goes too, or it stood lined and hatched as a sketch of nobody's
   const live = new Set(Object.values(s.parts).flatMap((p) => (p.origin === "drawn" && !out.has(p.ref) && !p.ref.includes("@") && (p.kind === "line" || p.kind === "circle") ? [p.plane] : [])));
-  const onlyBody = (p: (typeof s.parts)[string]): boolean => p.origin === "drawn" && p.ref.includes("@") && !sourcesOf(s, p.ref).length;
   for (const p of Object.values(s.parts)) if (onlyBody(p) && (p.kind === "line" || p.kind === "circle") && !live.has(p.plane)) { out.add(p.ref); for (const a of anchorsOf(p)) if (a.includes("@")) out.add(a); }
   for (const f of faces) if (!live.has(f.plane) && f.loop.length > 0 && f.loop.every((l) => l.startsWith("b/") || out.has(l))) out.add(f.ref);
   return out;
+}
+
+/** Whether a piece runs along a side: the same circle for two arcs; for two straight ones, both ends of the piece on the side. */
+function liesOn(s: Scene, p: Extract<Scene["parts"][string], { kind: "line" }>, q: Extract<Scene["parts"][string], { kind: "line" }>): boolean {
+  const at = (r: Ref | undefined): readonly number[] | null => { const c = r ? s.parts[r] : undefined; return c?.kind === "corner" ? c.at : null; };
+  const [a, b, c, d] = [at(p.a), at(p.b), at(q.a), at(q.b)];
+  if (!a || !b || !c || !d || !p.center !== !q.center) return false;
+  const near = 1e-4, gap = (x: readonly number[], y: readonly number[]): number => Math.hypot(x[0]! - y[0]!, x[1]! - y[1]!, x[2]! - y[2]!);
+  if (p.center) { const [m, n] = [at(p.center), at(q.center)]; return !!m && !!n && gap(m, n) < near && Math.abs(gap(a, m) - gap(c, n)) < near; }
+  const long = gap(c, d);
+  return long > near && [a, b].every((x) => gap(c, x) + gap(x, d) - long < near);
 }
 
 const JOINS = new Set(["coincident", "onLine", "onCircle", "arcEnds"]);

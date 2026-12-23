@@ -13,7 +13,7 @@ export const helpStart = (email = "", view: "new" | "messages" = "new", caseId =
 
 export function helpDialog(v: HelpAnswers, can: { usageOn: boolean; hasModel: boolean; /** the requests kept in this browser, newest first */ cases?: readonly SupportCase[] }, errors: Readonly<Record<string, string>> = {}): Dialog {
   const cases = can.cases ?? [], unread = unreadAll(cases), err = (id: string) => (errors[id] ? { error: errors[id] } : {});
-  const view: Field = { id: "view", label: "", type: "choice", layout: "chips", value: v.view ?? "new", choices: [{ value: "new", label: "Ask for help" }, { value: "messages", label: `Your messages${cases.length ? ` (${cases.length}${unread ? `, ${unread} new` : ""})` : ""}` }] };
+  const view: Field = { id: "view", label: "", type: "choice", layout: "chips", value: v.view ?? "new", choices: [{ value: "new", label: "Ask for help" }, { value: "messages", label: !cases.length ? "Your messages" : unread ? `Your messages (${cases.length}, ${unread} new)` : `Your messages (${cases.length})` }] };
   if (v.view === "messages") {
     const open = cases.find((c) => c.id === v.case) ?? cases[0];
     return {

@@ -70,9 +70,9 @@ export function keywayProblem(n: KeywaySpec, mode: KeywayMode): string | null {
 export function keywayAbout(n: KeywaySpec, mode: KeywayMode): string {
   const r = keywayResolve(n, mode);
   if (!r.ok) return r.error;
-  const where = isHole(mode) ? "hole" : "shaft", play = n.play > 0 ? `, ${n.play} mm of play` : "";
-  if (r.value.kind === 0) return `a ${r.value.w} mm key, ${r.value.depth} mm deep in the ${where}${n.key > 0 ? "" : " (the standard width for this diameter)"}${play}`;
-  if (r.value.kind === 1) return `a D flat ${r.value.flat} mm deep in the ${where}${play}`;
+  const hole = isHole(mode), play = n.play > 0 ? `, ${n.play} mm of play` : "";
+  if (r.value.kind === 0) return `${hole ? `a ${r.value.w} mm key, ${r.value.depth} mm deep in the hole` : `a ${r.value.w} mm key, ${r.value.depth} mm deep in the shaft`}${n.key > 0 ? "" : " (the standard width for this diameter)"}${play}`;
+  if (r.value.kind === 1) return `${hole ? `a D flat ${r.value.flat} mm deep in the hole` : `a D flat ${r.value.flat} mm deep in the shaft`}${play}`;
   return `${splineName(r.value.row)} ISO 14 ${r.value.row.series} series spline: ${r.value.row.n} splines ${r.value.row.B} mm wide, ${r.value.row.d} mm minor, ${r.value.row.D} mm outside${play}`;
 }
 

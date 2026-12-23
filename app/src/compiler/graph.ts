@@ -179,7 +179,7 @@ function placedSketch(sk: KernelOp, id: string, pl: Place): KernelOp {
 export const BODY_SUPPRESSED = "the body it works on is not there: the step that made it is suppressed";
 /** `capture`: for each extrusion made from the live sketch, the sketch operations and figures it was made of, as JSON, so they can be kept when it is unlinked (`dec_sketch_body_link`). */
 /** What marks the id of an op that is made beside the model and is no step's (`heldPivots`; after it comes the id of the step it is made for): a character no step id has. */
-const ASIDE = "~was~";
+export const ASIDE = "~was~";
 /** Whether an op of a graph is one made beside the model (`heldPivots`): no step's, so what it could not make is no trouble of the model's (`troubles` in `compile.ts`). */
 export const isAside = (id: string): boolean => id.includes(ASIDE);
 /** A whole-body move, turn or scale as the graph gives it to the kernel (`transform`). */

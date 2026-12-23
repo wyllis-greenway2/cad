@@ -1,11 +1,14 @@
-// The mini lessons of the Shape group (`dec_mini_lessons`): push pull, hollow, revolve, loft and sweep, scale, booleans, material, fastener hole and screw. Fillet and chamfer are in `fillet.ts`.
+// The mini lessons of the Shape group (`dec_mini_lessons`): push pull, hollow, revolve, loft and sweep, scale, booleans, fastener hole and screw. Fillet and chamfer are in `fillet.ts`.
+import { LOFT_SWEEP } from "./loftsweep.ts";
+import { HOLLOW } from "./hollow.ts";
 import { applyStep, block, inBar, INWARD, onRing, XY, type Chapter, type Course, type Step } from "./kit.ts";
 import type { Facts } from "../facts.ts";
-import { drawArc, drawCircle, drawRectangle } from "../../../operation/build.ts";
+import { drawCircle, drawRectangle } from "../../../operation/build.ts";
 import { nextId, type Scene } from "../../../operation/scene.ts";
+import { REVOLVE } from "./revolve.ts";
 import { makeSocketHead, receiverSteps } from "../../../operation/fasteners.ts";
 import type { Command } from "../../../operation/commands.ts";
-import { drawnRef, worldRef, type Ref } from "../../../shared/ref.ts";
+import { drawnRef, type Ref } from "../../../shared/ref.ts";
 import { run, scene, type Session } from "../../session.ts";
 
 const TOP_Z = 20;
@@ -51,97 +54,6 @@ const PUSH_PULL: Course = {
     pull("sketch", "Pull a sketch", ["extrude"], (s) => circle(s, XY, 0, 0, 0, 20), ["added:extrude"], { id: "region", title: "Pick the circle", say: "Click inside the circle.", how: "click", when: (f) => !f.arrow, target: [{ spot: [[8, -6, 0]] }] }, { title: "Pull it up", say: "Drag the arrow away from the circle." }),
     pull("face", "Pull a face", ["pushpull"], (s) => block(s, 60, 40, TOP_Z), ["added:pushout"], pickTop, { title: "Pull the face", say: "Drag the arrow away from the block." }, { action: "added:pushin", say: "That pushed it in. Try again: drag the arrow away from the block." }),
     pull("push", "Push a face in", ["pushpull"], (s) => block(s, 60, 40, TOP_Z), ["added:pushin"], pickTop, { title: "Push the face", say: "Drag the arrow in, past the face." }, { action: "added:pushout", say: "That pulled it out. Try again: drag the arrow in, past the face." }, true),
-  ],
-};
-
-// ---- hollow ----
-const HOLLOW: Course = {
-  id: "hollow",
-  name: "Hollow",
-  group: "Shape",
-  chapters: [
-    {
-      id: "open",
-      name: "Hollow a box",
-      ops: ["hollow"],
-      build: (s) => block(s, 60, 40, TOP_Z),
-      done: ["added:hollowin"],
-      wrong: { action: "added:hollowout", say: "That put the wall outside. Try again: drag the arrow in, past the face." },
-      steps: [
-        applyStep(["hollow"]),
-        { id: "drag", title: "Set the wall", say: "Drag the arrow in, past the face.", how: "pull", stay: true, when: (f) => inBar(f, "hollow") && f.arrow, target: [{ tab: "handle" }, { arrow: true }], ...INWARD },
-        ...path((f) => f.pick.faces >= 1, SHAPE_GROUP, "op:hollow", "Hollow", (f) => !inBar(f, "hollow")),
-        { id: "face", title: "Pick the open face", say: "Click the top of the block.", how: "click", when: (f) => !inBar(f, "hollow") && f.pick.faces === 0 && !f.ring.open, target: [{ spot: top }] },
-      ],
-    },
-  ],
-};
-
-// ---- revolve ----
-const profile = (s: Session): Session => add(s, (sc) => drawRectangle(sc, worldRef("XZ"), [10, 0, 0], [25, 0, 30], [1, 0, 0], [0, 0, 1]).command);
-const REVOLVE: Course = {
-  id: "revolve",
-  name: "Revolve",
-  group: "Shape",
-  chapters: [
-    {
-      id: "turn",
-      name: "Turn a shape",
-      ops: ["revolve"],
-      build: profile,
-      done: ["added:revolve"],
-      steps: [
-        { id: "full", title: "Make a full turn", say: "Type 360, then press Enter.", how: "type", stay: true, when: (f) => inBar(f, "revolve") },
-        ...path((f) => f.region, SHAPE_GROUP, "op:revolve", "Revolve", (f) => !inBar(f, "revolve")),
-        { id: "region", title: "Pick the shape", say: "Click inside the rectangle.", how: "click", when: (f) => !inBar(f, "revolve") && !f.region && !f.ring.open, target: [{ spot: [[17.5, 0, 15]] }] },
-      ],
-    },
-  ],
-};
-
-// ---- loft and sweep ----
-const UP: Ref = drawnRef("lessonplane");
-const twoSketches = (s: Session): Session => {
-  let out = circle(s, XY, 0, 0, 0, 20);
-  out = run(out, { type: "addPart", part: { ref: UP, kind: "plane", origin: "drawn", plane: null, movable: true, at: [0, 0, 40], u: [1, 0, 0], v: [0, 1, 0] } } as Command);
-  return circle(out, UP, 0, 0, 40, 8);
-};
-const pathSketch = (s: Session): Session => {
-  const out = circle(s, worldRef("YZ"), 0, 0, 0, 5);
-  return add(out, (sc) => drawArc(sc, XY, [0, 0, 0], [21.21, 8.79, 0], [30, 30, 0], [0, 0, 1])!.command);
-};
-const joinStep = (kind: string): Step => ({ id: "make", title: "Make it", say: "Click an empty spot twice.", how: "space", when: (f) => inBar(f, kind) && f.picked >= 2 });
-const LOFT: Course = {
-  id: "loft-sweep",
-  name: "Loft and sweep",
-  group: "Shape",
-  chapters: [
-    {
-      id: "loft",
-      name: "Loft two shapes",
-      ops: ["loft"],
-      build: twoSketches,
-      done: ["added:loft"],
-      steps: [
-        { id: "second", title: "Pick the second shape", say: "Click inside the small circle.", how: "click", when: (f) => inBar(f, "loft") && f.picked === 1, target: [{ spot: [[4, -2, 40]] }] },
-        joinStep("loft"),
-        { id: "first", title: "Pick the first shape", say: "Click inside the big circle.", how: "click", when: (f) => inBar(f, "loft") && f.picked === 0, target: [{ spot: [[14, -8, 0]] }] },
-        ...path(() => true, SHAPE_GROUP, "op:loft", "Loft", (f) => !inBar(f, "loft")),
-      ],
-    },
-    {
-      id: "sweep",
-      name: "Sweep along a path",
-      ops: ["sweep"],
-      build: pathSketch,
-      done: ["added:sweep"],
-      steps: [
-        { id: "path", title: "Pick the path", say: "Click the curved line.", how: "click", when: (f) => inBar(f, "sweep") && f.picked === 1, target: [{ spot: [[21.21, 8.79, 0]] }] },
-        joinStep("sweep"),
-        { id: "shape", title: "Pick the shape", say: "Click inside the circle.", how: "click", when: (f) => inBar(f, "sweep") && f.picked === 0, target: [{ spot: [[0, 2.5, -1.5]] }] },
-        ...path(() => true, SHAPE_GROUP, "op:sweep", "Sweep", (f) => !inBar(f, "sweep")),
-      ],
-    },
   ],
 };
 
@@ -198,9 +110,7 @@ const BOOLEANS: Course = {
       build: two,
       done: ["added:combine"],
       steps: [
-        { id: "make", title: "Make the cut", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") && !!f.targetsChosen && f.bodiesPicked === 2 },
-        { id: "cutter", title: "Pick the cutting body", say: "Click the tall block.", how: "click", when: (f) => inBar(f, "subtract") && !!f.targetsChosen, target: [{ spot: RIGHT }] },
-        { id: "confirm", title: "Confirm the first body", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") && !f.targetsChosen },
+        { id: "make", title: "Make the cut", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") },
         ...path((f) => f.pick.whole, BOOL_GROUP, "combine:subtract", "Subtract", (f) => !inBar(f, "subtract")),
         { id: "keep", title: "Pick the body to cut", say: "Double-click the low block.", how: "dblclick", when: (f) => !inBar(f, "subtract") && !f.pick.whole && !f.ring.open, target: [{ spot: LEFT }] },
       ],
@@ -275,4 +185,4 @@ const FASTENERS: Course = {
   ],
 };
 
-export const SHAPE: readonly Course[] = [PUSH_PULL, HOLLOW, REVOLVE, LOFT, SCALE, BOOLEANS, FASTENERS];
+export const SHAPE: readonly Course[] = [PUSH_PULL, HOLLOW, REVOLVE, LOFT_SWEEP, SCALE, BOOLEANS, FASTENERS];

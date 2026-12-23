@@ -2,7 +2,7 @@
 // stands in the same place, the same size, with the same corner and the same header row, in place of the History list. They take turns: the newest covers the others, and when it goes the one under it is there again. The icon at the
 // corner is the cross of whichever is on top. It knows nothing of what a window holds.
 import { ICON_AT, growFrom, stay } from "./look.ts";
-import { C, LAYER, RADIUS, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf } from "../shared/style.ts";
+import { C, LAYER, RADIUS, SHADOW, SPACE, TEXT_SIZE, WEIGHT, fontOf, lineOf, SPACE_PX } from "../shared/style.ts";
 
 /** Where and how large the window is: the History list's own size. */
 export const SLOT = { left: ICON_AT.side, top: ICON_AT.top, width: 320, maxHeight: "min(70vh, calc(100vh - 24px - var(--keypad-h, 0px)))", /** the room kept at the far side, so a window never covers the icon of the corner across (the icon, its gap and the margin) `in_2773` */ clear: ICON_AT.size + 2 * ICON_AT.side };
@@ -24,16 +24,16 @@ const watcher = typeof ResizeObserver === "undefined" ? null : new ResizeObserve
 const place = (): void => {
   const top = stack[stack.length - 1];
   if (!top || stack.length < 2) { bars.style.display = "none"; return; }
-  bars.style.top = `${top.el.offsetTop + top.el.offsetHeight + 6}px`;
+  bars.style.top = `${top.el.offsetTop + top.el.offsetHeight + SPACE_PX.close}px`;
   bars.style.display = "flex";
 };
 if (typeof document !== "undefined") { document.body.appendChild(bars); addEventListener("resize", place); }
 const bar = (t: Taker): HTMLElement => {
   const b = document.createElement("div");
   b.dataset.slotBar = t.id;
-  b.style.cssText = `display:flex;align-items:center;gap:${SPACE.close};box-sizing:border-box;height:30px;padding:0 6px 0 12px;background:${C.paper};border:${lineOf(C.lineSoft)};border-radius:${RADIUS.card};box-shadow:0 2px 8px ${C.shade12};font:${fontOf("body", "strong")};color:${C.inkDeep};cursor:pointer;user-select:none;-webkit-user-select:none`;
+  b.style.cssText = `display:flex;align-items:center;gap:${SPACE.close};box-sizing:border-box;height:30px;padding:0 ${SPACE.close} 0 ${SPACE.loose};background:${C.paper};border:${lineOf(C.line)};border-radius:${RADIUS.card};box-shadow:${SHADOW.control};font:${fontOf("body", "strong")};color:${C.ink};cursor:pointer;user-select:none;-webkit-user-select:none`;
   const w = document.createElement("span"); w.textContent = titleOf(t); w.style.cssText = "flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";
-  const mk = (glyph: string, title: string, go: () => void): HTMLElement => { const x = document.createElement("span"); x.textContent = glyph; x.title = title; x.style.cssText = `width:22px;text-align:center;font-size:${TEXT_SIZE.large};line-height:22px;border-radius:${RADIUS.small};color:${C.textDim}`; x.addEventListener("pointerdown", (e) => e.stopPropagation()); x.addEventListener("click", (e) => { e.stopPropagation(); go(); }); return x; };
+  const mk = (glyph: string, title: string, go: () => void): HTMLElement => { const x = document.createElement("span"); x.textContent = glyph; x.title = title; x.style.cssText = `width:22px;text-align:center;font-size:${TEXT_SIZE.large};line-height:22px;border-radius:${RADIUS.small};color:${C.faded}`; x.addEventListener("pointerdown", (e) => e.stopPropagation()); x.addEventListener("click", (e) => { e.stopPropagation(); go(); }); return x; };
   b.append(w, mk("+", "Open it (the open one folds)", () => open(t)), mk("×", "Close it", () => t.close()));
   b.addEventListener("click", () => open(t));
   for (const ev of ["pointerdown", "pointerup", "wheel", "contextmenu"]) b.addEventListener(ev, (e) => e.stopPropagation());
@@ -99,7 +99,7 @@ const ensureStyle = (): void => {
   const st = document.createElement("style");
   // (a window that stands in a clear full-page veil, as a dialog does: the veil lets the page through while the window is folded)
   // a folded window shows only what holds its fold button (its header row): the rest is hidden, not taken away, so what is typed and chosen in it is still there when it is opened again (`in_2779`)
-  st.textContent = `[data-slot-window][data-collapsed]{overflow:hidden!important;padding-bottom:4px!important;max-height:none!important}[data-slot-window][data-collapsed]>:not(:has([data-collapse-btn])){display:none!important}[data-slot-window][data-collapsed] [data-collapse-btn] svg{transform:rotate(180deg)}[data-slot-window]{pointer-events:auto}[data-veil]:has(>[data-slot-window][data-collapsed]){pointer-events:none}[data-collapse-btn]:hover{background:${C.rowHover}}`;
+  st.textContent = `[data-slot-window][data-collapsed]{overflow:hidden!important;padding-bottom:${SPACE.tight}!important;max-height:none!important}[data-slot-window][data-collapsed]>:not(:has([data-collapse-btn])){display:none!important}[data-slot-window][data-collapsed] [data-collapse-btn] svg{transform:rotate(180deg)}[data-slot-window]{pointer-events:auto}[data-veil]:has(>[data-slot-window][data-collapsed]){pointer-events:none}[data-collapse-btn]:hover{background:${C.tealHover}}`;
   document.head.appendChild(st);
 };
 /** Fold a window to its header, or open it again, without closing it: what it is doing (an operation, a tool, what is typed) goes on, and the model can be seen whole (`in_2779`). */
@@ -118,18 +118,18 @@ export function collapseToggle(side: "left" | "right" = "left"): HTMLButtonEleme
   b.title = "Fold this window away, without closing it";
   b.setAttribute("aria-label", "Fold or open this window");
   b.innerHTML = CHEVRON;
-  b.style.cssText = `flex:none;order:${side === "left" ? 9 : -1};display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0 ${side === "left" ? "2px 0 6px" : "6px 0 2px"};border:0;border-radius:${RADIUS.small};background:transparent;color:${C.textDim};cursor:pointer`;
+  b.style.cssText = `flex:none;order:${side === "left" ? 9 : -1};display:flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;margin:0 ${side === "left" ? `${SPACE.hair} 0 ${SPACE.close}` : `${SPACE.close} 0 ${SPACE.hair}`};border:0;border-radius:${RADIUS.small};background:transparent;color:${C.faded};cursor:pointer`;
   b.addEventListener("pointerdown", (e) => e.stopPropagation());
   b.addEventListener("click", (e) => { e.stopPropagation(); const w = b.closest<HTMLElement>("[data-slot-window]"); if (w) { toggleCollapsed(w); b.title = w.dataset.collapsed ? "Open this window again" : "Fold this window away, without closing it"; } });
   return b;
 }
 /** On a screen so narrow that the window reaches under the icon at the other corner (a phone: 296 px wide of 320), the title keeps clear of that icon too, so it is not read under the ⋯ button (`in_2808`, the Export title read "...rt"). */
-const farPad = (): number => { if (typeof innerWidth !== "number") return 4; const w = Math.min(SLOT.width, innerWidth - 2 * SLOT.left), over = SLOT.left + w - (innerWidth - ICON_AT.side - ICON_AT.size); return over > 0 ? Math.round(over) + 6 : 4; };
+const farPad = (): number => { if (typeof innerWidth !== "number") return SPACE_PX.tight; const w = Math.min(SLOT.width, innerWidth - 2 * SLOT.left), over = SLOT.left + w - (innerWidth - ICON_AT.side - ICON_AT.size); return over > 0 ? Math.round(over) + SPACE_PX.close : SPACE_PX.tight; };
 /** The header row of a window: the title where the History list has its buttons, clear of the icon in the corner, and the fold button at the other end. */
 export function slotHeader(text: string, side: "left" | "right" = "left"): HTMLDivElement {
   const t = document.createElement("div");
   t.dataset.slotTitle = "1";
-  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px 4px;position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `4px ${farPad()}px 0 ${ICON_AT.size + 2}px` : `4px ${ICON_AT.size + 2}px 0 ${farPad()}px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
+  t.style.cssText = `display:flex;align-items:center;box-sizing:border-box;min-height:${ICON_AT.size - 2}px;margin:0 -10px ${SPACE.tight};position:sticky;top:-4px;z-index:${LAYER.stickyHead};background:${C.paper};padding:${side === "left" ? `${SPACE.tight} ${farPad()}px 0 ${ICON_AT.size + 2}px` : `${SPACE.tight} ${ICON_AT.size + 2}px 0 ${farPad()}px`};font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.heading}`;
   const name = document.createElement("span");
   name.textContent = text;
   name.style.cssText = "flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap";

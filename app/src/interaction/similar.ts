@@ -1,5 +1,6 @@
 // Select similar (`in_257`, `dec_selection_tools` section 4): from the selected edges, faces or sketch parts, everything of the same kind in the same body (or sketch) that matches by a few fixed rules.
 // The rules are values that do not change when a copy is turned or moved, so the teeth of a gear match whichever way they point; "direction" is the one rule that does care, and it starts off.
+import { t } from "../shared/i18n.ts";
 import { inHiddenBody } from "./objects.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Vec3 } from "../math/vec.ts";
@@ -185,6 +186,16 @@ function matches(a: Props, b: Props, rules: ReadonlySet<SimilarRule>): boolean {
   if (rules.has("surface") && !(a.surface && b.surface && sameSurface(a.surface, b.surface))) return false;
   if (rules.has("direction") && a.dir && b.dir && Math.abs(Math.abs(dot(a.dir, b.dir)) - 1) > 1e-4) return false;
   return true;
+}
+
+/** "3 similar faces", one and many a text of their own for each kind of thing. */
+export function similarWords(n: number, noun: string): string {
+  switch (noun) {
+    case "edge": return n === 1 ? t("1 similar edge") : t("{0} similar edges", n);
+    case "face": return n === 1 ? t("1 similar face") : t("{0} similar faces", n);
+    case "body": return n === 1 ? t("1 similar body") : t("{0} similar bodies", n);
+    default: return n === 1 ? t("1 similar sketch part") : t("{0} similar sketch parts", n);
+  }
 }
 
 export type SimilarResult = { ok: true; refs: Ref[]; noun: string } | { ok: false; why: string };

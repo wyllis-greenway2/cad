@@ -114,7 +114,7 @@ export function poseCommand(scene: Scene, body: Ref, rigid: Rigid, pivot: Vec3, 
   }
   const id = freeStepId(scene);
   const steps: Command[] = turns.map((t, k): Command => ({ type: "addStep", step: { id: `${id}${"xyz"[t.axis]}${k}`, type: "rotate", parts: [canon], params: { axis: t.axis, value: t.angle, px: pivot[0], py: pivot[1], pz: pivot[2], follow: 1, body: bodyId, ...tag } } }));
-  if (length(translate) > 1e-9) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [canon], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: bodyId, ...tag } } });
+  if (length(translate) > 1e-9 || "into" in tag) steps.push({ type: "addStep", step: { id: `${id}m`, type: "move", parts: [canon], params: { axis: 0, value: 0, vx: translate[0], vy: translate[1], vz: translate[2], follow: 1, body: bodyId, ...tag } } });
   return { command: { type: "batch", commands: [...steps, ...carrySketches(scene, turns, translate, pivot, 1, bodyId)] } };
 }
 
@@ -125,7 +125,7 @@ export function poseCommand(scene: Scene, body: Ref, rigid: Rigid, pivot: Vec3, 
 export function alignBodiesCommand(scene: Scene, rowId: string, bodies: readonly Ref[], ignoreHard = false): { command: Command } | { why: string; into?: Ref[] } {
   const row = bodyRows(Infinity).find((r) => r.id === rowId);
   if (!row) return { why: "select a part of the moving body, then Shift-select a part of what it goes to" };
-  if (bodies.length < row.least) return { why: `"${row.label}" needs ${row.least === 1 ? "a body" : row.least === 2 ? "two bodies" : "three bodies or more"} selected` };
+  if (bodies.length < row.least) return { why: row.least === 1 ? `"${row.label}" needs a body selected` : row.least === 2 ? `"${row.label}" needs two bodies selected` : `"${row.label}" needs three bodies or more selected` };
   const parts = bodies.map((ref) => bodyPart(scene, ref));
   const boxes = bodies.map((ref) => bodyBox(scene, ref));
   if (parts.some((p) => !p?.id) || boxes.some((box) => !box)) return { why: "a body here has no size yet: try again in a moment" };

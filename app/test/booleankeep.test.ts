@@ -41,13 +41,14 @@ const click = (st: AppState, p: Vec3) => { const [x, y] = projector(st.cam, env.
 const enter = (st: AppState) => reduce(st, { type: "typed", key: "Enter", shift: false }, env);
 const toggle = (st: AppState, mask: number) => reduce(st, { type: "cut", act: "toggle", mask }, env);
 const lastStep = (s: Session) => scene(s).steps.at(-1)!;
-/** Subtract as far as its cutters: both blocks are the bodies to cut, the bar is clicked as the cutter. */
+/** Subtract with both blocks cut by the bar: three bodies, so they are clicked (the first is the one cut: the bar), then the two sides are swapped. */
 function subtracting(): AppState {
   let st = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
-  st = click(st, [5, 10, 10]); st = click(st, [45, 10, 10]);
-  st = enter(st);
-  return click(st, [25, 10, 6]);
+  st = click(st, [25, 10, 6]); st = click(st, [5, 10, 10]); st = click(st, [45, 10, 10]);
+  return reduce(enter(st), { type: "cut", act: "swap" }, env);
 }
+/** The controls that keep or remove a body (not the ones that swap the sides). */
+const signs = (st: AppState) => frameOf(st, env).cut?.parts.filter((p) => !p.swap);
 
 test("[in_2705] which bodies a Boolean asks about: Subtract's cutters, every body of an Intersect; the bubbles are the Parts tool's, one on each such body, a minus to begin with", () => {
   assert.deepEqual(askedBodies("subtract", 3, 2), [2]);
@@ -63,7 +64,7 @@ test("[in_2705] which bodies a Boolean asks about: Subtract's cutters, every bod
   const asParts = cutParts(sc, startCut([A, BAR]));
   assert.deepEqual(parts.map((p) => p.at), [asParts.find((p) => p.mask === 1)!.at, asParts.find((p) => p.mask === 2)!.at]);
   // Subtract: only the cutter has one
-  assert.deepEqual(cutParts(sc, startBoolean("subtract", [A, B, BAR], 2)).map((p) => p.mask), [4]);
+  assert.deepEqual(cutParts(sc, startBoolean("subtract", [A, B, BAR], 2)).map((p) => [p.mask, !!p.swap]), [[1, true], [2, true], [4, false]]);
 });
 
 test("[in_2705] the step says which bodies are kept by their names; with none kept it is the step the tool always made", () => {
@@ -167,22 +168,21 @@ test("[in_2705] Add asks nothing: it is made at once", () => {
   assert.equal(bodies(st.session).length, 1);
 });
 
-test("[in_2705] Subtract shows a bubble on each cutter while the cutters are chosen, a minus to begin with: Enter then makes it as before; turned to plus, the cutter stays", () => {
+test("[in_2705] Subtract opens with a minus on each cutter and a swap on each body cut: Enter makes it; turned to plus, the cutter stays", () => {
   const st = subtracting();
-  assert.equal(st.cut, null, "Subtract is still its two prompts: no further stage");
-  assert.deepEqual(frameOf(st, env).cut?.parts.map((p) => [p.mask, p.kept, p.label]), [[4, false, ""]], "one bubble, on the bar; none on the bodies to cut");
-  const before = reduce(start(three()), { type: "runAction", id: "combine:subtract" }, env);
-  assert.equal(frameOf(before, env).cut, null, "no bubble until the bodies to cut are taken");
+  assert.equal(st.awaiting, null);
+  assert.equal(st.cut?.whole?.mode, "subtract");
+  assert.deepEqual(signs(st)?.map((p) => [p.mask, p.kept, p.label]), [[4, false, ""]], "one sign, on the bar; none on the bodies to cut");
 
   const plain = enter(st);
   assert.deepEqual(lastStep(plain.session).params, { mode: "subtract", targets: 2 });
   assert.deepEqual(volumes(plain.session), { x_s_100: 3400, x_s_101: 3400 });
 
   const plus = toggle(st, 4);
-  assert.deepEqual(plus.awaiting?.kept, [BAR]);
-  assert.deepEqual(frameOf(plus, env).cut?.parts.map((p) => p.kept), [true]);
-  assert.deepEqual(toggle(plus, 4).awaiting?.kept, [], "a second click: minus again");
-  assert.deepEqual(toggle(st, 1).awaiting?.kept ?? [], [], "a body to cut has no bubble and is not switched");
+  assert.deepEqual(plus.cut?.keep, [4]);
+  assert.deepEqual(signs(plus)?.map((p) => p.kept), [true]);
+  assert.deepEqual(toggle(plus, 4).cut?.keep, [], "a second click: minus again");
+  assert.deepEqual(toggle(st, 1).cut?.keep, [], "a body to cut has no sign and is not switched");
   const kept = enter(plus);
   assert.equal(kept.awaiting, null);
   assert.deepEqual(kept.session.outcome.errors, {});
@@ -201,7 +201,7 @@ test("[in_2705] the step opened again by its pencil shows its bubbles as they we
   assert.deepEqual(open.cut?.bodies, [A, B, BAR]);
   assert.deepEqual(open.cut?.keep, [4], "the bar is at plus, as it was made");
   assert.equal(open.stepEdit, null, "the bubbles, not a row of numbers");
-  assert.deepEqual(frameOf(open, env).cut?.parts.map((p) => [p.mask, p.kept]), [[4, true]]);
+  assert.deepEqual(signs(open)?.map((p) => [p.mask, p.kept]), [[4, true]]);
 
   const same = enter(open);
   assert.equal(same.cut, null);

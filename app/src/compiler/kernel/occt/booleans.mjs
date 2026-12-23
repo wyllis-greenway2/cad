@@ -59,7 +59,7 @@ function made(kind, a, b, options = {}) {
     stage(`${kind}: the boolean`, () => builder.Build());
     if (options.simplify !== false) stage(`${kind}: merging faces in one surface`, () => builder.SimplifyResult(true, true, 0.001));
     const shape = cast(builder.Shape());
-    if (!isShape3D(shape)) throw new Error(`Could not ${kind === "common" ? "intersect" : kind} as a 3d shape`);
+    if (!isShape3D(shape)) throw new Error(kind === "common" ? "Could not intersect as a 3d shape" : kind === "cut" ? "Could not cut as a 3d shape" : "Could not fuse as a 3d shape");
     recordLineage(builder, a, shape, b);
     return shape;
   } finally { args.delete(); tools.delete(); builder.delete(); }

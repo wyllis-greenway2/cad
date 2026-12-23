@@ -63,7 +63,7 @@ import { MATES_ID, ISOLATE_ID, EXPLODE_ID, INSERT_ID, SCREW_ID, isolatedNow, why
 import { whyNoExplode } from "../explode.ts";
 import { screwAndHole } from "../screwin.ts";
 import { commitFigure, commitOp, setRepeatAxis, doApply, finishPicking, picksMany, doRunAction, addsSaid, GROUP_MORE, finishAwaiting, originSnap, eachAlone } from "./modal.ts";
-import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo } from "./handles.ts";
+import { doGizmoHover, gizmoOf, chosenId, activeOp, movePivotTo, chooseHalf, isPull } from "./handles.ts";
 import { orientApply, hasOrb, putMover } from "./pose.ts";
 import { SCALE_POINT_WORDS } from "../scalepoint.ts";
 import { faceMiddle } from "../../operation/mates.ts";
@@ -469,7 +469,7 @@ export function doHover(s: AppState, i: Extract<Intent, { type: "hover" }>, env:
     else if (raw && !s.tool.sized) next = { ...next, tool: { ...s.tool, cursor: h ? h.at : raw, hints } }; // (a gear whose size a click has set keeps it, `in_688`)
   }
   // trim: the part of the line or circle under the pointer that a click would cut off
-  // (and the line or circle itself is not lit as a whole: only the part that would go is, in the selected blue, and nothing at all where nothing crosses; `in_206`)
+  // (and the line or circle itself is not lit as a whole: only the part that would go is, in the selected teal, and nothing at all where nothing crosses; `in_206`)
   if (s.tool?.kind === "trim") next = { ...withSession(next, hoverOn(next.session, undefined)), hoverPoint: null, tool: { ...s.tool, trimming: trimUnder(s, sc, pv) } };
   // a circle tool still armed (no plane yet): where the centre would go, and whether it is on another circle's centre; a line or an arc: whether its first end would be on a line or a circle
   if (s.tool && !s.tool.plane && (s.tool.kind === "circle" || s.tool.kind === "polygon" || s.tool.kind === "arc" || s.tool.kind === "line" || s.tool.kind === "rect" || s.tool.kind === "gear" || s.tool.kind === "cam" || s.tool.kind === "model" || s.tool.kind === "text")) {
@@ -777,7 +777,6 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
     const body = top ? objectOf(sc0, top.ref) : null;
     if (body && sc0.parts[body]?.kind === "body") {
-      if (s.awaiting.targets?.includes(body)) return { ...s, session: { ...s.session, message: "that body is one to be cut: click a body that cuts" } };
       const was = selectionOf(s.session).filter((r) => sc0.parts[r]?.kind === "body");
       const now = was.includes(body) ? was.filter((r) => r !== body) : [...was, body];
       return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });
@@ -977,6 +976,8 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     const lock = same ? [] : ([a, b].sort() as (0 | 1 | 2)[]);
     return { ...base, lockAxes: lock, handleSel: null, gizmoHover: hit.id, session: { ...base.session, message: heldWords(lock, sectionNow(s) && !s.op ? "the plane" : s.moverSphere ? "the orb" : "the body") } };
   }
+  // a half of an extrusion's arrow (`in_3240`): Shift on the other as well makes it go both ways
+  if (hit && isPull(hit.id) && mover?.kind === "extrude" && !s.repeat) return chooseHalf(base, mover, hit.id, i.shift);
   // Shift on a scale arrow chooses it with the others already chosen: pulling one of them then scales all those axes by the same factor (`in_2189`)
   if (hit && i.shift && hit.id.startsWith("scale:") && hit.axis !== null && !s.repeat && (s.op ?? activeOp(s))?.kind === "scale") {
     const k = hit.axis as 0 | 1 | 2;

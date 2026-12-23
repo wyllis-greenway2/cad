@@ -12,7 +12,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm 
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, bodyMaterial, HATCH_LINE, setSketchSeen, setSketchInk, pulseSketch, setFadedDash, type Plane3 } from "./view/content.ts";
+import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, pulseSketch, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -36,9 +36,9 @@ export function createView(host: HTMLElement) {
   const persp = new THREE.PerspectiveCamera(settings.view.fovDeg, 1, 0.1, 10000);
   const ortho = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10000);
   // lights ride with the camera (to one side and above it), so the sheen moves as you orbit
-  scene3.add(new THREE.AmbientLight(HEX.light, settings.light.ambient * Math.PI));
-  const key = new THREE.DirectionalLight(HEX.light, settings.light.key);
-  const fill = new THREE.DirectionalLight(HEX.light, settings.light.fill);
+  scene3.add(new THREE.AmbientLight(HEX.white, settings.light.ambient * Math.PI));
+  const key = new THREE.DirectionalLight(HEX.white, settings.light.key);
+  const fill = new THREE.DirectionalLight(HEX.white, settings.light.fill);
   scene3.add(key, key.target, fill);
 
   const content = new THREE.Group();
@@ -303,7 +303,7 @@ export function createView(host: HTMLElement) {
     // while an operation is open, what its result puts into the cut-away space is not lost: the edges of the bodies there are drawn thin and pale, and the cut takes the rest when it is applied (`in_2250`)
     if (cutWire) clips.forEach((q, idx) => {
       const planes = [new THREE.Plane(q.normal.clone().negate(), -q.constant), ...clips.filter((_, j) => j !== idx)]; // (the side this sheet takes away, where the others still keep it)
-      const mat = new THREE.LineBasicMaterial({ color: HEX.sectionLine, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
+      const mat = new THREE.LineBasicMaterial({ color: HEX.faded, transparent: true, opacity: 0.7, depthWrite: false, clippingPlanes: planes });
       for (const root of [body, moverGroup]) root?.traverse((o) => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh || !mesh.visible || !mesh.geometry.getAttribute("position") || mesh.userData.noGhost) return; // (an unseen mesh, the glass one, has no edges to show: its triangles are not a surface)
@@ -362,11 +362,11 @@ export function createView(host: HTMLElement) {
     Object.assign(cutMat, { side: THREE.DoubleSide, depthTest: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6, // (what is in front of it hides it, `in_396`)
       stencilWrite: true, stencilRef: 0, stencilFunc: THREE.NotEqualStencilFunc, stencilFail: THREE.ReplaceStencilOp, stencilZFail: THREE.ReplaceStencilOp, stencilZPass: THREE.ReplaceStencilOp });
     cutMat.onBeforeCompile = (sh) => {
-      Object.assign(sh.uniforms, { cutCl: cutUniforms.cl, cutCc: cutUniforms.cc, cutU: cutUniforms.u, cutV: cutUniforms.v, cutAt: cutUniforms.at, cutGap: hatch.gap, cutInk: hatch.color, cutWidth: hatch.width });
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW;").replace("#include <project_vertex>", "#include <project_vertex>\ncutW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
-      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW; uniform vec4 cutCl[8]; uniform int cutCc; uniform vec3 cutU; uniform vec3 cutV; uniform vec3 cutAt; uniform float cutGap; uniform vec3 cutInk; uniform float cutWidth;")
+      Object.assign(sh.uniforms, { cutCl: cutUniforms.cl, cutCc: cutUniforms.cc, cutU: cutUniforms.u, cutV: cutUniforms.v, cutAt: cutUniforms.at, hatchViewH: viewHeight, cutStrength: { value: settings.theme.cutHatchStrength }, cutGap: hatch.gap, cutInk: hatch.color, cutWidth: hatch.width });
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW; varying float hatchMm; uniform float hatchViewH; uniform vec3 cutAt;").replace("#include <project_vertex>", `#include <project_vertex>\ncutW = (modelMatrix * vec4(transformed, 1.0)).xyz; ${HATCH_SCALE("cutAt")}`);
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW; uniform vec4 cutCl[8]; uniform int cutCc; uniform vec3 cutU; uniform vec3 cutV; uniform vec3 cutAt; uniform float cutGap; varying float hatchMm; uniform float cutStrength; uniform vec3 cutInk; uniform float cutWidth;")
         .replace("#include <color_fragment>", "#include <color_fragment>\nfor(int i=0;i<8;i++){ if(i>=cutCc) break; if(dot(cutCl[i].xyz, cutW) + cutCl[i].w < 0.0) discard; } diffuseColor.rgb *= 0.9;")
-        .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n{ vec3 cutD = cutW - cutAt; float a = (dot(cutD, cutU) + dot(cutD, cutV)); float gap = cutGap; float width = cutWidth; ${HATCH_LINE} gl_FragColor.rgb = mix(gl_FragColor.rgb, cutInk, line); }`); // (after the light, so the lines are the edges' own colour)
+        .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n{ vec3 cutD = cutW - cutAt; float a = (dot(cutD, cutU) + dot(cutD, cutV)); float gap = cutGap; float width = cutWidth; ${HATCH_LINE} gl_FragColor.rgb = mix(gl_FragColor.rgb, cutInk, line * cutStrength); }`); // (after the light, so the lines are the edges' own colour)
     };
     cutMat.customProgramCacheKey = () => "cut-face";
     const cut = new THREE.Mesh(new THREE.PlaneGeometry(1e4, 1e4), cutMat);
@@ -819,6 +819,7 @@ export function createView(host: HTMLElement) {
     key.position.set(...([0, 1, 2].map((i) => eye[i]! + b.right[i]! * -0.7 * cam.distance + b.up[i]! * 0.9 * cam.distance) as unknown as Vec3));
     key.target.position.set(...cam.target);
     fill.position.set(...eye);
+    viewHeight.value = renderer.domElement.height; // (the hatch lines are spaced by it)
     pen.setSize(size.w, size.h);
     toolPass.prepare(active, !clips.length && !bodyMatrix);
     const sheet = toolPass.through();
@@ -850,7 +851,7 @@ export function createView(host: HTMLElement) {
   const pulse = (now: number): boolean => {
     const on = pulseSketch(now);
     if (on && !throughOn) {
-      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(HEX.teal).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
+      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(settings.theme.sketchLine).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
       for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.Material & { color?: THREE.Color }) | undefined; m?.color?.copy(colour); });
     }
     return on;

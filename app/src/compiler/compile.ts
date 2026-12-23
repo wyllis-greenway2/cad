@@ -6,8 +6,10 @@ import { withBody, withDerived } from "../operation/scene.ts";
 import { withSketchNames } from "../operation/sketchnames.ts";
 import type { Kernel, KernelGraph, KernelResult } from "./kernel/adapter.ts";
 import { solveScene } from "./solve.ts";
+import { followHosts } from "../operation/holehost.ts";
+import { wantsFacts, probesOf, factsKept, factsRead } from "./hostfacts.ts";
 import type { SolveOutcome } from "./solve.ts";
-import { buildGraph, isAside } from "./graph.ts";
+import { buildGraph, isAside, ASIDE } from "./graph.ts";
 import type { GraphResult } from "./graph.ts";
 import { cuttingSheets } from "../operation/cutface.ts";
 import { withWalls } from "../operation/throughcut.ts";
@@ -109,7 +111,7 @@ const BODY_CUT_AWAY = "an earlier step cut the whole body away";
 const upstreamOf = (error: string): string | null => /^upstream (\S+) failed$/.exec(error)?.[1] ?? null;
 /**
  * How many steps of the kernel's answer failed or were left out (a round that could not be made on the body a later step left). What is made beside the model is no step (`isAside`; `in_2977`, after review): a
- * round left out there is left out of the model as well and was counted twice, which could give the model to the second try for a fault it has too.
+ * round left out there is left out of the model as well and was counted twice, which could give the model to the second try for a fault it has too. The kernel counts the same way for `onlyIfFewer`.
  */
 export const troubles = (r: Pick<KernelResult, "ops">): number => r.ops.filter((o) => (!!o.error || !!o.skipped) && !isAside(o.id)).length;
 /**
@@ -152,17 +154,23 @@ export function partedRounds(r: Pick<KernelResult, "ops">): Record<string, strin
   });
   return Object.keys(out).length ? out : null;
 }
-export function compile(scene: Scene, kernel: Kernel, second = false): CompileOutcome {
+export function compile(scene: Scene, kernel: Kernel, second = false, /** how often the holes have been put back on what the kernel said (`hostfacts.ts`) */ rounds = 0): CompileOutcome {
   const T0 = performance.now();
   const known = settled.get(scene);
-  const solved = known ? { ...known, scene, moves: [] } : solveScene(scene);
+  const solved0 = known ? { ...known, scene, moves: [] } : solveScene(scene);
+  let hosted = followHosts(solved0.scene); // (the holes of a Cut are put back on their face, `dec_fastener_holes_follow_face`)
+  const asks = wantsFacts(hosted);
+  if (asks) hosted = followHosts(hosted, factsKept(hosted, buildGraph(withDerived(hosted)).graph));
+  const solved = { ...solved0, scene: hosted }; // (a copy: the points the turns were made about are written into it when the answer comes)
   const T1 = performance.now();
   let built = buildGraph(withDerived(solved.scene));
   let errors = built.errors;
   const sheets0 = cuttingSheets(solved.scene);
   const asked = projectionRequests(solved.scene); // (what the reference projections of the sketches see of the body is asked with the model, so they follow it, `dec_feature_project_edges`)
   const asking = (g0: KernelGraph): KernelGraph => {
-    const g1: KernelGraph = asked.length ? { ...g0, projections: asked } : g0;
+    const probes = asks ? probesOf(solved.scene, g0) : [];
+    const g2: KernelGraph = probes.length ? { ...g0, probes } : g0;
+    const g1: KernelGraph = asked.length ? { ...g2, projections: asked } : g2;
     return sheets0.length ? { ...g1, sheets: sheets0.map((h) => ({ at: [h.at[0], h.at[1], h.at[2]] as [number, number, number], n: [h.n[0], h.n[1], h.n[2]] as [number, number, number], ...(h.bodies ? { bodies: h.bodies } : {}) })) } : g1;
   };
   let graph: KernelGraph = asking(built.graph);
@@ -229,6 +237,8 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
     if (back && !askWithout()) break;
   }
   const without = Object.keys(gone).length ? gone : undefined;
+  // Another order of the same model is used only if it has fewer than `than` troubles: the kernel is told, so that one that loses is not described (`onlyIfFewer`). Who wins is as if it had been made whole.
+  const onlyIfFewer = (g: KernelGraph, than: number): KernelResult => kernel.evaluate({ ...g, onlyIfFewer: { than, aside: ASIDE } });
   // A round that cut into what a later step made when it was made after that step is kept in front of it (`heldRounds`), and the model asked again: used unless more of it fails or is left out that way.
   let held: Record<string, string[]> | undefined;
   let standing: Set<string> | undefined;
@@ -267,7 +277,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
     const fit = ran ? withHeld(ran, built) : null;
     if (fit?.held) {
       const graph2 = asking(fit.built.graph);
-      const result2 = kernel.evaluate(graph2);
+      const result2 = onlyIfFewer(graph2, troubles(result) + 1); // (used when it has no more troubles)
       if (result2.stale || troubles(result2) <= troubles(result)) { built = fit.built; graph = graph2; result = result2; errors = fit.built.errors; held = fit.held; }
     }
   }
@@ -296,7 +306,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   if (built.floated && !result.stale && troubles(result) > 0) {
     const again = buildGraph(withDerived(solved.scene), undefined, true, without, undefined, standing);
     const graph2 = asking(again.graph);
-    const result2 = kernel.evaluate(graph2);
+    const result2 = onlyIfFewer(graph2, troubles(result));
     if (result2.stale || troubles(result2) < troubles(result)) { graph = graph2; result = result2; errors = again.errors; plain = true; held = undefined; }
   }
   const T3 = performance.now();
@@ -321,6 +331,12 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   }
   // an answer that is not the answer for this graph (the browser: the last one shown while the new one is made) would give the body parts of another model: the figure of a step just made, taken from the face it was drawn on, loses its
   // pieces named after the body's edges and the step is "gone" (`in_1354`: an arrow pulled, then a number typed). While the answer is awaited the parts the scene has are kept; the answer's parts come with it.
+  // the answer says where a named face of a hole stands, and the point a turn was made about: a hole that is not there yet is put there, and the model asked again (`dec_fastener_holes_follow_face`)
+  if ((asks || solved.scene.steps.some((st) => st.params.rx !== undefined)) && !result.stale) {
+    const moved = followHosts(solved.scene, factsRead(solved.scene, graph, result));
+    if (moved.parts !== solved.scene.parts && rounds < 3) return compile(moved, kernel, second, rounds + 1);
+    solved.scene = moved; // (only the points the turns were made about are new: nothing to ask again)
+  }
   const keep = !!result.stale && Object.values(solved.scene.parts).some((p) => p.origin === "body");
   // the projections' curves as the body is now: only from an answer that is this graph's own (the browser's last answer, shown while the new one is made, is of the model before)
   const projected = result.stale ? solved.scene : withProjected(solved.scene, result.projections);
@@ -334,7 +350,7 @@ export function compile(scene: Scene, kernel: Kernel, second = false): CompileOu
   const again = bound.scene !== placed || follows ? solveScene(follows ? withProjections(bound.scene) : bound.scene, bound.moved) : null;
   const lostProjections = Object.fromEntries(projectionsOf(projected).flatMap((r) => (r.lost ? [[r.id, r.lost]] : [])));
   // a part a step was built from moved to follow its edge: the kernel was asked with it where it was, so the model is made again with it where it is now (once: the relations point at edges that are there)
-  if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true);
+  if (again && !second && (bound.moved.size || follows) && again.moves.some((m) => m.type === "movePart" && usedBySteps(again.scene).has(m.ref))) return compile(again.scene, kernel, true, rounds);
   const derived = withSketchNames(withDerived(again ? again.scene : bound.scene));
   return logged([T0, T1, T2, T3, performance.now()], graph.ops.length, remembered({ scene: Object.keys(cuts).length || Object.keys(reach).length ? { ...derived, ...(Object.keys(cuts).length ? { cutOf: cuts } : {}), ...(Object.keys(reach).length ? { cutReach: reach } : {}) } : derived, solve: again ? { ...again, moves: [...solved.moves, ...again.moves] } : solved, kernel: result, errors, ...(bound.lost.length ? { lost: bound.lost } : {}), ...(Object.keys(lostProjections).length ? { projections: lostProjections } : {}), ...(Object.keys(faced.adrift).length ? { adrift: faced.adrift } : {}), ...(Object.keys(notes).length ? { notes } : {}), ...(Object.keys(skipped).length ? { skipped } : {}), ...(Object.keys(modes).length ? { modes } : {}), ...(Object.keys(through).length ? { through } : {}), ...(Object.keys(problems).length ? { problems } : {}) }, plain, without, held, standing));
 }

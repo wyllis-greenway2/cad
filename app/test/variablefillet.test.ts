@@ -74,7 +74,7 @@ test("a chamfer that is 3 mm at one end of the edge and 9 mm at the other is mad
   const base = vol(run(s, { type: "removeStep", id: "s_014" } as never));
   const a = set(s, { mode: "chamfer", value: 3, end: 9 });
   assert.deepEqual(a.outcome.errors, {});
-  assert.match(Object.values(a.outcome.notes ?? {}).join(" "), /no chamfer whose size changes along its edge/);
+  assert.match(Object.values(a.outcome.notes ?? {}).join(" "), /the chamfer that changes size along its edge was built a simpler way/);
   // the section of the cut is a triangle of d * d / 2 and d changes from 3 to 9 along 17.9 mm: the volume is 17.9 / 2 * (3 * 3 + 3 * 9 + 9 * 9) / 3
   const removed = (17.9 / 2) * ((9 + 27 + 81) / 3);
   assert.ok(Math.abs(base - vol(a) - removed) < 0.1, `removed ${(base - vol(a)).toFixed(2)} of ${removed.toFixed(2)}`);

@@ -13,7 +13,7 @@ import { typedLength, roughLength, lengthBoxText, lengthSetWithUnit, unitName } 
 import { typedNumber } from "../shared/numbers.ts";
 import { settings } from "../shared/settings.ts";
 import type { Vec3 } from "../math/vec.ts";
-import { dot } from "../math/vec.ts";
+import { dot, add as add3, scale as scale3, cross as crossV } from "../math/vec.ts";
 import type { Part } from "../operation/part.ts";
 import { normalOfPlane, pointOf, roundOf } from "../operation/part.ts";
 import { holeOnFace, holeSnap, moveToDistance, insideMesh, edgeLines } from "./holeone.ts";
@@ -27,6 +27,8 @@ import { readFaceOutline, readLinesPath, planeBasis } from "../operation/pathmap
 import { pathRuleFields, pathRepeatNumbers, pathRepeatStart } from "./pathrepeat.ts";
 import type { PathRepeatValues } from "./pathrepeat.ts";
 import { faceEdges } from "./offsetbody.ts";
+import { hostOfFace, namedHost } from "./faceedit.ts";
+import type { HostRecord } from "../operation/holehost.ts";
 import { partDrawing, receiverDrawing } from "./partdrawing.ts";
 import { receiverLabel, countersink, counterbore, FASTENER_FAMILIES, FASTENER_SIZES, FASTENER_SOURCES, CLEARANCE_FIT_LIST as CLEARANCE_FITS, RECEIVER_KINDS, isFastenerSize, receiversText, makeNut, makeCountersunk, makeWasher, farNutSteps, makeSocketHead, lengthAdvice, STANDARD_LENGTHS, countersunkDims, socketHeadDims, clearanceHole, tapHole, chartEngagement, nutTrap, receiverProblem, receiverSteps, screwFor, seatDepth, washerable, washerTop, washerInPlace, washerDims, longestStandard, shortestStandard, screwInPlace, nutInPlace, farNutInPlace, holeNumbers, holeStandard, ownOfKind, OWN_FOR, sinkDepth } from "../operation/fasteners.ts";
 import type { FastenerFamily, FastenerSize, PartSteps, ReceiverKind, ClearanceFit, FaceSpot, HoleOwn, HoleOwnKey, HoleNumbers } from "../operation/fasteners.ts";
@@ -107,7 +109,7 @@ export function addPart(session: Session, v: AddPartValues): Result<Session> {
   if (!steps.ok) return steps;
   const c = oneCommand(scene(session), steps.value);
   if (!c.ok) return c;
-  const s = run(session, c.value);
+  const s = run(session, c.value, { tool: true });
   return s.message ? err(s.message) : ok(s);
 }
 
@@ -174,8 +176,9 @@ export function ownNote(v: ReceiverValues): string {
 export const hasOwn = (v: ReceiverValues): boolean => OWN_FIELDS.some((f) => (v[f.field] ?? "").trim() !== "");
 /** The clearance fits as the panel names them: close, normal and loose are ISO 273's fine, medium and coarse series, each with its diameter for the size. */
 export function fitChoices(size: string): { id: string; label: string }[] {
-  const words: Record<ClearanceFit, string> = { fine: "close", medium: "normal", coarse: "loose" };
-  return CLEARANCE_FITS.map((f) => ({ id: f, label: isFastenerSize(size) ? `${words[f]} (${lengthBoxText(clearanceHole(size, f))} ${unitName("mm")})` : words[f] }));
+  const words: Record<ClearanceFit, string> = { fine: "close", medium: "normal", coarse: "loose" }; // (each with its diameter is a whole text of its own, so it can be translated, `dec_languages`)
+  const sized: Record<ClearanceFit, (d: string, unit: string) => string> = { fine: (d, unit) => `close (${d} ${unit})`, medium: (d, unit) => `normal (${d} ${unit})`, coarse: (d, unit) => `loose (${d} ${unit})` };
+  return CLEARANCE_FITS.map((f) => ({ id: f, label: isFastenerSize(size) ? sized[f](lengthBoxText(clearanceHole(size, f)), unitName("mm")) : words[f] }));
 }
 const kindOf = (s: string): ReceiverKind => (RECEIVER_KINDS.find((k) => k.id === s)?.id ?? "clearance");
 const fitOf = (s: string): ClearanceFit => (s === "fine" || s === "coarse" ? s : "medium");
@@ -389,7 +392,7 @@ function hardwareOf(v: ReceiverValues, through: number, reach: number, stack: nu
     else if (stack <= 1.5 * preferred + 1e-6 && stack <= limit + 1e-6) { autoDepth = through; depthNote = `right through, ${roughLength(stack)}`; }
     else {
       autoDepth = Math.max(Math.min(preferred, Math.floor(limit)), recess + dia);
-      depthNote = `${roughLength(autoDepth)} deep${limit < preferred ? ": the holes would meet beyond " + roughLength(limit) : ` (a ${preferred} mm screw; through would be ${roughLength(stack)})`}`;
+      depthNote = limit < preferred ? `${roughLength(autoDepth)} deep: the holes would meet beyond ${roughLength(limit)}` : `${roughLength(autoDepth)} deep (a ${preferred} mm screw; through would be ${roughLength(stack)})`;
       if (limit < recess + dia) depthNote += ". They are too close: spread them out";
     }
   }
@@ -845,6 +848,21 @@ export function makeHolePoints(session: Session, v: ReceiverValues): Result<Sess
   if (next.message) return err(next.message);
   return ok({ ...next, click: { ...next.click, selection: [face, ...refs], spot: "" } });
 }
+const hosted = (near: HostRecord | null, steps: PartSteps, far: HostRecord | null | undefined = null): PartSteps => (!near ? steps : steps.map((make) => (s) => { const c = make(s); return c.type === "addStep" ? { ...c, step: { ...c.step, params: { ...c.step.params, host: JSON.stringify(near), ...(far ? { hfar: JSON.stringify(far) } : {}) } } } : c; }));
+/** The face the other side of a hole comes out of: the flat face of a body that the axis reaches `reach` from the face of the hole, facing the other way. */
+function farHost(sc: Scene, at: FaceSpot, reach: number): HostRecord | null {
+  const n = crossV(at.u, at.v), l = Math.hypot(...n) || 1;
+  const out: Vec3 = [n[0] / l, n[1] / l, n[2] / l];
+  const end: Vec3 = [at.centre[0] - out[0] * reach, at.centre[1] - out[1] * reach, at.centre[2] - out[2] * reach];
+  for (const f of Object.values(sc.parts)) {
+    if (!isFlatFace(f) || dot(normalOfPlane(f), out) > -1 + 1e-6 || Math.abs(dot(out, [f.at[0] - end[0], f.at[1] - end[1], f.at[2] - end[2]])) > 1e-3) continue;
+    const m = f.mesh!;
+    if (![0, 1, 2].every((k) => { let lo = Infinity, hi = -Infinity; for (let i = k; i < m.length; i += 3) { lo = Math.min(lo, m[i]!); hi = Math.max(hi, m[i]!); } return end[k]! >= lo - 1e-3 && end[k]! <= hi + 1e-3; })) continue;
+    const h = hostOfFace(sc, f.ref) ?? namedHost(sc, f.ref, end, [-out[0], -out[1], -out[2]]);
+    if (h) return h;
+  }
+  return null;
+}
 /** The steps of one Cut carry one mark, so that they are one row of the History (`in_3176`, question 9: "just put a fastener operation in history maybe?"). `key` is one no other Cut has. */
 const oneCut = (key: string, steps: PartSteps): PartSteps => steps.map((make) => (s) => { const c = make(s); return c.type === "addStep" ? { ...c, step: { ...c.step, params: { ...c.step.params, fcut: key } } } : c; });
 export function cutReceiver(session: Session, v: ReceiverValues): Result<Session> {
@@ -853,21 +871,36 @@ export function cutReceiver(session: Session, v: ReceiverValues): Result<Session
   const p = plan.value;
   const label = receiverLabel(p.kind, p.size, p.own), cutAlready = (at: { centre: readonly number[] }): boolean => scene(session).steps.some((st) => st.type === "revolve" && st.params.label === label && [0, 1, 2].every((k) => Math.abs(Number(st.params[["ax", "ay", "az"][k]!]) - at.centre[k]!) < 1e-6));
   if (p.spots.length && p.spots.every(cutAlready)) return err(`${label} is cut at ${p.spots.length === 1 ? "this place" : "these places"} already: move the hole, change the size, or take the first one out of the History list`);
-  // (a nut put in its pocket is its own body in the pocket's plane, so a name for that face is then two faces: each spot is drawn on its own plane, as on a curved surface)
-  const spots = p.insert?.nut === "near" ? p.spots.map((x) => ({ ...x, own: true })) : p.spots;
-  const steps: PartSteps = spots.flatMap((at) => [...receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), ...(p.far ? farNutSteps(p.size, at, p.stack) : [])]);
+  // the face the holes are cut into, kept by every step of the Cut so that what it draws stays on it (`dec_fastener_holes_follow_face`); and, for what is on the other side, the face there
+  const round = p.curved ? selectedRound(session) : null;
+  const faceRef = round?.ok ? round.value.face.ref : p.spot.plane;
+  const behind = p.curved ? null : hostOfFace(scene(session), faceRef); // (the step behind a flat face; else the face's name)
+  const outOf = (at: FaceSpot): Vec3 => unit3(cross3v(at.u, at.v));
+  const nears = p.spots.map((at) => behind ?? namedHost(scene(session), faceRef, at.centre, outOf(at)));
+  // (a nut put in its pocket is its own body in the pocket's plane, so a name for that face is then two faces: each spot is drawn on its own plane, as on a curved surface; so is what is to follow the face)
+  const spots = nears.some((h) => !!h) || p.insert?.nut === "near" ? p.spots.map((x) => ({ ...x, own: true })) : p.spots;
+  const through = v.depth.trim() === "" && p.depth >= p.stack - 1e-6; // (right through: the far end of the hole stays past the far face)
+  const fars = spots.map((at, i) => {
+    if (!(through || p.far)) return null;
+    if (!p.curved) return farHost(scene(session), at, p.stack);
+    const h = nears[i], out = outOf(at); // (straight through a round wall: it comes out of the same face, the other side of the axis)
+    if (!h?.f?.r || h.f.r < 0 || !through) return null;
+    const far = add3(h.f.o, scale3(out, -h.f.r));
+    return namedHost(scene(session), faceRef, far, [-out[0], -out[1], -out[2]]);
+  });
+  const steps: PartSteps = spots.flatMap((at, i) => [...hosted(nears[i] ?? null, receiverSteps(p.kind, p.size, p.fit, p.depth, at, p.engagement, p.drill, p.washer, p.own), through ? fars[i] : null), ...(p.far ? hosted(fars[i] ?? null, farNutSteps(p.size, at, p.stack)) : [])]);
   if (p.insert) { // (the hardware goes in after every hole is cut: a cut is made on the last body, which a screw must not be)
     const ins = p.insert;
-    for (const at of spots) {
+    spots.forEach((at, i) => {
       const c = at.centre;
-      if (ins.washer) steps.push(...washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth)));
-      if (ins.screw) steps.push(...screwInPlace(ins.screw.family, p.size, ins.screw.length, at, ins.screw.seat));
-      if (ins.nut === "near") steps.push(...nutInPlace(p.size, at.plane, c, at.u, at.v, at.own));
-      if (ins.nut === "far") steps.push(...farNutInPlace(p.size, at, p.stack));
-    }
+      if (ins.washer) steps.push(...hosted(nears[i] ?? null, washerInPlace(p.size, at, washerTop(p.kind, p.size, p.own.boreDepth))));
+      if (ins.screw) steps.push(...hosted(nears[i] ?? null, screwInPlace(ins.screw.family, p.size, ins.screw.length, at, ins.screw.seat)));
+      if (ins.nut === "near") steps.push(...hosted(nears[i] ?? null, nutInPlace(p.size, at.plane, c, at.u, at.v, at.own)));
+      if (ins.nut === "far") steps.push(...hosted(fars[i] ?? null, farNutInPlace(p.size, at, p.stack)));
+    });
   }
   const c = oneCommand(scene(session), oneCut(nextId(scene(session), "s"), steps));
   if (!c.ok) return c;
-  const s = run(session, c.value);
+  const s = run(session, c.value, { tool: true });
   return s.message ? err(s.message) : ok(s);
 }

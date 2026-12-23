@@ -255,7 +255,7 @@ export function withProjected(s: Scene, answers: readonly ProjectionAnswer[] | u
     let fresh = was.reduce((m, n) => Math.max(m, n + 1), 0);
     const kept = new Set(match.to);
     match.curves.forEach((c, j) => { if (!kept.has(j)) { curves.push(c); names.push(fresh++); } });
-    const said = [a.lost ? `${a.lost} of the faces and edges it was projected from ${a.lost === 1 ? "is" : "are"} not there any more` : null, gone.length ? goneWords(gone.length) : null].filter((x): x is string => !!x);
+    const said = [a.lost ? (a.lost === 1 ? "1 of the faces and edges it was projected from is not there any more" : `${a.lost} of the faces and edges it was projected from are not there any more`) : null, gone.length ? goneWords(gone.length) : null].filter((x): x is string => !!x);
     const lost = said.length ? said.join("; ") : undefined;
     if (sameCurves(r.curves, curves) && sameNumbers(was, names) && sameNumbers(r.gone ?? [], gone) && r.lost === lost && (r.approx ?? 0) === a.approx) return r;
     changed = true;

@@ -1,9 +1,9 @@
 // The menu (a right click, a long press, the two-finger click): a short list at the pointer. It displays what the actions service says and reports which row was chosen.
-import { windowFrame, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll } from "./look.ts";
-import { C, LAYER, RADIUS, TEXT_SIZE, WEIGHT } from "../shared/style.ts";
+import { windowFrame, squareCss, WINDOW, WINDOW_ROW, ROW_HOVER, ROW_LIT, ICON_AT, growFrom, shrinkInto, stay, windowScroll, badge } from "./look.ts";
+import { C, LAYER, TEXT_SIZE, WEIGHT, SPACE } from "../shared/style.ts";
 import { t as tr } from "../shared/i18n.ts";
 import { iconSvg } from "./icons.ts";
-export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string; /** an icon of the app's set at the row's start; `detail`: words at its end; `warn`: both in the warning colour (`in_2759`) */ icon?: string; detail?: string; warn?: boolean }
+export interface Row { id: string; label: string; enabled: boolean; why: string | null; group?: string; /** the id a small trash can at the row's end reports (the row's own press opens it as before) */ trash?: string; /** an icon of the app's set at the row's start; `detail`: words at its end; `warn`: the icon stands on the amber warning badge and the words are strong (`in_2759`) */ icon?: string; detail?: string; warn?: boolean }
 
 export function createMenu(host: HTMLElement, onChoose: (id: string) => void, onBlocked: (why: string) => void = () => {}, iconOf: (id: string) => string | undefined = () => undefined) {
   const el = document.createElement("div");
@@ -23,17 +23,18 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
       els = []; lit = -1;
       const { head, body } = windowFrame(el); // (the same frame as the History list: a header that stays, the rows scrolling under it, `in_2123`)
       for (const [i, r] of rows.entries()) {
-        if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = `height:1px;background:${C.lineStage};margin:4px 6px`; body.appendChild(hr); }
+        if (i > 0 && (i === list.length || (rows[i - 1]!.group ?? "") !== (r.group ?? ""))) { const hr = document.createElement("div"); hr.style.cssText = `height:1px;background:${C.line};margin:${SPACE.tight} ${SPACE.close}`; body.appendChild(hr); }
         const b = document.createElement("div");
         const icon = r.icon ?? iconOf(r.id), anyIcon = rows.some((x) => (x.icon ?? iconOf(x.id)) !== undefined);
         if (anyIcon || r.detail) { // (an icon at the start of every row of a list that has any, so the words line up; the words of the row's state at its end)
-          b.style.display = "flex"; b.style.alignItems = "center"; b.style.gap = "10px";
+          b.style.display = "flex"; b.style.alignItems = "center"; b.style.gap = SPACE.loose;
           const i = document.createElement("span");
-          i.style.cssText = `display:inline-flex;width:18px;height:18px;flex:none;color:${r.warn ? C.amberLine : C.ink}`;
-          if (icon) i.innerHTML = iconSvg(icon);
+          i.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;color:${C.ink}`;
+          if (r.warn) i.append(badge("amber", { icon: icon ?? "warn" })); // (the warning's mark is the one amber badge, as on the ⋯ button: a bare amber icon on the white window is too faint)
+          else if (icon) i.innerHTML = iconSvg(icon);
           const t = document.createElement("span"); t.textContent = tr(r.label); t.style.cssText = "flex:1;min-width:0";
           b.append(...(anyIcon ? [i] : []), t);
-          if (r.detail) { const d = document.createElement("span"); d.textContent = r.detail; d.style.cssText = `flex:none;font-size:${TEXT_SIZE.note};color:${r.warn ? C.amberInk : C.textMuted};${r.warn ? `font-weight:${WEIGHT.strong}` : ""}`; b.append(d); }
+          if (r.detail) { const d = document.createElement("span"); d.textContent = r.detail; d.style.cssText = `flex:none;font-size:${TEXT_SIZE.note};color:${r.warn ? C.ink : C.faded};${r.warn ? `font-weight:${WEIGHT.strong}` : ""}`; b.append(d); }
         } else b.textContent = tr(r.label);
         b.style.cssText += `;${WINDOW_ROW};cursor:${r.enabled ? "pointer" : "default"};opacity:${r.enabled ? 1 : 0.4}`; // tap targets of about 44 px
         if (r.enabled) {
@@ -42,10 +43,10 @@ export function createMenu(host: HTMLElement, onChoose: (id: string) => void, on
           b.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.id); });
         } else if (r.why) b.addEventListener("pointerup", (e) => { e.stopPropagation(); onBlocked(r.why!); }); // (a dimmed row says why when it is pressed: no long tooltips, `in_541`)
         if (r.trash) { // (a trash can at the end of the row: the app's own icon, `in_2752`)
-          b.style.display = "flex"; b.style.alignItems = "center"; b.style.justifyContent = "space-between"; b.style.gap = "10px";
+          b.style.display = "flex"; b.style.alignItems = "center"; b.style.justifyContent = "space-between"; b.style.gap = SPACE.loose;
           const t = document.createElement("div");
           t.innerHTML = iconSvg("trash"); t.title = "Delete";
-          t.style.cssText = `display:flex;width:24px;height:24px;flex:none;cursor:pointer;color:${C.textMuted};border-radius:${RADIUS.numberBox}`;
+          t.style.cssText = squareCss({ height: 24, min: 24, pad: 0 }, `flex:none;color:${C.faded}`); // (a row's icon: the squarer control)
           t.addEventListener("pointerenter", () => (t.style.background = ROW_LIT));
           t.addEventListener("pointerleave", () => (t.style.background = ""));
           t.addEventListener("pointerup", (e) => { e.stopPropagation(); onChoose(r.trash!); });

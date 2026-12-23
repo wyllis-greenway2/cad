@@ -1,5 +1,5 @@
 // Every behavioural and look value lives here (`prin_variable_over_hardcoded`); the colours and the sizes of the interface (its type, corners, edges, gaps and layers) are in `shared/style.ts`, the one place for them (`dec_feature_dark_theme`, `in_2704`), and are named from here. The tuned values are the human's: copied from the prototype's settings, not changed.
-import { HEX, UNIT, V } from "./style.ts";
+import { C, HEX, UNIT, V } from "./style.ts";
 /**
  * Which constraints a snap or a hint taken while drawing or dragging makes by itself (`dec_auto_constraint_toggles`, `in_2693`, `in_2694`): one switch for each kind that is offered, ALL OFF by default, so the
  * default stays what `dec_hints_place_only` says (`in_1329`, `in_2691`): a snap only places and its constraint is offered as an amber bubble. A kind switched on in Settings is made at once in place of the offer.
@@ -91,7 +91,7 @@ export const settings = {
       fitAll: ["home"], lookN: ["n"], // (zoom to fit by the Home key, with no button, and N looks at the selection, `in_2691` questions 25 and 26, `in_2689`, `f360-typed-size-off-screen-no-fit`, `onshape-shortcuts-silent-or-different`)
     } as Record<string, string[]>,
   },
-  sketch: { /** the open sketch's lines go from blue to pale blue and back in this long, ms, and with nothing else moving a picture of it is made this often (`in_3179`) */ pulseMs: 2400, pulseFrameMs: 50, snapOn: true, /** drawing pulls a point to corners, level, upright and parallel (off in Settings: the point is where the pointer is, `in_2660`) */ /** the dashed arrow of a length or a diameter (`in_1889`): how far it stands off the line it measures, how far each tip stops short of what it points at, and the length of a tip, in pixels */ dimOffsetPx: 24, /** how far a press on a bubble moves before it carries the bubble, in pixels (`in_1900`) */ bubbleDragPx: 4, /** the side of the little square drawn in a square corner, px (`in_1919`) */ cornerMarkPx: 10, /** how long what a part just drawn or moved is close to stays on offer, and how long it takes to fade, ms (`in_1917`; the rebuild's `marks.stayMs` and `fadeMs`) */ recentStayMs: 4000, recentFadeMs: 700, /** a sketch a step put away fades out over this long, and the notice that says so stays this long, in ms (`in_1997`) */ hiddenFadeMs: 500, hiddenStayMs: 6000, /** a row of the History list whose thing was changed flashes this long (`in_2014`) */ rowFlashMs: 900, /** how faint the other bubbles go while one is pointed at (`in_1912`) */ bubbleDimOpacity: 0.2, /** a bubble this close to its spot has no arrow to it, px (`in_1915`) */ spotArrowMinPx: 6, /** how long a constraint on offer takes to come in, in ms (`in_1908`) */ offerFadeMs: 160, /** the most constraints offered for a selection before the "⋯" that opens the rest (`in_1926`) */ offerMax: 1, arrowGapPx: 5, arrowHeadPx: 8, /** whether a snap or a hint taken while drawing also makes its constraint (`in_1329`: no, it only places; a constraint is made when it is asked for), kind by kind (`dec_auto_constraint_toggles`) */ autoConstraints, /** the one switch these were (`in_1329`), kept as a way to set every kind it stood for at once and to ask whether they are all on (not the two guides of `in_2706`, which it never made): nothing in the app reads it */ get hintConstraints(): boolean { return autoBefore.every((k) => autoConstraints[k]); }, set hintConstraints(on: boolean) { for (const k of autoBefore) autoConstraints[k] = on; }, snapPx: 12, alignPx: 6, roundMm: 0.01, hintDeg: 4, nearFrac: 0.08 }, // (nearFrac: a corner within this fraction of a circle's radius (or of a line's length) of it, but not on it, is offered "coincident" / "on line" when the circle or line is selected, `in_244`) // (hintDeg: a line being drawn within this many degrees of level, upright, parallel, square or tangent takes it and offers the constraint) // drawing: a point within this many pixels of a corner snaps to it; free points are rounded to this so sizes read 40.00; within alignPx of the line through a corner, level or upright, a point lines up with it
+  sketch: { /** the open sketch's lines go from the solid teal to the strong one and back in this long, ms, and with nothing else moving a picture of it is made this often (`in_3179`) */ pulseMs: 2400, pulseFrameMs: 50, snapOn: true, /** drawing pulls a point to corners, level, upright and parallel (off in Settings: the point is where the pointer is, `in_2660`) */ /** the dashed arrow of a length or a diameter (`in_1889`): how far it stands off the line it measures, how far each tip stops short of what it points at, and the length of a tip, in pixels */ dimOffsetPx: 24, /** how far a press on a bubble moves before it carries the bubble, in pixels (`in_1900`) */ bubbleDragPx: 4, /** the side of the little square drawn in a square corner, px (`in_1919`) */ cornerMarkPx: 10, /** how long what a part just drawn or moved is close to stays on offer, and how long it takes to fade, ms (`in_1917`; the rebuild's `marks.stayMs` and `fadeMs`) */ recentStayMs: 4000, recentFadeMs: 700, /** a sketch a step put away fades out over this long, and the notice that says so stays this long, in ms (`in_1997`) */ hiddenFadeMs: 500, hiddenStayMs: 6000, /** a row of the History list whose thing was changed flashes this long (`in_2014`) */ rowFlashMs: 900, /** how faint the other bubbles go while one is pointed at (`in_1912`) */ bubbleDimOpacity: 0.2, /** a bubble this close to its spot has no arrow to it, px (`in_1915`) */ spotArrowMinPx: 6, /** how long a constraint on offer takes to come in, in ms (`in_1908`) */ offerFadeMs: 160, /** the most constraints offered for a selection before the "⋯" that opens the rest (`in_1926`) */ offerMax: 1, arrowGapPx: 5, arrowHeadPx: 8, /** whether a snap or a hint taken while drawing also makes its constraint (`in_1329`: no, it only places; a constraint is made when it is asked for), kind by kind (`dec_auto_constraint_toggles`) */ autoConstraints, /** the one switch these were (`in_1329`), kept as a way to set every kind it stood for at once and to ask whether they are all on (not the two guides of `in_2706`, which it never made): nothing in the app reads it */ get hintConstraints(): boolean { return autoBefore.every((k) => autoConstraints[k]); }, set hintConstraints(on: boolean) { for (const k of autoBefore) autoConstraints[k] = on; }, snapPx: 12, alignPx: 6, roundMm: 0.01, hintDeg: 4, nearFrac: 0.08 }, // (nearFrac: a corner within this fraction of a circle's radius (or of a line's length) of it, but not on it, is offered "coincident" / "on line" when the circle or line is selected, `in_244`) // (hintDeg: a line being drawn within this many degrees of level, upright, parallel, square or tangent takes it and offers the constraint) // drawing: a point within this many pixels of a corner snaps to it; free points are rounded to this so sizes read 40.00; within alignPx of the line through a corner, level or upright, a point lines up with it
   // the assembly aids of the alignment menu (`dec_feature_assembly_aids`, `in_2704`, `in_2705`)
   assembly: {
     explodeStart: 0.5, // the exploded view opens with each body this much of its distance from the middle of the assembly further out (0 is the assembly as it is)
@@ -128,7 +128,8 @@ export const settings = {
   theme: {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
-    sketchFillOpacity: 0.4, // a closed sketch is filled with teal hatch lines that lie on its plane (`in_194`, `in_3205`): how strong they are,
+    sketchFillOpacity: 0.3, // a closed sketch is filled with teal hatch lines that lie on its plane (`in_194`, `in_3205`): how strong they are, well under its own lines,
+    cutHatchStrength: 0.55, // how much of the edges' colour a cross section's hatch line has, under an edge drawn,
     sketchHatchGapPx: 6, // how far apart the hatch lines stand on the screen, at any zoom (`in_3210`),
     sketchHatchPx: 1, // and how wide each is on the screen
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
@@ -136,19 +137,19 @@ export const settings = {
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body as number, // (the default body colour: grey on the light theme, black on the dark one, `applyTheme`)
     bodyEdge: HEX.bodyEdge, // a body's edges: a little softer than a sketch's lines, so the two are told apart (`in_3196`)
-    sketchPulse: HEX.sketchPulse as string | number, // (the other end of the open sketch's pulse; the theme sets it)
+    sketchPulse: HEX.tealStrong as string | number, // (the other end of the open sketch's pulse; the theme sets it)
     sketchLine: HEX.teal, // a sketch's lines: the teal of its hatching (`in_3206`)
     seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
-    /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
-    markScore: HEX.markScore,
+    /** a drawn line marked score or engrave (`in_564`): on screen teal dashes and a thicker orange line; cut is the usual charcoal line */
+    markScore: HEX.teal,
     markEngrave: HEX.markEngrave,
-    /** the toolpath preview (`in_570`): a cut line is red, score and engrave are the colours of their marks, a travel move a pale grey */
-    previewCut: HEX.previewCut,
-    previewTravel: HEX.previewTravel,
+    /** the toolpath preview (`in_570`): a cut line is red, score and engrave are the colours of their marks, a travel move a grey */
+    previewCut: HEX.red,
+    previewTravel: HEX.faded,
     /** the fastener tool's preview (`in_912`): the holes and the hardware drawn as a wireframe, in the charcoal of a body's edges */
-    previewWire: HEX.edge,
+    previewWire: HEX.ink,
     /** the edge of the sheet in the toolpath preview (`in_572`) */
-    previewSheet: HEX.previewSheet,
+    previewSheet: HEX.ink,
     outlines: true, // the dark lines along a body's edges: off, the body is drawn by its shading alone (`in_459`; the menu row switches it, the choice is kept)
     /** how faint the edges of a body behind a face are drawn while a sketch tool is on (`in_324`) */
     hiddenEdgeOpacity: 0.22,
@@ -157,13 +158,13 @@ export const settings = {
     /** The colours of a sketch's marks, in one place (`dec_refactor_old_app` 3): what is lit on the parts, the lines that go with a mark, and a bubble's own colours. The values are those the drawing files held each for itself. */
     sketch: {
       tied: HEX.amber, // the parts an open relation ties the selection to (amber)
-      refused: HEX.refused, // what a refused change would have broken (mild red, fading)
+      refused: HEX.red, // what a refused change would have broken (red, fading)
       held: HEX.green, // what already held when it was asked for again (green, fading, `in_1103`)
-      copies: HEX.copies, // the copies an open repeat would make (soft blue, `in_244`)
-      // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is a muted blue and fully defined stays the ink of a sketch's lines (`sketchLine`), as other CAD
-      // programs have it (blue and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
-      underDefined: HEX.underDefined as number, // (the dark theme uses the teal instead, `applyTheme`)
-      fullyDefined: HEX.edge,
+      copies: HEX.teal, // the copies an open repeat would make (teal, `in_244`, `dec_control_styles`)
+      // the detailed display only (`dec_detailed_display`, `in_2694`): the lines of the open sketch by its state. Under-defined is the teal of a sketch's lines and fully defined the ink, as other CAD
+      // programs have two (a colour and black); the colour is the whole sketch's, not each line's: the solver says how free a sketch is, not which of its lines (`sketchFreedom`)
+      underDefined: HEX.teal as number, // (the theme's solid teal, `applyTheme`)
+      fullyDefined: HEX.ink,
       // construction geometry (`dec_feature_construction_geometry`, `in_2704`): dashed in the ink every drawn line has, with a dash this many times the dash of a measured arrow and of the faded sketches, which are
       // paler and shorter (the AI's choice of look, for the owner: told apart from the other dashed lines by its ink and its longer dash)
       construction: HEX.teal, constructionDash: 2.2,
@@ -172,14 +173,14 @@ export const settings = {
       reference: HEX.reference, referenceDash: 1.4,
       guideLine: HEX.amber, // the dashed line that says the pointer lines up with something (amber, as in the rebuild, `in_1889`)
       guide: HEX.teal, // a plane a tool draws as a guide (the mirror's plane)
-      corrected: HEX.corrected, // a figure under way whose number was just put right
-      note: HEX.note, // the lines that go with a mark: an angle's arc, the segment a distance measures
+      corrected: HEX.amber, // a figure under way whose number was just put right
+      note: HEX.faded, // the lines that go with a mark: an angle's arc, the segment a distance measures
       dot: HEX.ink, // the small dark dot at a centre or on a picked edge
-      bubbleBorder: V.lineSoft,
-      bubbleBroken: V.bubbleBroken,
-      bubbleOffer: V.amber, bubbleHeld: V.green, bubbleArrow: V.bubbleArrow, // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
-      bubbleInk: V.ink,
-      offerBorder: V.teal, // the bar of offers below a selection
+      bubbleBorder: C.line, // (what is drawn by CSS or in an SVG names the custom property, so it follows the theme)
+      bubbleBroken: V.red,
+      bubbleOffer: V.amber, bubbleHeld: V.green, bubbleArrow: C.faded, // a constraint that is on offer, not yet made: its bubble on the part, edged in the amber of what it would tie (`in_1889`, `in_1899`)
+      bubbleInk: C.ink,
+      offerBorder: C.teal, // the bar of offers below a selection
     },
     hiddenBodyOpacity: 0.09, // a hidden body (`dec_hidden_bodies`): its surface this strong, its outline twice as strong
   },
@@ -190,10 +191,10 @@ export const settings = {
   light: { key: 1.7, fill: 0.12, ambient: 0.42, roughness: 0.4, sheen: 0.55, sheenRoughness: 0.25, reflect: 0.5 }, // lights ride with the camera; the body has a slight clear-coat sheen and a soft studio reflected in it
   measure: { densityGramsPerCm3: 1.24, minWallMm: 0.8, wallSamples: 40000 }, // (the measure report's weight of a body at full fill: PLA; the thinnest wall that prints well, two lines of a 0.4 mm nozzle; the most points the wall check tries; `dec_measure_report`)
   extrude: { edgeAngleDeg: 30 }, // outline edges are drawn where faces meet at more than this angle
-  // the guide that teaches a new person the app (`dec_learn_guide`): tags with a small animation, a blue pulse on the real part to use, a bar of what has been learned
+  // the guide that teaches a new person the app (`dec_learn_guide`): tags with a small animation, a teal pulse on the real part to use, a bar of what has been learned
   learn: {
     storageKey: "cad.learn.v2",
-    blue: V.teal, // the pulse on a part to use: the selection's teal, the app's own
+    teal: C.teal, // the pulse on a part to use: the selection's teal, the app's own
     pulseMs: 2400, pulseLow: 0.12, pulseHigh: 0.62, // one slow breath of the pulse, and how faint and how strong it is
     viewHoldMs: 1800, // the step on show is kept this long after the view was last turned, moved or zoomed
     noticeMs: 1200, // no step fits the page for this long: the guide says what is wrong and the way back (`notice.ts`), never nothing

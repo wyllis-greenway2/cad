@@ -25,6 +25,20 @@ const kernelStamp = (): string => {
   } catch { return "unstamped"; }
 };
 /**
+ * A stamp of everything that can steer the result of opening a project (`interaction/kept.ts`): all of the app's code, the vendored files (the kernel's WebAssembly), the build's own settings, the lock file and the
+ * versions of the packages as installed. A kept result is found only under it, so that any update of the app drops what was kept. "unstamped" (nothing is kept) when a part cannot be read.
+ */
+const engineStamp = (): string => {
+  try {
+    const h = createHash("sha256");
+    const walk = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : [`${d}/${e.name}`]));
+    for (const f of [...walk("src"), ...walk("vendor"), "index.html", "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts"].sort()) h.update(f).update("\0").update(readFileSync(f));
+    const { dependencies } = JSON.parse(readFileSync("package.json", "utf8")) as { dependencies?: Record<string, string> };
+    for (const lib of Object.keys(dependencies ?? {}).sort()) h.update(lib).update(JSON.parse(readFileSync(`node_modules/${lib}/package.json`, "utf8")).version);
+    return h.digest("hex").slice(0, 32);
+  } catch { return "unstamped"; }
+};
+/**
  * Starts the kernel's thread at once (`in_990`): the built page gets a small script of its own, ahead of the app's two megabytes, that asks for the thread (which then fetches and compiles the kernel's 23 MB of WebAssembly while
  * the app is still being read). `kernel-async.ts` takes the thread from `window.__earlyKernel`. Only in a build: the bundler's own server has no such file name.
  */
@@ -73,5 +87,5 @@ const compressedKernel = (): Plugin => ({
 });
 export default defineConfig({
   plugins: [earlyKernel(), styleVariables(), compressedKernel()],
-  define: { __KERNEL__: JSON.stringify(kernelStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
+  define: { __KERNEL__: JSON.stringify(kernelStamp()), __ENGINE__: JSON.stringify(engineStamp()), __BUILD__: JSON.stringify(`${git("git rev-parse --short HEAD")} ${git("git log -1 --format=%cd --date=format:%m-%d_%H:%M")}`) },
 });

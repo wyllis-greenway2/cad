@@ -1,5 +1,6 @@
 // Tools and operations that take typing: starting them, typed keys, finishing, cancelling; and the edits that do not depend on the pointer (delete, undo, relations).
-import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown } from "../../operation/ownership.ts";
+import { t } from "../../shared/i18n.ts";
+import { sketchesOfStep, sketchOfSelection, planeOfSketch, sketchShown, toolSketchIds } from "../../operation/ownership.ts";
 import { settings } from "../../shared/settings.ts";
 import { isHard, isFixed, hardCopies } from "../hard.ts";
 import type { Command } from "../../operation/commands.ts";
@@ -321,7 +322,7 @@ function capGearNumber(s: AppState, t: NonNullable<AppState["tool"]>, field: num
 }
 /** What is said of a box whose text is not a number when Enter is pressed (`in_2578`): a sum not finished, or a unit not finished or not one that is read. */
 const notYet = (text: string): string => {
-  if (!/[A-Za-z"]/.test(text)) return `"${text}" is not a number yet: finish the sum or take the last sign away`;
+  if (!/[A-Za-z\x22]/.test(text)) return `"${text}" is not a number yet: finish the sum or take the last sign away`;
   const said = !/\d/.test(text) ? { why: `Type a number before the unit ${text.trim()}` } : { why: `${text} is not a length yet: a unit after the number is mm, cm, m, in or ", and only a length takes one` }; // words:ok says which units are read, the message as it was with the inch mark added
   return said.why;
 };
@@ -479,7 +480,7 @@ export function commitOp(s0: AppState): AppState {
   const pastModel = s.op.kind === "move" && s.op.target === "sheet" && s.op.typed !== "" && sectionPastModel(sceneOf(next), s.op.parts[0]!); // (a section typed far out goes there, and it is said, `in_3176`)
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
-  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
+  const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn teal for a moment before the round replaced it, `in_3004`)
   const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), ...(slides === "linked" && s.op.edit && "step" in s.op.edit ? { linkNote: { step: s.op.edit.step, text: `${FAR_END_MOVES}. Unlink to pull the body alone`, to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : pastModel ? { ...next, message: "the section plane is past the model" } : next, op: null };
   // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
   return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;
@@ -1123,7 +1124,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!bodies.length) return { ...closed, session: { ...closed.session, message: "select a body" } };
     const on = !bodies.every((r) => isHard(sc, r));
     const session = run(closed.session, { type: "batch", commands: bodies.map((r): Command => ({ type: "setHard", body: (sc.parts[r] as { id: string }).id, on })) });
-    return { ...closed, session: { ...session, message: on ? `hard: ${bodies.length === 1 ? "this body" : "these bodies"} will not go into other hard bodies when moved by hand` : null } };
+    return { ...closed, session: { ...session, message: on ? (bodies.length === 1 ? "hard: this body will not go into other hard bodies when moved by hand" : "hard: these bodies will not go into other hard bodies when moved by hand") : null } };
   }
   if (id === "body:fixed") { // a body made fixed or free (`in_1049`): all the bodies selected, to fixed unless every one already is
     const sc = sceneOf(closed.session);
@@ -1131,7 +1132,7 @@ export function doRunAction(s0: AppState, id: string, now = 0): AppState {
     if (!bodies.length) return { ...closed, session: { ...closed.session, message: "select a body" } };
     const on = !bodies.every((r) => isFixed(sc, r));
     const session = run(closed.session, { type: "batch", commands: bodies.map((r): Command => ({ type: "setFixed", body: (sc.parts[r] as { id: string }).id, on })) });
-    return { ...closed, session: { ...session, message: on ? `fixed: ${bodies.length === 1 ? "this body" : "these bodies"} stay where they are when a moving body pushes on them` : null } };
+    return { ...closed, session: { ...session, message: on ? (bodies.length === 1 ? "fixed: this body stays where it is when a moving body pushes on it" : "fixed: these bodies stay where they are when a moving body pushes on them") : null } };
   }
   if (id === "hard:clearance") { // the clearance of the whole model, round a few values (`in_473`)
     const sc = sceneOf(closed.session);
@@ -1638,10 +1639,10 @@ export function doPanelRow(s: AppState, id: string, act: "select" | "remove" | "
   if (at >= 0 && s.deleteAsk !== id) {
     const of = mates.map((m) => usersOfStep(sc, m, sc.steps.findIndex((x) => x.id === m), mates));
     const u = { steps: Math.max(...of.map((x) => x.steps)), sketches: Math.max(...of.map((x) => x.sketches)) };
-    const what = [u.steps ? `${u.steps} later step${u.steps === 1 ? "" : "s"}` : "", u.sketches ? `${u.sketches} sketch${u.sketches === 1 ? "" : "es"}` : ""].filter((w) => w).join(" and ");
-    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: `${what} ${u.steps + u.sketches === 1 ? "depends" : "depend"} on this step: press delete again to remove it anyway` } };
+    const parts = [u.steps === 1 ? t("1 later step") : u.steps ? t("{0} later steps", u.steps) : "", u.sketches === 1 ? t("1 sketch") : u.sketches ? t("{0} sketches", u.sketches) : ""].filter((w) => w), what = parts.length > 1 ? t("{0} and {1}", parts[0]!, parts[1]!) : parts[0] ?? "";
+    if (what) return { ...s, deleteAsk: id, session: { ...s.session, message: u.steps + u.sketches === 1 ? t("{0} depends on this step: press delete again to remove it anyway", what) : t("{0} depend on this step: press delete again to remove it anyway", what) } };
   }
-  if (mates.length > 1) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
+  if (sc.steps[at]?.params.fcut !== undefined) return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, cutGone(sc, mates)));
   return withSession({ ...s, op: null, deleteAsk: null }, run(s.session, { type: "removeStep", id }));
 }
 /** A Cut of the Fastener tool taken out whole: its steps, and what the tool drew for them, which is nothing of the person's to be left behind as sketches. */
@@ -1727,7 +1728,7 @@ function usersOfStep(sc: ReturnType<typeof sceneOf>, id: string, at: number, own
   const later = sc.steps.slice(at + 1).filter((st) => !own.includes(st.id)).filter((st) => [...bodiesOfSelection(sc, st.parts)].some((b) => mine.has(b)) || named.test(JSON.stringify(st.params)) || st.parts.some((r) => named.test(r) || on.has(planeOf(r) ?? "")));
   const self = sc.steps[at];
   const taken = new Set([...later, ...(self ? [self] : [])].flatMap((st) => sketchesOfStep(sc, st)));
-  const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));
+  const sketches = new Set(Object.values(sc.parts).flatMap((p) => { const k = (p as { sketch?: string }).sketch; return p.origin === "drawn" && p.kind !== "plane" && k && !taken.has(k) && !toolSketchIds(sc).has(k) && on.has(planeOf(p.ref) ?? "") ? [k] : []; }));
   return { steps: later.length, sketches: sketches.size };
 }
 

@@ -6,7 +6,7 @@ import { settings } from "../shared/settings.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { Scene, Step } from "../operation/scene.ts";
 import { glueOf } from "../operation/glue.ts";
-import { sketchesOfStep, sketchOfSelection, sketchShown, sketchIdOf } from "../operation/ownership.ts";
+import { sketchesOfStep, sketchOfSelection, sketchShown, sketchIdOf, toolSketchIds } from "../operation/ownership.ts";
 import { figuresOf, usesFigures, figureRefs, isSuppressed, isLinked, stepWay, formulaShown } from "../operation/scene.ts";
 import { afterSuppressed, suppressRefusal } from "./suppress.ts";
 import { evaluateAll } from "../operation/parameters.ts";
@@ -74,7 +74,7 @@ export function stepLabel(st: Step): string {
     case "sweep": return cut ? "Cut sweep" : "Sweep";
     case "importMesh": return `Import ${String(p.name ?? "mesh")} (mesh)`;
     case "import": return p.format === "brep" && /copy$/i.test(String(p.name ?? "")) /* ("Copy", the name of the copies of a repeat made independent, read "Import Copy", `in_2689`, `multi-make-independent-flow`) */ ? `${String(p.name)} (independent)` : `Import ${String(p.name ?? "STEP file")}`;
-    case "loft": return `${cut ? "Cut loft" : "Loft"}${p.ruled ? " (ruled)" : ""}`;
+    case "loft": return p.ruled ? (cut ? "Cut loft (ruled)" : "Loft (ruled)") : cut ? "Cut loft" : "Loft";
     case "revolve": return `${Number(p.advance ?? 0) ? (cut ? "Cut spiral" : "Spiral") : cut ? "Cut revolve" : "Revolve"}${numberOf(p.angle, "°")}`;
     case "pushPull": return `Push / pull${numberOf(p.depth, "mm")}`;
     case "edgeMod": return `${p.mode === "chamfer" ? "Chamfer" : "Fillet"}${numberOf(p.value, "mm")}`;
@@ -85,7 +85,7 @@ export function stepLabel(st: Step): string {
     case "combine": return `${p.mode === "subtract" ? "Subtract" : p.mode === "intersect" ? "Intersect" : "Add"} bodies`;
     case "rotate": return alignName(st) ?? `Rotate${detailed ? numberOf(p.value, "°") : ""}`;
     case "move": return alignName(st) ?? `Move${moveNumber(st)}`;
-    case "scale": return `Scale${detailed && Number.isFinite(Number(p.value)) && Number(p.value) > 0 ? ` × ${n(p.value)}` : ""}`;
+    case "scale": return detailed && Number.isFinite(Number(p.value)) && Number(p.value) > 0 ? `Scale × ${n(p.value)}` : "Scale";
     case "reshape": return "Reshape";
     default: return st.type;
   }
@@ -93,8 +93,7 @@ export function stepLabel(st: Step): string {
 
 /** The bodies of the scene, each with its name (there is one body for now, named Body 1). */
 /**
- * The steps that are one row of the History with `id`: those of the same Cut of the Fastener tool, in their order, the first of them the row's own; else `id` alone. The sketches the tool drew for them are not
- * listed (`in_3176`, question 9).
+ * The steps that are one row of the History with `id`: those of the same Cut of the Fastener tool, in their order, the first of them the row's own; else `id` alone (`in_3176`, question 9).
  */
 export const cutMates = (scene: Scene, id: string): string[] => {
   const key = scene.steps.find((x) => x.id === id)?.params.fcut;
@@ -137,7 +136,7 @@ export function markIsolated(p: Panel | null, scene: Scene, on: boolean): Panel 
 function bodyRow(scene: Scene, ref: Ref, selection: readonly Ref[], hidden: ReadonlySet<Ref>): PanelRow {
   const b = scene.parts[ref];
   const id = b?.kind === "body" && typeof b.id === "string" ? b.id : null;
-  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}${id && glueOf(scene, id) ? " · glued" : "" /* (a glue is shown in the list, `in_2691` question 19 a, `dec_glue`; it was listed nowhere, `multi-glue-does-not-hold-for-move`) */}`, active: selection.includes(ref), removable: true, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
+  return { id: ref, label: `${bodyLabel(scene, ref)}${id && scene.materials?.[id] ? ` · ${scene.materials[id]}` : ""}${id && glueOf(scene, id) ? ` · ${"glued"}` : "" /* (a glue is shown in the list, `in_2691` question 19 a, `dec_glue`; it was listed nowhere, `multi-glue-does-not-hold-for-move`) */}`, active: selection.includes(ref), removable: true, hidden: hidden.has(ref), ...(id ? { rename: id } : {}), numbers: !!id && scene.steps.some((st) => st.id === stepOfBody(id)) };
 }
 const bodiesOfStep = (scene: Scene, id: string): Ref[] => Object.values(scene.parts).filter((p) => p.kind === "body" && typeof p.id === "string" && (p.id === `x_${id}` || p.id.startsWith(`x_${id}.`))).map((p) => p.ref);
 /**
@@ -245,13 +244,13 @@ function constraintsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const stepOf = (id: string | undefined) => scene.steps.find((s) => s.id === id);
   const isMate = (rel: Scene["relations"][number]): boolean => rel.kind === "mate";
   // a mate's row (`dec_feature_assembly_aids`): named by its kind and its two bodies, renamed by a double click as a body is; choosing it selects the two bodies, so they are lit in the view
-  const mateRow = (rel: Scene["relations"][number]): PanelRow => ({ id: rel.id, label: mateLabel(scene, rel), rename: rel.id, active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q) || selection.includes(bodyPart(scene, q)?.ref ?? q)), removable: true, detail: `a mate between ${rel.parts.some((q) => q.startsWith("w/")) ? "a body and the world" : "two bodies"}${(rel.params?.stand ?? 0) === 1 ? " · it puts itself back after a change" : ""}` });
+  const mateRow = (rel: Scene["relations"][number]): PanelRow => ({ id: rel.id, label: mateLabel(scene, rel), rename: rel.id, active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q) || selection.includes(bodyPart(scene, q)?.ref ?? q)), removable: true, detail: `${rel.parts.some((q) => q.startsWith("w/")) ? "a mate between a body and the world" : "a mate between two bodies"}${(rel.params?.stand ?? 0) === 1 ? " · it puts itself back after a change" : ""}` });
   const mates = scene.relations.filter(isMate);
   return {
     kind: "constraints", title: "Constraints",
     // (the mates first: they are few, and under the constraints of a busy sketch they were not found)
-    rows: [...mates.map(mateRow), ...scene.relations.filter((rel) => !isMate(rel)).map((rel) => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: `${rel.locked === false ? "not locked · " : ""}${owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"}` }))],
-    note: `Choosing one selects the parts it ties together; the cross takes it away.${mates.length ? " A mate is named by its kind and its two bodies: double click the name to give it another." : ""}`,
+    rows: [...mates.map(mateRow), ...scene.relations.filter((rel) => !isMate(rel)).map((rel) => ({ id: rel.id, label: relationWord(rel), active: rel.parts.length > 0 && rel.parts.every((q) => selection.includes(q)), removable: true, detail: [...(rel.locked === false ? ["not locked"] : []), owner.has(rel.id) ? `on the sketch of ${stepLabel(stepOf(owner.get(rel.id))!)}` : "on a sketch not used by a step yet"].join(" · ") }))],
+    note: mates.length ? "Choosing one selects the parts it ties together; the cross takes it away. A mate is named by its kind and its two bodies: double click the name to give it another." : "Choosing one selects the parts it ties together; the cross takes it away.",
   };
 }
 /** The named parameters (`dec_named_parameters`): each with its formula and its value, and the steps' numbers that are tied to it counted. */
@@ -262,7 +261,7 @@ function parametersPanel(scene: Scene): Panel {
   const ties = (n: string): number => scene.steps.reduce((a, st) => a + Object.values(st.links ?? {}).filter((f) => uses(n, f)).length, 0) + scene.relations.filter((r) => r.link !== undefined && uses(n, r.link)).length; // (the dimensions of sketches that follow it are counted with the steps' numbers, `in_2691` question 12 a)
   return {
     kind: "parameters", title: "Parameters",
-    rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? `${ties(n)} number${ties(n) === 1 ? "" : "s"} tied to it` : "" })),
+    rows: Object.keys(defs).sort().map((n) => ({ id: n, label: n, active: false, removable: true, param: { name: n, expr: defs[n]!, value: values[n] ?? null }, ...(errors[n] ? { error: errors[n] } : {}), detail: ties(n) ? ties(n) === 1 ? "1 number tied to it" : `${ties(n)} numbers tied to it` : "" })),
     note: "A name for a number, or a formula (wall * 2 + 1; sqrt, min, max, sin, cos, pi). Type it in place of any number.", // (`in_2691` question 12 a) // ("in Steps" was the list's old name, `in_2689`, `f360-parameters-hidden`)
   };
 }
@@ -272,7 +271,7 @@ function groupsPanel(scene: Scene, selection: readonly Ref[]): Panel {
   const names = new Map(groupsOf(scene).map((g, i) => [g.id, `Group ${i + 1}`]));
   const walk = (g: Group, depth: number) => {
     const members = membersOf(scene, g.id);
-    rows.push({ id: g.id, label: `${"\u2003".repeat(depth)}${names.get(g.id)} · ${members.length} ${members.length === 1 ? "part" : "parts"}`, active: members.length === selection.length && members.every((m) => selection.includes(m)), removable: true });
+    rows.push({ id: g.id, label: `${"\u2003".repeat(depth)}${names.get(g.id)} · ${members.length === 1 ? "1 part" : `${members.length} parts`}`, active: members.length === selection.length && members.every((m) => selection.includes(m)), removable: true });
     for (const x of g.items) { const sub = groupsOf(scene).find((q) => q.id === x); if (sub) walk(sub, depth + 1); }
   };
   for (const g of groupsOf(scene)) if (!parentOf(scene, g.id)) walk(g, 0);
@@ -311,7 +310,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
   const atEnd = history.cursor >= history.commands.length;
   const done = new Set(scene.steps.map((x) => x.id));
   const later = end.steps.filter((x) => !done.has(x.id));
-  const listed = new Set<string>();
+  const listed = new Set<string>([...toolSketchIds(scene), ...toolSketchIds(end)]); // (what a tool drew for itself has no row, `in_3323`)
   const usedLater = new Set(later.flatMap((st) => sketchesOfStep(end, st)));
   const here = new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : []))); // (the sketches that are drawn at this point)
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
@@ -336,7 +335,6 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
       ];
       // each sketch is a row of its own before the first step made from it, with its eye; one that two steps use is listed once (`dec_normal_cad_sketches` stage 7, `in_1972`)
       const sketches = [...new Set(scene.steps.filter((x) => mates.includes(x.id)).flatMap((x) => sketchesOfStep(scene, x)))];
-      for (const k of st.params.fcut === undefined ? [] : toolSketches(scene, mates, sketches)) listed.add(k);
       const before = sketches.filter((k) => !listed.has(k)).flatMap((k): PanelRow[] => { listed.add(k); return sketchRow(k, eyeOn(k), true); });
       const [stepRow, ...made] = withBodies(scene, { id: st.id, label: scene.names?.[st.id] ?? cutLabel(scene, st), rename: st.id, active: false, removable: atEnd || !!history.inserting, current: !atEnd && mates.includes(scene.steps.at(-1)!.id), ...(st.type === "pattern" && !off ? { edit: true } : {}), ...(!off && (atEnd || history.inserting) && st.type === "combine" && (st.params.mode === "subtract" || st.params.mode === "intersect") ? { reopen: BOOLEAN_PENCIL } : {}), ...(st.type === "extrude" && !sketchesOfStep(scene, st).length && st.parts.some((r) => scene.parts[r]) /* (a figure of no sketch: one whose sketch was deleted has nothing to show, and this eye took the body eye's place, `history-2`) */ ? { sketch: shown === st.id } : {}), ...(st.type === "extrude" && !off && sketchesOfStep(scene, st).length ? { link: true, linked: isLinked(st) } : {}) /* (Link and Unlink on the step's row, `in_3188`: it was only on the rows of figures that belong to no sketch, so no model drawn since sketches got rows of their own showed it) */, ...(why ? { error: why } : {}), ...(off ? { suppressed: true } : {}), ...(atEnd ? { move: true } : {}), ...((atEnd || !!history.inserting) && !suppressRefusal(scene, st.id) ? { suppress: true } : {}), ...(fields.length ? { fields, open: editing === st.id } : {}) }, selection, hiddenBodies);
       // (the bodies of the Cut's other steps, the screws and nuts it put in, stand under its row)
@@ -347,7 +345,7 @@ const historyPanel = (history: History, errors0: Record<string, string>, shown: 
     ...[...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !listed.has(p.sketch) ? [p.sketch] : [])))].sort().flatMap((k) => (usedLater.has(k) ? sketchRow(k, eyeOn(k), false).map((r): PanelRow => { if (r.id !== `sk:${k}`) return r; const { detail: _later, ...rest } = r; return rest; }) : sketchRow(k, eyeOn(k), false))), // (one a step to come is made from does not say that none is, `in_2002`)
     // (the steps to come, faded, each after the sketches it is made from that are not drawn yet at this point, faded too: the bar taken to the very beginning leaves the whole list under it, `in_2001`)
     ...later.flatMap((st): PanelRow[] => cutHead(end, st.id) !== st.id ? [] : [
-      ...((): string[] => { const mates = cutMates(end, st.id), all = [...new Set(end.steps.filter((x) => mates.includes(x.id)).flatMap((x) => sketchesOfStep(end, x)))]; if (st.params.fcut !== undefined) for (const k of toolSketches(end, mates, all)) listed.add(k); return all; })().filter((k) => !listed.has(k) && !here.has(k)).map((k): PanelRow => { listed.add(k); return { id: `sk:${k}`, label: sketchLabel(k, end), active: false, removable: false, future: true }; }),
+      ...((): string[] => { const mates = cutMates(end, st.id), all = [...new Set(end.steps.filter((x) => mates.includes(x.id)).flatMap((x) => sketchesOfStep(end, x)))]; return all; })().filter((k) => !listed.has(k) && !here.has(k)).map((k): PanelRow => { listed.add(k); return { id: `sk:${k}`, label: sketchLabel(k, end), active: false, removable: false, future: true }; }),
       // (and the bodies it makes, faded: the list keeps its rows as the bar goes up and down it, `in_2002`; one body is in its step's row, as above the bar, `in_2029`)
       ...((made): PanelRow[] => (made.length === 1 ? [{ id: st.id, label: `${bodyLabel(end, made[0]!)} · ${cutLabel(end, st)}`, active: false, removable: false, future: true }] : [{ id: st.id, label: cutLabel(end, st), active: false, removable: false, future: true, ...(isSuppressed(st) ? { suppressed: true } : {}) /* (a step to come that is suppressed is struck through there too) */ }, ...made.map((ref): PanelRow => ({ id: `later:${ref}`, label: bodyLabel(end, ref), active: false, removable: false, future: true }))]))(cutMates(end, st.id).flatMap((m) => bodiesOfStep(end, m))),
     ]),
@@ -382,7 +380,8 @@ function sketchesPanel(scene: Scene, shown: string | null, open: string | null, 
   const used = new Set(scene.steps.flatMap((st) => sketchesOfStep(scene, st)));
   const shownStep = shown ? scene.steps.find((x) => x.id === shown) : undefined;
   const shownSketches = new Set(shownStep ? sketchesOfStep(scene, shownStep) : []);
-  const all = [...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch ? [p.sketch] : [])))].sort();
+  const tools = toolSketchIds(scene);
+  const all = [...new Set(Object.values(scene.parts).flatMap((p) => (p.origin === "drawn" && p.sketch && !tools.has(p.sketch) ? [p.sketch] : [])))].sort();
   const bounding = regionSketches(scene, selection); // (a region is no sketch and has no row of its own: the sketches that bound it are lit, `in_2150`)
   return { kind: "sketches", title: "Sketches", rows: [...all.flatMap((k) => [sketchRowOf(scene, k, shownSketches.has(k) || sketchShown(scene, k), used.has(k), open === k, errors[`sk:${k}`], k === chosen || bounding.has(k))])], ...(all.length ? {} : { note: "Nothing is drawn yet. Draw on a plane or a face to begin a sketch." }) };
 }

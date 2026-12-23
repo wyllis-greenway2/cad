@@ -39,10 +39,15 @@ export function suppressCommand(scene: Scene, id: string): { ok: true; command: 
  * it. `names` are the suppressed steps before it, as their rows name them. Nothing is added when none is.
  */
 export const afterSuppressed = (why: string, names: readonly string[]): string =>
-  names.length ? `${why}. ${names.length === 1 ? `${names[0]}, before it, is suppressed` : `Steps before it are suppressed (${names.join(", ")})`}: this step may need what ${names.length === 1 ? "it" : "they"} made, and is made again when ${names.length === 1 ? "it is" : "they are"} unsuppressed` : why;
+  names.length ? (names.length === 1
+    ? `${why}. ${names[0]}, before it, is suppressed: this step may need what it made, and is made again when it is unsuppressed`
+    : `${why}. Steps before it are suppressed (${names.join(", ")}): this step may need what they made, and is made again when they are unsuppressed`) : why;
 
 /** What is said when a step is suppressed or unsuppressed: its name, and how many later steps could not be made without it (those the change newly left unable to be made). */
 export function suppressSaid(name: string, on: boolean, broke: number): string {
   if (!on) return `${name} is unsuppressed: the model is made with it again`;
-  return `${name} is suppressed: the model is made without it${broke ? `. ${broke} later step${broke === 1 ? "" : "s"} could not be made without it: ${broke === 1 ? "it is" : "they are"} marked in the History list and come${broke === 1 ? "s" : ""} back when this step is unsuppressed` : ""}`;
+  if (!broke) return `${name} is suppressed: the model is made without it`;
+  return broke === 1
+    ? `${name} is suppressed: the model is made without it. 1 later step could not be made without it: it is marked in the History list and comes back when this step is unsuppressed`
+    : `${name} is suppressed: the model is made without it. ${broke} later steps could not be made without it: they are marked in the History list and come back when this step is unsuppressed`;
 }

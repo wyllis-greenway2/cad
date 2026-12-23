@@ -41,13 +41,18 @@ export async function evaluateInPieces(kernel: Pick<Kernel, "evaluate">, graph: 
 const makesBody = (o: KernelGraph["ops"][number]): boolean => o.type === "import" || o.type === "importMesh" || o.mode === "new";
 /** More than this many and the answers so far are not asked for: each is the model up to there. */
 const MOST_STEPS = 64;
+/** The places of the steps up to which `evaluateByBody` works the model out; none when it is not made that way. */
+export const marksOf = (graph: KernelGraph): number[] => {
+  const marks = graph.projections?.length ? [] : graph.ops.flatMap((o, i) => (makesBody(o) && i + 1 < graph.ops.length ? [i] : []));
+  return marks.length > MOST_STEPS ? [] : marks;
+};
 /**
  * A model that is not of the pieces' kind but has several bodies that each take work (a few imported parts, `in_3106`): the model is worked out up to each such step in turn and what there is by then is sent, then the whole. The kernel keeps
  * each step it has made, so nothing is made twice. `null` when there is nothing to show on the way (the caller then makes it whole).
  */
 export async function evaluateByBody(kernel: Pick<Kernel, "evaluate">, graph: KernelGraph, hooks: PieceHooks): Promise<KernelResult | null | "stopped"> {
-  const marks = graph.projections?.length ? [] : graph.ops.flatMap((o, i) => (makesBody(o) && i + 1 < graph.ops.length ? [i] : []));
-  if (!marks.length || marks.length > MOST_STEPS) return null;
+  const marks = marksOf(graph);
+  if (!marks.length) return null;
   const t0 = hooks.now();
   let sentAt = -Infinity;
   for (const [n, i] of marks.entries()) {

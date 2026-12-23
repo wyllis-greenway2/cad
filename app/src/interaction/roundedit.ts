@@ -105,7 +105,7 @@ export function reopenExtrude(session: Session, id: string, cam: Camera): Op | n
   if (!before.parts[face]) return null;
   const r = startOp(before, [face], "extrude", viewAxes(cam));
   if (!r.ok || r.op.parts.length !== st.parts.length || r.op.parts.some((q) => !st.parts.includes(q))) return null; // (the figure is the one the step was made of, its sides in any order: the demo's box lists them in the order drawn, so it was opened as a push / pull, where `h*2` was applied as 2, `history-1`)
-  return asStepNumber({ ...r.op, auto: false, stepOpen: id, value: depth, typed: "" }, id); // (the number shown and typed is the step's own, the way the step goes: a pocket typed deeper stays a pocket, `in_3017`)
+  return asStepNumber({ ...r.op, auto: false, stepOpen: id, value: depth, typed: "", ...(Number(st.params.both ?? 0) === 1 ? { twoWay: true } : {}) }, id); // (the number shown and typed is the step's own, the way the step goes: a pocket typed deeper stays a pocket, `in_3017`)
 }
 
 /**

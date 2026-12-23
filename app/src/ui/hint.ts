@@ -2,7 +2,7 @@
 import { iconKey } from "./icons.ts";
 import { roundButton } from "./look.ts";
 import { settings } from "../shared/settings.ts";
-import { LAYER, SPACE } from "../shared/style.ts";
+import { LAYER, SPACE, SPACE_PX } from "../shared/style.ts";
 
 export function createHints(host: HTMLElement) {
   const el = document.createElement("div");
@@ -26,7 +26,7 @@ export function createHints(host: HTMLElement) {
       }
       el.style.display = "flex";
       // beside the end of the line, but not under the tool badge or a number box: the first of these places that is clear of them and on the screen (`in_2682`)
-      const w = kinds.length * 26 + (kinds.length - 1) * 4, h = 26, pad = 3;
+      const w = kinds.length * 26 + (kinds.length - 1) * SPACE_PX.tight, h = 26, pad = 3;
       const spots: [number, number][] = [[16, 16], [42, 16], [16, -16 - h], [-w - 16, 16], [-w - 16, -16 - h], [42, -16 - h], [16, 48], [-w - 16, 48]];
       const clear = ([dx, dy]: [number, number]): boolean => {
         const [l, t] = [at[0] + dx, at[1] + dy];

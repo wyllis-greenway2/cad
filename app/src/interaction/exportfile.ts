@@ -61,7 +61,7 @@ export async function exportFile(s: Session, kernel: Kernel, format: ExportForma
   const vertices = k === 1 ? m.vertices : m.vertices.map((x) => x * k); // (in inches the numbers are the millimetres over 25.4)
   const bytes = format === "stl" ? stlBytes(vertices, m.triangles, title, units) : format === "obj" ? objBytes(vertices, m.triangles, title, units) : threeMfBytes(vertices, m.triangles, title, units);
   const dims = [0, 1, 2].map((i) => withMark(String(+((m.bbox.max[i]! - m.bbox.min[i]!) * k).toFixed(units === "in" ? 3 : 2)))).join(" × ");
-  return { ok: true, name, bytes, mime: FORMATS[format].mime, message: `exported ${name} (${label}): ${triangles.toLocaleString("en-US")} triangles, ${dims} ${units}, ${kb(bytes.length)}${open ? `; the mesh has ${open} open edge${open === 1 ? "" : "s"}: check it in the slicer` : ""}` };
+  return { ok: true, name, bytes, mime: FORMATS[format].mime, message: `exported ${name} (${label}): ${triangles.toLocaleString("en-US")} triangles, ${dims} ${units}, ${kb(bytes.length)}${open ? (open === 1 ? "; the mesh has 1 open edge: check it in the slicer" : `; the mesh has ${open} open edges: check it in the slicer`) : ""}` }; // words:ok an export message as it was, its two plural forms now written whole for translation
 }
 
 /** A 3MF of several bodies: an object for each, named for the body (`dec_export_more_3mf`), so a slicer lists them apart; the mesh of each is made on its own and they stand where they are in the model. */
@@ -81,5 +81,5 @@ async function exportObjects3mf(s: Session, kernel: Kernel, ids: string[], q: { 
   if (!objects.length) return { ok: false, error: EXPORT_NOTHING };
   const bytes = threeMfObjects(objects, name.replace(/\.[^.]*$/, ""), units);
   const dims = [0, 1, 2].map((i) => withMark(String(+((box.max[i]! - box.min[i]!) * k).toFixed(units === "in" ? 3 : 2)))).join(" × ");
-  return { ok: true, name, bytes, mime: FORMATS["3mf"].mime, message: `exported ${name} (3MF): ${objects.length} objects (${objects.map((o) => o.name).join(", ")}), ${triangles.toLocaleString("en-US")} triangles, ${dims} ${units}, ${kb(bytes.length)}${open ? `; ${open} open edge${open === 1 ? "" : "s"} in the meshes: check them in the slicer` : ""}` };
+  return { ok: true, name, bytes, mime: FORMATS["3mf"].mime, message: `exported ${name} (3MF): ${objects.length} objects (${objects.map((o) => o.name).join(", ")}), ${triangles.toLocaleString("en-US")} triangles, ${dims} ${units}, ${kb(bytes.length)}${open ? (open === 1 ? "; 1 open edge in the meshes: check them in the slicer" : `; ${open} open edges in the meshes: check them in the slicer`) : ""}` }; // words:ok an export message as it was, its two plural forms now written whole for translation
 }

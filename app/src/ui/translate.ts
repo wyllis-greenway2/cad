@@ -34,6 +34,7 @@ function walk(root: Node): void {
   if (root.nodeType === 3) { text(root as Text); return; }
   if (root.nodeType !== 1) return;
   const el = root as Element;
+  if (el.getAttribute("translate") === "no") return; // (words already said in the language, or the person's own: a drawing sheet's, `in_3324`)
   if (SKIP.has(el.tagName)) { if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") attrs(el); return; }
   attrs(el);
   for (const c of Array.from(el.childNodes)) walk(c);

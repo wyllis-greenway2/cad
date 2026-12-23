@@ -16,7 +16,7 @@ export const ENVS: readonly { id: Env; label: string; blurb: string; built: bool
   { id: "pen", label: "Pen or stylus", blurb: "a pen on a tablet or a screen", built: true },
 ];
 
-/** which real part of the page to pulse blue; the app's own resolver (`ui/guidetargets.ts`) finds where it is on the screen, and nothing is pulsed when it is not there */
+/** which real part of the page to pulse teal; the app's own resolver (`ui/guidetargets.ts`) finds where it is on the screen, and nothing is pulsed when it is not there */
 /**
  * A target is one of two kinds, and a lesson never mixes the methods (`in_2640`):
  *  - a SCREEN target is something of the page itself (a button, a list row, a bubble): found by its selector, pointed at by its middle; it is where the page puts it, whatever the view;
@@ -36,6 +36,7 @@ export type ModelTarget =
   | { rim: true } // the edge round the top of the body
   | { round: true } // the face of a fillet or chamfer already on the body
   | { mover: "arrows" | "turns" } // the mover orb's straight or curved arrows
+  | { handle: string } // one handle of the open operation, by its id (`gizmo.ts`: `rev:turn:x`, `piv:y`, ...): an arrow at its tip, a ring at a place on it
   | { spot: readonly (readonly [number, number, number])[] }; // a place of a mini lesson's practice model, in mm (its numbers are fixed, `mini/kit.ts`): one point is pointed at; more are a line, pointed at in its middle
 export type Target = ScreenTarget | ModelTarget;
 /** a target of the page (not of the model) */
@@ -121,7 +122,7 @@ function sharedKeySay(keys: Record<string, string[]>): string {
   for (const fly of [...FLY_ORDER].reverse()) // (Fly right first: D and Dimension are the pair the app has from the start)
     for (const spec of keys[fly] ?? []) {
       const other = Object.keys(keys).find((a) => !FLY_ACTIONS.includes(a) && (keys[a] ?? []).includes(spec));
-      if (other) return ` (${specText(spec)} is ${labelOf(other)} outside game mode.)`;
+      if (other) return ` (${specText(spec)} is ${labelOf(other)} outside game mode.)`; // (translated as one tail, `dec_languages`)
     }
   return "";
 }
@@ -137,7 +138,7 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
         part = rest.length > 0 && rest.length < ARROWS.length;
       if (env === "trackpad" || part) { // (a trackpad is often dead while a key is down, `in_2696`: only the arrow keys; and for a mouse too once some are pressed: what is left of them)
         const list = rest.length === 1 ? rest[0]! : `${rest.slice(0, -1).join(", ")} and ${rest[rest.length - 1]}`;
-        return part ? `Press ${list} too${hold ? " while holding Space" : ""}.` : hold ? "Press each arrow key while holding Space." : "Press each arrow key to look around.";
+        return part ? (hold ? `Press ${list} too while holding Space.` : `Press ${list} too.`) : hold ? "Press each arrow key while holding Space." : "Press each arrow key to look around.";
       }
       return hold ? "Move the mouse or press the arrow keys while holding Space." : "Move the mouse or press the arrow keys to look around.";
     }
@@ -147,7 +148,8 @@ export function gameSay(id: string, env: Env, g: GameInput): string {
         left = rest.length ? rest : all,
         none = left.length === all.length,
         list = left.length === 1 ? left[0]! : `${left.slice(0, -1).join(", ")} and ${left[left.length - 1]}`; // (each key is asked for by itself, `in_2897`: what is left to press is said as the keys are used)
-      return `Press ${none ? "each of " : ""}${list}${none ? "" : " too"} ${hold ? "while holding Space" : "to move"}.${sharedKeySay(g.keys)}`;
+      const press = none ? (hold ? `Press each of ${list} while holding Space.` : `Press each of ${list} to move.`) : hold ? `Press ${list} too while holding Space.` : `Press ${list} too to move.`;
+      return `${press}${sharedKeySay(g.keys)}`;
     }
     case "gameEnd":
       return hold ? "Let go of Space." : "Press Space again.";
@@ -328,7 +330,7 @@ export const MOUSE: readonly Lesson[] = [
     name: "Apply the extrusion",
     title: "Apply it",
     say: "Right-click an empty spot.",
-    done: ["op.applied"],
+    done: ["op.applied", "kept:pull"], // (a dragged pull has made its step before it is applied, so the apply adds none: `kept:pull` says it stayed)
     when: (f) => f.pending && steps(f, "round") === 0 && steps(f, "push") === 0 && steps(f, "extrude") <= 1 && f.pick.edges === 0,
     demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "right" }], scene: { kind: "circle", fill: true } },
   },
@@ -950,7 +952,7 @@ const TRIPLE_TAP = "Tap the side three times, quickly, to pick the whole body.";
 const TOUCH_BASE: readonly Lesson[] = forHand("touch", {
   orbit: { say: "Drag one finger on the view." },
   pan: { say: "Slide two fingers on the view." }, // (no Zoom step on a finger: a pinch is known, and a slide always zooms a little, so two steps could never both pass, `in_2962`)
-  plane: { say: "Tap the +, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }, { dom: ['[data-guide-part="barMore"]'] }], world: { kind: "click" } }, // (the buttons wait behind the small +: it is pointed at first, then Z, which turns the view square to the plane, `in_2970`)
+  plane: { say: "Tap XYZ, then tap Z.", target: [{ dom: ['[data-guide-part="lookZ"]'] }, { dom: ['[data-guide-part="barMore"]'] }], world: { kind: "click" } }, // (the buttons wait behind XYZ: it is pointed at first, then Z, which turns the view square to the plane, `in_2970`)
   ring: { say: "Press and hold an empty spot." },
   drawCircle: { say: "Tap the centre of the circle." },
   dropTool: { say: "Tap the pulsing button on the bottom bar.", world: { kind: "click" }, target: [{ dom: ['[data-guide-part="barCheck"]'] }] },
@@ -1001,7 +1003,7 @@ const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
   }
   // a round left open is applied with the check of the bar before the next lesson (a tap on a body does not apply it)
   if (l.id === "movePick") {
-    const apply: Lesson = { ...l, id: "roundApply", name: "Apply the round", title: "Apply the round", say: "Tap the pulsing button at the bottom.", done: ["op.applied"], target: [{ dom: ['[data-guide-part="barCheck"]'] }, { dom: ['[data-guide-part="apply"]'] }], world: { kind: "click" }, when: (f) => f.bodies >= 1 && f.mover === "none" && f.tabs >= 1 && (f.rim.fillet || f.rim.chamfer) };
+    const apply: Lesson = { ...l, id: "roundApply", name: "Apply the round", title: "Apply the round", say: "Tap the pulsing button at the bottom.", done: ["op.applied", "kept:fillet", "kept:chamfer"], target: [{ dom: ['[data-guide-part="barCheck"]'] }, { dom: ['[data-guide-part="apply"]'] }], world: { kind: "click" }, when: (f) => f.bodies >= 1 && f.mover === "none" && f.tabs >= 1 && (f.rim.fillet || f.rim.chamfer) };
     return [apply, l];
   }
   return [l];
@@ -1044,11 +1046,11 @@ export function lessonAsSet<T extends Pick<Lesson, "id" | "say" | "demo"> & { wo
 export const lessonsFor = (env: Env): readonly Lesson[] => (env === "mouse" ? MOUSE : env === "trackpad" ? TRACKPAD : env === "touch" ? TOUCH : PEN);
 
 /** Sequences (`dec_learn_guide`): steps that go in order until a success state. Which step is shown is read from the state of the program each picture (the first step whose `when` holds), so a sequence that was broken off (a tool put away, a menu closed) begins again from the step the state calls for. A sequence is learned when its success action happens. */
-export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; satisfied?: (f: Facts) => boolean; /** a mini lesson: what shows the part was done the wrong way, and what is said as its model is made again */ wrong?: { action: ActionId; say: string } }
+export interface Sequence { id: string; name: string; steps: readonly Lesson[]; done: readonly ActionId[]; after: readonly string[]; /** the page cannot be gone on from: the model is made again and this is said (`mini/kit.ts`) */ astray?: { when: (f: Facts) => boolean; say: string }; satisfied?: (f: Facts) => boolean; /** a mini lesson: what shows the part was done the wrong way, and what is said as its model is made again */ wrong?: { action: ActionId; say: string } }
 const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[]; satisfied?: (f: Facts) => boolean }> = {
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
-  solid: { name: "Make it a solid", done: ["op.applied"], satisfied: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && !f.pending }, // (a solid already stands, from Redo or a file: nothing to make, and the lessons after it were held back by it, `in_3045`)
+  solid: { name: "Make it a solid", done: ["op.applied", "kept:pull"], satisfied: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && !f.pending }, // (a solid already stands, from Redo or a file: nothing to make, and the lessons after it were held back by it, `in_3045`)
   history: { name: "The history and its sketches", done: ["sketch.left"], after: ["solid"] },
   side: { name: "Change the diameter", done: ["face.pulled"], after: ["history"] },
   edge: { name: "Round or chamfer the edge", done: ["rim.both"], after: ["side"] }, // (not `rim.rounded`: the first pull already makes the step, and both ways are asked for)

@@ -10371,13 +10371,15 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 `in_3218`: a back arrow on the CAD program question (to the language) and on the input question after it (to the CAD program), `ui/guide.ts`. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
 
 ## Handoff 2773 — 2026-12-23
+`in_3219`: audit of the styling in `app/`, written to `docs/reviews/css_audit_2026-12-23.md`; no code changed, nothing run in a page. The owner is to say whether to start the merges that change nothing on screen.
+
 `in_3219`: a first load timed in headless Chromium, as the owner allowed. Dev server: kernel ready in 2.6 to 4.0 s. Built copy: stuck on "Loading the geometry kernel" for as long as watched (40 s), because the early thread's "ready" came before anything listened; the early script now keeps what the thread said and `kernel-async.ts` takes it (**shared code**). After the fix the built copy is ready and asks its first question in about 2.5 s. Automated browsers have the tutorial off (`?learn=reset` turns it on). The app's built script is 12.9 MB: not looked into. No unit test for the fix.
 
 ## Handoff 2774 — 2026-12-23
 `in_3220`: 12 px above the bar's buttons on a narrow screen; a pulsing Tutorial button between History and ⋯ (all screen sizes) shows and hides the bar; with no press on the bar it shuts after 8 s once the questions are answered (the 8 s is mine, not the owner's); the button's choice is kept (`cad.learn.bar`) until the tutorial is closed (`ui/guide.ts`, `learn.ts`). Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
 
 ## Handoff 2775 — 2026-12-23
-`in_3221`: an x on the Tutorial button closes the tutorial; the rest of the button shows or hides the bar as before. The built copy's server sends the kernel gzipped (24.9 to 7.7 MB, checked with curl) and lets the browser keep it (`vite.config.ts`). Not done: the app's script is 12.9 MB (4 MB gzipped), about 9.7 MB of it the 22 language tables, all loaded at once; loading only the chosen one is offered. Checked: typecheck, layers, check_i18n. The button not seen in a page; load time on a phone not measured.
+`in_3221`: how far the styling condenses into shared recipes and fewer values, added to `docs/reviews/css_audit_2026-12-23.md`; no code changed, nothing run in a page. The owner is to say how much visible change is fine.
 
 ## Handoff 2776 — 2026-12-23
 `in_3222`: only the chosen language's table is fetched (`loadLanguage`, `shared/i18n.ts`, **shared code**); `main.ts` waits for a kept language before writing the page; a ring on the first visit's card and a "Loading language" notice elsewhere. The built app script went from 4.0 to 1.1 MB gzipped, a language is about 0.13 MB. `settingsmore.test.ts` now loads the tables it asks for. Checked: typecheck, layers, check_i18n, check_words, check_docs, a build. Not run: the tests, and no language switch in a page.
@@ -10400,8 +10402,183 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 ## Handoff 2782 — 2026-12-23
 `in_3228`: a round or chamfer face whose arrow is a plain pull (push / pull begun on it) now has Fillet and Chamfer in the bar. In node, a box edge and a cylinder rim chamfer already showed them on selecting the face, so the case the person saw may be another: ask for the model. Select similar is not a regression: since `in_381` it is offered only once two or more like things are selected, as a small amber icon beside the part (`suggest.ts`). Checked: typecheck, a node scratch of the pull case, check_docs. Not seen in a page.
 
-## Handoff 2783 — 2026-12-23
+## Handoff 2784 — 2026-12-23
+`in_3231`: the close button beside an open sketch's name is a cross (`close` is no icon key, so the ruler stood there). Closed figures are filled with teal dots on their plane, spacing steady on the screen at any zoom, stronger than the hatch was (0.7); a cross section keeps its hatch lines. Checked: typecheck, layers, check_docs. The shader has not been compiled in a page.
+
+## Handoff 2900 — 2026-12-23
+`in_3301`, `in_3302`: a small set of components (pill, row, box, field, text, tile) tested against what `app/` draws, added to `docs/reviews/css_audit_2026-12-23.md`; no code changed, nothing run. The owner is to say whether boxy controls may turn round and sizes settle to three.
+
+`in_3221`: an x on the Tutorial button closes the tutorial; the rest of the button shows or hides the bar as before. The built copy's server sends the kernel gzipped (24.9 to 7.7 MB, checked with curl) and lets the browser keep it (`vite.config.ts`). Not done: the app's script is 12.9 MB (4 MB gzipped), about 9.7 MB of it the 22 language tables, all loaded at once; loading only the chosen one is offered. Checked: typecheck, layers, check_i18n. The button not seen in a page; load time on a phone not measured.
+
+## Handoff 2901 — 2026-12-23
+`in_3303`: the owner wants smaller sketching bubbles kept and to judge the merges by eye. A comparison page of 15 numbered cases (now, merged, and an extra definition) was made for them: https://claude.ai/artifact/Uh25GXVPocq4wZ1HkRTGAx. No code changed. Waiting for which numbers to compress and which to keep.
+
+## Handoff 2902 — 2026-12-23
+`in_3304`: the owner chose the merges (round pill, a squarer borderless type, badge, number box). Consolidation, behaviour risks and a colour census are in `docs/reviews/css_audit_2026-12-23.md`; the comparison page was updated. No code changed, nothing run in the app. Waiting on the type of the other either/or choices and on the colours.
+
+`in_3301`: a sketch's name on its plane is larger, has a pencil (opens it) or a cross (closes the open one), and is typed over where it stands (upright while typed). A press on it chooses the sketch as a press on its lines does, so the bar says the same (`panelRow` pick with `still`, the view does not move); with a tool or operation on, it only renames. Shared code: `shared/input.ts`, `interaction/controller.ts`, `main.ts`. A phone's keyboard may cover a name low on the screen. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2903 — 2026-12-23
+`in_3305`: squarer type, pull circle and the teal and amber merges approved. The comparison page now shows before and after; open assumptions and build cautions are in `docs/reviews/css_audit_2026-12-23.md`. No code changed. Next: the owner checks the page, then the cleanup can be built (it needs a decision entry first).
+
+## Handoff 2785 — 2026-12-23
+`in_3232`: hatch lines again, of a closed sketch and of a cross section: evenly spaced, none fading; the spacing on the plane follows the zoom so it is steady on the screen, about the middle of the figure (`HATCH_LINE`, `HATCH_SCALE`). Both fainter than the lines (sketch 0.3, section 0.55 of the edge colour). Shared code: `ui/view.ts`, `ui/view/content.ts`. Checked: typecheck, layers, check_docs. The shaders have not been compiled in a page.
+
+## Handoff 2786 — 2026-12-23
+`in_3234`, `in_3036`, on `claude/jolly-fermi-8mz3je`: (1) fastener holes follow their face in the cases the review found broken (pieces of one height, back end of a two-way extrusion; after a turn or scale they are left and warned about); (2) texts made from fragments are written whole, missing ones registered and translated in 21 languages (machine made, machine reviewed, **no native speaker**). After driving `app/` in de and ja, the English seen was mended: one-word field labels, save states, key hints, import and undo words, bearing and gearbox hints, "glued". **Shared code touched** (`shared/i18n.ts`, `main.ts`, `ui/fields.ts`, `ui/chip.ts`, `tools/check_i18n.py`, which now reads field hints that start with a number). Checked: typecheck, layers, manufacturing, unused (same list as `8b8295b7`), check_i18n, check_words, check_docs, check_spec (K98 has no test); 143 targeted test files one at a time plus a rerun of those touching the last changes: the failures are those of `8b8295b7` (roadmap). No full suite. Seen in a headless browser in de and ja: a fastener Cut and a depth edit (the holes followed), History step and part names (bearing; gearbox in ja), a too large fillet and a cut-short STEP file (the reason in the language); other languages and screens not looked at. **Left:** about 45 model box hints in English (roadmap). Not pushed.
+
+## Handoff 2787 — 2026-12-23
+`claude/exciting-ptolemy-rdfums` (1514e9a9) merged into `claude/jolly-fermi-8mz3je`; our inputs and handoff were renumbered (in_3233..3235, handoffs 2786, 2787). Field hints and labels the translation check missed are registered and translated in 21 languages (machine made and reviewed, **no native speaker**); the guide's out-of-sight notice is whole sentences; the headings of a model box are put in the language (`ui/gearbox.ts`). Checked: typecheck, layers, manufacturing, unused (same output as the base), check_i18n, check_words, check_docs, check_spec (K98 has no test), placeholders and empty values of all locales; 41 targeted test files one at a time, six with failures of the same names as on the base (roadmap). No full suite. Headless browser in German: a fastener Cut, the extrude deepened to 30 mm and the holes followed; the connecting rod box's hints and headings are German; no page errors. **Found, not mended:** older values on the wrong keys in de, cs, bn and da, and some English left (roadmap). Not pushed.
+
+## Handoff 2788 — 2026-12-23
+`claude/exciting-ptolemy-rdfums` (e3111550) merged into `claude/jolly-fermi-8mz3je`; our inputs are now in_3233..3235 and our handoffs 2786, 2787. Text built from numbers and names is registered as whole keys (**shared code**: `shared/i18n.ts` patterns); 52 keys in `en.ts` have **no translations yet**, so `check_i18n` fails until they are added. Checked: typecheck, layers, check_docs, check_words, a scratch run of the page patterns with stand-in translations, targeted test files one at a time (holefollow, fasteners and others of the files touched); one failure, the pinned one in `assemblyaids`. No full suite, nothing seen in a page. Not pushed.
+
+## Handoff 2789 — 2026-12-23
+`in_3036`, on `claude/jolly-fermi-8mz3je`: the 52 new keys are translated in 21 languages and the values the translation commit `a5de540d` had made were read again per language and mended, wrong-key runs included (bn and da's swapped pair, es's "3MF: for slicers" and two lost trailing spaces too). Machine made and machine reviewed, **no native speaker**. Checked: check_i18n, check_words, check_docs, check_spec (K98 has no test), typecheck, layers, manufacturing, unused (same output as `e3111550`), placeholders, empty values, spacing and foreign script of all locales; 19 targeted test files one at a time, the two failures (`assemblyaids` 11, `modellinglink` 8) the same on `e3111550`. No full suite. Headless browser in German: no page errors; a fastener Cut, the extrude deepened to 30 mm and the holes followed; the connecting rod box's hints match their boxes; the fit choices read fein/mittel/grob. Other languages not seen in a page. Left in English: see the roadmap. Not pushed.
+
+## Handoff 2790 — 2026-12-23
+`in_3236`: `claude/jolly-fermi-8mz3je` (fastener holes follow their face, the translations) is merged with the owner's branch up to 4b48e3d0 and pushed to `claude/exciting-ptolemy-rdfums`. Checks: check_docs, check_i18n, check_words, typecheck; a headless load with no page errors before the last small commit; targeted test files holefollow, fasteners, words, awaiting, session, facestep, compiler, text pass. No full suite. **Next:** a testing session when the owner asks.
+
+## Handoff 2791 — 2026-12-23
+`in_3237`: sketch names a little smaller (14px), with an arrow up to the middle of the sketch's lowest part. The open sketch's cross stays; a pencil and an eye (hides the sketch) show on hover of the name and 1.2 s after; where nothing hovers, while the sketch is chosen. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page.
+
+## Handoff 2792 — 2026-12-23
+`in_3238`: a sketch is teal only while open or picked; else its lines, hatching and name are grey (fainter and dashed while another is active, as before). Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2793 — 2026-12-23
+`in_3239`: body edges divide a sketch where nothing crosses them: a full circle or closed outline inside a drawn figure, or the innermost one round it. Shared code: `operation/regions.ts`, `operation/loops.ts`, `interaction/picking.ts` (a ring with holes is picked before the body face), `ui/view/content.ts`. Seen in node: on the cad_90 model and a cylinder the new rings are there and extrude with no error. Pin: after extruding the inner ring of cad_90, two overlapping body-piece areas are listed on the plane (the older piece walking, `regions.ts`); not looked into. No tests run; the tests of regions, holes and rims have not been run against this.
+
+## Handoff 2904 — 2026-12-23
+Colours asked to be simplified further: a proposal by job (one picked colour per family, 8 greys) and how dark mode works are in `docs/reviews/css_audit_2026-12-23.md` and on the comparison page. No code changed. Waiting for the owner.
+
+## Handoff 2905 — 2026-12-23
+`in_3310`: one colour set for both themes, no blue, two picked greys; in `docs/reviews/css_audit_2026-12-23.md` and on the comparison page. No code changed. Waiting for the owner.
+
+## Handoff 2906 — 2026-12-23
+`in_3311`: the owner suggested swapping the teal pair for dark mode instead of separate dark shades; written into `docs/reviews/css_audit_2026-12-23.md` and the comparison page. No code changed. Waiting for the owner.
+
+## Handoff 2907 — 2026-12-23
+`in_3312`: amber, red and green to mustard, scarlet and sage; two shades of each on the comparison page. No code changed. Waiting for the owner to pick.
+
+## Handoff 2908 — 2026-12-23
+`in_3313`: mustard and sage chosen, a dusty red proposed (`#b0524a`). No code changed. Next: the owner confirms the red; building needs a decision entry first.
+
+## Handoff 2909 — 2026-12-23
+`in_3314`: root colours chosen (today's amber, dusty red `#a85f58`, sage `#84a97a`). No code changed. Next, when the owner says to build: a decision entry for the pill, the squarer type and the colour set, then the cleanup in `app/`.
+
+## Handoff 2794 — 2026-12-23
+
+in_3240 (first part): after an extrude of a ring whose side is the body's edge, the sketch now counts as hidden (holes count in sketchesOfStep), the copied edges go to the inner sketch instead of a new one, and leftover body-edge pieces no longer draw as sketch lines (pieces under a used side are used; a component of body edges with nothing drawn on it is not cut into pieces). Shared code: operation/ownership.ts, materialize.ts, regions.ts. Checked: typecheck, layers, a node script on the cad_90 model. Not seen in a page; no tests run; region tests of body-only faces (in_2079) could be affected.
+
+## Handoff 2795 — 2026-12-23
+
+in_3240 (second part, the same message): a search box on the settings page (ui/settings.ts): it keeps the rows that have the words, a section whole when its name or description has them, and finds the mouse and keyboard sections on a touch screen without opening them. Two new strings in all locales. Checked: typecheck, layers, check_i18n, check_words. Not seen in a page; no tests run.
+
+## Handoff 2796 — 2026-12-23
+
+in_3240 (third part, the same message): an extrusion's arrow is two halves, out of the sketch's plane and into it (ids pull and pull:in). Dragging one extrudes that way; with one selected, Shift+click on the other makes it go its depth each way (the step's existing both=1), and dragging either sets it; Shift+click on one of the two lets it go. Extrusions of sketches only; a body face's push/pull keeps its one double arrow. The fast picture of a pull is off while both ways (the kernel's answers are drawn). Shared code: interaction/gizmo.ts, control/handles.ts, control/pointer.ts, operations.ts, frame.ts, roundedit.ts. Checked: typecheck, layers, node scripts (drag, shift, typed). Not seen in a page; no tests run; tests that count an extrude's handles may be out of date. History does not yet say 'both ways' on such a step.
+
+## Handoff 2797 — 2026-12-23
+
+in_3241: the picked (teal) sketch no longer gets the faint amber mark of its other parts (in_2180), which showed as an amber edge under the teal lines. Pointing at a sketch that is not picked still marks them. interaction/frame.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 on a picked sketch may be out of date.
+
+## Handoff 2798 — 2026-12-23
+
+in_3242 (to removing the amber on a sketch that is only pointed at): the faint amber on a sketch's other parts (in_2180) is gone altogether. interaction/frame.ts, ui/view/highlight.ts. Checked: typecheck. Not seen in a page; no tests run; a test of in_2180 may be out of date.
+
+## Handoff 2798 — 2026-12-23
+
+The owner asked for the region round to be made right and then for the open items to be fixed. Built: the corner patch of the region round (`mitreEnds`, `curvedRegion`: neighbouring tools are cut by the plane that halves the corner), so the gear's 0.3 round is sound (mesh 1631.30, no spikes in the page); the mesh-volume guard (`meshVolume`, `volumesAgree`, last check in `approximateRound`, new `test/volumeguard.test.ts`); the Restore offer reads the project again when pressed (`main.ts` `offerKept`, typecheck only). Tests brought up to date for changes made on purpose: `hollowlimits`, `variablefillet`, `pieces` test 10. Round tests run alone, all pass (list in the roadmap). Not run: the page for the Restore offer, the gear as a test (90 s). The face naming work is another session's.
+
+## Handoff 2799 — 2026-12-23
+
+`in_3243`: the owner proposed a new shape for the bottom bar (one row: full screen, the operation's buttons scrolling, an XYZ button that opens Undo, Redo, XYZ, Shift and Delete upward; messages full width above the row, folding into a message button) and asked what the AI thinks. Recorded and answered in the conversation; nothing built, nothing decided, no tests run. `dec_bar_overflow` is unchanged.
+
+`in_3247` (same discussion): full screen and the XYZ opener go in the scrolling row too, and the row starts scrolled to a cluster of the most important buttons. Recorded and answered; nothing built.
+
+## Handoff 2800 — 2026-12-23
+
+in_3244: a sketch's name on the model, with its arrow and icons, is teal under the pointer as well as while chosen; the icon under the pointer or finger also gets a teal ring and fill. ui/sketchnames.ts. Checked: typecheck, layers. Not seen in a page; no tests run.
+
+## Handoff 2801 — 2026-12-23
+Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made beside the model for a turn's pivot are served from the build before the pull (`interpreter.mjs`); a second order of rounds that cannot win is not described (`compile.ts`, `evaluate.mjs`, `kernel-worker.ts`); the opened model is kept in the browser and drawn at once while the replay runs (`interaction/kept.ts`, `platform/opened-store.ts`, `main.ts`), editing no sooner. Reviewed, mended, and compared on 150 files: 148 identical; two hollow fixtures differ in listing hashes the old code also varies in (roadmap). Targeted tests only. Not run on a phone. `in_3246` (the slow diameter) is being checked, not merged yet.
+
+`in_3248`: built the throwaway mockup `prototypes/bottom-row/` of that row and published it as a private artifact for the owner to try. Checked: the script parses (`node --check`). Not opened in a browser; no tests run.
+
+`in_3249`: the owner tried the mockup, "feels pretty good", and asked whether which buttons show is unchanged. Answered: unchanged; the mockup's button lists are made up. What does change: the XYZ group, message folding (the operation's instruction line too, proposed), Exit sketch's place. Nothing built in `app/`.
+
+## Handoff 2802 — 2026-12-23
+
+`in_3250`: the one scrolling bottom row built in `app/` (`dec_bar_overflow`, last section): `ui/toolchip.ts` (the row), `ui/controls.ts` (XYZ and its column, the + gone), `main.ts` (the operation's instruction goes to the messages), `index.html`, the lesson line "Tap XYZ, then tap Z." and "Exit" in all locales. **Shared code changed:** the bottom bar, the messages, the floating buttons. Checked: typecheck, layers, check_i18n, check_words, check_docs. **Not seen in a page; no tests run.** To look at in a testing session: the lessons that point at XYZ, Z and Exit; sticky buttons under the row's edge fade; what stands above the bar (explode, motion, preview bars) on a small window.
+
+## Handoff 2803 — 2026-12-23
+`in_3246`: a diameter made smaller took seconds: the ring cut off a disc whose wall is in two halves, with ends flush with the disc's (`cylRadiusOn`). For that case only (a plain disc, wall in pieces) the ring now runs past the ends: 2 s to milliseconds, same results on the owner's file and 37 samples; `app/test/discdiameter.test.ts`. Not run on a phone. Other bodies are as before; an older fault seen in review is in the roadmap.
+
+## Handoff 2804 — 2026-12-23
+
+`in_3251`: the mini lessons now show all their operation can do, the things selected first: the sketch tools, fillet and chamfer, hollow, revolve, loft and sweep (`interaction/guide/mini/`; `hollow.ts`, `revolve.ts`, `loftsweep.ts` are new), translated into the 21 languages (machine-made, no native reader). All 194 mini course chapters were played to the end in a headless browser (mouse, 1280x800, straight path only) after a merge with the owner's branch; a second merge after that play (the one scrolling bottom row, the diameter speed work) was compiled and checked by reading only. Not played: the Beginner lesson past its pull step, wrong-action branches, touch, pen and trackpad. No unit tests run. **Still to do:** the same treatment for constraints, push-pull, scale, booleans, fasteners, gears, models and move. App faults found are pinned in `docs/roadmap.md`.
+
+
+## Handoff 2910 — 2026-12-23
+`in_3315` "Start building": `dec_control_styles` built in `app/` (colours, the round pill and the squarer type, every area), merged with the scrolling bottom row. Typecheck and the text checks pass. **Not tested and not seen in a page.** Open points are listed under "Built" in `docs/reviews/css_audit_2026-12-23.md`. Next: the owner tries it; a testing session would run `test/style.test.ts`, updated here.
+
+## Handoff 2911 — 2026-12-23
+`in_3316`: merged the control styles into `claude/exciting-ptolemy-rdfums`. The work of the last merge was read over under the new shapes (two dots moved 1 px so the row does not clip them, stale comments). Typecheck and text checks pass; **not tested, not seen in a page**. Next: the owner tries it, above all the small-window row and the XYZ column.
+
+## Handoff 2912 — 2026-12-23
+
+`in_3317`: looked at `app/` in a browser at 390 and 1200 wide (one case). The XYZ button is there on a small window and by design not on a big one (the row lies flat there). Found and fixed: the open column was behind the white bar, hiding Z and Undo (`ui/controls.ts`, the column now stands over the bar). Checked: typecheck, one screenshot of the open column. Whether a big window should have the XYZ button too is asked, not decided.
+
+## Handoff 2913 — 2026-12-23
+
+`in_3318`: the one scrolling row and the XYZ column now work in every window, not only small ones (`ui/toolchip.ts`, `ui/controls.ts`, `main.ts`, `dec_bar_overflow`). On a big window the column stands above the bar. **Shared code changed:** the bottom bar and floating buttons. Checked: typecheck, check_i18n, check_words, check_docs, and screenshots of the box view at 390 and 1200 wide. No tests run.
+
+## Handoff 2915 — 2026-12-23
+
+`in_3319`: in Settings the search's filter cleared each row's own `display`, so the keys fell under their names; it now keeps it (`showIf`). A group's description also stays shut until its "?" is pressed (it showed always, for the same reason). Keys are the squarer type, at the right of the row. **Not tested, not seen in a page.**
+## Handoff 2916 — 2026-12-23
+`in_3320`: the settings search stands in one line between "Settings" and Done, in the pill the Done button is made of, with a looking glass (new `search` icon) and a teal edge while typed in (`ui/settings.ts`, `ui/icons.ts`). Checked: typecheck, check_i18n, check_docs. Not seen in a page; no tests run.
+
+## Handoff 2917 — 2026-12-23
+
+`in_3321`: the Settings page's background is a new role `page` (the line grey in light; dark as before, already darker than its cards). Typecheck and text checks; **not tested, not seen in a page**.
+
+## Handoff 2918 — 2026-12-23
+
+`in_3322`: the pointer on a sketch's name in the view, or on its icons, lights all the sketch's lines and circles, as hovering its History row does (`nameHover` in `control/state.ts`, `frame.ts`, `ui/sketchnames.ts`, `main.ts`). No hover on touch. Checked: typecheck, check_i18n, check_docs. Not seen in a page; no tests run.
+
+## Handoff 2919 — 2026-12-23
+`in_3323` (the Sketches tab): what the Fastener tool draws for itself (hole outlines, hardware put in the holes, and screws, nuts and washers added from the library) is no sketch to the person: not in the Sketches list or the History, not drawn or named in the view (also while its step is suppressed), not offered as "already on this plane", not counted in "Sketch N". New ones are marked by their id (`kf_`, counted apart, never joined to an open sketch); in older files a Cut's are told by holding only its steps' figures. Older files keep their gaps in the numbers, and older library parts still list their sketches. The points made by "Points for the holes" stay the person's sketch. Also mended: deleting the row of a one-step Cut left its outlines behind as sketches. Checked: `toolsketches.test.ts` (new, 9) and the sketch, hole, fastener and history test files one at a time, typecheck, layers, a headless page (new and old file). `modelpanel` 1 and 4, `hidebar` 1, `tools` 6 and 17 and `gizmo` 9 fail the same without the change.
+
+## Handoff 2920 — 2026-12-23
+
+`in_3323`, `in_3324` finished and merged: fastener holes follow their face in the remaining cases, the Fastener tool's sketches are listed nowhere, drawing sheets say their words in the app's language, and the leftover English is translated into the 21 languages (machine made). Merged with the owner branch at `bbc1bc51`; this branch's `in_3250`, `in_3251` and handoff 2802 were renumbered to `in_3323`, `in_3324` and 2919 (older commit messages still say the old numbers). After the merge: "3D modeling" added to the languages, the laser row's "score" mended (it was said as a points score), the Polish finish label shortened. Checked: check_i18n, check_words, check_docs, check_spec, typecheck, layers, manufacturing; unused matches the owner branch; 63 related test files one at a time, the only failures those the owner branch has (`docs/roadmap.md`); headless browser: a fastener Cut then a depth change, the Sketches tab, a drawing saved in German (PDF), Polish (PDF) and Japanese (SVG), a German laser table row, no page errors. No full suite. What is left is at the top of the roadmap.
+
+## Handoff 2921 — 2026-12-23
+
+`in_3325`: hiding a sketch by hand (the bar's eye or the one by its name; not the History list) raises the "Sketch hidden" tag with Show, as after an extrude (`interaction/controller.ts`, `frame.ts`, `control/state.ts`; "Sketch hidden" in all locales). Checked: typecheck, check_i18n, check_words, check_docs. Not seen in a page; no tests run.
+
+## Handoff 2922 — 2026-12-23
+
+`in_3326`: the bottom bar has no strip: buttons stand on the view, full screen and XYZ in the lower corners (placed and sized as History and ⋯) until the row overflows, each message in its own box above (`app/index.html`, `ui/toolchip.ts`, `controls.ts`, `notices.ts`, `fieldnote.ts`). **Shared code changed:** the bottom bar, which now lets presses through to the view except on its buttons and boxes. Checked: typecheck, layers, check_i18n, check_docs. Not seen in a page; no tests run.
+
+## Handoff 2923 — 2026-12-23
+
+`in_3327`: the Beginner lesson now counts "Apply it" after the pull. A dragged pull makes its history step before it is applied, so the apply added none and `op.applied` never fired; the step, its lesson group and the touch "Apply the round" step take `kept:pull` / `kept:fillet` / `kept:chamfer` as well (`interaction/guide/lessons.ts`). Played in a headless browser with a mouse: a right click goes on to the history lesson, Esc does not count and asks for the pull again. The touch step was not played. No tests run.
+
+## Handoff 2922 — 2026-12-23
+`in_3328`: second styling pass: shared spacing (`SPACE`, `PAD`), five corners, three shadows, `fieldCss`/`cardCss`/`ruledRowCss`, the message bar built from the pill; merged with the removal of the bottom strip (`in_3326`). Some things move by a few pixels. Typecheck and text checks pass; **not tested, not seen in a page**. Worth a look: dark rename boxes, gear panel, Settings key list, tutorial tag, the message boxes.
+
+## Handoff 2924 — 2026-12-23
+
+`in_3329`: the silent diameter change is mended (`app/src/compiler/kernel/occt/interpreter.mjs`, `test/silentring.test.ts`), and a plain tube's bore made larger is cut faster (about 0.65 to 0.26 s, `test/discdiameter.test.ts`). Each was checked by a second agent; what they found is mended. **Behaviour changed:** a wall whose end faces cannot be carried on now fails with "the kernel could not make that size" where the answer used to be passed on wrong. Checked after merging the owner branch: the 11 wall, hole, bore and hollow test files (101 pass), typecheck, layers, check_i18n, check_words, check_docs; `speed_bench` over the fixtures and the owner's three files (only the two hollow files differ, as they do for the old code alone); 1226 random diameter changes old against new (1196 the same, 25 wrong successes now fail, 1 wrong now right, 4 other failures or messages). No full suite, nothing seen in a page or on a phone. What is left is at the top of the roadmap. The order of rounds is left as it was.
+
+## Handoff 2925 — 2026-12-23
+
+`in_3330`: Subtract now opens in the Parts tool's state (see-through, result shown, plus or minus on each cutter) with a ⇄ swap; the two prompts are gone (`interaction/cut.ts`, `control/select.ts`, `ui/cutparts.ts`; `dec_boolean_cut`). `setStepParams` takes `parts` (a reopened step swapped). The Subtract lesson lost its two cutter steps. Tests rewritten for it, not run. Checked: typecheck, layers, check_i18n, check_words, check_docs. Not seen in a page. What made the old tool fail for the person was not found by itself: it is replaced.
+
+## Handoff 2926 — 2026-12-23
 `in_3229`, faults the checkers found in the first naming fixes, mended in `facenames.mjs` and `anchors.ts` (checked by targeted node scripts and `typecheck`; no tests run). Mended: a sibling piece no longer stands in when pieces move by their spacing; a relation follows a line cut or made one; a face trimmed past half keeps its second name; a piece of a split face answers to its name when the named piece goes; a gear's other tooth tips no longer all become one pulled face's names; saved rounds resolve again; equal pieces no longer swap; wheel-notch opens as fast as before. **Taken back:** audit 13 (`:end` goes to the lowest cap, not the main figure's), because files already saved name caps that way. **Still open:** a `#k` reference can still pass to a sibling when pieces are made one (audit 4, 21 where lengths match); `ring-through` with `s_002` at 0.6 can fail with "invalid solid" (a from-scratch build fails the same way before the fixes; the old cached solid hid it); one saved pull on `push-through` gives 9551.7 mm3 where the old code gave 9501.4.
 
-## Handoff 2784 — 2026-12-23
+## Handoff 2927 — 2026-12-23
 `in_3229`, a second check of the naming fixes. **Taken back:** audit 26 (a relation whose named edge is gone was listed lost): saved anchor names go stale on their own, and relations to edges that still exist were dropped, some on opening. `anchors.ts` looks by likeness again, as before. **Still open:** audit 26; a step's edge (#k) or a relation can pass to an equal sibling piece when the ranks pass along, as before the fixes (a saved reference cannot tell this from the pieces moving by their spacing). **Seen, not mended:** in relation files made by the pre-fix code, `hollow-pockets` (a corner falls on the other side of its edge on reopen) and `ring-through` (another relation lost after a depth edit) differ from the pre-fix app; not from `anchors.ts`. Checked: node scripts, `typecheck`, check_docs; no tests run.

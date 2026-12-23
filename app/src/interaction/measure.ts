@@ -127,7 +127,7 @@ function bodySection(scene: Scene, body: Extract<Part, { kind: "body" }>, title:
     if (walls) {
       lines.push({ label: "Thinnest wall", value: `${L(walls.thinnest)} mm, near ${L(walls.at[0])}, ${L(walls.at[1])}, ${L(walls.at[2])}` });
       const min = settings.measure.minWallMm;
-      lines.push({ label: `Under ${min} mm`, value: walls.thinShare > 0 ? `${r2(100 * walls.thinShare)} % of the surface has less than ${min} mm behind it: too thin to print well (marked red in the picture)` : `none: every wall is at least ${min} mm${walls.all ? "" : " (sampled: the body is very detailed)"}` });
+      lines.push({ label: `Under ${min} mm`, value: walls.thinShare > 0 ? `${r2(100 * walls.thinShare)} % of the surface has less than ${min} mm behind it: too thin to print well (marked red in the picture)` : walls.all ? `none: every wall is at least ${min} mm` : `none: every wall is at least ${min} mm (sampled: the body is very detailed)` });
     }
     const mass = massOf(scene, body.ref);
     if (mass) lines.push({ label: "Centre of mass", value: `${L(mass.centre[0])}, ${L(mass.centre[1])}, ${L(mass.centre[2])} mm (as solid all through)` });

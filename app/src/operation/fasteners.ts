@@ -105,7 +105,8 @@ export function lengthAdvice(length: number): string {
   if (status === "standard") return `${l} mm is a standard length (ISO 888)`;
   if (status === "avoid") return `${l} mm is in ISO 888's table, but in brackets: to be avoided if possible`;
   const near = nearbyLengths(l);
-  return `${l} mm is not a standard length${near.length ? `: the standard lengths nearest are ${near.join(" and ")} mm` : ""}`;
+  if (!near.length) return `${l} mm is not a standard length`;
+  return near.length === 1 ? `${l} mm is not a standard length: the standard lengths nearest are ${near[0]} mm` : `${l} mm is not a standard length: the standard lengths nearest are ${near[0]} and ${near[1]} mm`;
 }
 export const isFastenerSize = (s: string): s is FastenerSize => (FASTENER_SIZES as readonly string[]).includes(s);
 const nominalDiameter = (size: FastenerSize): number => Number(size.slice(1));

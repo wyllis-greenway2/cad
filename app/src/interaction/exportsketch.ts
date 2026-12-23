@@ -120,5 +120,5 @@ export function exportFlat(s: Session, format: FlatFormat, name = `sketch.${FLAT
   const b = boundsOf(r.pieces)!;
   const dims = [b.max[0] - b.min[0], b.max[1] - b.min[1]].map((v) => +(units === "in" ? v / 25.4 : v).toFixed(units === "in" ? 3 : 2)).join(" × ");
   const bytes = new TextEncoder().encode(text);
-  return { ok: true, name, bytes, mime: FLAT[format].mime, message: `exported ${name} (${FLAT[format].label}): ${r.what}, ${r.pieces.length} piece${r.pieces.length === 1 ? "" : "s"}, ${dims} ${units}${format === "dxf" && joined ? "; outlines joined into paths" : ""}` };
+  return { ok: true, name, bytes, mime: FLAT[format].mime, message: (r.pieces.length === 1 ? `exported ${name} (${FLAT[format].label}): ${r.what}, 1 piece, ${dims} ${units}${format === "dxf" && joined ? "; outlines joined into paths" : ""}` : `exported ${name} (${FLAT[format].label}): ${r.what}, ${r.pieces.length} pieces, ${dims} ${units}${format === "dxf" && joined ? "; outlines joined into paths" : ""}`) };
 }

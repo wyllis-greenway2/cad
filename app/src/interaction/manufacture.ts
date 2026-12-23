@@ -1,6 +1,7 @@
 // Making things with a machine from the app (`in_569`, `in_571`, `dec_manufacturing_contract`, `dec_manufacturing_definitions`): the registry of routes the app holds, the machines (the user's own library and the copies a project keeps),
 // the dialogs (made from a route's own schema, so every route gets one the same way), and running a route on the drawing to a file. The G-code dialect is a **generic starting point, not an official one** (`dec_manufacturing_definitions`
 // point 10: official ones come from a cited source): plain GRBL-style words. Pure: dialogs are descriptions, answers are values, a run gives bytes and commands.
+import { t } from "../shared/i18n.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";
 import { createRegistry, runRoute, builtInRoutes, defaultSettings } from "../manufacturing/index.ts";
@@ -99,7 +100,7 @@ export const marksFor = (scene: Scene, part: string): Record<string, string> => 
 export function marksSummary(scene: Scene, part: string): string {
   const counts = new Map<string, number>();
   for (const [ref, role] of Object.entries(marksFor(scene, part))) if (scene.parts[ref as Ref] && role !== "cut") counts.set(role, (counts.get(role) ?? 0) + 1);
-  return ROLES.filter((r) => counts.has(r)).map((r) => `${counts.get(r)} ${counts.get(r) === 1 ? "line" : "lines"} ${r}`).join(", ");
+  return ROLES.filter((r) => counts.has(r)).map((r) => { const n = counts.get(r)!; return r === "score" ? (n === 1 ? t("1 line score") : t("{0} lines score", n)) : n === 1 ? t("1 line engrave") : t("{0} lines engrave", n); }).join(", ");
 }
 /** The drawn lines selected, and the drawing they are of (its plane): or why there are none to mark. */
 export function layersTarget(session: Session): Result<{ part: string; refs: Ref[] }> {
@@ -118,7 +119,7 @@ export function layersDialog(session: Session, values: { role: string }): Dialog
   const t = layersTarget(session);
   const n = t.ok ? t.value.refs.length : 0;
   return {
-    title: `Laser layers: ${n} ${n === 1 ? "line" : "lines"}`,
+    title: n === 1 ? "Laser layers: 1 line" : `Laser layers: ${n} lines`,
     ok: "Set",
     fields: [{ id: "role", label: "The selected lines are", type: "choice", value: values.role, choices: [{ value: "cut", label: "Cut through" }, { value: "score", label: "Scored (a shallow line)" }, { value: "engrave", label: "Engraved" }], note: undefined },
       { id: "why", label: "Where it is kept", type: "text", readonly: true, value: "In this project, for the laser route only: the drawing itself does not change." }],
@@ -142,13 +143,14 @@ export const NO_ROW = "none";
 export function tableRows(rows: readonly SettingsDefinition[], machineId: string): SettingsDefinition[] {
   return rows.filter((d) => d.route === LASER_ROUTE && (!d.machine || d.machine === machineId)).sort((a, b) => a.material.localeCompare(b.material) || a.thickness - b.thickness);
 }
-const t = (n: unknown): string => (typeof n === "number" ? String(Math.round(n * 100) / 100) : String(n));
+const r2 = (n: unknown): string => (typeof n === "number" ? String(Math.round(n * 100) / 100) : String(n));
 /** One row as a line to choose it by: "Birch plywood 3 mm: cut 80 % at 400 mm/min, 2 passes (this machine)". */
 export function rowLabel(d: SettingsDefinition): string {
   const v = d.values;
-  const parts = [`cut ${t(v.cutPower)} % at ${t(v.cutSpeed)} mm/min${Number(v.cutPasses) > 1 ? `, ${t(v.cutPasses)} passes` : ""}`];
-  if (v.scorePower !== undefined) parts.push(`score ${t(v.scorePower)} % at ${t(v.scoreSpeed)}`);
-  return `${d.material}${d.thickness ? ` ${t(d.thickness)} mm` : ""}: ${parts.join("; ")}${d.machine ? " (this machine)" : ""}`;
+  const cut = t("cut {0} % at {1} mm/min", r2(v.cutPower), r2(v.cutSpeed));
+  const parts = [Number(v.cutPasses) > 1 ? cut + t(", {0} passes", r2(v.cutPasses)) : cut];
+  if (v.scorePower !== undefined) parts.push(t("score {0} % at {1}", r2(v.scorePower), r2(v.scoreSpeed)));
+  return `${d.material}${d.thickness ? ` ${r2(d.thickness)} mm` : ""}: ${parts.join("; ")}${d.machine ? t(" (this machine)") : ""}`;
 }
 /** The row the dialog's "save these numbers" asks for: the dialog's own numbers under the material and thickness it names (for this machine only, or any); the next version of a row it replaces. Null when no material is named. */
 export function rowFrom(values: LaserValues, machine: MachineDefinition, rows: readonly SettingsDefinition[]): Result<SettingsDefinition | null> {
@@ -158,7 +160,7 @@ export function rowFrom(values: LaserValues, machine: MachineDefinition, rows: r
   const only = values.saveForMachine !== false;
   const vals = Object.fromEntries(TABLE_KEYS.filter((k) => values[k] !== undefined).map((k) => [k, values[k]!]));
   const base: SettingsDefinition = {
-    kind: "settings", id: `${LASER_ROUTE}/${slug(material)}/${t(thickness)}${only ? `/${machine.id}` : ""}`, version: 1, name: `${material} ${t(thickness)} mm`, route: LASER_ROUTE, material, thickness, ...(only ? { machine: machine.id } : {}), values: vals,
+    kind: "settings", id: `${LASER_ROUTE}/${slug(material)}/${r2(thickness)}${only ? `/${machine.id}` : ""}`, version: 1, name: `${material} ${r2(thickness)} mm`, route: LASER_ROUTE, material, thickness, ...(only ? { machine: machine.id } : {}), values: vals,
     ...(String(values.saveNote ?? "").trim() ? { note: String(values.saveNote).trim().slice(0, 200) } : {}),
     provenance: { ...userProvenance, date: new Date().toISOString().slice(0, 10), origin: "measured" },
   };
@@ -252,7 +254,9 @@ export function laserFaults(values0: LaserValues, rows: readonly SettingsDefinit
 }
 
 export interface LaserRun { /** the laser route's marks the run used (`in_603`) */ marks: Record<string, string>; run: RouteRun; file: OutputFile | null; machine: MachineDefinition; part: PartSnapshot; summary: string; /** the answers as the run used them: a row of the table in place of the numbers it holds */ values: LaserValues }
-const minutes = (s: number): string => (s < 90 ? `${Math.round(s)} s` : `${Math.round(s / 6) / 10} min`);
+const minutes = (s: number): string => (s < 90 ? t("{0} s", Math.round(s)) : t("{0} min", Math.round(s / 6) / 10));
+/** How many moves each of the route's three layers has, each a whole text so it can be translated (`dec_languages`). */
+const movesWords = (layer: string, n: number): string => (layer === "Score" ? (n === 1 ? t("1 score move") : t("{0} score moves", n)) : layer === "Engrave" ? (n === 1 ? t("1 engrave move") : t("{0} engrave moves", n)) : n === 1 ? t("1 cut move") : t("{0} cut moves", n));
 
 /** Run the laser route on the drawing the selection stands for (or all that is drawn): the file, the findings and a line saying what was made. `known` are the machines already kept (the library's and the project's), so a machine that has not changed keeps its version. */
 export function runLaser(session: Session, values0: LaserValues, known: readonly MachineDefinition[] = [], rows: readonly SettingsDefinition[] = []): Result<LaserRun> {
@@ -271,8 +275,8 @@ export function runLaser(session: Session, values0: LaserValues, known: readonly
   const ran = runRoute(route, part.value, { machine, settings, marks }, genericDialect(Number(machine.route.powerMax)));
   const run: RouteRun = { ...ran, findings: [...(row ? [{ id: "table", severity: "info" as const, message: `Using your table: ${rowLabel(row)}`, refs: [] }] : []), ...ran.findings, ...ran.warnings.map((message, i): Finding => ({ id: `emit:${i}`, severity: "caution", message, refs: [] }))] }; // (what the file writer could not write is shown with the rest)
   const file = run.files[0] ?? null;
-  const cuts = run.toolpath?.operations.map((o) => `${o.moves.filter((m) => m.op === "cut" || m.op === "arc").length} ${o.label.toLowerCase()} moves`).join(", ") ?? "nothing planned";
-  return ok({ marks, run, file, machine, part: part.value, values, summary: `${file?.name ?? "no file"}: ${cuts}${run.toolpath?.seconds ? `, about ${minutes(run.toolpath.seconds)}` : ""} on ${machine.name}` });
+  const cuts = run.toolpath?.operations.map((o) => movesWords(o.label, o.moves.filter((m) => m.op === "cut" || m.op === "arc").length)).join(", ") ?? t("nothing planned");
+  return ok({ marks, run, file, machine, part: part.value, values, summary: run.toolpath?.seconds ? t("{0}: {1}, about {2} on {3}", file?.name ?? t("no file"), cuts, minutes(run.toolpath.seconds), machine.name) : t("{0}: {1} on {2}", file?.name ?? t("no file"), cuts, machine.name) });
 }
 
 /** What the project keeps of a run (`dec_manufacturing_definitions` point 4, `in_546`): a copy of the machine used, by its version, and the plan (part, route, machine and settings), which a later dialog for the same part starts from. */

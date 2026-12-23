@@ -42,18 +42,18 @@ export function cube(dir: ViewDir): SVGSVGElement {
   const edge = { fill: "none", stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" };
   if (dir === "iso") { // the box seen from a corner: the three faces that show, all lit
     const c: number[] = [22, 24], t: number[] = [22, 6], tr = [38, 15], br = [38, 33], b = [22, 42], bl = [6, 33], tl = [6, 15];
-    add("polygon", { points: pts(t, tr, c, tl), fill: C.tealChoiceFill, stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" });
-    add("polygon", { points: pts(tl, c, b, bl), fill: C.tealChoiceFill, stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" });
-    add("polygon", { points: pts(c, tr, br, b), fill: C.tealChoiceFill, stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" });
+    add("polygon", { points: pts(t, tr, c, tl), fill: C.tealSelected, stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" });
+    add("polygon", { points: pts(tl, c, b, bl), fill: C.tealSelected, stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" });
+    add("polygon", { points: pts(c, tr, br, b), fill: C.tealSelected, stroke: "currentColor", "stroke-width": "1.4", "stroke-linejoin": "round" });
     return s;
   }
   // the edges that are behind, dashed, then the box, then the face looked at
   const hidden = [[back(A), back(B)], [back(B), back(Cc)], [back(Cc), back(D)], [back(D), back(A)], [back(A), A], [back(B), B], [back(Cc), Cc], [back(D), D]];
-  add("polygon", { points: pts(...FACES[dir]), fill: C.tealChoiceFill, stroke: "none" });
+  add("polygon", { points: pts(...FACES[dir]), fill: C.tealSelected, stroke: "none" });
   for (const [p, q] of hidden) add("line", { x1: String(p![0]), y1: String(p![1]), x2: String(q![0]), y2: String(q![1]), stroke: "currentColor", "stroke-width": "1", "stroke-dasharray": "2 2", opacity: "0.5" });
   add("polygon", { points: pts(A, B, Cc, D), ...edge });
   add("polyline", { points: pts(A, back(A), back(B), B), ...edge });
   add("polyline", { points: pts(B, back(B), back(Cc), Cc), ...edge });
-  add("polygon", { points: pts(...FACES[dir]), fill: "none", stroke: C.tealInk, "stroke-width": "2", "stroke-linejoin": "round" });
+  add("polygon", { points: pts(...FACES[dir]), fill: "none", stroke: C.tealStrong, "stroke-width": "2", "stroke-linejoin": "round" });
   return s;
 }

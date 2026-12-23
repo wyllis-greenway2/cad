@@ -38,6 +38,7 @@ export async function parseFcstd(bytes: Uint8Array): Promise<Parsed<FcShape[]>> 
   let chosen = said ? withShape.filter((o) => shown.has(o.name)) : withShape.filter((o) => !madeFrom.has(o.name));
   if (!chosen.length) chosen = withShape.filter((o) => !madeFrom.has(o.name)); // (everything hidden: the finished ones anyway)
   if (!chosen.length) return { ok: false, error: withShape.length ? "this FreeCAD file has no finished shape to import" : "this FreeCAD file has no shapes in it (no .brp files)" };
-  const notes = [`${chosen.length} shape${chosen.length === 1 ? "" : "s"} of ${withShape.length} in the file (${said ? "the ones shown" : "the finished ones"}); the file's recipe, sketches and constraints are not read`];
+  const count = chosen.length === 1 ? `1 shape of ${withShape.length} in the file` : `${chosen.length} shapes of ${withShape.length} in the file`;
+  const notes = [`${count} (${said ? "the ones shown" : "the finished ones"})`, "the file's recipe, sketches and constraints are not read"];
   return { ok: true, value: chosen.map((o) => ({ name: o.name, label: o.label, brep: decode(z.value.get(o.file!)!) })), notes };
 }
