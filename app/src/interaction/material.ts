@@ -1,5 +1,5 @@
 // What a body is made of (`in_565`, `dec_manufacturing_definitions`, `dec_manufacturing_prep`): a tag on the body, a material's name, kept in the scene and saved with the project. The material libraries do not exist yet, so the tag is plain text
-// (PLA, birch plywood 3 mm); once they do the dialog offers their materials and checks the name. Manufacturing routes read it through the contract's part snapshot. Pure: the dialog is a description, the answer a command.
+// (PLA, birch plywood 3 mm). The tool that set it is taken off the ring for now (`in_3184`): nothing in the app reaches the dialog below; a saved tag is still read and shown. Once they do the dialog offers their materials and checks the name. Manufacturing routes read it through the contract's part snapshot. Pure: the dialog is a description, the answer a command.
 import type { Ref } from "../shared/ref.ts";
 import type { Result } from "../shared/result.ts";
 import { ok, err } from "../shared/result.ts";

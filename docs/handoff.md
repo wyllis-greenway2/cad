@@ -10264,3 +10264,6 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2737 — 2026-12-23
 `in_3182`, on `claude/exciting-ptolemy-rdfums`: the arc tool's number is the radius (`arcOf`, `arcRadiusShort`; `dec_arc_angle`), with one new text in 21 languages (machine made). `arcsnap.test.ts` brought up to date, not run. Checked: typecheck, check_i18n, check_words, check_docs, a throwaway reducer script. Nothing seen in a page. **Still open:** whether leaving a drawing tool should clear the selection.
+
+## Handoff 2738 — 2026-12-23
+`in_3184`, on `claude/exciting-ptolemy-rdfums`: (1) the Material tool is off the ring, the keys and the lessons; `material.ts` and saved tags are kept (`dec_manufacturing_definitions` point 9); (2) the open sketch pulses teal to pale teal. Tests brought up to date by reading, not run. Checked: typecheck, layers, check_i18n, check_words, check_docs. Nothing seen in a page. `npm run unused` may report `material.ts`'s dialog; not run.

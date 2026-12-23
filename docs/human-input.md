@@ -13409,3 +13409,7 @@ The answer to the AI's question "Should the number typed in the arc tool be the 
 The answer to the AI's question "Should leaving a drawing tool clear the selection?" (the second sentence is a question about another tool; it steers nothing).
 
 > no lets keep it the way it is for now, What the heck does the material tool do?
+
+## in_3184 — 2026-12-23 — directive
+
+> lets just get rid of the material tool for now. the pulsing sketch does not have our normal teal color, can we give it the normal teal color?

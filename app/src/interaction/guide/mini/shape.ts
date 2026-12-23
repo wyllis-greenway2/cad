@@ -233,27 +233,6 @@ const BOOLEANS: Course = {
   ],
 };
 
-// ---- material ----
-const MATERIAL: Course = {
-  id: "material",
-  name: "Material",
-  group: "Shape",
-  chapters: [
-    {
-      id: "set",
-      name: "Say what it is made of",
-      ops: ["models"],
-      build: (s) => block(s, 60, 40, TOP_Z),
-      done: ["added:material"],
-      steps: [
-        { id: "type", title: "Name the material", say: "Type PLA, then press Enter.", how: "type", when: (f) => f.asking, target: [{ dom: ['input[data-field="material"]'] }] },
-        ...path((f) => f.pick.whole, FAB_GROUP, "fab:material", "Material", (f) => !f.asking),
-        { id: "body", title: "Pick the body", say: "Double-click the block.", how: "dblclick", when: (f) => !f.asking && !f.pick.whole && !f.ring.open, target: [{ spot: top }] },
-      ],
-    },
-  ],
-};
-
 // ---- fastener hole, screw in ----
 const holeSpot = { plane: XY, centre: [-30, 0, TOP_Z] as [number, number, number], u: [1, 0, 0] as [number, number, number], v: [0, 1, 0] as [number, number, number] };
 const holeAndScrew = (s: Session): Session => {
@@ -296,4 +275,4 @@ const FASTENERS: Course = {
   ],
 };
 
-export const SHAPE: readonly Course[] = [PUSH_PULL, HOLLOW, REVOLVE, LOFT, SCALE, BOOLEANS, MATERIAL, FASTENERS];
+export const SHAPE: readonly Course[] = [PUSH_PULL, HOLLOW, REVOLVE, LOFT, SCALE, BOOLEANS, FASTENERS];

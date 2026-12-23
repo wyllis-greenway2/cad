@@ -35,7 +35,6 @@ import { flatSnapshot } from "./interaction/partsnapshot.ts";
 import type { LaserValues } from "./interaction/manufacture.ts";
 import { pathRepeatTarget, pathRepeatDialog, pathRepeatCommand, pathRepeatStart, pathRepeatValuesFor } from "./interaction/pathrepeat.ts";
 import { receiverStart, receiverKinds, receiverSizes, receiverContext, receiverPlan, cutReceiver, makeHolePoints, whyNoReceiver, placesPicked, receiverSurface, oneMoveTo, oneSnapAt, standardHole, standardHoleText, ownNote, hasOwn, fitChoices } from "./interaction/addpart.ts";
-import { materialStart, materialDialog, materialCommand, whyNoMaterial } from "./interaction/material.ts";
 import { TEXT_ID, TEXT_EDIT_ID, TEXT_WORDS, textOfSelection, textStart, textDialog, textAnswered, textState, textChanged, textRefused, textKept, textFieldOf } from "./interaction/texttool.ts";
 import type { TextAnswers } from "./interaction/texttool.ts";
 import { nameFor } from "./interaction/sniff.ts";
@@ -531,11 +530,10 @@ function ringPick(id: string): void {
     if (typeof input.showPicker === "function") input.showPicker(); else input.click();
     return;
   }
-  if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
-  if (id === "repeat:independent" || id === "repeat:path" || id === "fab:material" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
+  if (state.exploded !== null && (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners" || id === INSERT_ID)) return say(EXPLODED_SAYS); // (the tools the page itself opens: not while the bodies are drawn where they are not, `dec_feature_assembly_aids`)
+  if (id === "repeat:independent" || id === "repeat:path" || id === "tool:fasteners") dropInsert("another tool was opened"); // (a file that waited for its click does not wait through another tool)
   if (id === "repeat:independent") { void independentFlow(); return; }
   if (id === "repeat:path") { void pathRepeatFlow(); return; } // (`dec_path_repeat`)
-  if (id === "fab:material") { void materialDialogFlow(); return; } // (Shape, Fabricate, `in_1083`)
   if (id === "tool:fasteners") { holesOpen(); return; } // (the tool is a panel and a preview in the model view, `dec_parts_tool`)
   if (id === INSERT_ID) { void importDialogFlow(undefined, "click"); return; } // (Move, Insert file: the import's own question, opened on "Where I click next", `dec_feature_assembly_aids`)
   dispatch({ type: "runAction", id });
@@ -1810,16 +1808,6 @@ window.addEventListener("keydown", (e) => {
   }
 }, true);
 /** What a body is made of (`in_565`): a dialog asks for the name, and the selected bodies are tagged with it (one step to undo). */
-async function materialDialogFlow() {
-  const why = whyNoMaterial(state.session);
-  if (why) return say(why);
-  const answers = await dialog.open((v) => materialDialog(state.session, v as unknown as { material: string }), materialStart(state.session) as unknown as Values);
-  if (!answers) return;
-  const c = materialCommand(state.session, String(answers.material ?? ""));
-  if (!c.ok) return say(c.error);
-  state = { ...state, session: run(state.session, c.value) };
-  say(String(answers.material ?? "").trim() ? `material set: ${String(answers.material).trim()}` : "material tag taken off");
-}
 /** The font, the height and the angle the Text tool was last answered with, in this visit: the next text begins with them. */
 let lastText: Partial<TextAnswers> | null = null;
 /**

@@ -161,12 +161,12 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     setSeen(sketchThroughNow, sketchFocusNow);
     inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.bodyEdge); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
     inkApply(sketchInkNow);
-    // the open sketch breathes: from blue (in the detailed display, from the colour of its state) to pale blue and back. A person who asked their computer for less motion gets the blue, still.
-    const from = new THREE.Color(), to = new THREE.Color(HEX.bluePale);
+    // the open sketch breathes: from the app's teal (in the detailed display, from the colour of its state) to pale teal and back (`in_3184`). A person who asked their computer for less motion gets the teal, still.
+    const from = new THREE.Color(), to = new THREE.Color(HEX.tealPulse);
     pulseApply = (now) => {
       if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
       const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
-      from.setHex(sketchInkNow ?? HEX.blue).lerp(to, k);
+      from.setHex(sketchInkNow ?? HEX.teal).lerp(to, k);
       for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
       return true;
     };

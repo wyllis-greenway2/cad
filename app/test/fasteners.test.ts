@@ -468,11 +468,11 @@ const find = (items: Item[], id: string): Item | undefined => { for (const i of 
 test("the right-click ring has the Fastener tool under Shape, Fabricate (the hammer), next to Material and Models", () => {
   const items = ringOf(createSession(kernel));
   const shape = items.find((i) => i.id === "shape")!;
-  const fab = shape.children!.find((i) => i.id === "fabricate")!; // (Shape, Fabricate: the material and the fastener tool, `in_1083`)
+  const fab = shape.children!.find((i) => i.id === "fabricate")!; // (Shape, Fabricate: the fastener tool, `in_1083`, `in_3184`)
   assert.equal(fab.label, "Fabricate");
   const tool = fab.children!.find((i) => i.id === "tool:fasteners")!;
   assert.equal(tool.label, "Fastener tool");
-  assert.deepEqual(fab.children!.map((c) => c.id), ["fab:material", "tool:fasteners"]);
+  assert.deepEqual(fab.children!.map((c) => c.id), ["tool:fasteners"]);
 });
 test("Fastener Holes is always in the ring: it opens a panel that says what to select", () => {
   const none = find(ringOf(createSession(kernel)), "tool:fasteners")!;
