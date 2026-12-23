@@ -13610,6 +13610,30 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 
 > Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
 
+## in_3226 — 2026-12-23 — directive
+
+> okay the pulsing sketch is pretty good, but can we have it not go so light, and go a little more intense?
+
+## in_3227 — 2026-12-23 — directive
+
+> Can we have it so that when you are in an active sketch, other non active sketches have their colors all go to grey, even the hatch lines, and they get faded. Also can we try having their sketch name written next to the sketch in the real world directly on their sketch plane? The sketch name should live next to the sketch but never cover the sketch, if clicked it should focus the sketch name input in the full width bar thing so you can change the name.
+
+## in_3228 — 2026-12-23 — directive
+
+> Can we have the chamfer options show up in the full width bottom bar thing when you select the chamfer arrow not just an edge? also what happened to our select similar suggested operation? I dont see it show up when I select an edge with similar edges around it, is this a regression?
+
+## in_3229 — 2026-12-23 — directive
+
+> Okay can we fix all of the current systems naming issues?
+
+## in_3230 — 2026-12-23 — directive
+
+> Can we have the sketch name be slightly larger, and have either a pencil icon or an x icon next to it. Pencil if not active, and x if active. Pencil starts editing the sketch, and x closes it. Also can we make it so that if a user clicks in on the sketch name they can just directly rename it there? also I think clicking the name or any portion of the sketch should always operate the same where it shows the sketch information with the pencil icon and stuff in the full width message bar area below as well. Right now if you interact with the name it doesn't.
+
+## in_3231 — 2026-12-23 — directive
+
+> okay the close sketch icon is a ruler not an X, okay can we try dots in enclosed sketch instead of hatch lines? they should be the same where they are really on the plane though
+
 ## in_3232 — 2026-12-23 — directive
 
 After the AI's report that the fixes were on its own branch and the owner's was untouched.
@@ -13632,3 +13656,9 @@ The answers to two questions the AI asked (as choices) before the work of `in_32
 > All of it (Recommended)
 
 > Yes, check it (Recommended)
+
+## in_3235 — 2026-12-23 — directive
+
+The answer to the AI's question "Merge it into claude/exciting-ptolemy-rdfums?" after the fastener holes and translation work, offered as "Merge into my branch" or "Not yet".
+
+> Merge into my branch

@@ -29,6 +29,8 @@ export const BN: Record<string, string> = {
   "Grid spacing": "গ্রিডের ব্যবধান",
   "Help improve the app": "অ্যাপ উন্নত করতে সাহায্য করুন",
   "Hide": "লুকান",
+  "Close this sketch": "এই স্কেচ বন্ধ করুন",
+  "Edit this sketch": "এই স্কেচ সম্পাদনা করুন",
   "Beginner Lesson": "শিক্ষানবিস পাঠ",
   "Hide the buttons": "বোতামগুলি লুকান",
   "Loading language": "ভাষা লোড হচ্ছে",

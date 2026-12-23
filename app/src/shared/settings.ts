@@ -128,14 +128,17 @@ export const settings = {
   theme: {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
-    sketchFillOpacity: 0.4, // a closed sketch is filled with teal hatch lines that lie on its plane (`in_194`, `in_3205`): how strong they are,
-    sketchHatchGapPx: 6, // how far apart the hatch lines stand on the screen, at any zoom (`in_3210`),
-    sketchHatchPx: 1, // and how wide each is on the screen
+    sketchFillOpacity: 0.7, // a closed sketch is filled with teal dots that lie on its plane (`in_194`): how strong they are,
+    sketchDotGapPx: 8, // how far apart they stand on the screen, at any zoom (`in_3210`),
+    sketchDotPx: 2.6, // and how wide each is on the screen
+    sketchHatchGapPx: 6, // a cross section's cut face has hatch lines: how far apart on the screen,
+    sketchHatchPx: 1, // and how wide
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body as number, // (the default body colour: grey on the light theme, black on the dark one, `applyTheme`)
     bodyEdge: HEX.bodyEdge, // a body's edges: a little softer than a sketch's lines, so the two are told apart (`in_3196`)
+    sketchPulse: HEX.sketchPulse as string | number, // (the other end of the open sketch's pulse; the theme sets it)
     sketchLine: HEX.teal, // a sketch's lines: the teal of its hatching (`in_3206`)
     seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */

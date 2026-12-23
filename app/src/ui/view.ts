@@ -850,7 +850,7 @@ export function createView(host: HTMLElement) {
   const pulse = (now: number): boolean => {
     const on = pulseSketch(now);
     if (on && !throughOn) {
-      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(HEX.teal).lerp(new THREE.Color(HEX.tealPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
+      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(HEX.teal).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
       for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.Material & { color?: THREE.Color }) | undefined; m?.color?.copy(colour); });
     }
     return on;
