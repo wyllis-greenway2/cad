@@ -29,6 +29,8 @@ export const VI: Record<string, string> = {
   "Grid spacing": "Khoảng cách lưới",
   "Help improve the app": "Giúp cải thiện ứng dụng",
   "Hide": "Ẩn",
+  "Link to sketch": "Liên kết với bản phác",
+  "Unlink from sketch": "Bỏ liên kết với bản phác",
   "Hold": "Giữ",
   "Inches": "Inch",
   "Include": "Bao gồm",

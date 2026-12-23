@@ -13433,3 +13433,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3188 — 2026-12-23 — directive
 
 > how many other buttons like this went missing? also the entire linkage system is gone, I remember the bodies under history menu also used to have a linkage back to their sketch?
+
+## in_3189 — 2026-12-23 — directive
+
+> yes go through my past button requests and check they're reachable, also why is the button message gone too? it was supposed to say something about linking then offer the button. Also the button text should probabbly be "Link to sketch" "Unlink to sketch"

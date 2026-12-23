@@ -29,6 +29,8 @@ export const FR: Record<string, string> = {
   "Grid spacing": "Pas de la grille",
   "Help improve the app": "Aider à améliorer l’application",
   "Hide": "Masquer",
+  "Link to sketch": "Lier à l’esquisse",
+  "Unlink from sketch": "Délier de l’esquisse",
   "Hold": "Maintenir",
   "Inches": "Pouces",
   "Include": "Inclure",

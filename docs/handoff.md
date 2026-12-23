@@ -10276,3 +10276,6 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2741 — 2026-12-23
 `in_3188`: the History list's link icon was only on rows of figures that belong to no sketch (`sketchRows`), so since sketches have rows of their own no model showed it; it was added that way (`in_2862`). Now on every extrude step's row. Buttons the bottom line could hide are mended by `in_3185`/`in_3187`. The answer after `in_3187` said History already had the control: that was wrong. Checked: typecheck, check_docs, a script that links and unlinks on the owner's model. Not seen in a page.
+
+## Handoff 2742 — 2026-12-23
+`in_3189`: the words about linking were gone because the backup reminder took the line (`in_3185` and `in_3187` only kept the buttons). The link words now come before the reminder, which returns when they go (`main.ts` `linkSaid`, **shared code**). Buttons: "Link to sketch" and, read as meant by "Unlink to sketch", "Unlink from sketch" (21 languages, machine made). Two tests' expected labels changed, not run. Checked: typecheck, check_i18n, check_words, check_docs. Not seen in a page. The audit of past button requests is running and not yet reported.

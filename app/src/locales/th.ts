@@ -29,6 +29,8 @@ export const TH: Record<string, string> = {
   "Grid spacing": "ระยะห่างกริด",
   "Help improve the app": "ช่วยพัฒนาแอป",
   "Hide": "ซ่อน",
+  "Link to sketch": "เชื่อมกับสเก็ตช์",
+  "Unlink from sketch": "ยกเลิกการเชื่อมกับสเก็ตช์",
   "Hold": "กดค้าง",
   "Inches": "นิ้ว",
   "Include": "รวม",
