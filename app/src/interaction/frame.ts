@@ -387,7 +387,7 @@ function touchHelperOf(s: AppState, gizmo: { handles: Handle[] } | null): Frame[
   if (!gizmo || (s.drag && !("handle" in s.drag))) return !s.op && !s.repeat ? partHelperOf(s) : null;
   const pulls = gizmo.handles.filter((h) => h.kind === "arrow" || h.kind === "ring");
   // (an operation with one arrow or ring only has it chosen from the start, so its tab is there at once, whatever else stands by it, an orb or a pane, `in_3008`; so has a selection that brings up one arrow of itself, a face to push or pull, with no operation open yet, `in_3015`; its number still waits for a tap on it, `in_2138`)
-  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : pulls.length === 1 && !s.moverSphere ? pulls[0] : undefined;
+  const chosen = s.handleSel ? gizmo.handles.find((h) => h.id === s.handleSel) : pulls.filter((h) => h.id !== "pull:in").length === 1 && !s.moverSphere ? pulls[0] : undefined;
   // a finger-sized tab stands only by what is chosen, not by every arrow and ring (`in_2999`): the arrow tapped; the arrows held with Shift (one tab for all of them, joined to each by a dotted line: the pull is free along the axes held); the one ring a turn is about (a turn is about one axis at a time).
   // The others are not given a tab: a tap near one chooses it (`TouchHelper.handles`).
   const turning = !chosen && s.op && (s.op.kind === "rotate" || s.op.kind === "revolve") ? gizmo.handles.find((h) => h.id === (s.op!.kind === "rotate" ? `rot:${"xyz"[s.op!.axis]}` : `rev:turn:${"xyz"[s.op!.axis]}`)) : undefined;
@@ -890,7 +890,7 @@ function frameBase(s: AppState, size: { w: number; h: number }, now = 0, touch =
       return [{ ref: p.ref, at: [at[0] + sh[0], at[1] + sh[1], at[2] + sh[2]] as Vec3, ...over, ...(bump ? { bumps: bump.names } : {}) }];
     }) : [],
     panes: s.cam.straight || s.worldHidden ? [] : WORLD_NAMES.map((name) => ({ name, corners: paneCorners(name, gizmoScale(s.cam)), k: gizmoScale(s.cam), active: name === s.world, hover: name === s.paneHover })),
-    gizmo: gizmo ? { handles: gizmo.handles, pulse: s.moverSphere || (s.op?.kind === "revolve" && !s.orbPinned) ? "pivot" : undefined, /* (only the orient mode pulses, and the revolve's orb that is ready to be oriented; the mirror's and the copies' orbs do not, `in_439`) */ hover: s.gizmoHover, active: s.drag && "handle" in s.drag ? s.drag.handle.id : null, chosen: armed ? s.handleSel! : s.op?.kind === "revolve" && !s.moverSphere ? `rev:turn:${"xyz"[s.op.axis]}` : s.op?.kind === "rotate" ? `rot:${"xyz"[s.op.axis]}` : null /* (a move's arrows are lit by being chosen, `locked`, and by nothing else: the arrow of the axis the move happens to have looked chosen when it was not, `in_2020`) */, locked: s.repeat && !s.op && s.repeat.op.kind === "linear" && s.repeat.chosen ? [`lin:${s.repeat.chosen.slice(4, 5)}`, `cnt:${s.repeat.chosen.slice(4, 5)}`] : [...s.lockAxes.map((k) => `${(s.op ?? activeOp(s))?.kind === "scale" ? "scale" : "move"}:${"xyz"[k]}`)] } : null,
+    gizmo: gizmo ? { handles: gizmo.handles, pulse: s.moverSphere || (s.op?.kind === "revolve" && !s.orbPinned) ? "pivot" : undefined, /* (only the orient mode pulses, and the revolve's orb that is ready to be oriented; the mirror's and the copies' orbs do not, `in_439`) */ hover: s.gizmoHover, active: s.drag && "handle" in s.drag ? s.drag.handle.id : null, chosen: armed ? s.handleSel! : s.op?.kind === "revolve" && !s.moverSphere ? `rev:turn:${"xyz"[s.op.axis]}` : s.op?.kind === "rotate" ? `rot:${"xyz"[s.op.axis]}` : null /* (a move's arrows are lit by being chosen, `locked`, and by nothing else: the arrow of the axis the move happens to have looked chosen when it was not, `in_2020`) */, locked: s.op?.twoWay ? ["pull", "pull:in"] : s.repeat && !s.op && s.repeat.op.kind === "linear" && s.repeat.chosen ? [`lin:${s.repeat.chosen.slice(4, 5)}`, `cnt:${s.repeat.chosen.slice(4, 5)}`] : [...s.lockAxes.map((k) => `${(s.op ?? activeOp(s))?.kind === "scale" ? "scale" : "move"}:${"xyz"[k]}`)] } : null,
     similar: similarOf(s),
     toolpath: s.preview ? previewView(s.preview.toolpath, s.preview.at) : null,
     explodeBar: s.exploded !== null ? { amount: s.exploded, max: settings.assembly.explodeMax, moved: Object.keys(explodeMoves(s.explodeKept)).length > 0 } : null,
@@ -1312,7 +1312,7 @@ function movedSheet(shape: LitShape, n: Vec3, by: number): ToolFrame {
 let flatFaceMemo: { scene: Scene; key: string; tris: number[]; rim: [Vec3, Vec3][] } | null = null;
 function flatFace(s: AppState): { tris: number[]; rim: [Vec3, Vec3][] } | null {
   const op = s.op;
-  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.face?.kind === "wall" || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.face?.kind === "wall" || op.twoWay /* (the tool is drawn one way: the kernel's answers show both) */ || !op.normal || !s.drag || !("handle" in s.drag) || !op.value) return null;
   const before = sceneOf(op.made ? undone(s.session) : s.session);
   const key = `${op.kind}|${op.parts.join(",")}`;
   if (!flatFaceMemo || flatFaceMemo.scene !== before || flatFaceMemo.key !== key) {
@@ -1413,7 +1413,7 @@ let sweepMemo: { mesh: object; tris: object; n: string; found: ReturnType<typeof
 function toolOf(s: AppState, answer: KernelResult["mesh"] | null, /** the kernel's answer for the value the operation is at now, when it has come (the answer of the operation's preview, not the session's: the step is not in the session while its arrow is first dragged) */ fresh: NonNullable<KernelResult["mesh"]> | null = null): { tool: ToolFrame; mesh: KernelResult["mesh"] } | null {
   const op = s.op;
   if (settings.preview.kernelOnly) return null; // (no tool at all: the kernel's answers alone are drawn, to try that way and to measure it, `in_2544`)
-  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || !s.drag || !("handle" in s.drag) || !op.value || s.drag === null) { toolDistrust = null; return null; }
+  if (!op || (op.kind !== "pushpull" && op.kind !== "extrude") || op.twoWay || !s.drag || !("handle" in s.drag) || !op.value || s.drag === null) { toolDistrust = null; return null; }
   const before = op.made ? undone(s.session) : s.session;
   const k = before.outcome.kernel;
   const baseMesh = k && !k.stale && k.mesh && k.mesh.triangles.length ? k.mesh : null;
