@@ -73,7 +73,7 @@ test("[in_2704] the values of the table: the picked colours and what is made of 
   assert.deepEqual(settings.orb.color, [0.1, 0.72, 0.7]); assert.deepEqual(t.axis, [0.17, 0.17, 0.19]); assert.deepEqual(t.sheet, [0.5, 0.51, 0.54]); assert.deepEqual(t.pane, [0.55, 0.58, 0.64]);
   assert.deepEqual(settings.grid.color, [0.62, 0.63, 0.67]); assert.deepEqual([...UNIT.ringGrey], [0.8, 0.8, 0.82]);
   // the shadows: what floats, a window, a small knob
-  assert.deepEqual(SHADOW, { control: `0 2px 8px ${C.shade}`, frame: `0 6px 24px ${C.shade}`, knob: `0 1px 4px ${C.shadeDeep}`, bar: `0 -2px 10px ${C.shade}` });
+  assert.deepEqual(SHADOW, { control: `0 2px 8px ${C.shade}`, frame: `0 6px 24px ${C.shade}`, knob: `0 1px 4px ${C.shadeDeep}` });
 });
 
 test("[in_2704] the dark theme is the same table from its own paper and ink with the two teals changed over (dec_control_styles)", () => {
@@ -164,7 +164,7 @@ const typedRoom = (value: string): boolean => PX.test(value.replace(EXPRESSION, 
 /** the only px that may be typed, each the room left for one particular neighbour: the words of the bottom line between what stands at its two sides, and the arrow of the guide's drop-down list */
 const ROOM_FOR: Record<string, RegExp> = { "index.html": /(?<![\w.])130px/g, "ui/guide.ts": /(?<![\w.])38px/g };
 
-test("[in_3326] no padding, margin or gap is typed where it is used: they are steps of SPACE or a PAD of shared/style.ts", () => {
+test("[in_3328] no padding, margin or gap is typed where it is used: they are steps of SPACE or a PAD of shared/style.ts", () => {
   const found: string[] = [];
   const read = (rel: string, text: string): void => {
     text.split("\n").forEach((line, i) => {

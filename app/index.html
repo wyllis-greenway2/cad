@@ -11,18 +11,16 @@
   html { accent-color: var(--c-teal); }
   #view { position: fixed; inset: 0; touch-action: none; }
   #view canvas { display: block; width: 100%; height: 100%; }
-  /* the one full width strip at the bottom: the words (#status) stand above the tool bar, which is always the full width row under them, so a message never pushes the buttons and options to the side (`in_2166`, `in_2664`) */
-  #bottombar { position: fixed; left: 0; right: 0; bottom: var(--keypad-h, 0px); box-sizing: border-box; min-height: 48px; padding: var(--space-close) var(--space-wide); display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: var(--space-tight); background: var(--c-paper); color: var(--c-ink); border-top: var(--line-hair) solid var(--c-line); box-shadow: var(--shadow-bar); z-index: var(--layer-bubble); pointer-events: auto; max-height: 40vh; }
+  /* the bottom of the page: the row of buttons stands straight on the view, and above it the messages, each in a box of its own (`in_3326`); the bar itself has no face and takes no press, only what is in it does */
+  #bottombar { position: fixed; left: 0; right: 0; bottom: var(--keypad-h, 0px); box-sizing: border-box; padding: var(--space-close) var(--space-loose) var(--space-loose); display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: var(--space-tight); color: var(--c-ink); z-index: var(--layer-bubble); pointer-events: none; max-height: 40vh; }
+  #bottombar [data-row] > *, #bottombar > :not(#status):not([data-chip]), #status > * { pointer-events: auto; }
   /* the words are not things to select: a Shift+click on a button over the view swept them up in the browser's blue (`in_1950`, `in_2689`, `onshape-shift-click-selects-page-text`) */
-  #status { order: 0; padding: 0 130px; font: var(--size-status)/var(--leading-status) var(--font); text-align: center; max-height: 28vh; overflow-y: auto; user-select: none; -webkit-user-select: none; }
+  #status { order: 0; margin: 0 -6px; padding: var(--space-tight) var(--space-close); display: flex; flex-direction: column; align-items: center; gap: var(--space-tight); font: var(--size-status)/var(--leading-status) var(--font); text-align: center; max-height: 28vh; overflow-y: auto; user-select: none; -webkit-user-select: none; }
+  #status > div, #bottombar > [data-msgbox] { box-sizing: border-box; flex: none; max-width: min(100%, 620px); padding: var(--space-close) var(--space-wide); background: var(--c-paper); border: var(--line-hair) solid var(--c-line); border-radius: var(--radius-window); box-shadow: var(--shadow-control); }
+  #bottombar > [data-msgbox]:not(#status):not(.savesign) { order: 0; align-self: center; }
   #status:empty { display: none; }
   html[data-keypad] #bottombar:not(:has(#status:not(:empty), [data-exit-isolate][data-on])) { display: none !important; } html[data-keypad] #bottombar > :not(#status):not([data-exit-isolate][data-on]):not(:has([data-exit-isolate][data-on])) { display: none !important; } /* (a line of the guide or a message still shows above the keypad, `in_3082`) */ /* (the keypad covers the white bar: the view has the room, `in_2961`) */
   #bottombar > :not(#status):not(.savesign) { order: 1; align-self: stretch; }
-  /* a small window with nothing in the row but full screen and XYZ: no white strip, the two buttons stand on the model (`in_3243`) */
-  #bottombar[data-bare]:not(:has(#status:not(:empty))) { background: transparent; border-color: transparent; box-shadow: none; pointer-events: none; }
-  #bottombar[data-bare]:not(:has(#status:not(:empty))) [role="button"] { pointer-events: auto; }
-  /* a narrow page (a phone): the words have the bar's width, not a column between two 130 px margins, and the bar begins under the save word, so that word is not drawn over a button (`in_2689`, `laptop-phone-bottom-bar-wraps-and-overlaps`) */
-  @media (max-width: 600px) { #status { padding: 0 var(--space-tight); } }
   html[data-xyz] #status { padding-right: var(--xyz-col); }
 </style>
 </head>

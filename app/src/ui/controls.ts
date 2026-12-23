@@ -90,7 +90,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   xyz.dataset.guidePart = "barMore"; // (the guide points at it)
   xyz.setAttribute("role", "button");
   xyz.textContent = "XYZ";
-  xyz.style.cssText = pillShape({ height: B34, circle: true, shadow: true }, `display:flex;position:relative;font:${fontOf("note", "heavy")};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-x`);
+  xyz.style.cssText = pillShape({ height: CORNER, circle: true, shadow: true }, `display:flex;position:relative;font:${fontOf("note", "heavy")};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-x`);
   const dot = document.createElement("span"); // (Shift is latched while the column is shut)
   dot.style.cssText = badgeCss("teal", "position:absolute;right:-5px;top:-5px;display:none"); // (the one badge, empty: a dot; 5 px out, as far as the row's strip shows before it clips)
   xyz.appendChild(dot);
@@ -104,7 +104,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   xyz.addEventListener("click", (e) => { e.stopPropagation(); setOpen(!open); });
   const full = document.createElement("div");
   full.setAttribute("role", "button");
-  full.style.cssText = corner + `position:relative;flex:none;width:${B34}px;height:${B34}px;touch-action:pan-x`;
+  full.style.cssText = corner + `position:relative;flex:none;touch-action:pan-x`;
   full.addEventListener("click", (e) => { e.stopPropagation(); h.fullscreen(); });
   const fullLook = (): void => { const on = !!document.fullscreenElement; full.innerHTML = iconSvg(on ? "fullscreenExit" : "fullscreen"); full.title = on ? "Exit full screen" : "Full screen"; };
   fullLook();
@@ -185,7 +185,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       if (away) { root.style.removeProperty("--row-h"); full.style.display = "none"; xyz.style.display = "none"; hideAll(); return; }
       xyz.style.display = "flex";
       full.style.display = document.fullscreenEnabled ? "flex" : "none";
-      button = Math.max(button, B34); // (a finger's 44 px is not written back to the mouse's 34, `in_2689`, `dec_touch_targets`)
+      button = Math.max(button, CORNER); // (the size of the corner buttons the column stands on, `in_3326`)
       const kv = keysOn && hasSel, keypad = parseFloat(root.style.getPropertyValue("--keypad-h")) || 0;
       /** Shift, Redo, X, Y, Z, Undo, Delete: what is shown, from the top of the column down when read backwards */
       const items: HTMLElement[] = [...(kv ? [keys[0]!] : []), steps[1]!, ...(shown ? buttons : []), steps[0]!, ...(kv ? [keys[1]!] : [])];
@@ -194,8 +194,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
       root.style.setProperty("--row-h", `${bottomBarHeight() + keypad}px`); // (how high the bar reaches from the bottom: a bar of its own stands above it, `view-06`)
       const at = xyz.getBoundingClientRect();
       if (!open || !at.width) { hideAll(); return; }
-      // a small window: from the button up, over the words, which stop short of it; a big one has the room to stand it above the whole bar
-      const base = sm ? at.top : pageH - keypad - bottomBarHeight();
+      const base = at.top;
       const up = [...items].reverse(); // (Undo is the lowest, nearest the hand)
       const gap = SPACE_PX.close, step = button + gap, per = Math.max(3, Math.floor((base - 60) / step)), cols = Math.ceil(up.length / per);
       const right = Math.min(pageW - 8, Math.max(at.right, cols * step + 8));

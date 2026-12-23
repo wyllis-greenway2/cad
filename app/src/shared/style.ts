@@ -149,12 +149,11 @@ export function mix(from: ColorName, to: ColorName, k: number, table: Palette = 
   return `rgb(${[0, 1, 2].map((i) => Math.round(a[i]! + (b[i]! - a[i]!) * k)).join(",")})`;
 }
 
-/** The shadows, of something that stands over what is behind it: black at one of two strengths. (Custom properties too, `--shadow-bar`: `index.html` names one.) */
+/** The shadows, of something that stands over what is behind it: black at one of two strengths. (Custom properties too, `--shadow-control`: `index.html` names one.) */
 export const SHADOW = {
   control: `0 2px 8px ${C.shade}`, // what floats on the view: a button, a pill, a number's bubble, a bar, the guide's tag
   frame: `0 6px 24px ${C.shade}`, // a window that an icon opens, a menu, a card
   knob: `0 1px 4px ${C.shadeDeep}`, // a small knob or chip
-  bar: `0 -2px 10px ${C.shade}`, // the bar along the bottom of the page, cast upward
 } as const;
 
 // ---- sizes: the type, the corners, the lines, the gaps and the layers (`in_2704`: "Hardcoding values is always bad"). Each value is what the files held; a name says what it is for. ----

@@ -330,7 +330,7 @@ export const MOUSE: readonly Lesson[] = [
     name: "Apply the extrusion",
     title: "Apply it",
     say: "Right-click an empty spot.",
-    done: ["op.applied"],
+    done: ["op.applied", "kept:pull"], // (a dragged pull has made its step before it is applied, so the apply adds none: `kept:pull` says it stayed)
     when: (f) => f.pending && steps(f, "round") === 0 && steps(f, "push") === 0 && steps(f, "extrude") <= 1 && f.pick.edges === 0,
     demo: { track: [[0, 150, 60], [0.4, 40, 100], [1, 40, 100]], hold: [{ from: 0.5, to: 0.6, button: "right" }], scene: { kind: "circle", fill: true } },
   },
@@ -1003,7 +1003,7 @@ const TOUCH: readonly Lesson[] = TOUCH_BASE.flatMap((l): Lesson[] => {
   }
   // a round left open is applied with the check of the bar before the next lesson (a tap on a body does not apply it)
   if (l.id === "movePick") {
-    const apply: Lesson = { ...l, id: "roundApply", name: "Apply the round", title: "Apply the round", say: "Tap the pulsing button at the bottom.", done: ["op.applied"], target: [{ dom: ['[data-guide-part="barCheck"]'] }, { dom: ['[data-guide-part="apply"]'] }], world: { kind: "click" }, when: (f) => f.bodies >= 1 && f.mover === "none" && f.tabs >= 1 && (f.rim.fillet || f.rim.chamfer) };
+    const apply: Lesson = { ...l, id: "roundApply", name: "Apply the round", title: "Apply the round", say: "Tap the pulsing button at the bottom.", done: ["op.applied", "kept:fillet", "kept:chamfer"], target: [{ dom: ['[data-guide-part="barCheck"]'] }, { dom: ['[data-guide-part="apply"]'] }], world: { kind: "click" }, when: (f) => f.bodies >= 1 && f.mover === "none" && f.tabs >= 1 && (f.rim.fillet || f.rim.chamfer) };
     return [apply, l];
   }
   return [l];
@@ -1050,7 +1050,7 @@ export interface Sequence { id: string; name: string; steps: readonly Lesson[]; 
 const SEQ_META: Record<string, { name: string; done: readonly ActionId[]; after?: readonly string[]; satisfied?: (f: Facts) => boolean }> = {
   game: { name: "Game mode", done: ["game.flown"] },
   circle: { name: "Draw a circle", done: ["tool.dropped"] },
-  solid: { name: "Make it a solid", done: ["op.applied"], satisfied: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && !f.pending }, // (a solid already stands, from Redo or a file: nothing to make, and the lessons after it were held back by it, `in_3045`)
+  solid: { name: "Make it a solid", done: ["op.applied", "kept:pull"], satisfied: (f) => f.bodies >= 1 && steps(f, "extrude") >= 1 && !f.pending }, // (a solid already stands, from Redo or a file: nothing to make, and the lessons after it were held back by it, `in_3045`)
   history: { name: "The history and its sketches", done: ["sketch.left"], after: ["solid"] },
   side: { name: "Change the diameter", done: ["face.pulled"], after: ["history"] },
   edge: { name: "Round or chamfer the edge", done: ["rim.both"], after: ["side"] }, // (not `rim.rounded`: the first pull already makes the step, and both ways are asked for)

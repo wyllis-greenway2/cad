@@ -167,6 +167,9 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     { id: "options", el: options, base: 80, away: () => inWin }, { id: "cut", el: cutB, base: 60 }, { id: "normalTo", el: normalB, base: 55 },
     { id: "offsetPlane", el: offsetB, base: 50 }, { id: "note", el: noteB, base: 85 }, { id: "teach", el: teachB, base: 40 },
   ];
+  row.dataset.row = ""; chip.dataset.chip = ""; // (the page lets presses through both: only what stands in the row takes them)
+  /** what was pushed to the right in place of full screen, where the browser has none */
+  let pushed: HTMLElement | null = null;
   // ONE SCROLLING ROW (`in_3243`, `in_3247`, `in_3318`, `dec_bar_overflow`), the same in every window: everything is in the row, full screen at its left and XYZ at its right end (`ui/controls.ts` owns them). It only
   // scrolls where it does not fit; then it starts at its right end when the tool or the selection changes, and the message button and the apply button (or Exit) stick to its edges rather than leave it.
   let ends: { full: HTMLElement; xyz: HTMLElement } | null = null;
@@ -203,12 +206,16 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       row.replaceChildren(...(ends ? [ends.full] : []), ...kept, ...(ends ? [ends.xyz] : []));
       chip.replaceChildren(row);
       row.style.flex = "1 1 0"; chip.style.justifyContent = "";
-      row.style.justifyContent = kept.length ? "safe center" : "space-between"; // i18n:ok a CSS value
+      // (full screen in the lower left corner and XYZ in the lower right, as History and ⋯ are above, and the rest centred between them, `in_3326`: the auto margins give way when it does not all fit, and then the whole row scrolls)
+      row.style.justifyContent = "flex-start";
+      if (pushed) pushed.style.marginLeft = "";
+      pushed = document.fullscreenEnabled ? null : kept[0] ?? null;
+      if (pushed) pushed.style.marginLeft = "auto";
+      if (ends) { ends.full.style.marginRight = "auto"; ends.xyz.style.marginLeft = "auto"; }
       const gap = parseFloat(SPACE.row) || 0, wide = (el: HTMLElement): number => el.offsetWidth + gap;
       const stuck = shownNow(tick) && !inWin ? tick : inline ? leave : null;
       if (note) Object.assign(noteB.style, { position: "sticky", left: "0px", right: `${last && stuck ? wide(stuck) : 0}px`, zIndex: "1" });
       if (stuck) Object.assign(stuck.style, { position: "sticky", right: "0px", left: `${note ? wide(noteB) : 0}px`, zIndex: "1" });
-      host.toggleAttribute("data-bare", kept.length === 0);
       row.scrollLeft = row.scrollWidth - row.clientWidth - fromEnd;
     }
     chip.style.display = "flex"; // (full screen and XYZ are always in it)

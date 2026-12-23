@@ -10557,3 +10557,14 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 ## Handoff 2921 — 2026-12-23
 
 `in_3325`: hiding a sketch by hand (the bar's eye or the one by its name; not the History list) raises the "Sketch hidden" tag with Show, as after an extrude (`interaction/controller.ts`, `frame.ts`, `control/state.ts`; "Sketch hidden" in all locales). Checked: typecheck, check_i18n, check_words, check_docs. Not seen in a page; no tests run.
+
+## Handoff 2922 — 2026-12-23
+
+`in_3326`: the bottom bar has no strip: buttons stand on the view, full screen and XYZ in the lower corners (placed and sized as History and ⋯) until the row overflows, each message in its own box above (`app/index.html`, `ui/toolchip.ts`, `controls.ts`, `notices.ts`, `fieldnote.ts`). **Shared code changed:** the bottom bar, which now lets presses through to the view except on its buttons and boxes. Checked: typecheck, layers, check_i18n, check_docs. Not seen in a page; no tests run.
+
+## Handoff 2923 — 2026-12-23
+
+`in_3327`: the Beginner lesson now counts "Apply it" after the pull. A dragged pull makes its history step before it is applied, so the apply added none and `op.applied` never fired; the step, its lesson group and the touch "Apply the round" step take `kept:pull` / `kept:fillet` / `kept:chamfer` as well (`interaction/guide/lessons.ts`). Played in a headless browser with a mouse: a right click goes on to the history lesson, Esc does not count and asks for the pull again. The touch step was not played. No tests run.
+
+## Handoff 2922 — 2026-12-23
+`in_3328`: second styling pass: shared spacing (`SPACE`, `PAD`), five corners, three shadows, `fieldCss`/`cardCss`/`ruledRowCss`, the message bar built from the pill; merged with the removal of the bottom strip (`in_3326`). Some things move by a few pixels. Typecheck and text checks pass; **not tested, not seen in a page**. Worth a look: dark rename boxes, gear panel, Settings key list, tutorial tag, the message boxes.

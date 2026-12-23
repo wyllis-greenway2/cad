@@ -13852,6 +13852,18 @@ The answers to three questions the AI asked (as choices) before the work of `in_
 
 ## in_3326 — 2026-12-23 — directive
 
+(with a screenshot of the app in Brave on a computer, dark: full screen, the message button and XYZ together in the middle of a full-width strip)
+
+> Okay it doesn't look great, I was thinking that the xyz and full screen icons would stay in their corners unless width requires them to scroll, I was thinking they would be positioned relative to the page edges the same as the history and ... menu. I was thinking that they would be directly on the world background and so would all the other buttons, the messages should be in their own little boxes and stack on top if they exist.
+
+## in_3327 — 2026-12-23 — directive
+
+The answer to the AI's question "The Beginner lesson seems not to count \"Apply it\" after the pull. Fix it next?".
+
+> Fix the Apply step
+
+## in_3328 — 2026-12-23 — directive
+
 (to "Should I do that second cleanup pass?": shared values for spacing, corners and shadows, and the white message bar and dialog choice chips folded into the shared shapes)
 
 > Do the second pass
