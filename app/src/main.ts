@@ -810,7 +810,7 @@ const explodeBar = createExplodeBar(document.body, (amount) => dispatch({ type: 
 const exitExploded = createExitExplodedButton(document.getElementById("bottombar")!, () => dispatch({ type: "runAction", id: EXPLODE_ID }));
 const modeSwitch = createModeSwitch(document.body, (to) => dispatch(to === "invert" ? { type: "runAction", id: "hollow:invert" } : to === "linear" || to === "circular" ? { type: "runAction", id: `op:${to}` } : to === "orient" || (to === "move" && state.moverSphere) ? { type: "runAction", id: `mover:${to}` } : { type: "begin", name: to }));
 const toolCursor = createToolCursor(document.body);
-const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }));
+const cutParts = createCutParts(document.body, (mask) => dispatch({ type: "cut", act: "toggle", mask }), () => dispatch({ type: "cut", act: "swap" }));
 // each sketch's name on its plane; pressed, it is typed over in the bar (`in_3240`)
 let namedOf: unknown = null, named: SketchNamed[] = [];
 const sketchNames = createSketchNames(host, {

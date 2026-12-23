@@ -123,7 +123,6 @@ export function factsOf(s: AppState, ring: Facts["ring"], game: Facts["game"], r
     picked: sel.length,
     ...(s.op?.kind === "hollow" && s.op.hollowMode ? { hollowMode: s.op.hollowMode } : {}),
     linesChosen: !!s.awaiting?.project?.kind,
-    targetsChosen: !!s.awaiting?.targets,
     partsKept: s.cut?.keep.length ?? 0,
     asking: false, // (the page says it: `learn.ts`)
     toolPoints: s.tool?.points.length ?? 0,

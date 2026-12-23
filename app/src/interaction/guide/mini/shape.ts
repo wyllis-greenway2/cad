@@ -110,9 +110,7 @@ const BOOLEANS: Course = {
       build: two,
       done: ["added:combine"],
       steps: [
-        { id: "make", title: "Make the cut", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") && !!f.targetsChosen && f.bodiesPicked === 2 },
-        { id: "cutter", title: "Pick the cutting body", say: "Click the tall block.", how: "click", when: (f) => inBar(f, "subtract") && !!f.targetsChosen, target: [{ spot: RIGHT }] },
-        { id: "confirm", title: "Confirm the first body", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") && !f.targetsChosen },
+        { id: "make", title: "Make the cut", say: "Right-click an empty spot.", how: "rightclick", when: (f) => inBar(f, "subtract") },
         ...path((f) => f.pick.whole, BOOL_GROUP, "combine:subtract", "Subtract", (f) => !inBar(f, "subtract")),
         { id: "keep", title: "Pick the body to cut", say: "Double-click the low block.", how: "dblclick", when: (f) => !inBar(f, "subtract") && !f.pick.whole && !f.ring.open, target: [{ spot: LEFT }] },
       ],

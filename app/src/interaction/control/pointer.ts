@@ -777,7 +777,6 @@ export function doClick(s: AppState, i: Extract<Intent, { type: "click" }>, env:
     const top = candidatesAt(sc0, projector(s.cam, env.w, env.h).view(i.x, i.y), pickOpts(s)).find((c) => sc0.parts[c.ref]?.origin !== "world");
     const body = top ? objectOf(sc0, top.ref) : null;
     if (body && sc0.parts[body]?.kind === "body") {
-      if (s.awaiting.targets?.includes(body)) return { ...s, session: { ...s.session, message: "that body is one to be cut: click a body that cuts" } };
       const was = selectionOf(s.session).filter((r) => sc0.parts[r]?.kind === "body");
       const now = was.includes(body) ? was.filter((r) => r !== body) : [...was, body];
       return withSession({ ...s, menu: null }, { ...s.session, click: { selection: now, spot: s.session.click.spot }, message: null });

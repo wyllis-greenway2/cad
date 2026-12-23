@@ -13873,3 +13873,7 @@ The answer to the AI's question "The Beginner lesson seems not to count \"Apply 
 The answer to the AI's recommendation not to show the winning order of rounds first, and instead to mend the diameter change that can silently do nothing and look for other slow cuts like the one in the cylinder ("Should I do those two, and leave the round order as it is?").
 
 > yes, do both, and leave the round order as it is
+
+## in_3330 — 2026-12-23 — directive
+
+> The boolean subtract tool doesn't work at all, it is terrible. Boolean subtract should go into wire-frame like the parts boolean operation, and just let swap who cuts who, and let you  keep or toss the cutter with the plus minus toggle thing that the parts boolean operation uses

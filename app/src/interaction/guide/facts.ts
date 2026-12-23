@@ -118,8 +118,6 @@ export interface Facts {
   picked: number;
   /** the Project tool has had its kind of lines chosen */
   linesChosen: boolean;
-  /** Subtract has had the bodies to cut confirmed: it now waits for the ones that cut */
-  targetsChosen?: boolean;
   /** how many parts (or whole bodies) the Parts, Subtract or Intersect bubbles are keeping */
   partsKept?: number;
   /** the Fastener tool's panel is open (the page says it: `learn.ts`) */
