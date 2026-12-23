@@ -212,3 +212,61 @@ test("in_3184: a hole on a side of a linked body follows the sketch line, and on
   assert.deepEqual(mouths(t), [11]);
   assert.ok(!SEATED.test(t.message ?? ""), t.message ?? "");
 });
+
+test("in_3184: with two pieces of one height, a hole on the end of either follows its own piece", () => {
+  for (const which of [0, 1]) {
+    const b = block(20);
+    const r = drawSquaredRectangle(scene(b.s), worldRef("XY"), [200, 0, 0], [260, 40, 0], [1, 0, 0], [0, 1, 0]);
+    let s = run(b.s, r.command);
+    const other = nextId(scene(s), "s");
+    s = run(s, { type: "addStep", step: { id: other, type: "extrude", parts: r.lines, params: { depth: 20 } } });
+    const ex = [b.ex, other][which]!;
+    const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === `x_${ex}:end`)!.ref;
+    s = cut(s, vals({ depth: "6", place: "single" }), top);
+    s = deepen(s, ex, 30);
+    assert.deepEqual(mouths(s), [30]);
+    assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+  }
+});
+test("in_3184: a hole on the back end of an extrusion that goes both ways follows it", () => {
+  const b = block(20);
+  let s = run(b.s, { type: "setStepParams", id: b.ex, params: { both: 1 } }, { watchAll: true });
+  s = cut(s, vals({ depth: "6", place: "single" }), face(s, -20, -1));
+  s = deepen(s, b.ex, 30);
+  assert.deepEqual(mouths(s), [-30]);
+  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+});
+/** a turn or a scale of the one body about its middle, as the Rotate and Scale tools keep it: the point as how far it is from the middle of the body's box */
+const aboutMiddle = (s: Session, type: "rotate" | "scale", axis: number, value: number): Session =>
+  run(s, { type: "addStep", step: { id: nextId(scene(s), "s"), type, parts: [bodies(s)[0]!.ref as never], params: { axis, value, px: 50, py: 30, pz: 10, rx: 0, ry: 0, rz: 0, follow: 1 } } });
+test("in_3184: after a turn that takes the face's way with the body's middle, or a scale, a hole is left and said, never moved to a wrong place", () => {
+  for (const [type, value] of [["rotate", 90], ["scale", 2]] as const) {
+    const b = block(20);
+    let s = aboutMiddle(b.s, type, 0, value);
+    const top = Object.values(scene(s).parts).find((p) => p.kind === "plane" && p.origin === "body" && p.stable === `x_${b.ex}:end`)!.ref;
+    s = cut(s, vals({ depth: "6", place: "single" }), top);
+    const was = scene(s).steps.flatMap((st) => holeOfStep(st)?.at ?? []);
+    s = deepen(s, b.ex, 30);
+    assert.deepEqual(scene(s).steps.flatMap((st) => holeOfStep(st)?.at ?? []), was);
+  }
+  // about the face's own way it follows as before
+  const b = block(20);
+  let s = aboutMiddle(b.s, "rotate", 2, 90);
+  s = cut(s, vals({ depth: "6", place: "single" }), face(s, 20));
+  s = deepen(s, b.ex, 30);
+  assert.deepEqual(mouths(s), [30]);
+  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+});
+test("in_3184: nothing false is said of a hole cut before a turn, or of one whose body is taken out", () => {
+  const b = block(20);
+  let s = cut(b.s, vals({ depth: "6", place: "single" }), face(b.s, 20));
+  const holed = s;
+  s = aboutMiddle(s, "rotate", 0, 90);
+  s = deepen(s, b.ex, 30);
+  assert.ok(!SEATED.test(s.message ?? ""), s.message ?? "");
+  const r = drawSquaredRectangle(scene(holed), worldRef("XY"), [200, 0, 0], [260, 40, 0], [1, 0, 0], [0, 1, 0]);
+  let t = run(holed, r.command);
+  t = run(t, { type: "addStep", step: { id: nextId(scene(t), "s"), type: "extrude", parts: r.lines, params: { depth: 20 } } });
+  t = run(t, { type: "removeStep", id: b.ex } as never);
+  assert.ok(!SEATED.test(t.message ?? ""), t.message ?? "");
+});

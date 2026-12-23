@@ -451,22 +451,29 @@ export function hostOfFace(scene: Scene, ref: Ref): HostRecord | null {
     const at = hostFrame(scene, r);
     return at && dot(at.n, nf) > 1 - 1e-6 && near(dot(at.n, sub(f.at, at.o)), 0) ? { ...r, ...(id ? { body: id } : {}), f: at } : null;
   };
-  if (rec && rec.kind !== "side") return holds({ ...rec, ...(id ? { body: id } : {}) });
-  // a side is the side of the extrusion whose sketch has the line; the face in a sketch plane is found by the plane and the sketch it stands over
+  const first = rec && rec.kind !== "side" ? holds({ ...rec, ...(id ? { body: id } : {}) }) : null;
+  if (first) return first;
+  // a side is the side of the extrusion whose sketch has the line; the face in a sketch plane is found by the plane and the sketch it stands over. Where two extrusions could equally have made the face (two pieces
+  // of one height), its name says which; the ends are looked for only in a step the name says
+  const named = /^x_(s_\d+):/.exec(f.stable ?? "")?.[1];
+  const made = scene.steps.some((x) => x.id === named && x.type === "extrude") ? named : undefined;
   const found: HostRecord[] = [];
   for (const st of scene.steps) {
-    if (st.type !== "extrude") continue;
-    if (rec) { const refs = figureRefs(st); if (refs.some((r) => { const l = scene.parts[r]; return l?.kind === "line" && rec!.c!.includes(l.a) && rec!.c!.includes(l.b); })) found.push({ ...rec, id: st.id }); continue; }
+    if (st.type !== "extrude" || (made && st.id !== made)) continue;
+    if (rec?.kind === "side") { const refs = figureRefs(st); if (refs.some((r) => { const l = scene.parts[r]; return l?.kind === "line" && rec!.c!.includes(l.a) && rec!.c!.includes(l.b); })) found.push({ ...rec, id: st.id }); continue; }
     figuresOf(st).forEach((fig, i) => {
       const pl = scene.parts[scene.parts[fig.outer[0] ?? ("" as Ref)]?.plane ?? ("" as Ref)];
       const depth = figureDepths(st)[i]!;
       if (pl?.kind !== "plane" || !(Math.abs(depth) > 0)) return;
       const back = bodyToSketch(scene, st), np = normalOfPlane(pl), mid = pointBack(back, centreOf(f));
-      const sign = depth > 0 ? -1 : 1;
-      if (dot(dirBack(back, nf), np) * sign < 1 - 1e-6 || !near(dot(np, sub(mid, pl.at)), 0)) return;
+      const out = dot(dirBack(back, nf), np);
+      if (Math.abs(out) < 1 - 1e-6) return;
       const box = footprintOf(scene, fig);
       if (box && ![0, 1, 2].every((k) => Math.abs(np[k]!) > 0.5 || (mid[k]! >= box.min[k]! - 1e-3 && mid[k]! <= box.max[k]! + 1e-3))) return;
-      found.push({ id: st.id, kind: "start", s: sign });
+      const side = out > 0 ? 1 : -1, at = dot(np, sub(mid, pl.at)), both = Number(st.params.both ?? 0) === 1;
+      if (!both && near(at, 0) && side === (depth > 0 ? -1 : 1)) found.push({ id: st.id, kind: "start", s: side });
+      else if (made && near(at, depth)) found.push({ id: st.id, kind: "end", fig: i, s: side });
+      else if (made && both && near(at, -depth)) found.push({ id: st.id, kind: "end", fig: i, s: side, back: 1 });
     });
   }
   const ok = found.flatMap((r) => holds({ ...r, ...(id ? { body: id } : {}) }) ?? []);

@@ -1,7 +1,7 @@
 // A session: the history of the scene (every scene already compiled: solved, with body parts and derived faces), the selection, and what the pointer is over.
 // This is the one object the app holds. Commands are checked against the whole scene, so a relation to a body corner or a drawing on a body face is valid
 // (the gap noted in Handoff 084).
-import { seatedHoles } from "../operation/holehost.ts";
+import { seatedHoles, bodyGoneWith } from "../operation/holehost.ts";
 import { plainError } from "./stepwords.ts";
 import { suppressSaid } from "./suppress.ts";
 import { ROWS } from "./rows.ts";
@@ -402,7 +402,7 @@ function seatsToWatch(s: Session, c: Command): string[] {
 function unseatedSaid(watched: readonly string[], now: Scene): string | null {
   if (!watched.length || !Object.values(now.parts).some((p) => p.kind === "plane" && p.origin === "body")) return null;
   const on = new Set(seatedHoles(now));
-  const n = watched.filter((id) => !on.has(id) && now.steps.some((x) => x.id === id && !x.suppressed)).length;
+  const n = watched.filter((id) => !on.has(id) && now.steps.some((x) => x.id === id && !x.suppressed && !bodyGoneWith(now, x))).length;
   if (!n) return null;
   return n === 1 ? "a hole is no longer on a face of the body: it is buried or floating. Take it out of the History list and cut it again, or undo" : `${n} holes are no longer on a face of the body: they are buried or floating. Take them out of the History list and cut them again, or undo`;
 }

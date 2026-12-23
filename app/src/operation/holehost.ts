@@ -18,10 +18,13 @@ export interface HostFrame { o: Vec3; u: Vec3; n: Vec3; k: number }
  * Which face a step's drawing sits on: the step that made the face and how (`end`: the far end of an extrusion, `start`: the face in its sketch plane, `prism`: the end of a push / pull, `side`: the side standing on a
  * line of the sketch), and the body it is of. `f` is where the face was when the drawing was last put on it.
  */
-export interface HostRecord { id: string; kind: "end" | "start" | "prism" | "side"; fig?: number; /** the two corners of a side */ c?: [Ref, Ref]; /** a side's way out, or the sign of an end's against its sketch plane */ n?: Vec3; s?: 1 | -1; body?: string; f?: HostFrame }
+export interface HostRecord { id: string; kind: "end" | "start" | "prism" | "side"; fig?: number; /** the two corners of a side */ c?: [Ref, Ref]; /** a side's way out, or the sign of an end's against its sketch plane */ n?: Vec3; s?: 1 | -1; /** the other end of an extrusion that goes both ways */ back?: 1; body?: string; f?: HostFrame }
 
-/** The motion the steps between the face's step and the step at `to` give the body, or null when it cannot be told (a turn or a scale about a point that was not recorded). */
-function motionTo(steps: readonly Step[], from: number, to: number, body: string | undefined): Rigid | null {
+/**
+ * The motion the steps between the face's step and the step at `to` give the body, or null when it cannot be told: a turn or a scale about a point that was not recorded, or about one kept from the middle of the
+ * body's box (`rx`), which moves with the body's size. Only a turn about an axis along `way` (the face's normal as its step made it) is the same wherever that middle goes, as far as a change of depth moves it.
+ */
+function motionTo(steps: readonly Step[], from: number, to: number, body: string | undefined, way: Vec3): Rigid | null {
   let m = NONE;
   for (let i = from + 1; i < to; i++) {
     const st = steps[i]!;
@@ -31,6 +34,7 @@ function motionTo(steps: readonly Step[], from: number, to: number, body: string
     else if (body !== undefined && leftAlone(steps, st, body)) continue;
     const one = motionOf(st);
     if (!one) return null;
+    if (st.type !== "move" && st.params.rx !== undefined) { const n = applyDir(m, way); if (st.type === "scale" || applyDir(one, n).some((x, k) => Math.abs(x - n[k]!) > 1e-6)) return null; }
     m = compose(m, one);
   }
   return m;
@@ -62,12 +66,12 @@ export function hostFrame(s: Scene, h: HostRecord, at: number = s.steps.length):
       if (Math.abs(dot(h.n, sub(b.at, a.at))) > 1e-4 || Math.abs(dot(h.n, np)) > 1e-6) return null; // (the side turned: the hole is not taken round with it)
       n = h.n; o = add(pl.at, scale(n, d)); u = np;
     } else {
-      const d = h.kind === "end" ? figureDepths(st)[h.fig ?? 0] ?? NaN : 0;
+      const d = h.kind === "end" ? (h.back ? -1 : 1) * (figureDepths(st)[h.fig ?? 0] ?? NaN) : 0;
       if (!Number.isFinite(d)) return null;
       n = scale(np, h.s ?? 1); o = add(pl.at, scale(np, d)); u = pl.u;
     }
   }
-  const m = motionTo(s.steps, i, at, h.body);
+  const m = motionTo(s.steps, i, at, h.body, n);
   return m ? { o: applyPoint(m, o), u: applyDir(m, u), n: applyDir(m, n), k: m.k } : null;
 }
 
@@ -129,6 +133,14 @@ export function followHosts(s: Scene): Scene {
   return parts === s.parts && steps === s.steps ? s : { ...s, parts, steps };
 }
 
+/** Whether the body a hole was cut into went with the step that made it (taken out of the History, or suppressed): there is no face left to be buried under or float over. */
+export function bodyGoneWith(s: Scene, st: Step): boolean {
+  const h = read(st.params.host);
+  if (!h || (h.body !== `x_${h.id}` && !h.body?.startsWith(`x_${h.id}.`))) return false;
+  const maker = s.steps.find((x) => x.id === h.id);
+  return !maker || isSuppressed(maker);
+}
+
 /**
  * The holes of the Fastener tool whose mouth is on a flat face of a body: what a change is checked against, so that a hole it leaves buried or floating is said (`dec_fastener_holes_follow_face`). Every hole that
  * says it is one is looked at, one cut before holes kept their face too. A hole on a curved surface is never on a flat face, so nothing is said of it.
@@ -142,7 +154,7 @@ export function seatedHoles(s: Scene): string[] {
     // (where the moves made after the hole have taken it; a hole does not say which body it is on, so each body that was moved by itself is tried)
     const bodies = new Set<string | undefined>([undefined, ...s.steps.slice(i + 1).flatMap((x) => (x.params.body ? [String(x.params.body)] : []))]);
     const on = [...bodies].some((body) => {
-      const m = motionTo(s.steps, i, s.steps.length, body);
+      const m = motionTo(s.steps, i, s.steps.length, body, hole.dir);
       if (!m) return false;
       const at = applyPoint(m, hole.at), dir = applyDir(m, hole.dir);
       return faces.some((f) => {
