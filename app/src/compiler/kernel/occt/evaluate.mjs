@@ -367,7 +367,7 @@ export function evaluate(graph, tess = { tolerance: 0.05, angular: 0.3 }) {
   });
   // the answer of an order that lost: what each op says, and nothing of the body (no section cuts, mesh, faces, edges or names, which were made only to be thrown away)
   const lost = () => (limit && ops.filter((o) => troubled(o.id, o.error, o.skipped)).length >= limit.than ? { ops, lost: true, finalId: null, volume: null, bbox: null, mesh: null, faces: null, edges: null, vertices: null, totalMs: performance.now() - t0 } : null);
-  if (results.size < graph.ops.length) return lost(); // (stopped part way: already settled)
+  if (limit && results.size < graph.ops.length) return lost(); // (stopped part way: already settled)
   const fin = finalSolid(graph, results);
   let mesh = null;
   let vol = null;

@@ -10423,3 +10423,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2790 — 2026-12-23
 `in_3236`: `claude/jolly-fermi-8mz3je` (fastener holes follow their face, the translations) is merged with the owner's branch up to 4b48e3d0 and pushed to `claude/exciting-ptolemy-rdfums`. Checks: check_docs, check_i18n, check_words, typecheck; a headless load with no page errors before the last small commit; targeted test files holefollow, fasteners, words, awaiting, session, facestep, compiler, text pass. No full suite. **Next:** a testing session when the owner asks.
+
+## Handoff 2791 — 2026-12-23
+Second round of speed work (`in_3237`, `dec_speed_audit_fixes`): the ops made beside the model for a turn's pivot are served from the build before the pull (`interpreter.mjs`); a second order of rounds that cannot win is not described (`compile.ts`, `evaluate.mjs`, `kernel-worker.ts`); the opened model is kept in the browser and drawn at once while the replay runs (`interaction/kept.ts`, `platform/opened-store.ts`, `main.ts`), editing no sooner. Reviewed, mended, and compared on 150 files: 148 identical; two hollow fixtures differ in listing hashes the old code also varies in (roadmap). Targeted tests only. Not run on a phone. `in_3238` (the slow diameter) is being checked, not merged yet.
