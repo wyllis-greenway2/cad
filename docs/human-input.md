@@ -13593,3 +13593,9 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3221 — 2026-12-23 — directive
 
 > okay before we do the cleanup, maybe it would make sense to consider how much we could just condense by getting rid of one of things that are close to a value we can reuse? so condense the oneoff stuff into groups of resusable things?
+
+## in_3222 — 2026-12-23 — directive
+
+(to the answer on how far the styling condenses, which ended by asking whether up to 2px of visible movement is fine)
+
+> okay this sounds good, but arent inline styles kind of a bad sign? couldn't mostly everything just reuse the same definitions? Like what is having so many special stylings?
