@@ -351,6 +351,7 @@ export const VI: Record<string, string> = {
   "nothing to redo": "không còn gì để làm lại",
   "select an edge, a face, a body or a sketch line first": "hãy chọn một cạnh, một mặt, một khối hoặc một đường của bản phác trước",
   "the cache is cleared": "đã xóa bộ nhớ đệm",
+  "Showing the model as it was kept while it is made again": "Đang hiển thị mô hình đã lưu trong khi dựng lại",
   "there is nothing to back up yet": "chưa có gì để sao lưu",
   "there is no drawing to export": "không có bản vẽ nào để xuất",
   "cancelled": "đã hủy",

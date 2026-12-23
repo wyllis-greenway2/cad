@@ -351,6 +351,7 @@ export const IT: Record<string, string> = {
   "nothing to redo": "niente da ripristinare",
   "select an edge, a face, a body or a sketch line first": "seleziona prima uno spigolo, una faccia, un corpo o una linea di schizzo",
   "the cache is cleared": "la cache è svuotata",
+  "Showing the model as it was kept while it is made again": "Mostrato il modello conservato mentre viene ricreato",
   "there is nothing to back up yet": "non c'è ancora nulla da salvare in backup",
   "there is no drawing to export": "non c'è nessun disegno da esportare",
   "cancelled": "annullato",

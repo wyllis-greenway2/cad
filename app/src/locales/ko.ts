@@ -351,6 +351,7 @@ export const KO: Record<string, string> = {
   "nothing to redo": "더 이상 다시 실행할 것이 없습니다",
   "select an edge, a face, a body or a sketch line first": "먼저 모서리, 면, 바디 또는 스케치 선을 선택하세요",
   "the cache is cleared": "캐시를 지웠습니다",
+  "Showing the model as it was kept while it is made again": "다시 만드는 동안 저장해 둔 모델을 표시합니다",
   "there is nothing to back up yet": "아직 백업할 것이 없습니다",
   "there is no drawing to export": "내보낼 도면이 없습니다",
   "cancelled": "취소됨",

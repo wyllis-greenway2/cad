@@ -351,6 +351,7 @@ export const TR: Record<string, string> = {
   "nothing to redo": "yinelenecek bir şey yok",
   "select an edge, a face, a body or a sketch line first": "önce bir kenar, yüz, gövde veya eskiz çizgisi seçin",
   "the cache is cleared": "önbellek temizlendi",
+  "Showing the model as it was kept while it is made again": "Model yeniden oluşturulurken saklanan model gösteriliyor",
   "there is nothing to back up yet": "henüz yedeklenecek bir şey yok",
   "there is no drawing to export": "dışa aktarılacak çizim yok",
   "cancelled": "iptal edildi",

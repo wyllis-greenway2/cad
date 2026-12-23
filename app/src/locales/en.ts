@@ -351,6 +351,7 @@ export const EN: readonly string[] = [
   "nothing to redo",
   "select an edge, a face, a body or a sketch line first",
   "the cache is cleared",
+  "Showing the model as it was kept while it is made again",
   "there is nothing to back up yet",
   "there is no drawing to export",
   "cancelled",
