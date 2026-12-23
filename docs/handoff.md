@@ -10218,3 +10218,6 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 
 ## Handoff 2724 — 2026-12-22
 `in_3169`: the wait sign keeps one height (room for Cancel from the start) and no longer adds "still working". Gear stand-in labels unchanged. Typecheck and record checks only; not looked at in a browser.
+
+## Handoff 2725 — 2026-12-23
+`in_3170`: audit of face and edge names; report in `docs/reviews/face_naming_audit_2026-12-23.md`. **No code changed.** Answer: not stable yet. Worst: a depth edit can drop a whole body (finding 7), a project with a failed step does not reopen (44), a clicked face can take another body's name (47), pulling one of two level faces can swap their names (45). Findings reproduced with throwaway scripts (not kept); no project test run, nothing seen in a page. **Next:** the owner says what to mend; the AI's order is in the report.

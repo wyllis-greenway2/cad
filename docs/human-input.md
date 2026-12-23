@@ -13317,3 +13317,9 @@ Answering the AI's question: "Each mini lesson can get stuck in ways that only s
 About the loading sign changing size and style; answering the AI's question whether to make it keep one size and style.
 
 > Make it consistent
+
+## in_3170 — 2026-12-23 — directive
+
+The opening message of a session asking for an audit of the face names.
+
+> can you please help me work on claude/exciting-ptolemy-rdfums branch? I want to audit our face naming stability system to ensure that we have a good stable system and faces don't lose their id throughout operations because that would really make things get weird and bad.
