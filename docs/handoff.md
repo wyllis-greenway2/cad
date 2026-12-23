@@ -10243,3 +10243,7 @@ Mini lessons, stage 1 (`in_3167`, `in_3168`): the frame and one lesson. Bar is n
 ## Handoff 2731 — 2026-12-23
 
 Merged `claude/exciting-ptolemy-rdfums` (mini lessons, round as region, face-id design). Our inputs were renumbered to `in_3174`..`in_3176`, our handoff to 2730. Mended in the new lessons: Pull a face, Push a face in and Hollow no longer complete on a drag the other way, and the push and wall pictures point inward. Seen in a headless browser: those three only. Not mended: the card pictures of the other lessons are the generic ones; Scale, Offset, Offset plane and the Boolean lessons still accept the other way or another choice. Not pushed.
+
+## Handoff 2732 — 2026-12-23
+
+`in_3174`..`in_3176`: the user testing findings are mended in `app/` on `claude/jolly-fermi-8mz3je`, then what the last browser check found (among it a hang made by the mending: depth 0 on an extrude with no sketch). Shared code changed (the frame, the controller, the number bubbles, the compiler's graph), so a testing session is worth asking for. Run: typecheck, layers, check_docs, check_spec (K98 has no test), check_words, check_i18n, targeted test files one at a time, headless browser checks; no full suite. Failures that are older than the work are in the roadmap, as is what is left. Seen and left: the History depth box keeps a refused 0, as every refused number there stays in its box. **Next:** the owner tries it and says whether to push to `claude/exciting-ptolemy-rdfums`.
