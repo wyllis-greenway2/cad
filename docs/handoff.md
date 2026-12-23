@@ -10297,3 +10297,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2748 — 2026-12-23
 `in_3194`: body edges are pure white in the light theme and pure black in the dark one (`theme.bodyEdge`); sketch lines keep their ink as `theme.sketchLine`. The dark ink that light-coloured bodies' edges got in the dark theme is removed (`ui/view/content.ts`). To be looked at: white edges against the white background and in the see-through look; black edges on the near-black default body. `style.test.ts` updated, not run. Checked: typecheck, layers, check_docs. Not seen in a page.
+
+## Handoff 2749 — 2026-12-23
+`in_3195`: the owner sees no amber fill. By a script on their last model (`buildContent` in node, no browser) both closed sketches have an amber 0.15 fill in what is drawn, Sketch 1's at z=0 under its body, Sketch 2's on the top face when shown. **Not mended: the cause is not found.** Next: look in a real page (asked), or a screenshot and saved file (which says the build).

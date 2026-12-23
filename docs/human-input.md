@@ -13459,3 +13459,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3194 — 2026-12-23 — directive
 
 > Okay also I think to make the difference between sketches and body edges more obvious, I think we need to use different line colors from body edges. So can we make the dark mode body lines be pure black, so they will be blacker than the model, then lets have the light mode body lines be pure white so they will be lighter than the model, then the sketch lines can stay the same which I believe is dark grey or black in light mode, and light grey or white in dark mode.
+
+## in_3195 — 2026-12-23 — directive
+
+> The enclosed area is still not amber opaque, it should be amber opaque when not hovered, hovered or selected should still remain the same teal colors
