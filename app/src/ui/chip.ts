@@ -138,8 +138,12 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
         const centred = l < 6;
         if (centred) [ux, uy] = [0.8, 0.6]; else [ux, uy] = [ux / l, uy / l];
         const gap = centred ? 56 : COARSE ? 36 : 18; // (a finger: the number stands a thumb's width off the arrow's tip, so the tip can be taken, `in_2808`)
-        x += ux * (w / 2 + gap);
-        y += uy * (hgt / 2 + gap);
+        let dx = ux * (w / 2 + gap), dy = uy * (hgt / 2 + gap);
+        // (an arrow that slants: that spot can still lie over the tip it stands off, and the bubble was then moved a whole step away from its arrow, a variable fillet's by 100 px; it goes out along the arrow until it is clear of the tip)
+        const clear = COARSE ? 34 : 14;
+        if (!centred && Math.abs(dx) < w / 2 + clear && Math.abs(dy) < hgt / 2 + clear) { const d = Math.min((w / 2 + gap) / Math.abs(ux), (hgt / 2 + gap) / Math.abs(uy)); dx = ux * d; dy = uy * d; }
+        x += dx;
+        y += dy;
       }
       // clear of what is given (the tips of the arrows, the finger's drag icons, the bubbles of the operation already put down) and inside the screen (`in_2808`)
       const [px, py] = standClear([x, y], w, hgt, avoid, { w: window.innerWidth, h: window.innerHeight });
