@@ -32,7 +32,7 @@ const spawn = (): WorkerLike => takeEarlyKernel() ?? new Worker(new URL("./kerne
 
 /** What the kernel says when a job cannot be answered: an error on the last operation of the graph, so the step that asked for it is the one that is reported (and is taken back). */
 /** The answer to a job that could not be made: the step that asked has the error. What was drawn before stays drawn (`shown`: the last answer that was made; a model of hundreds of parts whose newest step cannot be made was a blank screen, `in_997`). */
-const failedResult = (graph: KernelGraph, error: string, ms = 0, shown: KernelResult = EMPTY): KernelResult => ({ ...shown, stale: undefined, ops: graph.ops.map((o, i) => ({ id: o.id, type: o.type, error: i === graph.ops.length - 1 ? error : null, ms: i === graph.ops.length - 1 ? ms : 0 })) });
+const failedResult = (graph: KernelGraph, error: string, ms = 0, shown: KernelResult = EMPTY): KernelResult => ({ ...shown, stale: undefined, gaveUp: true, ops: graph.ops.map((o, i) => ({ id: o.id, type: o.type, error: i === graph.ops.length - 1 ? error : null, ms: i === graph.ops.length - 1 ? ms : 0 })) });
 
 /**
  * `limitMs`: how long a job may take (`in_255`: a body scaled to half a million times its size did not come back from the kernel, and with the worker stuck on it nothing after it was ever answered). A job that
@@ -213,12 +213,12 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     }
     if (m.result) {
       retried.delete(job.key);
-      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); }
+      if (!job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) { if (!m.result.lost) lastDone = { key: job.key, graph: job.graph }; madeSteps.push(JSON.stringify(job.graph.ops)); if (madeSteps.length > 4) madeSteps.shift(); } // (a lost order's steps were made too: no rough answer of them is asked for again)
       if (job.at !== undefined && job.posted !== undefined) { const now = performance.now(); const tripMs = now - job.posted; m.result.trip = { waitMs: job.posted - job.at, tripMs, messageMs: tripMs - (m.result.totalMs ?? 0), ...(m.at ? { toThreadMs: m.at.started - (performance.timeOrigin + job.posted), threadMs: m.at.sent - m.at.started, backMs: received - m.at.sent } : {}) }; }
       cache.set(job.key, m.result);
-      if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept)
+      if (store && !job.key.startsWith("draft:") && !job.key.startsWith("lite:") && !m.result.stale && !m.result.lost) store.put(job.key, m.result); // (the whole answers only: a rough one made while a size is dragged is not kept, nor one with no body in it, which would be written over the winner's: the store writes the last one asked)
       if (cache.size > KEEP) cache.delete(cache.keys().next().value as string);
-      if (!left(job)) last = m.result;
+      if (!left(job) && !m.result.lost) last = m.result; // (a lost order has no body: it is never what stands in while the next answer is made)
       onChange();
     }
     if (job.after && m.result && !queued && (busy as { key: string } | null)?.key !== job.after.key && !cache.has(job.after.key)) queued = /* (what was told of the rough answer may already have asked for the whole one: it is not made a second time) */ { key: job.after.key, graph: job.after.graph, draft: false, lite: false, at: performance.now() }; // (the rough answer is in and drawn: the whole one is made now, `in_2200`)
@@ -262,6 +262,7 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
      */
     showing(r: KernelResult) { if (r.stale || r === last) return; last = r; shownAt = performance.now(); },
     jobs: () => log.slice(),
+    noteJob(job) { log.push(job); if (log.length > KEEP_JOBS) log.shift(); },
     get pending() { return busy !== null || queued !== null || exports.length > 0 || replays.length > 0; },
     replay(text: string): Promise<ReplayAnswer> {
       return new Promise((resolve) => { replays.push({ text, resolve }); pump(); });

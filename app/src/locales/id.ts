@@ -351,6 +351,7 @@ export const ID: Record<string, string> = {
   "nothing to redo": "tidak ada lagi yang bisa diulangi",
   "select an edge, a face, a body or a sketch line first": "pilih edge, face, body atau garis sketsa dulu",
   "the cache is cleared": "cache dikosongkan",
+  "Showing the model as it was kept while it is made again": "Menampilkan model yang disimpan selagi model dibuat lagi",
   "there is nothing to back up yet": "belum ada yang dicadangkan",
   "there is no drawing to export": "tidak ada gambar untuk diekspor",
   "cancelled": "dibatalkan",

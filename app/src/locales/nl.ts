@@ -351,6 +351,7 @@ export const NL: Record<string, string> = {
   "nothing to redo": "niets meer om opnieuw te doen",
   "select an edge, a face, a body or a sketch line first": "selecteer eerst een rand, een zijvlak, een lichaam of een schetslijn",
   "the cache is cleared": "de cache is gewist",
+  "Showing the model as it was kept while it is made again": "Het bewaarde model wordt getoond terwijl het opnieuw wordt gemaakt",
   "there is nothing to back up yet": "er is nog niets om een back-up van te maken",
   "there is no drawing to export": "er is geen tekening om te exporteren",
   "cancelled": "geannuleerd",

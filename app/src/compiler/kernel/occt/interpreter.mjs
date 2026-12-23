@@ -4664,9 +4664,30 @@ function runOn(op0, ctx, results) {
 /** The roles of a figure's faces; never fails the step (with none, its faces are named by their rank). */
 function safeRoles(...args) { try { return figureRoles(...args); } catch { return []; } }
 
+/**
+ * The ops made beside the model (`heldPivots` in `graph.ts`: the rounds, moves and turns as they stood before a pull was put in front of them, their ids ending in `~was~<step>`) are the very ops the model was
+ * built of before that pull was added, but for their ids, so opening a file, which goes through the steps one by one, built each a second time. This gives, for such a round, chamfer, move, turn or scale, the ops
+ * it would be without the mark (as it is, and without `lenient`, which the kernel does not read), so that an answer kept for one of them serves and nothing is built.
+ * Null for a whole set (all the ops with one mark) when any of them names something made by one of them, or starts from it by its plain id: a face made by `x_a~was~p` is named after that id, not after `x_a`, so
+ * such a name does not find the same beside the model as in it, and an op built on a kept answer would find what it did not before. (`past` is not looked at: it only says what a round ran into, which is not read of these ops.)
+ */
+const ASIDE = "~was~"; // (as in `graph.ts`)
+function unmarked(op, ops) {
+  const mark = op.id.slice(op.id.indexOf(ASIDE));
+  const plain = (id) => (typeof id === "string" && id.endsWith(mark) ? id.slice(0, -mark.length) : id);
+  const set = ops.filter((o) => o.id.endsWith(mark));
+  const said = set.map((o) => JSON.stringify({ ...o, id: 0, target: 0, pivotFrom: 0, past: 0 })).join("\n");
+  if (set.some((o) => { const id = plain(o.id); return [`${id}:`, `${id}.`, `${id}_`, `"${id}"`].some((x) => said.includes(x)); })) return null;
+  const as = { ...op, id: plain(op.id), target: plain(op.target), ...(op.pivotFrom ? { pivotFrom: { ...op.pivotFrom, op: plain(op.pivotFrom.op) } } : {}) };
+  if (!as.lenient) return [as];
+  const { lenient: _lenient, ...strict } = as;
+  return [as, strict];
+}
+
 /** Compile the whole graph. Returns per-op results; never throws for op-level failures. */
 /** `quick`: a rough answer for a picture while a size is dragged (`dec_speed_rules`): the safety checks are left out, and what was made without them is kept as unchecked, so that a whole answer asked for later makes it again with them. */
-export function compile(graph, quick = false) {
+/** `enough`, if given, is told each op's result as the next is about to be made: when it says so, no more are made (the results are then of the ops before). */
+export function compile(graph, quick = false, enough = null) {
   quickNow = quick;
   const params = graph.params ?? {};
   const results = new Map(); // id -> {value?, error?, ms}
@@ -4693,13 +4714,24 @@ export function compile(graph, quick = false) {
     },
   };
   const pj = JSON.stringify([params, !!graph.names]);
+  let previous = null;
   for (const op of graph.ops) {
+    if (enough && previous !== null && enough(previous, results.get(previous))) break;
+    previous = op.id;
     const t0 = performance.now();
     // A cut that asks whether it comes out of the far side (`dec_feature_through_cut`: `through` 2) is kept under the key of the same cut that does not ask: the answer "no" is then written into the step, which
     // stops asking, and finds what was made for the question, so no cut is made twice for having asked. One that was kept before it asked (it has no answer) is made again, once, to be judged.
     const asks = op.through === 2 || (!!op.through && typeof op.through === "object" && (op.through.fwd === 2 || op.through.back === 2));
     const keyOp = asks ? unasked(op) : op;
-    const key = fingerprint(JSON.stringify([keyOp, pj, [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null))]));
+    const from = [op.target, op.pivotFrom?.op, op.on?.body, op.profile, ...(op.holes ?? []), ...(op.others ?? []), ...(op.also ?? []).flatMap((f) => [f.profile, ...f.holes]), ...(op.sections ?? []).flatMap((s) => [s.profile, ...(s.holes ?? [])])].map((d) => (d ? keys.get(d) ?? null : null));
+    const keyFor = (what) => fingerprint(JSON.stringify([what, pj, from]));
+    let key = keyFor(keyOp);
+    // (an op made beside the model takes what is kept of the same op as part of the model, `unmarked`, so what comes after it is kept under the same keys as what came after that one. Only an answer that can be
+    // used as it is: one that had to be made again would be kept under the model's key with this op's names in it)
+    if ((op.type === "edgeMod" || op.type === "transform") && op.id.includes(ASIDE) && !memo.has(key) && !failed.has(key)) {
+      const usable = (k) => (memo.has(k) ? quick || !memo.get(k).unchecked : !quick && failed.has(k));
+      key = unmarked(op, graph.ops)?.map(keyFor).find(usable) ?? key;
+    }
     keys.set(op.id, key);
     const kept = memo.get(key);
     if (kept && !(kept.unchecked && !quick) && !(asks && kept.value?.through === undefined)) {
