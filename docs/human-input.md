@@ -13545,3 +13545,9 @@ After the AI offered to add memory, processor speed and the missing timings to t
 The answer to "Should I fix the log leak and merge it with the diagnostics into `claude/exciting-ptolemy-rdfums`?"
 
 > Fix leak and merge
+
+## in_3213 — 2026-12-23 — directive
+
+(with a screenshot of a cylinder under a cross section: no cut surface, and teal hatching on its top face; and the model file of build 1fa24ecd)
+
+> Okay cross section plane is being weird now, it is not showing the cut surface at all, and putting a blue hatch on a surface not part of a sketch and not related to the cut.

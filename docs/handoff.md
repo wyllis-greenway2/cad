@@ -10351,3 +10351,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2766 — 2026-12-23
 `in_3212`: the action log is cleared when another project is opened (`main.ts`, `adopt`), and the diagnostics of handoff 2765 are merged into `claude/exciting-ptolemy-rdfums`. The speed records of this session were renumbered from in_3199 and handoff 2753. An independent reading found no other route for typed text; a race that can overwrite a project and some smaller routes are pinned in the roadmap.
+
+## Handoff 2767 — 2026-12-23
+`in_3213`: the cut face's shader named a value removed in the hatch change (`cutPitch`), so it did not compile and no cut surface was drawn; and the areas and arcs made of a body's edges alone on a face with only a hidden sketch were lined and hatched (`consumed`, `operation/ownership.ts`, **shared code**). Checked: typecheck, layers, check_docs, a script on two of the owner's models. The shader was not run: not seen in a page. A compile of the shaders is not part of `typecheck`: a fault like this passes it.

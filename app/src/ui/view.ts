@@ -365,7 +365,7 @@ export function createView(host: HTMLElement) {
       Object.assign(sh.uniforms, { cutCl: cutUniforms.cl, cutCc: cutUniforms.cc, cutU: cutUniforms.u, cutV: cutUniforms.v, cutAt: cutUniforms.at, cutGap: hatch.gap, cutInk: hatch.color, cutWidth: hatch.width });
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW;").replace("#include <project_vertex>", "#include <project_vertex>\ncutW = (modelMatrix * vec4(transformed, 1.0)).xyz;");
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 cutW; uniform vec4 cutCl[8]; uniform int cutCc; uniform vec3 cutU; uniform vec3 cutV; uniform vec3 cutAt; uniform float cutGap; uniform vec3 cutInk; uniform float cutWidth;")
-        .replace("#include <color_fragment>", "#include <color_fragment>\nfor(int i=0;i<8;i++){ if(i>=cutCc) break; if(dot(cutCl[i].xyz, cutW) + cutCl[i].w < 0.0) discard; } { vec3 cutD = cutW - cutAt; float cutA = (dot(cutD, cutU) + dot(cutD, cutV)) / cutPitch; diffuseColor.rgb *= 0.9; }")
+        .replace("#include <color_fragment>", "#include <color_fragment>\nfor(int i=0;i<8;i++){ if(i>=cutCc) break; if(dot(cutCl[i].xyz, cutW) + cutCl[i].w < 0.0) discard; } diffuseColor.rgb *= 0.9;")
         .replace("#include <opaque_fragment>", `#include <opaque_fragment>\n{ vec3 cutD = cutW - cutAt; float a = (dot(cutD, cutU) + dot(cutD, cutV)); float gap = cutGap; float width = cutWidth; ${HATCH_LINE} gl_FragColor.rgb = mix(gl_FragColor.rgb, cutInk, line); }`); // (after the light, so the lines are the edges' own colour)
     };
     cutMat.customProgramCacheKey = () => "cut-face";
