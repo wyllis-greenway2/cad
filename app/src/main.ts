@@ -2489,7 +2489,7 @@ async function boot() {
   const endLoad = spinner.begin("Loading the geometry kernel", { delayMs: 0 }); // (up from the first paint, `in_2814`, `in_2817`)
   // the kernel works on its own thread so a heavy model does not freeze the page; if that cannot start, it runs here instead
   try {
-    if (new URLSearchParams(location.search).get("kernel") === "page") throw new Error("the kernel in this page was asked for"); // i18n:ok never shown: caught just below
+    if (new URLSearchParams(location.search).get("kernel") === "page") throw new Error(); // (the kernel in this page was asked for: caught just below)
     const worked = createAsyncKernel(() => {
       const before = state.session.history.cursor;
       const session = refresh(state.session);
