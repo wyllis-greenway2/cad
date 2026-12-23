@@ -92,7 +92,7 @@ export function createControls(host: HTMLElement, h: ControlHandlers) {
   xyz.textContent = "XYZ";
   xyz.style.cssText = pillShape({ height: B34, circle: true, shadow: true }, `display:flex;position:relative;font:${fontOf("note", "heavy")};cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-x`);
   const dot = document.createElement("span"); // (Shift is latched while the column is shut)
-  dot.style.cssText = badgeCss("teal", "position:absolute;right:-6px;top:-6px;display:none"); // (the one badge, empty: a dot)
+  dot.style.cssText = badgeCss("teal", "position:absolute;right:-5px;top:-5px;display:none"); // (the one badge, empty: a dot; 5 px out, as far as the row's strip shows before it clips)
   xyz.appendChild(dot);
   const lookXyz = (): void => {
     xyz.title = open ? "Hide the buttons" : "Show the buttons";

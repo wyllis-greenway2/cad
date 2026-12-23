@@ -10521,3 +10521,6 @@ Second round of speed work (`in_3245`, `dec_speed_audit_fixes`): the ops made be
 
 ## Handoff 2910 — 2026-12-23
 `in_3315` "Start building": `dec_control_styles` built in `app/` (colours, the round pill and the squarer type, every area), merged with the scrolling bottom row. Typecheck and the text checks pass. **Not tested and not seen in a page.** Open points are listed under "Built" in `docs/reviews/css_audit_2026-12-23.md`. Next: the owner tries it; a testing session would run `test/style.test.ts`, updated here.
+
+## Handoff 2911 — 2026-12-23
+`in_3316`: merged the control styles into `claude/exciting-ptolemy-rdfums`. The work of the last merge was read over under the new shapes (two dots moved 1 px so the row does not clip them, stale comments). Typecheck and text checks pass; **not tested, not seen in a page**. Next: the owner tries it, above all the small-window row and the XYZ column.

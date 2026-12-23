@@ -138,8 +138,8 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       input.focus(); input.select();
     }
   };
-  // THE ROW OF CONTROLS (`in_2968`, `dec_bar_overflow`): no + and no hidden row any more. The white bar holds what the operation has to press, in one row that wraps (in the order of the items), across the full width; the words of
-  // the operation are a message of their own above it, under the notices. Shift, Undo, X Y Z, Redo and Delete stand in the view, above the bar, as on a desktop (`ui/controls.ts`).
+  // THE ROW OF CONTROLS (`in_2968`, `dec_bar_overflow`): the white bar holds what the operation has to press, in one row (in the order of the items); the words of the operation are a message of the bottom line, or stand at the top
+  // of its window. Shift, Undo, X Y Z, Redo and Delete stand in the view (`ui/controls.ts`): above the bar on a big window, in a column above the XYZ button on a small one.
   const row = document.createElement("div"); // (the operation's controls, in their order)
   row.style.cssText = `display:flex;flex:1 1 0;align-items:center;justify-content:safe center;gap:${SPACE.row};min-width:0`;
   scrollCue(row); // (the middle of the bar: what the mode offers, scrolling between the cross that stays at the left and the apply button that stays at the right, `in_2969`)
@@ -148,7 +148,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
   const noteB = round("note", "Show the message", () => noteOpen());
   noteB.style.display = "none"; noteB.style.position = "relative"; noteB.dataset.guidePart = "barNote";
   const noteDot = document.createElement("span");
-  noteDot.style.cssText = badgeCss("teal", "position:absolute;right:-6px;top:-6px;display:none"); // (the one badge, empty: a dot)
+  noteDot.style.cssText = badgeCss("teal", "position:absolute;right:-5px;top:-5px;display:none"); // (the one badge, empty: a dot; 5 px out, as far as the row's strip shows before it clips)
   noteB.appendChild(noteDot);
   // Teach me (`dec_mini_lessons`, `in_3149`): the graduation cap, on every operation or tool that a mini lesson teaches
   const teachB = textButton("", {});
@@ -300,7 +300,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     },
     /** A button of the page's that stands in the bar's one row, shown and hidden by its own maker. */
     add(el: HTMLElement): void { extras.push(el); items.push({ id: `extra${extras.length}`, el, base: 90 }); el.remove(); fit(); },
-    /** The keypad is up: the bar and the + are gone. */
+    /** The keypad is up: the bar is gone, but for words that still have to be read. */
     away(on: boolean): void { awayNow = on; },
     /** A message folded away stands in the row as a round button (`dot`: other words came meanwhile); pressing it calls `open`. */
     note(on: boolean, dot: boolean, open: () => void, warn = false): void { noteWanted = on; noteOpen = open; noteB.style.display = on ? "flex" : "none"; noteDot.style.display = on && dot ? "block" : "none"; if (warn) pulseWarn(noteB); else noteB.style.animation = ""; },

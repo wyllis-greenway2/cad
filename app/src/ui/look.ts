@@ -14,7 +14,7 @@ export function installStyle(table: Palette = V, root: { style: { setProperty(na
 }
 installStyle();
 /** A finger is the pointer (a phone or a tablet): what is pressed is at least 44 px across (`touch-hit-targets-too-small`). */
-/** A window too small for everything to stand out: the bar is there only while it holds something, the X Y Z row folds behind the +, a name is typed over the keypad. It follows the window, not the device: a small window on a desktop is the same as a phone (`in_2982`). */
+/** A window too small for everything to stand out: everything is in one scrolling row at the bottom, the X Y Z buttons fold behind the XYZ button, a name is typed over the keypad. It follows the window, not the device: a small window on a desktop is the same as a phone (`in_2982`). */
 export const smallWindow = (): boolean => typeof innerWidth === "number" && (innerWidth <= 600 || innerHeight <= 480);
 /** How much of the page the strip at the bottom takes. */
 export const bottomBarHeight = (): number => document.getElementById("bottombar")?.offsetHeight ?? 0;
