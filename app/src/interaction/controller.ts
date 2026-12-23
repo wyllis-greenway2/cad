@@ -12,7 +12,7 @@ import { LINK_WORDS } from "./linkstate.ts";
 import { sketchIdOf, sketchOfSelection, planeOfSketch, sketchesOfStep } from "../operation/ownership.ts";
 import { linePairs } from "./linepairs.ts";
 import { endsOperation } from "./opfamily.ts";
-import { isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
+import { refusedNow, isLive, setSections, sectionsOf, planeMadeBy } from "./operations.ts";
 import type { Ref } from "../shared/ref.ts";
 import type { AppState, Env } from "./control/state.ts";
 import { animateTo, planeView, foreignSelection } from "./control/state.ts";
@@ -146,6 +146,7 @@ function exitSketchView(s: AppState, out: AppState, now: number): AppState {
 }
 export function reduce(s: AppState, i: Intent, env: Env): AppState {
   if ((s.keys.shift || s.keys.ctrl) && i.type === "click" && !i.shift && !s.tool && !s.op && !s.repeat && !s.cut && !s.picking) i = { ...i, shift: true }; // (a latched Shift or Ctrl key on a phone: a tap is a Shift click, as Ctrl click is with the mouse, `in_2815`)
+  if (i.type === "click" && refusedNow(s.op)) s = { ...s, op: null, drag: null, flash: null, session: { ...s.session, message: null } }; // (a click after a refused number lets it go: it is not tried again)
   // a press outside an operation that is open ends it, as a click in the view does: what the operation made is kept (applied, as the check does), and then the press does what it does.
   // What is inside an operation's family and what is outside is one table (`opfamily.ts`, `in_2007`).
   const outside = !!s.op && endsOperation(i);

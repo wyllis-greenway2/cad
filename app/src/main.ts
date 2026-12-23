@@ -2514,6 +2514,7 @@ function settleHistory() {
 function frame(now: number) {
   settleHistory();
   learn.frame(now);
+  let sliding = false; // (a bubble on its way to its place: another frame is drawn)
   if (dctx.open && dscene() !== dctx.sceneSeen) drawingSceneChanged(); // (the model or the drawings changed under the sheet: an undo or a redo)
   if (learn.live()) dirty = true;
   if (fitUntil) { const b = performance.now() > fitUntil ? null : allBounds(scene(state.session)); if (performance.now() > fitUntil) fitUntil = 0; else if (b) { const key = JSON.stringify([b.centre.map((v) => Math.round(v)), Math.round(b.radius)]); if (key !== fitKey) { fitKey = key; fitSince = now; } else if (now - fitSince > 700) { fitUntil = 0; fitKey = ""; dispatch({ type: "fitAll" }); } } } // (the box of what is made is steady for a moment: a big file is made a part at a time)
@@ -2710,7 +2711,7 @@ function frame(now: number) {
     // (the circle menu is open: the bubbles behind it fade, `in_2129`; and while a tool waits for a body to be clicked, Subtract or an operation with nothing selected: a lock's bubble in the middle of the part took the
     // click meant for the body and opened its number, so the Subtract never ran, `in_2689`, `multi-mate-bubble-steals-clicks-on-the-part`)
     bubbles.fade(ring.open || ((!!state.awaiting?.manual || !!state.picking) && !state.op && !state.tool));
-    if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) dirty = true; // (a bubble still sliding to its place: another frame)
+    if (bubbles.update([...f.annotations, ...holeNotes(), ...(actRow ? acts : [])], (p, a) => { if (a?.act && actRow) return [actRow[0] + 13 + a.act.row * 30, actRow[1] + 13]; const q = project(p); return [q[0] + page.left, q[1] + page.top]; }, f.flash, f.avoid, inFront)) sliding = true; // (a bubble still sliding to its place: another frame)
     view.setNotes(f.annotations.flatMap((a) => a.lines), f.annotations.flatMap((a) => a.dashed ?? []), state.cam.distance * 0.012);
     { // the Measure tab with two overlapping bodies selected asks the kernel for the volume they share, once; the answer is drawn when it comes (`dec_measure_report`, `in_622`)
       const sc = scene(state.session);
@@ -2735,7 +2736,8 @@ function frame(now: number) {
       if (o) { const len = Math.hypot(q[0] - o[0], q[1] - o[1]), n = Math.min(12, Math.floor(len / 14)); for (let k = 1; k <= n; k++) { const t = k / (n + 1), x = q[0] + (o[0] - q[0]) * t, y = q[1] + (o[1] - q[1]) * t; boxes.push([x - 5, y - 5, x + 5, y + 5]); } }
       return boxes;
     });
-    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, e.at && valueBubbles.length > 0 ? [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...(lastDevice === "touch" && bottomBarRect() ? [[bottomBarRect()!.left, bottomBarRect()!.top, bottomBarRect()!.right, bottomBarRect()!.bottom] as [number, number, number, number]] : []) /* (the bar stands above the keypad: a size bubble keeps off its words too, `in_2819`) */, ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })] : [])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
+    const barBoxes = [bottomBarRect(), controls.rect()].flatMap((r) => (r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : [])); // (a size bubble keeps off the bar, its words and the row above it, `in_2819`: the one with nothing to stand by too)
+    valueBubbles.forEach((e, i) => chipAt(i).update(e.fields, e.unit || "mm", onPage(e.at), onPage(e.from), !!state.tool && lastDevice !== "touch", lastDevice === "touch", !!e.constraint, (e.opacity ?? 1) * (ring.open ? 0.22 : 1), e.swap ?? null, [...barBoxes, ...(!e.at ? [] : [...tipBoxes, ...cornerBoxes, ...(keypad.rect() ? [[keypad.rect()!.left, keypad.rect()!.top, keypad.rect()!.right, keypad.rect()!.bottom] as [number, number, number, number]] : []), ...touchRects.map((r) => [r.left, r.top, r.right, r.bottom] as [number, number, number, number]), ...chips.slice(0, i).flatMap((c) => { const r = c.rect(); return r ? [[r.left, r.top, r.right, r.bottom] as [number, number, number, number]] : []; })])])); // (a mouse draws through the bubble: a finger can tap into it to type a size, `in_289`)
     for (let i = valueBubbles.length; i < chips.length; i++) chips[i]!.update(null, "mm", null);
     modeSwitch.update(f.modeSwitch, corner && Number.isFinite(corner[0]) ? corner : null, chips.flatMap((c) => c.rect() ?? [])); // (after the bubbles: it keeps off them, `in_231`)
     const learnNote = learn.notice(), hiddenNote = learn.hiddenNote();
@@ -2847,7 +2849,7 @@ function frame(now: number) {
     controls.keysHeld(f.keys.shift, f.keys.ctrl); controls.selected(selection(state.session).length > 0); // (Shift and Delete show only with something selected, `in_2968`) // (the phone's keys beside Undo and Redo: for a finger, not on a sheet, `in_2815`)
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
-    dirty = panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
+    dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
   }
   requestAnimationFrame(frame);
 }

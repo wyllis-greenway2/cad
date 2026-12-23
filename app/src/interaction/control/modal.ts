@@ -69,7 +69,7 @@ import { activeOp, movePivot, movePivotTo, gizmoOf, heldWhy } from "./handles.ts
 import { reopenRound, reopenExtrude, reopenRevolve, reopenMotion, reopenHollow, reopenLoft, reopenSweep, reopenMirror } from "../roundedit.ts";
 import { withPose, orientApply, moverOp, putMover, hasOrb } from "./pose.ts";
 import { SCALE_POINT_WORDS, SCALE_SIZE_FIELD, SCALE_ONE_SIZE_FIELD, scalesBody, aboutMiddle, sizeAxis, sizeTypedNow, withSizeTyped, withAxisSize } from "../scalepoint.ts";
-import { doPlaneNew, sectionNow } from "./section.ts";
+import { doPlaneNew, sectionNow, sectionPastModel } from "./section.ts";
 import type { Vec3 } from "../../math/vec.ts";
 import { sub, add, scale, dot, normalize } from "../../math/vec.ts";
 import { loftStartTyped } from "../loft.ts";
@@ -231,9 +231,11 @@ export function doBegin(s: AppState, name: Extract<Intent, { type: "begin" }>["n
   return isSketchTool(name) ? beginTool(s, name, now) : beginOp(s, name, now);
 }
 
+/** The polygon's box says fewer edges than a polygon has (`dec_polygon_tool`: 3 is drawn). */
+const tooFewEdges = (t: Tool): boolean => t.kind === "polygon" && t.typed[1] !== "" && Number(t.typed[1]) < 3;
 /** Put a finished figure into the scene and hand back to normal selection with the figure selected. */
 /** The tool stays on after a figure is made, ready on the same plane for the next, until a right click or the cancel icon at the top puts it away (`in_193`). **On a finger it is put away as the figure is made** (the tap that applies, the check, a typed Enter), except a line, whose chain goes on (`in_3013`). */
-const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" && !(isTouch() && t.kind !== "line") ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) } : null);
+const stays = (t: AppState["tool"]): AppState["tool"] => (t && t.kind !== "gear" && t.kind !== "cam" && !(isTouch() && t.kind !== "line") ? { ...armTool(t.kind, variantOf(t.gear)), ...(t.kind === "polygon" ? { typed: ["", tooFewEdges(t) ? "3" : t.typed[1]] as [string, string] } : {}), plane: t.plane, made: (t.made ?? 0) + 1, ...(t.reveal ? { reveal: true as const } : {}), ...(t.construction ? { construction: true as const } : {}) } : null);
 
 /** A model is made a part at a time (`dec_gear_models`): the first part now, and each next one when the kernel has answered for the one before (the page draws between, so the parts are seen going in) */
 function startBuilding(s: AppState): AppState {
@@ -278,9 +280,9 @@ function stayOpen(t: NonNullable<AppState["tool"]>, before: ReturnType<typeof sc
 }
 /** The sizes that were typed for a figure just made, as locked dimensions of it (`dec_dimensions_measure_then_lock` 5: "Enter makes the figure with the typed numbers as locked dimensions"; the padlock said so and no constraint was made, `sketch-typed-lock-is-not-a-constraint`, `in_2584`). */
 function typedLocks(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof sceneOf>, t: NonNullable<AppState["tool"]>): Relation[] {
-  if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line") return [];
+  if (t.kind !== "rect" && t.kind !== "circle" && t.kind !== "line" && t.kind !== "arc") return [];
   const want = t.typed.map((x) => (x === "" ? null : typedLength(x)));
-  if (!want.some((w) => w !== null && w > 0)) return [];
+  if (!want.some((w) => !!w)) return []; // (a minus is the same size drawn: its positive size is kept, `in_3173`)
   const fresh = Object.values(after.parts).filter((p) => !(p.ref in before.parts) && p.origin === "drawn");
   const lengthOf = (l: { a: Ref; b: Ref }): number => { const a = after.parts[l.a], b = after.parts[l.b]; return a?.kind === "corner" && b?.kind === "corner" ? Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1], a.at[2] - b.at[2]) : -1; };
   const lines = fresh.filter((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && !p.derived && !p.center && !p.mid);
@@ -289,10 +291,14 @@ function typedLocks(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof
   const lock = (kind: string, ref: Ref, value: number) => out.push({ id: nextId(after, "r") + (out.length ? `_${out.length}` : ""), kind, parts: [ref], value, locked: true });
   if (t.kind === "circle") {
     const c = fresh.find((p): p is Extract<typeof p, { kind: "circle" }> => p.kind === "circle" && !p.derived);
-    if (c && want[0]) lock("diameter", c.ref, want[0]);
+    if (c && want[0]) lock("diameter", c.ref, Math.abs(want[0]));
+  } else if (t.kind === "arc") { // (a typed height keeps the arc's radius, `in_3174`)
+    const arc = fresh.find((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && !!p.center);
+    const c = arc ? after.parts[arc.center!] : undefined, a = arc ? after.parts[arc.a] : undefined;
+    if (arc && c?.kind === "corner" && a?.kind === "corner") lock("radius", arc.ref, Math.round(Math.hypot(a.at[0] - c.at[0], a.at[1] - c.at[1], a.at[2] - c.at[2]) * 1e6) / 1e6);
   } else {
     for (const w of want.slice(0, t.kind === "rect" ? 2 : 1)) {
-      if (!w || w <= 0) continue;
+      if (!w) continue;
       const l = lines.find((q) => !used.has(q.ref) && Math.abs(lengthOf(q) - Math.abs(w)) < 1e-6);
       if (l) { used.add(l.ref); lock("length", l.ref, Math.abs(w)); }
     }
@@ -336,7 +342,12 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
   const figure: Command = guides.length ? { type: "batch", commands: [...(drawn.type === "batch" ? drawn.commands : [drawn]), ...guides] } : drawn;
   let next = run(s.session, figure);
   if (next.message) return { ...s, session: next };
-  if (s.tool && !s.tool.cam && !s.tool.gear) for (const r of typedLocks(sceneOf(s.session), sceneOf(next), s.tool)) { const locked = run(next, { type: "addRelation", relation: { ...r, id: nextId(sceneOf(next), "r") } }); if (!locked.message) next = locked; } // (the numbers typed stay: a drag of the figure afterwards keeps them)
+  if (s.tool && !s.tool.cam && !s.tool.gear) { // (the numbers typed stay: a drag of the figure afterwards keeps them)
+    const kept: Command[] = [];
+    for (const r of typedLocks(sceneOf(s.session), sceneOf(next), s.tool)) { const cmd: Command = { type: "addRelation", relation: { ...r, id: nextId(sceneOf(next), "r") } }; const locked = run(next, cmd); if (!locked.message) { next = locked; kept.push(cmd); } }
+    // (made again as the figure's own command, so that one Undo takes the figure and its sizes back together)
+    if (kept.length) { const one = run(s.session, { type: "batch", commands: [...(figure.type === "batch" ? figure.commands : [figure]), ...kept] }); if (!one.message) next = one; }
+  }
   const sel0 = fin.select.filter((r) => r in sceneOf(next).parts);
   // (a rectangle or a circle of construction lines is no closed figure, so the face the tool would select is not there: its lines are selected, so that what was just drawn is seen as selected, as any figure is)
   const sel = construction && !sel0.length ? Object.values(sceneOf(next).parts).filter((p) => !(p.ref in sceneOf(s.session).parts) && p.origin === "drawn" && (p.kind === "line" || p.kind === "circle") && !p.derived).map((p) => p.ref) : sel0;
@@ -359,7 +370,7 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
     const made = cmd ? run(next, cmd) : null;
     if (made && !made.message) next = made; else if (made) snapped.push(sn);
   }
-  return { ...s, ...(snapped.length ? { snapped } : {}), session: { ...next, click: { ...next.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null }; // (only a line goes on: a circle, rectangle or curve finished must not start another when its vertex is clicked to select it, `in_162`)
+  return { ...s, ...(snapped.length ? { snapped } : {}), session: { ...next, ...(s.tool && tooFewEdges(s.tool) ? { message: "a polygon has at least 3 edges: 3 is used" } : {}), click: { ...next.click, selection: sel } }, tool: stays(s.tool), resume: null, spread: null }; // (only a line goes on: a circle, rectangle or curve finished must not start another when its vertex is clicked to select it, `in_162`)
 }
 /**
  * A figure started exactly on the origin (`in_2691`, question 2 b: one offer, "Fix to origin", never made by itself): the snap that pairs its first point with the origin. `before`: the scene before the figure was made:
@@ -445,7 +456,7 @@ export function commitOp(s0: AppState): AppState {
   }
   if (!made) return old ? { ...s, session: { ...s.session, message: "nothing to change" }, op: null } : s;
   const made0 = made.session;
-  if (made0.message && made0.history === sess.history) return old ? { ...s, session: { ...s.session, message: made0.message } } : { ...s, session: made0 };
+  if (made0.message && made0.history === sess.history) return old ? { ...s, session: { ...s.session, message: made0.message } } : { ...s, session: made0, ...(s.op.kind === "dimension" && made0.conflict ? { op: { ...s.op, refused: s.op.typed } } : {}) }; // (a refused dimension goes with its flash, `refusedNow`)
   // a fillet or chamfer typed above the most its edges can take is made at that limit (`in_2015`), and it is said (`dec_history_inspect_2026_12_12` item 4: limits are said; `in_2689`,
   // `change-typed-number-on-edge-silently-becomes-another-size`: -10 typed on a rim made "Chamfer 1.413 mm" with nothing said). A message of the step's own stays.
   const lim = made0.message ? null : limitedBy(s.op);
@@ -455,10 +466,11 @@ export function commitOp(s0: AppState): AppState {
   const next = shared ? { ...made0, message: shared } : slides === "copied" ? { ...made0, message: FAR_END_MOVES } : lim ? { ...made0, message: `Limit ${lengthSetText(lim.limit)} ${unitName("mm")}: the ${(valueOf(s.op) ?? 0) < 0 ? "chamfer" : "fillet"} asked for (${lengthSetText(lim.asked)} ${unitName("mm")}) is made at the most these faces can take` } : made0;
   if (s.op.kind === "dimension") return { ...s, session: next, op: null }; // a number on a relation: the selection stays, so its badge shows
   const settled = { spread: null, hoverPoint: null }; // what was under the pointer before the step is not what is under it now
+  const pastModel = s.op.kind === "move" && s.op.target === "sheet" && s.op.typed !== "" && sectionPastModel(sceneOf(next), s.op.parts[0]!); // (a section typed far out goes there, and it is said, `in_3174`)
   // an extrude leaves nothing selected (the new body shows as itself); the other steps keep what was selected so they can go on (move, then rotate)
   // (a revolve, a sweep or a loft has used its figure up too, and its sketch is put away: left selected, the hidden figure still offered its extrude arrow and the next number typed cut it through the new body, `in_2689`, `onshape-revolve-leaves-hidden-sketch-armed`)
   const usedUp = s.op.kind === "revolve" || s.op.kind === "sweep" || s.op.kind === "loft" || s.op.kind === "edge"; // (a fillet or chamfer has used its edges up too: left selected, the old edge was drawn blue for a moment before the round replaced it, `in_3004`)
-  const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), ...(slides === "linked" && s.op.edit && "step" in s.op.edit ? { linkNote: { step: s.op.edit.step, text: `${FAR_END_MOVES}. Unlink to pull the body alone`, to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : next, op: null };
+  const done: AppState = { ...s, ...settled, ...(sharedSide ? { linkNote: { step: sharedSide.step, text: sharedSideNote(sharedSide.others), to: "unlink" as const } } : {}), ...(slides === "linked" && s.op.edit && "step" in s.op.edit ? { linkNote: { step: s.op.edit.step, text: `${FAR_END_MOVES}. Unlink to pull the body alone`, to: "unlink" as const } } : {}), session: s.op.kind === "extrude" || s.op.kind === "pushpull" || usedUp ? { ...next, hover: undefined, click: { ...next.click, selection: [] } } : pastModel ? { ...next, message: "the section plane is past the model" } : next, op: null };
   // (a revolve made while looking straight at its figure's plane is seen edge-on, as a flat picture of the profile mirrored: the view turns to the 3D angle, as it does when a sketch is left, `in_2689`, `onshape-revolve-defaults`; not with a sketch still open, whose straight view is the one drawn in)
   return s.op.kind === "revolve" && s.cam.straight && !s.sketchOn ? animateTo(done, { ...s.cam, straight: false, mix: undefined, azimuth: homeCamera().azimuth, elevation: homeCamera().elevation }, performance.now()) : done;
 }
@@ -635,10 +647,17 @@ export function doTyped(s: AppState, key: string): AppState {
   return texts !== typedTexts(s) && out.keying !== texts ? { ...out, keying: texts } : out; // (a key that changed a number: the keys are typing it)
 }
 function typedOrRefused(s: AppState, key: string): AppState {
-  if (!/^[A-Za-z"]$/.test(key)) return typedKey(s, key);
+  const boxOpen = !!s.op || !!s.repeat || !!s.tool?.points.length || numberTyping(s);
+  if (!/^[A-Za-z"]$/.test(key) && !(boxOpen && /^[.,+*/()]$/.test(key))) return typedKey(s, key);
+  // a second point, a sign out of place: said as a letter is, and what is in the box is what Enter applies (`in_3174`)
   // a letter: the unit after a length (mm, cm, m, in, "), or a parameter's name in the pencil of a step; any other is refused in words, the number stays as it is (`dec_typed_numbers_are_read`: read, or refused in view)
   const out = typedKey(s, key);
   return typedTexts(out) === typedTexts(s) && out.session.message === s.session.message ? { ...s, session: { ...s.session, message: "that key is not allowed in a number box (digits, + - * /, brackets, a unit)" } } : out;
+}
+/** A key typed for the polygon's number of edges: a digit that would make it more than 64 is not taken, and that is said. */
+function typedEdges(s: AppState, t: Tool, key: string): AppState {
+  const tool = typeKey(t, key);
+  return tool === t && t.field === 1 && /^[0-9]$/.test(key) ? { ...s, session: { ...s.session, message: "the edges are a whole number from 3 to 64" } } : { ...s, tool };
 }
 function typedKey(s: AppState, key: string): AppState {
   { const f = typedFormula(s, key); if (f) return f; }
@@ -691,7 +710,7 @@ function typedKey(s: AppState, key: string): AppState {
     // (not a fillet of the body from inside an open sketch: an edge of the body there is something to measure from, and a number typed with only it selected rounded the solid, `in_2689`, `change-dimension-tool-then-number-fillets-the-solid`)
     if (a?.kind === "edge" && s.sketchOn) return { ...s, session: { ...s.session, message: "nothing to size here: select a drawn part, or Exit sketch to round the edge" } };
     if (!a && ownNumber && dim && !dim.ok && !sel.every(own)) return { ...s, session: { ...s.session, message: `that number has nothing to go to: ${dim.why}` } }; // (said, not dropped)
-    if (a) return { ...s, op: typeOp(a.kind === "move" ? { ...a, axis: arrowAxis(s) ?? a.axis } : { ...a, auto: false }, key) }; // (a move arrow that was clicked is the axis the number is for, `in_2582`, `bodies-02`)
+    if (a) return { ...s, op: typeOp(a.kind === "move" ? { ...a, axis: arrowAxis(s) ?? a.axis, typedBase: moveOffset(sc, a)[arrowAxis(s) ?? a.axis]! } : { ...a, auto: false }, key) }; // (a move arrow that was clicked is the axis the number is for, `in_2582`, `bodies-02`)
     // something is selected and the number is for none of it: it is said, not dropped without a word (`in_2689`, `onshape-circle-centre-outranks-disc-silent`, `precise-sketch-drawn-through-solid`,
     // `multi-two-circles-in-one-sketch-cut-one`: points, or a figure with a line or with a face of the body, and the depth typed did nothing). Not while a repeat, the mover or a cut has the keys.
     if (sel.length && !s.repeat && !s.moverSphere && !s.cut) {
@@ -764,9 +783,9 @@ function typedKey(s: AppState, key: string): AppState {
     return { ...s, op: s.op.kind === "move" && s.op.typed === "" && typed.typed !== "" ? { ...typed, typedBase: motionOpen(s.op) ? 0 : moveOffset(sceneOf(s.session), s.op)[typed.axis]! } : typed };
   }
   const t = s.tool;
-  if (t && t.kind === "polygon" && !t.points.length && key !== "Enter") return { ...s, tool: typeKey(t, key) }; // (the polygon asks for its number of edges as soon as it is armed, `dec_polygon_tool`)
+  if (t && t.kind === "polygon" && !t.points.length && key !== "Enter") return typedEdges(s, t, key); // (the polygon asks for its number of edges as soon as it is armed, `dec_polygon_tool`)
   if (!t || !t.plane || !t.points.length) return s;
-  if (key !== "Enter") return { ...s, tool: typeKey(t, key) };
+  if (key !== "Enter") return t.kind === "polygon" && t.field === 1 ? typedEdges(s, t, key) : { ...s, tool: typeKey(t, key) };
   if (s.building && t.kind === "model") return s; // (the parts are still being made)
   if (t.kind === "model" && t.model?.made && !modelChanged(t)) return { ...s, tool: null }; // (nothing was changed: Done, `in_1259`)
   if (((t.kind === "gear" && t.gear?.editing && !t.cam) || (t.kind === "cam" && t.cam?.editing)) && !gearChanged(sceneOf(s.session), t)) return { ...s, tool: null }; // (nothing was changed: Done only lets go, `in_919`)

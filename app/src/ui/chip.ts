@@ -8,7 +8,7 @@ import { paintLock, lockTitle } from "./lockmark.ts";
 // The value bubble (`in_124`, `in_127`): while an operation or a tool runs, a small bubble like a constraint's number sits by what it sets (the tip of the push / pull arrow, the edge, the
 // middle of the handles) and takes a typed number: the amount to push or pull, the fillet or chamfer size, the angle, the distance. It shows the live value while an arrow is dragged; Enter
 // applies a typed one, Esc cancels. The words are in its tooltip. It displays what the interaction layer says.
-export interface ChipField { /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
+export interface ChipField { /** a count: a whole number, with no sign button and the number pad of a phone without a point (`in_2808`) */ whole?: true; /** the lock by the number can be pressed (`in_2066`) */ pullLock?: true; refused?: true; label: string; value: string; active: boolean; typed: boolean; short?: string; /** which numbered field of its operation it is, when the operation has several bubbles (a repeat has one per axis) */ index?: number; /** this field's own unit, when it differs from the bubble's */ unit?: string }
 const isDegrees = (u: string): boolean => u === "deg" || u === "°";
 export interface ChipHandlers {
   /** a field's text changed by typing in the bubble */
@@ -117,10 +117,10 @@ export function createChip(host: HTMLElement, h: ChipHandlers) {
       fields.forEach((f, i) => {
         const input = inputs[i]!;
         const lock = el.querySelector(`[data-lock="${i}"]`) as HTMLElement | null;
-        if (lock) { paintLock(lock, !!f.typed, !!f.pullLock); lock.style.pointerEvents = f.pullLock ? "auto" : "none"; lock.title = f.typed ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
+        if (lock) { paintLock(lock, !!f.typed && !f.refused, !!f.pullLock); lock.style.pointerEvents = f.pullLock ? "auto" : "none"; lock.title = f.typed && !f.refused ? "Locked: the number typed is also a constraint, this size is kept" : "Type a number and it becomes a constraint: the size is kept"; }
         if (lock && f.pullLock) { // (the lock of a pull's number can be pressed: it keeps the number in the step, `in_2066`)
           if (COARSE) { lock.style.padding = "11px 12px"; lock.style.marginRight = "-8px"; } // (a lock that is pressed has the bubble's height round it for a finger; one that only shows keeps its size, `in_2689`, `laptop-touch-small-targets-remain`)
-          lock.title = lockTitle(!!f.typed);
+          lock.title = lockTitle(!!f.typed && !f.refused);
           if (!lock.dataset.bound) { lock.dataset.bound = "1"; lock.addEventListener("pointerdown", (ev) => ev.preventDefault()); lock.addEventListener("click", (ev) => { ev.stopPropagation(); h.opLock(); }); }
         }
         input.style.textDecoration = f.active && fields.length > 1 ? `underline ${C.teal}` : "none";

@@ -121,7 +121,7 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
       input.type = "text"; input.maxLength = 60; input.value = target.name; editing = true;
       // on a finger the box floats above the keypad (the bar is out of sight while the keypad is up, and a box in it would be under the keys; moving the bar's own box lost the focus, `in_2955`)
       const floating = smallWindow() || forceFloat;
-      input.style.cssText = floating ? `box-sizing:border-box;height:${BAR_BTN}px;flex:1;min-width:0;padding:0 12px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")}` : `box-sizing:border-box;height:${BAR_BTN}px;width:180px;padding:0 10px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
+      input.style.cssText = floating ? `box-sizing:border-box;height:${BAR_BTN}px;flex:1;min-width:0;padding:0 12px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:${fontOf("large", "strong")}` : `box-sizing:border-box;height:${BAR_BTN}px;width:150px;padding:0 10px;border:${lineOf(C.teal, "bold")};border-radius:${halfOf(BAR_BTN)};background:${C.paper};color:${C.ink};font:inherit`;
       let editor: HTMLElement | null = null;
       let done = false;
       const finish = (keep: boolean): void => { if (done) return; done = true; editor?.remove(); const v = input.value.trim(); if (keep && v && v !== target.name) { if (target.sketch) renameSketch(v); else renameSel(target.id, v); } showName(); };

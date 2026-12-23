@@ -358,7 +358,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
         { lines: avoid.segs.map(([p, q]) => [project(p), project(q)] as [[number, number], [number, number]]), dots: avoid.pts.map((p) => project(p)), rects: [...before, ...byHand] },
         memory,
       );
-      let moving = false;
+      let moving = [...memory.values()].some((m) => m[2] > 0); // (one waiting to go back to its own place needs the frames that count the wait)
       let nArrows = 0;
       placed.forEach((q) => {
         const to = put.find((u) => u.id === q.a.id);
