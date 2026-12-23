@@ -96,7 +96,8 @@ export function derivedFaces(s: Scene): { faces: Face[]; parts: Part[] } {
     if (!pl || pl.kind !== "plane") continue;
     const flat = (q: Vec3): [number, number] => [dot(sub(q, pl.at), pl.u), dot(sub(q, pl.at), pl.v)];
     const [cx, cy] = flat(r.centre.at);
-    const ring = Array.from({ length: 8 }, (_, i): [number, number] => [cx + Math.cos((i / 8) * Math.PI * 2) * r.circle.radius, cy + Math.sin((i / 8) * Math.PI * 2) * r.circle.radius]);
+    const out = r.circle.radius * 1.001; // (strictly round it: the circle a hole was cut with lies on the hole's mouth, and counted as round it left a copy of the hidden sketch there, filled and lined)
+    const ring = Array.from({ length: 8 }, (_, i): [number, number] => [cx + Math.cos((i / 8) * Math.PI * 2) * out, cy + Math.sin((i / 8) * Math.PI * 2) * out]);
     const enclosed = all.some((f) => {
       if (f.plane !== r.plane) return false;
       const poly = outlineOf(get, f, flat);
