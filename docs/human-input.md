@@ -13613,3 +13613,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 ## in_3226 — 2026-12-23 — directive
 
 > okay the pulsing sketch is pretty good, but can we have it not go so light, and go a little more intense?
+
+## in_3227 — 2026-12-23 — directive
+
+> Can we have it so that when you are in an active sketch, other non active sketches have their colors all go to grey, even the hatch lines, and they get faded. Also can we try having their sketch name written next to the sketch in the real world directly on their sketch plane? The sketch name should live next to the sketch but never cover the sketch, if clicked it should focus the sketch name input in the full width bar thing so you can change the name.

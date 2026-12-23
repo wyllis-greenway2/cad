@@ -252,6 +252,11 @@ export function createToolChip(host: HTMLElement, cancel: () => void, apply: (mo
     name(v: { id: string; name: string } | null): void {
       selected = v; refresh();
     },
+    /** A sketch's name to be typed over now (its name on the model was pressed). `floating`: in a box of its own, with the sketch left as it is. */
+    rename(v: { id: string; name: string }, floating: boolean): void {
+      if (!floating) { selected = v; refresh(); }
+      beginRename(v, floating);
+    },
     /** The round buttons the status line has (pencil, eye): drawn here, in the row of the bar's controls (`in_2970`). */
     inline(list: readonly { icon?: string; label?: string; title: string; pulse?: "warn"; run: () => void }[]): void {
       const sig = JSON.stringify(list.map((a) => [a.icon, a.label, a.title, a.pulse]));
