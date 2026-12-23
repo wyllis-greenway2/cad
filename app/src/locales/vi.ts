@@ -1184,7 +1184,7 @@ export const VI: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "chọn mặt phẳng hoặc mặt phẳng để offset một mặt phẳng từ đó",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "chọn các cạnh hoặc mặt của khối, hoặc các đường và hình tròn của bản phác, không trộn lẫn",
   "select the body or something drawn to mirror": "chọn khối hoặc vật đã vẽ để lấy đối xứng",
-  "select the body to hollow it closed, or flat faces to leave open": "chọn khối để khoét rỗng kín, hoặc các mặt phẳng để để hở",
+  "select the body to hollow it closed, or faces to leave open": "chọn khối để khoét rỗng kín, hoặc các mặt để để hở",
   "select things of one kind: edges, faces, or the parts of one sketch": "chọn các đối tượng cùng loại: cạnh, mặt, hoặc các phần của một bản phác",
   "select two or more closed sketches, in the order to join them": "chọn hai hoặc nhiều bản phác khép kín, theo thứ tự để nối",
   "selected {0}": "đã chọn {0}",

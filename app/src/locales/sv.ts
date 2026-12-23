@@ -1184,7 +1184,7 @@ export const SV: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "markera ett plan eller en plan yta att förskjuta ett plan från",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "markera kanter eller ytor på kroppen, eller linjer och cirklar i en skiss, inte en blandning",
   "select the body or something drawn to mirror": "markera kroppen eller något ritat att spegla",
-  "select the body to hollow it closed, or flat faces to leave open": "markera kroppen för att urholka den sluten, eller plana ytor att lämna öppna",
+  "select the body to hollow it closed, or faces to leave open": "markera kroppen för att urholka den sluten, eller ytor att lämna öppna",
   "select things of one kind: edges, faces, or the parts of one sketch": "markera saker av ett slag: kanter, ytor eller delar av en skiss",
   "select two or more closed sketches, in the order to join them": "markera två eller fler slutna skisser, i den ordning de ska förenas",
   "selected {0}": "markerade {0}",

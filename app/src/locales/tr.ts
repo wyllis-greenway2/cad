@@ -1184,7 +1184,7 @@ export const TR: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "bir düzlemin ofsetleneceği düzlemi veya düz yüzü seçin",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "gövdenin kenarlarını veya yüzlerini ya da bir eskizin çizgilerini ve dairelerini seçin, karışık değil",
   "select the body or something drawn to mirror": "yansıtılacak gövdeyi veya çizilmiş bir şeyi seçin",
-  "select the body to hollow it closed, or flat faces to leave open": "kapalı oyulacak gövdeyi veya açık bırakılacak düz yüzleri seçin",
+  "select the body to hollow it closed, or faces to leave open": "kapalı oyulacak gövdeyi veya açık bırakılacak yüzleri seçin",
   "select things of one kind: edges, faces, or the parts of one sketch": "tek türden öğeler seçin: kenarlar, yüzler veya tek eskizin parçaları",
   "select two or more closed sketches, in the order to join them": "iki veya daha fazla kapalı eskizi, birleştirilecek sırayla seçin",
   "selected {0}": "{0} seçildi",

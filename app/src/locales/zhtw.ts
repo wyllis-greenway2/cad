@@ -1184,7 +1184,7 @@ export const ZHTW: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "選取平面或平整面以偏移出平面",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "選取實體的邊或面，或草圖的線與圓，不可混選",
   "select the body or something drawn to mirror": "選取要鏡射的實體或所繪內容",
-  "select the body to hollow it closed, or flat faces to leave open": "選取要薄殼封閉的實體，或要保持開口的平整面",
+  "select the body to hollow it closed, or faces to leave open": "選取要薄殼封閉的實體，或要保持開口的面",
   "select things of one kind: edges, faces, or the parts of one sketch": "選取同一類的項目：邊、面，或同一草圖的部分",
   "select two or more closed sketches, in the order to join them": "選取兩個或更多封閉草圖，依接合順序",
   "selected {0}": "已選取 {0}",

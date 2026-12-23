@@ -1184,7 +1184,7 @@ export const TH: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "เลือกระนาบหรือหน้าเรียบเพื่อออฟเซ็ตระนาบ",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "เลือกขอบหรือหน้าของชิ้นงาน หรือเส้นและวงกลมของสเก็ตช์ อย่าปนกัน",
   "select the body or something drawn to mirror": "เลือกชิ้นงานหรือสิ่งที่วาดเพื่อทำมิเรอร์",
-  "select the body to hollow it closed, or flat faces to leave open": "เลือกชิ้นงานเพื่อควักให้ปิด หรือหน้าเรียบที่จะเปิดไว้",
+  "select the body to hollow it closed, or faces to leave open": "เลือกชิ้นงานเพื่อควักให้ปิด หรือหน้าที่จะเปิดไว้",
   "select things of one kind: edges, faces, or the parts of one sketch": "เลือกสิ่งชนิดเดียวกัน: ขอบ หน้า หรือส่วนของสเก็ตช์เดียว",
   "select two or more closed sketches, in the order to join them": "เลือกสเก็ตช์ปิดสองอันขึ้นไป ตามลำดับที่จะเชื่อม",
   "selected {0}": "เลือก {0}",

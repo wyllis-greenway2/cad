@@ -27,6 +27,8 @@ export interface Highlight {
   /** a sketch is being drawn on or a tool is in use: the middle points of curves show only then (`in_2132`) */
   sketching?: boolean;
   selection: readonly Ref[];
+  /** what the row of a list under the pointer is about (`in_3179`): lit as what is selected is, and through whatever is in front of it */
+  listed?: readonly Ref[];
   /** the parts a focused relation ties the selection to */
   amber?: readonly Ref[];
   /** the other parts of the sketch of what is pointed at or selected, with no sketch open: faint amber, so what belongs together shows (`in_2180`) */
@@ -133,7 +135,7 @@ export function buildHighlight(overlay: THREE.Group, marks: THREE.Group, s: Scen
   pen.build("highlight", () => buildParts(overlay, marks, s, body, h, cam, pen, nowMs)); // (the lines it made before are let go)
   // a copy of each mark drawn through what is in front, as strong as `through` says: the highlight itself stays as it is under it, so as the copy fades nothing jumps (`in_2027`: it was the highlight itself, and cut off at the end)
   const k0 = h.through ?? 0;
-  if (k0 > 0 || h.seeThrough !== undefined) for (const g of [overlay, marks]) {
+  if (k0 > 0 || h.seeThrough !== undefined || h.listed?.length) for (const g of [overlay, marks]) {
     const all: THREE.Mesh[] = [];
     g.traverse((o) => { const m = o as THREE.Mesh; if (m.material && m.parent) all.push(m); });
     for (const m of all) {
@@ -157,7 +159,7 @@ export function highlightKey(h: Highlight, nowMs: number, unit: number, stamp: s
   if (h.temp?.length || h.red?.refs.length || h.green?.refs.length) return null;
   const spreading = !!h.spread && nowMs - h.spread.startMs < settings.orb.fillMs + 50;
   if (spreading) return null;
-  return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.shifts ?? null, h.amber ?? [], h.mates ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
+  return JSON.stringify([stamp, unit, h.through ?? 0, h.seeThrough, h.hover ?? null, h.hoverPoint, !!h.sketching, h.selection, h.listed ?? [], h.shifts ?? null, h.amber ?? [], h.mates ?? [], h.held ?? [], h.spread ? [h.spread.ref, h.spread.point] : null]);
 }
 
 /** What a part is drawn as, kept to be drawn together: the lines of one look are one object, and so are the balls (a selected gear is 800 parts, and was 800 objects built again for every frame). */
@@ -166,6 +168,7 @@ interface Batch { thru: boolean; kind: Kind; col: number; width: number; depth: 
 function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, body: { vertices: Float32Array; triangles: Uint32Array } | null, h: Highlight, cam: Camera, pen: Pen, nowMs: number) {
   if (!s) return;
   const batches = new Map<string, Batch>();
+  let listedNow = false; // (the part being marked is what a row of a list is about)
   let thruNow = false; // (the part being marked belongs to the open sketch: what it lights is seen through the bodies)
   const batchFor = (kind: Kind, col: number, width: number, depth: boolean, alpha: number): Batch => {
     const key = `${kind}|${col}|${width}|${depth}|${alpha}|${thruNow}`;
@@ -191,6 +194,7 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
     const p = get(ref);
     if (!p) return;
     thruNow = h.seeThrough !== undefined && p.origin === "drawn" && (p.sketch ?? (p.kind === "face" ? sketchIdOf(s, (p.disk ?? p.loop[0])!) : undefined) ?? null) === h.seeThrough; // (a region has no sketch of its own: that of its sides)
+    if (listedNow) thruNow = true;
     const n0 = overlay.children.length;
     mark0(ref, kind, p);
     if (thruNow) for (let i = n0; i < overlay.children.length; i++) overlay.children[i]!.userData.through = true;
@@ -264,6 +268,13 @@ function buildParts(overlay: THREE.Group, marks: THREE.Group, s: Scene | null, b
   for (const r of h.green?.refs ?? []) mark(r, "green");
   for (const r of h.temp ?? []) mark(r, "temp");
   for (const r of h.selection) mark(r, "select");
+  for (const r of h.listed ?? []) {
+    const n0 = overlay.children.length;
+    listedNow = true;
+    if (!h.selection.includes(r)) mark(r, "select");
+    listedNow = false;
+    for (let i = n0; i < overlay.children.length; i++) overlay.children[i]!.userData.through = true;
+  }
   // a selected arc or circle shows its centre vertex too, so it can be picked to line the curve up with other things (`in_143`)
   if (h.sketching) for (const r of h.selection) { const p = get(r); if (p && (p.kind === "circle" || (p.kind === "line" && p.center)) && p.center && !h.selection.includes(p.center)) mark(p.center, "hover"); }
   // a selected curved edge of the body shows its middle too, as the curve of a sketch does (`in_209`)

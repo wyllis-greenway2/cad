@@ -413,18 +413,28 @@ function startOpBare(scene: Scene, selection: readonly Ref[], kind: OpKind, view
       if (!lo || !hi) return { ok: false, why: "there is no body to make hollow" };
       return { ok: true, op: { ...base, parts: [bodyPart.ref], origin: [(lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, hi[2]], normal: [0, 0, -1], hollowMode: "closed", openFaces: "" } };
     }
-    const flats = parts.filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !!p.mesh && p.mesh.length >= 9 && !p.rounded && !p.curved);
-    if (!flats.length || flats.length !== parts.length) return { ok: false, why: "select the body to hollow it closed, or flat faces to leave open" };
-    const info = flats.map((f) => {
+    // faces to leave open, flat or curved (`in_3179`); a flat one goes first: the arrow stands on the first
+    const faces = parts.filter((p): p is Extract<Part, { kind: "plane" }> => p.kind === "plane" && p.origin === "body" && !!p.mesh && p.mesh.length >= 9 && p.rounded !== "teeth").sort((a, b) => Number(!!(a.curved || a.rounded)) - Number(!!(b.curved || b.rounded)));
+    if (!faces.length || faces.length !== parts.length) return { ok: false, why: "select the body to hollow it closed, or faces to leave open" };
+    const round6 = (v: number): number => Math.round(v * 1e6) / 1e6;
+    const info = faces.map((f) => {
       const pts: Vec3[] = [];
       for (let i = 0; i + 2 < f.mesh!.length; i += 3) pts.push([f.mesh![i]!, f.mesh![i + 1]!, f.mesh![i + 2]!]);
-      const n = normalOfPlane(f);
-      const c = centroid(pts);
-      return { f, n, c };
+      if (!f.curved && !f.rounded) {
+        const n = normalOfPlane(f);
+        const c = centroid(pts);
+        return { f, at: c, into: scale(n, -1), entry: [...[...n, n[0] * c[0] + n[1] * c[1] + n[2] * c[2], ...c].map(round6), ...(f.stable ? [f.stable] : [])].join(",") }; // (its numbers, then its lasting name when it has one, `in_3071`)
+      }
+      // a curved face has no one plane: zeros where a flat face has its own, then points on it (the middles of triangles spread over it), by which the kernel finds it
+      const triangles = Math.floor(pts.length / 3), some = Math.min(12, triangles);
+      const points = Array.from({ length: some }, (_, k) => { const t = Math.floor(((k + 0.5) * triangles) / some) * 3; return centroid(pts.slice(t, t + 3)); });
+      const t = Math.floor(triangles / 2) * 3;
+      const out = normalize(cross(sub(pts[t + 1]!, pts[t]!), sub(pts[t + 2]!, pts[t]!)));
+      const at = centroid(pts.slice(t, t + 3));
+      return { f, at, into: scale(out, -1), entry: [0, 0, 0, 0, ...points[0]!.map(round6), f.stable ?? "", points.map((q) => q.map(round6).join(" ")).join("/")].join(",") };
     });
     const first = info[0]!;
-    const openFaces = info.map((x) => [...[...x.n, x.n[0] * x.c[0] + x.n[1] * x.c[1] + x.n[2] * x.c[2], ...x.c].map((v) => Math.round(v * 1e6) / 1e6), ...(x.f.stable ? [x.f.stable] : [])].join(",")).join(";"); // (each face: its numbers, then its lasting name when it has one, `in_3071`)
-    return { ok: true, op: { ...base, parts: flats.map((f) => f.ref), origin: first.c, normal: scale(first.n, -1), openFaces, hollowMode: "open" } };
+    return { ok: true, op: { ...base, parts: faces.map((f) => f.ref), origin: first.at, normal: first.into, openFaces: info.map((x) => x.entry).join(";"), hollowMode: "open" } };
   }
   if (kind === "offsetplane") {
     // a plane at a distance from the plane or flat face selected (`in_2143`, `in_2144`): the arrow stands on it and goes along its normal; the plane that is made stays in the model and is sketched on

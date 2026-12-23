@@ -455,6 +455,39 @@ function findFace(shape, ref) {
   return cands[0].f;
 }
 
+/**
+ * The curved faces of `shape` that a hollow's reference `ref` stands for (`in_3179`: a round face can be left open too). A round wall that has a lasting name among `names` is every cylinder face on that
+ * wall's axis, of its radius, within its box, so a wall the kernel keeps in pieces is all of it. Any other curved face is found by the points the step took on it (`ref.points`, the middles of triangles of
+ * the picture, so a hair off the surface): the nearest curved face to each.
+ */
+function curvedFacesOf(shape, ref, names) {
+  const curved = facesOf(shape).filter((f) => f.geomType !== "PLANE");
+  const m = ref.name ? namedWall(names, ref.name) : null;
+  if (m?.o && m.lo) {
+    const l = Math.hypot(...m.n), d = m.n.map((v) => v / l);
+    const same = curved.filter((f) => {
+      if (f.geomType !== "CYLINDRE") return false;
+      const cyl = f._geomAdaptor().Cylinder(), D = cyl.Axis().Direction(), L = cyl.Axis().Location();
+      if (1 - Math.abs(D.X() * d[0] + D.Y() * d[1] + D.Z() * d[2]) > WALL_AXIS.along || Math.abs(cyl.Radius() - m.r) > 1e-4) return false;
+      const o = [L.X() - m.o[0], L.Y() - m.o[1], L.Z() - m.o[2]], t = o[0] * d[0] + o[1] * d[1] + o[2] * d[2];
+      if (Math.hypot(o[0] - t * d[0], o[1] - t * d[1], o[2] - t * d[2]) > WALL_AXIS.off) return false;
+      const [lo, hi] = f.boundingBox.bounds;
+      return [0, 1, 2].every((i) => Math.min(hi[i], m.hi[i]) - Math.max(lo[i], m.lo[i]) > -1e-3);
+    });
+    if (same.length) return same;
+  }
+  const [lo, hi] = shape.boundingBox.bounds;
+  const far = Math.max(0.5, 0.02 * Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]));
+  const found = new Map();
+  for (const q of ref.points) {
+    let best = null;
+    for (const f of curved) { const gap = measureDistanceBetween(f, makeVertex(q)); if (!best || gap < best.gap) best = { f, gap }; }
+    if (best && best.gap <= far) found.set(best.f.hashCode, best.f);
+  }
+  if (!found.size) throw new Error("face not found (the model changed since this step was made)");
+  return [...found.values()];
+}
+
 /** A profile (points in the XZ plane: x = distance from the axis, y = height) revolved once about Z, then put on an axis (0 X, 1 Y, 2 Z) starting at `at`. */
 function revolved(points, axis, at) {
   let pen = draw(points[0]);
@@ -2536,9 +2569,10 @@ const OPS = {
     // the faces left open (`in_391`, `in_393`): named by where they were (`op.refs`, as a push / pull names a face); or the faces named are the walls and every other is open (`op.keep`); or none is open (`op.closed`)
     let open;
     const named = (list) => list.map((r) => { if (!r.name) return r; const names = ctx.peek(op.target, "solid").faceNames; const found = refOfName(names, r.name); if (found) return found; if (!names) return r; throw new Error(`face not found (${r.name} is not a face of the body any more)`); }); // (a face left open or kept that has a lasting name is found by it, and a name the body has lost is an error, not the nearest face, `in_3071`, item 7)
-    if (op.keep) { const keepH = new Set(named(op.keep).map((r) => findFace(t, r).hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
+    const facesFor = (list) => [...named(list.filter((r) => !r.curved)).map((r) => findFace(t, r)), ...list.filter((r) => r.curved).flatMap((r) => curvedFacesOf(t, r, ctx.peek(op.target, "solid").faceNames))];
+    if (op.keep) { const keepH = new Set(facesFor(op.keep).map((f) => f.hashCode)); open = facesOf(t).filter((f) => !keepH.has(f.hashCode)); }
     else if (op.closed) open = [];
-    else open = named(op.refs ?? []).map((r) => findFace(t, r));
+    else open = [...new Map(facesFor(op.refs ?? []).map((f) => [f.hashCode, f])).values()];
     // an outward wall with faces left open: the kernel's thick solid cannot make it (it comes back as the body turned inside out, or throws); it is made as the closed outward wall less everything beyond each open face's plane, so the wall ends flush with the open face (`in_2326`)
     if (!op.closed && th < 0 && open.length) {
       let wall = closedWall(t, th);

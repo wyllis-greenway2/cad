@@ -1184,7 +1184,7 @@ export const BN: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "যেখান থেকে তল অফসেট করবেন সেই একটি তল বা সমতল ফেস বাছুন",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "বডির এজ বা ফেস, বা স্কেচের রেখা ও বৃত্ত বাছুন, মিশিয়ে নয়",
   "select the body or something drawn to mirror": "মিরর করতে বডি বা আঁকা কিছু বাছুন",
-  "select the body to hollow it closed, or flat faces to leave open": "বন্ধ করে ফাঁপা করতে বডি বাছুন, বা খোলা রাখতে সমতল ফেস",
+  "select the body to hollow it closed, or faces to leave open": "বন্ধ করে ফাঁপা করতে বডি বাছুন, বা খোলা রাখতে ফেস",
   "select things of one kind: edges, faces, or the parts of one sketch": "একই ধরনের জিনিস বাছুন: এজ, ফেস, বা একটি স্কেচের অংশ",
   "select two or more closed sketches, in the order to join them": "দুই বা ততোধিক বন্ধ স্কেচ বাছুন, জোড়ার ক্রমে",
   "selected {0}": "{0} নির্বাচিত",

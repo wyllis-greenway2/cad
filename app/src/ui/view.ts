@@ -12,7 +12,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm 
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, bodyMaterial, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
+import { buildContent, bodyMaterial, setSketchSeen, setSketchInk, pulseSketch, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -841,5 +841,5 @@ export function createView(host: HTMLElement) {
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setOpening, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setStandIns, setOpening, setHiddenEdges, setBehindPlane, setSketchThrough, setSketchInk, pulseSketch, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }

@@ -1184,7 +1184,7 @@ export const DA: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "vælg et plan eller en flad flade at forskyde et plan fra",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "vælg kanter eller flader på legemet, eller linjer og cirkler i en skitse, ikke en blanding",
   "select the body or something drawn to mirror": "vælg legemet eller noget tegnet at spejle",
-  "select the body to hollow it closed, or flat faces to leave open": "vælg legemet for at udhule det lukket, eller flad flader, der skal efterlades åbne",
+  "select the body to hollow it closed, or faces to leave open": "vælg legemet for at udhule det lukket, eller flader, der skal efterlades åbne",
   "select things of one kind: edges, faces, or the parts of one sketch": "vælg ting af én slags: kanter, flader eller delene af én skitse",
   "select two or more closed sketches, in the order to join them": "vælg to eller flere lukkede skitser i den rækkefølge, de skal forbindes",
   "selected {0}": "valgte {0}",

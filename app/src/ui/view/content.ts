@@ -25,11 +25,15 @@ let sketchApply: ((on: Plane3 | null, focus?: string | null) => void) | null = n
 /** Put the open sketch into what was last built: what is drawn shows through the bodies, the other sketches fade (`in_2146`, `in_2151`). Works with no body in the scene too. */
 export const setSketchSeen = (on: Plane3 | null, focus?: string | null): void => { sketchApply?.(on, focus); };
 let sketchThroughNow: Plane3 | null = null;
+const STILL = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
 /** the colour the open sketch's lines are drawn in, in the detailed display: by its state, under-defined or fully defined (`dec_detailed_display`, `in_2694`); null, the ink every line has */
 let sketchInkNow: number | null = null;
 let inkApply: ((colour: number | null) => void) | null = null;
 /** Colour the lines of the open sketch (the copy of them that is seen through the bodies, which lies over the lines themselves), or with null give them their ink back. Only a colour: nothing that is picked changes. */
 export const setSketchInk = (colour: number | null): void => { if (colour === sketchInkNow) return; sketchInkNow = colour; inkApply?.(colour); };
+/** the open sketch's lines pulsing slowly in blue (`in_3179`), in what was last built: put the colour of this moment on them; false when no open sketch has lines */
+let pulseApply: ((now: number) => boolean) | null = null;
+export const pulseSketch = (now: number): boolean => pulseApply?.(now) ?? false;
 /** the material of the faded dashed sketches as last built */
 let fadedNow: THREE.LineDashedMaterial | null = null;
 /** The length of a dash of a measured arrow in the view as it is now: the faded sketches take it (`pen.dashed` has the dash and the gap of 0.7 of it). */
@@ -82,6 +86,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
   let seenSetter: ((pl: Plane3 | null, focus?: string | null) => void) | null = null;
   let focusSetter: ((focus: string | null | undefined) => void) | null = null;
   inkApply = null;
+  pulseApply = null;
   sketchApply = (on, focus) => { sketchThroughNow = on; sketchFocusNow = focus; seenSetter?.(on, focus); focusSetter?.(focus); }; // (kept outside the result: with no body there is none, and the lines still are)
   const bySketch = linePairsBySketch(s, used);
   const pairs = [...bySketch.values()].flat();
@@ -107,6 +112,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     const midDash = faded.dashSize * settings.theme.sketch.referenceDash;
     const referenceInk = (seenThrough: boolean): THREE.LineDashedMaterial => { const m = new THREE.LineDashedMaterial({ color: settings.theme.sketch.reference, dashSize: midDash, gapSize: midDash * 0.7, depthWrite: false, ...(seenThrough ? { depthTest: false } : {}) }); referenceNow.push(m); return m; };
     const refInk = anyRef ? referenceInk(false) : null;
+    let seen: THREE.LineSegments | null = null;
     const groups: { key: string; solid: THREE.LineSegments; dim: THREE.LineSegments; cons: THREE.LineSegments | null; refs: THREE.LineSegments | null }[] = [];
     for (const [key, list] of bySketch) {
       if (!list.length) continue;
@@ -128,13 +134,14 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
       if (refs) content.add(refs);
       groups.push({ key, solid, dim, cons, refs });
     }
-    focusSetter = (focus) => { for (const q of groups) { const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } };
+    const openInk = new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge }); // (the open sketch's own, so its colour moves and no other line's)
+    focusSetter = (focus) => { for (const q of groups) { q.solid.material = focus && q.key === focus ? openInk : edge; const dimmed = focus !== undefined && q.key !== "" && q.key !== focus; q.solid.visible = !dimmed; q.dim.visible = dimmed; if (q.cons) q.cons.visible = !dimmed; if (q.refs) q.refs.visible = !dimmed; } if (!focus) { consInk?.color.setHex(settings.theme.sketch.construction); (seen?.material as THREE.LineBasicMaterial | undefined)?.color.setHex(sketchInkNow ?? settings.theme.bodyEdge); } };
     focusSetter(sketchFocusNow);
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(pairs, 3));
     // the same lines again with no depth test, while a sketch is open: what is drawn shows through the bodies, in the same ink (`in_2146`)
     const sg = new THREE.BufferGeometry();
-    const seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
+    seen = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: settings.theme.bodyEdge, depthTest: false, depthWrite: false }));
     seen.renderOrder = 5;
     seen.frustumCulled = false; // (its lines are put in again as the sketch changes: a box worked out for the first ones would cull the rest)
     // only the open sketch's own lines are seen through (the other sketches are faded and dashed, and a solid copy of them over that would undo it, `in_2171`)
@@ -154,6 +161,15 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     setSeen(sketchThroughNow, sketchFocusNow);
     inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.bodyEdge); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
     inkApply(sketchInkNow);
+    // the open sketch breathes: from blue (in the detailed display, from the colour of its state) to pale blue and back. A person who asked their computer for less motion gets the blue, still.
+    const from = new THREE.Color(), to = new THREE.Color(HEX.bluePale);
+    pulseApply = (now) => {
+      if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
+      const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
+      from.setHex(sketchInkNow ?? HEX.blue).lerp(to, k);
+      for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
+      return true;
+    };
     seenSetter = setSeen;
     content.add(seen);
   }

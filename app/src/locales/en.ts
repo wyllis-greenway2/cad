@@ -1184,7 +1184,7 @@ export const EN: readonly string[] = [
   "select a plane or a flat face to offset a plane from",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix",
   "select the body or something drawn to mirror",
-  "select the body to hollow it closed, or flat faces to leave open",
+  "select the body to hollow it closed, or faces to leave open",
   "select things of one kind: edges, faces, or the parts of one sketch",
   "select two or more closed sketches, in the order to join them",
   "selected {0}",

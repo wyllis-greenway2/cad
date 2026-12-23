@@ -13376,3 +13376,12 @@ The answer to the AI's four questions before doing the speed work unattended: (1
 After the before-and-after report of the speed work.
 
 > okay can you please merge your work into claude/exciting-ptolemy-rdfums, then we will continue researching performance fixes
+
+## in_3179 — 2026-12-23 — directive
+
+The opening message of a session asking for three changes.
+
+> can you help me work on claude/exciting-ptolemy-rdfums branch? I have a few things we need to fix. Can we have it so that when you highlight a sketch or body in the history, it also highlights the sketch or body in the world view? 
+> Can we have it so that when a sketch is active, its sketch lines slowly pulse blue?
+>
+> There is a problem with the hollow tool where you cant select curved faces to be open in a hollow operation. For example if you make a thick walled pipe, you cannot select the outer cylinder wall, and the end ring to make a pipe with a plate at the end. If you select this geometry the pull arrow for hollow is gone.

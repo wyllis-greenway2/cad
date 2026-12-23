@@ -1184,7 +1184,7 @@ export const FI: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "valitse taso tai tasainen pinta, josta taso siirretään",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "valitse kappaleen reunoja tai pintoja tai sketsin viivoja ja ympyröitä, ei sekaisin",
   "select the body or something drawn to mirror": "valitse peilattava kappale tai piirretty asia",
-  "select the body to hollow it closed, or flat faces to leave open": "valitse kappale ontelointiin suljettuna tai tasaiset pinnat avoimiksi jätettäviksi",
+  "select the body to hollow it closed, or faces to leave open": "valitse kappale ontelointiin suljettuna tai pinnat avoimiksi jätettäviksi",
   "select things of one kind: edges, faces, or the parts of one sketch": "valitse samanlaisia asioita: reunoja, pintoja tai yhden sketsin osia",
   "select two or more closed sketches, in the order to join them": "valitse kaksi tai useampi suljettu sketsi yhdistämisjärjestyksessä",
   "selected {0}": "valittu {0}",

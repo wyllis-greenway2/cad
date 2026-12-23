@@ -1184,7 +1184,7 @@ export const ZH: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "选择平面或平面的面，以从中偏移出平面",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "选择实体的边或面，或草图的直线和圆，不要混选",
   "select the body or something drawn to mirror": "选择要镜像的实体或绘制内容",
-  "select the body to hollow it closed, or flat faces to leave open": "选择实体以将其抽壳封闭，或选择平面以保留开口",
+  "select the body to hollow it closed, or faces to leave open": "选择实体以将其抽壳封闭，或选择面以保留开口",
   "select things of one kind: edges, faces, or the parts of one sketch": "请选择同一类的对象：边、面，或同一草图的各部分",
   "select two or more closed sketches, in the order to join them": "选择两个或更多封闭草图，按连接的顺序",
   "selected {0}": "已选择 {0}",

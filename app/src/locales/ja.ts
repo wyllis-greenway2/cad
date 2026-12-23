@@ -1184,7 +1184,7 @@ export const JA: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "平面をオフセットする元の平面または平らな面を選択",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "ボディのエッジまたは面、またはスケッチの線と円を選択してください。混在は不可",
   "select the body or something drawn to mirror": "ミラーするボディまたは描いたものを選択",
-  "select the body to hollow it closed, or flat faces to leave open": "閉じたシェルにするボディ、または開口する平らな面を選択",
+  "select the body to hollow it closed, or faces to leave open": "閉じたシェルにするボディ、または開口する面を選択",
   "select things of one kind: edges, faces, or the parts of one sketch": "同じ種類のものを選択: エッジ、面、または1つのスケッチの部分",
   "select two or more closed sketches, in the order to join them": "結合する順に、2つ以上の閉じたスケッチを選択",
   "selected {0}": "{0} を選択",

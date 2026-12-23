@@ -209,6 +209,7 @@ const bus = createBus<{ input: RawInput }>();
 const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state), typing: () => !!state && typingNumber(state) });
 const panel = createPanel(document.body, {
   renameFile: (name) => projectRenameTo(name),
+  hover: (key) => { if (key !== state.panelHover) { state = { ...state, panelHover: key }; dirty = true; } }, // (only how the view is looked at: no input of the model, so it goes past `dispatch` and what that records)
   row: (id, act, add) => dispatch({ type: "panelRow", id, act, ...(add ? { add: true } : {}) }),
   action: (id) => dispatch({ type: "panelAction", id }),
   insert: () => dispatch({ type: "stepInsert" }),
@@ -2544,6 +2545,7 @@ let boxedHistory: unknown = null;
 let demoHistory: Session["history"] | null = null, demoTake = false; // (the demo's box, untouched: nothing is kept of it, and the copy that was there is taken over only when the demo is changed)
 const ahead = createAhead(() => new Worker(new URL("./contact-worker.ts", import.meta.url), { type: "module" })); // (the push worked out ahead of the picture, `in_1096`)
 let lastPlayFrame = 0;
+let lastPulse = 0; // (when the open sketch's pulse last made a picture, `in_3179`)
 const PLAY_FRAME_MS = 26; // (a motion that plays is drawn about 38 times a second, not as fast as the screen refreshes: the play is by the clock, so it is as quick, and the processor and the graphics card work a third less)
 let settling = false;
 /** A history made again here over a kernel that may not have had its answers (`History.unsettled`, `in_2102`): the kernel's thread makes it once more and its scenes are taken in, if nothing was changed meanwhile. */
@@ -2885,6 +2887,7 @@ function frame(now: number) {
     boxView.update(f.box, page.left, page.top);
     host.style.cursor = f.cursor;
     const tBuilt = performance.now();
+    view.pulseSketch(now);
     view.render(state.cam, f.grid); lastGrid = f.grid;
     const tEnd = performance.now();
     timing.add("frame: work out (frameOf)", tMade - tFrame);
@@ -2901,6 +2904,9 @@ function frame(now: number) {
     controls.looks(!dctx.open); // (the X Y Z buttons look along the model's axes: a sheet has none, `in_2715`)
     controls.update(window.innerWidth, window.innerHeight, settings.buttons.marginPx, settings.buttons.sizePx);
     dirty = sliding || panesFading || sketchFading || !!f.flash || !!f.gizmo?.pulse || f.entries.some((e) => e.opacity !== undefined && e.opacity < 1) || working || !!f.highlight.temp?.length || touchMoved || (f.standIns.length > 0 && !standShown); // keep drawing while a refused change flashes, the "working" sign turns, or the copies of a repeat pulse
+  } else if (now - lastPulse >= settings.sketch.pulseFrameMs && view.pulseSketch(now)) { // (nothing else changed: the open sketch's pulse alone makes the picture again, a few times a second and with none of the frame worked out)
+    lastPulse = now;
+    view.render(state.cam, lastGrid);
   }
   requestAnimationFrame(frame);
 }

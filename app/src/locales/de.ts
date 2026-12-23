@@ -1184,7 +1184,7 @@ export const DE: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "wähle eine Ebene oder ebene Fläche, von der aus eine Ebene versetzt wird",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "wähle Kanten oder Flächen des Körpers oder Linien und Kreise einer Skizze, nicht gemischt",
   "select the body or something drawn to mirror": "wähle den Körper oder etwas Gezeichnetes zum Spiegeln",
-  "select the body to hollow it closed, or flat faces to leave open": "wähle den Körper, um ihn geschlossen auszuhöhlen, oder ebene Flächen, die offen bleiben",
+  "select the body to hollow it closed, or faces to leave open": "wähle den Körper, um ihn geschlossen auszuhöhlen, oder Flächen, die offen bleiben",
   "select things of one kind: edges, faces, or the parts of one sketch": "wähle Dinge einer Art: Kanten, Flächen oder Teile einer Skizze",
   "select two or more closed sketches, in the order to join them": "wähle zwei oder mehr geschlossene Skizzen in der Reihenfolge, in der sie verbunden werden",
   "selected {0}": "{0} ausgewählt",

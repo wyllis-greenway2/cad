@@ -1184,7 +1184,7 @@ export const CS: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "vyberte rovinu nebo rovnou plochu, od které odsadit rovinu",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "vyberte hrany nebo plochy tělesa, nebo čáry a kružnice skici, ne směs",
   "select the body or something drawn to mirror": "vyberte těleso nebo něco nakresleného k zrcadlení",
-  "select the body to hollow it closed, or flat faces to leave open": "vyberte těleso k vydlabání uzavřeně, nebo rovné plochy k ponechání otevřené",
+  "select the body to hollow it closed, or faces to leave open": "vyberte těleso k vydlabání uzavřeně, nebo plochy k ponechání otevřené",
   "select things of one kind: edges, faces, or the parts of one sketch": "vyberte věci jednoho druhu: hrany, plochy, nebo díly jedné skici",
   "select two or more closed sketches, in the order to join them": "vyberte dvě nebo více uzavřených skic v pořadí, v jakém se mají spojit",
   "selected {0}": "vybráno {0}",

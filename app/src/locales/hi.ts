@@ -1184,7 +1184,7 @@ export const HI: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "जिससे प्लेन ऑफ़सेट करना है वह प्लेन या फ़्लैट फ़ेस चुनें",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "बॉडी की एज या फ़ेस, या स्केच की रेखाएँ और वृत्त चुनें, मिलाकर नहीं",
   "select the body or something drawn to mirror": "मिरर करने के लिए बॉडी या खींची हुई चीज़ चुनें",
-  "select the body to hollow it closed, or flat faces to leave open": "बॉडी को बंद खोखला करने के लिए उसे चुनें, या खुला छोड़ने के लिए फ़्लैट फ़ेस",
+  "select the body to hollow it closed, or faces to leave open": "बॉडी को बंद खोखला करने के लिए उसे चुनें, या खुला छोड़ने के लिए फ़ेस",
   "select things of one kind: edges, faces, or the parts of one sketch": "एक ही प्रकार की चीज़ें चुनें: एज, फ़ेस, या एक स्केच के हिस्से",
   "select two or more closed sketches, in the order to join them": "जोड़ने के क्रम में दो या अधिक बंद स्केच चुनें",
   "selected {0}": "{0} चुना गया",

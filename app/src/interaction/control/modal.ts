@@ -41,6 +41,7 @@ import { placements, MOST } from "../../operation/repeat.ts";
 import type { Part } from "../../operation/part.ts";
 import { runOp } from "../runop.ts";
 import { lookup, nextId, figuresOf, isSuppressed, isLinked } from "../../operation/scene.ts";
+import { sketchIdOf } from "../../operation/ownership.ts";
 import { evaluate, evaluateAll } from "../../operation/parameters.ts";
 import type { Relation, Scene } from "../../operation/scene.ts";
 import { hintRelations, isPlace } from "../hints.ts";
@@ -1736,6 +1737,20 @@ const STEP_EDITOR: Record<ReturnType<typeof sceneOf>["steps"][number]["type"], "
   toothChamfer: "numbers", chamferBody: "numbers", chamferEnds: "numbers", sewBodies: "numbers", delete: "numbers", import: "numbers", importMesh: "numbers",
 };
 /** What a step is about, to be lit when its row is chosen (`in_2007`): the faces it made when it has faces of its own (a round's, a chamfer's), else the bodies it made, else what it worked on. */
+/** What a row of the History, Bodies or Sketches list is about (`in_3179`), by the row's key: a sketch (`sk:`), one figure of a step (`fig:`), a body or a figure, or a step (with the other steps of its Cut). */
+export function partsOfRow(sc: ReturnType<typeof sceneOf>, key: string): Ref[] {
+  if (key.startsWith("sk:")) { const k = key.slice(3); return Object.values(sc.parts).filter((p) => p.origin === "drawn" && (p.kind === "line" || p.kind === "circle") && (p.sketch ?? sketchIdOf(sc, p.ref)) === k).map((p) => p.ref); }
+  if (key.startsWith("fig:")) {
+    const [, id, n] = key.split(":");
+    const st = sc.steps.find((x) => x.id === id);
+    const fig = st ? figuresOf(st).filter((f) => f.outer.length)[Number(n)] : undefined;
+    return fig ? [...fig.outer, ...fig.holes.flat()].filter((r) => r in sc.parts) : [];
+  }
+  const part = sc.parts[key];
+  if (part) return part.kind !== "face" ? [part.ref] : (part.disk ? [part.disk, ...(part.holes ?? [])] : [...part.loop]).filter((r) => r in sc.parts);
+  if (!sc.steps.some((x) => x.id === key) || isSuppressed(sc.steps.find((x) => x.id === key))) return []; // (a suppressed step made nothing to light)
+  return [...new Set(cutMates(sc, key).flatMap((m) => partsOfStep(sc, m)))];
+}
 function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
   const st = sc.steps.find((x) => x.id === id);
   if (!st) return [];
@@ -1749,7 +1764,10 @@ function partsOfStep(sc: ReturnType<typeof sceneOf>, id: string): Ref[] {
   const made = Object.values(sc.parts).filter((p) => p.kind === "plane" && p.origin === "body" && ((st.type === "extrude" && (!!p.curved || !!p.rounded) && !!p.stable?.startsWith(`x_${id}:side:`)) || (() => { const e = faceEdit(sc, p.ref) as { kind: string; step?: string; corners?: Ref[] } | null; return !!e && (e.step === id || (e.kind === "side" && !!e.corners?.length && e.corners.every((c) => ends.has(c)))); })())).map((p) => p.ref);
   if (made.length) return made;
   const on = [...bodiesOfSelection(sc, st.parts)];
-  return on.length ? on : st.parts.filter((r) => r in sc.parts);
+  if (on.length) return on;
+  // (a hollow is made of no figure and its step names no part: the body it says it hollows, else the only body, `in_3179`)
+  if (st.type === "hollow") { const all = Object.values(sc.parts).filter((p) => p.kind === "body"), own = all.filter((p) => p.kind === "body" && p.id === st.params.fbody); return (own.length ? own : all.length === 1 ? all : []).map((p) => p.ref); }
+  return st.parts.filter((r) => r in sc.parts);
 }
 /** What is said while a step's pencil shows the model as it was at that step: the bodies and steps made after it are out of view, and how they come back. */
 export const SHOWN_AT_STEP = "Shown as it was at this step. Enter or Esc brings the later steps back";

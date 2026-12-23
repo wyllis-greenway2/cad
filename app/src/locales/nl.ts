@@ -1184,7 +1184,7 @@ export const NL: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "selecteer een vlak of een vlak zijvlak om een vlak vanaf te offsetten",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "selecteer randen of zijvlakken van het lichaam, of lijnen en cirkels van een schets, niet door elkaar",
   "select the body or something drawn to mirror": "selecteer het lichaam of iets getekends om te spiegelen",
-  "select the body to hollow it closed, or flat faces to leave open": "selecteer het lichaam om het gesloten uit te hollen, of vlakke zijvlakken om open te laten",
+  "select the body to hollow it closed, or faces to leave open": "selecteer het lichaam om het gesloten uit te hollen, of zijvlakken om open te laten",
   "select things of one kind: edges, faces, or the parts of one sketch": "selecteer dingen van één soort: randen, zijvlakken of de delen van één schets",
   "select two or more closed sketches, in the order to join them": "selecteer twee of meer gesloten schetsen, in de volgorde waarin ze worden verbonden",
   "selected {0}": "{0} geselecteerd",

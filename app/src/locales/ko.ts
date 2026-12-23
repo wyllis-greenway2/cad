@@ -1184,7 +1184,7 @@ export const KO: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "평면을 오프셋할 평면이나 평평한 면을 선택하세요",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "바디의 모서리나 면, 또는 스케치의 선과 원을 선택하세요. 섞어 선택할 수 없습니다",
   "select the body or something drawn to mirror": "미러할 바디 또는 그려진 것을 선택하세요",
-  "select the body to hollow it closed, or flat faces to leave open": "닫힌 속 파기를 하려면 바디를, 열어 둘 면은 평평한 면을 선택하세요",
+  "select the body to hollow it closed, or faces to leave open": "닫힌 속 파기를 하려면 바디를, 열어 둘 면은 면을 선택하세요",
   "select things of one kind: edges, faces, or the parts of one sketch": "같은 종류를 선택하세요: 모서리, 면, 또는 한 스케치의 부분",
   "select two or more closed sketches, in the order to join them": "조인할 순서대로 닫힌 스케치를 둘 이상 선택하세요",
   "selected {0}": "{0} 선택됨",

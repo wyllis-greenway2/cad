@@ -1184,7 +1184,7 @@ export const ID: Record<string, string> = {
   "select a plane or a flat face to offset a plane from": "pilih bidang atau permukaan datar sebagai asal offset bidang",
   "select edges or faces of the body, or lines and circles of a sketch, not a mix": "pilih tepi atau permukaan bodi, atau garis dan lingkaran sketsa, jangan dicampur",
   "select the body or something drawn to mirror": "pilih bodi atau gambar yang akan dicerminkan",
-  "select the body to hollow it closed, or flat faces to leave open": "pilih bodi untuk dikosongkan tertutup, atau permukaan datar untuk dibiarkan terbuka",
+  "select the body to hollow it closed, or faces to leave open": "pilih bodi untuk dikosongkan tertutup, atau permukaan untuk dibiarkan terbuka",
   "select things of one kind: edges, faces, or the parts of one sketch": "pilih benda sejenis: tepi, permukaan, atau bagian dari satu sketsa",
   "select two or more closed sketches, in the order to join them": "pilih dua sketsa tertutup atau lebih, sesuai urutan untuk digabungkan",
   "selected {0}": "{0} dipilih",
