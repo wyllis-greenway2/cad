@@ -13487,3 +13487,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3200 — 2026-12-23 — directive
 
 > lets try 50% opacity
+
+## in_3201 — 2026-12-23 — directive
+
+(chosen by button, to "Should I hide the amber under a hovered or selected sketch so it stays pure teal?")
+
+> Hide amber under teal

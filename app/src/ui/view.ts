@@ -492,6 +492,9 @@ export function createView(host: HTMLElement) {
     const key = highlightKey(h, nowMs, cam.distance, `${sceneStamp}|${sectionKey}`);
     if (key !== null && key === highlightWas) return;
     highlightWas = key;
+    // a closed sketch that is pointed at or selected shows the teal alone: its amber tint is put out under it, or the two would mix to a muddy colour (the owner's ask after the tint went to half, `in_3201`)
+    const tealed = new Set<string>([...(h.hover ? [h.hover] : []), ...h.selection, ...(h.listed ?? [])]);
+    content.traverse((o) => { if (o.userData.sketchFace) o.visible = !tealed.has(o.userData.sketchFace as string); });
     buildHighlight(overlay, marks, lastScene, lastMesh, h, cam, pen, nowMs);
     if (clips.length) raiseLines();
     // what is selected or pointed at is cut where the part is: the teal of a face stops at the section plane, it does not go on into the cut-away space (`in_680`)

@@ -10315,3 +10315,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2754 — 2026-12-23
 `in_3200`: a closed sketch's amber tint at 0.5. Its hover tint is 0.28 teal, now weaker than the resting fill. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2755 — 2026-12-23
+`in_3201`: a hovered, selected or list-lit closed sketch hides its amber tint (`ui/view.ts` `setHighlight`, by `userData.sketchFace`). Checked: typecheck, layers, check_docs. Not seen in a page.
