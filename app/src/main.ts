@@ -2790,7 +2790,7 @@ function frame(now: number) {
           refused = !!st && (learn.correcting(st.text) || /^(can.?t|cannot|could not|couldn.?t|nothing|no |not |needs|need |too |failed|unable)/i.test(st.text));
         if (!refused) refusedText = "";
         else if (refusedText !== st!.text) { refusedText = st!.text; refusedAt = now; setTimeout(() => { dirty = true; }, 4100); } // (a message that refuses stands over the lesson's line for a few seconds, then the line comes back: it did not clear of itself and the lesson was out of sight, `in_3033`)
-        return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l.filter((n) => n.kind !== "status" || n.keep || !!n.action?.icon || !!n.also?.icon)] : l; // (one with icon buttons stays behind the line for them, `in_3185`)
+        return lessonLine && !(refused && now - refusedAt < 4000) ? [{ kind: "status", text: lessonLine.text, whole: true, lesson: true }, ...l.filter((n) => n.kind !== "status" || n.keep || [n.action, n.also].some((a) => !!a && !!(a.icon || a.bar)))] : l; // (one with buttons of the bar's row stays behind the line for them, `in_3185`, `in_3187`)
       };
     toolChip.note(notices.folded().on, notices.folded().dot, () => notices.unfold());
     notices.update(withStaleDrawing(withWaitingFile(withLesson([...(offer ? [offer] : backupNote ? [backupNote] : []), ...(hiddenNote ? [hiddenNote] : []), ...(learnNote && !shownNotices.some((n) => n.kind === "done") ? [...shownNotices, learnNote] : shownNotices)]), lastDevice === "touch")), { onPage, bubble: (id) => bubbles.rectOf(id), touch: lastDevice === "touch", now });

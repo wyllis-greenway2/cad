@@ -13425,3 +13425,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 (with a screenshot: the backup message and its Save button unfolded over "Sketch 1", still no pencil or eye; and the model file of build da74420a, which is older than the mend of `in_3185`)
 
 > its not because it is folded, look if you unfold it there is still no pencil or eye
+
+## in_3187 — 2026-12-23 — directive
+
+> Also after you extrude a part it was it used to have a link unlink button for linking the sketch and body together and now it no longer does? what happened to all that?

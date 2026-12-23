@@ -10270,3 +10270,6 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2739 — 2026-12-23
 `in_3185`, on `claude/exciting-ptolemy-rdfums`: a message in the bottom line, folded or not, took the pencil and eye of a selected sketch with it; they now stay in the bar's row (`noticesOf`, `ui/notices.ts` `inlineNow`; the same behind a lesson's line). **Shared code touched** (every notice goes through these). Checked: typecheck, layers, check_docs, a throwaway script for the list of notices. Not seen in a page.
+
+## Handoff 2740 — 2026-12-23
+`in_3187`: Link and Unlink were lost the same way as the pencil (`in_3185`): a message or the backup notice in the bottom line took them. The fix now keeps every bar button (worded ones too). Checked: typecheck, check_docs, a script showing the app offers Link for the owner's model. Not seen in a page.
