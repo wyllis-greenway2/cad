@@ -338,7 +338,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         const row = document.createElement("div");
         const isBody = r.hidden !== undefined && !r.body; // (a step's row that is also its one body is the step's row, `in_2029`) // (a body's row looks and works the same in every list, `in_1993`)
         if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
-        else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; if (r.future) block = null; else { block = { id: r.id, els: [...waiting, row] }; blocks.push(block); } waiting = []; }
+        else if (p.kind === "history" && !r.child && !r.pickId && !isBody && !r.id.startsWith("sk:")) { row.dataset.step = r.id; row.dataset.stepKind = r.label.split(" ")[0]!.toLowerCase(); lastStep = r.id; for (const w of waiting) w.dataset.before = r.id; if (r.future) block = null; else { block = { id: r.id, els: [...waiting, row] }; blocks.push(block); } waiting = []; }
         else if (p.kind === "history" && (r.pickId?.startsWith("sk:") || (r.future && r.id.startsWith("sk:")))) { waiting.push(row); block = null; }
         else if (p.kind === "history" && block && !r.future) block.els.push(row); // (what stands under a step's row goes with it: its figures, the bodies it made)
         if (!r.future) row.dataset.hl = r.pickId ?? r.body ?? r.id;

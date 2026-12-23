@@ -234,6 +234,7 @@ export function createBubbles(host: HTMLElement, h: BubbleHandlers) {
       const num = document.createElement("span");
       if (a.kind === "diameter" && a.value !== null) num.dataset.guidePart = "dimNumber"; // (the guide points at the box of a diameter)
       num.textContent = shownNumber(a);
+      num.dataset.guideNumber = a.label; // (the guide finds a number by its English name: titles are translated)
       num.style.cssText = `font-weight:${WEIGHT.strong};${a.editable ? "cursor:text;" : ""}`;
       if (a.editable) {
         num.addEventListener("click", (ev) => { ev.stopPropagation(); edit(a, e, num); });

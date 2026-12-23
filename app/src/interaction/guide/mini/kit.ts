@@ -21,6 +21,8 @@ export interface Chapter {
   done: readonly ActionId[];
   /** done the wrong way: the model is made again and this is said */
   wrong?: { action: ActionId; say: string };
+  /** the page shows something the steps cannot go on from (a point put elsewhere than its spot): the model is made again and this is said */
+  astray?: { when: (f: Facts) => boolean; say: string };
   /** in the order they are asked for: the first whose `when` holds is shown */
   steps: readonly Step[];
 }
