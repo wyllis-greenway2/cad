@@ -13754,3 +13754,9 @@ After trying the mini lessons.
 > For the loft lets have more intereseting shapes, maybe a circle to one or two polygons that are not centered with each other? We want something that can teach what the different loft settings do, smooth Maybe the loft sweep could have a line that is not centered with its sketch so we can show that the sketch can go to the line or the sketch can stay where it is but foloow the line shape, basically we want to always set things up in a way that we can show all the features. Also the sweep line could maybe me something more interesting like a spline line with uneven curve etc. 
 >
 > Also I think in general the tutorial needs to teach users to select the items that are needed with either single clicks or shift clicks if multiple things need to be selected then press the operation tool, that is the least confusing pathway to teach people.
+
+## in_3252 — 2026-12-23 — approval
+
+The answer to the AI's recommendation not to show the winning order of rounds first, and instead to mend the diameter change that can silently do nothing and look for other slow cuts like the one in the cylinder ("Should I do those two, and leave the round order as it is?").
+
+> yes, do both, and leave the round order as it is
