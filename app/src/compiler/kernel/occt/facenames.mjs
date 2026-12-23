@@ -436,6 +436,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         if (f.kind === "cyl") { if (!sameCyl(f, r)) return; }
         else if (used.has(k) || Math.abs(Math.abs(dot(f.n, r.n)) - 1) > 1e-6 || Math.abs(dot(r.n, [r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]])) > tol) return;
         // (a figure's cap is where the figure is: the cap of another figure of the same step, on the same plane, is not it)
+        else if (r.way && dot(f.n, r.n) < 0) return; // (the face looks the way the role says, `combineRoles`)
         else if (r.lo && ![0, 1, 2].every((q) => f.lo[q] <= r.hi[q] + tol && f.hi[q] >= r.lo[q] - tol)) return;
         const g = Math.hypot(r.c[0] - f.c[0], r.c[1] - f.c[1], r.c[2] - f.c[2]);
         // (two sides as near as each other: a wall made of two lines in a row is the wall of both, and its middle is halfway between theirs, so which was nearer turned on the last digits; the wall's name changed
@@ -822,6 +823,19 @@ export function shellRoles(names, th) {
     for (const r of [m.r - th, m.r + th]) if (r > 1e-3) twins.push({ role: role(m), kind: "cyl", n: m.n, o: m.o, r, c: [0, 1, 2].map((k) => m.o[k] + m.n[k] * along + ((d[k] - m.n[k] * along) * r) / m.r), alsoRank: true });
   }
   return twins;
+}
+
+/**
+ * The roles of the flat faces a combine makes of the faces its bodies had: a further piece of one of them is `<step>:of:<its name>`, one turned over (the wall a taken-away body leaves) `<step>:back:<its name>`. They
+ * were named by rank, which another depth of a body handed to the next face. The rank name stays one the face answers to (`alsoRank`).
+ */
+export function combineRoles(names) {
+  const flat = (names ?? []).filter((m) => !m.kind);
+  if (flat.length > SHELL_ROLES_MOST) return [];
+  return flat.flatMap((m) => {
+    const box = m.lo && m.hi && [...m.lo, ...m.hi].every(Number.isFinite) ? { lo: m.lo, hi: m.hi } : {};
+    return [["of", m.n], ["back", m.n.map((v) => -v)]].map(([way, n]) => ({ role: `${way}:${m.name.replaceAll("|", "+")}`, n, c: m.c, way: true, ...box, alsoRank: true }));
+  });
 }
 
 /** What the extrusion needs of a sketch to name its faces, as plain numbers, read before the extrusion uses the sketch up: its edges' ends in the order of its wire, and the direction it is extruded along. */
