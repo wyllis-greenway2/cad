@@ -259,6 +259,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   // name, after every name has had the face that holds its point and the kernel's record has been asked). A face of the same plane standing apart, another prong of a U or another boss of the same height, is not: the
   // name is then lost and the step that named it says so. A name with no box (turned, in a list put together) is matched as before.
   const reaches = (m, f) => !(m.lo && m.hi && f.lo && f.hi && [...m.lo, ...m.hi].every(Number.isFinite)) || [0, 1, 2].every((k) => { const d = Math.min(m.hi[k], f.hi[k]) - Math.max(m.lo[k], f.lo[k]); return m.hi[k] - m.lo[k] > tol && f.hi[k] - f.lo[k] > tol ? d > tol : d >= -tol; });
+  const remade = new Set();
   const place = (m, again, far) => {
     let best = -1, bestGap = Infinity, bestLike = Infinity;
     if (m.kind === "surf") {
@@ -280,7 +281,13 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
         for (let k = 0; k < 3 && gap <= limit; k++) { const a = Math.abs(lo[k] - m.lo[k]), b = Math.abs(hi[k] - m.hi[k]); if (a > gap) gap = a; if (b > gap) gap = b; }
         if (gap <= tol * 2 && gap < bestGap) { best = i; bestGap = gap; }
       }
-      if (best >= 0) { taken.add(best); given[best] = m.name; return null; }
+      if (best >= 0) {
+        taken.add(best); given[best] = m.name;
+        // (found only by a box made again the other way: before, such a face was named by its rank, and it answers to that too)
+        const f = faces[best];
+        if (boxGap(m, f) > tol * 2) remade.add(best);
+        return null;
+      }
       return []; // (a surface of another kind answers to no other name's face: nothing for `merged` to look through)
     }
     if (m.kind === "cyl") {
@@ -381,7 +388,7 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   // (`alsoRank` roles, `in_3052`: a face that gets a role's name was to be named by its rank, and files made before name it so; the rank is worked out among all the new faces first, the faces no role names keep
   // theirs whatever the roles took, and a face named by such a role answers to its old rank name too)
   // the faces no name matched that lie on the plane of a role (the sketch's own edge, a cap): named by the role
-  const ranks = () => new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r]));
+  const ranks = () => new Map(faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null || remade.has(x.i)).sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; }).map((x, r) => [x.i, r]));
   let preRank = null;
   const used = new Map(); // role index -> how many faces it has named
   const namedBy = new Map(); // role -> how many faces have its name (a round face the kernel made of two halves is two faces of one role: the second is `#1`; two roles can have one name, two arcs of one side)
@@ -460,9 +467,13 @@ export function nameFaces(prev, tf, shape, opId, roles, pulled, bodies, copies, 
   }
   if (preRank) for (const [i, r] of preRank) if (given[i] !== null) alsoOf.set(given[i], [...new Set([...(alsoOf.get(given[i]) ?? []), `${opId}:${r}`])]);
   // the faces no name matched: new, named by the operation and their order
-  const fresh = faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null);
-  fresh.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; });
-  fresh.forEach((x, rank) => { given[x.i] = `${opId}:${preRank?.get(x.i) ?? rank}`; });
+  const unnamed = faces.map((f, i) => ({ f, i })).filter((x) => given[x.i] === null || remade.has(x.i));
+  unnamed.sort((a, b) => { const ka = key(a.f), kb = key(b.f); for (let k = 0; k < ka.length; k++) if (ka[k] !== kb[k]) return ka[k] - kb[k]; return 0; });
+  const fresh = unnamed.filter((x) => given[x.i] === null);
+  unnamed.forEach((x, rank) => {
+    const name = `${opId}:${preRank?.get(x.i) ?? rank}`;
+    if (given[x.i] === null) given[x.i] = name; else alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), name])]);
+  });
   // A turn keeps no box a box, so faces alike in all but place took each other's names by the matching above, and a cone or a torus lost its name. The turn says which face became which (`tf.faces`): each name stays on
   // its face. A face the matching left to be named as new answers to that rank name too: files saved before name it so.
   if (tf?.faces && prev?.byHash?.size) {
@@ -596,7 +607,10 @@ function nameCorners(fresh, faces, given, alsoOf, opId, tol) {
     seen.set(base, k + 1);
     const was = given[x.i];
     given[x.i] = k ? `${base}#${k}` : base;
-    alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), was])]);
+    // (a neighbour that was named by rank before it had a name of its own: the corner answers to the name made of that rank, which a file saved before holds)
+    const ranked = sides.map((n) => (alsoOf.get(n) ?? []).find((a) => /^[^:|]+:\d+$/.test(a)) ?? n).sort();
+    const before = `${opId}:corner:${ranked.join("+")}${k ? `#${k}` : ""}`;
+    alsoOf.set(given[x.i], [...new Set([...(alsoOf.get(given[x.i]) ?? []), was, ...(before !== given[x.i] ? [before] : [])])]);
   }
 }
 /** The faces a step says the named faces went to (`carries`: `{ name, at, n }`, a point in the new face and its direction): the flat face that holds the point and lies across the direction takes the name, a second piece of one face `#1`, and so on. */
