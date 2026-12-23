@@ -13523,3 +13523,9 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 (to "Should I start moving the styling into shared pieces, beginning with buttons?")
 
 > no that is okay we will centralize the styling later
+
+## in_3209 — 2026-12-23 — directive
+
+(with a screenshot: a hatched circle on the top face of a cylinder at the mouth of its hole; and the model file of build 873755aa)
+
+> What is wrong here? this sketch didn't hide after extrusion even though it said it did hide, also clicking on the hide show section under history/sketches does nothing

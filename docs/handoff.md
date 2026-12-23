@@ -10339,3 +10339,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2762 — 2026-12-23
 `in_3208`: centralizing the styling is put off by the owner; noted at the end of the roadmap. No code changed.
+
+## Handoff 2763 — 2026-12-23
+`in_3209`: a hole's mouth counted as enclosed by the very circle it was cut with (`operation/loops.ts`), so a copy of the hidden sketch, lined and filled, stayed on the face and the eye seemed to do nothing. A figure must now be strictly round a mouth. **Shared code** (faces of every scene). Checked: typecheck, layers, check_docs, a script on the owner's model. No test written; not seen in a page. Open: a mouth inside a larger figure that a step has used is still filled.
