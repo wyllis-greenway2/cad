@@ -128,7 +128,8 @@ export const settings = {
   theme: {
     background: HEX.paper,
     axis: [...UNIT.axis] as [number, number, number], // charcoal, like a pencil
-    sketchFillOpacity: 0.12, // a closed sketch's see-through tint (`in_194`; twice what it was, `in_3192`)
+    sketchFillOpacity: 0.15, // a closed sketch's see-through tint (`in_194`; stronger since `in_3192`, `in_3193`)
+    sketchFill: HEX.amber, // and its colour (`in_3193`)
     sketchHoverOpacity: 0.28, // and its teal when the pointer is over it
     sheet: [...UNIT.sheet] as [number, number, number], // a pane's fill
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off

@@ -178,7 +178,7 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     const tris = surfaceTriangles(get, p);
     if (tris) {
       // a closed sketch has no thickness: it is not a grey surface like a body's face, only a faint see-through tint that lights up teal when the pointer is over it (`in_194`)
-      const m = trisMesh(tris, new THREE.MeshBasicMaterial({ color: rgb(settings.theme.sheet), transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+      const m = trisMesh(tris, new THREE.MeshBasicMaterial({ color: settings.theme.sketchFill, transparent: true, opacity: settings.theme.sketchFillOpacity, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
       content.add(m);
     }
   }

@@ -13451,3 +13451,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 ## in_3192 — 2026-12-23 — directive
 
 > enclosed sketches have a semi transparent nature to make them stand out, can we make that slightly less transparent in order to be more obvious that it is an enclosed sketch?
+
+## in_3193 — 2026-12-23 — directive
+
+> hmm, does it not apply this opaque to a sketch that is set to visible but was used for a negative extrude? I think it should, also can we try 15% opaque and the color being our amber color?

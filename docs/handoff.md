@@ -10291,3 +10291,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2746 — 2026-12-23
 `in_3192`: a closed sketch's tint from 0.06 to 0.12 opacity (`shared/settings.ts`); hover stays 0.28. Checked: typecheck, check_docs. Not seen in a page.
+
+## Handoff 2747 — 2026-12-23
+`in_3193`: a closed sketch's tint is amber at 0.15 (`theme.sketchFill`). The owner asked whether a shown sketch used by a cut gets it: by a script on their model (cut's sketch turned on) its face is no longer counted as used, so the fill is built over it; no code changed for that. **Not seen in a page**, so whether it shows over the hole is open. Checked: typecheck, check_docs.
