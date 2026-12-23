@@ -55,6 +55,7 @@ const nameOf = (scene: Scene, st: Step): string => scene.names?.[st.id] ?? stepL
  * the step makes (`params.planetary`). Null for a step that stands by itself.
  */
 export function groupOf(scene: Scene, st: Step): string | null {
+  if (typeof st.params.fcut === "string") return `c:${st.params.fcut}`; // (the steps of one Cut of the Fastener tool are one row, and move as one)
   if (typeof st.params.planetary === "string") return `q:${st.params.planetary}`;
   const gear = typeof st.params.gear === "string" ? st.params.gear : null;
   if (gear === null) return null;

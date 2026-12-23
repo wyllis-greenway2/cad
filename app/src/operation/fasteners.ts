@@ -201,6 +201,9 @@ export function lengthProblem(size: FastenerSize, length: number): string | null
   return length > k + 0.5 ? null : `the length is counted from the top of the head and must be more than ${round3(k + 0.5)} mm for ${size}`;
 }
 
+/** What a screw is called in the History (`in_3174` question 18). */
+const screwName = (family: "countersunk" | "socketHead", size: FastenerSize, length: number): string => `${family === "countersunk" ? "Countersunk screw" : "Socket head screw"} ${size} x ${Math.round(length * 100) / 100}`;
+
 /** A part as the steps that draw it, each made from the scene as it is after the one before (ids come from the scene's counter). */
 export type PartSteps = ((s: Scene) => Command)[];
 const ground: Ref = worldRef("XY");
@@ -213,7 +216,7 @@ function nutSteps(size: FastenerSize): PartSteps {
   return [
     (s) => { const r = drawChain(s, ground, hexagon(d.acrossFlats.max).map(([x, y]) => [x, y, 0] as [number, number, number]), true); hex = r.lines; return r.command; },
     (s) => { const r = drawCircle(s, ground, [0, 0, 0], nominalDiameter(size) / 2); circle = r.circle; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: d.thickness.max, ...figureParams([{ outer: hex, holes: circle ? [[circle]] : [] }]) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { label: `Nut ${size}`, depth: d.thickness.max, ...figureParams([{ outer: hex, holes: circle ? [[circle]] : [] }]) } } }),
   ];
 }
 export const makeNut = (size: string): Result<PartSteps> => (isFastenerSize(size) ? ok(nutSteps(size)) : err(`${size} is not a size this family has`));
@@ -226,7 +229,7 @@ function countersunkSteps(size: FastenerSize, length: number): PartSteps {
   let hex: Ref[] = [];
   return [
     (s) => { const r = drawChain(s, side, countersunkProfile(size, length).map(([x, z]) => [x, 0, z] as [number, number, number]), true); outline = r.lines; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1, ...screwRecord("countersunk", size, length, 0) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { label: screwName("countersunk", size, length), ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1, ...screwRecord("countersunk", size, length, 0) } } }),
     (s) => { const r = drawChain(s, ground, hexagon(d.socket.acrossFlats).map(([x, y]) => [x, y, 0] as [number, number, number]), true); hex = r.lines; return r.command; },
     (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -d.socket.depthMin, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }),
   ];
@@ -365,7 +368,7 @@ function washerSteps(size: FastenerSize): PartSteps {
   return [
     (s) => { const r = drawCircle(s, ground, [0, 0, 0], d.outside.nom / 2); outer = r.circle; return r.command; },
     (s) => { const r = drawCircle(s, ground, [0, 0, 0], d.inside.nom / 2); inner = r.circle; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: [outer!], params: { depth: d.thickness.nom, ...figureParams([{ outer: [outer!], holes: [[inner!]] }]) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: [outer!], params: { label: `Washer ${size}`, depth: d.thickness.nom, ...figureParams([{ outer: [outer!], holes: [[inner!]] }]) } } }),
   ];
 }
 export const makeWasher = (size: string): Result<PartSteps> => (isFastenerSize(size) ? ok(washerSteps(size)) : err(`${size} is not a size this family has`));
@@ -388,7 +391,7 @@ function socketHeadSteps(size: FastenerSize, length: number, smooth: boolean): P
   let hex: Ref[] = [];
   return [
     (s) => { const r = drawChain(s, side, socketHeadProfile(size, length, smooth).map(([x, z]) => [x, 0, z] as [number, number, number]), true); outline = r.lines; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1, ...screwRecord("socketHead", size, length, -d.headHeight.max) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { label: screwName("socketHead", size, length), ...figureParams([{ outer: outline, holes: [] }]), angle: 360, advance: 0, ax: 0, ay: 0, az: 0, dx: 0, dy: 0, dz: 1, ...screwRecord("socketHead", size, length, -d.headHeight.max) } } }),
     (s) => { const r = drawChain(s, ground, hexagon(d.socket.acrossFlats).map(([x, y]) => [x, y, 0] as [number, number, number]), true); hex = r.lines; return r.command; },
     (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -d.socket.depthMin, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }),
   ];
@@ -444,7 +447,7 @@ export function washerInPlace(size: FastenerSize, spot: FaceSpot, top: number): 
     (s) => { const ref: Ref = `d/${nextId(s, "e")}.pl` as Ref; plane = ref; return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at, u: spot.u, v: spot.v } }; },
     (s) => { const r = drawCircle(s, plane!, at, d.outside.nom / 2); outer = r.circle; return r.command; },
     (s) => { const r = drawCircle(s, plane!, at, d.inside.nom / 2); inner = r.circle; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: [outer!], params: { depth: -d.thickness.nom, mode: "new", ...figureParams([{ outer: [outer!], holes: [[inner!]] }]) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: [outer!], params: { label: `Washer ${size}`, depth: -d.thickness.nom, mode: "new", ...figureParams([{ outer: [outer!], holes: [[inner!]] }]) } } }),
   ];
 }
 /** The screw a receiver takes: countersunk for a countersunk hole, else the socket head; none for a nut pocket (its screw comes from the other side). */
@@ -474,7 +477,7 @@ export function screwInPlace(family: "countersunk" | "socketHead", size: Fastene
   return [
     (s) => { const ref = `d/${nextId(s, "e")}.pl` as Ref; axis = ref; return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: spot.centre, u: t, v: out } }; },
     (s) => { const r = drawChain(s, axis!, profile.map(([x, y]) => along(along(spot.centre, t, x), out, y + lift)), true); outline = r.lines; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), mode: "new", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2], ...screwRecord(family, size, length, family === "countersunk" ? 0 : -seat) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "revolve", parts: outline, params: { ...figureParams([{ outer: outline, holes: [] }]), label: screwName(family, size, length), mode: "new", angle: 360, advance: 0, ax: spot.centre[0], ay: spot.centre[1], az: spot.centre[2], dx: out[0], dy: out[1], dz: out[2], ...screwRecord(family, size, length, family === "countersunk" ? 0 : -seat) } } }),
     (s) => { const ref = flat.ref(s); top = ref; return flat.command(ref); },
     (s) => { const r = drawChain(s, top!, hexagon(socket.acrossFlats).map(([x, y]) => along(along(topAt, t, x), cross3(out, t), y)), true); hex = r.lines; return r.command; },
     (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -socket.depthMin, mode: "cut", ...figureParams([{ outer: hex, holes: [] }]) } } }),
@@ -490,7 +493,7 @@ export function nutInPlace(size: FastenerSize, plane0: Ref, centre: Vec3, u: Vec
     ...(own ? [(s: Scene): Command => { const ref: Ref = `d/${nextId(s, "e")}.pl` as Ref; plane = ref; return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: centre, u, v } }; }] : []),
     (s) => { const r = drawChain(s, plane, hexagon(d.acrossFlats.max).map(([x, y]) => along(along(centre, u, x), v, y)), true); hex = r.lines; return r.command; },
     (s) => { const r = drawCircle(s, plane, centre, nominalDiameter(size) / 2); circle = r.circle; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -d.thickness.max, mode: "new", ...figureParams([{ outer: hex, holes: circle ? [[circle]] : [] }]) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { label: `Nut ${size}`, depth: -d.thickness.max, mode: "new", ...figureParams([{ outer: hex, holes: circle ? [[circle]] : [] }]) } } }),
   ];
 }
 /** The nut as its own body in the pocket on the far side (`farNutSteps` cuts the pocket). */
@@ -507,6 +510,6 @@ export function farNutInPlace(size: FastenerSize, spot: FaceSpot, reach: number)
     (s) => { const ref: Ref = `d/${nextId(s, "e")}.pl` as Ref; plane = ref; return { type: "addPart", part: { ref, kind: "plane", origin: "drawn", plane: null, movable: false, at: far, u: e1, v } }; },
     (s) => { const r = drawChain(s, plane!, hexagon(d.acrossFlats.max).map(([x, y]) => along(along(far, e1, x), v, y)), true); hex = r.lines; return r.command; },
     (s) => { const r = drawCircle(s, plane!, far, nominalDiameter(size) / 2); circle = r.circle; return r.command; },
-    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { depth: -d.thickness.max, mode: "new", ...figureParams([{ outer: hex, holes: circle ? [[circle]] : [] }]) } } }),
+    (s) => ({ type: "addStep", step: { id: nextId(s, "s"), type: "extrude", parts: hex, params: { label: `Nut ${size}`, depth: -d.thickness.max, mode: "new", ...figureParams([{ outer: hex, holes: circle ? [[circle]] : [] }]) } } }),
   ];
 }
