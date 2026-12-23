@@ -29,6 +29,8 @@ export const JA: Record<string, string> = {
   "Grid spacing": "グリッド間隔",
   "Help improve the app": "アプリの改善に協力",
   "Hide": "非表示",
+  "Loading language": "言語を読み込み中",
+  "The language did not load. Reload to try again": "言語を読み込めませんでした。再読み込みしてやり直してください",
   "Tutorial": "チュートリアル",
   "Show or hide the tutorial bar": "チュートリアルバーを表示・非表示",
   "Full screen": "全画面表示",

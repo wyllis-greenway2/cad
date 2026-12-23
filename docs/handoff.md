@@ -10378,3 +10378,6 @@ Audit of past button requests (`in_3189`): the History Link of `in_3188` was sti
 
 ## Handoff 2775 — 2026-12-23
 `in_3221`: an x on the Tutorial button closes the tutorial; the rest of the button shows or hides the bar as before. The built copy's server sends the kernel gzipped (24.9 to 7.7 MB, checked with curl) and lets the browser keep it (`vite.config.ts`). Not done: the app's script is 12.9 MB (4 MB gzipped), about 9.7 MB of it the 22 language tables, all loaded at once; loading only the chosen one is offered. Checked: typecheck, layers, check_i18n. The button not seen in a page; load time on a phone not measured.
+
+## Handoff 2776 — 2026-12-23
+`in_3222`: only the chosen language's table is fetched (`loadLanguage`, `shared/i18n.ts`, **shared code**); `main.ts` waits for a kept language before writing the page; a ring on the first visit's card and a "Loading language" notice elsewhere. The built app script went from 4.0 to 1.1 MB gzipped, a language is about 0.13 MB. `settingsmore.test.ts` now loads the tables it asks for. Checked: typecheck, layers, check_i18n, check_words, check_docs, a build. Not run: the tests, and no language switch in a page.

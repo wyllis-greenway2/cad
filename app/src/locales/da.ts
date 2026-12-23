@@ -29,6 +29,8 @@ export const DA: Record<string, string> = {
   "Grid spacing": "Rasterafstand",
   "Help improve the app": "Hjælp med at forbedre appen",
   "Hide": "Skjul",
+  "Loading language": "Indlæser sprog",
+  "The language did not load. Reload to try again": "Sproget blev ikke indlæst. Genindlæs for at prøve igen",
   "Tutorial": "Vejledning",
   "Show or hide the tutorial bar": "Vis eller skjul vejledningslinjen",
   "Full screen": "Fuld skærm",

@@ -29,6 +29,8 @@ export const ID: Record<string, string> = {
   "Grid spacing": "Jarak kisi",
   "Help improve the app": "Bantu tingkatkan aplikasi",
   "Hide": "Sembunyikan",
+  "Loading language": "Memuat bahasa",
+  "The language did not load. Reload to try again": "Bahasa tidak termuat. Muat ulang untuk mencoba lagi",
   "Tutorial": "Tutorial",
   "Show or hide the tutorial bar": "Tampilkan atau sembunyikan bilah tutorial",
   "Full screen": "Layar penuh",

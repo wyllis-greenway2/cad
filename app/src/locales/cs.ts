@@ -29,6 +29,8 @@ export const CS: Record<string, string> = {
   "Grid spacing": "Rozteč mřížky",
   "Help improve the app": "Pomozte vylepšit aplikaci",
   "Hide": "Skrýt",
+  "Loading language": "Načítání jazyka",
+  "The language did not load. Reload to try again": "Jazyk se nenačetl. Zkuste to znovu obnovením stránky",
   "Tutorial": "Výuka",
   "Show or hide the tutorial bar": "Zobrazit nebo skrýt lištu výuky",
   "Full screen": "Celá obrazovka",

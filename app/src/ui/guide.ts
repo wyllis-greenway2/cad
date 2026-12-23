@@ -39,7 +39,7 @@ export interface GuideHandlers {
   choosePreset(id: PresetId): void;
   /** the first visit's first question: whether the language has been chosen, and the choice */
   languageAsked(): boolean;
-  chooseLanguage(code: LanguageCode): void;
+  chooseLanguage(code: LanguageCode): Promise<void>;
   changeEnv(): void;
   /** the Tutorial button: the bar is shown or put away */
   barToggle(): void;
@@ -611,8 +611,11 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
         b.style.cssText = `padding:10px;border-radius:${RADIUS.chip};background:${PALE};border:${lineOf("transparent", "fine")};cursor:pointer;text-align:center;font-weight:${WEIGHT.heavy};color:${C.inkCard}`;
         b.textContent = l.name;
         b.addEventListener("click", () => {
-          on.chooseLanguage(l.code);
-          programs();
+          // a ring while the language is fetched, then the next question in it
+          const ring = document.createElement("div");
+          ring.style.cssText = `align-self:center;margin:24px 0;box-sizing:border-box;width:28px;height:28px;border-radius:${RADIUS.circle};border:${lineOf(C.lineSoft, "bold")};border-top-color:${C.teal};animation:cadSpin .8s linear infinite`;
+          card.replaceChildren(ring);
+          void on.chooseLanguage(l.code).finally(programs);
         });
         tongues.append(b);
       }
