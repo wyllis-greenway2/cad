@@ -3965,4 +3965,5 @@ export const ZH: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "壁做到了外面。再试一次：向内拖动箭头，越过该面。",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "已选 {0} 个。点击下一个，或按住 Shift 点击取消某个（Esc 退出）",
   "click more to group, or press Enter": "继续点击要编组的对象，或按 Enter",
+  "nothing is made: the radius must be {0} or more": "未生成：半径必须不小于 {0}",
 };

@@ -3965,4 +3965,5 @@ export const HI: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "इससे दीवार बाहर बन गई। फिर कोशिश करें: तीर को अंदर, फ़लक के पार खींचें।",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} चुने गए। अगला क्लिक करें, या किसी को हटाने के लिए Shift-क्लिक करें (बाहर निकलने के लिए Esc)",
   "click more to group, or press Enter": "समूह में और जोड़ने के लिए क्लिक करें, या Enter दबाएँ",
+  "nothing is made: the radius must be {0} or more": "कुछ नहीं बना: त्रिज्या {0} या अधिक होनी चाहिए",
 };

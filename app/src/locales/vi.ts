@@ -3965,4 +3965,5 @@ export const VI: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Thành đã nằm ở bên ngoài. Thử lại: kéo mũi tên vào trong, qua khỏi mặt.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "Đã chọn {0}. Bấm cái tiếp theo, hoặc Shift-bấm để bỏ một cái (Esc để thoát)",
   "click more to group, or press Enter": "bấm thêm để nhóm, hoặc nhấn Enter",
+  "nothing is made: the radius must be {0} or more": "chưa tạo gì: bán kính phải từ {0} trở lên",
 };

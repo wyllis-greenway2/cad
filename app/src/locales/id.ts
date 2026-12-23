@@ -3965,4 +3965,5 @@ export const ID: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Dinding jadi berada di luar. Coba lagi: seret panah ke dalam, melewati muka.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} dipilih. Klik yang berikutnya, atau Shift-klik untuk mengeluarkan satu (Esc untuk keluar)",
   "click more to group, or press Enter": "klik lagi untuk dikelompokkan, atau tekan Enter",
+  "nothing is made: the radius must be {0} or more": "tidak ada yang dibuat: radius harus {0} atau lebih",
 };

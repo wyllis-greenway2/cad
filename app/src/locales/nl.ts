@@ -3965,4 +3965,5 @@ export const NL: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "De wand kwam aan de buitenkant. Probeer opnieuw: sleep de pijl naar binnen, voorbij het vlak.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} gekozen. Klik op het volgende, of Shift-klik om er een weg te halen (Esc om te stoppen)",
   "click more to group, or press Enter": "klik op meer om te groeperen, of druk op Enter",
+  "nothing is made: the radius must be {0} or more": "niets gemaakt: de straal moet {0} of meer zijn",
 };

@@ -3965,4 +3965,5 @@ export const DA: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Væggen kom udenpå. Prøv igen: træk pilen indad, forbi fladen.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valgt. Klik på den næste, eller Skift-klik for at fjerne en (Esc for at afslutte)",
   "click more to group, or press Enter": "klik på flere at gruppere, eller tryk på Enter",
+  "nothing is made: the radius must be {0} or more": "intet oprettet: radius skal være {0} eller mere",
 };

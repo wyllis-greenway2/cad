@@ -3965,4 +3965,5 @@ export const JA: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "壁が外側にできました。もう一度：矢印を内側へ、面を越えてドラッグします。",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} 個選択中。次をクリックするか、Shift+クリックで外します（Esc で終了）",
   "click more to group, or press Enter": "グループに入れるものをさらにクリックするか、Enter を押してください",
+  "nothing is made: the radius must be {0} or more": "作成されません：半径は {0} 以上にしてください",
 };

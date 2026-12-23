@@ -10261,3 +10261,6 @@ Merged into `claude/exciting-ptolemy-rdfums` (`in_3178`); the speed records were
 
 ## Handoff 2736 — 2026-12-23
 `in_3181`, on `claude/exciting-ptolemy-rdfums`: (1) audit of arm-then-click for the ring's tools and the gaps mended (`dec_menu_picking`); (2) the arc tool's number is the height of the arc's middle above the chord; radius was recommended, **not built**, the owner decides. Also asked and open: the last line drawn stays selected, so Horizontal, Vertical or Dimension chosen right after drawing acts on it at once. **Shared code touched** (`pointer.ts`, `modal.ts` waiting and menu paths). Checked: typecheck, layers, check_i18n, check_words, check_docs, throwaway reducer scripts. No test suite run; nothing seen in a page. Two new texts in 21 languages (machine made).
+
+## Handoff 2737 — 2026-12-23
+`in_3182`, on `claude/exciting-ptolemy-rdfums`: the arc tool's number is the radius (`arcOf`, `arcRadiusShort`; `dec_arc_angle`), with one new text in 21 languages (machine made). `arcsnap.test.ts` brought up to date, not run. Checked: typecheck, check_i18n, check_words, check_docs, a throwaway reducer script. Nothing seen in a page. **Still open:** whether leaving a drawing tool should clear the selection.

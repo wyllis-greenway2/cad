@@ -3965,4 +3965,5 @@ export const FR: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "La paroi est à l'extérieur. Réessayez : tirez la flèche vers l'intérieur, au-delà de la face.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} choisi(s). Cliquez le suivant, ou Maj-clic pour en retirer un (Échap pour quitter)",
   "click more to group, or press Enter": "cliquez-en d’autres à grouper, ou appuyez sur Entrée",
+  "nothing is made: the radius must be {0} or more": "rien n’est créé : le rayon doit être d’au moins {0}",
 };

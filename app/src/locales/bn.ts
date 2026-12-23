@@ -3965,4 +3965,5 @@ export const BN: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "এতে দেয়ালটি বাইরে তৈরি হল। আবার চেষ্টা করুন: তীরটি ভেতরে, তল পেরিয়ে টানুন।",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0}টি বাছা হয়েছে। পরেরটিতে ক্লিক করুন, বা কোনোটি বাদ দিতে Shift-ক্লিক করুন (বেরোতে Esc)",
   "click more to group, or press Enter": "দলে আরও যোগ করতে ক্লিক করুন, বা Enter চাপুন",
+  "nothing is made: the radius must be {0} or more": "কিছু তৈরি হয়নি: ব্যাসার্ধ {0} বা বেশি হতে হবে",
 };

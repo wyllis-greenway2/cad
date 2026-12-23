@@ -3965,4 +3965,5 @@ export const CS: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Stěna vznikla vně. Zkuste to znovu: táhněte šipku dovnitř, za plochu.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "Vybráno: {0}. Klikněte na další, nebo Shift-klikem některý odeberte (Esc ukončí)",
   "click more to group, or press Enter": "klikněte na další do skupiny, nebo stiskněte Enter",
+  "nothing is made: the radius must be {0} or more": "nic nevzniklo: poloměr musí být alespoň {0}",
 };

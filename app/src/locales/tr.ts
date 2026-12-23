@@ -3965,4 +3965,5 @@ export const TR: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Duvar dışarıda oluştu. Tekrar deneyin: oku içeri, yüzün ötesine sürükleyin.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} seçildi. Sonrakine tıklayın veya birini çıkarmak için Shift ile tıklayın (çıkmak için Esc)",
   "click more to group, or press Enter": "gruplamak için daha fazlasına tıklayın veya Enter’a basın",
+  "nothing is made: the radius must be {0} or more": "hiçbir şey oluşturulmadı: yarıçap en az {0} olmalı",
 };

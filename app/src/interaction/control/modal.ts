@@ -19,7 +19,7 @@ import { suppressCommand, SUPPRESS_WORDS } from "../suppress.ts";
 import { linkCommand, LINK_WORDS, linkedWords, sharedCircleNote, sharedSideNote } from "../linkstate.ts";
 import { moveCommand, moveSaid, REORDER_WORDS } from "../reorder.ts";
 import type { ToolKind, Tool } from "../tools.ts";
-import { gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
+import { arcRadiusShort, gearFields, armTool, armText, armModel, typeKey, lengthField, MIN_FIGURE, finish, lineNext, gearTyped, editGearTool, editPlanetaryTool, meshGearTool, gearProblem, gearFix, variantOf, canHelix, armCam, camTyped, camProblemOf, editCamTool , gearChanged } from "../tools.ts";
 import type { GearVariant } from "../tools.ts";
 import { keywayCommand, modelHeld, modelChanged, modelTyped, modelCommand, modelFix, modelBuilding, nextPartCommand, partIds, finishCommand } from "../modeltool.ts";
 import type { ModelKind } from "../../operation/modelkinds.ts";
@@ -294,7 +294,7 @@ function typedLocks(before: ReturnType<typeof sceneOf>, after: ReturnType<typeof
   if (t.kind === "circle") {
     const c = fresh.find((p): p is Extract<typeof p, { kind: "circle" }> => p.kind === "circle" && !p.derived);
     if (c && want[0]) lock("diameter", c.ref, Math.abs(want[0]));
-  } else if (t.kind === "arc") { // (a typed height keeps the arc's radius, `in_3176`)
+  } else if (t.kind === "arc") { // (a typed radius is kept, `in_3176`, `in_3182`)
     const arc = fresh.find((p): p is Extract<typeof p, { kind: "line" }> => p.kind === "line" && !!p.center);
     const c = arc ? after.parts[arc.center!] : undefined, a = arc ? after.parts[arc.a] : undefined;
     if (arc && c?.kind === "corner" && a?.kind === "corner") lock("radius", arc.ref, Math.round(Math.hypot(a.at[0] - c.at[0], a.at[1] - c.at[1], a.at[2] - c.at[2]) * 1e6) / 1e6);
@@ -330,6 +330,7 @@ const notYet = (text: string): string => {
  * `guides`: the constraints of the level and upright guides the click put the figure's points on (`in_2706`, `clickedOntoGuides`), made WITH the figure, in the figure's own command, so they are no step of their
  * own and one undo takes both back (`dec_auto_constraint_toggles`). The caller finds them after everything else of the click is made, and makes the click over with them.
  */
+const ARC_SHORT = "nothing is made: the radius must be {0} or more";
 export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicked = false, guides: readonly Command[] = []): AppState {
   if (!fin) {
     if (s.tool?.kind === "gear") for (const [fi, txt] of (s.tool.gear?.typed ?? []).entries()) { if (!txt) continue; const c = capGearNumber(s, s.tool, fi, txt, false); if (c) return c; } // (a typed 0 is capped too when Enter is pressed)
@@ -339,6 +340,8 @@ export function commitFigure(s: AppState, fin: ReturnType<typeof finish>, clicke
     if (s.tool?.kind === "model") { const fx = modelFix(sceneOf(s.session), s.tool); if (fx) return { ...s, tool: { ...fx.tool, model: { ...fx.tool.model!, bad: { field: fx.field, at: performance.now() } } }, session: { ...s.session, message: fx.message } }; } // (the number that spoils the model is taken back to one that works, and flashes, `in_1240`)
     // (a size typed above 0 and under the least a figure can be: said as that, not as "a size is above 0", which 0.001 is, `in_2689`, `precise-min-size-and-hidden-reason`)
     const tl = s.tool, tiny = !!tl && (tl.kind === "rect" || tl.kind === "circle") && tl.typed.slice(0, tl.kind === "rect" ? 2 : 1).some((x) => { const v = x === "" ? null : typedLength(x); return v !== null && v > 0 && v < (tl.kind === "circle" ? 2 : 1) * MIN_FIGURE; });
+    const short = tl?.kind === "arc" ? arcRadiusShort(tl) : null;
+    if (short !== null) return { ...s, session: { ...s.session, message: ARC_SHORT.replace("{0}", `${lengthSetText(short)} ${unitName("mm")}`) } };
     if (!why && tiny) return { ...s, session: { ...s.session, message: `nothing is made: under ${lengthSetText((tl!.kind === "circle" ? 2 : 1) * MIN_FIGURE)} ${unitName("mm")}, the least a ${tl!.kind === "circle" ? "circle's diameter" : "rectangle's side"} can be. Type a larger size` } };
     return why ? { ...s, session: { ...s.session, message: why } } : s.tool && ["rect", "circle", "line", "polygon"].includes(s.tool.kind) ? { ...s, session: { ...s.session, message: "nothing is made: the size must be above 0. Type one or click the second point" } } : s; // (said, not silent, `sketch-invalid-number-silent`)
   }

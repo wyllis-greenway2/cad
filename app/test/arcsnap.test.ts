@@ -84,14 +84,14 @@ test("the bow of an arc that ends on a circle snaps to tangent when it is close,
   near(cross / Math.hypot(C2[0] - K2[0], C2[1] - K2[1]), 0, 1e-3); // (the two centres and the end are in line: tangent)
 });
 
-test("a height typed for the arc is not moved by a tangent", () => {
+test("a radius typed for the arc is not moved by a tangent", () => {
   let s = createSession(kernel);
   s = run(s, drawCircle(scene(s), XY, [20, 15, 0], 10).command);
   let st = view(s);
   st = reduce(st, { type: "begin", name: "arc" }, env);
   st = click(st, [30, 15, 0]);
   st = click(st, [50, 30, 0]);
-  st = reduce(st, { type: "typed", key: "3", shift: false }, env);
+  for (const key of ["3", "0"]) st = reduce(st, { type: "typed", key, shift: false }, env);
   st = move(st, [36, 27.2, 0]);
   assert.deepEqual(st.tool!.hints ?? [], []);
 });

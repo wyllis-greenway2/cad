@@ -3965,4 +3965,5 @@ export const EN: readonly string[] = [
   "That put the wall outside. Try again: drag the arrow in, past the face.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)",
   "click more to group, or press Enter",
+  "nothing is made: the radius must be {0} or more",
 ];

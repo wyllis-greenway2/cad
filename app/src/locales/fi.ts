@@ -3965,4 +3965,5 @@ export const FI: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "Seinämä tuli ulkopuolelle. Yritä uudelleen: vedä nuolta sisäänpäin, tahkon ohi.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0} valittu. Napsauta seuraavaa, tai Vaihto-napsauta poistaaksesi yhden (Esc poistuu)",
   "click more to group, or press Enter": "napsauta lisää ryhmään, tai paina Enter",
+  "nothing is made: the radius must be {0} or more": "mitään ei luotu: säteen on oltava vähintään {0}",
 };

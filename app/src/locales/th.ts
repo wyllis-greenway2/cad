@@ -3965,4 +3965,5 @@ export const TH: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "ผนังไปอยู่ด้านนอก ลองอีกครั้ง: ลากลูกศรเข้าไปด้านใน ให้เลยหน้านั้น",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "เลือกแล้ว {0} คลิกอันถัดไป หรือ Shift-คลิกเพื่อเอาออก (Esc เพื่อออก)",
   "click more to group, or press Enter": "คลิกเพิ่มเพื่อจัดกลุ่ม หรือกด Enter",
+  "nothing is made: the radius must be {0} or more": "ไม่ได้สร้าง: รัศมีต้องตั้งแต่ {0} ขึ้นไป",
 };

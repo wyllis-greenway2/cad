@@ -3965,4 +3965,5 @@ export const KO: Record<string, string> = {
   "That put the wall outside. Try again: drag the arrow in, past the face.": "벽이 바깥에 생겼습니다. 다시: 화살표를 안쪽으로, 면을 지나 끄세요.",
   "{0} picked. Click the next one, or Shift-click one to take it out (Esc to leave)": "{0}개 선택됨. 다음 것을 클릭하거나 Shift+클릭으로 하나를 빼세요 (Esc로 나가기)",
   "click more to group, or press Enter": "그룹에 더 넣으려면 클릭하거나 Enter를 누르세요",
+  "nothing is made: the radius must be {0} or more": "만들지 않았습니다: 반지름은 {0} 이상이어야 합니다",
 };
