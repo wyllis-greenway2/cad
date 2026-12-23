@@ -58,3 +58,5 @@ alternative_to:
 ## Rationale
 
 A value typed in many places cannot be changed in one, and the places drift apart. The owner's rule is that hard-coded values are bad; that holds whether or not a dark theme follows.
+
+**Colours and shapes since (`dec_control_styles`, `in_3315`):** the values are no longer what the files first held: a few picked colours, the rest derived, and two control shapes.
