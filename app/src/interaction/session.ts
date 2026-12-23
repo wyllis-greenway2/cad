@@ -533,7 +533,9 @@ function refreshed(s: Session): Session {
   const scene = h.derive(h.scene); // the same scene derived again: the body parts come from the kernel's newest answer
   const snapshots = [...h.snapshots];
   snapshots[h.cursor] = scene;
-  const now = withHistory(s, { ...h, scene, snapshots }, s.message);
+  const derived = withHistory(s, { ...h, scene, snapshots }, s.message);
+  // a part answer (the shape before its section cut, or some of the parts) already knows what was left out and made another way: what the whole answer is compared with stays as it was before the change, so it is still said
+  const now = derived.outcome.kernel?.stale && s.checkSteps ? { ...derived, outcome: { ...derived.outcome, skipped: s.outcome.skipped, notes: s.outcome.notes } } : derived;
   // the answer for the last step has come and it could not be made: it is taken back (it was shown before the answer came), and the reason says why
   const failed = !now.outcome.kernel?.stale ? (s.checkSteps ?? []).find((id) => now.outcome.errors[id] || now.outcome.skipped?.[id]) : undefined;
   // the change the answer is about is the thing last done. At the end of the history that is the last command of the list, or, after a number of an earlier step was changed by its pencil (the model is back at the

@@ -3189,9 +3189,12 @@ function thickSolidChecked(t, open, th) {
   // an inward wall that failed for this body, thickness and open faces fails the same way again: said at once (the five tries cost about 17 s on the owner's `model_65` with its rounds made last, and every recompile asked again, `in_2938`)
   const failKey = `${shapeKey}|${th}|${open.map((f) => Math.round(faceArea(f) * 100)).sort().join(",")}`;
   if (th > 0 && failedWalls.has(failKey)) throw new Error(WALL_THIN);
-  for (const way of orderWays(shapeKey, ways)) {
+  // A way kept from an earlier session is for this very hollow (body, thickness, open faces) and is tried first only when this session has learned none
+  const order = orderWays(shapeKey, ways, failKey);
+  let plain = order === ways; // (tried in the usual order, and every way before failed for good: the one that works is what a fresh start finds, and only that is kept across reloads)
+  for (const way of order) {
     const [join, inter] = way;
-    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); return o; } } catch { /* the next way */ }
+    try { const o = thickSolid(t, open, th, join, inter); if (fits(o)) { learnWay(shapeKey, way); if (plain && way !== ways[0]) keepWay(failKey, way); return o; } } catch (e) { if (!lasting(e)) plain = false; /* the next way */ }
   }
   let last = null;
   try { last = thickSolid(t, open, th); } catch (e) { if (th <= 0) throw e; } // (a kernel exception on an inward wall is said below, in words)
@@ -3207,21 +3210,26 @@ let quickNow = false;
 let roughRevolve = false;
 /** The way that last worked, by the kind of work (`orderWays`, `learnWay`): kept in every answer and tried first in the next. */
 const wonWays = new Map();
-/** `ways` in the order to try them: the way that last worked for this body goes first and the rest follow in their own order (none is left out). */
-function orderWays(key, ways) {
-  const won = wonWays.get(key);
+/** The ways kept across reloads (`platform/way-store.ts`), each for one exact piece of work, so that a reload finds the same shape as a fresh start, only sooner. */
+const keptWays = new Map();
+let newWays = [];
+export function seedWays(entries) { for (const [key, way] of entries) if (keptWays.size < 200) keptWays.set(key, way); }
+/** The ways found since this was last asked: what the thread writes down. */
+export function takeNewWays() { const found = newWays; newWays = []; return found; }
+function keepWay(key, way) {
+  const text = JSON.stringify(way);
+  if (keptWays.get(key) === text) return;
+  keptWays.set(key, text); newWays.push([key, text]);
+  if (keptWays.size > 200) keptWays.delete(keptWays.keys().next().value);
+}
+/** `ways` in the order to try them: the way that last worked for this body (else the one kept for this exact work) goes first and the rest follow in their own order (none is left out). `ways` itself when nothing is known. */
+function orderWays(key, ways, exact) {
+  const won = wonWays.get(key) ?? keptWays.get(exact);
   if (won === undefined) return ways;
   const first = ways.find((w) => JSON.stringify(w) === won);
   return first ? [first, ...ways.filter((w) => w !== first)] : ways;
 }
-/** How many times a way has been learned that was not known: what the thread compares to know whether to write them down. */
-let waysChanges = 0;
-export const waysChanged = () => waysChanges;
-export const learnedWays = () => [...wonWays];
-/** Ways kept from an earlier session (`platform/way-store.ts`). What has been learned since this thread began stands. */
-export function seedWays(entries) { for (const [key, way] of entries) if (!wonWays.has(key) && wonWays.size < 200) wonWays.set(key, way); }
 function learnWay(key, way) {
-  if (wonWays.get(key) !== JSON.stringify(way)) waysChanges++;
   wonWays.delete(key); wonWays.set(key, JSON.stringify(way));
   if (wonWays.size > 200) wonWays.delete(wonWays.keys().next().value);
 }

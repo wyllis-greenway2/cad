@@ -99,7 +99,7 @@ import { candidatesAt } from "./interaction/picking.ts";
 import { createAsyncKernel } from "./kernel-async.ts";
 import { createWarmer } from "./sections-warm.ts";
 import { openResultStore } from "./platform/result-store.ts";
-import { saveWays } from "./platform/way-store.ts";
+import { clearWays } from "./platform/way-store.ts";
 import type { Kernel, KernelResult } from "./compiler/kernel/adapter.ts";
 import { drawRectangle, nextId, STANDIN_MS } from "./interaction/api.ts";
 import type { Ref, Command, Vec3 } from "./interaction/api.ts";
@@ -448,7 +448,7 @@ const takeProfile = (id: string, skip: ReadonlySet<string>, keysOnly: boolean): 
 
 /** The settings page (`dec_settings_page`, `in_661`): each change is made and kept as it is made. */
 const settingsPage = createSettings(document.body, () => ({ language: language.code, canClearCache: !!resultStore, format: { kind: lengthFormat.kind, denom: lengthFormat.denom }, units: units.system, decimals: decimals.places, outlines: settings.theme.outlines, cuts: settings.display.cuts, axes: settings.display.axes, detailed: settings.display.detailed, snapSketch: settings.sketch.snapOn, autoConstraints: settings.sketch.autoConstraints, scrollMode: recognizer.scrollMode, panScale: settings.input.trackpadPanScale, middleButton: settings.input.middleButton, wheelReversed: settings.input.wheelReversed, spaceFly: settings.input.spaceFly, angle: angleFormat.kind, mark: decimalMark.choice, theme: themeChoice, light: settings.view.lightGraphics, plain: settings.view.plainSurfaces, zoomToCursor: settings.input.zoomToCursor, gridStep: settings.grid.stepMm, step: settings.op.stepMm, drawing: { ...drawingDefaults }, keys: settings.input.keys, usualKeys: USUAL_KEYS, families: keyFamilies.saved, family: keyFamilies.preferred, keepHistory, usage: usage.on, usageLines: () => [`${outbox.size()} events kept in this browser for sending${settings.support.usageEndpoint ? "" : " (nothing is sent yet: no address is set)"}`, ...usage.lines()] }), (c: Change) => {
-  if (c.what === "clearCache") { void resultStore?.clear(); void saveWays([]); say("the cache is cleared"); }
+  if (c.what === "clearCache") { void resultStore?.clear(); void clearWays(); say("the cache is cleared"); }
   else if (c.what === "units") setNumberSystem(c.value);
   else if (c.what === "format") setLengthFormat(c.kind, c.denom);
   else if (c.what === "decimals") { decimals.places = c.value; webStore.set(DECIMALS_KEY, decimalsToText(c.value)); }
@@ -508,7 +508,7 @@ function menuPick(id: string): void {
   else if (id === "laser") void laserDialogFlow();
   else if (id === "laserTable") void laserTableFlow();
   else if (id === "laserLayers") void laserLayersFlow();
-  else if (id === "clearAnswers") { void resultStore?.clear(); void saveWays([]); }
+  else if (id === "clearAnswers") { void resultStore?.clear(); void clearWays(); }
   else if (id === "groups" || id === "parameters") dispatch({ type: "panel", name: id });
   else dispatch({ type: "runAction", id });
 }

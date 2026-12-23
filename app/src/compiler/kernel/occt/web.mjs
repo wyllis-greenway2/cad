@@ -2,6 +2,6 @@
 import wasmUrl from "../../../../vendor/occt/replicad_single.wasm?url"; // (our own build with IGES: `app/vendor/occt/`)
 import { init, heapBytes } from "./evaluate.mjs";
 export { heapBytes };
-export { learnedWays, seedWays, waysChanged } from "./interpreter.mjs";
+export { seedWays, takeNewWays } from "./interpreter.mjs";
 
 export const initWeb = () => init({ locateFile: () => wasmUrl });

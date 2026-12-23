@@ -310,6 +310,8 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
       }
       queued = { key, graph, draft, lite, at: performance.now(), ...(self.eye ? { eye: self.eye } : {}) }; // only the newest request is kept: what was asked before it is no longer wanted
       if (busy?.pieces && !busy.stopping) { busy.stopping = true; worker.postMessage({ cancel: busy.id }); } // (a model being made in pieces is not finished for a question that has been overtaken: the parts made are kept)
+      // (nor is the section cut of one: said at once, so that it is waiting when the thread has sent the shape and looks)
+      if (!draft && busy && !busy.asked && busy.graph.sheets?.length) worker.postMessage({ skipCut: busy.id });
       pump();
       return { ...shown(), stale: true }; // (what is shown meanwhile is marked, so nothing is built on it)
     },

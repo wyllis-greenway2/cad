@@ -1,18 +1,18 @@
 // The kernel's own thread (`in_132`): the geometry kernel runs here so that a heavy model does not freeze the page while it is being worked out. It takes an operation graph,
 // answers with the result, and keeps nothing between jobs. `kernel-async.ts` is the other end.
 import { kernel } from "./compiler/kernel/index.ts";
-import { initWeb, heapBytes, learnedWays, seedWays, waysChanged } from "./compiler/kernel/occt/web.mjs";
-import { loadWays, saveWays } from "./platform/way-store.ts";
+import { initWeb, heapBytes, seedWays, takeNewWays } from "./compiler/kernel/occt/web.mjs";
+import { loadWays, addWays } from "./platform/way-store.ts";
 import type { ExportQuality, KernelGraph, KernelResult, Vec } from "./compiler/kernel/adapter.ts";
 import { evaluateInPieces, evaluateByBody, type PieceHooks } from "./kernel-pieces.ts";
 import { replayText } from "./kernel-replay.ts";
 
 const send = (message: unknown, transfer: Transferable[] = []) => (self as unknown as { postMessage(m: unknown, t: Transferable[]): void }).postMessage(message, transfer);
 // (which way of making a hollow wall worked is written down when an answer has found out a new one, `platform/way-store.ts`)
-let written = 0;
 const post = (message: unknown, transfer: Transferable[] = []) => {
   send(message, transfer);
-  if (waysChanged() !== written) { written = waysChanged(); void saveWays(learnedWays()); }
+  const found = takeNewWays();
+  if (found.length) void addWays(found);
 };
 
 const buffers = (r: KernelResult): Transferable[] => {
@@ -30,9 +30,11 @@ Promise.all([initWeb(), kept]).then(
   (e: unknown) => post({ failed: String(e) }),
 );
 let stopId = -1; // (the job the page has asked to stop: a newer question is waiting, `dec_progressive_open`)
+let skipCut = -1; // (the job whose section cut is not wanted any more: a newer question is waiting)
 const tick = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: boolean; lite?: boolean; eye?: Vec; cancel?: number; export?: ExportQuality; replay?: string }>) => {
+self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: boolean; lite?: boolean; eye?: Vec; cancel?: number; skipCut?: number; export?: ExportQuality; replay?: string }>) => {
   if (e.data.cancel !== undefined) { stopId = e.data.cancel; return; }
+  if (e.data.skipCut !== undefined) { skipCut = e.data.skipCut; return; }
   try {
     if (e.data.replay !== undefined) { // a project made again here, where the kernel answers at once (`in_2100`)
       kernel.draft = false;
@@ -81,9 +83,10 @@ self.onmessage = (e: MessageEvent<{ id: number; graph: KernelGraph; draft?: bool
       const { sheets, ...uncut } = e.data.graph;
       if (!sheets?.length || e.data.graph.projections?.length) { whole(); return; }
       const first = kernel.evaluate(uncut);
-      post({ id, partial: true, result: first }, buffers(first));
+      // (a step refused for want of memory is not shown: the whole answer says it, and the page makes it again on a new thread)
+      if (!first.ops.some((o) => /too big for the kernel's memory/.test(o.error ?? ""))) post({ id, partial: true, result: first }, buffers(first));
       await tick();
-      if (stopId === id) { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576) }); return; }
+      if (stopId === id || skipCut === id) { post({ id, cancelled: true, heapMB: Math.round(heapBytes() / 1048576) }); return; }
       whole();
     }
     function whole() {
