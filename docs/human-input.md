@@ -13609,3 +13609,7 @@ The answer to "Should I fix that fault?" (a switch of project during a paste or 
 (with a phone screenshot of the bottom row, Shift and the trash a little outside the full screen and − buttons; ⋯ without its border)
 
 > Can we have it so that the icons are spaced such on small screens so that when the shift and trash can buttons show up, they are directly inline below the full screen and plus buttons
+
+## in_3226 — 2026-12-23 — directive
+
+> okay the pulsing sketch is pretty good, but can we have it not go so light, and go a little more intense?

@@ -191,13 +191,13 @@ export function buildContent(content: THREE.Group, s: Scene, mesh: BodyMesh | nu
     inkApply = (colour) => { (seen.material as THREE.LineBasicMaterial).color.setHex(colour ?? settings.theme.sketchLine); seenConsInk?.color.setHex(colour ?? settings.theme.sketch.construction); }; // (the detailed display: the open sketch in the colour of its state, `dec_detailed_display`)
     inkApply(sketchInkNow);
     // the open sketch breathes: from the app's teal (in the detailed display, from the colour of its state) to pale teal and back (`in_3184`). A person who asked their computer for less motion gets the teal, still.
-    const from = new THREE.Color(), to = new THREE.Color(HEX.tealPulse);
+    const from = new THREE.Color(), to = new THREE.Color();
     pulseApply = (now) => {
       if (!sketchFocusNow || !groups.some((q) => q.key === sketchFocusNow)) return false;
       const k = STILL?.matches ? 0 : 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI);
-      from.setHex(sketchInkNow ?? HEX.teal).lerp(to, k);
+      from.set(sketchInkNow ?? HEX.teal).lerp(to.set(settings.theme.sketchPulse), k);
       for (const m of [openInk, seen.material as THREE.LineBasicMaterial, ...(consInk ? [consInk] : []), ...(seenConsInk ? [seenConsInk] : [])]) m.color.copy(from);
-      for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.6 * k; }
+      for (const f of fills) if (f.key === sketchFocusNow) { f.m.color.copy(from); f.m.opacity = settings.theme.sketchFillOpacity + (1 - settings.theme.sketchFillOpacity) * 0.8 * k; }
       return true;
     };
     seenSetter = setSeen;

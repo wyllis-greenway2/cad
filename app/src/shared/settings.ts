@@ -136,6 +136,7 @@ export const settings = {
     pane: [...UNIT.pane] as [number, number, number], // the little pane of a world plane that is off
     bodyColor: HEX.body as number, // (the default body colour: grey on the light theme, black on the dark one, `applyTheme`)
     bodyEdge: HEX.bodyEdge, // a body's edges: a little softer than a sketch's lines, so the two are told apart (`in_3196`)
+    sketchPulse: HEX.sketchPulse as string | number, // (the other end of the open sketch's pulse; the theme sets it)
     sketchLine: HEX.teal, // a sketch's lines: the teal of its hatching (`in_3206`)
     seeThrough: HEX.seeThrough as number, // the see-through look's colour (`ui/looks.ts`): dark on the light theme, light on the dark one (`applyTheme`)
     /** a drawn line marked score or engrave (`in_564`): on screen blue dashes and a thicker orange line; cut is the usual charcoal line */
