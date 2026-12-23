@@ -29,6 +29,8 @@ export const TH: Record<string, string> = {
   "Grid spacing": "ระยะห่างกริด",
   "Help improve the app": "ช่วยพัฒนาแอป",
   "Hide": "ซ่อน",
+  "Tutorial": "บทช่วยสอน",
+  "Show or hide the tutorial bar": "แสดงหรือซ่อนแถบบทช่วยสอน",
   "Full screen": "เต็มหน้าจอ",
   "Exit full screen": "ออกจากเต็มหน้าจอ",
   "This browser cannot show the app full screen": "เบราว์เซอร์นี้แสดงแอปแบบเต็มหน้าจอไม่ได้",

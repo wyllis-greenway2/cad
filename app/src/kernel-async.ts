@@ -236,6 +236,9 @@ export function createAsyncKernel(onChange: () => void, first: WorkerLike = spaw
     });
   };
   attach(worker);
+  // the thread started ahead of the app may have spoken before anyone listened (`vite.config.ts` keeps what it said): without this, its "ready" was lost and the page waited for it forever
+  const said = (worker as { said?: Parameters<typeof onMessage>[0]["data"] }).said;
+  if (said) onMessage({ data: said } as Parameters<typeof onMessage>[0]);
   const self: AsyncKernel = {
     name: "occt (worker)",
     lagging: true,

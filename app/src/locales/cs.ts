@@ -29,6 +29,8 @@ export const CS: Record<string, string> = {
   "Grid spacing": "Rozteč mřížky",
   "Help improve the app": "Pomozte vylepšit aplikaci",
   "Hide": "Skrýt",
+  "Tutorial": "Výuka",
+  "Show or hide the tutorial bar": "Zobrazit nebo skrýt lištu výuky",
   "Full screen": "Celá obrazovka",
   "Exit full screen": "Ukončit celou obrazovku",
   "This browser cannot show the app full screen": "Tento prohlížeč neumí zobrazit aplikaci na celou obrazovku",

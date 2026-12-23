@@ -29,6 +29,8 @@ export const ID: Record<string, string> = {
   "Grid spacing": "Jarak kisi",
   "Help improve the app": "Bantu tingkatkan aplikasi",
   "Hide": "Sembunyikan",
+  "Tutorial": "Tutorial",
+  "Show or hide the tutorial bar": "Tampilkan atau sembunyikan bilah tutorial",
   "Full screen": "Layar penuh",
   "Exit full screen": "Keluar layar penuh",
   "This browser cannot show the app full screen": "Browser ini tidak bisa menampilkan aplikasi dalam layar penuh",

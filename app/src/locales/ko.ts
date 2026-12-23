@@ -29,6 +29,8 @@ export const KO: Record<string, string> = {
   "Grid spacing": "격자 간격",
   "Help improve the app": "앱 개선에 참여",
   "Hide": "숨기기",
+  "Tutorial": "튜토리얼",
+  "Show or hide the tutorial bar": "튜토리얼 막대 보이기 또는 숨기기",
   "Full screen": "전체 화면",
   "Exit full screen": "전체 화면 종료",
   "This browser cannot show the app full screen": "이 브라우저는 앱을 전체 화면으로 표시할 수 없습니다",

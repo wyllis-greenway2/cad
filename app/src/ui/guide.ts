@@ -41,6 +41,10 @@ export interface GuideHandlers {
   languageAsked(): boolean;
   chooseLanguage(code: LanguageCode): void;
   changeEnv(): void;
+  /** the Tutorial button: the bar is shown or put away */
+  barToggle(): void;
+  /** a press on the bar: it no longer closes by itself */
+  barTouched(): void;
   later(): void;
 }
 export interface TagView {
@@ -55,6 +59,8 @@ export interface TagView {
   /** where the person put it (null: the corner it begins in) */ at: { x: number; y: number } | null;
 }
 export interface BarView {
+  /** the bar is open; shut, only the Tutorial button stands */
+  shown: boolean;
   paused: boolean;
   /** the tutorial paused itself: the Start lesson button pulses a few times (`in_3130`) */
   nudge?: boolean;
@@ -208,7 +214,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // ---- the bar ----
   // a strip across the whole top, above the History icon and the ⋯ button (they stand below it while it is on, so the windows they open never cover it): Pause / Start learning, the dragger, and the way of working, the two buttons the same width
   const BAR_H = 48,
-    ROW2 = 30; // (a phone: the slider's own row under the buttons, or it was some 60 px wide between them)
+    ROW2 = 30, // (a phone: the slider's own row under the buttons, or it was some 60 px wide between them)
+    TOP = 12; // (a phone: room above the buttons, which stood against the top edge)
+  const barHeight = (): number => BAR_H + (phoneWide() ? ROW2 + TOP : 0);
   const bar = document.createElement("div");
   bar.dataset.guide = "bar";
   bar.style.cssText = `${FIXED};z-index:${LAYER.guideBar};top:0;left:0;right:0;height:${BAR_H}px;box-sizing:border-box;padding:0 12px;background:${DARK};color:${TEXT};border-bottom:${EDGE};font:${fontOf("note")};box-shadow:${SHADOW};${ROW};gap:${SPACE.setting};display:none;${NO_SELECT}`;
@@ -255,12 +263,26 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   // a bar that has not the room for the words of its buttons shows the icons alone, whatever the page is (`in_2773`): the bar measures itself, the page does not say what it is
   bar.style.containerType = "inline-size"; bar.style.containerName = "guidebar";
   const narrow = document.createElement("style");
-  narrow.textContent = `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
+  narrow.textContent = `@keyframes cadTutorial { 0% { box-shadow: 0 0 0 0 ${C.tealGlow45} } 70% { box-shadow: 0 0 0 10px ${C.tealGlow0} } 100% { box-shadow: 0 0 0 0 ${C.tealGlow0} } } @media (prefers-reduced-motion: reduce) { [data-guide="toggle"] { animation: none !important } }` +
+    `@container guidebar (max-width: 720px) { [data-guide="env"] > span { display: none } [data-guide="env"] { min-width: ${BAR_BTN}px !important; width: ${BAR_BTN}px !important; padding: 0 !important } }` +
     `@media (max-width:600px),(max-height:700px){[data-guide=env-card]{width:min(340px,calc(100vw - 16px))!important;top:calc(${BAR_H + 52 + 8}px + (100% - ${BAR_H + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + 52 + 16}px);overflow-y:auto}}` +
-    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + 52 + 8}px + (100% - ${BAR_H + ROW2 + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + 52 + 16}px)}}`;
+    `@media (max-width:600px){[data-guide=env-card]{top:calc(${BAR_H + ROW2 + TOP + 52 + 8}px + (100% - ${BAR_H + ROW2 + TOP + 52 + 8}px) / 2)!important;max-height:calc(100% - ${BAR_H + ROW2 + TOP + 52 + 16}px)}}`;
   document.head.appendChild(narrow);
   stop(bar);
-  host.append(bar, tip);
+  bar.addEventListener("pointerdown", () => on.barTouched(), true);
+  // the Tutorial button, in the middle of the row of the History and ⋯ buttons: it shows and hides the bar, and pulses
+  const toggle = document.createElement("div");
+  toggle.dataset.guide = "toggle";
+  toggle.setAttribute("role", "button");
+  toggle.title = "Show or hide the tutorial bar";
+  toggle.style.cssText = `${FIXED};z-index:${LAYER.guideBar};left:50%;transform:translateX(-50%);box-sizing:border-box;height:${BAR_BTN}px;padding:0 14px;display:none;align-items:center;gap:${SPACE.close};${pillCss("light", "small")};cursor:pointer;white-space:nowrap;${NO_SELECT};animation:cadTutorial 1.8s ease-out infinite`;
+  const toggleWord = document.createElement("span");
+  toggleWord.textContent = "Tutorial";
+  toggle.innerHTML = iconSvg("gradcap");
+  toggle.append(toggleWord);
+  toggle.addEventListener("click", () => on.barToggle());
+  stop(toggle);
+  host.append(bar, tip, toggle);
   envBtn.addEventListener("click", () => on.changeEnv());
   // the page's own things that stand at the top (the History icon, the ⋯ button, the windows they open) move down by the bar's height while it is on
   const lower = document.createElement("style");
@@ -268,7 +290,7 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
   let lowered = 0,
     lastClose: DOMRect | null = null;
   const layout = (on: boolean) => {
-    const d = on ? BAR_H + (phoneWide() ? ROW2 : 0) : 0;
+    const d = on ? barHeight() : 0;
     if (d === lowered) return;
     lowered = d;
     ICON_AT.top = 12 + d;
@@ -447,9 +469,13 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
     /** the bar (null: learn mode is off, no bar) */
     bar(v: BarView | null): void {
       barView = v;
-      bar.style.display = v ? "flex" : "none";
+      bar.style.display = v?.shown ? "flex" : "none";
+      toggle.style.display = v ? "flex" : "none";
+      toggle.style.top = `${12 + (v?.shown ? barHeight() : 0)}px`;
+      toggle.setAttribute("aria-pressed", String(!!v?.shown));
       const two = phoneWide();
-      bar.style.height = `${BAR_H + (two ? ROW2 : 0)}px`;
+      bar.style.height = `${barHeight()}px`;
+      bar.style.paddingTop = two ? `${TOP}px` : "";
       bar.style.flexWrap = two ? "wrap" : "nowrap";
       bar.style.alignContent = two ? "center" : "";
       bar.style.rowGap = two ? "6px" : "";
@@ -458,9 +484,9 @@ export function createGuide(host: HTMLElement, demoHost: DemoHost, on: GuideHand
       // the first row holds the cross, the list, pause and the way of working: the list takes what is left of it (its own 190 pushed the last button onto a third row, out of the bar)
       lessonSel.style.flex = two ? "1 1 0" : "0 1 190px";
       bar.style.columnGap = two ? SPACE.row : SPACE.setting;
-      layout(!!v);
+      layout(!!v?.shown);
       if (!v) return;
-      lastClose = closeBtn.getBoundingClientRect();
+      if (v.shown) lastClose = closeBtn.getBoundingClientRect();
       const key = v.paused ? "play" : "pause";
       if (playBtn.dataset.k !== key) { // (one icon: pause while it plays, play while it is paused; the tags and the animations are hidden while it is)
         playBtn.dataset.k = key;

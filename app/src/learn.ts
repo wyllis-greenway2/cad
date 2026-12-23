@@ -341,6 +341,13 @@ export function createLearn(p: LearnParts) {
       choosePreset: (id) => p.preset(id),
       languageAsked: () => p.languageAsked(),
       chooseLanguage: (code) => p.chooseLanguage(code),
+      barToggle() {
+        barChoice = barShown() ? "shut" : "open";
+        p.storage.set(BAR_KEY, barChoice);
+      },
+      barTouched() {
+        barPressed = true;
+      },
       changeEnv() {
         asking = !asking; // (the button opens the question and, pressed again, puts it away; the way chosen stays until another is)
       },
@@ -355,6 +362,7 @@ export function createLearn(p: LearnParts) {
   /** the tutorial is closed: the person's own project comes back */
   function shut(from: [number, number] | null = draw.closeAt(), said: "Tutorial closed" | "Tutorial complete" = "Tutorial closed"): void {
     closed = true;
+    barAnew();
     closedText = said;
     closedFrom = from;
     progress = { ...progress, on: false, paused: false, ...(progress.taught ? { course: BEGINNER, taught: false } : {}) }; // (a lesson from Teach me is left behind: the list opens on the course the person was in)
@@ -383,6 +391,11 @@ export function createLearn(p: LearnParts) {
     stickerFrom: [number, number] | null = null,
     stickerShown = false,
     stickerFlip = false;
+  // the bar: open when the tutorial begins and put away by itself if nothing on it is pressed; the Tutorial button's choice is kept until the tutorial is closed
+  const BAR_KEY = "cad.learn.bar", BAR_STAYS_MS = 8000;
+  let barChoice: string | null = p.storage.get(BAR_KEY) || null, barShut = false, barPressed = false, barSince: number | null = null;
+  const barShown = (): boolean => (barChoice ? barChoice === "open" : !barShut);
+  const barAnew = (): void => { barChoice = null; barShut = false; barPressed = false; barSince = null; p.storage.set(BAR_KEY, ""); };
   let closed = false, // (the tutorial was just closed: a notice by the ⋯ button says where it can be opened again)
     closedFrom: [number, number] | null = null,
     closedText: "Tutorial closed" | "Tutorial complete" = "Tutorial closed", // (the same notice says that the tutorial was finished, when the last lesson was learned, `in_3086`)
@@ -897,10 +910,14 @@ export function createLearn(p: LearnParts) {
       closed = false;
       const lessons = list(),
         total = lessons.length;
-      draw.bar({ course: progress.course, courses: lessonList(), complete: over() && !progress.paused, nudge: nudge && progress.paused, paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
+      // (the time runs only while no question is over the page)
+      if (barChoice || barPressed || barShut || questionUp || progress.env === null) barSince = null;
+      else if (barSince === null) barSince = now;
+      else if (now - barSince > BAR_STAYS_MS) barShut = true;
+      draw.bar({ shown: barShown(), course: progress.course, courses: lessonList(), complete: over() && !progress.paused, nudge: nudge && progress.paused, paused: progress.paused, env: progress.env, done: learnedCount(progress, lessons), total, names: lessons.map((q) => q.name) });
       // the small notice "Switch to touch?" under the bar's button (`in_2875`): shown once the hands are still, for as long as the app's other notices stay, then gone; each kind is offered once
       if (offer && (progress.env === null || progress.env === offer || asked.has(offer) && offerSince === null)) offerOff();
-      else if (offer && offerSince === null && !asking && now - lastActivity >= L.quietMs && !down) {
+      else if (offer && barShown() && offerSince === null && !asking && now - lastActivity >= L.quietMs && !down) {
         offerSince = now;
         offerHeld = now;
         asked.add(offer);

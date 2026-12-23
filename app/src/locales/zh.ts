@@ -29,6 +29,8 @@ export const ZH: Record<string, string> = {
   "Grid spacing": "网格间距",
   "Help improve the app": "帮助改进应用",
   "Hide": "隐藏",
+  "Tutorial": "教程",
+  "Show or hide the tutorial bar": "显示或隐藏教程栏",
   "Full screen": "全屏",
   "Exit full screen": "退出全屏",
   "This browser cannot show the app full screen": "此浏览器无法全屏显示应用",

@@ -29,6 +29,8 @@ export const NL: Record<string, string> = {
   "Grid spacing": "Rasterafstand",
   "Help improve the app": "Help de app te verbeteren",
   "Hide": "Verbergen",
+  "Tutorial": "Uitleg",
+  "Show or hide the tutorial bar": "Uitlegbalk tonen of verbergen",
   "Full screen": "Volledig scherm",
   "Exit full screen": "Volledig scherm sluiten",
   "This browser cannot show the app full screen": "Deze browser kan de app niet op volledig scherm tonen",

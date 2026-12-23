@@ -29,6 +29,8 @@ export const BN: Record<string, string> = {
   "Grid spacing": "গ্রিডের ব্যবধান",
   "Help improve the app": "অ্যাপ উন্নত করতে সাহায্য করুন",
   "Hide": "লুকান",
+  "Tutorial": "টিউটোরিয়াল",
+  "Show or hide the tutorial bar": "টিউটোরিয়াল বার দেখান বা লুকান",
   "Full screen": "পূর্ণ পর্দা",
   "Exit full screen": "পূর্ণ পর্দা ছাড়ুন",
   "This browser cannot show the app full screen": "এই ব্রাউজার অ্যাপটি পূর্ণ পর্দায় দেখাতে পারে না",

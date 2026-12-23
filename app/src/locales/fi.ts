@@ -29,6 +29,8 @@ export const FI: Record<string, string> = {
   "Grid spacing": "Ruudukon väli",
   "Help improve the app": "Auta parantamaan sovellusta",
   "Hide": "Piilota",
+  "Tutorial": "Opastus",
+  "Show or hide the tutorial bar": "Näytä tai piilota opastuspalkki",
   "Full screen": "Koko näyttö",
   "Exit full screen": "Poistu koko näytöstä",
   "This browser cannot show the app full screen": "Tämä selain ei voi näyttää sovellusta koko näytöllä",

@@ -29,6 +29,8 @@ export const DE: Record<string, string> = {
   "Grid spacing": "Rasterabstand",
   "Help improve the app": "Helfen, die App zu verbessern",
   "Hide": "Ausblenden",
+  "Tutorial": "Tutorial",
+  "Show or hide the tutorial bar": "Tutorialleiste ein- oder ausblenden",
   "Full screen": "Vollbild",
   "Exit full screen": "Vollbild beenden",
   "This browser cannot show the app full screen": "Dieser Browser kann die App nicht im Vollbild zeigen",
