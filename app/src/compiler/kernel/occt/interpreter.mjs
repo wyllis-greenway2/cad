@@ -3364,19 +3364,24 @@ function curvedRegion(t, e, fs, revs, size, mode, stations, scale = 1) {
   const info = { limited: false };
   // how far a flat face runs from the edge at P in the direction d (in the face, away from the edge) to the next edge of its outline: Infinity for a face that is not flat or when the outline is not met. The outline is walked in steps (a change of
   // side of the line through P along d), the place where it changes found by halving on the edge itself, so a round outline gives its width, not the width to a chord
+  const outlinePoints = new Map();
   const flatWidth = (f, P, d) => {
     if (f.geomType !== "PLANE") return Infinity;
     const nf = f.normalAt(P);
     const m = unit(cross3([nf.x, nf.y, nf.z], d));
     if (!m) return Infinity;
-    const g = (x, u) => { const q = x.pointAt(u); return [dotp(m, [q.x - P.x, q.y - P.y, q.z - P.z]), dotp(d, [q.x - P.x, q.y - P.y, q.z - P.z])]; };
+    const gq = (q) => [dotp(m, [q.x - P.x, q.y - P.y, q.z - P.z]), dotp(d, [q.x - P.x, q.y - P.y, q.z - P.z])];
+    const g = (x, u) => gq(x.pointAt(u));
     let best = Infinity;
     for (const x of edgesOf(f)) {
       if (x.hashCode === e.hashCode) continue;
       const n = 96;
-      let prev = g(x, 0);
+      // (the places along the edge do not depend on where it is asked from: each of the 97 is found once for the edge, not at every one of the 25 sections, where each took kernel memory for good: 100 MB for an edge of the gear)
+      let at = outlinePoints.get(x.hashCode);
+      if (!at) { at = []; for (let k = 0; k <= n; k++) { const q = x.pointAt(k / n); at.push({ x: q.x, y: q.y, z: q.z }); } outlinePoints.set(x.hashCode, at); }
+      let prev = gq(at[0]);
       for (let k = 1; k <= n; k++) {
-        const cur = g(x, k / n);
+        const cur = gq(at[k]);
         if (prev[0] * cur[0] <= 0 && (Math.abs(prev[0]) > 1e-9 || Math.abs(cur[0]) > 1e-9)) {
           let [lo, hi, glo] = [(k - 1) / n, k / n, prev[0]];
           for (let i = 0; i < 50; i++) { const mid = (lo + hi) / 2; const gm = g(x, mid)[0]; if (glo * gm <= 0) hi = mid; else { lo = mid; glo = gm; } }
