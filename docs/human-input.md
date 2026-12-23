@@ -13529,3 +13529,7 @@ The answer to the AI's question "Should leaving a drawing tool clear the selecti
 (with a screenshot: a hatched circle on the top face of a cylinder at the mouth of its hole; and the model file of build 873755aa)
 
 > What is wrong here? this sketch didn't hide after extrusion even though it said it did hide, also clicking on the hide show section under history/sketches does nothing
+
+## in_3210 — 2026-12-23 — directive
+
+> yes fix the filled hole opening inside a larger extruded sketch, also when the sketch lines exactly land on body lines there is as conflict and the two lines render through each other, in that case, can we make the sketch lines dominant? Also the hatch lines become invisible if you zoom out too much, can we make the hatch lines constant in zoom but still live on the plane?
