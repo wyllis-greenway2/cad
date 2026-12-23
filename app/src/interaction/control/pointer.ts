@@ -623,7 +623,7 @@ function clickWithTool(base: AppState, i: Extract<Intent, { type: "click" }>, en
     // the scissors: the part under the click, between the places where other curves cross it, is cut off; the tool stays on
     const plan = trimUnder(base, sc, pv, i.finger ? settings.pick.fingerLinePx : settings.pick.linePx); // (a fingertip is wider than a pointer, `in_2812`)
     if (!plan) {
-      const other = candidatesAt(sc, pv, { pointTol: 0, lineTol: settings.pick.linePx }).find((c) => (c.kind === "line" || c.kind === "circle") && foreignPart(base, sc, c.ref));
+      const other = candidatesAt(sc, pv, { pointTol: 0, lineTol: i.finger ? settings.pick.fingerLinePx : settings.pick.linePx }).find((c) => (c.kind === "line" || c.kind === "circle") && foreignPart(base, sc, c.ref));
       const id = other ? sketchIdOf(sc, other.ref) : null;
       return { ...base, session: { ...sess, message: id ? `that is part of ${sketchLabel(id, sc)}: edit that sketch to trim it` : "click a line or circle where another crosses it" } };
     }

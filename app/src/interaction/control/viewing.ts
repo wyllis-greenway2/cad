@@ -181,7 +181,7 @@ export const doHome = (s: AppState, env: Env): AppState => animateTo(s, { ...hom
 
 /** Advance the camera animation to time `now`. */
 export function advance(s: AppState, now: number): AppState {
-  if (s.flash && now - s.flash.at >= settings.flash.ms) s = { ...s, flash: null, ...(refusedNow(s.op) ? { op: null, drag: null, session: { ...s.session, message: null } } : {}) }; // the flash has faded, and a refused number with it
+  if (s.flash && now - s.flash.at >= settings.flash.ms) s = { ...s, flash: null, ...(refusedNow(s.op) ? { op: null, session: { ...s.session, message: null } } : {}) }; // the flash has faded, and a refused number with it
   if (s.tool?.gear?.bad && now - s.tool.gear.bad.at >= settings.flash.ms) s = { ...s, tool: { ...s.tool, gear: { ...s.tool.gear, bad: undefined } } }; // (so has a gear's number that was put right, `in_690`)
   if (s.recent && !s.sketchOn && now - s.recent.at >= settings.sketch.recentStayMs + settings.sketch.recentFadeMs) s = { ...s, recent: null }; // (what was just drawn is no longer just drawn, `in_1917`)
   if (s.rowFlash && now - s.rowFlash.at >= settings.sketch.rowFlashMs) s = { ...s, rowFlash: null };
