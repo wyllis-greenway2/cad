@@ -3,7 +3,7 @@ id: dec_split_screen
 kind: decision
 status: accepted
 origin: ai-proposed-human-approved
-human_input: in_3424, in_3426
+human_input: in_3425, in_3427
 date: 2026-12-24
 depends_on:
   - dec_splitter_auto_and_manual: the screen writes its cuts into the step, and a rebuild never plans them again
@@ -20,4 +20,4 @@ The AI's own choices within it, not yet the human's: three sizes rather than one
 
 ## Rationale
 
-It follows the flow the human described (`in_3424`) with the smallest geometry that shows pieces and keys.
+It follows the flow the human described (`in_3425`) with the smallest geometry that shows pieces and keys.
