@@ -5877,3 +5877,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1576
 `in_1861`: more niche research recorded in `docs/business/idea_list.md` (third table and the shared-forms theme). No code, no tests run; nothing decided.
+
+## Handoff 1577
+`in_1862`: the human added **a mail-in scanning and making service** (impression kit for fragile parts); recorded in `docs/business/idea_list.md` with the AI's notes, and a fourth niche table. No code, no tests run; nothing decided.

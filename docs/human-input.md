@@ -7398,3 +7398,8 @@ On the first table of niche groups (`in_1859`).
 On the second niche list and the shared-forms idea (`in_1860`).
 
 > These are all great ideas, record them and keep researching please
+
+## in_1862 — 2026-12-24 — directive
+Adding a product idea (a mail-in scanning and making service) and asking for more niches.
+
+> Okay this all sounds good, but btw, can I add an additional product idea for you to record in our list of potential product attributes, I think it would be a good service if there was dedicated scanning service in the app, users can send in their parts to get scanned with expensive scanning equipment and then get manfuactured parts mailed back to them with the original part they wanted scanned. I think this would be really useful because not everyone can buy their own MRI machine. Also if the part is too valuable or fragile to ship directly, perhaps a clay or impression service could be offered, we mail them an impression kit, they mail the impression back, then we scan the impression. Okay can you keep searching for niches please

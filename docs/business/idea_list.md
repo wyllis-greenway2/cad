@@ -64,3 +64,17 @@ Theme the AI added, liked (`in_1861`), not decided: **experts build and share th
 | Aquarium and aquaponics keepers | brackets and mounts to the tank's size | bracket forms (rim thickness, hose size) | large shared-file archives |
 | Students past Tinkercad | the next step is steep | a gentle path into real CAD | Fusion, Onshape (no complaint evidence found) |
 | Tool drawer organizers | cutouts from a photo | covered by the planned picture tools | crowded: Tooltrace, Gridbox and others |
+
+## Mail-in scanning and making service (`in_1862`; the human's idea)
+
+Users send a part; it is scanned on expensive equipment and they get the made parts and their original back. For a part too valuable or fragile to ship: an impression kit is mailed out, returned and scanned. **AI's notes, not decided:** hard parts need CT or surface scanning (MRI does not suit them); mail-in scan services exist (surface scan from about $195, CT about $600 to $900, scan to CAD often more; search results only); start by partnering with one, not buying machines; settle insurance for parts in custody, liability for made parts and copying of protected designs; an impression takes only the outside and can harm a fragile surface.
+
+## Niche groups, fourth search (`in_1862`; AI's reading of short searches)
+
+| Group | Pain | Tool idea | Others |
+|---|---|---|---|
+| Wheelchair users | mounts for phones, cups and controls fit one chair only | mount forms by tube size | shared files, MakeGood |
+| Pinball and arcade restorers | broken playfield plastics, parts gone | scan to cut outline with artwork kept | hand methods on forums |
+| Fishing lure makers | hook fit and molds | lure and mold forms | several lure designers (crowded) |
+| Fossil and small museum labs | rebuild a missing side | mirror and repair from a scan | Blender, Meshmixer, vendor tools |
+| Instrument repairers | rests, extensions, small keywork | fitted part from the instrument | shared files (weak evidence) |

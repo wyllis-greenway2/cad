@@ -324,3 +324,12 @@ All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.
 | Enclosures (https://siliconwit.com/learn/code-based-mechanical-design/custom-enclosure-pcb-data/, https://www.pcbrunner.com/pcb-enclosure-design-board-fit-clearances-assembly/), vans (https://vancad.com/guides/planning-a-camper-van-layout/, https://www.skoolie.net/threads/cutting-materials-on-a-curve.697634/) | searched | box and curved panel pains | `idea_list.md` |
 | Fixtures (https://www.stratasys.com/en/industries-and-applications/3d-printing-applications/tooling/jigs-and-fixtures-made-simple/), jewelry (https://nozzledown.com/best-3d-modeling-software-jewelry/), mounts (https://www.mountmakersforum.net/imf2024-presentersb/making-mounts-without-the-objects%3A-using-3d-scanning%2C-modeling-%26-printing-technologies) | searched | shop, jeweler and museum needs | `idea_list.md` |
 | Aquarium (https://forum.aquariumcoop.com/topic/55283-3d-printing-wants-needs-desires), tool tracing (https://www.tooltrace.ai/), students (https://nozzledown.com/3d-modeling-software-kids-2026/) | searched | brackets; a crowded niche; students | `idea_list.md` |
+
+## Scanning service and niches, fourth search (`in_1862`, 2026-12-24)
+
+All `searched`; copyright pages, not kept. Recorded in `docs/business/idea_list.md`.
+
+| Source | Status | Used for | Recorded in |
+|---|---|---|---|
+| Scan prices (https://schimmelengineering.com/3d-scanning-cost-and-size-guide, https://www.cadcam.org/faq-type/3d-scanning-faqs, https://cadmore.com/blog/3d-scanning-methods-structured-light-laser-ct) | searched | what mail-in and CT scanning cost | `idea_list.md` |
+| Wheelchair files (https://www.printables.com/tag/wheelchairparts), pinball (https://pinside.com/pinball/forum/topic/making-plastics), lures (https://lureforge.io/), fossils (https://pmc.ncbi.nlm.nih.gov/articles/PMC5098973/) | searched | niche pains | `idea_list.md` |
