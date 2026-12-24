@@ -10928,3 +10928,6 @@ Testing session (`in_3390`) and two mends (`in_3391`), in `app/`. Out-of-date un
 ## Handoff 3021 — 2026-12-24
 
 `in_3459`: targeted testing of the day's naming and honesty work, at `9e307b74`. Unit: 253 test files, 2042 of 2051 pass, typecheck and layers pass. Page: the "?" mark and Pick again work in the cases built, with the faults pinned at the top of the roadmap. `test/modelpanel.test.ts` brought up to date for the Clearances entry (`in_3410`). No app code changed. The main line has moved on since; its newer commits were not tested. Next: the owner says what to mend.
+
+## Handoff 2968 — 2026-12-24
+`in_3460`: the open or picked sketch no longer pulses (replaces `in_3179`), and its figures have a plain teal fill (opacity 0.15, `sketchFocusOpacity`, the AI's number); other sketches are hatched as before. With lines of two or more sketches picked none counts as picked. **Not seen in a page**, no test run (`test/style.test.ts` lost its pulse colour line). Checked: typecheck, docs.

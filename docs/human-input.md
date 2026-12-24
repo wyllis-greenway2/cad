@@ -14480,3 +14480,7 @@ The splitter: why the 64 piece limit; it is slow and recalculates as things are 
 > can you run targeted testing? our full testing suite takes days to finish
 
 (authorizes a targeted check of the day's naming and honesty work: the test files of those areas, and what bears on them; not the full suite.)
+
+## in_3460 — 2026-12-24 — directive
+
+> Can you help me work on claude/exciting-ptolemy-rdfums branch, Can you make it so that the sketch no longer pulses when active, can you make it so that the hatch lines only show up for non active non selected sketches, otherwise it is just a regular semi transparent fill color.

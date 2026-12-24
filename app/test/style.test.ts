@@ -65,7 +65,7 @@ test("[in_2704] the values of the table: the picked colours and what is made of 
   assert.deepEqual([V.shade, V.shadeDeep], ["rgba(0,0,0,0.14)", "rgba(0,0,0,0.3)"]);
   // the 3D view's object, which takes its colours from the table
   const t = settings.theme;
-  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x8c8e96); assert.equal(t.sketchLine, 0x1ab8b3); assert.equal(t.sketchPulse, 0x21807d); assert.equal(t.markScore, 0x1ab8b3); assert.equal(t.markEngrave, 0xd9822b);
+  assert.equal(t.background, 0xffffff); assert.equal(t.bodyColor, 0xc9c9cd); assert.equal(t.bodyEdge, 0x8c8e96); assert.equal(t.sketchLine, 0x1ab8b3); assert.equal(t.markScore, 0x1ab8b3); assert.equal(t.markEngrave, 0xd9822b);
   assert.equal(t.previewCut, 0xa85f58); assert.equal(t.previewTravel, 0x757577); assert.equal(t.previewWire, 0x2b2b2d); assert.equal(t.previewSheet, 0x2b2b2d);
   assert.deepEqual([t.sketch.tied, t.sketch.refused, t.sketch.held, t.sketch.copies, t.sketch.underDefined, t.sketch.fullyDefined, t.sketch.guideLine, t.sketch.guide, t.sketch.corrected, t.sketch.note, t.sketch.dot],
     [0xf2c14e, 0xa85f58, 0x84a97a, 0x1ab8b3, 0x1ab8b3, 0x2b2b2d, 0xf2c14e, 0x1ab8b3, 0xf2c14e, 0x757577, 0x2b2b2d]);

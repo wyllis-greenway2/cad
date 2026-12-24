@@ -13,7 +13,7 @@ import { basis, position, projector, mixOf, eyeDistance, ORTHO_MIX, orthoSpanMm 
 import type { Grid } from "../interaction/api.ts";
 import { createWorld } from "./world.ts";
 import { createPen, clearGroup, ringOf, sphereAt } from "./view/pen.ts";
-import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, pulseSketch, setFadedDash, type Plane3 } from "./view/content.ts";
+import { buildContent, bodyMaterial, HATCH_LINE, HATCH_SCALE, viewHeight, setSketchSeen, setSketchInk, setFadedDash, type Plane3 } from "./view/content.ts";
 import type { BodyMesh } from "./view/content.ts";
 import { buildHighlight, highlightKey, TEAL } from "./view/highlight.ts";
 import { sectionClip } from "./orb.ts";
@@ -857,15 +857,6 @@ export function createView(host: HTMLElement) {
   resize();
   /** The tool of a pending pull or push (`dec_tool_preview`): drawn with the body as it was; null clears it. */
   function setTool(t: ToolFrame | null) { toolPass.set(t); linesTo = t?.noLines ? 0 : 1; edgeDropper?.(t ? t.drop : null, t ? t.dropKey : ""); }
-  /** the open or picked sketch breathes; a picked one (not open) has its teal highlight breathe with it, which lies over its own lines and fill */
-  const pulse = (now: number): boolean => {
-    const on = pulseSketch(now);
-    if (on && !throughOn) {
-      const k = 0.5 - 0.5 * Math.cos((now / settings.sketch.pulseMs) * 2 * Math.PI), colour = new THREE.Color(settings.theme.sketchLine).lerp(new THREE.Color(settings.theme.sketchPulse), matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : k);
-      for (const g of [overlay, marks]) g.traverse((o) => { const m = (o as THREE.Mesh).material as (THREE.Material & { color?: THREE.Color }) | undefined; m?.color?.copy(colour); });
-    }
-    return on;
-  };
   // the file doctor's restored shape (`dec_mesh_restore`): grey where nothing was done, teal where a curve was restored, amber where the shape was not made out and was left
   const doctorGroup = new THREE.Group();
   scene3.add(doctorGroup);
@@ -898,5 +889,5 @@ export function createView(host: HTMLElement) {
     return ray.intersectObject(faces)[0]?.faceIndex ?? null;
   }
 
-  return { setDoctor, doctorPick, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, pulseSketch: pulse, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
+  return { setDoctor, doctorPick, applyDisplay, setUndoGhost, undoGhostTick, pullFadeTick, rebuild, setTool, setCutWire, setWorldHidden, originHidden, setScene, setHiddenBodies, setBodyColors, setThin, setClash, setCutGhosts, setFitGhosts, setStandIns, setOpening, setSketchThrough, setSketchInk, setUnclipped, setBodyMatrix, setHighlight, fadeTick, bodyFadeTick, setPreview, setGizmo, setToolpath, setPanes, setBodyFade, setWireframe, setSection, setSectionPlanes, setNotes, render, resize, size: () => size, canvas: renderer.domElement };
 }
