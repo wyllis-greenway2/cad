@@ -14105,3 +14105,9 @@ Asks to merge the splitter's branch into `claude/exciting-ptolemy-rdfums` to tes
 (to "Should I build preview and save first, or wait until the result is an editable solid?")
 
 > Preview and save first
+
+## in_3380 — 2026-12-24 — directive
+
+(with a screenshot: an imported coarse bearing, the import's message, no Restore button)
+
+> Okay I imported this part, should I see a button to fix it? how do I doctor it?

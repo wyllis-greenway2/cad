@@ -10729,3 +10729,7 @@ The Boolean fault mended (`in_3364`, `in_3365`): merging faces in a boolean rewr
 ## Handoff 2966 — 2026-12-24
 
 `in_3379`: the file doctor's first stage is in `app/` (`dec_file_doctor_preview`): offered after a mesh import and from the import's History row, a preview with Before/After and surfaces tapped off, Save STL / 3MF. The restore code moved from the prototype to `app/src/compiler/meshrestore/`. **Not tried in a page**, no test run; translations are machine made. Checked: typecheck, layers, i18n, words, docs. Next: screws, then the editable solid.
+
+## Handoff 2967 — 2026-12-24
+
+`in_3380`: the file doctor's Restore offer never showed: it was dropped when the kernel's answer made the scene anew. `doctor-page.ts` now keys on what the steps say. Found by reading; not tried in a page. Checked: typecheck, i18n, layers, docs.
