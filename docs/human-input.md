@@ -14211,3 +14211,36 @@ Asks for the clearance work to be checked against `app/` on `claude/exciting-pto
 (with a project file: a coarse bearing and block, and the restored 3MF imported again)
 
 > Okay this is pretty good! A few points though, I am not sure it makes sense to make the user save the part to proceed because the whole point of the cad program is to autosave projects in the server as you go, and or prompt to local save if it cannot connect to server. So can we basically just treat it as a normal part and you can immediately keep working with it after it is repaired? Also I noticed that when I imported and repaired an stl then saved as 3mf then imported the restored 3mf it prompted to repair it again which didn't seem to repair it any better. Also it got extremely extremely slow after importing this 3mf and selecting one surface, can you see why?
+
+## in_3406 — 2026-12-24 — directive
+The idea of making CAD parts from photos or video, and, after the AI's brainstorm (feasibility, shiny and organic objects, one tool for one photo and for video), the go-ahead to prototype it on the main line.
+
+> I have an idea, how possible would it be to make a 3d part based off an image or video? If I dont care at all about the actual scale of the part, I only want to capture relative position of things? I know that current apps are really far off, with tons of ghost noise, and open meshes. I am thinking more of something can can take video of a real object to create a real cad model based off profiles of it or edge detection and angles to infer sketches etc, not a point cloud at all. how possible of feasible is that?
+
+> Okay great lets try to prototype it, but first, lets move to our latest branch which is claude/exciting-ptolemy-rdfums and we should be under /app not /next
+
+## in_3407 — 2026-12-24 — directive
+After trying the clearance tool: put it under the History list's "…" button; asks whether it should reuse Params and Groups and only bind them, with a surface's group not selecting its other members.
+
+> Okay it doesn't quite work like I would hope. So first off, lets put clearances under the little ... button that lives under the history menu. I think that the clearance menu should actually just reuse our params and groups we already have but be a place to bind them together. The groups are interesting because normally those group together actual surfaces or lines or dots etc. But in this case it is actually grouping the fact that a surface owns a clearance. So selecting one surface of the group shouldn't select all like groups normally do. Also if we offer to select a group in the clearence tool, and groups include other generic groups, maybe that would confusing? like if a group of verticies or edges was in the drop down list to apply a clearence to? that wouldn't make sense. So what do you think? should we try to reuse our current groups and perams so we don't make duplicate systems? or not?
+
+## in_3408 — 2026-12-24 — directive
+First try of the photo-to-sketch prototype (`in_3406`): a picture of a cork gasket (attached, not kept in the repository).
+
+> okay it got a little weird, try with this image
+
+## in_3409 — 2026-12-24 — preference
+On how much a photo trace may assume (`q_photo_to_cad`): capture what is there, and let the user say what to perfect.
+
+> Maybe what we should do is put this into the hands of the user somehow. So the goal of the app is to accurately capture the data in reality as it sees with no guessing, then there is some way for the user to specify how much guessing to apply and where. So for example, if the user knows that the gasket really has the same holes and corners, they could click and say perfect this part perfect that part etc. How does that sound? or maybe instead of portion specific it should perfect the whole file together? or maybe both systems?
+
+
+## in_3410 — 2026-12-24 — directive
+The design of the clearance tool's second version.
+
+> Okay so lets reuse param, but clearance groups will be their own thing. Lets have it so that the clearance tool has two main things, a drop down to select a group plus a create group button, and a drop down to select a clearance plus the ability to create clearance button. If you just select a surface and pull with its pull arrow, then that sets the clearance directly on that part and makes a group for it and a clearance value for it, that also makes an entry in clearance and groups for others to use. Groups and clearances need to be deletable from the menu, renamable. We should reuse the stuff we already have for this, trash can icon on row, click the name to rename etc.
+
+## in_3411 — 2026-12-24 — approval
+Answering "Should I build both into the prototype?" (perfecting picked pieces and perfecting the whole file, `q_photo_to_cad`).
+
+> Build both

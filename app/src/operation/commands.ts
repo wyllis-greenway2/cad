@@ -20,7 +20,7 @@ import { gridOf } from "./drawing.ts";
 import { fieldKey, gridProblem } from "./titlegrid.ts";
 import { isSheetSize, isViewDir } from "./drawing.ts";
 import { bumpCounter, figureRefs, usesFigures, isSuppressed } from "./scene.ts";
-import { setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
+import { renameParameter, setParameter, removeParameter, linkParam, unlinked, linkRelation, relationUnlinked } from "./paramscene.ts";
 import { addGroup, removeGroup, withoutParts } from "./groups.ts";
 import { stretchScene } from "./stretch.ts";
 import { regionsOf } from "./regions.ts";
@@ -129,6 +129,8 @@ export type Command =
   /** the clearance of the whole model, mm (`dec_hard_bodies`) */
   /** the surface clearances (`dec_clearance_tool`), the whole of them, so a change is one step of undo */
   | { type: "setFits"; fits: Fits }
+  /** a parameter gets another name, everywhere it is used (`dec_clearance_tool`) */
+  | { type: "renameParameter"; from: string; to: string }
   | { type: "setClearance"; value: number }
   /** break one group: what was in it stays, and a group inside it stays a group */
   | { type: "ungroup"; id: string }
@@ -648,8 +650,9 @@ function applyCore(s: Scene, c: Command): Result<Scene> {
       const materials = m ? { ...rest, [c.body]: m } : rest;
       return ok({ ...s, materials: Object.keys(materials).length ? materials : undefined });
     }
+    case "renameParameter": return renameParameter(s, c.from, c.to);
     case "setFits": { // (the surface clearances, whole: `dec_clearance_tool`)
-      if (!fitsFrom(c.fits)) return err("those are not groups and modifiers");
+      if (!fitsFrom(c.fits)) return ok(s); // (a project from the first trial of the tool has another shape: it opens, without those clearances)
       return ok({ ...s, fits: isUnused(c.fits) ? undefined : c.fits });
     }
     case "setClearance": return Number.isFinite(c.value) && c.value >= 0 ? ok({ ...s, clearance: c.value || undefined }) : err("the clearance is a distance of nothing or more");

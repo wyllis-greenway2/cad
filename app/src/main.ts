@@ -134,7 +134,6 @@ import { COARSE, ICON_AT } from "./ui/look.ts";
 import { createWorldOrb } from "./ui/worldorb.ts";
 import { createHardMarks } from "./ui/hardmarks.ts";
 import { createPanel } from "./ui/panel.ts";
-import { createFitPanel } from "./ui/fitpanel.ts";
 import { movePlan, REORDER_WORDS } from "./interaction/reorder.ts";
 import { slot, rightSlot, SLOT } from "./ui/slot.ts";
 import { createControls } from "./ui/controls.ts";
@@ -219,11 +218,6 @@ for (const type of ["keydown", "keyup", "pointerdown", "pointerup", "pointermove
 installTouchTips((text) => say(text), (text) => { if (state.session.message === text) { state = { ...state, session: { ...state.session, message: null } }; dirty = true; } }); // (a held press says the title of a button in the bottom bar, for a finger has no hover, `in_300`, `in_2814`)
 const bus = createBus<{ input: RawInput }>();
 const recognizer = createRecognizer({ formula: () => !!state && typingFormula(state), typing: () => !!state && typingNumber(state) });
-const fitWindow = createFitPanel(document.body, {
-  act: (op, name, value) => dispatch({ type: "fit", op, ...(name !== undefined ? { name } : {}), ...(value !== undefined ? { value } : {}) }),
-  open: () => dispatch({ type: "runAction", id: "fit:tool" }),
-  close: () => dispatch({ type: "runAction", id: "fit:tool" }),
-});
 const panel = createPanel(document.body, {
   renameFile: (name) => projectRenameTo(name),
   hover: (key) => { if (key !== state.panelHover) { state = { ...state, panelHover: key }; dirty = true; } }, // (only how the view is looked at: no input of the model, so it goes past `dispatch` and what that records)
@@ -239,6 +233,7 @@ const panel = createPanel(document.body, {
   set: (id, key, value, entered) => dispatch({ type: "stepSet", id, key, value, ...(entered ? { entered: true } : {}) }),
   link: (id, key, expr, entered) => dispatch({ type: "stepLink", id, key, expr, ...(entered ? { entered: true } : {}) }),
   param: (name, expr) => dispatch({ type: "paramSet", name, expr }),
+  fit: (op, name) => dispatch({ type: "fit", op, ...(name !== undefined ? { name } : {}) }),
   rename: (id, name) => dispatch({ type: "rename", id, name }),
   unparam: (name) => dispatch({ type: "paramRemove", name }),
   undo: () => dispatch({ type: "undo" }),
@@ -596,7 +591,7 @@ function ringPick(id: string): void {
   dispatch({ type: "runAction", id });
 }
 /** the rows of the ⋯ list and of the lists under it that a key can be given (`KEY_ACTIONS`, `run`) */
-const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance", "fit:tool"]);
+const MENU_KEYS = new Set(["import", "backupall", "drawings", "projectnew", "parameters", "settingspage", "learn", "fullscreen", "clearAnswers", "laser", "laserLayers", "laserTable", "hard:clearance"]);
 /** one button for a thing and its undoing in the ring (`in_2110`), so one key: the one of the pair that the ring shows now is run */
 const KEY_PAIRS: Record<string, string> = { "motion:pivot": "motion:unpivot", "motion:glue": "motion:unglue" };
 /**
@@ -2840,7 +2835,6 @@ function frame(now: number) {
     view.setClash(m.clash);
     view.setCutGhosts(m.cutGhosts);
     view.setFitGhosts(m.fitGhosts);
-    fitWindow.update(m.fitPanel);
     const standShown = staleSince !== null && performance.now() - staleSince >= STANDIN_MS; // (the discs for gear bodies the kernel has not made: after a short wait, `dec_gear_standin`)
     if (openingGhosts && !reading && !state.session.outcome.kernel?.stale) openingGhosts = null; // (the kernel has answered: the model stands where its boxes did)
     const made = new Set(reading ? [] : (state.session.outcome.kernel?.bodies ?? []).map((b) => b.id));

@@ -1,4 +1,6 @@
 // The list card opened from the ⋯ menu (`in_132`): the bodies with their names, or the history of steps. It displays what the interaction layer says and reports which row was chosen.
+import { choiceSelect, fillSelect, sectionTitle } from "./panelkit.ts";
+import { textButton } from "./look.ts";
 import { exitIsolationButton } from "./isolatebutton.ts";
 import { iconSvg } from "./icons.ts";
 import { slot, slotHeader, SLOT } from "./slot.ts";
@@ -11,8 +13,8 @@ import { C, CONTROL, LAYER, PAD, RADIUS, SHADOW, SPACE, SPACE_PX, TEXT_SIZE, WEI
 import { dressBox } from "./panelkit.ts";
 import { plainField } from "./plainfield.ts";
 
-export interface PanelData { kind: string; title: string; /** the project's name, shown beside the corner's cross on the three lists, and edited by a click on it (`in_2752`) */ file?: string; rows: { doctor?: true; /** the step a sketch's or a body's row links and unlinks (`in_3191`) */ linkStep?: string; /** the row has the Exit Isolation button (`in_3093`) */ unisolate?: boolean; /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** an extrusion's sketch row: the link icon, lit when the body is linked to its sketch (`dec_sketch_body_link`) */ link?: boolean; linked?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; unsure?: string; repick?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean; more?: true }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
-export interface PanelHandlers { /** the project was given this name by a click on it in the corner (`in_2752`) */ renameFile(name: string): void; /** the row under the pointer (null: none), by what it is about: its sketch or body is lit in the view (`in_3179`) */ hover(key: string | null): void; row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor" | "repick", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; /** a number of a step was given in its box; `entered`: with Enter, which also closes the step's numbers (the box left by a click elsewhere keeps them open for the next one, `in_3017`) */ set(id: string, key: string, value: number, entered?: boolean): void; link(id: string, key: string, expr: string, entered?: boolean): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
+export interface PanelData { fit?: { picked: number; group: string; groups: string[]; clearance: string; clearances: string[]; lines: { label: string; value: string }[]; thicker: boolean }; kind: string; title: string; /** the project's name, shown beside the corner's cross on the three lists, and edited by a click on it (`in_2752`) */ file?: string; rows: { heading?: string; doctor?: true; /** the step a sketch's or a body's row links and unlinks (`in_3191`) */ linkStep?: string; /** the row has the Exit Isolation button (`in_3093`) */ unisolate?: boolean; /** what the pencil of a row says on the pointer, when it is not about a step's numbers */ pencil?: string; /** a step's row that can be dragged to another place in the list (`dec_feature_history_rows`, `in_2705`) */ move?: boolean; /** a suppressed step (`dec_feature_history_rows`): its name is dimmed and struck through */ suppressed?: boolean; /** the row has the suppress icon */ suppress?: boolean; /** an extrusion's sketch row: the link icon, lit when the body is linked to its sketch (`dec_sketch_body_link`) */ link?: boolean; linked?: boolean; /** a step's row: it made the one face or edge selected in the view (`dec_feature_face_to_step`): lit with a mark on its left, and brought into view */ made?: boolean; /** its thing was just changed: it flashes once */ flash?: boolean; /** a step that is also the one body it made (`in_2029`): the body */ body?: string; pickId?: string; child?: "select" | "sketch" | "pick"; detail?: string; param?: { name: string; expr: string; value: number | null }; id: string; label: string; active: boolean; removable: boolean; edit?: boolean; /** a step with no number that its pencil opens again as it was made (a Subtract, an Intersect): the pencil's words */ reopen?: string; error?: string; unsure?: string; repick?: string; sketch?: boolean; draw?: boolean; numbers?: boolean; rename?: string; hidden?: boolean; future?: boolean; current?: boolean; fields?: { key: string; label: string; value: number; expr?: string }[]; open?: boolean }[]; note?: string; actions?: { id: string; label: string; title: string }[]; tabs?: { id: string; label: string; on: boolean; more?: true }[]; insert?: { on: boolean }; sections?: { title: string; lines: { label: string; value: string }[] }[] }
+export interface PanelHandlers { /** a press in the clearance list (`dec_clearance_tool`) */ fit(op: string, name?: string): void; /** the project was given this name by a click on it in the corner (`in_2752`) */ renameFile(name: string): void; /** the row under the pointer (null: none), by what it is about: its sketch or body is lit in the view (`in_3179`) */ hover(key: string | null): void; row(id: string, act: "select" | "remove" | "sketch" | "edit" | "hide" | "pick" | "suppress" | "link" | "unisolate" | "doctor" | "repick", /** with Shift, Ctrl or Cmd: add to the selection */ add?: boolean): void; action(id: string): void; go(id: string, /** to just before the step is made; or to the very beginning */ before?: boolean | "start"): void; tab(id: string): void; insert(): void; edit(id: string): void; /** a number of a step was given in its box; `entered`: with Enter, which also closes the step's numbers (the box left by a click elsewhere keeps them open for the next one, `in_3017`) */ set(id: string, key: string, value: number, entered?: boolean): void; link(id: string, key: string, expr: string, entered?: boolean): void; param(name: string, expr: string): void; rename(id: string, name: string): void; unparam(name: string): void; undo(): void; redo(): void; close(): void; /** a step's row was dragged and let go before the step `before` (null: at the end of the list): it is moved there, or why not is said (`dec_feature_history_rows`, `in_2705`) */ move(id: string, before: string | null): void; /** asked while a row is held: may it be let go there (`why` when it may not), which steps go with it (`ids`), and would anything change (`same` when it stands there already) */ moveAsk(id: string, before: string | null): RowMoveAsk }
 /** What the list is told about a place a dragged row is held over. */
 export interface RowMoveAsk { why: string | null; ids: string[]; same: boolean }
 
@@ -23,6 +25,32 @@ function heldBox(el: HTMLElement): { field: string; text: string; from: number; 
   const at = el.ownerDocument?.activeElement as HTMLInputElement | null | undefined;
   const field = at && el.contains(at) ? at.dataset?.stepField : undefined;
   return at && field ? { field, text: at.value, from: at.selectionStart ?? at.value.length, to: at.selectionEnd ?? at.value.length } : null;
+}
+
+/** The top of the clearance list: a drop down and a button for the group, the same for the clearance, and what the picked faces measure. */
+function fitHead(fit: NonNullable<PanelData["fit"]>, h: PanelHandlers): HTMLDivElement {
+  const box = document.createElement("div");
+  box.style.cssText = `display:flex;flex-direction:column;gap:${SPACE.close};padding:${SPACE.close} ${SPACE.row}`;
+  const pick = (label: string, none: string, items: readonly string[], value: string, op: string, button: string, make: string): void => {
+    const s = choiceSelect(() => h.fit(op, s.value));
+    fillSelect(s, [{ id: "", label: none }, ...items.map((x) => ({ id: x, label: x }))], value);
+    s.style.width = "100%";
+    s.style.maxWidth = "100%";
+    const name = document.createElement("div"); name.textContent = label; name.style.cssText = `font-weight:${WEIGHT.strong};font-size:${TEXT_SIZE.note}`;
+    box.append(name, s, textButton(button, { click: () => h.fit(make) }));
+  };
+  pick("Group", "No group", fit.groups, fit.group, "group", "Create group", "newGroup");
+  pick("Clearance", "No clearance", fit.clearances, fit.clearance, "clearance", "Create clearance", "newClearance");
+  for (const l of fit.lines) {
+    const line = document.createElement("div");
+    line.style.cssText = `display:flex;gap:${SPACE.row};font-size:${TEXT_SIZE.note}`;
+    const a = document.createElement("span"); a.textContent = l.label; a.style.cssText = `flex:0 0 40%;color:${C.faded}`;
+    const b = document.createElement("span"); b.textContent = l.value;
+    line.append(a, b);
+    box.appendChild(line);
+  }
+  box.appendChild(textButton("Thick ghosts", { on: fit.thicker, click: () => h.fit("thicker") }));
+  return box;
 }
 
 export function createPanel(host: HTMLElement, h: PanelHandlers) {
@@ -168,6 +196,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         head.appendChild(bar);
       }
       const listKind = p.kind === "history" || p.kind === "bodies" || p.kind === "sketches";
+      if (p.fit) body.appendChild(fitHead(p.fit, h));
       const drawSections = () => {
       for (const sec of p.sections ?? []) {
           const box = document.createElement("div");
@@ -351,6 +380,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
       let barPut = p.kind !== "history" || !p.rows.some((r) => !r.child && !r.pickId);
       for (const r of p.rows) {
         if (!barPut && r.future) { body.appendChild(bar()); barPut = true; }
+        if (r.heading) body.appendChild(sectionTitle(r.heading));
         const row = document.createElement("div");
         const isBody = r.hidden !== undefined && !r.body; // (a step's row that is also its one body is the step's row, `in_2029`) // (a body's row looks and works the same in every list, `in_1993`)
         if (p.kind === "history" && r.future && r.id.startsWith("later:")) { if (lastStep) row.dataset.step = lastStep; } // (a body to come: the bar over it is the bar over its step)
@@ -373,8 +403,9 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.suppressed) { label.style.textDecoration = SUPPRESSED_LOOK.decoration; label.style.opacity = SUPPRESSED_LOOK.opacity; } // (`dec_feature_history_rows`: it stays in the list, drawn dimmed and struck)
         row.appendChild(label);
         if (r.rename) { // (a body or a sketch: a double click on its name puts a box there to type another; Enter keeps it, Escape leaves it, an empty name gives the number back, `in_1994`)
-          label.title = COARSE ? "Double tap to rename" : "Double click to rename";
-          label.addEventListener("dblclick", (e) => {
+          label.title = p.kind === "fits" ? "Click to rename" : COARSE ? "Double tap to rename" : "Double click to rename";
+          label.addEventListener(p.kind === "fits" ? "click" : "dblclick", (e) => { // (a clearance or its group is renamed by one click on the name, as the project is, `dec_clearance_tool`)
+            if (label.querySelector("input")) return;
             e.stopPropagation();
             const input = document.createElement("input");
             input.type = "text"; input.value = r.label.split(" · ")[0]!; plainField(input, "name");
@@ -430,14 +461,14 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         if (r.fields?.length) { const b = btn(iconSvg("pencil"), r.open ? "Close the numbers of this step" : "Change the numbers of this step", () => h.edit(r.id)); b.dataset.guidePart = "numbers"; if (r.open) setSquare(b, "lit"); put(1, b, r.open); }
         // the suppress icon (`dec_feature_history_rows`, `in_2704`): beside the pencil and the bin, shown as they are (on the row under the pointer or chosen); on a suppressed step it stays in view and lit, as a closed eye does, since it is what puts the step back
         if (r.suppress) { const b = btn(iconSvg("suppress"), r.suppressed ? SUPPRESS_WORDS.off : SUPPRESS_WORDS.on, () => h.row(r.id, "suppress")); b.dataset.guidePart = "suppress"; if (r.suppressed) setSquare(b, "lit"); put(2, b, !!r.suppressed); }
-        if (r.removable) put(r.suppress || !listKind ? 3 : 2, btn(iconSvg(listKind ? "trash" : "cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" || (r.hidden !== undefined && !r.id.startsWith("sk:") && !r.fields) ? "Delete this body (with the steps that made it; the sketches stay)" : r.id.startsWith("sk:") ? "Delete this sketch and what is drawn in it" : "Take this step out", () => h.row(r.id, "remove")));
+        if (r.removable) put(r.suppress || !listKind ? 3 : 2, btn(iconSvg(listKind || p.kind === "fits" ? "trash" : "cross"), p.kind === "constraints" ? "Take this constraint away" : p.kind === "fits" ? "Delete" : p.kind === "parameters" ? "Take this parameter away (refused while something uses it)" : p.kind === "groups" ? "Break this group (what is inside it stays grouped)" : p.kind === "bodies" || (r.hidden !== undefined && !r.id.startsWith("sk:") && !r.fields) ? "Delete this body (with the steps that made it; the sketches stay)" : r.id.startsWith("sk:") ? "Delete this sketch and what is drawn in it" : "Take this step out", () => h.row(r.id, "remove")));
         if (r.doctor) { const b = btn(iconSvg("restore"), "Restore the curves of this coarse mesh", () => h.row(r.id, "doctor")); b.style.flex = "none"; row.appendChild(b); }
         if (r.repick) { const b = wordPill("Pick again", r.repick, () => h.row(r.id, "repick")); b.style.flex = "none"; b.dataset.rowButton = "1"; row.appendChild(b); } // (a step that is broken, left out or unsure: its edges or face are chosen anew, `interaction/repick.ts`)
         if (r.unisolate) { const b = exitIsolationButton(() => h.row(r.body ?? r.id, "unisolate"), "row"); row.appendChild(b); } // (before the row's icons, `in_3093`)
         flush();
         if (p.kind === "bodies" || p.kind === "groups" || isBody) row.addEventListener("click", (ev) => h.row(r.id, "select", ev.shiftKey || ev.ctrlKey || ev.metaKey)); // (Shift or Ctrl on a body's row adds it to the selection, as in the view: each click replaced it, `in_2689`, `multi-bodies-list-no-multi-select`)
         if (p.kind === "parameters") row.style.cursor = "default";
-        if (p.kind === "constraints") row.addEventListener("click", () => h.row(r.id, "select"));
+        if (p.kind === "constraints" || (p.kind === "fits" && !r.param)) row.addEventListener("click", () => h.row(r.id, "select"));
         if (r.child) { row.style.marginLeft = SPACE.wide; row.style.padding = `${SPACE.tight} ${SPACE.row}`; row.style.fontSize = TEXT_SIZE.note; row.title = r.child === "pick" ? "Select this sketch and show it" : "Select"; row.addEventListener("click", () => h.row(r.pickId ?? r.id, r.child!)); }
         else if ((p.kind === "history" || p.kind === "sketches") && r.pickId) { row.title = "Select what is drawn in this sketch"; row.addEventListener("click", () => h.row(r.pickId!, "pick")); } // (a sketch's own row, `dec_normal_cad_sketches` stage 7)
         else if (p.kind === "history" && !isBody) { row.title = r.future ? "A step that comes after: go to it" : r.made ? "The step that made the face or edge selected. Click to choose this step" : "Choose this step: what it is about is lit"; row.addEventListener("click", () => (r.future ? h.go(row.dataset.step ?? r.id) : h.row(r.id, "select"))); } // (a step's row is chosen, and what it is about is lit; the bar and the pencil are what go to it, `in_2007`)
@@ -488,7 +519,7 @@ export function createPanel(host: HTMLElement, h: PanelHandlers) {
         add.append(nm, ex, btn("+", "Add this parameter", go));
         body.appendChild(add);
       }
-      if (!p.rows.length && p.kind !== "parameters" && !p.sections) { const none = document.createElement("div"); none.textContent = ({ history: "No history", sketches: "No sketches", bodies: "No bodies", groups: "No groups", constraints: "No constraints" } as Record<string, string>)[p.kind] ?? "Nothing here"; none.style.cssText = `padding:${PAD.field};opacity:.5`; body.appendChild(none); }
+      if (!p.rows.length && p.kind !== "parameters" && p.kind !== "fits" && !p.sections) { const none = document.createElement("div"); none.textContent = ({ history: "No history", sketches: "No sketches", bodies: "No bodies", groups: "No groups", constraints: "No constraints" } as Record<string, string>)[p.kind] ?? "Nothing here"; none.style.cssText = `padding:${PAD.field};opacity:.5`; body.appendChild(none); }
       el.style.display = "flex";
       el.dataset.slotTitle = p.title; // (the bar it folds to, when another window opens over it, `in_2673`)
       if (wasShut) slot.take("list", el, h.close); // (out of its icon, `in_2000`)

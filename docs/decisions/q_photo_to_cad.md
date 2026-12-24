@@ -1,0 +1,22 @@
+---
+id: q_photo_to_cad
+kind: question
+status: open
+origin: ai-unreviewed
+human_input: in_3409
+date: 2026-12-24
+---
+# CAD from a photo or a video
+
+Asked (`in_3406`): make a real CAD model of a real object from an image or video, by profiles, edges and angles, not a point cloud.
+
+The AI's proposal, not yet decided by the human: one tool, where a single photo is the simplest case. Fit sketches and features
+(revolve, extrude, sweep, loft, then a control cage) to the outlines seen in every frame; camera positions from tracked points,
+best with a printed marker sheet; simplest explanation first; the output is an exact editable solid, and fine surface detail
+(bark, faces) is left out of it. First step: `prototypes/photo-outline` (one photo of a flat part to a DXF sketch).
+
+Open: whether it goes into `app/`, and what a real photograph shows.
+
+The human's direction (`in_3409`, put as a proposal, not yet settled): capture what the picture shows with no guessing; the user says how much
+to perfect and where. The AI's answer: both, by one mechanism (pick pieces, or perfect all), as a layer over the measured shape that
+can be taken off. Built in the prototype (`in_3411`, "Build both"): the trace is as measured, changes are picked or "Perfect all", each can be taken back.
