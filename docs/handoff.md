@@ -5844,3 +5844,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1565
 `in_1850`: **market position asked** (no code, no tests run). Searched; added an update to `docs/business/market_research.md` and source rows. News: Fusion moves to four plans on 2027-01-28 (Starter stays free, non-commercial). The AI's view, not decided: aim first at people who sell a little (over the free tiers' terms, far under professional prices); Alibre Atom3D was missing from the competitor list; test with about ten such people. All figures are search results, not read on vendor pages. `q_first_customer_and_route` stays open.
+
+## Handoff 1566
+`in_1851`: **product attributes and positioning asked** (no code, no tests run). Answer noted in `docs/business/market_research.md`. Found by reading `next/`: export covers STEP and STL of the first body only; no STEP or STL import found. Nothing decided.

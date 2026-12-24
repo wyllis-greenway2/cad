@@ -7343,3 +7343,8 @@ After the AI's answer that a closed file protects little (the code is in the bro
 Asking for the market position for selling the app.
 
 > Can you help me think of market position for selling my cad app. How many cad programs are there, what are their price points and pain points, what are the well served and under-served markets?
+
+## in_1851 — 2026-12-24 — directive
+After the AI's market reading (`in_1850`).
+
+> So what are the key product attributes I need to attract the target audiences and how can I position myself to capture them?

@@ -48,3 +48,7 @@ Search results only; direct page reads were refused by the session's network, so
 - **List prices seen:** SolidWorks $2,820 / $3,456 / $4,716 a year; Makers about $48 a year; Onshape Standard $1,500, Professional $2,500; Shapr3D Pro $299 a year; Plasticity $175 / $299 once; Rhino $995 once; Alibre Atom3D $199 once (one source). The non-commercial revenue caps: Fusion $1,000, SolidWorks Makers $2,000.
 - **Not in the earlier list:** Alibre Atom3D (a cheap commercial parametric modeler), and browser AI text-to-CAD tools (CADAM, CADlingo).
 - **The AI's reading of the gap:** people who sell a little (prints, parts, jigs) are over the free tiers' non-commercial terms and far under the professional prices. FreeCAD and Alibre are what they can use today. Untested with any user.
+
+## What small sellers likely need (`in_1851`; the AI's view, not decided, untested)
+
+Table stakes: hollow, holes, pattern, mirror on the page; STEP and STL import; 3MF export; export of every body; measuring; reliable saving; accounts and payment. Then: named parameters (size variants of a product), text and logos, threads. Seen in `next/` by reading and searching, nothing run: export is STEP and STL of the first body only (`app/filemenu.ts`), and no STEP or STL import was found. Position: commercial use, private files, approachable, $49 a year. Capture: interviews, then a few founder users, then share links, printing-community models and search pages for named problems.
