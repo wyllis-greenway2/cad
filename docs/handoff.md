@@ -5850,3 +5850,6 @@ The human asked (`in_1632`) for the arrow to be generic for anything that moves 
 
 ## Handoff 1567
 `in_1852`: **auto and manual splitting, interchangeable** (`dec_splitter_auto_and_manual`; no code, no tests run). The AI's proposal for how is in `q_part_splitter`: one list of cuts and joints in a split step, automatic only writes into it. **Next:** the human says whether automatic choices update on their own when the part changes, and whether to start building.
+
+## Handoff 1568
+`in_1853`: automatic cuts and joints **wait until asked** before redoing themselves (added to `dec_splitter_auto_and_manual`; no code, no tests run). The rest of the design in `q_part_splitter` is still a proposal. **Next:** the human's go-ahead to build step 1 (one flat cut by hand, two pieces).
